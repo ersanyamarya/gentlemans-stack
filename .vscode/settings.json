@@ -51,5 +51,13 @@
   "editor.codeActionsOnSave": {
     "source.fixAll.biome": "explicit",
     "source.organizeImports.biome": "explicit"
+  },
+  "chat.agentSkillsLocations": {
+    ".claude/skills": true
+  },
+  "chat.useClaudeHooks": true,
+  "chat.useClaudeMdFile": true,
+  "chat.instructionsFilesLocations": {
+    ".claude/rules": true
   }
 }
