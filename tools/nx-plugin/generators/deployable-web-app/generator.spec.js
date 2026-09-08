@@ -1,0 +1,142 @@
+const assert = require("node:assert/strict");
+const { describe, it } = require("node:test");
+const { createTreeWithEmptyWorkspace } = require("@nx/devkit/testing");
+const { deployableWebAppGenerator } = require("./generator");
+
+const createWorkspaceTree = () => {
+	const tree = createTreeWithEmptyWorkspace();
+	tree.write("tsconfig.json", '{"extends":"./tsconfig.base.json","files":[],"references":[]}\n');
+	return tree;
+};
+
+const readJson = (tree, path) => JSON.parse(tree.read(path, "utf8"));
+const isMissingDesignSystemNameError = (error) => error instanceof Error && error.message.includes("--createDesignSystem=<name>");
+
+const addExistingDesignSystem = (tree) => {
+	tree.write("ui-libs/design-system/package.json", '{"name":"@gentlemans-stack/design-system","nx":{"name":"design-system"}}\n');
+	tree.write("ui-libs/design-system/tsconfig.lib.json", "{}\n");
+};
+
+describe("deployableWebAppGenerator", () => {
+	it("creates a localized standalone app with neutral local styles by default", async () => {
+		const tree = createWorkspaceTree();
+		await deployableWebAppGenerator(tree, { name: "customer-portal" });
+		const packageJson = readJson(tree, "apps/customer-portal/package.json");
+		const settings = readJson(tree, "apps/customer-portal/project.inlang/settings.json");
+		const viteConfig = tree.read("apps/customer-portal/vite.config.mts", "utf8");
+
+		assert.deepEqual(settings.locales, ["en", "de"]);
+		assert.equal(settings.baseLocale, "en");
+		assert.equal(packageJson.dependencies["@tanstack/react-start"], "catalog:");
+		assert.ok(viteConfig.includes("nitro") && viteConfig.includes("node-server"));
+		assert.ok(viteConfig.includes("paraglideVitePlugin"));
+		assert.ok(tree.exists("apps/customer-portal/src/styles.css"));
+		assert.ok(tree.exists("apps/customer-portal/messages/de.json"));
+		assert.ok(tree.read("apps/customer-portal/Dockerfile", "utf8").includes('CMD [ "node", "server/index.mjs" ]'));
+	});
+
+	it("links an existing design system and configures its source alias", async () => {
+		const tree = createWorkspaceTree();
+		addExistingDesignSystem(tree);
+		await deployableWebAppGenerator(tree, { designSystem: "design-system", name: "docs-portal" });
+		const packageJson = readJson(tree, "apps/docs-portal/package.json");
+		const tsConfig = readJson(tree, "apps/docs-portal/tsconfig.app.json");
+		const rootRoute = tree.read("apps/docs-portal/src/routes/__root.tsx", "utf8");
+		const viteConfig = tree.read("apps/docs-portal/vite.config.mts", "utf8");
+
+		assert.equal(packageJson.dependencies["@gentlemans-stack/design-system"], "workspace:*");
+		assert.ok(tsConfig.references.some(({ path }) => path.includes("design-system")));
+		assert.ok(rootRoute.includes("@gentlemans-stack/design-system/styles.css"));
+		assert.ok(viteConfig.includes("../../ui-libs/design-system/src"));
+		assert.ok(!tree.exists("apps/docs-portal/src/styles.css"));
+	});
+
+	it("wires up the shared app-shell helpers when the linked design system exports them", async () => {
+		const tree = createWorkspaceTree();
+		addExistingDesignSystem(tree);
+		tree.write(
+			"ui-libs/design-system/src/index.ts",
+			'export { createLocalizedRouter } from "./router/create-localized-router";\nexport { getLocaleLinks } from "./i18n/locale-links";\nexport { ThemeToggle } from "./components/ui/theme-toggle";\nexport { createThemeInitScript, ThemeProvider } from "./theme";\n'
+		);
+		await deployableWebAppGenerator(tree, { designSystem: "design-system", name: "shell-app" });
+		const router = tree.read("apps/shell-app/src/router.tsx", "utf8");
+		const rootRoute = tree.read("apps/shell-app/src/routes/__root.tsx", "utf8");
+		const indexRoute = tree.read("apps/shell-app/src/routes/index.tsx", "utf8");
+
+		assert.ok(router.includes("createLocalizedRouter"));
+		assert.ok(rootRoute.includes("ThemeProvider"));
+		assert.ok(rootRoute.includes("createThemeInitScript"));
+		assert.ok(indexRoute.includes("getLocaleLinks"));
+		assert.ok(indexRoute.includes("ThemeToggle"));
+	});
+
+	it("falls back to inline templates when the linked design system exports none of the shared helpers", async () => {
+		const tree = createWorkspaceTree();
+		addExistingDesignSystem(tree);
+		await deployableWebAppGenerator(tree, { designSystem: "design-system", name: "plain-app" });
+		const router = tree.read("apps/plain-app/src/router.tsx", "utf8");
+		const rootRoute = tree.read("apps/plain-app/src/routes/__root.tsx", "utf8");
+
+		assert.ok(router.includes("createRouter") && !router.includes("createLocalizedRouter"));
+		assert.ok(!rootRoute.includes("ThemeProvider"));
+	});
+
+	it("creates and links a shadcn-ready design system", async () => {
+		const tree = createWorkspaceTree();
+		await deployableWebAppGenerator(tree, {
+			createDesignSystem: "customer-design-system",
+			designSystem: "create-new",
+			localization: "de,en",
+			name: "customer-app",
+		});
+		const appPackage = readJson(tree, "apps/customer-app/package.json");
+		const designPackage = readJson(tree, "ui-libs/customer-design-system/package.json");
+		const shadcnConfig = readJson(tree, "ui-libs/customer-design-system/components.json");
+		const rootTsConfig = readJson(tree, "tsconfig.json");
+
+		assert.equal(appPackage.dependencies["@gentlemans-stack/customer-design-system"], "workspace:*");
+		assert.equal(designPackage.exports["./styles.css"], "./src/styles/globals.css");
+		assert.equal(shadcnConfig.tailwind.css, "src/styles/globals.css");
+		assert.equal(shadcnConfig.rsc, false);
+		assert.ok(tree.exists("ui-libs/customer-design-system/src/lib/utils.ts"));
+		assert.ok(rootTsConfig.references.some(({ path }) => path === "./ui-libs/customer-design-system"));
+		assert.ok(rootTsConfig.references.some(({ path }) => path === "./apps/customer-app"));
+	});
+
+	it("rejects invalid localization and design-system combinations", async () => {
+		const invalidLocalizationTree = createWorkspaceTree();
+		await assert.rejects(
+			deployableWebAppGenerator(invalidLocalizationTree, { localization: "english,de", name: "invalid-app" }),
+			(error) => error.message.startsWith("localization must contain")
+		);
+
+		const conflictingDesignSystemTree = createWorkspaceTree();
+		await assert.rejects(
+			deployableWebAppGenerator(conflictingDesignSystemTree, {
+				createDesignSystem: "new-design-system",
+				designSystem: "design-system",
+				name: "invalid-app",
+			}),
+			(error) => error.message === "Use either designSystem or createDesignSystem, not both."
+		);
+	});
+
+	it("requires an explicit new design-system name when non-interactive", async () => {
+		const tree = createWorkspaceTree();
+		const previousInteractive = process.env.NX_INTERACTIVE;
+		process.env.NX_INTERACTIVE = "false";
+
+		try {
+			await assert.rejects(
+				deployableWebAppGenerator(tree, { designSystem: "create-new", name: "invalid-app" }),
+				isMissingDesignSystemNameError
+			);
+		} finally {
+			if (previousInteractive === undefined) {
+				delete process.env.NX_INTERACTIVE;
+			} else {
+				process.env.NX_INTERACTIVE = previousInteractive;
+			}
+		}
+	});
+});

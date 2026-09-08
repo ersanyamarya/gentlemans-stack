@@ -1,0 +1,41 @@
+const assert = require("node:assert/strict");
+const { describe, it } = require("node:test");
+const { createTreeWithEmptyWorkspace } = require("@nx/devkit/testing");
+const { contractGenerator } = require("./generator");
+
+const createWorkspaceTree = () => {
+	const tree = createTreeWithEmptyWorkspace();
+	tree.write("tsconfig.json", '{"extends":"./tsconfig.base.json","files":[],"references":[]}\n');
+	return tree;
+};
+
+const readJson = (tree, path) => JSON.parse(tree.read(path, "utf8"));
+
+describe("contractGenerator", () => {
+	it("creates a contract package with one example procedure", async () => {
+		const tree = createWorkspaceTree();
+		await contractGenerator(tree, { name: "todo" });
+
+		const packageJson = readJson(tree, "libs/todo-contracts/package.json");
+		const rootTsConfig = readJson(tree, "tsconfig.json");
+		const contract = tree.read("libs/todo-contracts/src/todo.contract.ts", "utf8");
+		const index = tree.read("libs/todo-contracts/src/index.ts", "utf8");
+
+		assert.equal(packageJson.name, "@gentlemans-stack/todo-contracts");
+		assert.equal(packageJson.dependencies["@gentlemans-stack/app-errors"], "workspace:*");
+		assert.ok(contract.includes('.meta({ id: "Todo" })'));
+		assert.ok(contract.includes("export const todoContract"));
+		assert.ok(index.includes('export * from "./todo.contract"'));
+		assert.ok(rootTsConfig.references.some(({ path }) => path === "./libs/todo-contracts"));
+	});
+
+	it("rejects a contract root that already exists", async () => {
+		const tree = createWorkspaceTree();
+		tree.write("libs/todo-contracts/README.md", "existing");
+
+		await assert.rejects(
+			contractGenerator(tree, { name: "todo" }),
+			(error) => error.message === "libs/todo-contracts already exists."
+		);
+	});
+});

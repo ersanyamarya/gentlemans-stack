@@ -1,0 +1,55 @@
+{
+  "$schema": "https://json-schema.org/schema",
+  "cli": "nx",
+  "title": "Deployable Web App",
+  "type": "object",
+  "properties": {
+    "name": {
+      "$default": {
+        "$source": "argv",
+        "index": 0
+      },
+      "description": "The web app name. The project is created under apps/<name>.",
+      "pattern": "^[a-z][a-z0-9-]*$",
+      "type": "string",
+      "x-prompt": "What should the web app be named?"
+    },
+    "localization": {
+      "default": "en,de",
+      "description": "Comma-separated locales; the first locale is the default.",
+      "pattern": "^[a-z]{2}(-[A-Z]{2})?(,[a-z]{2}(-[A-Z]{2})?)*$",
+      "type": "string",
+      "x-prompt": {
+        "items": [
+          {
+            "label": "English + German (English default)",
+            "value": "en,de"
+          },
+          {
+            "label": "German + English (German default)",
+            "value": "de,en"
+          },
+          {
+            "label": "English only",
+            "value": "en"
+          },
+          {
+            "label": "German only",
+            "value": "de"
+          }
+        ],
+        "message": "Which locales should be generated? The first locale is the default."
+      }
+    },
+    "designSystem": {
+      "description": "\"none\" for app-local styles, \"create-new\" to scaffold one, or the project name of an existing ui-libs/* design system package (e.g. \"design-system\"). Omit to be prompted interactively, with existing packages discovered from the workspace rather than a fixed list.",
+      "type": "string"
+    },
+    "createDesignSystem": {
+      "description": "Create and link a new shadcn-ready design system. Required with --designSystem=create-new in non-interactive runs.",
+      "pattern": "^[a-z][a-z0-9-]*$",
+      "type": "string"
+    }
+  },
+  "required": ["name"]
+}

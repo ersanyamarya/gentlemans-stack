@@ -1,0 +1,42 @@
+{
+  "$schema": "https://json-schema.org/schema",
+  "cli": "nx",
+  "title": "Deployable Service",
+  "type": "object",
+  "properties": {
+    "database": {
+      "default": "mongodb",
+      "description": "Generate MongoDB connector, health-check, and configuration wiring.",
+      "enum": ["mongodb", "none"],
+      "type": "string"
+    },
+    "databaseName": {
+      "description": "MongoDB database name. Defaults to the service name without a trailing -api.",
+      "pattern": "^[a-zA-Z][a-zA-Z0-9_-]*$",
+      "type": "string"
+    },
+    "domains": {
+      "description": "Names of existing domains/<name>-domain packages to wire into the composition root. Requires --database=mongodb.",
+      "items": {
+        "pattern": "^[a-z][a-z0-9-]*$",
+        "type": "string"
+      },
+      "type": "array"
+    },
+    "envPrefix": {
+      "description": "Environment variable prefix. Defaults to the upper snake case service name.",
+      "pattern": "^[A-Z][A-Z0-9_]*$",
+      "type": "string"
+    },
+    "name": {
+      "$default": {
+        "$source": "argv",
+        "index": 0
+      },
+      "description": "The service name. The project is created under services/<name>.",
+      "pattern": "^[a-z][a-z0-9-]*$",
+      "type": "string"
+    }
+  },
+  "required": ["name"]
+}

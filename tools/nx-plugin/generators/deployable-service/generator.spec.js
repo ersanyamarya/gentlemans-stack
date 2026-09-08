@@ -1,0 +1,129 @@
+const assert = require("node:assert/strict");
+const { describe, it } = require("node:test");
+const { createTreeWithEmptyWorkspace } = require("@nx/devkit/testing");
+const { deployableServiceGenerator } = require("./generator");
+
+const createWorkspaceTree = () => {
+	const tree = createTreeWithEmptyWorkspace();
+	tree.write("pnpm-workspace.yaml", 'packages:\n  - "tools/*"\nallowBuilds:\n  protobufjs: true\n');
+	tree.write("tsconfig.json", '{"extends":"./tsconfig.base.json","files":[],"references":[]}\n');
+	return tree;
+};
+
+const addExistingDomain = (tree, domainName) => {
+	tree.write(
+		`domains/${domainName}-domain/package.json`,
+		`${JSON.stringify({ name: `@gentlemans-stack/${domainName}-domain`, nx: { name: `${domainName}-domain` } }, null, 2)}\n`
+	);
+};
+
+const readJson = (tree, path) => JSON.parse(tree.read(path, "utf8"));
+
+const generateService = async (overrides = {}) => {
+	const tree = createWorkspaceTree();
+	await deployableServiceGenerator(tree, {
+		database: "mongodb",
+		name: "notifications-api",
+		...overrides,
+	});
+	return tree;
+};
+
+describe("deployableServiceGenerator", () => {
+	it("creates a runnable MongoDB service using workspace conventions", async () => {
+		const tree = await generateService();
+		const packageJson = readJson(tree, "services/notifications-api/package.json");
+		const appTsConfig = readJson(tree, "services/notifications-api/tsconfig.app.json");
+		const main = tree.read("services/notifications-api/src/main.ts", "utf8");
+		const createApp = tree.read("services/notifications-api/src/lib/create-app.ts", "utf8");
+		const config = tree.read("services/notifications-api/src/lib/config/index.ts", "utf8");
+
+		assert.equal(packageJson.name, "@gentlemans-stack/notifications-api");
+		assert.equal(packageJson.dependencies["@gentlemans-stack/connectors"], "workspace:*");
+		assert.equal(packageJson.dependencies["@gentlemans-stack/auth"], "workspace:*");
+		assert.equal(packageJson.dependencies.mongoose, "catalog:");
+		assert.ok(appTsConfig.references.some(({ path }) => path === "../../libs/connectors/tsconfig.lib.json"));
+		assert.ok(main.includes("createMongoDBConnector"));
+		assert.ok(main.includes("dbName:") && main.includes("notifications"));
+		assert.ok(config.includes("NOTIFICATIONS_API_MONGO_URI"));
+		assert.ok(createApp.includes("createDevAuthProvider"));
+		assert.ok(createApp.includes("createAuthenticateMiddleware"));
+		assert.ok(!createApp.includes("Domains"));
+		assert.ok(tree.exists("services/notifications-api/__tests__/app.spec.ts"));
+		assert.ok(!tree.exists("services/notifications-api/cloud-run.config.sh"));
+		assert.ok(tree.read("services/notifications-api/pnpm-workspace.yaml", "utf8").includes("protobufjs: true"));
+	});
+
+	it("supports a service without MongoDB", async () => {
+		const tree = await generateService({
+			database: "none",
+			envPrefix: "WEBHOOKS",
+			name: "webhooks-api",
+		});
+		const packageJson = readJson(tree, "services/webhooks-api/package.json");
+		const appTsConfig = readJson(tree, "services/webhooks-api/tsconfig.app.json");
+		const main = tree.read("services/webhooks-api/src/main.ts", "utf8");
+		const config = tree.read("services/webhooks-api/src/lib/config/index.ts", "utf8");
+
+		assert.equal(packageJson.dependencies["@gentlemans-stack/connectors"], undefined);
+		assert.equal(packageJson.dependencies.mongoose, undefined);
+		assert.ok(!appTsConfig.references.some(({ path }) => path.includes("connectors")));
+		assert.ok(!main.includes("createMongoDBConnector"));
+		assert.ok(!config.includes("MONGO_URI"));
+		assert.ok(config.includes("WEBHOOKS_API_ADDRESS"));
+	});
+
+	it("wires one or more domains into the composition root", async () => {
+		const tree = createWorkspaceTree();
+		addExistingDomain(tree, "todo");
+		addExistingDomain(tree, "user");
+		await deployableServiceGenerator(tree, { domains: ["todo", "user"], name: "todo-api" });
+
+		const packageJson = readJson(tree, "services/todo-api/package.json");
+		const appTsConfig = readJson(tree, "services/todo-api/tsconfig.app.json");
+		const createApp = tree.read("services/todo-api/src/lib/create-app.ts", "utf8");
+		const main = tree.read("services/todo-api/src/main.ts", "utf8");
+
+		assert.equal(packageJson.dependencies["@gentlemans-stack/todo-domain"], "workspace:*");
+		assert.equal(packageJson.dependencies["@gentlemans-stack/user-domain"], "workspace:*");
+		assert.ok(appTsConfig.references.some(({ path }) => path === "../../domains/todo-domain/tsconfig.lib.json"));
+		assert.ok(appTsConfig.references.some(({ path }) => path === "../../domains/user-domain/tsconfig.lib.json"));
+		assert.ok(createApp.includes("export type TodoApiDomains"));
+		assert.ok(createApp.includes("todo: TodoDomainRepository"));
+		assert.ok(createApp.includes("user: UserDomainRepository"));
+		assert.ok(main.includes("createTodoDomainRepository(mongodbConnector.getConnection(), topLogger)"));
+		assert.ok(main.includes("createUserDomainRepository(mongodbConnector.getConnection(), topLogger)"));
+	});
+
+	it("rejects domains without a MongoDB database", async () => {
+		const tree = createWorkspaceTree();
+		addExistingDomain(tree, "todo");
+
+		await assert.rejects(
+			deployableServiceGenerator(tree, { database: "none", domains: ["todo"], name: "todo-api" }),
+			(error) => error.message === "--domains requires --database=mongodb."
+		);
+	});
+
+	it("rejects a domain that hasn't been generated yet", async () => {
+		const tree = createWorkspaceTree();
+
+		await assert.rejects(
+			deployableServiceGenerator(tree, { domains: ["todo"], name: "todo-api" }),
+			(error) => error.message === "Domain domains/todo-domain was not found. Generate it first with the domain generator."
+		);
+	});
+
+	it("rejects a service root that already exists", async () => {
+		const tree = createWorkspaceTree();
+		tree.write("services/notifications-api/README.md", "existing");
+
+		await assert.rejects(
+			deployableServiceGenerator(tree, {
+				database: "mongodb",
+				name: "notifications-api",
+			}),
+			(error) => error.message === "services/notifications-api already exists."
+		);
+	});
+});

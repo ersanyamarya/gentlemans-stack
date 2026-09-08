@@ -1,0 +1,24 @@
+{
+  "generators": {
+    "contract": {
+      "description": "Create an oRPC contract package with one example procedure.",
+      "factory": "./generators/contract/generator.js#contractGenerator",
+      "schema": "./generators/contract/schema.json"
+    },
+    "domain": {
+      "description": "Create a test-ready Mongoose domain package with workspace registration.",
+      "factory": "./generators/domain/generator.js#domainGenerator",
+      "schema": "./generators/domain/schema.json"
+    },
+    "deployable-service": {
+      "description": "Create a runnable Hono/oRPC service with configuration, tests, MongoDB, and Docker conventions.",
+      "factory": "./generators/deployable-service/generator.js#deployableServiceGenerator",
+      "schema": "./generators/deployable-service/schema.json"
+    },
+    "deployable-web-app": {
+      "description": "Create a deployable TanStack Start app with Paraglide, Tailwind, optional shadcn design system, tests, and Docker.",
+      "factory": "./generators/deployable-web-app/generator.js#deployableWebAppGenerator",
+      "schema": "./generators/deployable-web-app/schema.json"
+    }
+  }
+}

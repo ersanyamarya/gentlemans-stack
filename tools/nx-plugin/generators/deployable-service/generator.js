@@ -1,0 +1,510 @@
+const { formatFiles, joinPathFragments, names, updateJson } = require("@nx/devkit");
+const { applicationGenerator } = require("@nx/node");
+
+const allowBuildsPattern = /^allowBuilds:\n(?: {2}.*\n?)*/m;
+const apiSuffixPattern = /-api$/;
+
+const getBuildPolicy = (tree) => {
+	const workspaceConfig = tree.read("pnpm-workspace.yaml", "utf8");
+	if (!workspaceConfig) {
+		throw new Error("pnpm-workspace.yaml is required to generate a deployable service.");
+	}
+	return workspaceConfig.match(allowBuildsPattern)?.[0] ?? "allowBuilds: {}\n";
+};
+
+const resolveDomains = (tree, domainNames = []) =>
+	domainNames.map((domainName) => {
+		const { className, fileName, propertyName } = names(domainName);
+		const projectName = `${fileName}-domain`;
+		const projectRoot = joinPathFragments("domains", projectName);
+		if (!tree.exists(`${projectRoot}/package.json`)) {
+			throw new Error(`Domain ${projectRoot} was not found. Generate it first with the domain generator.`);
+		}
+		const packageJson = JSON.parse(tree.read(`${projectRoot}/package.json`, "utf8"));
+		return { className, packageName: packageJson.name, projectRoot, propertyName };
+	});
+
+const getTargets = (projectName, projectRoot) => ({
+	build: {
+		configurations: {
+			development: {},
+			production: { esbuildOptions: { outExtension: { ".js": ".js" }, sourcemap: false } },
+		},
+		defaultConfiguration: "production",
+		executor: "@nx/esbuild:esbuild",
+		options: {
+			assets: [`${projectRoot}/pnpm-workspace.yaml`],
+			bundle: true,
+			esbuildOptions: { outExtension: { ".js": ".js" }, sourcemap: true },
+			format: ["cjs"],
+			main: `${projectRoot}/src/main.ts`,
+			outputPath: `${projectRoot}/dist`,
+			platform: "node",
+			tsConfig: `${projectRoot}/tsconfig.app.json`,
+		},
+		outputs: ["{options.outputPath}"],
+	},
+	"copy-workspace-modules": {
+		cache: true,
+		dependsOn: ["build"],
+		executor: "@nx/js:copy-workspace-modules",
+		options: { buildTarget: "build" },
+		outputs: [`{workspaceRoot}/${projectRoot}/dist/workspace_modules`],
+	},
+	"docker:build": {
+		command: `node ../../scripts/build-docker-image.mjs ${projectName}`,
+		dependsOn: ["build", "prune"],
+		options: { cwd: projectRoot },
+	},
+	"docker:run": {
+		command: `node ../../scripts/run-docker-image.mjs ${projectName}`,
+		options: { cwd: projectRoot },
+	},
+	prune: { dependsOn: ["prune-lockfile", "copy-workspace-modules"], executor: "nx:noop" },
+	"prune-lockfile": {
+		cache: true,
+		dependsOn: ["build"],
+		executor: "@nx/js:prune-lockfile",
+		options: { buildTarget: "build" },
+		outputs: [`{workspaceRoot}/${projectRoot}/dist/package.json`, `{workspaceRoot}/${projectRoot}/dist/pnpm-lock.yaml`],
+	},
+	serve: {
+		configurations: {
+			development: { buildTarget: `${projectName}:build:development` },
+			production: { buildTarget: `${projectName}:build:production` },
+		},
+		continuous: true,
+		defaultConfiguration: "development",
+		dependsOn: ["build"],
+		executor: "@nx/js:node",
+		options: { buildTarget: `${projectName}:build`, runBuildTargetDependencies: false },
+	},
+});
+
+const getDependencies = (usesMongoDb, domains) => ({
+	"@gentlemans-stack/app-errors": "workspace:*",
+	"@gentlemans-stack/auth": "workspace:*",
+	"@gentlemans-stack/configuration": "workspace:*",
+	...(usesMongoDb ? { "@gentlemans-stack/connectors": "workspace:*" } : {}),
+	...Object.fromEntries(domains.map(({ packageName }) => [packageName, "workspace:*"])),
+	"@gentlemans-stack/global-types": "workspace:*",
+	"@gentlemans-stack/server-setup": "workspace:*",
+	"@hono/node-server": "catalog:",
+	"@orpc/contract": "catalog:",
+	"@orpc/openapi": "catalog:",
+	"@orpc/server": "catalog:",
+	"@orpc/zod": "catalog:",
+	...(usesMongoDb ? { bson: "catalog:" } : {}),
+	evlog: "catalog:",
+	hono: "catalog:",
+	"http-status-codes": "catalog:",
+	...(usesMongoDb ? { mongodb: "catalog:", mongoose: "catalog:" } : {}),
+	zod: "catalog:",
+});
+
+const getTypeScriptReferences = (usesMongoDb, domains) => [
+	{ path: "../../libs/app-errors/tsconfig.lib.json" },
+	{ path: "../../libs/auth/tsconfig.lib.json" },
+	{ path: "../../libs/configuration/tsconfig.lib.json" },
+	...(usesMongoDb ? [{ path: "../../libs/connectors/tsconfig.lib.json" }] : []),
+	...domains.map(({ projectRoot }) => ({ path: `../../${projectRoot}/tsconfig.lib.json` })),
+	{ path: "../../libs/global-types/tsconfig.lib.json" },
+	{ path: "../../libs/server-setup/tsconfig.lib.json" },
+];
+
+const createConfig = ({
+	className,
+	envPrefix,
+	usesMongoDb,
+}) => `import { getPackageJsonContent, loadConfigFromEnv } from "@gentlemans-stack/configuration";
+import { numberTransformSchema } from "@gentlemans-stack/global-types/custom-schemas/common";
+import { z } from "zod";
+
+const configSchema = z.object({
+	${usesMongoDb ? `mongoUri: z.string().describe("${envPrefix}_MONGO_URI"),\n\t` : ""}logLevel: z.enum(["error", "warn", "info", "debug"]).default("info").describe("LOG_LEVEL"),
+	nodeEnv: z.enum(["development", "production", "test"]).default("development").describe("NODE_ENV"),
+	server: z.object({
+		address: z.string().describe("${envPrefix}_API_ADDRESS"),
+		host: z.string().default("0.0.0.0").describe("${envPrefix}_API_HOST"),
+		port: numberTransformSchema.default(3000).describe("${envPrefix}_API_PORT"),
+	}),
+});
+
+type ${className}Config = z.infer<typeof configSchema> & {
+	isDevelopment: boolean;
+	service: { name: string; version: string };
+};
+
+export const load${className}Config = (): ${className}Config => {
+	// biome-ignore lint/correctness/noGlobalDirnameFilename: the CommonJS service locates package metadata relative to its bundle
+	const service = getPackageJsonContent(__dirname);
+	const envConfig = loadConfigFromEnv(configSchema);
+
+	return {
+		...envConfig,
+		isDevelopment: envConfig.nodeEnv === "development",
+		service: { name: service.name, version: service.version },
+	};
+};
+`;
+
+const createApp = ({ className, domains }) => {
+	const hasDomains = domains.length > 0;
+	const domainImports = domains
+		.map(
+			({ className: domainClassName, packageName }) => `import type { ${domainClassName}DomainRepository } from "${packageName}";\n`
+		)
+		.join("");
+	const domainsTypeFields = domains
+		.map(({ className: domainClassName, propertyName }) => `\t${propertyName}: ${domainClassName}DomainRepository;`)
+		.join("\n");
+	const domainsType = hasDomains ? `\n\nexport type ${className}Domains = {\n${domainsTypeFields}\n};` : "";
+	const domainsParamField = hasDomains ? `\n\tdomains: ${className}Domains;` : "";
+	const domainsDestructure = hasDomains ? "domains, " : "";
+	const domainsReturnField = hasDomains ? "\n\t\tdomains," : "";
+
+	return `${domainImports}import { createAuthenticateMiddleware, createDevAuthProvider } from "@gentlemans-stack/auth";
+import type { RequestContext } from "@gentlemans-stack/server-setup/context";
+import { type GetHealthData, serviceServerApp } from "@gentlemans-stack/server-setup/service-server";
+import { implement } from "@orpc/server";
+import { serviceOpenApiSchemas } from "./openapi-schemas";${domainsType}
+
+type Create${className}AppParams = {${domainsParamField}
+	getHealthData: GetHealthData | undefined;
+	serviceName: string;
+	serviceVersion: string;
+};
+
+export const create${className}App = ({ ${domainsDestructure}getHealthData, serviceName, serviceVersion }: Create${className}AppParams) => {
+	const authenticate = createAuthenticateMiddleware<RequestContext>(createDevAuthProvider());
+	const router = implement({}).$context<RequestContext>().use(authenticate).router({});
+
+	return {
+		...serviceServerApp(router, {
+			commonSchemas: serviceOpenApiSchemas,
+			getHealthData,
+			includeBearerAuth: true,
+			serviceName,
+			serviceVersion,
+		}),${domainsReturnField}
+	};
+};
+`;
+};
+
+const createMain = ({ className, databaseName, domains, projectName, usesMongoDb }) => {
+	const hasDomains = domains.length > 0;
+	const mongoImport = usesMongoDb
+		? 'import { createMongoDBConnector } from "@gentlemans-stack/connectors/mongodb-connector";\n'
+		: "";
+	const domainImports = domains
+		.map(
+			({ className: domainClassName, packageName }) =>
+				`import { create${domainClassName}DomainRepository } from "${packageName}";\n`
+		)
+		.join("");
+	const mongoSetup = usesMongoDb
+		? `
+	const mongodbConnector = createMongoDBConnector(topLogger, {
+		name: "${projectName}-mongodb",
+		options: {
+			autoIndex: true,
+			dbName: "${databaseName}",
+			maxPoolSize: 10,
+			minPoolSize: 1,
+			serverSelectionTimeoutMS: 5000,
+		},
+		uri: config.mongoUri,
+	});
+	const { healthCheck, name: mongoDbName } = await mongodbConnector.connect();`
+		: "";
+	const domainsSetup = hasDomains
+		? `\n\tconst domains = {\n${domains
+				.map(
+					({ className: domainClassName, propertyName }) =>
+						`\t\t${propertyName}: create${domainClassName}DomainRepository(mongodbConnector.getConnection(), topLogger),`
+				)
+				.join("\n")}\n\t};`
+		: "";
+	const healthData = usesMongoDb ? "() => ({ [mongoDbName]: healthCheck() })" : "undefined";
+	const shutdown = usesMongoDb ? "await mongodbConnector.disconnect();" : "";
+	const domainsArg = hasDomains ? "\n\t\tdomains," : "";
+
+	return `${mongoImport}${domainImports}import { exceptions } from "@gentlemans-stack/server-setup/exceptions";
+import { gracefulShutdown } from "@gentlemans-stack/server-setup/graceful-shutdown";
+import { serve } from "@hono/node-server";
+import { initLogger, log as topLogger } from "evlog";
+import { create${className}App } from "./lib/create-app";
+import { load${className}Config } from "./lib/config";
+
+const start${className} = async () => {
+	const config = load${className}Config();
+	exceptions(topLogger, process);
+	initLogger({
+		env: { service: config.service.name, version: config.service.version },
+		minLevel: config.logLevel,
+		pretty: config.isDevelopment,
+	});${mongoSetup}${domainsSetup}
+
+	const { fetch: appFetch, mainRoutes } = create${className}App({${domainsArg}
+		getHealthData: ${healthData},
+		serviceName: config.service.name,
+		serviceVersion: config.service.version,
+	});
+	const httpServer = serve({ fetch: appFetch, hostname: config.server.host, port: config.server.port }, (info) => {
+		const { address, port } = info;
+		topLogger.info({
+			address,
+			localHostRoutes: mainRoutes.map((route) => \`http://localhost:\${port}\${route}\`),
+			port,
+			routes: mainRoutes.map((route) => \`\${config.server.address}\${route}\`),
+		});
+	});
+
+	gracefulShutdown(httpServer, topLogger, async () => {
+		${shutdown}
+		topLogger.info({ message: "Disconnecting from ${projectName} and shutting down gracefully." });
+	});
+};
+
+start${className}().catch((error: unknown) => {
+	topLogger.error({
+		error: error instanceof Error ? error.message : String(error),
+		message: "${projectName} startup failed.",
+	});
+	process.exit(1);
+});
+`;
+};
+
+const createOpenApiSchemas = () => `import { appErrorOpenApiCommonSchemas } from "@gentlemans-stack/app-errors";
+
+export const serviceOpenApiSchemas = {
+	...appErrorOpenApiCommonSchemas,
+};
+`;
+
+const createAppSpec = ({ className, domains, projectName }) => {
+	const hasDomains = domains.length > 0;
+	const importLine = hasDomains
+		? `import { create${className}App, type ${className}Domains } from "../src/lib/create-app";`
+		: `import { create${className}App } from "../src/lib/create-app";`;
+	const domainsArg = hasDomains ? `\n\t\tdomains: {} as ${className}Domains,` : "";
+
+	return `import { describe, expect, it } from "vitest";
+${importLine}
+
+const createApp = () =>
+	create${className}App({${domainsArg}
+		getHealthData: undefined,
+		serviceName: "${projectName}",
+		serviceVersion: "0.0.1",
+	});
+
+describe("${projectName} HTTP service", () => {
+	it("serves service metadata from the health route", async () => {
+		const app = createApp();
+		const response = await app.fetch(new Request("http://localhost/"));
+
+		expect(response.status).toBe(200);
+		expect(await response.json()).toMatchObject({
+			service: { name: "${projectName}", version: "0.0.1" },
+			status: "ok",
+		});
+	});
+
+	it("serves an OpenAPI document without product endpoints", async () => {
+		const app = createApp();
+		const response = await app.fetch(new Request("http://localhost/openapi.json"));
+		const spec = (await response.json()) as { paths?: Record<string, unknown> };
+
+		expect(response.status).toBe(200);
+		expect(spec.paths ?? {}).toEqual({});
+	});
+});
+`;
+};
+
+const createVitestConfig = (projectName) => `import { defineConfig } from "vitest/config";
+
+export default defineConfig(() => ({
+	cacheDir: "../../node_modules/.vite/services/${projectName}",
+	root: import.meta.dirname,
+	test: {
+		coverage: {
+			enabled: true,
+			exclude: ["**/*.d.ts", "**/*.spec.*", "vite.config.mts", "src/main.ts", "src/lib/config/**"],
+			include: ["src/**/*.ts"],
+			provider: "v8" as const,
+			reporters: ["text", "text-summary"],
+			thresholds: { branches: 80, functions: 80, lines: 80, statements: 80 },
+		},
+		environment: "node",
+		globals: true,
+		include: ["{src,tests}/**/*.{test,spec}.{js,mjs,cjs,ts,mts,cts,jsx,tsx}", "__tests__/**/*.spec.ts"],
+		name: "${projectName}",
+		reporters: ["default"],
+		watch: false,
+	},
+}));
+`;
+
+const createSpecTsConfig = () => ({
+	compilerOptions: {
+		outDir: "./out-tsc/vitest",
+		types: ["vitest/globals", "vitest/importMeta", "vite/client", "node", "vitest"],
+	},
+	extends: "../../tsconfig.base.json",
+	include: [
+		"__tests__/**/*.spec.ts",
+		"vite.config.ts",
+		"vite.config.mts",
+		"vitest.config.ts",
+		"vitest.config.mts",
+		"src/**/*.ts",
+		"src/**/*.test.ts",
+		"src/**/*.spec.ts",
+		"src/**/*.test.tsx",
+		"src/**/*.spec.tsx",
+		"src/**/*.test.js",
+		"src/**/*.spec.js",
+		"src/**/*.test.jsx",
+		"src/**/*.spec.jsx",
+		"src/**/*.d.ts",
+	],
+});
+
+const createReadme = ({ domains, envPrefix, projectName, usesMongoDb }) => {
+	const domainsNote =
+		domains.length > 0
+			? ` the ${domains.map(({ propertyName }) => propertyName).join(", ")} domain repositor${domains.length > 1 ? "ies" : "y"}, but`
+			: "";
+
+	return `# @gentlemans-stack/${projectName}
+
+Generated Hono/oRPC service shell. It includes health, Scalar docs, OpenAPI, RPC, and REST transports, a \`DevAuthProvider\`-backed authenticate middleware, and${domainsNote} no product procedures yet.
+
+## Configuration
+
+Add these values to the repository root \`.env\`:
+
+${usesMongoDb ? `- \`${envPrefix}_MONGO_URI\` — MongoDB connection URI.\n` : ""}- \`${envPrefix}_API_ADDRESS\` — externally advertised service address.
+- \`${envPrefix}_API_HOST\` — listener host; defaults to \`0.0.0.0\`.
+- \`${envPrefix}_API_PORT\` — listener port; defaults to \`3000\`.
+- \`LOG_LEVEL\` and \`NODE_ENV\` — shared logging/runtime configuration.
+
+## Complete the service
+
+1. Define a contract in \`libs/<name>-contracts\` (see the \`contract\` generator) and, if it needs persistence, a domain in \`domains/<name>-domain\` (see the \`domain\` generator).
+2. Replace the empty router in \`src/lib/create-app.ts\` with the contract's typed handlers, using \`requireRole(...)\` from \`@gentlemans-stack/auth\` where a procedure needs authorization.
+3. Register only this service's shared OpenAPI schemas in \`src/lib/openapi-schemas.ts\`.
+4. Swap \`createDevAuthProvider()\` for \`createJwtAuthProvider(...)\` in \`src/lib/create-app.ts\` once real authentication is needed.
+
+## Commands
+
+- \`pnpm nx serve ${projectName}\` — run locally.
+- \`pnpm nx test ${projectName}\` — run service tests.
+- \`pnpm nx typecheck ${projectName}\` — type-check the service and dependencies.
+- \`pnpm nx build ${projectName}\` — create the deployable bundle.
+- \`pnpm nx prune ${projectName}\` — create the deployment manifest and workspace modules.
+- \`pnpm nx docker:build ${projectName}\` — build the container image.
+`;
+};
+
+async function deployableServiceGenerator(tree, options) {
+	const projectName = names(options.name).fileName;
+	const { className, constantName } = names(projectName);
+	const projectRoot = joinPathFragments("services", projectName);
+	const usesMongoDb = (options.database ?? "mongodb") === "mongodb";
+	const databaseName = options.databaseName ?? projectName.replace(apiSuffixPattern, "");
+	const envPrefix = options.envPrefix ?? constantName;
+	const domains = resolveDomains(tree, options.domains);
+
+	if (domains.length > 0 && !usesMongoDb) {
+		throw new Error("--domains requires --database=mongodb.");
+	}
+	if (tree.exists(projectRoot)) {
+		throw new Error(`${projectRoot} already exists.`);
+	}
+
+	await applicationGenerator(tree, {
+		bundler: "esbuild",
+		directory: projectRoot,
+		docker: false,
+		e2eTestRunner: "none",
+		framework: "none",
+		linter: "none",
+		name: projectName,
+		skipFormat: true,
+		unitTestRunner: "none",
+		useProjectJson: false,
+	});
+
+	updateJson(tree, `${projectRoot}/package.json`, (packageJson) => ({
+		...packageJson,
+		dependencies: getDependencies(usesMongoDb, domains),
+		name: `@gentlemans-stack/${projectName}`,
+		nx: { name: projectName, targets: getTargets(projectName, projectRoot) },
+	}));
+	updateJson(tree, `${projectRoot}/tsconfig.app.json`, (tsConfig) => ({
+		...tsConfig,
+		references: getTypeScriptReferences(usesMongoDb, domains),
+	}));
+	updateJson(tree, `${projectRoot}/tsconfig.json`, (tsConfig) => ({
+		...tsConfig,
+		references: [
+			...(tsConfig.references ?? []).filter(({ path }) => path !== "./tsconfig.spec.json"),
+			{ path: "./tsconfig.spec.json" },
+		],
+	}));
+
+	tree.write(`${projectRoot}/src/lib/config/index.ts`, createConfig({ className, envPrefix, usesMongoDb }));
+	tree.write(`${projectRoot}/src/lib/create-app.ts`, createApp({ className, domains }));
+	tree.write(`${projectRoot}/src/lib/openapi-schemas.ts`, createOpenApiSchemas());
+	tree.write(`${projectRoot}/src/main.ts`, createMain({ className, databaseName, domains, projectName, usesMongoDb }));
+	tree.write(`${projectRoot}/__tests__/app.spec.ts`, createAppSpec({ className, domains, projectName }));
+	tree.write(`${projectRoot}/vitest.config.mts`, createVitestConfig(projectName));
+	tree.write(`${projectRoot}/tsconfig.spec.json`, `${JSON.stringify(createSpecTsConfig(), null, 2)}\n`);
+	tree.write(`${projectRoot}/.dockerignore`, "**/node_modules\n.env\n");
+	tree.write(
+		`${projectRoot}/Dockerfile`,
+		[
+			"# syntax=docker/dockerfile:1",
+			"",
+			"FROM docker.io/node:lts-alpine AS dependencies",
+			"",
+			"RUN corepack enable",
+			"",
+			"WORKDIR /app",
+			"",
+			"COPY dist .",
+			"",
+			"# Nx preserves devDependencies in package.json while pruning them from the deployment lockfile.",
+			'RUN node -e \'const fs = require("node:fs"); const packageJson = JSON.parse(fs.readFileSync("package.json", "utf8")); delete packageJson.devDependencies; fs.writeFileSync("package.json", JSON.stringify(packageJson, null, 2) + "\\n");\'',
+			"",
+			"RUN CI=true pnpm install --frozen-lockfile --prod",
+			"",
+			"FROM docker.io/node:lts-alpine AS runner",
+			"",
+			"WORKDIR /app",
+			"",
+			"COPY --from=dependencies --chown=node:node /app/node_modules ./node_modules",
+			"COPY --from=dependencies --chown=node:node /app/main.js ./main.js",
+			"COPY --from=dependencies --chown=node:node /app/package.json ./package.json",
+			"",
+			"USER node",
+			"",
+			'CMD [ "node", "main.js" ]',
+			"",
+		].join("\n")
+	);
+	tree.write(
+		`${projectRoot}/pnpm-workspace.yaml`,
+		["packages:", '  - "."', '  - "workspace_modules/@gentlemans-stack/*"', getBuildPolicy(tree)].join("\n")
+	);
+	tree.write(`${projectRoot}/README.md`, createReadme({ domains, envPrefix, projectName, usesMongoDb }));
+
+	await formatFiles(tree);
+}
+
+module.exports = { deployableServiceGenerator };

@@ -25,6 +25,7 @@ catalog:
   "@nx/react": 23.2.0
   "@nx/node": 23.2.0
   "@nx/esbuild": 23.2.0
+  "@nx/devkit": 23.2.0
   "@nx/web": 23.2.0
 
   # Test/build tooling

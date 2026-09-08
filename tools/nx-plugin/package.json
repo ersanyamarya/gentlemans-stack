@@ -1,0 +1,13 @@
+{
+  "name": "@gentlemans-stack/nx-plugin",
+  "version": "0.0.0",
+  "private": true,
+  "scripts": {
+    "test": "node --test generators/*/generator.spec.js"
+  },
+  "devDependencies": {
+    "@nx/devkit": "catalog:",
+    "@nx/node": "catalog:"
+  },
+  "generators": "./generators.json"
+}
