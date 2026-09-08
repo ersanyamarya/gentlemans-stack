@@ -5,5 +5,28 @@
     "ultracite/biome/vitest",
     "ultracite/biome/tanstack"
   ],
-  "$schema": "./node_modules/@biomejs/biome/configuration_schema.json"
+  "$schema": "./node_modules/@biomejs/biome/configuration_schema.json",
+  "formatter": {
+    "lineWidth": 132,
+    "indentWidth": 2,
+    "bracketSpacing": true,
+    "attributePosition": "auto",
+    "indentStyle": "tab",
+    "bracketSameLine": true
+  },
+  "linter": {
+    "rules": {
+      "style": {
+        "useConsistentTypeDefinitions": {
+          "level": "warn",
+          "options": {
+            "style": "type"
+          }
+        }
+      },
+      "performance": {
+        "noBarrelFile": "info"
+      }
+    }
+  }
 }
