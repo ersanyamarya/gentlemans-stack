@@ -1,0 +1,28 @@
+{
+  "name": "@gentlemans-stack/email-templates",
+  "version": "0.0.1",
+  "private": true,
+  "exports": {
+    ".": "./src/index.ts",
+    "./package.json": "./package.json"
+  },
+  "scripts": {
+    "email:build": "email build --dir src/emails",
+    "email:dev": "email dev --dir src/emails --port 4300",
+    "email:export": "email export --dir src/emails --outDir dist/emails --pretty"
+  },
+  "dependencies": {
+    "@react-email/render": "catalog:",
+    "react": "catalog:",
+    "react-dom": "catalog:",
+    "react-email": "catalog:"
+  },
+  "devDependencies": {
+    "@react-email/ui": "catalog:",
+    "@types/react": "catalog:",
+    "@types/react-dom": "catalog:"
+  },
+  "nx": {
+    "name": "email-templates"
+  }
+}

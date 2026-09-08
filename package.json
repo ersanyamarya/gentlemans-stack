@@ -29,6 +29,7 @@
     "@orpc/zod": "catalog:",
     "@react-email/components": "catalog:",
     "@react-email/render": "catalog:",
+    "@react-email/ui": "catalog:",
     "@swc/core": "catalog:",
     "@swc/helpers": "catalog:",
     "@tailwindcss/vite": "catalog:",
@@ -75,6 +76,7 @@
     "tailwindcss": "catalog:",
 
     "tslib": "catalog:",
+    "tw-animate-css": "catalog:",
     "typescript": "catalog:",
     "ultracite": "catalog:",
 

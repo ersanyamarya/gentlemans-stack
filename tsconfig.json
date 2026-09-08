@@ -29,6 +29,12 @@
     },
     {
       "path": "./libs/auth"
+    },
+    {
+      "path": "./ui-libs/design-system"
+    },
+    {
+      "path": "./apps/email-templates"
     }
   ],
   "compilerOptions": {

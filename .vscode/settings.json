@@ -52,6 +52,7 @@
     "source.fixAll.biome": "explicit",
     "source.organizeImports.biome": "explicit"
   },
+  "nxConsole.projectViewingStyle": "tree",
   "chat.agentSkillsLocations": {
     ".claude/skills": true
   },
