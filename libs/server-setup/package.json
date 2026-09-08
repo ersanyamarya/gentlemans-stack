@@ -1,0 +1,53 @@
+{
+  "name": "@gentlemans-stack/server-setup",
+  "version": "0.0.1",
+  "private": true,
+  "exports": {
+    ".": {
+      "types": "./src/index.ts",
+      "import": "./src/index.ts",
+      "default": "./src/index.ts"
+    },
+    "./context": {
+      "types": "./src/lib/context.ts",
+      "import": "./src/lib/context.ts",
+      "default": "./src/lib/context.ts"
+    },
+    "./exceptions": {
+      "types": "./src/lib/exceptions/index.ts",
+      "import": "./src/lib/exceptions/index.ts",
+      "default": "./src/lib/exceptions/index.ts"
+    },
+    "./graceful-shutdown": {
+      "types": "./src/lib/graceful-shutdown/index.ts",
+      "import": "./src/lib/graceful-shutdown/index.ts",
+      "default": "./src/lib/graceful-shutdown/index.ts"
+    },
+    "./package.json": "./package.json",
+    "./service-server": {
+      "types": "./src/lib/service-server.ts",
+      "import": "./src/lib/service-server.ts",
+      "default": "./src/lib/service-server.ts"
+    }
+  },
+  "main": "./src/index.ts",
+  "types": "./src/index.ts",
+  "dependencies": {
+    "@gentlemans-stack/app-errors": "workspace:*",
+    "@gentlemans-stack/auth": "workspace:*",
+    "@gentlemans-stack/global-types": "workspace:*",
+    "@gentlemans-stack/request-logger": "workspace:*",
+    "@hono/node-server": "catalog:",
+    "@orpc/openapi": "catalog:",
+    "@orpc/server": "catalog:",
+    "@orpc/zod": "catalog:",
+    "evlog": "catalog:",
+    "hono": "catalog:"
+  },
+  "devDependencies": {
+    "@types/node": "catalog:"
+  },
+  "nx": {
+    "name": "server-setup"
+  }
+}

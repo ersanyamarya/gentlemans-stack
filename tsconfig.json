@@ -2,7 +2,35 @@
   "extends": "./tsconfig.base.json",
   "compileOnSave": false,
   "files": [],
-  "references": [],
+  "references": [
+    {
+      "path": "./libs/request-logger"
+    },
+    {
+      "path": "./libs/configuration"
+    },
+    {
+      "path": "./libs/test-support"
+    },
+    {
+      "path": "./libs/global-types"
+    },
+    {
+      "path": "./libs/server-setup"
+    },
+    {
+      "path": "./libs/app-errors"
+    },
+    {
+      "path": "./libs/connectors"
+    },
+    {
+      "path": "./libs/email"
+    },
+    {
+      "path": "./libs/auth"
+    }
+  ],
   "compilerOptions": {
     "strictNullChecks": true
   }

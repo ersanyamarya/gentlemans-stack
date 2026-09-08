@@ -1,0 +1,21 @@
+{
+  "name": "@gentlemans-stack/global-types",
+  "version": "0.0.1",
+  "private": true,
+  "exports": {
+    "./package.json": "./package.json",
+    "./custom-schemas/*": "./src/custom-schemas/*.type.ts",
+    "./utils": "./src/utils.type.ts"
+  },
+  "main": "./src/utils.type.ts",
+  "dependencies": {
+    "bson": "catalog:",
+    "zod": "catalog:"
+  },
+  "devDependencies": {
+    "@types/node": "catalog:"
+  },
+  "nx": {
+    "name": "global-types"
+  }
+}
