@@ -1,0 +1,66 @@
+---
+name: script-writer
+description: "Generate a new plain-Node (.mjs) script in scripts/ following the repo's script conventions (no bash, no utils.sh, no argument-parsing library). Use when adding a new scripts/*.mjs script or asking how the existing scripts are structured."
+user-invocable: true
+---
+
+# Write a Script
+
+## When to Use
+
+- Adding a new script to [scripts/](../../../scripts/)
+- Asking how the existing `scripts/*.mjs` scripts are structured or why they look the way they do
+
+## Procedure
+
+> Before writing any code, apply the implementation checklist in [CLAUDE.md](../../../CLAUDE.md): YAGNI → reuse what exists → stdlib → native platform feature → installed dependency → one line → only then the minimum that works.
+
+This repo is Node-only for tooling scripts: zero bash, no `scripts/utils.sh`, no shell signal traps or `awk`-based help parsing. Every script is a plain ES module (`.mjs`) run directly with `node scripts/<name>.mjs`.
+
+1. **Confirm scope with the user** if any of these are unclear:
+   - What the script does and its one-line purpose
+   - Its arguments (positional args, flags/env vars) and their defaults
+   - The kebab-case filename, e.g. `do-the-thing.mjs`
+   - Whether it duplicates an existing script in [scripts/](../../../scripts/) — read the directory first; reuse or extend rather than re-implement.
+   - Whether it's better solved by an installed dependency or a root `package.json` one-liner than a new script at all (e.g. cache/dist cleanup is `rimraf` + `nx reset` wired as a `"clean"` script, not a bespoke file) — see the CLAUDE.md checklist above.
+
+2. **Create `scripts/<name>.mjs`**, following the shape of [scripts/build-docker-image.mjs](../../../scripts/build-docker-image.mjs) and [scripts/run-docker-image.mjs](../../../scripts/run-docker-image.mjs):
+
+   ```js
+   import { execFileSync } from "node:child_process";
+   // ...other node: builtins as needed (node:fs, node:path, node:url)
+
+   const [, , positionalArg, ...options] = process.argv;
+
+   if (!positionalArg) {
+   	throw new Error("Usage: node scripts/<name>.mjs <positional-arg> [--some-flag]");
+   }
+
+   // ... validate inputs by throwing Error() early, before doing any work ...
+
+   // ... main logic — call out to CLI tools with execFileSync(cmd, args, { stdio: "inherit" }) ...
+   ```
+
+3. **Follow these house rules while filling in the script:**
+   - No shebang line — scripts are invoked as `node scripts/<name>.mjs`, not executed directly, so there's nothing to make executable and no `chmod +x` step.
+   - Argument parsing is plain array destructuring off `process.argv` (`const [, , arg1, ...rest] = process.argv`) — no `yargs`/`commander`/argument-parsing dependency unless the script's flag surface genuinely outgrows that (YAGNI).
+   - Validate preconditions by `throw`ing a descriptive `Error` as early as possible (see both reference scripts) instead of a custom logging helper — there is no `utils.sh` equivalent and none should be added. Node's default uncaught-exception output (message + non-zero exit code) is the error-reporting mechanism.
+   - Read config from `process.env` directly (e.g. `DOCKER_IMAGE_NAME`, `DOCKER_PUSH`) with `??` for defaults — no `.env`-loading library for a build/tooling script; that's what `libs/configuration`'s Zod-schema env loader is for inside actual services.
+   - Shell out with `node:child_process`'s `execFileSync(cmd, args, { stdio: "inherit" })` — pass args as an array, never build a shell string, so there's no quoting/injection risk.
+   - Indentation matches the existing scripts (tabs, per the repo's Biome/formatting config) — don't switch to spaces.
+   - Only add flags/options the caller actually needs — don't pre-build options for hypothetical future use (YAGNI).
+
+4. **Verify:**
+
+   ```bash
+   node scripts/<name>.mjs                 # confirm it runs / the usage error is clear with no args
+   node scripts/<name>.mjs <args>           # confirm the happy path
+   ```
+
+5. **Wire it into `package.json`** as an npm script if it's meant to be run via `pnpm <name>` / `nx`-adjacent tooling, matching how `build-docker-image.mjs` and `run-docker-image.mjs` are invoked from the generated service targets, rather than leaving it as a bare file callers have to remember the path to.
+
+## Critical Rules
+
+- Never write a bash script or reintroduce `scripts/utils.sh` — this repo is deliberately zero-bash for tooling; if a task seems to need shell-only behavior, it's usually just a `child_process` call away in Node.
+- Never hand-roll a `--help`/usage-text mechanism — the convention here is a thrown `Error` with a one-line `Usage: node scripts/<name>.mjs ...` message, not a header-comment-driven `--help` flag.
+- Never invoke external commands via a shell string (`exec`/`execSync` with an interpolated string) — always `execFileSync`/`spawnSync` with an argument array.
