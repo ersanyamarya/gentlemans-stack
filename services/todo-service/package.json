@@ -1,0 +1,142 @@
+{
+  "name": "@gentlemans-stack/todo-service",
+  "version": "0.0.1",
+  "private": true,
+  "dependencies": {
+    "@gentlemans-stack/app-errors": "workspace:*",
+    "@gentlemans-stack/auth": "workspace:*",
+    "@gentlemans-stack/configuration": "workspace:*",
+    "@gentlemans-stack/connectors": "workspace:*",
+    "@gentlemans-stack/global-types": "workspace:*",
+    "@gentlemans-stack/server-setup": "workspace:*",
+    "@gentlemans-stack/todo-contracts": "workspace:*",
+    "@gentlemans-stack/todo-domain": "workspace:*",
+    "@hono/node-server": "catalog:",
+    "@orpc/contract": "catalog:",
+    "@orpc/openapi": "catalog:",
+    "@orpc/server": "catalog:",
+    "@orpc/zod": "catalog:",
+    "bson": "catalog:",
+    "evlog": "catalog:",
+    "hono": "catalog:",
+    "http-status-codes": "catalog:",
+    "mongodb": "catalog:",
+    "mongoose": "catalog:",
+    "zod": "catalog:"
+  },
+  "devDependencies": {
+    "@gentlemans-stack/test-support": "workspace:*"
+  },
+  "nx": {
+    "name": "todo-service",
+    "targets": {
+      "build": {
+        "configurations": {
+          "development": {},
+          "production": {
+            "esbuildOptions": {
+              "outExtension": {
+                ".js": ".js"
+              },
+              "sourcemap": false
+            }
+          }
+        },
+        "defaultConfiguration": "production",
+        "executor": "@nx/esbuild:esbuild",
+        "options": {
+          "assets": [
+            "services/todo-service/pnpm-workspace.yaml"
+          ],
+          "bundle": true,
+          "esbuildOptions": {
+            "outExtension": {
+              ".js": ".js"
+            },
+            "sourcemap": true
+          },
+          "format": [
+            "cjs"
+          ],
+          "main": "services/todo-service/src/main.ts",
+          "outputPath": "services/todo-service/dist",
+          "platform": "node",
+          "tsConfig": "services/todo-service/tsconfig.app.json"
+        },
+        "outputs": [
+          "{options.outputPath}"
+        ]
+      },
+      "copy-workspace-modules": {
+        "cache": true,
+        "dependsOn": [
+          "build"
+        ],
+        "executor": "@nx/js:copy-workspace-modules",
+        "options": {
+          "buildTarget": "build"
+        },
+        "outputs": [
+          "{workspaceRoot}/services/todo-service/dist/workspace_modules"
+        ]
+      },
+      "docker:build": {
+        "command": "node ../../scripts/build-docker-image.mjs todo-service",
+        "dependsOn": [
+          "build",
+          "prune"
+        ],
+        "options": {
+          "cwd": "services/todo-service"
+        }
+      },
+      "docker:run": {
+        "command": "node ../../scripts/run-docker-image.mjs todo-service",
+        "options": {
+          "cwd": "services/todo-service"
+        }
+      },
+      "prune": {
+        "dependsOn": [
+          "prune-lockfile",
+          "copy-workspace-modules"
+        ],
+        "executor": "nx:noop"
+      },
+      "prune-lockfile": {
+        "cache": true,
+        "dependsOn": [
+          "build"
+        ],
+        "executor": "@nx/js:prune-lockfile",
+        "options": {
+          "buildTarget": "build"
+        },
+        "outputs": [
+          "{workspaceRoot}/services/todo-service/dist/package.json",
+          "{workspaceRoot}/services/todo-service/dist/pnpm-lock.yaml"
+        ]
+      },
+      "serve": {
+        "configurations": {
+          "development": {
+            "buildTarget": "todo-service:build:development"
+          },
+          "production": {
+            "buildTarget": "todo-service:build:production"
+          }
+        },
+        "continuous": true,
+        "defaultConfiguration": "development",
+        "dependsOn": [
+          "build"
+        ],
+        "executor": "@nx/js:node",
+        "options": {
+          "buildTarget": "todo-service:build",
+          "runBuildTargetDependencies": false
+        }
+      }
+    }
+  }
+}

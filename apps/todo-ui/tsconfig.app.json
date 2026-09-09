@@ -1,0 +1,30 @@
+{
+  "compilerOptions": {
+    "jsx": "react-jsx",
+    "lib": ["dom"],
+    "module": "esnext",
+    "moduleResolution": "bundler",
+    "outDir": "dist",
+    "rootDir": "src",
+    "tsBuildInfoFile": "dist/tsconfig.app.tsbuildinfo",
+    "types": ["node", "vite/client"]
+  },
+  "exclude": [
+    "dist",
+    "out-tsc",
+    "src/**/*.spec.*",
+    "src/**/*.test.*",
+    "vite.config.mts",
+    "vitest.config.mts"
+  ],
+  "extends": "../../tsconfig.base.json",
+  "include": ["src/**/*.ts", "src/**/*.tsx"],
+  "references": [
+    {
+      "path": "../../libs/todo-contracts/tsconfig.lib.json"
+    },
+    {
+      "path": "../../ui-libs/design-system/tsconfig.lib.json"
+    }
+  ]
+}

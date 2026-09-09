@@ -35,6 +35,18 @@
     },
     {
       "path": "./apps/email-templates"
+    },
+    {
+      "path": "./services/todo-service"
+    },
+    {
+      "path": "./libs/todo-contracts"
+    },
+    {
+      "path": "./domains/todo-domain"
+    },
+    {
+      "path": "./apps/todo-ui"
     }
   ],
   "compilerOptions": {

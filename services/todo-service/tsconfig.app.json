@@ -1,0 +1,40 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "outDir": "dist",
+    "types": ["node"],
+    "rootDir": "src",
+    "tsBuildInfoFile": "dist/tsconfig.app.tsbuildinfo"
+  },
+  "include": ["src/**/*.ts"],
+  "exclude": [],
+  "references": [
+    {
+      "path": "../../libs/todo-contracts/tsconfig.lib.json"
+    },
+    {
+      "path": "../../libs/server-setup/tsconfig.lib.json"
+    },
+    {
+      "path": "../../libs/global-types/tsconfig.lib.json"
+    },
+    {
+      "path": "../../libs/connectors/tsconfig.lib.json"
+    },
+    {
+      "path": "../../libs/configuration/tsconfig.lib.json"
+    },
+    {
+      "path": "../../libs/auth/tsconfig.lib.json"
+    },
+    {
+      "path": "../../libs/app-errors/tsconfig.lib.json"
+    },
+    {
+      "path": "../../domains/todo-domain/tsconfig.lib.json"
+    },
+    {
+      "path": "../../libs/test-support/tsconfig.lib.json"
+    }
+  ]
+}

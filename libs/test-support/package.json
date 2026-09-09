@@ -20,5 +20,8 @@
   },
   "devDependencies": {
     "@types/node": "catalog:"
+  },
+  "nx": {
+    "name": "test-support"
   }
 }

@@ -1,0 +1,100 @@
+{
+  "name": "@gentlemans-stack/todo-ui",
+  "version": "0.0.1",
+  "private": true,
+  "dependencies": {
+    "@gentlemans-stack/design-system": "workspace:*",
+    "@gentlemans-stack/todo-contracts": "workspace:*",
+    "@orpc/client": "catalog:",
+    "@orpc/contract": "catalog:",
+    "@orpc/tanstack-query": "catalog:",
+    "@tanstack/react-query": "catalog:",
+    "@tanstack/react-router": "catalog:",
+    "@tanstack/react-router-with-query": "catalog:",
+    "@tanstack/react-start": "catalog:",
+    "react": "catalog:",
+    "react-dom": "catalog:"
+  },
+  "devDependencies": {
+    "@inlang/paraglide-js": "catalog:",
+    "@tailwindcss/vite": "catalog:",
+    "@testing-library/dom": "catalog:",
+    "@testing-library/react": "catalog:",
+    "@vitejs/plugin-react": "catalog:",
+    "jsdom": "catalog:",
+    "nitro": "catalog:",
+    "tailwindcss": "catalog:",
+    "typescript": "catalog:",
+    "vite": "catalog:",
+    "vitest": "catalog:"
+  },
+  "nx": {
+    "name": "todo-ui",
+    "targets": {
+      "build": {
+        "dependsOn": [
+          "generate-i18n",
+          "^build"
+        ],
+        "options": {
+          "command": "NODE_ENV=production vite build",
+          "cwd": "apps/todo-ui"
+        }
+      },
+      "docker:build": {
+        "command": "node ../../scripts/build-docker-image.mjs todo-ui",
+        "dependsOn": [
+          "build"
+        ],
+        "options": {
+          "cwd": "apps/todo-ui"
+        }
+      },
+      "docker:run": {
+        "command": "node ../../scripts/run-docker-image.mjs todo-ui",
+        "options": {
+          "cwd": "apps/todo-ui"
+        }
+      },
+      "generate-i18n": {
+        "cache": true,
+        "executor": "nx:run-commands",
+        "inputs": [
+          "{projectRoot}/messages/**/*",
+          "{projectRoot}/project.inlang/**/*",
+          {
+            "externalDependencies": [
+              "@inlang/paraglide-js"
+            ]
+          }
+        ],
+        "options": {
+          "command": "paraglide-js compile --project ./project.inlang --outdir ./src/paraglide --strategy url baseLocale --emit-ts-declarations --silent",
+          "cwd": "apps/todo-ui"
+        },
+        "outputs": [
+          "{projectRoot}/src/paraglide"
+        ]
+      },
+      "test": {
+        "dependsOn": [
+          "generate-i18n"
+        ],
+        "options": {
+          "command": "vitest run",
+          "cwd": "apps/todo-ui"
+        }
+      },
+      "typecheck": {
+        "dependsOn": [
+          "generate-i18n",
+          "^typecheck"
+        ],
+        "options": {
+          "command": "tsc --build tsconfig.app.json --emitDeclarationOnly",
+          "cwd": "apps/todo-ui"
+        }
+      }
+    }
+  }
+}

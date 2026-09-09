@@ -23,6 +23,7 @@
     "@nx/vite": "catalog:",
     "@nx/vitest": "catalog:",
     "@nx/web": "catalog:",
+    "@orpc/client": "catalog:",
     "@orpc/contract": "catalog:",
     "@orpc/openapi": "catalog:",
     "@orpc/server": "catalog:",

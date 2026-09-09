@@ -1,0 +1,11 @@
+packages:
+  - "."
+  - "workspace_modules/@gentlemans-stack/*"
+allowBuilds:
+  lefthook: true
+  nx: true
+  esbuild: true
+  "@swc/core": true
+  "@parcel/watcher": true
+  mongodb-memory-server: true
+  unrs-resolver: true
