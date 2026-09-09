@@ -20,6 +20,7 @@
     "evlog": "catalog:",
     "hono": "catalog:",
     "http-status-codes": "catalog:",
+    "jose": "catalog:",
     "mongodb": "catalog:",
     "mongoose": "catalog:",
     "zod": "catalog:"
@@ -115,6 +116,12 @@
         "outputs": [
           "{workspaceRoot}/services/todo-service/dist/package.json",
           "{workspaceRoot}/services/todo-service/dist/pnpm-lock.yaml"
+        ]
+      },
+      "sync-deploy-deps": {
+        "command": "node scripts/sync-bundle-dependencies.mjs todo-service --check --skip-build",
+        "dependsOn": [
+          "build"
         ]
       },
       "serve": {

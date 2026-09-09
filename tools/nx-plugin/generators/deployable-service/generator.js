@@ -79,6 +79,10 @@ const getTargets = (projectName, projectRoot) => ({
 		executor: "@nx/js:node",
 		options: { buildTarget: `${projectName}:build`, runBuildTargetDependencies: false },
 	},
+	"sync-deploy-deps": {
+		command: `node scripts/sync-bundle-dependencies.mjs ${projectName} --check --skip-build`,
+		dependsOn: ["build"],
+	},
 });
 
 const getDependencies = (usesMongoDb, domains) => ({

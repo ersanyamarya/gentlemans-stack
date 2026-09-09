@@ -1,0 +1,110 @@
+import { execFileSync } from "node:child_process";
+import { readFileSync, writeFileSync } from "node:fs";
+import { builtinModules } from "node:module";
+import { basename, join } from "node:path";
+
+const args = process.argv.slice(2);
+const check = args.includes("--check");
+const skipBuild = args.includes("--skip-build");
+const projectName = args.find((argument) => !argument.startsWith("--"));
+const catalogEntryPattern = /^ {2}(?:"([^"]+)"|([^:\s]+)):\s*.+$/;
+const requirePattern = /require\(["']([^"']+)["']\)/g;
+
+if (!projectName) {
+	throw new Error("Usage: pnpm sync:deploy-deps <nx-project-name> [--check] [--skip-build]");
+}
+
+const runPnpm = (commandArgs) => execFileSync("pnpm", commandArgs, { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] });
+
+const getPackageRoot = () => {
+	const project = JSON.parse(runPnpm(["nx", "show", "project", projectName, "--json"]));
+	return project.root;
+};
+
+const getCatalogDependencies = () => {
+	const workspaceConfig = readFileSync("pnpm-workspace.yaml", "utf8");
+	const catalog = new Set();
+	let inCatalog = false;
+
+	for (const line of workspaceConfig.split("\n")) {
+		if (line === "catalog:") {
+			inCatalog = true;
+			continue;
+		}
+
+		if (inCatalog && line.length > 0 && !line.startsWith(" ")) {
+			break;
+		}
+
+		const match = inCatalog ? line.match(catalogEntryPattern) : undefined;
+		if (match) {
+			catalog.add(match[1] ?? match[2]);
+		}
+	}
+
+	return catalog;
+};
+
+const getPackageRootName = (specifier) =>
+	specifier.startsWith("@") ? specifier.split("/").slice(0, 2).join("/") : specifier.split("/")[0];
+
+const getExternalBundleDependencies = (outputFile) => {
+	const bundle = readFileSync(outputFile, "utf8");
+	const builtins = new Set(builtinModules.flatMap((moduleName) => [moduleName, `node:${moduleName}`]));
+	const specifiers = [...bundle.matchAll(requirePattern)].map((match) => match[1]);
+
+	return [
+		...new Set(
+			specifiers
+				.filter((specifier) => !(specifier.startsWith(".") || specifier.startsWith("/") || builtins.has(specifier)))
+				.map(getPackageRootName)
+		),
+	].sort();
+};
+
+if (!skipBuild) {
+	runPnpm(["nx", "build", projectName]);
+}
+
+const projectRoot = getPackageRoot();
+const packageJsonPath = join(projectRoot, "package.json");
+const packageJson = JSON.parse(readFileSync(packageJsonPath, "utf8"));
+const buildOptions = packageJson.nx?.targets?.build?.options;
+
+if (!(buildOptions?.main && buildOptions.outputPath)) {
+	throw new Error(`${projectName} must define nx.targets.build.options.main and outputPath.`);
+}
+
+const bundlePath = join(buildOptions.outputPath, `${basename(buildOptions.main).replace(/\.[^.]+$/, "")}.js`);
+const catalogDependencies = getCatalogDependencies();
+const externalDependencies = getExternalBundleDependencies(bundlePath);
+const missingCatalogEntries = externalDependencies.filter((dependency) => !catalogDependencies.has(dependency));
+
+if (missingCatalogEntries.length > 0) {
+	throw new Error(
+		`The bundle retains dependencies missing from pnpm-workspace.yaml catalog: ${missingCatalogEntries.join(", ")}. Add them with pnpm add <package> --save-prod --save-catalog.`
+	);
+}
+
+const dependencies = packageJson.dependencies ?? {};
+const missingDependencies = externalDependencies.filter((dependency) => !(dependency in dependencies));
+
+if (missingDependencies.length === 0) {
+	console.log(`${projectName}: deployment dependencies are already synchronized.`);
+	process.exit(0);
+}
+
+if (check) {
+	console.error(`${projectName}: missing deployment dependencies: ${missingDependencies.join(", ")}`);
+	process.exit(1);
+}
+
+packageJson.dependencies = Object.fromEntries(
+	Object.entries({
+		...dependencies,
+		...Object.fromEntries(missingDependencies.map((dependency) => [dependency, "catalog:"])),
+	}).sort(([left], [right]) => left.localeCompare(right))
+);
+writeFileSync(packageJsonPath, `${JSON.stringify(packageJson, null, "\t")}\n`);
+runPnpm(["install", "--lockfile-only"]);
+console.log(`${projectName}: added ${missingDependencies.join(", ")} and refreshed pnpm-lock.yaml.`);
