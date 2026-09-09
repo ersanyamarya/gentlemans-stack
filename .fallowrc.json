@@ -1,0 +1,76 @@
+{
+  "$schema": "https://raw.githubusercontent.com/fallow-rs/fallow/main/schema.json",
+  "entry": ["src/index.{ts,tsx,js,jsx}", "src/main.{ts,tsx,js,jsx}"],
+  "ignorePatterns": [
+    ".claude/**",
+    "scripts/build-docker-image.mjs",
+    "scripts/run-docker-image.mjs"
+  ],
+  "ignoreDependencies": [
+    "@orpc/contract",
+    "@orpc/openapi",
+    "@orpc/zod",
+    "bson",
+    "http-status-codes",
+    "jose",
+    "mongodb"
+  ],
+  "workspaces": {
+    "patterns": [
+      "libs/*",
+      "ui-libs/*",
+      "domains/*",
+      "services/*",
+      "apps/*",
+      "tools/*"
+    ]
+  },
+  "rules": {
+    "boundary-violation": "warn",
+    "private-type-leaks": "warn"
+  },
+  "boundaries": {
+    "zones": [
+      {
+        "name": "foundation",
+        "patterns": [
+          "libs/global-types/src/**",
+          "libs/configuration/src/**",
+          "libs/connectors/src/**",
+          "libs/app-errors/src/**",
+          "libs/request-logger/src/**",
+          "libs/auth/src/**"
+        ]
+      },
+      { "name": "contracts", "patterns": ["libs/todo-contracts/src/**"] },
+      { "name": "domains", "patterns": ["domains/todo-domain/src/**"] },
+      { "name": "transport", "patterns": ["libs/server-setup/src/**"] },
+      {
+        "name": "ui-foundation",
+        "patterns": ["ui-libs/design-system/src/**", "libs/email/src/**"]
+      },
+      {
+        "name": "applications",
+        "patterns": ["services/*/src/**", "apps/*/src/**"]
+      }
+    ],
+    "rules": [
+      { "from": "foundation", "allow": ["foundation"] },
+      { "from": "contracts", "allow": ["contracts", "foundation"] },
+      { "from": "domains", "allow": ["domains", "foundation"] },
+      { "from": "transport", "allow": ["foundation", "transport"] },
+      { "from": "ui-foundation", "allow": ["ui-foundation", "foundation"] },
+      {
+        "from": "applications",
+        "allow": [
+          "applications",
+          "contracts",
+          "domains",
+          "foundation",
+          "transport",
+          "ui-foundation"
+        ]
+      }
+    ]
+  }
+}

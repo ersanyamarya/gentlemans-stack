@@ -9,8 +9,8 @@ const addRootTypeScriptReference = (tree, projectRoot) => {
 
 const createPackageJson = (projectName) => ({
 	dependencies: {
-		"@gentlemans-stack/global-types": "workspace:*",
-		"@gentlemans-stack/request-logger": "workspace:*",
+		evlog: "catalog:",
+		mongoose: "catalog:",
 	},
 	devDependencies: {
 		"@gentlemans-stack/test-support": "workspace:*",
@@ -59,11 +59,7 @@ const createLibTsConfig = () => ({
 	],
 	extends: "../../tsconfig.base.json",
 	include: ["src/**/*.ts"],
-	references: [
-		{ path: "../../libs/request-logger/tsconfig.lib.json" },
-		{ path: "../../libs/global-types/tsconfig.lib.json" },
-		{ path: "../../libs/test-support/tsconfig.lib.json" },
-	],
+	references: [{ path: "../../libs/test-support/tsconfig.lib.json" }],
 });
 
 const createSpecTsConfig = () => ({

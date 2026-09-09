@@ -10,6 +10,8 @@
   "main": "./src/utils.type.ts",
   "dependencies": {
     "bson": "catalog:",
+    "mongoose": "catalog:",
+    "openapi-types": "catalog:",
     "zod": "catalog:"
   },
   "devDependencies": {

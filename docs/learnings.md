@@ -1,0 +1,59 @@
+# Learnings
+
+A running log of decisions, opinions, and things learned about this codebase that aren't obvious
+from reading the code itself — the "why," not the "what." [opinions.md](opinions.md) is the
+settled, load-bearing stack choices; this file is the lower-stakes, higher-frequency log of
+everything else: a gotcha found while debugging, a convention chosen over an alternative, a
+tool's behavior that surprised us.
+
+Append an entry whenever a decision is made, an opinion is formed, or something non-obvious is
+learned while working in this repo — a bug's root cause, a library quirk, why one approach was
+picked over another, a false positive in a tool and why it's a false positive. Newest entries at
+the top. Keep each entry short: what was learned/decided, and why it matters.
+
+---
+
+## 2026-09-09 — A missing generator spec both hides test coverage and confuses fallow
+
+`tools/nx-plugin/generators/domain/generator.js` had no `generator.spec.js`, unlike the other
+three generators, which meant two separate problems from one root cause: no automated coverage
+of what the generator actually produces, and `fallow` flagging the file as dead code (it's only
+reachable via `generators.json`'s dynamic factory lookup — a spec importing the file directly is
+what makes it traceable for the other three). Writing the spec fixed both at once; no
+`ignorePatterns` entry was needed once it existed. While writing the spec, found the generator's
+own template baked in the exact "declared dependency the package doesn't import" bug from the
+entry below (it defaulted new domains to depending on `@gentlemans-stack/global-types` and
+`request-logger`, neither of which the generated schema/repository actually import — only
+`evlog` and `mongoose` are) — fixed the template so every future generated domain starts correct
+instead of needing the same manual fix `todo-domain` needed.
+
+## 2026-09-09 — Deployable-service `package.json` deps can't be inferred from that service's own source
+
+A `deployable-service`'s esbuild bundle (`bundle: true`) inlines every workspace lib it composes
+directly into one output file. The Docker-prune step (`prune-lockfile` + `copy-workspace-modules`)
+only reads the *service's own* `package.json` to decide what to install in the pruned image — it
+never walks the source of the libs that got inlined. So a package used only by a composed lib
+(e.g. `jose`, pulled in via `libs/auth`'s `JwtAuthProvider`) can silently be missing from the
+service's own `dependencies`, and the gap only surfaces once the pruned image tries to run.
+`scripts/sync-bundle-dependencies.mjs --check` catches this by scanning the actual compiled bundle
+for retained `require()` calls — the `sync-deploy-deps` Nx target now runs this automatically for
+every generated service (wired via `tools/nx-plugin/generators/deployable-service/generator.js`).
+
+## 2026-09-09 — Fallow's dead-code check and the bundle-dependency check disagree on purpose
+
+`fallow`'s static import-graph analysis flags a dependency as "unused" if the declaring package's
+*own source* never imports it directly — it has no notion of "this package bundles a sibling lib
+that needs it." That's exactly the shape of the deploy-dependency gap above: a deployable
+service's `package.json` legitimately lists packages (`jose`, `@orpc/contract`, `bson`, `mongodb`,
+etc.) that only its composed libs import directly. These are real, correct declarations, not dead
+code — they're in `.fallowrc.json`'s `ignoreDependencies` for exactly this reason. Don't remove
+one from that list without checking `sync-bundle-dependencies.mjs --check` first.
+
+## 2026-09-09 — pnpm's strict linking already prevents undeclared imports in libraries
+
+A `libs/*`/`domains/*` package can only resolve a package it declares itself — pnpm's workspace
+linking doesn't hoist across packages by default, so an undeclared import fails `typecheck`/build
+immediately. No extra tooling is needed to catch "a lib imports something it doesn't declare" —
+that class of bug is structurally impossible to miss. The `sync-deploy-deps` check above exists
+specifically for the one case pnpm's linking *doesn't* catch: a bundled service's own manifest
+needing to list what its composed libs need, since the prune step only looks at that one manifest.

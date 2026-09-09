@@ -121,7 +121,7 @@ this boilerplate.
 - Scripts are Node (`.mjs`) or root `package.json` one-liners backed by an installed dependency
   (e.g. `rimraf` for cleanup). No bash scripts in this repository — if a script needs shell
   logic, that's a signal to reach for an installed dependency or stdlib instead (see
-  [CLAUDE.md](CLAUDE.md)'s implementation principles).
+  [CLAUDE.md](../CLAUDE.md)'s implementation principles).
 - **Fallow** provides advisory dependency-layering/architecture-boundary checks
   (`.fallowrc.json`) matching the `libs/` → `domains/` → `services/`/`apps/` layering — so
   boundary violations are visible before they calcify, without hard-blocking the build.

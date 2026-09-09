@@ -27,12 +27,6 @@
       "path": "../../libs/app-errors/tsconfig.lib.json"
     },
     {
-      "path": "../../libs/request-logger/tsconfig.lib.json"
-    },
-    {
-      "path": "../../libs/global-types/tsconfig.lib.json"
-    },
-    {
       "path": "../../libs/test-support/tsconfig.lib.json"
     }
   ]

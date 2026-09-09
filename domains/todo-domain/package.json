@@ -14,8 +14,8 @@
   "types": "./src/index.ts",
   "dependencies": {
     "@gentlemans-stack/app-errors": "workspace:*",
-    "@gentlemans-stack/global-types": "workspace:*",
-    "@gentlemans-stack/request-logger": "workspace:*"
+    "evlog": "catalog:",
+    "mongoose": "catalog:"
   },
   "devDependencies": {
     "@gentlemans-stack/test-support": "workspace:*",
