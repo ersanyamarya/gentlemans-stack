@@ -1,11 +1,27 @@
-const { formatFiles, joinPathFragments, names, updateJson } = require("@nx/devkit");
+const { formatFiles, joinPathFragments, names } = require("@nx/devkit");
+const {
+	addRootTypeScriptReference,
+	assertProjectRootAvailable,
+	createNodeLibraryTsConfig,
+	createProjectTsConfig,
+	createVitestSpecTsConfig,
+	writeJson,
+} = require("../shared/generator-utils");
 
-const addRootTypeScriptReference = (tree, projectRoot) => {
-	updateJson(tree, "tsconfig.json", (tsConfig) => ({
-		...tsConfig,
-		references: [...(tsConfig.references ?? []), { path: `./${projectRoot}` }],
-	}));
-};
+const testFilePatterns = [
+	"vite.config.ts",
+	"vite.config.mts",
+	"vitest.config.ts",
+	"vitest.config.mts",
+	"src/**/*.test.ts",
+	"src/**/*.spec.ts",
+	"src/**/*.test.tsx",
+	"src/**/*.spec.tsx",
+	"src/**/*.test.js",
+	"src/**/*.spec.js",
+	"src/**/*.test.jsx",
+	"src/**/*.spec.jsx",
+];
 
 const createPackageJson = (projectName) => ({
 	dependencies: {
@@ -26,64 +42,6 @@ const createPackageJson = (projectName) => ({
 	private: true,
 	types: "./src/index.ts",
 	version: "0.0.1",
-});
-
-const createTsConfig = () => ({
-	extends: "../../tsconfig.base.json",
-	files: [],
-	include: [],
-	references: [{ path: "./tsconfig.lib.json" }, { path: "./tsconfig.spec.json" }],
-});
-
-const createLibTsConfig = () => ({
-	compilerOptions: {
-		emitDeclarationOnly: true,
-		outDir: "dist",
-		rootDir: "src",
-		tsBuildInfoFile: "dist/tsconfig.lib.tsbuildinfo",
-		types: ["node"],
-	},
-	exclude: [
-		"vite.config.ts",
-		"vite.config.mts",
-		"vitest.config.ts",
-		"vitest.config.mts",
-		"src/**/*.test.ts",
-		"src/**/*.spec.ts",
-		"src/**/*.test.tsx",
-		"src/**/*.spec.tsx",
-		"src/**/*.test.js",
-		"src/**/*.spec.js",
-		"src/**/*.test.jsx",
-		"src/**/*.spec.jsx",
-	],
-	extends: "../../tsconfig.base.json",
-	include: ["src/**/*.ts"],
-	references: [{ path: "../../libs/test-support/tsconfig.lib.json" }],
-});
-
-const createSpecTsConfig = () => ({
-	compilerOptions: {
-		outDir: "./out-tsc/vitest",
-		types: ["vitest/globals", "vitest/importMeta", "vite/client", "node", "vitest"],
-	},
-	extends: "../../tsconfig.base.json",
-	include: [
-		"vite.config.ts",
-		"vite.config.mts",
-		"vitest.config.ts",
-		"vitest.config.mts",
-		"src/**/*.test.ts",
-		"src/**/*.spec.ts",
-		"src/**/*.test.tsx",
-		"src/**/*.spec.tsx",
-		"src/**/*.test.js",
-		"src/**/*.spec.js",
-		"src/**/*.test.jsx",
-		"src/**/*.spec.jsx",
-		"src/**/*.d.ts",
-	],
-	references: [{ path: "./tsconfig.lib.json" }],
 });
 
 const createVitestConfig = (projectName) =>
@@ -222,14 +180,30 @@ async function domainGenerator(tree, options) {
 	const projectRoot = joinPathFragments("domains", projectName);
 	const collectionName = options.collection ?? `${resourceName}s`;
 
-	if (tree.exists(projectRoot)) {
-		throw new Error(`${projectRoot} already exists.`);
-	}
+	assertProjectRootAvailable(tree, projectRoot);
 
-	tree.write(`${projectRoot}/package.json`, `${JSON.stringify(createPackageJson(projectName), null, 2)}\n`);
-	tree.write(`${projectRoot}/tsconfig.json`, `${JSON.stringify(createTsConfig(), null, 2)}\n`);
-	tree.write(`${projectRoot}/tsconfig.lib.json`, `${JSON.stringify(createLibTsConfig(), null, 2)}\n`);
-	tree.write(`${projectRoot}/tsconfig.spec.json`, `${JSON.stringify(createSpecTsConfig(), null, 2)}\n`);
+	writeJson(tree, `${projectRoot}/package.json`, createPackageJson(projectName));
+	writeJson(
+		tree,
+		`${projectRoot}/tsconfig.json`,
+		createProjectTsConfig([{ path: "./tsconfig.lib.json" }, { path: "./tsconfig.spec.json" }])
+	);
+	writeJson(
+		tree,
+		`${projectRoot}/tsconfig.lib.json`,
+		createNodeLibraryTsConfig({
+			exclude: testFilePatterns,
+			references: [{ path: "../../libs/test-support/tsconfig.lib.json" }],
+		})
+	);
+	writeJson(
+		tree,
+		`${projectRoot}/tsconfig.spec.json`,
+		createVitestSpecTsConfig({
+			include: [...testFilePatterns, "src/**/*.d.ts"],
+			references: [{ path: "./tsconfig.lib.json" }],
+		})
+	);
 	tree.write(`${projectRoot}/vitest.config.mts`, createVitestConfig(projectName));
 	tree.write(
 		`${projectRoot}/src/index.ts`,

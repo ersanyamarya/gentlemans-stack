@@ -54,6 +54,8 @@ hand-copy a real product's code.
   (`@gentlemans-stack/global-types/custom-schemas/*`) over a re-exporting `index.ts`.
 - New connectors/contracts/domains/services/web apps are **generated**, not hand-copied — see
   `tools/nx-plugin`'s generators and the `nx-generate`-style skills below.
+- Shared generator mechanics belong in `tools/nx-plugin/generators/shared`; keep package-specific
+  dependencies, source templates, and runtime configuration in the owning generator.
 
 ## Keeping the docs current
 

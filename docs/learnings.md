@@ -13,6 +13,15 @@ the top. Keep each entry short: what was learned/decided, and why it matters.
 
 ---
 
+## 2026-09-14 — Share generator mechanics, not product templates
+
+The local Nx generators repeat a small set of stable workspace mechanics: root TypeScript
+references, source-project configs, Node library configs, Vitest spec configs, and formatted JSON
+writes. These belong in `tools/nx-plugin/generators/shared`. Dependency lists, generated source,
+Vitest behavior, and runtime targets still belong to each generator; combining those into a
+universal configurable generator would hide meaningful differences and create parameter-heavy
+abstractions.
+
 ## 2026-09-14 — Disable Nx's TUI for integrated terminal automation
 
 Nx 23 enables its alternate-screen terminal UI by default outside CI. VS Code agent terminal

@@ -1,11 +1,11 @@
-const { formatFiles, joinPathFragments, names, updateJson } = require("@nx/devkit");
-
-const addRootTypeScriptReference = (tree, projectRoot) => {
-	updateJson(tree, "tsconfig.json", (tsConfig) => ({
-		...tsConfig,
-		references: [...(tsConfig.references ?? []), { path: `./${projectRoot}` }],
-	}));
-};
+const { formatFiles, joinPathFragments, names } = require("@nx/devkit");
+const {
+	addRootTypeScriptReference,
+	assertProjectRootAvailable,
+	createNodeLibraryTsConfig,
+	createProjectTsConfig,
+	writeJson,
+} = require("../shared/generator-utils");
 
 const createPackageJson = (projectName) => ({
 	dependencies: {
@@ -23,27 +23,6 @@ const createPackageJson = (projectName) => ({
 	private: true,
 	types: "./src/index.ts",
 	version: "0.0.1",
-});
-
-const createTsConfig = () => ({
-	extends: "../../tsconfig.base.json",
-	files: [],
-	include: [],
-	references: [{ path: "./tsconfig.lib.json" }],
-});
-
-const createLibTsConfig = () => ({
-	compilerOptions: {
-		emitDeclarationOnly: true,
-		outDir: "dist",
-		rootDir: "src",
-		tsBuildInfoFile: "dist/tsconfig.lib.tsbuildinfo",
-		types: ["node"],
-	},
-	exclude: ["src/**/*.test.ts", "src/**/*.spec.ts"],
-	extends: "../../tsconfig.base.json",
-	include: ["src/**/*.ts"],
-	references: [{ path: "../../libs/app-errors/tsconfig.lib.json" }],
 });
 
 const createContract = (
@@ -103,13 +82,18 @@ async function contractGenerator(tree, options) {
 	const projectName = `${resourceName}-contracts`;
 	const projectRoot = joinPathFragments("libs", projectName);
 
-	if (tree.exists(projectRoot)) {
-		throw new Error(`${projectRoot} already exists.`);
-	}
+	assertProjectRootAvailable(tree, projectRoot);
 
-	tree.write(`${projectRoot}/package.json`, `${JSON.stringify(createPackageJson(projectName), null, 2)}\n`);
-	tree.write(`${projectRoot}/tsconfig.json`, `${JSON.stringify(createTsConfig(), null, 2)}\n`);
-	tree.write(`${projectRoot}/tsconfig.lib.json`, `${JSON.stringify(createLibTsConfig(), null, 2)}\n`);
+	writeJson(tree, `${projectRoot}/package.json`, createPackageJson(projectName));
+	writeJson(tree, `${projectRoot}/tsconfig.json`, createProjectTsConfig([{ path: "./tsconfig.lib.json" }]));
+	writeJson(
+		tree,
+		`${projectRoot}/tsconfig.lib.json`,
+		createNodeLibraryTsConfig({
+			exclude: ["src/**/*.test.ts", "src/**/*.spec.ts"],
+			references: [{ path: "../../libs/app-errors/tsconfig.lib.json" }],
+		})
+	);
 	tree.write(
 		`${projectRoot}/src/index.ts`,
 		`/** biome-ignore-all lint/performance/noBarrelFile: This file exports the contract's public surface. */\n\nexport * from "./${resourceName}.contract";\n`

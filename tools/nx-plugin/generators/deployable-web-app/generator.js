@@ -1,5 +1,11 @@
 const { createInterface } = require("node:readline/promises");
-const { formatFiles, joinPathFragments, names, updateJson } = require("@nx/devkit");
+const { formatFiles, joinPathFragments, names } = require("@nx/devkit");
+const {
+	addRootTypeScriptReference,
+	assertProjectRootAvailable,
+	createProjectTsConfig,
+	writeJson,
+} = require("../shared/generator-utils");
 
 const SHARED_APP_SHELL_EXPORTS = [
 	"createLocalizedRouter",
@@ -12,16 +18,6 @@ const SHARED_APP_SHELL_EXPORTS = [
 const localePattern = /^[a-z]{2}(?:-[A-Z]{2})?$/;
 const packageScopePattern = /^@gentlemans-stack\//;
 const projectNamePattern = /^[a-z][a-z0-9-]*$/;
-
-const addRootTypeScriptReference = (tree, projectRoot) => {
-	updateJson(tree, "tsconfig.json", (tsConfig) => {
-		const reference = { path: `./${projectRoot}` };
-		const references = tsConfig.references ?? [];
-		return references.some(({ path }) => path === reference.path)
-			? tsConfig
-			: { ...tsConfig, references: [...references, reference] };
-	});
-};
 
 const parseLocalization = (options) => {
 	if (options.localization && (options.baseLocale || options.locales)) {
@@ -143,9 +139,7 @@ const designSystemShellExports = (tree, designSystem) => {
 const createDesignSystemPackage = (tree, designSystemName) => {
 	const projectName = names(designSystemName).fileName;
 	const projectRoot = joinPathFragments("ui-libs", projectName);
-	if (tree.exists(projectRoot)) {
-		throw new Error(`${projectRoot} already exists.`);
-	}
+	assertProjectRootAvailable(tree, projectRoot);
 
 	const packageName = `@gentlemans-stack/${projectName}`;
 	tree.write(
@@ -184,19 +178,10 @@ const createDesignSystemPackage = (tree, designSystemName) => {
 			2
 		)}\n`
 	);
-	tree.write(
+	writeJson(
+		tree,
 		`${projectRoot}/tsconfig.json`,
-		`${JSON.stringify(
-			{
-				compilerOptions: { paths: { "@/*": ["./src/*"] } },
-				extends: "../../tsconfig.base.json",
-				files: [],
-				include: [],
-				references: [{ path: "./tsconfig.lib.json" }],
-			},
-			null,
-			2
-		)}\n`
+		createProjectTsConfig([{ path: "./tsconfig.lib.json" }], { paths: { "@/*": ["./src/*"] } })
 	);
 	tree.write(
 		`${projectRoot}/tsconfig.lib.json`,
@@ -694,19 +679,11 @@ const createTsConfig = (designSystem) => ({
 
 const createWebApp = (tree, options, designSystem) => {
 	const { baseLocale, locales, projectName, projectRoot } = options;
-	if (tree.exists(projectRoot)) {
-		throw new Error(`${projectRoot} already exists.`);
-	}
+	assertProjectRootAvailable(tree, projectRoot);
 
-	tree.write(
-		`${projectRoot}/package.json`,
-		`${JSON.stringify(createAppPackage({ designSystem, projectName, projectRoot }), null, 2)}\n`
-	);
-	tree.write(
-		`${projectRoot}/tsconfig.json`,
-		`${JSON.stringify({ extends: "../../tsconfig.base.json", files: [], include: [], references: [{ path: "./tsconfig.app.json" }] }, null, 2)}\n`
-	);
-	tree.write(`${projectRoot}/tsconfig.app.json`, `${JSON.stringify(createTsConfig(designSystem), null, 2)}\n`);
+	writeJson(tree, `${projectRoot}/package.json`, createAppPackage({ designSystem, projectName, projectRoot }));
+	writeJson(tree, `${projectRoot}/tsconfig.json`, createProjectTsConfig([{ path: "./tsconfig.app.json" }]));
+	writeJson(tree, `${projectRoot}/tsconfig.app.json`, createTsConfig(designSystem));
 	tree.write(`${projectRoot}/vite.config.mts`, createViteConfig({ baseLocale, designSystem, locales, projectName }));
 	tree.write(
 		`${projectRoot}/vitest.config.mts`,
@@ -724,9 +701,9 @@ const createWebApp = (tree, options, designSystem) => {
 	if (!designSystem) {
 		tree.write(`${projectRoot}/src/styles.css`, createStyles(false));
 	}
-	tree.write(`${projectRoot}/project.inlang/settings.json`, `${JSON.stringify(createSettings(baseLocale, locales), null, 2)}\n`);
+	writeJson(tree, `${projectRoot}/project.inlang/settings.json`, createSettings(baseLocale, locales));
 	for (const locale of locales) {
-		tree.write(`${projectRoot}/messages/${locale}.json`, `${JSON.stringify(localeMessages(locale), null, 2)}\n`);
+		writeJson(tree, `${projectRoot}/messages/${locale}.json`, localeMessages(locale));
 	}
 	tree.write(
 		`${projectRoot}/Dockerfile`,

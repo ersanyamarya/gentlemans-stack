@@ -1,5 +1,6 @@
 const { formatFiles, joinPathFragments, names, updateJson } = require("@nx/devkit");
 const { applicationGenerator } = require("@nx/node");
+const { assertProjectRootAvailable, createVitestSpecTsConfig, writeJson } = require("../shared/generator-utils");
 
 const allowBuildsPattern = /^allowBuilds:\n(?: {2}.*\n?)*/m;
 const apiSuffixPattern = /-api$/;
@@ -351,31 +352,6 @@ export default defineConfig(() => ({
 }));
 `;
 
-const createSpecTsConfig = () => ({
-	compilerOptions: {
-		outDir: "./out-tsc/vitest",
-		types: ["vitest/globals", "vitest/importMeta", "vite/client", "node", "vitest"],
-	},
-	extends: "../../tsconfig.base.json",
-	include: [
-		"__tests__/**/*.spec.ts",
-		"vite.config.ts",
-		"vite.config.mts",
-		"vitest.config.ts",
-		"vitest.config.mts",
-		"src/**/*.ts",
-		"src/**/*.test.ts",
-		"src/**/*.spec.ts",
-		"src/**/*.test.tsx",
-		"src/**/*.spec.tsx",
-		"src/**/*.test.js",
-		"src/**/*.spec.js",
-		"src/**/*.test.jsx",
-		"src/**/*.spec.jsx",
-		"src/**/*.d.ts",
-	],
-});
-
 const createReadme = ({ domains, envPrefix, projectName, usesMongoDb }) => {
 	const domainsNote =
 		domains.length > 0
@@ -425,9 +401,7 @@ async function deployableServiceGenerator(tree, options) {
 	if (domains.length > 0 && !usesMongoDb) {
 		throw new Error("--domains requires --database=mongodb.");
 	}
-	if (tree.exists(projectRoot)) {
-		throw new Error(`${projectRoot} already exists.`);
-	}
+	assertProjectRootAvailable(tree, projectRoot);
 
 	await applicationGenerator(tree, {
 		bundler: "esbuild",
@@ -466,7 +440,29 @@ async function deployableServiceGenerator(tree, options) {
 	tree.write(`${projectRoot}/src/main.ts`, createMain({ className, databaseName, domains, projectName, usesMongoDb }));
 	tree.write(`${projectRoot}/__tests__/app.spec.ts`, createAppSpec({ className, domains, projectName }));
 	tree.write(`${projectRoot}/vitest.config.mts`, createVitestConfig(projectName));
-	tree.write(`${projectRoot}/tsconfig.spec.json`, `${JSON.stringify(createSpecTsConfig(), null, 2)}\n`);
+	writeJson(
+		tree,
+		`${projectRoot}/tsconfig.spec.json`,
+		createVitestSpecTsConfig({
+			include: [
+				"__tests__/**/*.spec.ts",
+				"vite.config.ts",
+				"vite.config.mts",
+				"vitest.config.ts",
+				"vitest.config.mts",
+				"src/**/*.ts",
+				"src/**/*.test.ts",
+				"src/**/*.spec.ts",
+				"src/**/*.test.tsx",
+				"src/**/*.spec.tsx",
+				"src/**/*.test.js",
+				"src/**/*.spec.js",
+				"src/**/*.test.jsx",
+				"src/**/*.spec.jsx",
+				"src/**/*.d.ts",
+			],
+		})
+	);
 	tree.write(`${projectRoot}/.dockerignore`, "**/node_modules\n.env\n");
 	tree.write(
 		`${projectRoot}/Dockerfile`,

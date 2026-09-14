@@ -1,5 +1,13 @@
 const { formatFiles, joinPathFragments, names, updateJson } = require("@nx/devkit");
 const { libraryGenerator } = require("@nx/js");
+const {
+	addRootTypeScriptReference,
+	assertProjectRootAvailable,
+	createNodeLibraryTsConfig,
+	createProjectTsConfig,
+	createVitestSpecTsConfig,
+	writeJson,
+} = require("../shared/generator-utils");
 
 const CONNECTOR_FACTORY = "connector-factory";
 const connectorSuffixPattern = /-connector$/;
@@ -23,37 +31,6 @@ const createDevDependencies = (devDependencies) => ({
 	"@types/node": "catalog:",
 	...Object.fromEntries(normalizeDependencies(devDependencies).map((dependency) => [dependency, "catalog:"])),
 	vitest: "catalog:",
-});
-
-const createTsConfig = () => ({
-	extends: "../../tsconfig.base.json",
-	files: [],
-	include: [],
-	references: [{ path: "./tsconfig.lib.json" }, { path: "./tsconfig.spec.json" }],
-});
-
-const createLibTsConfig = (projectName) => ({
-	compilerOptions: {
-		emitDeclarationOnly: true,
-		outDir: "dist",
-		rootDir: "src",
-		tsBuildInfoFile: "dist/tsconfig.lib.tsbuildinfo",
-		types: ["node"],
-	},
-	exclude: ["src/**/*.spec.ts"],
-	extends: "../../tsconfig.base.json",
-	include: ["src/**/*.ts"],
-	references: projectName === CONNECTOR_FACTORY ? [] : [{ path: "../connector-factory/tsconfig.lib.json" }],
-});
-
-const createSpecTsConfig = () => ({
-	compilerOptions: {
-		outDir: "./out-tsc/vitest",
-		types: ["vitest/globals", "vitest/importMeta", "vite/client", "node", "vitest"],
-	},
-	extends: "../../tsconfig.base.json",
-	include: ["vitest.config.mts", "src/**/*.spec.ts", "src/**/*.d.ts"],
-	references: [{ path: "./tsconfig.lib.json" }],
 });
 
 const createVitestConfig = (projectName) => `import { defineConfig } from "vitest/config";
@@ -136,21 +113,12 @@ Generated connector packages own one external resource lifecycle and depend on
 `;
 };
 
-const addRootTypeScriptReference = (tree, projectRoot) => {
-	updateJson(tree, "tsconfig.json", (tsConfig) => ({
-		...tsConfig,
-		references: [...(tsConfig.references ?? []).filter(({ path }) => path !== `./${projectRoot}`), { path: `./${projectRoot}` }],
-	}));
-};
-
 async function connectorGenerator(tree, options) {
 	const projectName = getProjectName(options.name);
 	const projectRoot = joinPathFragments("connectors", projectName);
 	const packageName = `@gentlemans-stack/${projectName}`;
 
-	if (tree.exists(projectRoot)) {
-		throw new Error(`${projectRoot} already exists.`);
-	}
+	assertProjectRootAvailable(tree, projectRoot);
 
 	await libraryGenerator(tree, {
 		bundler: "none",
@@ -168,9 +136,27 @@ async function connectorGenerator(tree, options) {
 	tree.delete(`${projectRoot}/src/lib/${projectName}.ts`);
 	tree.write(sourceFile, projectName === CONNECTOR_FACTORY ? createFactorySource() : createConnectorSource(projectName));
 	tree.write(`${projectRoot}/README.md`, createReadme(projectName));
-	tree.write(`${projectRoot}/tsconfig.json`, `${JSON.stringify(createTsConfig(), null, 2)}\n`);
-	tree.write(`${projectRoot}/tsconfig.lib.json`, `${JSON.stringify(createLibTsConfig(projectName), null, 2)}\n`);
-	tree.write(`${projectRoot}/tsconfig.spec.json`, `${JSON.stringify(createSpecTsConfig(), null, 2)}\n`);
+	writeJson(
+		tree,
+		`${projectRoot}/tsconfig.json`,
+		createProjectTsConfig([{ path: "./tsconfig.lib.json" }, { path: "./tsconfig.spec.json" }])
+	);
+	writeJson(
+		tree,
+		`${projectRoot}/tsconfig.lib.json`,
+		createNodeLibraryTsConfig({
+			exclude: ["src/**/*.spec.ts"],
+			references: projectName === CONNECTOR_FACTORY ? [] : [{ path: "../connector-factory/tsconfig.lib.json" }],
+		})
+	);
+	writeJson(
+		tree,
+		`${projectRoot}/tsconfig.spec.json`,
+		createVitestSpecTsConfig({
+			include: ["vitest.config.mts", "src/**/*.spec.ts", "src/**/*.d.ts"],
+			references: [{ path: "./tsconfig.lib.json" }],
+		})
+	);
 	tree.write(`${projectRoot}/vitest.config.mts`, createVitestConfig(projectName));
 
 	updateJson(tree, `${projectRoot}/package.json`, (packageJson) => ({
