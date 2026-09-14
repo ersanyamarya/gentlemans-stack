@@ -682,9 +682,6 @@ importers:
 
   libs/email:
     dependencies:
-      '@gentlemans-stack/smtp-email-connector':
-        specifier: workspace:*
-        version: link:../../connectors/smtp-email-connector
       '@react-email/render':
         specifier: 'catalog:'
         version: 2.1.0(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
@@ -698,6 +695,9 @@ importers:
       '@types/react':
         specifier: 'catalog:'
         version: 19.2.18
+      vitest:
+        specifier: 'catalog:'
+        version: 4.1.11(@types/node@26.5.0)(@vitest/coverage-v8@4.1.11)(@vitest/ui@4.1.11)(jsdom@30.0.1)(vite@8.2.2(@types/node@26.5.0)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.0))
 
   libs/global-types:
     dependencies:

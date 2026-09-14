@@ -8,10 +8,7 @@
     "jsx": "react-jsx",
     "types": ["node"]
   },
+  "exclude": ["src/**/*.spec.ts"],
   "include": ["src/**/*.ts", "src/**/*.tsx"],
-  "references": [
-    {
-      "path": "../../connectors/smtp-email-connector/tsconfig.lib.json"
-    }
-  ]
+  "references": []
 }

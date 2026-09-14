@@ -104,10 +104,12 @@ this boilerplate.
 
 ## Email: a first-class capability, not an afterthought
 
-- `libs/email`'s `sendEmail({ to, subject, template, props })` renders a **React Email**
-  component (`@react-email/render` + `@react-email/components`) and sends it through
-  `connectors/smtp-email-connector`. Plain SMTP means any mail host works — no
-  provider lock-in (Postfix, Mailgun/SES/Postmark's SMTP endpoints, or a local dev mailbox).
+- `libs/email`'s `sendEmail(sender, { to, subject, template, props })` renders a **React Email**
+  component and delegates delivery to an injected, structurally typed sender. It does not depend
+  on a connector or prescribe delivery metadata.
+- `connectors/smtp-email-connector` is the default delivery adapter. Its client satisfies the
+  `EmailSender` shape without either package importing the other, and plain SMTP keeps mail-host
+  choice open (Postfix, Mailgun/SES/Postmark SMTP endpoints, or a local dev mailbox).
 - `apps/email-templates` is the design-time authoring/preview workspace (react-email's own dev
   server) where templates actually live. `libs/email` takes a rendered component as input; it
   never hardcodes a template list.

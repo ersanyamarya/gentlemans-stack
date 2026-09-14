@@ -13,6 +13,13 @@ the top. Keep each entry short: what was learned/decided, and why it matters.
 
 ---
 
+## 2026-09-14 — Structural injection can remove an unnecessary contract package
+
+`libs/email` needs only a sender with one `send` function; it does not need SMTP's configuration,
+lifecycle, or delivery-result type. Making `sendEmail` generic over a structurally typed sender
+keeps rendering independent from every delivery adapter without introducing an `email-contracts`
+package or making the SMTP connector depend on React rendering code.
+
 ## 2026-09-14 — Share generator mechanics, not product templates
 
 The local Nx generators repeat a small set of stable workspace mechanics: root TypeScript
