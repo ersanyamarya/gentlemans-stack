@@ -21,7 +21,7 @@ Create maintainable, responsive React Email components following the pattern alr
 - `apps/email-templates/src/email-layout.tsx` — the shared `EmailLayout` wrapper: brand header, `children`, footer rule + link, and the `Head` block wiring `color-scheme`/`supported-color-schemes` meta tags plus the dark-mode `<style>` block. Every template renders through this, not its own `Html`/`Body`/`Container`.
 - `apps/email-templates/src/email-styles.ts` — the single source of shared inline style objects (`emailStyles`), matching CSS class names (`emailClassNames`) for the `@media (prefers-color-scheme: dark)` overrides (`emailDarkModeStyles`), and the light-mode values every template/layout piece pulls from. Add a new style key here, not inline in a template, the moment two templates would otherwise duplicate a style object.
 - `apps/email-templates/src/index.ts` — re-exports the templates and layout for consumers.
-- `libs/email/src/send-email.ts` — the separate "actually sends it" concern: `sendEmail(emailClient, { to, subject, template, props })` renders a template component (from this app) to HTML + plaintext via `@react-email/render` and sends it through `libs/connectors`' SMTP connector. This skill never touches that file or wires a new template into it — a template only becomes "sendable" by being passed as the `template` argument at the call site, no registration step in this app.
+- `libs/email/src/send-email.ts` — the separate "actually sends it" concern: `sendEmail(emailClient, { to, subject, template, props })` renders a template component (from this app) to HTML + plaintext via `@react-email/render` and sends it through `connectors/smtp-email-connector`. This skill never touches that file or wires a new template into it — a template only becomes "sendable" by being passed as the `template` argument at the call site, no registration step in this app.
 
 ## Procedure
 
@@ -36,7 +36,7 @@ Create maintainable, responsive React Email components following the pattern alr
 9. **Preview and validate.** From the repository root, run the app's React Email preview command and inspect the template in light and dark appearance where the preview/client allows it. Export the template to HTML/plain text and review both outputs. Run the focused Nx typecheck and repository check:
    - `pnpm nx run email-templates:email:dev` (or `pnpm --filter @gentlemans-stack/email-templates email:dev`) — local preview server; the target name is the literal `package.json` script name (`email:dev`/`email:build`/`email:export`), since these are inferred npm-script targets, not `@nx/vite`-provided `dev`/`build`
    - `pnpm nx run email-templates:email:build` / `email-templates:email:export` — build/export
-   - `pnpm nx run email-templates:typecheck` — this one *is* the standard inferred TypeScript target (`@nx/js/typescript` plugin), unlike the script-based targets above
+   - `pnpm nx run email-templates:typecheck` — this one _is_ the standard inferred TypeScript target (`@nx/js/typescript` plugin), unlike the script-based targets above
    - the repo's lint/format check on touched files
 10. **Report the integration boundary.** Summarize the template file, props, shared styles added/changed, validation performed, and explicitly state that no send wiring was introduced — mention that `libs/email`'s `sendEmail(emailClient, { to, subject, template, props })` is the separate piece that actually renders-and-sends a template once a caller wants to use it.
 

@@ -60,6 +60,7 @@ pnpm nx test <project>                                        # run a project's 
 pnpm nx build <project>                                       # build a service/app
 pnpm nx docker:build <service>                                # build the container image
 pnpm nx docker:run <service>                                  # run it locally (reads root .env)
+pnpm nx g @gentlemans-stack/nx-plugin:connector <name>        # new isolated connector package
 pnpm nx g @gentlemans-stack/nx-plugin:contract <name>          # new oRPC contract package
 pnpm nx g @gentlemans-stack/nx-plugin:domain <name>            # new Mongoose domain package
 pnpm nx g @gentlemans-stack/nx-plugin:deployable-service <name> --contract=<c> --domains=<d>
@@ -76,16 +77,17 @@ Formatting runs automatically on commit via a `lefthook` pre-commit hook.
 ## Project layout
 
 ```
-libs/               Foundation packages: global-types, configuration, connectors, cache, app-errors,
+libs/               Foundation packages: global-types, configuration, cache, app-errors,
                      request-logger, test-support, server-setup (transport), auth, email,
                      todo-contracts (the worked example's oRPC contract)
+connectors/         Isolated infrastructure adapters plus the shared connector-factory contract
 ui-libs/design-system  shadcn/ui components + Tailwind v4 theme, source-only like libs/*
 domains/todo-domain  Mongoose schema + repository for the Todo example — reusable by any service
 services/todo-service  Composition root: config + connectors + server-setup + auth + todo-contracts
                      + todo-domain
 apps/todo-ui         TanStack Start app consuming todo-contracts via @orpc/tanstack-query
 apps/email-templates React Email authoring/preview workspace (welcome/notification examples)
-tools/nx-plugin      Generators: contract, domain, deployable-service, deployable-web-app
+tools/nx-plugin      Generators: connector, contract, domain, deployable-service, deployable-web-app
 scripts/             Node (.mjs) scripts backing Docker build/run and dependency-sync checks
 ```
 

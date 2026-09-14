@@ -12,13 +12,13 @@ Use this skill when adding or modifying API endpoints in this Nx/pnpm monorepo. 
 
 Follow the repository's bottom-up dependency direction, using Todo as the concrete reference at every layer:
 
-1. `libs/<resource>-contracts/src/<resource>.contract.ts` — the resource's Zod schema *and* its oRPC contract live together in one file (see `libs/todo-contracts/src/todo.contract.ts`'s `todoZodSchema` + `todoContract`). There is no separate `global-types`-style resource-schema package in this repo — the contract package is the single source of truth for a resource's shape.
+1. `libs/<resource>-contracts/src/<resource>.contract.ts` — the resource's Zod schema _and_ its oRPC contract live together in one file (see `libs/todo-contracts/src/todo.contract.ts`'s `todoZodSchema` + `todoContract`). There is no separate `global-types`-style resource-schema package in this repo — the contract package is the single source of truth for a resource's shape.
 2. `libs/app-errors/src/app-errors/codes.ts`, `contract-errors.ts`, `openapi.ts` — the canonical application-error registry, derived oRPC contract error sets, and derived OpenAPI error metadata components.
 3. `domains/<resource>-domain/src/<resource>.schema.ts` — Mongoose model getter (`getTodoModel`), mirroring the contract's Zod fields by hand.
 4. `domains/<resource>-domain/src/<resource>.repository.ts` — persistence methods as a factory-returned object (`createTodoDomainRepository(connection, logger) => ({ list, create, complete, delete })`).
 5. `services/<name>-service/src/lib/create-app.ts` — composition root: builds the oRPC router from the contract, wires `libs/auth`'s `createAuthenticateMiddleware`/`requireRole` on the procedures that need it, and injects the domain repository.
 6. `services/<name>-service/src/lib/openapi-schemas.ts` — merges `appErrorOpenApiCommonSchemas` (and any resource-specific reusable schemas) into the service's OpenAPI document.
-7. `services/<name>-service/src/main.ts` — process entry point: loads config, connects Mongo via `libs/connectors`, constructs the domain repositories, calls `create<Name>ServiceApp(...)`, starts the Hono server.
+7. `services/<name>-service/src/main.ts` — process entry point: loads config, connects Mongo via `connectors/mongodb-connector`, constructs the domain repositories, calls `create<Name>ServiceApp(...)`, starts the Hono server.
 
 ## Core Rules
 

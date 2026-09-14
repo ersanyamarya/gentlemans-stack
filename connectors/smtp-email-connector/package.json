@@ -1,0 +1,28 @@
+{
+  "name": "@gentlemans-stack/smtp-email-connector",
+  "version": "0.0.1",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./src/smtp-email-connector.ts",
+      "import": "./src/smtp-email-connector.ts",
+      "default": "./src/smtp-email-connector.ts"
+    },
+    "./package.json": "./package.json"
+  },
+  "main": "./src/smtp-email-connector.ts",
+  "types": "./src/smtp-email-connector.ts",
+  "dependencies": {
+    "@gentlemans-stack/connector-factory": "workspace:*",
+    "nodemailer": "catalog:"
+  },
+  "devDependencies": {
+    "@types/node": "catalog:",
+    "@types/nodemailer": "catalog:",
+    "vitest": "catalog:"
+  },
+  "nx": {
+    "name": "smtp-email-connector"
+  }
+}

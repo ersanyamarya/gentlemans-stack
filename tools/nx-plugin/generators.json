@@ -1,5 +1,10 @@
 {
   "generators": {
+    "connector": {
+      "description": "Create an isolated infrastructure connector package under connectors/.",
+      "factory": "./generators/connector/generator.js#connectorGenerator",
+      "schema": "./generators/connector/schema.json"
+    },
     "contract": {
       "description": "Create an oRPC contract package with one example procedure.",
       "factory": "./generators/contract/generator.js#contractGenerator",

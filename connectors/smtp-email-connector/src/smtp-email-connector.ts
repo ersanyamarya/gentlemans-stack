@@ -1,6 +1,6 @@
+import type { ConnectorFactory, ConnectorInfo, HealthCheck } from "@gentlemans-stack/connector-factory";
 import { createTransport, type SendMailOptions, type Transporter } from "nodemailer";
 import type SMTPTransport from "nodemailer/lib/smtp-transport/index.js";
-import type { ConnectorFactory, ConnectorInfo, HealthCheck } from "../connector-factory";
 
 export type SMTPEmailConfig = {
 	from: NonNullable<SendMailOptions["from"]>;
@@ -59,12 +59,7 @@ export const createSMTPEmailConnector: ConnectorFactory<SMTPEmailConfig, EmailCl
 			}
 
 			const result = await transporter.sendMail(message);
-			logger.info({
-				message: "Email accepted by SMTP server",
-				messageId: result.messageId,
-				name,
-				status: "Sent",
-			});
+			logger.info({ message: "Email accepted by SMTP server", messageId: result.messageId, name, status: "Sent" });
 
 			return {
 				accepted: normalizeAddresses(result.accepted),
@@ -81,12 +76,7 @@ export const createSMTPEmailConnector: ConnectorFactory<SMTPEmailConfig, EmailCl
 
 			const health = await healthCheck();
 			if (!health.connected) {
-				logger.error({
-					details: health.details,
-					message: "SMTP connection failed",
-					name,
-					status: "Error",
-				});
+				logger.error({ details: health.details, message: "SMTP connection failed", name, status: "Error" });
 				throw new Error("Unable to connect to SMTP server");
 			}
 

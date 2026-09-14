@@ -17,6 +17,7 @@
   ],
   "workspaces": {
     "patterns": [
+      "connectors/*",
       "libs/*",
       "ui-libs/*",
       "domains/*",
@@ -36,7 +37,7 @@
         "patterns": [
           "libs/global-types/src/**",
           "libs/configuration/src/**",
-          "libs/connectors/src/**",
+          "connectors/*/src/**",
           "libs/app-errors/src/**",
           "libs/request-logger/src/**",
           "libs/auth/src/**"

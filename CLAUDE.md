@@ -16,8 +16,8 @@ Remember, before writing any code:
 
 ## Architecture
 
-Nx monorepo, layered bottom-up: `libs/` (foundation + contracts) → `domains/` (Mongoose
-repositories) → `services/`/`apps/` (composition roots). The stack choices and the reasoning
+Nx monorepo, layered bottom-up: `libs/` (foundation + contracts) and `connectors/` (isolated
+infrastructure adapters) → `domains/` (Mongoose repositories) → `services/`/`apps/` (composition roots). The stack choices and the reasoning
 behind each live in [docs/opinions.md](docs/opinions.md) — read that before reaching for a
 different library. `libs/todo-contracts` → `domains/todo-domain` → `services/todo-service` →
 `apps/todo-ui` is the live worked example: point a generator at it, diff against it, don't
@@ -52,7 +52,7 @@ hand-copy a real product's code.
   `z.string()`.
 - **Barrel files are discouraged** (`noBarrelFile` at `info`) — prefer subpath exports
   (`@gentlemans-stack/global-types/custom-schemas/*`) over a re-exporting `index.ts`.
-- New contracts/domains/services/web apps are **generated**, not hand-copied — see
+- New connectors/contracts/domains/services/web apps are **generated**, not hand-copied — see
   `tools/nx-plugin`'s generators and the `nx-generate`-style skills below.
 
 ## Keeping the docs current

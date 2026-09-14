@@ -1,12 +1,13 @@
 import type { Log } from "evlog";
+
 export const STATUSES = ["disconnected", "connected", "connecting", "disconnecting", "error", "reconnecting", "unknown"] as const;
 
 export type Status = (typeof STATUSES)[number];
 
 export type HealthCheck = {
-	status: Status;
 	connected: boolean;
 	details?: Record<string, unknown>;
+	status: Status;
 };
 
 export type ConnectorInfo = {

@@ -1,7 +1,7 @@
 import { defineConfig } from "vitest/config";
 
 export default defineConfig(() => ({
-	cacheDir: "../../node_modules/.vite/libs/connectors",
+	cacheDir: "../../node_modules/.vite/connectors/connector-factory",
 	root: import.meta.dirname,
 	test: {
 		coverage: {
@@ -11,7 +11,8 @@ export default defineConfig(() => ({
 		environment: "node",
 		globals: true,
 		include: ["{src,tests}/**/*.{test,spec}.{js,mjs,cjs,ts,mts,cts}"],
-		name: "connectors",
+		name: "connector-factory",
+		passWithNoTests: true,
 		reporters: ["default"],
 		watch: false,
 	},

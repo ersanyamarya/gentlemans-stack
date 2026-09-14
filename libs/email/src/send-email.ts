@@ -1,4 +1,4 @@
-import type { EmailClient, EmailDelivery } from "@gentlemans-stack/connectors/smtp-email-connector";
+import type { EmailClient, EmailDelivery } from "@gentlemans-stack/smtp-email-connector";
 import { render } from "@react-email/render";
 import type { ReactElement } from "react";
 

@@ -39,11 +39,12 @@ describe("deployableServiceGenerator", () => {
 		const config = tree.read("services/notifications-api/src/lib/config/index.ts", "utf8");
 
 		assert.equal(packageJson.name, "@gentlemans-stack/notifications-api");
-		assert.equal(packageJson.dependencies["@gentlemans-stack/connectors"], "workspace:*");
+		assert.equal(packageJson.dependencies["@gentlemans-stack/mongodb-connector"], "workspace:*");
 		assert.equal(packageJson.dependencies["@gentlemans-stack/auth"], "workspace:*");
 		assert.equal(packageJson.dependencies.mongoose, "catalog:");
-		assert.ok(appTsConfig.references.some(({ path }) => path === "../../libs/connectors/tsconfig.lib.json"));
+		assert.ok(appTsConfig.references.some(({ path }) => path === "../../connectors/mongodb-connector/tsconfig.lib.json"));
 		assert.ok(main.includes("createMongoDBConnector"));
+		assert.ok(main.includes("@gentlemans-stack/mongodb-connector"));
 		assert.ok(main.includes("dbName:") && main.includes("notifications"));
 		assert.ok(config.includes("NOTIFICATIONS_API_MONGO_URI"));
 		assert.ok(createApp.includes("createDevAuthProvider"));
@@ -65,7 +66,7 @@ describe("deployableServiceGenerator", () => {
 		const main = tree.read("services/webhooks-api/src/main.ts", "utf8");
 		const config = tree.read("services/webhooks-api/src/lib/config/index.ts", "utf8");
 
-		assert.equal(packageJson.dependencies["@gentlemans-stack/connectors"], undefined);
+		assert.equal(packageJson.dependencies["@gentlemans-stack/mongodb-connector"], undefined);
 		assert.equal(packageJson.dependencies.mongoose, undefined);
 		assert.ok(!appTsConfig.references.some(({ path }) => path.includes("connectors")));
 		assert.ok(!main.includes("createMongoDBConnector"));

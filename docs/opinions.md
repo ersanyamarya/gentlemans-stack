@@ -64,7 +64,7 @@ per-project override.
   `CacheProvider` implementations only store strings and apply TTL/key operations.
 - In-memory caching is process-local and intended for tests, development, or intentionally local
   caches. Redis is the shared-cache adapter and receives an already-connected ioredis client from
-  `libs/connectors`; providers never own connector lifecycle.
+  `connectors/redis-connector`; providers never own connector lifecycle.
 - TTLs are milliseconds across the public contract. Redis translates them to `SET ... PX`, and
   namespace cleanup uses incremental `SCAN` plus batched `UNLINK`, never blocking `KEYS`.
 
@@ -106,7 +106,7 @@ this boilerplate.
 
 - `libs/email`'s `sendEmail({ to, subject, template, props })` renders a **React Email**
   component (`@react-email/render` + `@react-email/components`) and sends it through
-  `libs/connectors`' SMTP/Nodemailer connector. Plain SMTP means any mail host works — no
+  `connectors/smtp-email-connector`. Plain SMTP means any mail host works — no
   provider lock-in (Postfix, Mailgun/SES/Postmark's SMTP endpoints, or a local dev mailbox).
 - `apps/email-templates` is the design-time authoring/preview workspace (react-email's own dev
   server) where templates actually live. `libs/email` takes a rendered component as input; it

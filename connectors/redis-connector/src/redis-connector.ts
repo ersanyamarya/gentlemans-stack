@@ -1,5 +1,5 @@
-import Redis, { type RedisOptions, type RedisStatus } from "ioredis";
-import type { ConnectorFactory, ConnectorInfo, HealthCheck, Status } from "../connector-factory";
+import type { ConnectorFactory, ConnectorInfo, HealthCheck, Status } from "@gentlemans-stack/connector-factory";
+import { Redis, type RedisOptions, type RedisStatus } from "ioredis";
 
 export type RedisConfig = {
 	name?: string;
@@ -58,10 +58,7 @@ export const createRedisConnector: ConnectorFactory<RedisConfig, Redis> = (logge
 				throw error;
 			}
 
-			return {
-				healthCheck: () => getRedisHealth(redis),
-				name: name ?? "redis",
-			};
+			return { healthCheck: () => getRedisHealth(redis), name: name ?? "redis" };
 		},
 		disconnect: async () => {
 			if (!connection) {

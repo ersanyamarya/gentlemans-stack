@@ -89,7 +89,7 @@ const getDependencies = (usesMongoDb, domains) => ({
 	"@gentlemans-stack/app-errors": "workspace:*",
 	"@gentlemans-stack/auth": "workspace:*",
 	"@gentlemans-stack/configuration": "workspace:*",
-	...(usesMongoDb ? { "@gentlemans-stack/connectors": "workspace:*" } : {}),
+	...(usesMongoDb ? { "@gentlemans-stack/mongodb-connector": "workspace:*" } : {}),
 	...Object.fromEntries(domains.map(({ packageName }) => [packageName, "workspace:*"])),
 	"@gentlemans-stack/global-types": "workspace:*",
 	"@gentlemans-stack/server-setup": "workspace:*",
@@ -110,7 +110,7 @@ const getTypeScriptReferences = (usesMongoDb, domains) => [
 	{ path: "../../libs/app-errors/tsconfig.lib.json" },
 	{ path: "../../libs/auth/tsconfig.lib.json" },
 	{ path: "../../libs/configuration/tsconfig.lib.json" },
-	...(usesMongoDb ? [{ path: "../../libs/connectors/tsconfig.lib.json" }] : []),
+	...(usesMongoDb ? [{ path: "../../connectors/mongodb-connector/tsconfig.lib.json" }] : []),
 	...domains.map(({ projectRoot }) => ({ path: `../../${projectRoot}/tsconfig.lib.json` })),
 	{ path: "../../libs/global-types/tsconfig.lib.json" },
 	{ path: "../../libs/server-setup/tsconfig.lib.json" },
@@ -198,9 +198,7 @@ export const create${className}App = ({ ${domainsDestructure}getHealthData, serv
 
 const createMain = ({ className, databaseName, domains, projectName, usesMongoDb }) => {
 	const hasDomains = domains.length > 0;
-	const mongoImport = usesMongoDb
-		? 'import { createMongoDBConnector } from "@gentlemans-stack/connectors/mongodb-connector";\n'
-		: "";
+	const mongoImport = usesMongoDb ? 'import { createMongoDBConnector } from "@gentlemans-stack/mongodb-connector";\n' : "";
 	const domainImports = domains
 		.map(
 			({ className: domainClassName, packageName }) =>

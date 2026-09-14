@@ -20,7 +20,7 @@ const user = await cache.getOrSet("user:42", loadUser, { tags: ["users"] });
 await cache.invalidateTag("users");
 ```
 
-For Redis, compose the connected client supplied by `@gentlemans-stack/connectors/redis-connector`:
+For Redis, compose the connected client supplied by `@gentlemans-stack/redis-connector`:
 
 ```ts
 import { createRedisCacheProvider } from "@gentlemans-stack/cache/redis-cache-provider";

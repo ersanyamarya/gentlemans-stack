@@ -1,0 +1,27 @@
+{
+  "name": "@gentlemans-stack/mongodb-connector",
+  "version": "0.0.1",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./src/mongodb-connector.ts",
+      "import": "./src/mongodb-connector.ts",
+      "default": "./src/mongodb-connector.ts"
+    },
+    "./package.json": "./package.json"
+  },
+  "main": "./src/mongodb-connector.ts",
+  "types": "./src/mongodb-connector.ts",
+  "dependencies": {
+    "@gentlemans-stack/connector-factory": "workspace:*",
+    "mongoose": "catalog:"
+  },
+  "devDependencies": {
+    "@types/node": "catalog:",
+    "vitest": "catalog:"
+  },
+  "nx": {
+    "name": "mongodb-connector"
+  }
+}

@@ -1,0 +1,27 @@
+{
+  "name": "@gentlemans-stack/redis-connector",
+  "version": "0.0.1",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./src/redis-connector.ts",
+      "import": "./src/redis-connector.ts",
+      "default": "./src/redis-connector.ts"
+    },
+    "./package.json": "./package.json"
+  },
+  "main": "./src/redis-connector.ts",
+  "types": "./src/redis-connector.ts",
+  "dependencies": {
+    "@gentlemans-stack/connector-factory": "workspace:*",
+    "ioredis": "catalog:"
+  },
+  "devDependencies": {
+    "@types/node": "catalog:",
+    "vitest": "catalog:"
+  },
+  "nx": {
+    "name": "redis-connector"
+  }
+}

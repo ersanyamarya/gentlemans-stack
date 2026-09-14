@@ -13,6 +13,21 @@ the top. Keep each entry short: what was learned/decided, and why it matters.
 
 ---
 
+## 2026-09-14 — Disable Nx's TUI for integrated terminal automation
+
+Nx 23 enables its alternate-screen terminal UI by default outside CI. VS Code agent terminal
+runners can mistake that screen takeover for an interactive process, lose command-completion
+tracking, and later report cleanup as exit 130 even though every Nx task passed. Keep
+`tui.enabled` false in `nx.json`; static output completes normally and remains observable.
+
+## 2026-09-14 — Connector packages isolate optional infrastructure dependencies
+
+Each external resource adapter lives in its own `connectors/*-connector` package and depends on
+the small `connector-factory` contract. A MongoDB-only service therefore does not install
+Nodemailer or ioredis through a combined connector package. The local `connector` Nx generator
+keeps new adapters consistent. Under NodeNext, relative test imports require `.js`, and ioredis
+v6 exposes its constructable client as the named `Redis` export.
+
 ## 2026-09-14 — Cache behavior belongs above storage providers
 
 `CacheProvider` implementations stay limited to string storage, TTLs, key enumeration, and

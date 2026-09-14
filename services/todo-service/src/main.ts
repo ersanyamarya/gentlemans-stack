@@ -1,4 +1,4 @@
-import { createMongoDBConnector } from "@gentlemans-stack/connectors/mongodb-connector";
+import { createMongoDBConnector } from "@gentlemans-stack/mongodb-connector";
 import { exceptions } from "@gentlemans-stack/server-setup/exceptions";
 import { gracefulShutdown } from "@gentlemans-stack/server-setup/graceful-shutdown";
 import { createTodoDomainRepository } from "@gentlemans-stack/todo-domain";

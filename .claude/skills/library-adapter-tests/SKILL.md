@@ -1,6 +1,6 @@
 ---
 name: library-adapter-tests
-description: "Write, audit, debug, or improve Vitest tests for this repo's shared libraries and infrastructure adapters. Use for pure utilities, configuration loaders (libs/configuration), connectors (libs/connectors), request-logger, error normalization (libs/app-errors), or libs/auth's JwtAuthProvider/DevAuthProvider; not service handlers or Mongoose domain repositories."
+description: "Write, audit, debug, or improve Vitest tests for this repo's shared libraries and infrastructure adapters. Use for pure utilities, configuration loaders (libs/configuration), connectors (connectors/*), request-logger, error normalization (libs/app-errors), or libs/auth's JwtAuthProvider/DevAuthProvider; not service handlers or Mongoose domain repositories."
 argument-hint: "Describe the shared library or adapter behavior to test"
 ---
 
@@ -10,17 +10,17 @@ Choose the narrowest boundary that proves a shared library or adapter's public c
 
 ## Routing Rule
 
-| Subject                                                        | Boundary                                                              |
-| ---------------------------------------------------------------- | ------------------------------------------------------------------------ |
-| Pure function, schema transform, error mapper                    | Direct unit test                                                        |
-| Consumer of an injected adapter                                   | Typed dependency double                                                 |
-| `libs/configuration`'s `loadConfigFromEnv`                        | Stub environment/filesystem boundary                                    |
-| `libs/request-logger`                                             | Structural underlying logger double                                    |
-| `libs/connectors`' Mongo connector                                | Managed ephemeral MongoDB only when connection behavior is under test   |
-| `libs/connectors`' SMTP/Nodemailer connector                      | Mock the transport (`nodemailer.createTransport`) or a local test SMTP server; never send real mail |
-| `libs/app-errors`' normalizer                                     | Direct unit test against representative thrown/caught error shapes      |
-| `libs/auth`'s `JwtAuthProvider`                                   | Direct unit test with a locally-generated test signing key/secret — never a real one |
-| `libs/auth`'s `DevAuthProvider`                                   | Direct unit test (it's pure and synchronous — no I/O to double)         |
+| Subject                                       | Boundary                                                                                            |
+| --------------------------------------------- | --------------------------------------------------------------------------------------------------- |
+| Pure function, schema transform, error mapper | Direct unit test                                                                                    |
+| Consumer of an injected adapter               | Typed dependency double                                                                             |
+| `libs/configuration`'s `loadConfigFromEnv`    | Stub environment/filesystem boundary                                                                |
+| `libs/request-logger`                         | Structural underlying logger double                                                                 |
+| `connectors/mongodb-connector`                | Managed ephemeral MongoDB only when connection behavior is under test                               |
+| `connectors/smtp-email-connector`             | Mock the transport (`nodemailer.createTransport`) or a local test SMTP server; never send real mail |
+| `libs/app-errors`' normalizer                 | Direct unit test against representative thrown/caught error shapes                                  |
+| `libs/auth`'s `JwtAuthProvider`               | Direct unit test with a locally-generated test signing key/secret — never a real one                |
+| `libs/auth`'s `DevAuthProvider`               | Direct unit test (it's pure and synchronous — no I/O to double)                                     |
 
 Use `service-handler-tests` for service handlers, auth middleware wiring, oRPC routers, and Hono transport. Use `domain-repository-tests` for Mongoose domain repositories under `domains/*`.
 
@@ -30,7 +30,7 @@ An in-memory server belongs only in an adapter integration suite. Consumers of t
 
 Before changing tests, inspect:
 
-- The exported function/factory and injected dependencies (e.g. `createJwtAuthProvider(config)` returns an `AuthProvider`; `createMongoDBConnector`/`createSmtpEmailConnector` follow `libs/connectors`' `ConnectorFactory` contract).
+- The exported function/factory and injected dependencies (e.g. `createJwtAuthProvider(config)` returns an `AuthProvider`; connector packages follow `connectors/connector-factory`'s `ConnectorFactory` contract).
 - The package's `package.json`, `tsconfig*`, Vitest config, Nx targets, existing tests, and README.
 - Error contracts, cleanup requirements, and external side effects.
 - `@gentlemans-stack/test-support` before creating duplicate generic fixtures.

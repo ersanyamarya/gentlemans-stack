@@ -11,7 +11,7 @@
   "include": ["src/**/*.ts", "src/**/*.tsx"],
   "references": [
     {
-      "path": "../connectors/tsconfig.lib.json"
+      "path": "../../connectors/smtp-email-connector/tsconfig.lib.json"
     }
   ]
 }

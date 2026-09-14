@@ -5,7 +5,7 @@
   "license": "MIT",
   "scripts": {
     "check": "ultracite check",
-    "clean": "pnpm nx reset && rimraf -g \"{libs,domains,services,apps,ui-libs,tools}/*/{dist,out-tsc,coverage}\"",
+    "clean": "pnpm nx reset && rimraf -g \"{libs,connectors,domains,services,apps,ui-libs,tools}/*/{dist,out-tsc,coverage}\"",
     "clean:install": "rimraf node_modules pnpm-lock.yaml && pnpm install",
     "fix": "ultracite fix",
     "prepare": "lefthook install",

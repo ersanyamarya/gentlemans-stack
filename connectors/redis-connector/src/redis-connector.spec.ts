@@ -1,9 +1,8 @@
-import type { Log } from "evlog";
-import Redis from "ioredis";
+import { Redis } from "ioredis";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { createRedisConnector, type RedisConfig } from "./redis-connector";
+import { createRedisConnector, type RedisConfig } from "./redis-connector.js";
 
-vi.mock("ioredis", () => ({ default: vi.fn() }));
+vi.mock("ioredis", () => ({ Redis: vi.fn() }));
 
 let connectError: Error | undefined;
 let quitError: Error | undefined;
@@ -38,7 +37,7 @@ const logger = {
 	error: vi.fn(),
 	info: vi.fn(),
 	warn: vi.fn(),
-} as unknown as Log;
+} as unknown as Parameters<typeof createRedisConnector>[0];
 
 const config: RedisConfig = {
 	name: "shared-cache",

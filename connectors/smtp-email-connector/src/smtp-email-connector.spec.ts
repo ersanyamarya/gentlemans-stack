@@ -1,7 +1,6 @@
-import type { Log } from "evlog";
 import { createTransport } from "nodemailer";
 import { beforeEach, describe, expect, it, type Mock, vi } from "vitest";
-import { createSMTPEmailConnector, type SMTPEmailConfig } from "./smtp-email-connector";
+import { createSMTPEmailConnector, type SMTPEmailConfig } from "./smtp-email-connector.js";
 
 vi.mock("nodemailer", () => ({ createTransport: vi.fn() }));
 
@@ -17,7 +16,7 @@ const logger = {
 	error: vi.fn(),
 	info: vi.fn(),
 	warn: vi.fn(),
-} as unknown as Log;
+} as unknown as Parameters<typeof createSMTPEmailConnector>[0];
 
 const config: SMTPEmailConfig = {
 	from: '"Gentleman\'s Stack" <team@example.com>',

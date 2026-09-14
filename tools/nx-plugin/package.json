@@ -7,6 +7,7 @@
   },
   "devDependencies": {
     "@nx/devkit": "catalog:",
+    "@nx/js": "catalog:",
     "@nx/node": "catalog:"
   },
   "generators": "./generators.json",

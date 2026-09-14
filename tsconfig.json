@@ -22,9 +22,6 @@
       "path": "./libs/app-errors"
     },
     {
-      "path": "./libs/connectors"
-    },
-    {
       "path": "./libs/email"
     },
     {
@@ -50,6 +47,18 @@
     },
     {
       "path": "./libs/cache"
+    },
+    {
+      "path": "./connectors/connector-factory"
+    },
+    {
+      "path": "./connectors/mongodb-connector"
+    },
+    {
+      "path": "./connectors/redis-connector"
+    },
+    {
+      "path": "./connectors/smtp-email-connector"
     }
   ],
   "compilerOptions": {
