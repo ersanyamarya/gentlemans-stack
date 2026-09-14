@@ -47,6 +47,9 @@
     },
     {
       "path": "./apps/todo-ui"
+    },
+    {
+      "path": "./libs/cache"
     }
   ],
   "compilerOptions": {

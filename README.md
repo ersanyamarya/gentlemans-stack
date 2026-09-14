@@ -76,7 +76,7 @@ Formatting runs automatically on commit via a `lefthook` pre-commit hook.
 ## Project layout
 
 ```
-libs/               Foundation packages: global-types, configuration, connectors, app-errors,
+libs/               Foundation packages: global-types, configuration, connectors, cache, app-errors,
                      request-logger, test-support, server-setup (transport), auth, email,
                      todo-contracts (the worked example's oRPC contract)
 ui-libs/design-system  shadcn/ui components + Tailwind v4 theme, source-only like libs/*

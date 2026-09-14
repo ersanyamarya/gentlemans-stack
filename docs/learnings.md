@@ -13,6 +13,13 @@ the top. Keep each entry short: what was learned/decided, and why it matters.
 
 ---
 
+## 2026-09-14 — Cache behavior belongs above storage providers
+
+`CacheProvider` implementations stay limited to string storage, TTLs, key enumeration, and
+deletion. `CacheStore` owns JSON serialization, cache-aside loading, invalidation-tag indexes,
+and hit/miss stats, so memory and Redis behave identically. Redis uses millisecond `PX` expiry and
+incremental `SCAN` plus batched `UNLINK`; it receives a connected client and never owns lifecycle.
+
 ## 2026-09-14 — Workspace dependencies are mirrored in the root manifest
 
 Every external dependency used by a workspace package is also declared in the root

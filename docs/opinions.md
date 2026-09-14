@@ -57,6 +57,17 @@ per-project override.
 - Integration tests against domains use `mongodb-memory-server` — a real MongoDB engine in tests,
   not a mocked driver.
 
+## Caching: one store contract, swappable providers
+
+- `libs/cache` separates cache behavior from storage mechanics. `CacheStore` owns JSON
+  serialization, cache-aside loading, key validation, invalidation tags, and hit/miss stats;
+  `CacheProvider` implementations only store strings and apply TTL/key operations.
+- In-memory caching is process-local and intended for tests, development, or intentionally local
+  caches. Redis is the shared-cache adapter and receives an already-connected ioredis client from
+  `libs/connectors`; providers never own connector lifecycle.
+- TTLs are milliseconds across the public contract. Redis translates them to `SET ... PX`, and
+  namespace cleanup uses incremental `SCAN` plus batched `UNLINK`, never blocking `KEYS`.
+
 ## Auth: a pluggable contract, not a vendor
 
 - `libs/auth` defines a small `AuthProvider` contract (`verifyToken(token) → Principal`) and a

@@ -1,0 +1,21 @@
+{
+  "name": "@gentlemans-stack/cache",
+  "version": "0.0.1",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./package.json": "./package.json",
+    "./*": "./src/lib/*.ts"
+  },
+  "main": "./src/lib/cache-store.ts",
+  "dependencies": {
+    "ioredis": "catalog:"
+  },
+  "devDependencies": {
+    "@types/node": "catalog:",
+    "vitest": "catalog:"
+  },
+  "nx": {
+    "name": "cache"
+  }
+}
