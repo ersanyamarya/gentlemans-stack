@@ -46,6 +46,8 @@ hand-copy a real product's code.
   `pnpm fix` automatically — don't hand-format.
 - **Logging** via `evlog` only — no `console.log`. Request-scoped logger from context; module-level
   `topLogger` at startup.
+- **External dependencies** used by any workspace package must also be listed in the root
+  `package.json` `devDependencies`, using the shared pnpm catalog entry.
 - **ObjectIds** always go through `mongoObjectIdSchema` from `libs/global-types`, never
   `z.string()`.
 - **Barrel files are discouraged** (`noBarrelFile` at `info`) — prefer subpath exports

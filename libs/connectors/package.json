@@ -9,6 +9,7 @@
   "main": "./src/connector-factory/index.ts",
   "dependencies": {
     "evlog": "catalog:",
+    "ioredis": "catalog:",
     "mongoose": "catalog:",
     "nodemailer": "catalog:"
   },

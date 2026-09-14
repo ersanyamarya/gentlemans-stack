@@ -141,6 +141,9 @@ catalogs:
     http-status-codes:
       specifier: ^2.3.0
       version: 2.3.0
+    ioredis:
+      specifier: ^6.0.0
+      version: 6.0.0
     jiti:
       specifier: ^2.7.0
       version: 2.7.0
@@ -329,6 +332,9 @@ importers:
       '@types/react-dom':
         specifier: 'catalog:'
         version: 19.2.7(@types/react@19.2.18)
+      '@vitejs/plugin-react':
+        specifier: 'catalog:'
+        version: 6.1.1(vite@8.2.2(@types/node@26.5.0)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.0))
       '@vitest/coverage-v8':
         specifier: 'catalog:'
         version: 4.1.11(vitest@4.1.11)
@@ -349,13 +355,16 @@ importers:
         version: 0.28.2
       evlog:
         specifier: 'catalog:'
-        version: 2.28.1(@orpc/server@1.15.0(crossws@0.4.12(srvx@0.11.22))(ws@8.21.3))(@tanstack/start-client-core@1.170.28)(hono@4.13.7)(next@16.3.0(@babel/core@7.29.7(supports-color@7.2.0))(@types/node@26.5.0)(babel-plugin-macros@3.1.0)(react-dom@19.2.8(react@19.2.8))(react@19.2.8))(react@19.2.8)(vite@8.2.2(@types/node@26.5.0)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.0))
+        version: 2.28.1(@orpc/server@1.15.0(crossws@0.4.12(srvx@0.11.22))(ws@8.21.3))(@tanstack/start-client-core@1.170.28)(hono@4.13.7)(next@16.3.0(@babel/core@7.29.7(supports-color@7.2.0))(@types/node@26.5.0)(babel-plugin-macros@3.1.0)(react-dom@19.2.8(react@19.2.8))(react@19.2.8))(nitro@3.0.260610-beta(chokidar@5.0.0)(dotenv@16.4.7)(ioredis@6.0.0(supports-color@7.2.0))(jiti@2.7.0)(lru-cache@11.5.2)(mongodb@7.6.0)(vite@8.2.2(@types/node@26.5.0)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.0)))(ofetch@2.0.0-alpha.3)(react@19.2.8)(vite@8.2.2(@types/node@26.5.0)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.0))
       hono:
         specifier: 'catalog:'
         version: 4.13.7
       http-status-codes:
         specifier: 'catalog:'
         version: 2.3.0
+      ioredis:
+        specifier: 'catalog:'
+        version: 6.0.0(supports-color@7.2.0)
       jiti:
         specifier: 'catalog:'
         version: 2.7.0
@@ -380,6 +389,9 @@ importers:
       mongoose:
         specifier: 'catalog:'
         version: 9.9.5
+      nitro:
+        specifier: 'catalog:'
+        version: 3.0.260610-beta(chokidar@5.0.0)(dotenv@16.4.7)(ioredis@6.0.0(supports-color@7.2.0))(jiti@2.7.0)(lru-cache@11.5.2)(mongodb@7.6.0)(vite@8.2.2(@types/node@26.5.0)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.0))
       nodemailer:
         specifier: 'catalog:'
         version: 10.0.1
@@ -513,7 +525,7 @@ importers:
         version: 30.0.1
       nitro:
         specifier: 'catalog:'
-        version: 3.0.260610-beta(chokidar@5.0.0)(dotenv@16.4.7)(jiti@2.7.0)(lru-cache@11.5.2)(mongodb@7.6.0)(vite@8.2.2(@types/node@26.5.0)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.0))
+        version: 3.0.260610-beta(chokidar@5.0.0)(dotenv@16.4.7)(ioredis@6.0.0(supports-color@7.2.0))(jiti@2.7.0)(lru-cache@11.5.2)(mongodb@7.6.0)(vite@8.2.2(@types/node@26.5.0)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.0))
       tailwindcss:
         specifier: 'catalog:'
         version: 4.3.3
@@ -534,7 +546,7 @@ importers:
         version: link:../../libs/app-errors
       evlog:
         specifier: 'catalog:'
-        version: 2.28.1(@orpc/server@1.15.0(crossws@0.4.12(srvx@0.11.22))(ws@8.21.3))(@tanstack/start-client-core@1.170.28)(hono@4.13.7)(next@16.3.0(@babel/core@7.29.7(supports-color@8.1.1))(@types/node@26.5.0)(babel-plugin-macros@3.1.0)(react-dom@19.2.8(react@19.2.8))(react@19.2.8))(react@19.2.8)(vite@8.2.2(@types/node@26.5.0)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.0))
+        version: 2.28.1(@orpc/server@1.15.0(crossws@0.4.12(srvx@0.11.22))(ws@8.21.3))(@tanstack/start-client-core@1.170.28)(hono@4.13.7)(next@16.3.0(@babel/core@7.29.7(supports-color@8.1.1))(@types/node@26.5.0)(babel-plugin-macros@3.1.0)(react-dom@19.2.8(react@19.2.8))(react@19.2.8))(nitro@3.0.260610-beta(chokidar@5.0.0)(dotenv@16.4.7)(ioredis@6.0.0(supports-color@7.2.0))(jiti@2.7.0)(lru-cache@11.5.2)(mongodb@7.6.0)(vite@8.2.2(@types/node@26.5.0)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.0)))(ofetch@2.0.0-alpha.3)(react@19.2.8)(vite@8.2.2(@types/node@26.5.0)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.0))
       mongoose:
         specifier: 'catalog:'
         version: 9.9.5
@@ -595,7 +607,10 @@ importers:
     dependencies:
       evlog:
         specifier: 'catalog:'
-        version: 2.28.1(@orpc/server@1.15.0(crossws@0.4.12(srvx@0.11.22))(ws@8.21.3))(@tanstack/start-client-core@1.170.28)(hono@4.13.7)(next@16.3.0(@babel/core@7.29.7(supports-color@8.1.1))(@types/node@26.5.0)(babel-plugin-macros@3.1.0)(react-dom@19.2.8(react@19.2.8))(react@19.2.8))(react@19.2.8)(vite@8.2.2(@types/node@26.5.0)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.0))
+        version: 2.28.1(@orpc/server@1.15.0(crossws@0.4.12(srvx@0.11.22))(ws@8.21.3))(@tanstack/start-client-core@1.170.28)(hono@4.13.7)(next@16.3.0(@babel/core@7.29.7(supports-color@8.1.1))(@types/node@26.5.0)(babel-plugin-macros@3.1.0)(react-dom@19.2.8(react@19.2.8))(react@19.2.8))(nitro@3.0.260610-beta(chokidar@5.0.0)(dotenv@16.4.7)(ioredis@6.0.0(supports-color@7.2.0))(jiti@2.7.0)(lru-cache@11.5.2)(mongodb@7.6.0)(vite@8.2.2(@types/node@26.5.0)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.0)))(ofetch@2.0.0-alpha.3)(react@19.2.8)(vite@8.2.2(@types/node@26.5.0)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.0))
+      ioredis:
+        specifier: 'catalog:'
+        version: 6.0.0(supports-color@8.1.1)
       mongoose:
         specifier: 'catalog:'
         version: 9.9.5
@@ -655,7 +670,7 @@ importers:
     dependencies:
       evlog:
         specifier: 'catalog:'
-        version: 2.28.1(@orpc/server@1.15.0(crossws@0.4.12(srvx@0.11.22))(ws@8.21.3))(@tanstack/start-client-core@1.170.28)(hono@4.13.7)(next@16.3.0(@babel/core@7.29.7(supports-color@8.1.1))(@types/node@26.5.0)(babel-plugin-macros@3.1.0)(react-dom@19.2.8(react@19.2.8))(react@19.2.8))(react@19.2.8)(vite@8.2.2(@types/node@26.5.0)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.0))
+        version: 2.28.1(@orpc/server@1.15.0(crossws@0.4.12(srvx@0.11.22))(ws@8.21.3))(@tanstack/start-client-core@1.170.28)(hono@4.13.7)(next@16.3.0(@babel/core@7.29.7(supports-color@8.1.1))(@types/node@26.5.0)(babel-plugin-macros@3.1.0)(react-dom@19.2.8(react@19.2.8))(react@19.2.8))(nitro@3.0.260610-beta(chokidar@5.0.0)(dotenv@16.4.7)(ioredis@6.0.0(supports-color@7.2.0))(jiti@2.7.0)(lru-cache@11.5.2)(mongodb@7.6.0)(vite@8.2.2(@types/node@26.5.0)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.0)))(ofetch@2.0.0-alpha.3)(react@19.2.8)(vite@8.2.2(@types/node@26.5.0)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.0))
     devDependencies:
       '@types/node':
         specifier: 'catalog:'
@@ -689,7 +704,7 @@ importers:
         version: 1.15.0(@orpc/contract@1.15.0)(@orpc/server@1.15.0(crossws@0.4.12(srvx@0.11.22))(ws@8.21.3))(crossws@0.4.12(srvx@0.11.22))(ws@8.21.3)(zod@4.5.4)
       evlog:
         specifier: 'catalog:'
-        version: 2.28.1(@orpc/server@1.15.0(crossws@0.4.12(srvx@0.11.22))(ws@8.21.3))(@tanstack/start-client-core@1.170.28)(hono@4.13.7)(next@16.3.0(@babel/core@7.29.7(supports-color@8.1.1))(@types/node@26.5.0)(babel-plugin-macros@3.1.0)(react-dom@19.2.8(react@19.2.8))(react@19.2.8))(react@19.2.8)(vite@8.2.2(@types/node@26.5.0)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.0))
+        version: 2.28.1(@orpc/server@1.15.0(crossws@0.4.12(srvx@0.11.22))(ws@8.21.3))(@tanstack/start-client-core@1.170.28)(hono@4.13.7)(next@16.3.0(@babel/core@7.29.7(supports-color@8.1.1))(@types/node@26.5.0)(babel-plugin-macros@3.1.0)(react-dom@19.2.8(react@19.2.8))(react@19.2.8))(nitro@3.0.260610-beta(chokidar@5.0.0)(dotenv@16.4.7)(ioredis@6.0.0(supports-color@7.2.0))(jiti@2.7.0)(lru-cache@11.5.2)(mongodb@7.6.0)(vite@8.2.2(@types/node@26.5.0)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.0)))(ofetch@2.0.0-alpha.3)(react@19.2.8)(vite@8.2.2(@types/node@26.5.0)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.0))
       hono:
         specifier: 'catalog:'
         version: 4.13.7
@@ -775,7 +790,7 @@ importers:
         version: 7.3.2
       evlog:
         specifier: 'catalog:'
-        version: 2.28.1(@orpc/server@1.15.0(crossws@0.4.12(srvx@0.11.22))(ws@8.21.3))(@tanstack/start-client-core@1.170.28)(hono@4.13.7)(next@16.3.0(@babel/core@7.29.7(supports-color@8.1.1))(@types/node@26.5.0)(babel-plugin-macros@3.1.0)(react-dom@19.2.8(react@19.2.8))(react@19.2.8))(react@19.2.8)(vite@8.2.2(@types/node@26.5.0)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.0))
+        version: 2.28.1(@orpc/server@1.15.0(crossws@0.4.12(srvx@0.11.22))(ws@8.21.3))(@tanstack/start-client-core@1.170.28)(hono@4.13.7)(next@16.3.0(@babel/core@7.29.7(supports-color@8.1.1))(@types/node@26.5.0)(babel-plugin-macros@3.1.0)(react-dom@19.2.8(react@19.2.8))(react@19.2.8))(nitro@3.0.260610-beta(chokidar@5.0.0)(dotenv@16.4.7)(ioredis@6.0.0(supports-color@7.2.0))(jiti@2.7.0)(lru-cache@11.5.2)(mongodb@7.6.0)(vite@8.2.2(@types/node@26.5.0)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.0)))(ofetch@2.0.0-alpha.3)(react@19.2.8)(vite@8.2.2(@types/node@26.5.0)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.0))
       hono:
         specifier: 'catalog:'
         version: 4.13.7
@@ -2242,6 +2257,9 @@ packages:
   '@inlang/sdk@3.0.3':
     resolution: {integrity: sha512-11aQcOw58oAcCtIOJ17XhQxfxaiGsg6XJi7coMul8wNJiW+Rzv2OfJU42NLwSuWXUNSASjegp5Z3uklTkY5GJw==}
     engines: {node: '>=20.0.0'}
+
+  '@ioredis/commands@2.0.0':
+    resolution: {integrity: sha512-vrx0AE/T0h7cRZwfo1M39Cr+ZhZrkf0V8mQN75wucKCxCLD9l/VX6no3gFvrLqD1IlG/1LtzWovqEw3t0Vr9zg==}
 
   '@isaacs/cliui@8.0.2':
     resolution: {integrity: sha512-O8jcjabXaleOG9DQ0+ARXWZBTfnP4WNAqzuiJK7ll44AmxGKv/J2M4TPjxjY3znBCfvBXFzucm1twdyFybFqEA==}
@@ -4853,6 +4871,10 @@ packages:
     resolution: {integrity: sha512-eYm0QWBtUrBWZWG0d386OGAw16Z995PiOVo2B7bjWSbHedGl5e0ZWaq65kOGgUSNesEIDkB9ISbTg/JK9dhCZA==}
     engines: {node: '>=6'}
 
+  cluster-key-slot@1.1.1:
+    resolution: {integrity: sha512-rwHwUfXL40Chm1r08yrhU3qpUvdVlgkKNeyeGPOxnW8/SyVDvgRaed/Uz54AqWNaTCAThlj6QAs3TZcKI0xDEw==}
+    engines: {node: '>=0.10.0'}
+
   co@4.6.0:
     resolution: {integrity: sha512-QVb0dM5HvG+uaxitm8wONl7jltx8dqhfU33DcqtOZcLSVIKSDDLDi7+0LbAKiyI8hD9u42m2YxXSkMGWThaecQ==}
     engines: {iojs: '>= 1.0.0', node: '>= 0.12.0'}
@@ -5047,6 +5069,10 @@ packages:
   delayed-stream@1.0.0:
     resolution: {integrity: sha512-ZySD7Nf91aLB0RxL4KGrKHBXl7Eds1DAmEdcoVawXnLD7SDhpNgtuII2aAkg7a7QS41jxPSZ17p4VdGnMHk3MQ==}
     engines: {node: '>=0.4.0'}
+
+  denque@2.1.0:
+    resolution: {integrity: sha512-HVQE3AAb/pxF8fQAoiqpvg9i3evqug3hoiwakOyZAwJm+6vZehbkYXZ0l4JxS+I3QxM97v5aaRNhj8v5oBhekw==}
+    engines: {node: '>=0.10'}
 
   dequal@2.0.3:
     resolution: {integrity: sha512-0je+qPKHEMohvfRTCEo3CrPG6cAzAYgmzKyxRiYSSDkS6eGJdyVJm7WaYA5ECaAD9wLB2T4EEeymA5aFVcYXCA==}
@@ -5685,6 +5711,10 @@ packages:
 
   inherits@2.0.4:
     resolution: {integrity: sha512-k/vGaX4/Yla3WzyMCvTQOXYeIHvqOKtnqBduzTHpzpQZzAskKMhZ2K+EnBiSM9zGSoIFeMpXKxa4dYeZIQqewQ==}
+
+  ioredis@6.0.0:
+    resolution: {integrity: sha512-f+Dtubxfpf6KYFq7WVXJoOLn0bk4TJrMrN9SzeE+jrWrCWj7XX3fA6vkryafhADX+GMymRxgDJDOI33COkJc0w==}
+    engines: {node: '>=20.0.0'}
 
   ip-regex@2.1.0:
     resolution: {integrity: sha512-58yWmlHpp7VYfcdTwMTvwMmqx/Elfxjd9RXTDyMsbL7lLWmhMylLEqiYVLKuLzOZqVgiWXD9MfR62Vv89VRxkw==}
@@ -6838,6 +6868,10 @@ packages:
     resolution: {integrity: sha512-Kko+Y5XQ6fM+Ce3dq3m9YGxnacYZYl9cA1wZjaF3Vbry2L3i1qVg8+CAgNPsXRArPMUMCaOR7oa9Nqntc43JKA==}
     engines: {node: '>= 20.19.0'}
 
+  redis-errors@1.2.0:
+    resolution: {integrity: sha512-1qny3OExCf0UvUV/5wpYKf2YwPcOqXzkwKKSmKHiE6ZMQs5heeE/c8eXK+PNllPvmjgAbfnsbpkGZWy8cBpn9w==}
+    engines: {node: '>=4'}
+
   regenerate-unicode-properties@10.2.2:
     resolution: {integrity: sha512-m03P+zhBeQd1RGnYxrGyDAPpWX/epKirLrp8e3qevZdVkKtnCrjjWczIbYc8+xd6vcTStVlqfycTx1KR4LOr0g==}
     engines: {node: '>=4'}
@@ -7076,6 +7110,9 @@ packages:
 
   stackback@0.0.2:
     resolution: {integrity: sha512-1XMJE5fQo1jGH6Y/7ebnwPOBEkIEnT4QF32d5R1+VXdXveM0IBMJt8zfaxX1P3QhVwrYe+576+jkANtSS2mBbw==}
+
+  standard-as-callback@2.1.0:
+    resolution: {integrity: sha512-qoRRSyROncaz1z0mvYqIE4lCd9p2R90i6GxW3uZv5ucSu8tU7B5HXUP1gG8pVZsYNVaXjk8ClXHPttLyxAL48A==}
 
   std-env@4.2.0:
     resolution: {integrity: sha512-oCUKSupKTHX53EyjDtuZQ64pjLJ6yYCtpmEw0goYxtjG9KpbRe8KAsl2tBUGU9DyMcJ0RwJ8GqJAFzMXcXW1Rw==}
@@ -9588,6 +9625,8 @@ snapshots:
       '@sinclair/typebox': 0.31.30
       kysely: 0.28.17
       uuid: 14.0.2
+
+  '@ioredis/commands@2.0.0': {}
 
   '@isaacs/cliui@8.0.2':
     dependencies:
@@ -12652,6 +12691,8 @@ snapshots:
 
   clsx@2.1.1: {}
 
+  cluster-key-slot@1.1.1: {}
+
   co@4.6.0: {}
 
   collect-v8-coverage@1.0.3: {}
@@ -12809,6 +12850,8 @@ snapshots:
   define-lazy-prop@3.0.0: {}
 
   delayed-stream@1.0.0: {}
+
+  denque@2.1.0: {}
 
   dequal@2.0.3: {}
 
@@ -13138,21 +13181,25 @@ snapshots:
     transitivePeerDependencies:
       - bare-abort-controller
 
-  evlog@2.28.1(@orpc/server@1.15.0(crossws@0.4.12(srvx@0.11.22))(ws@8.21.3))(@tanstack/start-client-core@1.170.28)(hono@4.13.7)(next@16.3.0(@babel/core@7.29.7(supports-color@7.2.0))(@types/node@26.5.0)(babel-plugin-macros@3.1.0)(react-dom@19.2.8(react@19.2.8))(react@19.2.8))(react@19.2.8)(vite@8.2.2(@types/node@26.5.0)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.0)):
+  evlog@2.28.1(@orpc/server@1.15.0(crossws@0.4.12(srvx@0.11.22))(ws@8.21.3))(@tanstack/start-client-core@1.170.28)(hono@4.13.7)(next@16.3.0(@babel/core@7.29.7(supports-color@7.2.0))(@types/node@26.5.0)(babel-plugin-macros@3.1.0)(react-dom@19.2.8(react@19.2.8))(react@19.2.8))(nitro@3.0.260610-beta(chokidar@5.0.0)(dotenv@16.4.7)(ioredis@6.0.0(supports-color@7.2.0))(jiti@2.7.0)(lru-cache@11.5.2)(mongodb@7.6.0)(vite@8.2.2(@types/node@26.5.0)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.0)))(ofetch@2.0.0-alpha.3)(react@19.2.8)(vite@8.2.2(@types/node@26.5.0)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.0)):
     optionalDependencies:
       '@orpc/server': 1.15.0(crossws@0.4.12(srvx@0.11.22))(ws@8.21.3)
       '@tanstack/start-client-core': 1.170.28
       hono: 4.13.7
       next: 16.3.0(@babel/core@7.29.7(supports-color@7.2.0))(@types/node@26.5.0)(babel-plugin-macros@3.1.0)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
+      nitro: 3.0.260610-beta(chokidar@5.0.0)(dotenv@16.4.7)(ioredis@6.0.0(supports-color@7.2.0))(jiti@2.7.0)(lru-cache@11.5.2)(mongodb@7.6.0)(vite@8.2.2(@types/node@26.5.0)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.0))
+      ofetch: 2.0.0-alpha.3
       react: 19.2.8
       vite: 8.2.2(@types/node@26.5.0)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.0)
 
-  evlog@2.28.1(@orpc/server@1.15.0(crossws@0.4.12(srvx@0.11.22))(ws@8.21.3))(@tanstack/start-client-core@1.170.28)(hono@4.13.7)(next@16.3.0(@babel/core@7.29.7(supports-color@8.1.1))(@types/node@26.5.0)(babel-plugin-macros@3.1.0)(react-dom@19.2.8(react@19.2.8))(react@19.2.8))(react@19.2.8)(vite@8.2.2(@types/node@26.5.0)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.0)):
+  evlog@2.28.1(@orpc/server@1.15.0(crossws@0.4.12(srvx@0.11.22))(ws@8.21.3))(@tanstack/start-client-core@1.170.28)(hono@4.13.7)(next@16.3.0(@babel/core@7.29.7(supports-color@8.1.1))(@types/node@26.5.0)(babel-plugin-macros@3.1.0)(react-dom@19.2.8(react@19.2.8))(react@19.2.8))(nitro@3.0.260610-beta(chokidar@5.0.0)(dotenv@16.4.7)(ioredis@6.0.0(supports-color@7.2.0))(jiti@2.7.0)(lru-cache@11.5.2)(mongodb@7.6.0)(vite@8.2.2(@types/node@26.5.0)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.0)))(ofetch@2.0.0-alpha.3)(react@19.2.8)(vite@8.2.2(@types/node@26.5.0)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.0)):
     optionalDependencies:
       '@orpc/server': 1.15.0(crossws@0.4.12(srvx@0.11.22))(ws@8.21.3)
       '@tanstack/start-client-core': 1.170.28
       hono: 4.13.7
       next: 16.3.0(@babel/core@7.29.7(supports-color@8.1.1))(@types/node@26.5.0)(babel-plugin-macros@3.1.0)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
+      nitro: 3.0.260610-beta(chokidar@5.0.0)(dotenv@16.4.7)(ioredis@6.0.0(supports-color@7.2.0))(jiti@2.7.0)(lru-cache@11.5.2)(mongodb@7.6.0)(vite@8.2.2(@types/node@26.5.0)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.0))
+      ofetch: 2.0.0-alpha.3
       react: 19.2.8
       vite: 8.2.2(@types/node@26.5.0)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.0)
 
@@ -13517,6 +13564,28 @@ snapshots:
   imurmurhash@0.1.4: {}
 
   inherits@2.0.4: {}
+
+  ioredis@6.0.0(supports-color@7.2.0):
+    dependencies:
+      '@ioredis/commands': 2.0.0
+      cluster-key-slot: 1.1.1
+      debug: 4.4.3(supports-color@7.2.0)
+      denque: 2.1.0
+      redis-errors: 1.2.0
+      standard-as-callback: 2.1.0
+    transitivePeerDependencies:
+      - supports-color
+
+  ioredis@6.0.0(supports-color@8.1.1):
+    dependencies:
+      '@ioredis/commands': 2.0.0
+      cluster-key-slot: 1.1.1
+      debug: 4.4.3(supports-color@8.1.1)
+      denque: 2.1.0
+      redis-errors: 1.2.0
+      standard-as-callback: 2.1.0
+    transitivePeerDependencies:
+      - supports-color
 
   ip-regex@2.1.0: {}
 
@@ -14586,7 +14655,7 @@ snapshots:
 
   nf3@0.3.24: {}
 
-  nitro@3.0.260610-beta(chokidar@5.0.0)(dotenv@16.4.7)(jiti@2.7.0)(lru-cache@11.5.2)(mongodb@7.6.0)(vite@8.2.2(@types/node@26.5.0)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.0)):
+  nitro@3.0.260610-beta(chokidar@5.0.0)(dotenv@16.4.7)(ioredis@6.0.0(supports-color@7.2.0))(jiti@2.7.0)(lru-cache@11.5.2)(mongodb@7.6.0)(vite@8.2.2(@types/node@26.5.0)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.0)):
     dependencies:
       consola: 3.4.2
       crossws: 0.4.12(srvx@0.11.22)
@@ -14601,7 +14670,7 @@ snapshots:
       rolldown: 1.2.7
       srvx: 0.11.22
       unenv: 2.0.0-rc.24
-      unstorage: 2.0.0-alpha.7(chokidar@5.0.0)(db0@0.3.4)(lru-cache@11.5.2)(mongodb@7.6.0)(ofetch@2.0.0-alpha.3)
+      unstorage: 2.0.0-alpha.7(chokidar@5.0.0)(db0@0.3.4)(ioredis@6.0.0(supports-color@7.2.0))(lru-cache@11.5.2)(mongodb@7.6.0)(ofetch@2.0.0-alpha.3)
     optionalDependencies:
       dotenv: 16.4.7
       jiti: 2.7.0
@@ -15197,6 +15266,8 @@ snapshots:
 
   readdirp@5.1.1: {}
 
+  redis-errors@1.2.0: {}
+
   regenerate-unicode-properties@10.2.2:
     dependencies:
       regenerate: 1.4.2
@@ -15494,6 +15565,8 @@ snapshots:
       escape-string-regexp: 2.0.0
 
   stackback@0.0.2: {}
+
+  standard-as-callback@2.1.0: {}
 
   std-env@4.2.0: {}
 
@@ -15805,10 +15878,11 @@ snapshots:
       '@unrs/resolver-binding-win32-ia32-msvc': 1.12.2
       '@unrs/resolver-binding-win32-x64-msvc': 1.12.2
 
-  unstorage@2.0.0-alpha.7(chokidar@5.0.0)(db0@0.3.4)(lru-cache@11.5.2)(mongodb@7.6.0)(ofetch@2.0.0-alpha.3):
+  unstorage@2.0.0-alpha.7(chokidar@5.0.0)(db0@0.3.4)(ioredis@6.0.0(supports-color@7.2.0))(lru-cache@11.5.2)(mongodb@7.6.0)(ofetch@2.0.0-alpha.3):
     optionalDependencies:
       chokidar: 5.0.0
       db0: 0.3.4
+      ioredis: 6.0.0(supports-color@7.2.0)
       lru-cache: 11.5.2
       mongodb: 7.6.0
       ofetch: 2.0.0-alpha.3

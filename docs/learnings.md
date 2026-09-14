@@ -13,6 +13,19 @@ the top. Keep each entry short: what was learned/decided, and why it matters.
 
 ---
 
+## 2026-09-14 — Workspace dependencies are mirrored in the root manifest
+
+Every external dependency used by a workspace package is also declared in the root
+`devDependencies`, with both declarations referencing the shared pnpm catalog. This keeps root
+tooling and dependency installation aware of the complete workspace dependency set.
+
+## 2026-09-14 — Redis connection lifecycle belongs to the connector, not cache providers
+
+The Redis connector forces ioredis into `lazyConnect` mode so event handlers are registered before
+an explicit startup connection. It owns graceful `quit()` and forced `disconnect()` cleanup; cache
+providers receive the connected client and only translate cache operations. This keeps resource
+ownership unambiguous when multiple provider implementations share the same connector layer.
+
 ## 2026-09-09 — A missing generator spec both hides test coverage and confuses fallow
 
 `tools/nx-plugin/generators/domain/generator.js` had no `generator.spec.js`, unlike the other

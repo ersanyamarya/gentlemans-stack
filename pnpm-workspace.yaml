@@ -105,3 +105,4 @@ catalog:
   tslib: ^2.3.0
   typescript: ~6.0.3
   lefthook: ^2.1.12
+  ioredis: ^6.0.0

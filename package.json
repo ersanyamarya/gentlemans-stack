@@ -51,6 +51,7 @@
     "@types/nodemailer": "catalog:",
     "@types/react": "catalog:",
     "@types/react-dom": "catalog:",
+    "@vitejs/plugin-react": "catalog:",
     "@vitest/coverage-v8": "catalog:",
     "@vitest/ui": "catalog:",
     "bson": "catalog:",
@@ -61,6 +62,7 @@
 
     "hono": "catalog:",
     "http-status-codes": "catalog:",
+    "ioredis": "catalog:",
     "jiti": "catalog:",
     "jose": "catalog:",
     "jsdom": "catalog:",
@@ -69,6 +71,7 @@
     "mongodb": "catalog:",
     "mongodb-memory-server": "catalog:",
     "mongoose": "catalog:",
+    "nitro": "catalog:",
     "nodemailer": "catalog:",
     "nx": "catalog:",
     "openapi-types": "catalog:",
