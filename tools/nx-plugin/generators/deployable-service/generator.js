@@ -13,29 +13,38 @@ const getBuildPolicy = (tree) => {
 	return workspaceConfig.match(allowBuildsPattern)?.[0] ?? "allowBuilds: {}\n";
 };
 
-const resolveDomains = (tree, domainNames = []) =>
-	domainNames.map((domainName) => {
-		const { className, fileName, propertyName } = names(domainName);
-		const projectName = `${fileName}-domain`;
-		const projectRoot = joinPathFragments("domains", projectName);
+const resolveWorkspaceProjects = (tree, requestedNames, { directory, generatorName, resourceType, suffix }) =>
+	requestedNames.map((requestedName) => {
+		const normalizedName = names(requestedName);
+		const projectName = `${normalizedName.fileName}-${suffix}`;
+		const projectRoot = joinPathFragments(directory, projectName);
 		if (!tree.exists(`${projectRoot}/package.json`)) {
-			throw new Error(`Domain ${projectRoot} was not found. Generate it first with the domain generator.`);
+			throw new Error(`${resourceType} ${projectRoot} was not found. Generate it first with the ${generatorName} generator.`);
 		}
 		const packageJson = JSON.parse(tree.read(`${projectRoot}/package.json`, "utf8"));
-		return { className, packageName: packageJson.name, projectRoot, propertyName };
+		return { ...normalizedName, packageName: packageJson.name, projectRoot };
 	});
 
+const resolveDomains = (tree, domainNames = []) =>
+	resolveWorkspaceProjects(tree, domainNames, {
+		directory: "domains",
+		generatorName: "domain",
+		resourceType: "Domain",
+		suffix: "domain",
+	}).map(({ className, packageName, projectRoot, propertyName }) => ({ className, packageName, projectRoot, propertyName }));
+
 const resolveContracts = (tree, contractNames = []) =>
-	contractNames.map((contractName) => {
-		const { fileName, propertyName } = names(contractName);
-		const projectName = `${fileName}-contracts`;
-		const projectRoot = joinPathFragments("contracts", projectName);
-		if (!tree.exists(`${projectRoot}/package.json`)) {
-			throw new Error(`Contract ${projectRoot} was not found. Generate it first with the contract generator.`);
-		}
-		const packageJson = JSON.parse(tree.read(`${projectRoot}/package.json`, "utf8"));
-		return { contractName: `${propertyName}Contract`, packageName: packageJson.name, projectRoot, propertyName };
-	});
+	resolveWorkspaceProjects(tree, contractNames, {
+		directory: "contracts",
+		generatorName: "contract",
+		resourceType: "Contract",
+		suffix: "contracts",
+	}).map(({ packageName, projectRoot, propertyName }) => ({
+		contractName: `${propertyName}Contract`,
+		packageName,
+		projectRoot,
+		propertyName,
+	}));
 
 const getTargets = (projectName, projectRoot) => ({
 	build: {

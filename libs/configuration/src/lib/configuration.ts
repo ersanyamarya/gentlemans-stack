@@ -48,7 +48,7 @@ const buildConfigObject = (schema: ConfigSchema, rootSchema: ConfigSchema, path:
 		return config;
 	}, {});
 
-const getEnvKey = (rootSchema: ConfigSchema, path: string[]): string => {
+const getSchemaNode = (rootSchema: ConfigSchema, path: string[]): z.ZodTypeAny => {
 	let currentSchemaNode: z.ZodTypeAny = rootSchema;
 
 	for (const pathSegment of path) {
@@ -58,8 +58,11 @@ const getEnvKey = (rootSchema: ConfigSchema, path: string[]): string => {
 		currentSchemaNode = currentSchemaNode.shape[pathSegment];
 	}
 
-	return currentSchemaNode.description || path.at(-1) || "";
+	return currentSchemaNode;
 };
+
+const getEnvKey = (rootSchema: ConfigSchema, path: string[]): string =>
+	getSchemaNode(rootSchema, path).description || path.at(-1) || "";
 
 const getEnvValue = (rootSchema: ConfigSchema, path: string[]): string | undefined => {
 	const envKey = getEnvKey(rootSchema, path);
@@ -83,20 +86,6 @@ const getEnvValue = (rootSchema: ConfigSchema, path: string[]): string | undefin
 
 	return defaultValue;
 };
-
-const getSchemaNode = (rootSchema: ConfigSchema, path: string[]): z.ZodTypeAny => {
-	let currentSchemaNode: z.ZodTypeAny = rootSchema;
-
-	for (const pathSegment of path) {
-		if (!(currentSchemaNode instanceof z.ZodObject)) {
-			throw new Error(`Invalid path: ${path.join(".")}`);
-		}
-		currentSchemaNode = currentSchemaNode.shape[pathSegment];
-	}
-
-	return currentSchemaNode;
-};
-
 const normalizeEnvValue = (value: string): string => value.replace(/^['"]|['"]$/g, "").trim();
 
 const interpolateEnvVariables = (envKey: string): string => {

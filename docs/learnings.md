@@ -13,6 +13,14 @@ the top. Keep each entry short: what was learned/decided, and why it matters.
 
 ---
 
+## 2026-09-15 — Share workspace lookup mechanics without erasing resource metadata
+
+The deployable-service generator resolves domains and contracts through the same normalized path,
+existence check, and package-manifest lookup. That mechanism belongs in one private local helper,
+while thin resource-specific adapters should still produce domain repository names and contract
+symbol names. Keeping the helper local avoids turning a two-caller detail into premature shared
+generator API.
+
 ## 2026-09-15 — Package entry-point barrels are an intentional convention
 
 Workspace packages consistently expose a curated public surface through `src/index.ts`. Keeping
