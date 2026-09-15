@@ -20,7 +20,6 @@
     "@babel/preset-react": "catalog:",
     "@biomejs/biome": "catalog:",
     "@hono/node-server": "catalog:",
-
     "@inlang/paraglide-js": "catalog:",
     "@nx/devkit": "catalog:",
     "@nx/esbuild": "catalog:",

@@ -31,6 +31,8 @@ describe("domainGenerator", () => {
 		assert.equal(packageJson.devDependencies["mongodb-memory-server"], "catalog:");
 
 		assert.ok(schema.includes("export const getTodoModel"));
+		assert.ok(schema.includes("type TodoDocument = HydratedDocument<TodoPersistence>"));
+		assert.ok(schema.includes("type TodoPersistence = Record<never, never>"));
 		assert.ok(schema.includes('collection: "todos"'));
 
 		assert.ok(repository.includes('import type { Log } from "evlog"'));

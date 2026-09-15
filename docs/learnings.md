@@ -13,6 +13,22 @@ the top. Keep each entry short: what was learned/decided, and why it matters.
 
 ---
 
+## 2026-09-15 — Mongo authentication and operation databases must stay aligned
+
+Mongoose's `dbName` option overrides the URI path for database operations, but credentials still
+authenticate against the URI's authentication database. A local user granted `readWrite` on
+`todo_service` could therefore connect successfully and then fail every query against the service's
+configured `todo-service` database. Local provisioning and URI examples must use the generated
+service database name exactly.
+
+## 2026-09-15 — Persistence types derive from portable models
+
+When a domain has a portable model, that model owns the entity's shared field names and TypeScript
+types. The Mongoose layer derives its raw persistence type from the portable type and replaces only
+serialized boundary values such as IDs and dates with native database representations. Mongoose
+still owns storage rules, defaults, indexes, and references, while repositories parse mapped output
+through the portable Zod schema so representation drift fails at the boundary.
+
 ## 2026-09-15 — Share workspace lookup mechanics without erasing resource metadata
 
 The deployable-service generator resolves domains and contracts through the same normalized path,

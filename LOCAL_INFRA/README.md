@@ -31,11 +31,11 @@ To add one, drop a new file next to [`mongo/init/10-todo-service.js`](mongo/init
 e.g. `mongo/init/20-my-service.js`:
 
 ```js
-db = db.getSiblingDB("my_service");
+db = db.getSiblingDB("my-service");
 
 db.createUser({
 	pwd: "my_service_local_dev",
-	roles: [{ db: "my_service", role: "readWrite" }],
+	roles: [{ db: "my-service", role: "readWrite" }],
 	user: "my_service",
 });
 ```
@@ -43,7 +43,7 @@ db.createUser({
 Then point the service's Mongo URI at it:
 
 ```bash
-MY_SERVICE_MONGO_URI=mongodb://my_service:my_service_local_dev@localhost:27017/my_service
+MY_SERVICE_MONGO_URI=mongodb://my_service:my_service_local_dev@localhost:27017/my-service
 ```
 
 These are local-dev-only credentials committed for convenience — never reuse them outside this

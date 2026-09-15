@@ -76,23 +76,25 @@ const createSchema = (
 	className,
 	propertyName,
 	collectionName
-) => `import mongoose, { type Document, type Model } from "mongoose";
+) => `import mongoose, { type HydratedDocument, type Model } from "mongoose";
 
 const { Schema } = mongoose;
 
-export type ${className}Document = Document;
-export type ${className}MongooseModel = Model<${className}Document>;
+// TODO: Replace this placeholder with a persistence type derived from models/${resourceName}-model when one exists.
+export type ${className}Persistence = Record<never, never>;
+export type ${className}Document = HydratedDocument<${className}Persistence>;
+export type ${className}MongooseModel = Model<${className}Persistence>;
 
-const ${propertyName}Schema = new Schema<${className}Document>(
+const ${propertyName}Schema = new Schema<${className}Persistence, ${className}MongooseModel>(
 	{
-		// TODO: Map fields from models/${resourceName}-model when this domain has a portable model.
+		// TODO: Map the portable model's fields to their persistence definitions.
 	},
 	{ autoCreate: true, autoIndex: true, collection: "${collectionName}", timestamps: true }
 );
 
 export const get${className}Model = (mongooseConnection: mongoose.Connection): ${className}MongooseModel =>
 	(mongooseConnection.models.${className} as ${className}MongooseModel) ||
-	mongooseConnection.model<${className}Document, ${className}MongooseModel>("${className}", ${propertyName}Schema);
+	mongooseConnection.model<${className}Persistence, ${className}MongooseModel>("${className}", ${propertyName}Schema);
 `;
 
 const createRepository = (resourceName, className) => `import type { Log } from "evlog";
@@ -164,7 +166,7 @@ The generated model is idempotent: it reuses connection.models.${className} if r
 ## Complete the domain
 
 1. Generate a portable model in \`models/${resourceName}-model\` when multiple layers share the resource representation.
-2. Map its portable fields to persistence-native fields, defaults, indexes, and references in ${resourceName}.schema.ts.
+2. Derive the persistence type from that portable model, replacing only serialized IDs/dates with native types, then map its fields, defaults, indexes, and references in ${resourceName}.schema.ts.
 3. Add repository methods and integration tests using the suite in ${resourceName}.repository.spec.ts.
 4. Wire a consuming service only when it actually uses this domain: add the workspace dependency and TypeScript reference, then construct the repository in its composition root.
 

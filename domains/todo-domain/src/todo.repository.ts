@@ -1,15 +1,16 @@
 import { AppError } from "@gentlemans-stack/app-errors";
-import type { Todo } from "@gentlemans-stack/todo-model";
+import { type Todo, todoSchema } from "@gentlemans-stack/todo-model";
 import type { Log } from "evlog";
 import type { Connection } from "mongoose";
 import { getTodoModel, type TodoDocument } from "./todo.schema";
 
-const toTodo = (document: TodoDocument): Todo => ({
-	createdAt: document.createdAt.toISOString(),
-	done: document.done,
-	id: document._id.toHexString(),
-	title: document.title,
-});
+const toTodo = (document: TodoDocument): Todo =>
+	todoSchema.parse({
+		createdAt: document.createdAt.toISOString(),
+		done: document.done,
+		id: document._id.toHexString(),
+		title: document.title,
+	});
 
 export const createTodoDomainRepository = (mongooseConnection: Connection, logger: Log) => {
 	logger.info({ message: "Initializing Todo Domain Repository" });

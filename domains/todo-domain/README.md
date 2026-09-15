@@ -9,7 +9,7 @@ Mongoose persistence boundary for **todo**.
 | todo.schema.ts | getTodoModel(connection), TodoDocument, TodoMongooseModel |
 | todo.repository.ts | createTodoDomainRepository(connection, logger), TodoDomainRepository, Todo |
 
-The model is idempotent: it reuses `connection.models.Todo` if already registered. `title` (required) and `done` (default `false`) are the only fields beyond Mongoose's own `_id`/`timestamps`.
+The persistence type derives `title` and `done` from the portable `Todo` model, replacing its serialized ID/date representation with Mongoose's `_id` and native timestamps. The Mongoose schema supplies persistence rules such as `title` being required and `done` defaulting to `false`. Model initialization is idempotent and reuses `connection.models.Todo` when already registered.
 
 The repository exposes `list`, `create(title)`, `complete(id)`, and `delete(id)`. `complete`/`delete` throw an `AppError("RESOURCE_NOT_FOUND", { resource: "todo" })` when the id doesn't match a document — `todo-service`'s composition root lets that propagate as the contract's declared not-found error.
 

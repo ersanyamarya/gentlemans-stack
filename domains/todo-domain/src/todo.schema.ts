@@ -1,22 +1,32 @@
-import mongoose, { type Document, type Model } from "mongoose";
+import type { Todo } from "@gentlemans-stack/todo-model";
+import mongoose, { type HydratedDocument, type Model, type SchemaDefinitionProperty } from "mongoose";
 
 const { Schema } = mongoose;
 
-export type TodoDocument = Document & {
+type TodoStoredField = Exclude<keyof Todo, "createdAt" | "id">;
+export type TodoPersistence = Omit<Todo, "createdAt" | "id"> & {
 	createdAt: Date;
-	done: boolean;
-	title: string;
+	updatedAt: Date;
 };
-export type TodoMongooseModel = Model<TodoDocument>;
+type TodoSchemaDefinition = {
+	[Field in TodoStoredField]-?: SchemaDefinitionProperty<Todo[Field], TodoPersistence>;
+};
 
-const todoSchema = new Schema<TodoDocument>(
-	{
-		done: { default: false, type: Boolean },
-		title: { required: true, type: String },
-	},
-	{ autoCreate: true, autoIndex: true, collection: "todos", timestamps: true }
-);
+export type TodoDocument = HydratedDocument<TodoPersistence>;
+export type TodoMongooseModel = Model<TodoPersistence>;
+
+const todoSchemaDefinition = {
+	done: { default: false, type: Boolean },
+	title: { required: true, type: String },
+} satisfies TodoSchemaDefinition;
+
+const todoSchema = new Schema<TodoPersistence, TodoMongooseModel>(todoSchemaDefinition, {
+	autoCreate: true,
+	autoIndex: true,
+	collection: "todos",
+	timestamps: true,
+});
 
 export const getTodoModel = (mongooseConnection: mongoose.Connection): TodoMongooseModel =>
 	(mongooseConnection.models.Todo as TodoMongooseModel) ||
-	mongooseConnection.model<TodoDocument, TodoMongooseModel>("Todo", todoSchema);
+	mongooseConnection.model<TodoPersistence, TodoMongooseModel>("Todo", todoSchema);

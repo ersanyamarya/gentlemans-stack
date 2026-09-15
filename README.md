@@ -22,16 +22,15 @@ See [docs/opinions.md](docs/opinions.md) for the reasoning behind every stack ch
 pnpm install
 ```
 
-Add these to a `.env` at the repo root to run `todo-service`:
+Create the root development environment file:
 
 ```bash
-TODO_SERVICE_MONGO_URI=mongodb://todo_service:todo_service_local_dev@localhost:27017/todo_service
-TODO_SERVICE_API_ADDRESS=http://localhost:3000
-TODO_SERVICE_API_HOST=0.0.0.0   # optional, default 0.0.0.0
-TODO_SERVICE_API_PORT=3000      # optional, default 3000
-LOG_LEVEL=info                  # error | warn | info | debug
-NODE_ENV=development            # development | production | test
+cp .env.example .env
 ```
+
+The template connects `todo-service` to the local infrastructure defaults and documents optional
+UI and Docker overrides. Adjust the values when using a different MongoDB instance or public API
+address.
 
 Then run the service and the UI:
 
