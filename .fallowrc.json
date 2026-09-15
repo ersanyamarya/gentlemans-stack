@@ -18,7 +18,9 @@
   "workspaces": {
     "patterns": [
       "connectors/*",
+      "contracts/*",
       "libs/*",
+      "models/*",
       "ui-libs/*",
       "domains/*",
       "services/*",
@@ -32,10 +34,10 @@
   },
   "boundaries": {
     "zones": [
+      { "name": "models", "patterns": ["models/*/src/**"] },
       {
         "name": "foundation",
         "patterns": [
-          "libs/global-types/src/**",
           "libs/configuration/src/**",
           "connectors/*/src/**",
           "libs/app-errors/src/**",
@@ -43,32 +45,54 @@
           "libs/auth/src/**"
         ]
       },
-      { "name": "contracts", "patterns": ["libs/todo-contracts/src/**"] },
-      { "name": "domains", "patterns": ["domains/todo-domain/src/**"] },
+      { "name": "contract-kit", "patterns": ["libs/contract-kit/src/**"] },
+      {
+        "name": "contracts",
+        "patterns": ["contracts/*/src/**"]
+      },
+      { "name": "domains", "patterns": ["domains/*/src/**"] },
       { "name": "transport", "patterns": ["libs/server-setup/src/**"] },
       {
         "name": "ui-foundation",
         "patterns": ["ui-libs/design-system/src/**", "libs/email/src/**"]
       },
       {
-        "name": "applications",
-        "patterns": ["services/*/src/**", "apps/*/src/**"]
-      }
+        "name": "services",
+        "patterns": ["services/*/src/**"]
+      },
+      { "name": "applications", "patterns": ["apps/*/src/**"] }
     ],
     "rules": [
-      { "from": "foundation", "allow": ["foundation"] },
-      { "from": "contracts", "allow": ["contracts", "foundation"] },
-      { "from": "domains", "allow": ["domains", "foundation"] },
-      { "from": "transport", "allow": ["foundation", "transport"] },
+      { "from": "models", "allow": ["models"] },
+      { "from": "foundation", "allow": ["foundation", "models"] },
+      { "from": "contract-kit", "allow": ["contract-kit", "models"] },
+      { "from": "contracts", "allow": ["contract-kit", "contracts", "models"] },
+      { "from": "domains", "allow": ["domains", "foundation", "models"] },
+      {
+        "from": "transport",
+        "allow": ["contract-kit", "foundation", "transport"]
+      },
       { "from": "ui-foundation", "allow": ["ui-foundation", "foundation"] },
+      {
+        "from": "services",
+        "allow": [
+          "contract-kit",
+          "contracts",
+          "domains",
+          "foundation",
+          "models",
+          "services",
+          "transport",
+          "ui-foundation"
+        ]
+      },
       {
         "from": "applications",
         "allow": [
           "applications",
+          "contract-kit",
           "contracts",
-          "domains",
-          "foundation",
-          "transport",
+          "models",
           "ui-foundation"
         ]
       }

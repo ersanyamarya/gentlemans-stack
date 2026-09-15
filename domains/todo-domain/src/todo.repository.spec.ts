@@ -1,9 +1,12 @@
 import { isAppError } from "@gentlemans-stack/app-errors";
+import { todoSchema } from "@gentlemans-stack/todo-model";
 import { MongoMemoryServer } from "mongodb-memory-server";
 import { type Connection, createConnection, Types } from "mongoose";
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { createTodoDomainRepository } from "./todo.repository";
 import { getTodoModel } from "./todo.schema";
+
+const objectIdPattern = /^[0-9a-f]{24}$/;
 
 describe("createTodoDomainRepository", () => {
 	let connection: Connection;
@@ -42,6 +45,9 @@ describe("createTodoDomainRepository", () => {
 		const second = await repository.create("Ship it");
 
 		expect(first).toMatchObject({ done: false, title: "Write plan" });
+		expect(first.id).toMatch(objectIdPattern);
+		expect(first.createdAt).toBe(new Date(first.createdAt).toISOString());
+		expect(todoSchema.safeParse(first).success).toBe(true);
 		expect(await repository.list()).toEqual([first, second]);
 	});
 
@@ -49,7 +55,7 @@ describe("createTodoDomainRepository", () => {
 		const repository = createTodoDomainRepository(connection, initializationLogger);
 		const created = await repository.create("Write plan");
 
-		const completed = await repository.complete(created.id.toString());
+		const completed = await repository.complete(created.id);
 
 		expect(completed).toMatchObject({ done: true, id: created.id, title: "Write plan" });
 	});
@@ -66,7 +72,7 @@ describe("createTodoDomainRepository", () => {
 		const repository = createTodoDomainRepository(connection, initializationLogger);
 		const created = await repository.create("Write plan");
 
-		const deleted = await repository.delete(created.id.toString());
+		const deleted = await repository.delete(created.id);
 
 		expect(deleted).toMatchObject({ id: created.id });
 		expect(await repository.list()).toEqual([]);

@@ -16,25 +16,26 @@ Remember, before writing any code:
 
 ## Architecture
 
-Nx monorepo, layered bottom-up: `libs/` (foundation + contracts) and `connectors/` (isolated
-infrastructure adapters) → `domains/` (Mongoose repositories) → `services/`/`apps/` (composition roots). The stack choices and the reasoning
-behind each live in [docs/opinions.md](docs/opinions.md) — read that before reaching for a
-different library. `libs/todo-contracts` → `domains/todo-domain` → `services/todo-service` →
+Nx monorepo, layered bottom-up: `models/` (portable schemas) → `libs/` (foundation and contract
+machinery) / `connectors/` (isolated infrastructure adapters) → `contracts/` (public service APIs)
+/ `domains/` (Mongoose repositories) → `services/`/`apps/` (composition roots). The stack choices
+and reasoning live in [docs/opinions.md](docs/opinions.md). `models/todo-model` →
+`contracts/todo-contracts` → `domains/todo-domain` → `services/todo-service` →
 `apps/todo-ui` is the live worked example: point a generator at it, diff against it, don't
 hand-copy a real product's code.
 
 ### Adding an endpoint (using Todo as the reference)
 
-1. Add/extend the procedure in `libs/<x>-contracts` (e.g. `libs/todo-contracts/src/todo.contract.ts`),
-   off the contract's `base`, with `.errors(...)`, `.route(...)`, `.input(...)`, `.output(...)`.
-   New error codes go in `libs/app-errors` first — see the `app-errors` skill.
-2. Add the repository method in the owning `domains/<x>-domain` package
+1. Add portable resource fields to `models/<x>-model`, keeping IDs and dates serialized.
+2. Add/extend the procedure in `contracts/<x>-contracts`, composing model schemas and
+  `libs/contract-kit` conventions. New public error codes go in `models/app-error-model`.
+3. Add the repository method in the owning `domains/<x>-domain` package
    (`<x>.repository.ts` + its Mongoose schema) — see the `domain-repository-tests` skill.
-3. Implement the handler in `services/<x>-service/src/lib/handlers/`, wired through
+4. Implement the handler in `services/<x>-service/src/lib/handlers/`, wired through
    `implement(contract).$context<RequestContext>()`, guarded by `requireRole(...)` from
    `libs/auth` where needed — see the `service-handler-tests` and `api-endpoints` skills.
-4. `pnpm nx typecheck <service>`, then check the generated spec at `/docs`.
-5. Update docs in the same change — see below.
+5. Typecheck/test affected layers, then check the generated spec at `/docs`.
+6. Update docs in the same change — see below.
 
 ## Conventions
 
@@ -48,11 +49,11 @@ hand-copy a real product's code.
   `topLogger` at startup.
 - **External dependencies** used by any workspace package must also be listed in the root
   `package.json` `devDependencies`, using the shared pnpm catalog entry.
-- **ObjectIds** always go through `mongoObjectIdSchema` from `libs/global-types`, never
-  `z.string()`.
+- **Public IDs and dates are serialized** — model packages validate strings; domains convert
+  Mongoose `ObjectId`/`Date` values at repository boundaries.
 - **Barrel files are discouraged** (`noBarrelFile` at `info`) — prefer subpath exports
-  (`@gentlemans-stack/global-types/custom-schemas/*`) over a re-exporting `index.ts`.
-- New connectors/contracts/domains/services/web apps are **generated**, not hand-copied — see
+  (`@gentlemans-stack/contract-kit/errors`) over broad cross-concern entry points.
+- New connectors/models/contracts/domains/services/web apps are **generated**, not hand-copied — see
   `tools/nx-plugin`'s generators and the `nx-generate`-style skills below.
 - Shared generator mechanics belong in `tools/nx-plugin/generators/shared`; keep package-specific
   dependencies, source templates, and runtime configuration in the owning generator.

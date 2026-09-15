@@ -14,8 +14,8 @@
   "main": "./src/index.ts",
   "types": "./src/index.ts",
   "dependencies": {
-    "@gentlemans-stack/global-types": "workspace:*",
     "@orpc/server": "catalog:",
+    "bson": "catalog:",
     "vitest": "catalog:"
   },
   "devDependencies": {

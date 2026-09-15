@@ -1,5 +1,4 @@
-import { getPackageJsonContent, loadConfigFromEnv } from "@gentlemans-stack/configuration";
-import { numberTransformSchema } from "@gentlemans-stack/global-types/custom-schemas/common";
+import { getPackageJsonContent, loadConfigFromEnv, numberTransformSchema } from "@gentlemans-stack/configuration";
 import { z } from "zod";
 
 const configSchema = z.object({

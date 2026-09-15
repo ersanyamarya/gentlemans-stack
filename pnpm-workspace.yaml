@@ -1,6 +1,8 @@
 packages:
   - "connectors/*"
+  - "contracts/*"
   - "libs/*"
+  - "models/*"
   - "ui-libs/*"
   - "domains/*"
   - "services/*"

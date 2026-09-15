@@ -1,14 +1,13 @@
 import { createDependencyDouble } from "@gentlemans-stack/test-support";
 import type { TodoDomainRepository } from "@gentlemans-stack/todo-domain";
-import { Types } from "mongoose";
 import { describe, expect, it } from "vitest";
 import { createTodoServiceApp, type TodoServiceDomains } from "../src/lib/create-app";
 
 const TODO_ID = "507f1f77bcf86cd799439011";
 const todoFixture = (overrides: Partial<{ done: boolean; title: string }> = {}) => ({
-	createdAt: new Date(),
+	createdAt: "2026-09-15T10:30:00.000Z",
 	done: false,
-	id: new Types.ObjectId(TODO_ID),
+	id: TODO_ID,
 	title: "Write plan",
 	...overrides,
 });

@@ -25,6 +25,18 @@ const resolveDomains = (tree, domainNames = []) =>
 		return { className, packageName: packageJson.name, projectRoot, propertyName };
 	});
 
+const resolveContracts = (tree, contractNames = []) =>
+	contractNames.map((contractName) => {
+		const { fileName, propertyName } = names(contractName);
+		const projectName = `${fileName}-contracts`;
+		const projectRoot = joinPathFragments("contracts", projectName);
+		if (!tree.exists(`${projectRoot}/package.json`)) {
+			throw new Error(`Contract ${projectRoot} was not found. Generate it first with the contract generator.`);
+		}
+		const packageJson = JSON.parse(tree.read(`${projectRoot}/package.json`, "utf8"));
+		return { contractName: `${propertyName}Contract`, packageName: packageJson.name, projectRoot, propertyName };
+	});
+
 const getTargets = (projectName, projectRoot) => ({
 	build: {
 		configurations: {
@@ -86,19 +98,20 @@ const getTargets = (projectName, projectRoot) => ({
 	},
 });
 
-const getDependencies = (usesMongoDb, domains) => ({
+const getDependencies = (usesMongoDb, contracts, domains) => ({
 	"@gentlemans-stack/app-errors": "workspace:*",
 	"@gentlemans-stack/auth": "workspace:*",
 	"@gentlemans-stack/configuration": "workspace:*",
+	"@gentlemans-stack/contract-kit": "workspace:*",
 	...(usesMongoDb ? { "@gentlemans-stack/mongodb-connector": "workspace:*" } : {}),
 	...Object.fromEntries(domains.map(({ packageName }) => [packageName, "workspace:*"])),
-	"@gentlemans-stack/global-types": "workspace:*",
 	"@gentlemans-stack/server-setup": "workspace:*",
 	"@hono/node-server": "catalog:",
 	"@orpc/contract": "catalog:",
 	"@orpc/openapi": "catalog:",
 	"@orpc/server": "catalog:",
 	"@orpc/zod": "catalog:",
+	...Object.fromEntries(contracts.map(({ packageName }) => [packageName, "workspace:*"])),
 	...(usesMongoDb ? { bson: "catalog:" } : {}),
 	evlog: "catalog:",
 	hono: "catalog:",
@@ -107,13 +120,14 @@ const getDependencies = (usesMongoDb, domains) => ({
 	zod: "catalog:",
 });
 
-const getTypeScriptReferences = (usesMongoDb, domains) => [
+const getTypeScriptReferences = (usesMongoDb, contracts, domains) => [
 	{ path: "../../libs/app-errors/tsconfig.lib.json" },
 	{ path: "../../libs/auth/tsconfig.lib.json" },
 	{ path: "../../libs/configuration/tsconfig.lib.json" },
+	{ path: "../../libs/contract-kit/tsconfig.lib.json" },
 	...(usesMongoDb ? [{ path: "../../connectors/mongodb-connector/tsconfig.lib.json" }] : []),
+	...contracts.map(({ projectRoot }) => ({ path: `../../${projectRoot}/tsconfig.lib.json` })),
 	...domains.map(({ projectRoot }) => ({ path: `../../${projectRoot}/tsconfig.lib.json` })),
-	{ path: "../../libs/global-types/tsconfig.lib.json" },
 	{ path: "../../libs/server-setup/tsconfig.lib.json" },
 ];
 
@@ -121,8 +135,7 @@ const createConfig = ({
 	className,
 	envPrefix,
 	usesMongoDb,
-}) => `import { getPackageJsonContent, loadConfigFromEnv } from "@gentlemans-stack/configuration";
-import { numberTransformSchema } from "@gentlemans-stack/global-types/custom-schemas/common";
+}) => `import { getPackageJsonContent, loadConfigFromEnv, numberTransformSchema } from "@gentlemans-stack/configuration";
 import { z } from "zod";
 
 const configSchema = z.object({
@@ -153,7 +166,7 @@ export const load${className}Config = (): ${className}Config => {
 };
 `;
 
-const createApp = ({ className, domains }) => {
+const createApp = ({ className, contracts, domains }) => {
 	const hasDomains = domains.length > 0;
 	const domainImports = domains
 		.map(
@@ -168,7 +181,13 @@ const createApp = ({ className, domains }) => {
 	const domainsDestructure = hasDomains ? "domains, " : "";
 	const domainsReturnField = hasDomains ? "\n\t\tdomains," : "";
 
-	return `${domainImports}import { createAuthenticateMiddleware, createDevAuthProvider } from "@gentlemans-stack/auth";
+	const contractImports = contracts
+		.map(({ contractName, packageName }) => `import { ${contractName} } from "${packageName}";\n`)
+		.join("");
+	const contractFields = contracts.map(({ contractName, propertyName }) => `\t${propertyName}: ${contractName},`).join("\n");
+	const serviceContract = contracts.length > 0 ? `{\n${contractFields}\n}` : "{}";
+
+	return `${contractImports}${domainImports}import { createAuthenticateMiddleware, createDevAuthProvider } from "@gentlemans-stack/auth";
 import type { RequestContext } from "@gentlemans-stack/server-setup/context";
 import { type GetHealthData, serviceServerApp } from "@gentlemans-stack/server-setup/service-server";
 import { implement } from "@orpc/server";
@@ -182,7 +201,7 @@ type Create${className}AppParams = {${domainsParamField}
 
 export const create${className}App = ({ ${domainsDestructure}getHealthData, serviceName, serviceVersion }: Create${className}AppParams) => {
 	const authenticate = createAuthenticateMiddleware<RequestContext>(createDevAuthProvider());
-	const router = implement({}).$context<RequestContext>().use(authenticate).router({});
+	const router = implement(${serviceContract}).$context<RequestContext>().use(authenticate).router({});
 
 	return {
 		...serviceServerApp(router, {
@@ -280,7 +299,7 @@ start${className}().catch((error: unknown) => {
 `;
 };
 
-const createOpenApiSchemas = () => `import { appErrorOpenApiCommonSchemas } from "@gentlemans-stack/app-errors";
+const createOpenApiSchemas = () => `import { appErrorOpenApiCommonSchemas } from "@gentlemans-stack/contract-kit/errors";
 
 export const serviceOpenApiSchemas = {
 	...appErrorOpenApiCommonSchemas,
@@ -352,7 +371,7 @@ export default defineConfig(() => ({
 }));
 `;
 
-const createReadme = ({ domains, envPrefix, projectName, usesMongoDb }) => {
+const createReadme = ({ contracts, domains, envPrefix, projectName, usesMongoDb }) => {
 	const domainsNote =
 		domains.length > 0
 			? ` the ${domains.map(({ propertyName }) => propertyName).join(", ")} domain repositor${domains.length > 1 ? "ies" : "y"}, but`
@@ -373,7 +392,7 @@ ${usesMongoDb ? `- \`${envPrefix}_MONGO_URI\` — MongoDB connection URI.\n` : "
 
 ## Complete the service
 
-1. Define a contract in \`libs/<name>-contracts\` (see the \`contract\` generator) and, if it needs persistence, a domain in \`domains/<name>-domain\` (see the \`domain\` generator).
+1. ${contracts.length > 0 ? "Implement the selected contract procedures" : "Generate a contract under `contracts/<name>-contracts`, add it with the generator's `--contracts` option, and implement its procedures"} in \`src/lib/create-app.ts\` and, if needed, generate a domain in \`domains/<name>-domain\`.
 2. Replace the empty router in \`src/lib/create-app.ts\` with the contract's typed handlers, using \`requireRole(...)\` from \`@gentlemans-stack/auth\` where a procedure needs authorization.
 3. Register only this service's shared OpenAPI schemas in \`src/lib/openapi-schemas.ts\`.
 4. Swap \`createDevAuthProvider()\` for \`createJwtAuthProvider(...)\` in \`src/lib/create-app.ts\` once real authentication is needed.
@@ -396,6 +415,7 @@ async function deployableServiceGenerator(tree, options) {
 	const usesMongoDb = (options.database ?? "mongodb") === "mongodb";
 	const databaseName = options.databaseName ?? projectName.replace(apiSuffixPattern, "");
 	const envPrefix = options.envPrefix ?? constantName;
+	const contracts = resolveContracts(tree, options.contracts);
 	const domains = resolveDomains(tree, options.domains);
 
 	if (domains.length > 0 && !usesMongoDb) {
@@ -418,13 +438,13 @@ async function deployableServiceGenerator(tree, options) {
 
 	updateJson(tree, `${projectRoot}/package.json`, (packageJson) => ({
 		...packageJson,
-		dependencies: getDependencies(usesMongoDb, domains),
+		dependencies: getDependencies(usesMongoDb, contracts, domains),
 		name: `@gentlemans-stack/${projectName}`,
 		nx: { name: projectName, targets: getTargets(projectName, projectRoot) },
 	}));
 	updateJson(tree, `${projectRoot}/tsconfig.app.json`, (tsConfig) => ({
 		...tsConfig,
-		references: getTypeScriptReferences(usesMongoDb, domains),
+		references: getTypeScriptReferences(usesMongoDb, contracts, domains),
 	}));
 	updateJson(tree, `${projectRoot}/tsconfig.json`, (tsConfig) => ({
 		...tsConfig,
@@ -435,7 +455,7 @@ async function deployableServiceGenerator(tree, options) {
 	}));
 
 	tree.write(`${projectRoot}/src/lib/config/index.ts`, createConfig({ className, envPrefix, usesMongoDb }));
-	tree.write(`${projectRoot}/src/lib/create-app.ts`, createApp({ className, domains }));
+	tree.write(`${projectRoot}/src/lib/create-app.ts`, createApp({ className, contracts, domains }));
 	tree.write(`${projectRoot}/src/lib/openapi-schemas.ts`, createOpenApiSchemas());
 	tree.write(`${projectRoot}/src/main.ts`, createMain({ className, databaseName, domains, projectName, usesMongoDb }));
 	tree.write(`${projectRoot}/__tests__/app.spec.ts`, createAppSpec({ className, domains, projectName }));
@@ -500,7 +520,7 @@ async function deployableServiceGenerator(tree, options) {
 		`${projectRoot}/pnpm-workspace.yaml`,
 		["packages:", '  - "."', '  - "workspace_modules/@gentlemans-stack/*"', getBuildPolicy(tree)].join("\n")
 	);
-	tree.write(`${projectRoot}/README.md`, createReadme({ domains, envPrefix, projectName, usesMongoDb }));
+	tree.write(`${projectRoot}/README.md`, createReadme({ contracts, domains, envPrefix, projectName, usesMongoDb }));
 
 	await formatFiles(tree);
 }

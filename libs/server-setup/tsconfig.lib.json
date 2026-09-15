@@ -13,7 +13,7 @@
       "path": "../request-logger/tsconfig.lib.json"
     },
     {
-      "path": "../global-types/tsconfig.lib.json"
+      "path": "../contract-kit/tsconfig.lib.json"
     },
     {
       "path": "../auth/tsconfig.lib.json"

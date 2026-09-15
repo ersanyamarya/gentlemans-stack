@@ -5,7 +5,10 @@ import {
 	createPassThroughMiddleware,
 	createRequestContext,
 	createRequestLoggerDouble,
+	generateObjectId,
 } from "./test-support.js";
+
+const objectIdPattern = /^[0-9a-f]{24}$/;
 
 describe("test-support", () => {
 	it("creates fresh typed mocks for selected dependency methods", () => {
@@ -38,7 +41,11 @@ describe("test-support", () => {
 			headers: {},
 			roles: [],
 		});
-		expect(context.id).toBeDefined();
+		expect(context.id).toMatch(objectIdPattern);
+	});
+
+	it("creates serialized MongoDB ObjectId fixtures", () => {
+		expect(generateObjectId()).toMatch(objectIdPattern);
 	});
 
 	it("preserves explicit request context overrides", () => {

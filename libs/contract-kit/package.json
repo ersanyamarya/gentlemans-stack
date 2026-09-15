@@ -1,0 +1,39 @@
+{
+  "name": "@gentlemans-stack/contract-kit",
+  "version": "0.0.1",
+  "private": true,
+  "exports": {
+    "./errors": {
+      "types": "./src/errors.ts",
+      "import": "./src/errors.ts",
+      "default": "./src/errors.ts"
+    },
+    "./mutation-result": {
+      "types": "./src/mutation-result.ts",
+      "import": "./src/mutation-result.ts",
+      "default": "./src/mutation-result.ts"
+    },
+    "./openapi": {
+      "types": "./src/openapi.ts",
+      "import": "./src/openapi.ts",
+      "default": "./src/openapi.ts"
+    },
+    "./package.json": "./package.json",
+    "./pagination": {
+      "types": "./src/pagination.ts",
+      "import": "./src/pagination.ts",
+      "default": "./src/pagination.ts"
+    }
+  },
+  "dependencies": {
+    "@gentlemans-stack/app-error-model": "workspace:*",
+    "openapi-types": "catalog:",
+    "zod": "catalog:"
+  },
+  "devDependencies": {
+    "vitest": "catalog:"
+  },
+  "nx": {
+    "name": "contract-kit"
+  }
+}

@@ -4,6 +4,14 @@
   "title": "Deployable Service",
   "type": "object",
   "properties": {
+    "contracts": {
+      "description": "Names of existing contracts/<name>-contracts packages to compose into the service router.",
+      "items": {
+        "pattern": "^[a-z][a-z0-9-]*$",
+        "type": "string"
+      },
+      "type": "array"
+    },
     "database": {
       "default": "mongodb",
       "description": "Generate MongoDB connector, health-check, and configuration wiring.",

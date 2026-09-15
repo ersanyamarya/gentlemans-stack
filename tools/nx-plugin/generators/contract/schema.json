@@ -9,7 +9,7 @@
         "$source": "argv",
         "index": 0
       },
-      "description": "Resource name. The package is created under libs/<name>-contracts.",
+      "description": "Service API name. The package is created under contracts/<name>-contracts.",
       "pattern": "^[a-z][a-z0-9-]*$",
       "type": "string"
     }

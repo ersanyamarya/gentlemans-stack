@@ -24,7 +24,7 @@ Before changing tests, inspect:
 
 - The repository factory and every public method under test (`domains/todo-domain/src/todo.repository.ts`: `list`, `create`, `complete`, `delete`).
 - Its Mongoose schema, indexes, and hooks (`domains/todo-domain/src/todo.schema.ts`).
-- The corresponding contract's Zod schema where it defines valid inputs/outputs (`libs/todo-contracts/src/todo.contract.ts`).
+- The portable model schema and corresponding contract inputs/outputs (`models/todo-model` and `contracts/todo-contracts`).
 - The domain package `package.json`, `tsconfig*`, Vitest config, Nx targets, existing specs.
 - Referenced models that must be registered on the same connection for `.populate()`, if the schema has refs (Todo's schema doesn't, but a future domain might).
 
@@ -54,7 +54,8 @@ See [MongoDB patterns](./references/mongodb-patterns.md).
 
 Assert observable repository contracts rather than Mongoose internals:
 
-- Returned entities match the domain type (`Todo`: `id`, `title`, `done`, `createdAt`), not the raw Mongoose document.
+- Returned entities match the portable model (`Todo`: string `id`, ISO-string `createdAt`, `title`, `done`), not the raw Mongoose document.
+- Returned values parse with the owning model schema; native `ObjectId` and `Date` values do not cross the repository boundary.
 - Actual persisted state through a public repository read (e.g. `repository.list()` after `repository.create(...)`), not a bypassing model query.
 - Defaults (`done: false`) and timestamps owned by the schema.
 - Exact application errors for documented failures — e.g. `isAppError(error) && error.code === "RESOURCE_NOT_FOUND"` when completing/deleting a missing todo (`todo.repository.spec.ts`'s two `"throws RESOURCE_NOT_FOUND when ..."` cases).

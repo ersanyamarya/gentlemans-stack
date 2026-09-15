@@ -1,5 +1,5 @@
-import { generateObjectId, type MongoObjectId } from "@gentlemans-stack/global-types/custom-schemas/mongodb";
 import { os } from "@orpc/server";
+import { ObjectId } from "bson";
 import { type Mock, vi } from "vitest";
 
 type Callable = (...args: never[]) => unknown;
@@ -33,10 +33,13 @@ export type RequestLoggerDouble = {
  */
 export type TestRequestContext<TLogger extends object = RequestLoggerDouble> = {
 	headers: Record<string, string | undefined>;
-	id: MongoObjectId;
+	id: string;
 	logger: TLogger;
 	roles: string[];
 };
+
+/** Creates a serialized MongoDB ObjectId for tests that need realistic identifiers. */
+export const generateObjectId = (): string => new ObjectId().toHexString();
 
 /** Creates fresh typed mocks for the named methods of an injected dependency. */
 export const createDependencyDouble = <T>(methodNames: readonly MethodKeys<T>[]): DependencyDouble<T> =>

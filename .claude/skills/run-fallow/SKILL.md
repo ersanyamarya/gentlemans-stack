@@ -26,21 +26,21 @@ need to reason about the data yourself.
 
 ## Command map
 
-| Agent intent                                      | Command                                                         |
-| ------------------------------------------------- | ---------------------------------------------------------------- |
-| Full sweep (dead code + dupes + health + bounds)  | `fallow --format json`                                          |
-| Unused files/exports/deps/types                   | `fallow dead-code --format json`                                |
-| Prove a symbol is safe to delete                  | `fallow dead-code --trace <file>:<export> --format json`        |
-| Prove a dependency is unused                      | `fallow dead-code --trace-dependency <name> --format json`      |
-| Duplication / copy-paste                          | `fallow dupes --format json`                                    |
-| Complexity + maintainability                      | `fallow health --format json`                                   |
-| Rank what to refactor first                       | `fallow health --hotspots --targets --format json`              |
-| Review a PR / changed files only                  | `fallow audit --format json` (exits non-zero on fail verdict)   |
-| Human-readable orientation brief for a diff       | `fallow audit --brief` (always exits 0)                         |
-| Architecture rules before editing a file          | `fallow guard <files>`                                          |
-| Inspect one file/symbol before editing            | `fallow inspect --file <path> --format json`                    |
-| Project shape (entry points, boundaries)          | `fallow list --entry-points --files --boundaries --format json` |
-| Explain a rule without running analysis           | `fallow explain <issue-type>`                                   |
+| Agent intent                                     | Command                                                         |
+| ------------------------------------------------ | --------------------------------------------------------------- |
+| Full sweep (dead code + dupes + health + bounds) | `fallow --format json`                                          |
+| Unused files/exports/deps/types                  | `fallow dead-code --format json`                                |
+| Prove a symbol is safe to delete                 | `fallow dead-code --trace <file>:<export> --format json`        |
+| Prove a dependency is unused                     | `fallow dead-code --trace-dependency <name> --format json`      |
+| Duplication / copy-paste                         | `fallow dupes --format json`                                    |
+| Complexity + maintainability                     | `fallow health --format json`                                   |
+| Rank what to refactor first                      | `fallow health --hotspots --targets --format json`              |
+| Review a PR / changed files only                 | `fallow audit --format json` (exits non-zero on fail verdict)   |
+| Human-readable orientation brief for a diff      | `fallow audit --brief` (always exits 0)                         |
+| Architecture rules before editing a file         | `fallow guard <files>`                                          |
+| Inspect one file/symbol before editing           | `fallow inspect --file <path> --format json`                    |
+| Project shape (entry points, boundaries)         | `fallow list --entry-points --files --boundaries --format json` |
+| Explain a rule without running analysis          | `fallow explain <issue-type>`                                   |
 
 Scope any of the above to changed files with `--changed-since <ref>` where supported, instead of
 re-running full-repo analysis for a small edit.
@@ -48,11 +48,11 @@ re-running full-repo analysis for a small edit.
 ## This repo's `.fallowrc.json`
 
 - `workspaces.patterns` mirrors `pnpm-workspace.yaml`'s `packages:` list exactly
-  (`libs/*`, `ui-libs/*`, `domains/*`, `services/*`, `apps/*`, `tools/*`).
+  (`models/*`, `contracts/*`, `libs/*`, `connectors/*`, `ui-libs/*`, `domains/*`, `services/*`, `apps/*`, `tools/*`).
 - `boundaries.zones` encodes the layering from [opinions.md](../../../docs/opinions.md):
-  `foundation` (global-types, configuration, connectors, app-errors, request-logger, auth) →
-  `contracts`/`domains`/`transport`/`ui-foundation` → `applications` (services/apps, which may
-  compose everything below them). `rules.boundary-violation` is `warn`, matching the plan's
+  portable `models` → browser-safe `contract-kit`/concrete `contracts`, while backend foundation
+  and connectors feed domains/transport/services. Apps consume portable contracts/models and UI
+  foundation without backend packages. `rules.boundary-violation` is `warn`, matching the plan's
   "advisory, don't hard-block" stance — promote it to `error` only if the team decides boundary
   violations should fail CI.
 - `rules.private-type-leaks` is also `warn` — this repo's generators template signatures that
@@ -98,7 +98,7 @@ Before hand-editing:
 After editing, re-run the relevant command and confirm the finding actually disappeared and
 nothing legitimate got silenced along with it. Treat editing `.fallowrc.json` as a normal source
 change — a diff is enough, no extra confirmation beyond what any other file needs — but call out
-*why* the config changed in your summary, and record the reasoning in
+_why_ the config changed in your summary, and record the reasoning in
 [docs/learnings.md](../../../docs/learnings.md) if it's the kind of thing that'll come up again
 (a tool quirk, a pattern that will recur for future generated packages).
 

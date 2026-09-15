@@ -24,9 +24,9 @@ export const createTodoServiceApp = ({ domains, getHealthData, serviceName, serv
 	const protectedImplementer = publicImplementer.use(authenticate).use(requireRole());
 
 	const router = publicImplementer.router({
-		complete: protectedImplementer.complete.handler(({ input }) => domains.todo.complete(input.id.toString())),
+		complete: protectedImplementer.complete.handler(({ input }) => domains.todo.complete(input.id)),
 		create: protectedImplementer.create.handler(({ input }) => domains.todo.create(input.title)),
-		delete: protectedImplementer.delete.handler(({ input }) => domains.todo.delete(input.id.toString())),
+		delete: protectedImplementer.delete.handler(({ input }) => domains.todo.delete(input.id)),
 		list: publicImplementer.list.handler(() => domains.todo.list()),
 	});
 

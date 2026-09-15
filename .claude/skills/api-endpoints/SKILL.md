@@ -6,28 +6,29 @@ argument-hint: "Describe the resource and endpoint(s), e.g. add a due-date field
 
 # API Endpoints
 
-Use this skill when adding or modifying API endpoints in this Nx/pnpm monorepo. It encodes the workflow demonstrated end-to-end by the Todo example (`libs/todo-contracts` → `domains/todo-domain` → `services/todo-service`): Zod schema, contract, domain repository, service composition, OpenAPI verification.
+Use this skill when adding or modifying API endpoints in this Nx/pnpm monorepo. It encodes the workflow demonstrated by the Todo example (`models/todo-model` → `contracts/todo-contracts` → `domains/todo-domain` → `services/todo-service`): portable schema, contract, repository mapping, service composition, and OpenAPI verification.
 
 ## Architecture Map
 
 Follow the repository's bottom-up dependency direction, using Todo as the concrete reference at every layer:
 
-1. `libs/<resource>-contracts/src/<resource>.contract.ts` — the resource's Zod schema _and_ its oRPC contract live together in one file (see `libs/todo-contracts/src/todo.contract.ts`'s `todoZodSchema` + `todoContract`). There is no separate `global-types`-style resource-schema package in this repo — the contract package is the single source of truth for a resource's shape.
-2. `libs/app-errors/src/app-errors/codes.ts`, `contract-errors.ts`, `openapi.ts` — the canonical application-error registry, derived oRPC contract error sets, and derived OpenAPI error metadata components.
-3. `domains/<resource>-domain/src/<resource>.schema.ts` — Mongoose model getter (`getTodoModel`), mirroring the contract's Zod fields by hand.
-4. `domains/<resource>-domain/src/<resource>.repository.ts` — persistence methods as a factory-returned object (`createTodoDomainRepository(connection, logger) => ({ list, create, complete, delete })`).
-5. `services/<name>-service/src/lib/create-app.ts` — composition root: builds the oRPC router from the contract, wires `libs/auth`'s `createAuthenticateMiddleware`/`requireRole` on the procedures that need it, and injects the domain repository.
-6. `services/<name>-service/src/lib/openapi-schemas.ts` — merges `appErrorOpenApiCommonSchemas` (and any resource-specific reusable schemas) into the service's OpenAPI document.
-7. `services/<name>-service/src/main.ts` — process entry point: loads config, connects Mongo via `connectors/mongodb-connector`, constructs the domain repositories, calls `create<Name>ServiceApp(...)`, starts the Hono server.
+1. `models/<resource>-model/src/<resource>-model.ts` — browser-safe Zod schemas and inferred public types.
+2. `models/app-error-model` and `libs/contract-kit` — public error definitions plus reusable oRPC/OpenAPI contract conventions.
+3. `contracts/<resource>-contracts/src/<resource>.contract.ts` — concrete procedures that compose portable model and contract-kit schemas.
+4. `domains/<resource>-domain/src/<resource>.schema.ts` — Mongoose model getter (`getTodoModel`) with persistence-native fields.
+5. `domains/<resource>-domain/src/<resource>.repository.ts` — persistence methods as a factory-returned object (`createTodoDomainRepository(connection, logger) => ({ list, create, complete, delete })`).
+6. `services/<name>-service/src/lib/create-app.ts` — composition root: builds the oRPC router from the contract, wires `libs/auth`'s `createAuthenticateMiddleware`/`requireRole` on the procedures that need it, and injects the domain repository.
+7. `services/<name>-service/src/lib/openapi-schemas.ts` — merges `appErrorOpenApiCommonSchemas` from contract-kit into the service's OpenAPI document.
+8. `services/<name>-service/src/main.ts` — process entry point: loads config, connects Mongo via `connectors/mongodb-connector`, constructs the domain repositories, calls `create<Name>ServiceApp(...)`, starts the Hono server.
 
 ## Core Rules
 
-- A contract package's Zod schema contains only resource fields (see `todoZodSchema`: `id`, `title`, `done`, `createdAt`). Operation-specific input goes on the individual procedure's `.input(...)`, not folded into the resource schema.
-- Use `mongoObjectIdSchema` (from `@gentlemans-stack/global-types/custom-schemas/mongodb`) for every Mongo id field or param — never a plain `z.string()`.
+- A model package's Zod schema contains only portable resource fields. Operation-specific input belongs on each contract procedure.
+- Public IDs are serialized strings (24-hex strings for Mongo-backed resources), and public dates are ISO datetime strings. Domains convert `ObjectId` and `Date` values explicitly.
 - Domain repositories are factory functions, not classes: `createXDomainRepository(connection, logger) => ({ ...methods })`, matching `createTodoDomainRepository`.
 - Give every reusable object/enum schema a stable `.meta({ id: "PascalName" })` — see `todoZodSchema`'s `.meta({ id: "Todo" })`. This is what keeps the generated OpenAPI document free of inline/duplicate definitions.
 - If importing a sibling workspace package, add it with `pnpm add <pkg> --filter <consumer> --workspace` (see the `link-workspace-packages` skill); never hand-patch package links.
-- Application error definitions live in `libs/app-errors`. `appErrorCodes` owns each error's status, metadata schema, description, and OpenAPI component name; `defineContractErrors(...)` derives reusable contract error sets (`commonContractErrors`, `resourceNotFoundContractError`, or a new named set). Contracts import these from `@gentlemans-stack/app-errors`, never redefine them locally.
+- Public error definitions live in `models/app-error-model`; `libs/contract-kit/errors` owns reusable contract error sets and OpenAPI schemas. `libs/app-errors` is backend-only and must not be imported by contracts.
 - Expected endpoint failures are thrown as `AppError` from the repository or handler layer (see `TodoDomainRepository.complete`/`delete` throwing `AppError("RESOURCE_NOT_FOUND", { resource: "todo" })`). Do not add handler-level `try/catch`-log-rethrow blocks for normal failures — the transport layer's error interceptor normalizes and logs once.
 - Auth is per-procedure, not per-router: build a `publicImplementer` and a `protectedImplementer = publicImplementer.use(authenticate).use(requireRole(...roles))`, then assign each procedure to whichever implementer matches its access rule (see `createTodoServiceApp`: `list` stays on `publicImplementer`, `create`/`complete`/`delete` use `protectedImplementer`). Pass no roles to `requireRole()` to require authentication only.
 - Keep object keys sorted alphabetically where practical; run the repo's formatter/linter (Biome/ultracite) on touched files.
@@ -38,20 +39,21 @@ Follow the repository's bottom-up dependency direction, using Todo as the concre
 
 Read before editing:
 
-- `libs/<resource>-contracts/src/<resource>.contract.ts`
+- `models/<resource>-model/src/<resource>-model.ts`
+- `contracts/<resource>-contracts/src/<resource>.contract.ts`
 - `domains/<resource>-domain/src/<resource>.repository.ts` and `.schema.ts`
 - `services/<name>-service/src/lib/create-app.ts` and `main.ts`
 - `services/<name>-service/src/lib/openapi-schemas.ts` if adding/changing resource or request schemas
-- `libs/app-errors/src/app-errors/codes.ts` and `openapi.ts` if adding/changing error metadata
+- `models/app-error-model` and `libs/contract-kit/src/errors.ts` if adding/changing public errors
 
-If the resource/domain/service don't exist yet, prefer generating them with `@gentlemans-stack/nx-plugin`'s `contract`, `domain`, and `deployable-service` generators (see the `nx-workspace` skill) rather than hand-scaffolding — that's how `libs/todo-contracts`, `domains/todo-domain`, and `services/todo-service` themselves were produced.
+If packages don't exist, use the `model`, `contract`, `domain`, and `deployable-service` generators rather than hand-scaffolding.
 
-### 2. Update the Contract's Zod Schema
+### 2. Update the Portable Model and Contract
 
-In `libs/<resource>-contracts/src/<resource>.contract.ts`:
+In `models/<resource>-model`, update portable resource schemas. In `contracts/<resource>-contracts`:
 
-- Add/change fields directly on the resource schema (mirroring `todoZodSchema`), keeping `.meta({ id: "PascalName" })` stable.
-- Give each procedure its own `.input(...)`/`.output(...)` — e.g. `create` takes `z.object({ title: z.string().min(1) })` and outputs the full resource schema; `complete`/`delete` take `z.object({ id: mongoObjectIdSchema })`.
+- Keep stable `.meta({ id: "PascalName" })` names on reusable schemas.
+- Give each procedure its own `.input(...)`/`.output(...)`; compose model schemas instead of duplicating them.
 - Build a `base` errors chain with `oc.errors(commonContractErrors)`, and a `withNotFound = base.errors(resourceNotFoundContractError)` for procedures that can 404 (see `todo.contract.ts`).
 - Route metadata (`method`, `path`, `summary`, `description`) feeds the generated OpenAPI docs directly — write real descriptions.
 
@@ -76,7 +78,7 @@ In `services/<name>-service/src/lib/create-app.ts`:
 
 In `services/<name>-service/src/lib/openapi-schemas.ts`:
 
-- Always merge `appErrorOpenApiCommonSchemas` from `@gentlemans-stack/app-errors` (see `serviceOpenApiSchemas`).
+- Always merge `appErrorOpenApiCommonSchemas` from `@gentlemans-stack/contract-kit/errors`.
 - Add any resource-specific reusable leaf schema here only if it would otherwise be inlined by the OpenAPI generator; `server-setup` itself never imports resource-specific registries.
 
 ### 6. Update Docs
@@ -89,9 +91,9 @@ Quality criteria for the generated `/openapi.json`:
 
 - No inline object or enum definitions outside top-level `components/schemas`.
 - No duplicate shape fingerprints.
-- `MongoObjectId` is a flat string schema with a 24-hex pattern.
+- Mongo-backed public IDs are flat strings with a 24-hex pattern.
 - List responses return arrays matching runtime shape (e.g. `Todo[]`, not a single `Todo`).
-- Error metadata schemas/component names come from `libs/app-errors/src/app-errors/codes.ts` via `appErrorOpenApiCommonSchemas` — never hand-add those components.
+- Error metadata schemas/component names come from `models/app-error-model` via contract-kit — never hand-add those components.
 
 ## Verification
 

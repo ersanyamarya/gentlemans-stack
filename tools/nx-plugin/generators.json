@@ -6,9 +6,14 @@
       "schema": "./generators/connector/schema.json"
     },
     "contract": {
-      "description": "Create an oRPC contract package with one example procedure.",
+      "description": "Create a browser-safe oRPC service contract package under contracts/.",
       "factory": "./generators/contract/generator.js#contractGenerator",
       "schema": "./generators/contract/schema.json"
+    },
+    "model": {
+      "description": "Create a browser-safe Zod model package under models/.",
+      "factory": "./generators/model/generator.js#modelGenerator",
+      "schema": "./generators/model/schema.json"
     },
     "domain": {
       "description": "Create a test-ready Mongoose domain package with workspace registration.",

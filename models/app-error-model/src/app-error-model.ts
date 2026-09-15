@@ -1,0 +1,96 @@
+import { z } from "zod";
+
+const UNAUTHENTICATED_CAUSES = ["expired_token", "invalid_token", "missing_token"] as const;
+export const unauthenticatedReasonSchema = z.enum(UNAUTHENTICATED_CAUSES).meta({ id: "UnauthenticatedReason" });
+
+const UNAUTHORIZED_CAUSES = ["insufficient_role"] as const;
+export const unauthorizedReasonSchema = z.enum(UNAUTHORIZED_CAUSES).meta({ id: "UnauthorizedReason" });
+
+export const validationIssueSchema = z
+	.object({
+		code: z.string(),
+		message: z.string(),
+		path: z.array(z.string()),
+	})
+	.meta({ id: "ValidationIssue" });
+
+export const validationErrorMetadataSchema = z
+	.object({
+		issues: z.array(validationIssueSchema).default([]),
+	})
+	.meta({ id: "ValidationErrorMetadata" });
+
+export const syntaxErrorMetadataSchema = z
+	.object({
+		cause: z.string(),
+	})
+	.meta({ id: "SyntaxErrorMetadata" });
+
+export const unauthenticatedErrorMetadataSchema = z
+	.object({
+		cause: unauthenticatedReasonSchema,
+	})
+	.meta({ id: "UnauthenticatedErrorMetadata" });
+
+export const unauthorizedErrorMetadataSchema = z
+	.object({
+		cause: unauthorizedReasonSchema,
+	})
+	.meta({ id: "UnauthorizedErrorMetadata" });
+
+export const resourceNotFoundErrorMetadataSchema = z
+	.object({
+		resource: z.string(),
+	})
+	.meta({ id: "ResourceNotFoundErrorMetadata" });
+
+export const internalServiceErrorMetadataSchema = z.object({}).meta({ id: "InternalServiceErrorMetadata" });
+
+export const appErrorDefinitions = {
+	INPUT_VALIDATION_ERROR: {
+		description: "The request body or parameters failed validation.",
+		metadata: validationErrorMetadataSchema,
+		name: "InputValidationError",
+		openApiComponentName: "ValidationErrorMetadata",
+		status: 400,
+	},
+	INTERNAL_SERVICE_ERROR: {
+		description: "An unexpected error occurred while processing the request.",
+		metadata: internalServiceErrorMetadataSchema,
+		name: "InternalServiceError",
+		openApiComponentName: "InternalServiceErrorMetadata",
+		status: 500,
+	},
+	RESOURCE_NOT_FOUND: {
+		description: "The requested resource could not be found.",
+		metadata: resourceNotFoundErrorMetadataSchema,
+		name: "ResourceNotFoundError",
+		openApiComponentName: "ResourceNotFoundErrorMetadata",
+		status: 404,
+	},
+	SYNTAX_ERROR: {
+		description: "The request body could not be parsed as valid JSON.",
+		metadata: syntaxErrorMetadataSchema,
+		name: "SyntaxError",
+		openApiComponentName: "SyntaxErrorMetadata",
+		status: 400,
+	},
+	USER_UNAUTHENTICATED: {
+		description: "Authentication is required and the provided token is missing or invalid.",
+		metadata: unauthenticatedErrorMetadataSchema,
+		name: "UserUnauthenticatedError",
+		openApiComponentName: "UnauthenticatedErrorMetadata",
+		status: 401,
+	},
+	USER_UNAUTHORIZED: {
+		description: "The authenticated user is not allowed to perform this operation.",
+		metadata: unauthorizedErrorMetadataSchema,
+		name: "UserUnauthorizedError",
+		openApiComponentName: "UnauthorizedErrorMetadata",
+		status: 403,
+	},
+} as const;
+
+export type AppErrorCode = keyof typeof appErrorDefinitions;
+
+export type AppErrorMetadata<ErrorCode extends AppErrorCode> = z.infer<(typeof appErrorDefinitions)[ErrorCode]["metadata"]>;

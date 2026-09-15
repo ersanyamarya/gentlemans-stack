@@ -17,6 +17,13 @@ const addExistingDomain = (tree, domainName) => {
 	);
 };
 
+const addExistingContract = (tree, contractName) => {
+	tree.write(
+		`contracts/${contractName}-contracts/package.json`,
+		`${JSON.stringify({ name: `@gentlemans-stack/${contractName}-contracts`, nx: { name: `${contractName}-contracts` } }, null, 2)}\n`
+	);
+};
+
 const readJson = (tree, path) => JSON.parse(tree.read(path, "utf8"));
 
 const generateService = async (overrides = {}) => {
@@ -41,12 +48,17 @@ describe("deployableServiceGenerator", () => {
 		assert.equal(packageJson.name, "@gentlemans-stack/notifications-api");
 		assert.equal(packageJson.dependencies["@gentlemans-stack/mongodb-connector"], "workspace:*");
 		assert.equal(packageJson.dependencies["@gentlemans-stack/auth"], "workspace:*");
+		assert.equal(packageJson.dependencies["@gentlemans-stack/contract-kit"], "workspace:*");
+		assert.equal(packageJson.dependencies["@gentlemans-stack/global-types"], undefined);
 		assert.equal(packageJson.dependencies.mongoose, "catalog:");
 		assert.ok(appTsConfig.references.some(({ path }) => path === "../../connectors/mongodb-connector/tsconfig.lib.json"));
 		assert.ok(main.includes("createMongoDBConnector"));
 		assert.ok(main.includes("@gentlemans-stack/mongodb-connector"));
 		assert.ok(main.includes("dbName:") && main.includes("notifications"));
 		assert.ok(config.includes("NOTIFICATIONS_API_MONGO_URI"));
+		assert.ok(config.includes("numberTransformSchema"));
+		assert.ok(config.includes("@gentlemans-stack/configuration"));
+		assert.ok(!config.includes("global-types"));
 		assert.ok(createApp.includes("createDevAuthProvider"));
 		assert.ok(createApp.includes("createAuthenticateMiddleware"));
 		assert.ok(!createApp.includes("Domains"));
@@ -94,6 +106,34 @@ describe("deployableServiceGenerator", () => {
 		assert.ok(createApp.includes("user: UserDomainRepository"));
 		assert.ok(main.includes("createTodoDomainRepository(mongodbConnector.getConnection(), topLogger)"));
 		assert.ok(main.includes("createUserDomainRepository(mongodbConnector.getConnection(), topLogger)"));
+	});
+
+	it("links selected contracts and composes them into the router", async () => {
+		const tree = createWorkspaceTree();
+		addExistingContract(tree, "todo");
+		addExistingContract(tree, "user-profile");
+		await deployableServiceGenerator(tree, { contracts: ["todo", "user-profile"], name: "todo-api" });
+
+		const packageJson = readJson(tree, "services/todo-api/package.json");
+		const appTsConfig = readJson(tree, "services/todo-api/tsconfig.app.json");
+		const createApp = tree.read("services/todo-api/src/lib/create-app.ts", "utf8");
+
+		assert.equal(packageJson.dependencies["@gentlemans-stack/todo-contracts"], "workspace:*");
+		assert.equal(packageJson.dependencies["@gentlemans-stack/user-profile-contracts"], "workspace:*");
+		assert.ok(appTsConfig.references.some(({ path }) => path === "../../contracts/todo-contracts/tsconfig.lib.json"));
+		assert.ok(createApp.includes("todoContract"));
+		assert.ok(createApp.includes("@gentlemans-stack/todo-contracts"));
+		assert.ok(createApp.includes("todo: todoContract"));
+		assert.ok(createApp.includes("userProfile: userProfileContract"));
+	});
+
+	it("rejects a contract that hasn't been generated yet", async () => {
+		const tree = createWorkspaceTree();
+
+		await assert.rejects(
+			deployableServiceGenerator(tree, { contracts: ["todo"], name: "todo-api" }),
+			(error) => error.message === "Contract contracts/todo-contracts was not found. Generate it first with the contract generator."
+		);
 	});
 
 	it("rejects domains without a MongoDB database", async () => {

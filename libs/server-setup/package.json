@@ -35,7 +35,7 @@
   "dependencies": {
     "@gentlemans-stack/app-errors": "workspace:*",
     "@gentlemans-stack/auth": "workspace:*",
-    "@gentlemans-stack/global-types": "workspace:*",
+    "@gentlemans-stack/contract-kit": "workspace:*",
     "@gentlemans-stack/request-logger": "workspace:*",
     "@hono/node-server": "catalog:",
     "@orpc/openapi": "catalog:",
@@ -45,7 +45,8 @@
     "hono": "catalog:"
   },
   "devDependencies": {
-    "@types/node": "catalog:"
+    "@types/node": "catalog:",
+    "vitest": "catalog:"
   },
   "nx": {
     "name": "server-setup"

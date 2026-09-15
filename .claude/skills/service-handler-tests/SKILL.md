@@ -10,14 +10,14 @@ Create meaningful, isolated tests that preserve dependency-inversion boundaries.
 
 ## Boundary Router
 
-| Subject under test                       | Correct dependency boundary                              |
-| ----------------------------------------- | ---------------------------------------------------------- |
-| Handler or service composition root       | Inject typed repository/adapter doubles                    |
-| Auth middleware (`createAuthenticateMiddleware`, `requireRole`) | Inject a fake/stub `AuthProvider`; arrange the resulting `Principal` |
-| oRPC contract/handler composition         | In-process Hono `app.fetch` or `createRouterClient`         |
-| Hono routes/status/headers/error mapping  | In-memory Fetch API against `serviceServerApp`/`create<Name>ServiceApp` |
-| Mongoose domain repository/schema/query   | Use `domain-repository-tests`                              |
-| Shared library or infrastructure adapter  | Use `library-adapter-tests`                                |
+| Subject under test                                              | Correct dependency boundary                                             |
+| --------------------------------------------------------------- | ----------------------------------------------------------------------- |
+| Handler or service composition root                             | Inject typed repository/adapter doubles                                 |
+| Auth middleware (`createAuthenticateMiddleware`, `requireRole`) | Inject a fake/stub `AuthProvider`; arrange the resulting `Principal`    |
+| oRPC contract/handler composition                               | In-process Hono `app.fetch` or `createRouterClient`                     |
+| Hono routes/status/headers/error mapping                        | In-memory Fetch API against `serviceServerApp`/`create<Name>ServiceApp` |
+| Mongoose domain repository/schema/query                         | Use `domain-repository-tests`                                           |
+| Shared library or infrastructure adapter                        | Use `library-adapter-tests`                                             |
 
 Memory servers test infrastructure implementations, never handlers that consume repository or adapter abstractions.
 
@@ -26,7 +26,7 @@ Memory servers test infrastructure implementations, never handlers that consume 
 Before changing tests, inspect:
 
 - The service's composition root (e.g. `services/todo-service/src/lib/create-app.ts`) and every injected dependency.
-- The procedure contract's detailed input, output schema, and declared errors (e.g. `libs/todo-contracts/src/todo.contract.ts`).
+- The procedure contract's detailed input, output schema, and declared errors (e.g. `contracts/todo-contracts/src/todo.contract.ts`).
 - Which procedures are public vs. behind `requireRole(...)` in the composition root — see how `createTodoServiceApp` splits `publicImplementer`/`protectedImplementer` and leaves `list` open while guarding `create`/`complete`/`delete`.
 - Dependency interfaces only; inspect implementations solely to understand an undocumented contract, not to reproduce internals in assertions.
 - The service's Vitest config, spec tsconfig, package manifest, resolved Nx test target, and existing specs (e.g. `services/todo-service/__tests__/app.spec.ts`).
@@ -37,7 +37,7 @@ Repair the smallest discovery, TypeScript, or dependency blocker. Add packages t
 ## Handler/Transport Workflow
 
 1. List observable behavior: success result, dependency arguments, auth denial (401 with no/invalid token), authorization denial (403 with insufficient role), dependency failure, and conventionally observable logging.
-2. Build schema-valid data and valid Mongo ObjectIds through shared helpers (e.g. `@gentlemans-stack/global-types/custom-schemas/mongodb`'s `generateObjectId`).
+2. Build schema-valid portable data. Use `generateObjectId()` from `@gentlemans-stack/test-support` for realistic serialized Mongo-backed IDs and ISO strings for public dates.
 3. Create a fresh domain-named wrapper around `createDependencyDouble<T>()`, such as `createTodoDouble = () => createDependencyDouble<TodoDomainRepository>(["list", "create", "complete", "delete"])`.
 4. Build the app per test (or reset all mutable doubles before rebuilding it) by calling the service's own `create<Name>ServiceApp({ domains: { todo: todoDouble }, ... })` — don't hand-roll a parallel router.
 5. Drive it through `app.fetch(new Request(...))` for a real HTTP-shaped assertion (status, headers, body), matching `services/todo-service/__tests__/app.spec.ts`; use `createRouterClient` when you want to invoke a single procedure directly without HTTP framing.

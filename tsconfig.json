@@ -4,6 +4,12 @@
   "files": [],
   "references": [
     {
+      "path": "./models/app-error-model"
+    },
+    {
+      "path": "./libs/contract-kit"
+    },
+    {
       "path": "./libs/request-logger"
     },
     {
@@ -11,9 +17,6 @@
     },
     {
       "path": "./libs/test-support"
-    },
-    {
-      "path": "./libs/global-types"
     },
     {
       "path": "./libs/server-setup"
@@ -37,9 +40,6 @@
       "path": "./services/todo-service"
     },
     {
-      "path": "./libs/todo-contracts"
-    },
-    {
       "path": "./domains/todo-domain"
     },
     {
@@ -59,6 +59,12 @@
     },
     {
       "path": "./connectors/smtp-email-connector"
+    },
+    {
+      "path": "./models/todo-model"
+    },
+    {
+      "path": "./contracts/todo-contracts"
     }
   ],
   "compilerOptions": {

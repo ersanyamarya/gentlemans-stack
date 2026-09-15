@@ -13,6 +13,22 @@ the top. Keep each entry short: what was learned/decided, and why it matters.
 
 ---
 
+## 2026-09-15 — Vitest project discovery must target first-party test configs
+
+A recursive `**/vitest.config.*` project glob can reach declaration files under `node_modules`,
+while including both `vite.config.*` and `vitest.config.*` registers the same package twice. Scope
+the root project glob to package directories and dedicated Vitest configs so editor discovery and
+CLI startup see each first-party test project exactly once.
+
+## 2026-09-15 — Portable models, concrete contracts, contract machinery, and backend errors need separate owners
+
+Public schemas must remain safe in browser dependency closures, while persistence and runtime
+error classification need backend-native values and diagnostics. Keeping portable Zod models in
+`models/`, concrete service APIs in `contracts/`, reusable authoring conventions in
+`libs/contract-kit`, and exception/classification behavior in `libs/app-errors` makes those
+directions visible in package paths and enforceable by Fallow. A universal shared-types package
+obscures ownership and eventually leaks MongoDB or server dependencies into clients.
+
 ## 2026-09-14 — Structural injection can remove an unnecessary contract package
 
 `libs/email` needs only a sender with one `send` function; it does not need SMTP's configuration,

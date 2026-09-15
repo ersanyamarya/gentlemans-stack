@@ -476,7 +476,7 @@ importers:
         version: link:../../ui-libs/design-system
       '@gentlemans-stack/todo-contracts':
         specifier: workspace:*
-        version: link:../../libs/todo-contracts
+        version: link:../../contracts/todo-contracts
       '@orpc/client':
         specifier: 'catalog:'
         version: 1.15.0
@@ -603,11 +603,29 @@ importers:
         specifier: 'catalog:'
         version: 4.1.11(@types/node@26.5.0)(@vitest/coverage-v8@4.1.11)(@vitest/ui@4.1.11)(jsdom@30.0.1)(vite@8.2.2(@types/node@26.5.0)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.0))
 
+  contracts/todo-contracts:
+    dependencies:
+      '@gentlemans-stack/contract-kit':
+        specifier: workspace:*
+        version: link:../../libs/contract-kit
+      '@gentlemans-stack/todo-model':
+        specifier: workspace:*
+        version: link:../../models/todo-model
+      '@orpc/contract':
+        specifier: 'catalog:'
+        version: 1.15.0
+      zod:
+        specifier: 'catalog:'
+        version: 4.5.4
+
   domains/todo-domain:
     dependencies:
       '@gentlemans-stack/app-errors':
         specifier: workspace:*
         version: link:../../libs/app-errors
+      '@gentlemans-stack/todo-model':
+        specifier: workspace:*
+        version: link:../../models/todo-model
       evlog:
         specifier: 'catalog:'
         version: 2.28.1(@orpc/server@1.15.0(crossws@0.4.12(srvx@0.11.22))(ws@8.21.3))(@tanstack/start-client-core@1.170.28)(hono@4.13.7)(next@16.3.0(@babel/core@7.29.7(supports-color@8.1.1))(@types/node@26.5.0)(babel-plugin-macros@3.1.0)(react-dom@19.2.8(react@19.2.8))(react@19.2.8))(nitro@3.0.260610-beta(chokidar@5.0.0)(dotenv@16.4.7)(ioredis@6.0.0(supports-color@7.2.0))(jiti@2.7.0)(lru-cache@11.5.2)(mongodb@7.6.0)(vite@8.2.2(@types/node@26.5.0)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.0)))(ofetch@2.0.0-alpha.3)(react@19.2.8)(vite@8.2.2(@types/node@26.5.0)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.0))
@@ -624,12 +642,12 @@ importers:
 
   libs/app-errors:
     dependencies:
+      '@gentlemans-stack/app-error-model':
+        specifier: workspace:*
+        version: link:../../models/app-error-model
       '@orpc/server':
         specifier: 'catalog:'
         version: 1.15.0(crossws@0.4.12(srvx@0.11.22))(ws@8.21.3)
-      http-status-codes:
-        specifier: 'catalog:'
-        version: 2.3.0
       mongodb:
         specifier: 'catalog:'
         version: 7.6.0
@@ -640,6 +658,9 @@ importers:
       '@types/node':
         specifier: 'catalog:'
         version: 26.5.0
+      vitest:
+        specifier: 'catalog:'
+        version: 4.1.11(@types/node@26.5.0)(@vitest/coverage-v8@4.1.11)(@vitest/ui@4.1.11)(jsdom@30.0.1)(vite@8.2.2(@types/node@26.5.0)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.0))
 
   libs/auth:
     dependencies:
@@ -679,6 +700,25 @@ importers:
       '@types/node':
         specifier: 'catalog:'
         version: 26.5.0
+      vitest:
+        specifier: 'catalog:'
+        version: 4.1.11(@types/node@26.5.0)(@vitest/coverage-v8@4.1.11)(@vitest/ui@4.1.11)(jsdom@30.0.1)(vite@8.2.2(@types/node@26.5.0)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.0))
+
+  libs/contract-kit:
+    dependencies:
+      '@gentlemans-stack/app-error-model':
+        specifier: workspace:*
+        version: link:../../models/app-error-model
+      openapi-types:
+        specifier: 'catalog:'
+        version: 12.1.3
+      zod:
+        specifier: 'catalog:'
+        version: 4.5.4
+    devDependencies:
+      vitest:
+        specifier: 'catalog:'
+        version: 4.1.11(@types/node@26.5.0)(@vitest/coverage-v8@4.1.11)(@vitest/ui@4.1.11)(jsdom@30.0.1)(vite@8.2.2(@types/node@26.5.0)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.0))
 
   libs/email:
     dependencies:
@@ -699,25 +739,6 @@ importers:
         specifier: 'catalog:'
         version: 4.1.11(@types/node@26.5.0)(@vitest/coverage-v8@4.1.11)(@vitest/ui@4.1.11)(jsdom@30.0.1)(vite@8.2.2(@types/node@26.5.0)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.0))
 
-  libs/global-types:
-    dependencies:
-      bson:
-        specifier: 'catalog:'
-        version: 7.3.2
-      mongoose:
-        specifier: 'catalog:'
-        version: 9.9.5
-      openapi-types:
-        specifier: 'catalog:'
-        version: 12.1.3
-      zod:
-        specifier: 'catalog:'
-        version: 4.5.4
-    devDependencies:
-      '@types/node':
-        specifier: 'catalog:'
-        version: 26.5.0
-
   libs/request-logger:
     dependencies:
       evlog:
@@ -736,9 +757,9 @@ importers:
       '@gentlemans-stack/auth':
         specifier: workspace:*
         version: link:../auth
-      '@gentlemans-stack/global-types':
+      '@gentlemans-stack/contract-kit':
         specifier: workspace:*
-        version: link:../global-types
+        version: link:../contract-kit
       '@gentlemans-stack/request-logger':
         specifier: workspace:*
         version: link:../request-logger
@@ -764,15 +785,18 @@ importers:
       '@types/node':
         specifier: 'catalog:'
         version: 26.5.0
+      vitest:
+        specifier: 'catalog:'
+        version: 4.1.11(@types/node@26.5.0)(@vitest/coverage-v8@4.1.11)(@vitest/ui@4.1.11)(jsdom@30.0.1)(vite@8.2.2(@types/node@26.5.0)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.0))
 
   libs/test-support:
     dependencies:
-      '@gentlemans-stack/global-types':
-        specifier: workspace:*
-        version: link:../global-types
       '@orpc/server':
         specifier: 'catalog:'
         version: 1.15.0(crossws@0.4.12(srvx@0.11.22))(ws@8.21.3)
+      bson:
+        specifier: 'catalog:'
+        version: 7.3.2
       vitest:
         specifier: 'catalog:'
         version: 4.1.11(@types/node@26.5.0)(@vitest/coverage-v8@4.1.11)(@vitest/ui@4.1.11)(jsdom@30.0.1)(vite@8.2.2(@types/node@26.5.0)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.0))
@@ -781,35 +805,37 @@ importers:
         specifier: 'catalog:'
         version: 26.5.0
 
-  libs/todo-contracts:
+  models/app-error-model:
     dependencies:
-      '@gentlemans-stack/app-errors':
-        specifier: workspace:*
-        version: link:../app-errors
-      '@gentlemans-stack/global-types':
-        specifier: workspace:*
-        version: link:../global-types
-      '@orpc/contract':
-        specifier: 'catalog:'
-        version: 1.15.0
       zod:
         specifier: 'catalog:'
         version: 4.5.4
+    devDependencies:
+      vitest:
+        specifier: 'catalog:'
+        version: 4.1.11(@types/node@26.5.0)(@vitest/coverage-v8@4.1.11)(@vitest/ui@4.1.11)(jsdom@30.0.1)(vite@8.2.2(@types/node@26.5.0)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.0))
+
+  models/todo-model:
+    dependencies:
+      zod:
+        specifier: 'catalog:'
+        version: 4.5.4
+    devDependencies:
+      vitest:
+        specifier: 'catalog:'
+        version: 4.1.11(@types/node@26.5.0)(@vitest/coverage-v8@4.1.11)(@vitest/ui@4.1.11)(jsdom@30.0.1)(vite@8.2.2(@types/node@26.5.0)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.0))
 
   services/todo-service:
     dependencies:
-      '@gentlemans-stack/app-errors':
-        specifier: workspace:*
-        version: link:../../libs/app-errors
       '@gentlemans-stack/auth':
         specifier: workspace:*
         version: link:../../libs/auth
       '@gentlemans-stack/configuration':
         specifier: workspace:*
         version: link:../../libs/configuration
-      '@gentlemans-stack/global-types':
+      '@gentlemans-stack/contract-kit':
         specifier: workspace:*
-        version: link:../../libs/global-types
+        version: link:../../libs/contract-kit
       '@gentlemans-stack/mongodb-connector':
         specifier: workspace:*
         version: link:../../connectors/mongodb-connector
@@ -818,10 +844,13 @@ importers:
         version: link:../../libs/server-setup
       '@gentlemans-stack/todo-contracts':
         specifier: workspace:*
-        version: link:../../libs/todo-contracts
+        version: link:../../contracts/todo-contracts
       '@gentlemans-stack/todo-domain':
         specifier: workspace:*
         version: link:../../domains/todo-domain
+      '@gentlemans-stack/todo-model':
+        specifier: workspace:*
+        version: link:../../models/todo-model
       '@hono/node-server':
         specifier: 'catalog:'
         version: 2.1.1(hono@4.13.7)

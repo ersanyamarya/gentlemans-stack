@@ -1,16 +1,20 @@
+import { type AppErrorCode, appErrorDefinitions } from "@gentlemans-stack/app-error-model";
 import { ORPCError, ValidationError } from "@orpc/server";
 import { MongoServerError } from "mongodb";
 import { z } from "zod";
 import { type AppError, isAppError } from "../app-errors";
-import { type AppErrorCodes, appErrorCodes } from "../app-errors/codes";
 import { extractWhereFromError } from "../utils";
 
+export type InternalErrorCode = AppErrorCode | "MONGO_DB_ERROR" | "OUTPUT_VALIDATION_ERROR" | "UNKNOWN_ERROR";
+
 export type ClassifiedError = {
+	appErrorCode: AppErrorCode;
+	data: Record<string, unknown>;
+	diagnosticContext?: Record<string, unknown>;
 	errorName: string;
 	httpStatus: number;
 	errorMessage: string;
-	appErrorCode: AppErrorCodes;
-	data?: Record<string, unknown>;
+	internalErrorCode: InternalErrorCode;
 };
 
 export type ErrorHandlerReturnType = ClassifiedError & {
@@ -23,38 +27,55 @@ export type AllowedError = {
 	handle: (error: unknown) => ClassifiedError;
 };
 
-const buildAppErrorResult = (appError: AppError<AppErrorCodes>): ClassifiedError => ({
+const buildAppErrorResult = (appError: AppError<AppErrorCode>): ClassifiedError => ({
 	appErrorCode: appError.code,
 	data: appError.metadata as Record<string, unknown>,
+	diagnosticContext: appError.context,
 	errorMessage: appError.message,
 	errorName: appError.name,
 	httpStatus: appError.status,
+	internalErrorCode: appError.code,
 });
 
-const buildValidationErrorResult = (
-	appErrorCode: "INPUT_VALIDATION_ERROR" | "OUTPUT_VALIDATION_ERROR",
-	zodError: z.ZodError
-): ClassifiedError => {
-	const definition = appErrorCodes[appErrorCode];
+const validationIssues = (zodError: z.ZodError) =>
+	zodError.issues.map((issue) => ({
+		code: issue.code,
+		message: issue.message,
+		path: issue.path.map((path) => String(path)),
+	}));
+
+const buildInputValidationErrorResult = (zodError: z.ZodError): ClassifiedError => {
+	const definition = appErrorDefinitions.INPUT_VALIDATION_ERROR;
 	return {
-		appErrorCode,
-		data: {
-			issues: zodError.issues.map((issue) => ({
-				code: issue.code,
-				message: issue.message,
-				path: issue.path.map((path) => String(path)),
-			})),
-		},
+		appErrorCode: "INPUT_VALIDATION_ERROR",
+		data: { issues: validationIssues(zodError) },
 		errorMessage: z.prettifyError(zodError).replace(/\n/g, " "),
 		errorName: definition.name,
 		httpStatus: definition.status,
+		internalErrorCode: "INPUT_VALIDATION_ERROR",
+	};
+};
+
+const buildInternalErrorResult = (
+	internalErrorCode: Extract<InternalErrorCode, "MONGO_DB_ERROR" | "OUTPUT_VALIDATION_ERROR" | "UNKNOWN_ERROR">,
+	diagnosticContext: Record<string, unknown>
+): ClassifiedError => {
+	const definition = appErrorDefinitions.INTERNAL_SERVICE_ERROR;
+	return {
+		appErrorCode: "INTERNAL_SERVICE_ERROR",
+		data: {},
+		diagnosticContext,
+		errorMessage: definition.description,
+		errorName: definition.name,
+		httpStatus: definition.status,
+		internalErrorCode,
 	};
 };
 
 export const allowedErrors: AllowedError[] = [
 	{
 		check: isAppError,
-		handle: (error: unknown): ClassifiedError => buildAppErrorResult(error as AppError<AppErrorCodes>),
+		handle: (error: unknown): ClassifiedError => buildAppErrorResult(error as AppError<AppErrorCode>),
 	},
 	{
 		check: (error: unknown) => error instanceof ORPCError && error.cause instanceof ValidationError,
@@ -63,68 +84,49 @@ export const allowedErrors: AllowedError[] = [
 				const cause = error.cause as ValidationError;
 				const zodError = new z.ZodError(cause.issues as z.core.$ZodIssue[]);
 				if (error.code === "BAD_REQUEST") {
-					return buildValidationErrorResult("INPUT_VALIDATION_ERROR", zodError);
+					return buildInputValidationErrorResult(zodError);
 				}
 				if (error.code === "INTERNAL_SERVER_ERROR") {
-					return buildValidationErrorResult("OUTPUT_VALIDATION_ERROR", zodError);
+					return buildInternalErrorResult("OUTPUT_VALIDATION_ERROR", {
+						issues: validationIssues(zodError),
+						validationMessage: z.prettifyError(zodError).replace(/\n/g, " "),
+					});
 				}
 			}
-			return {
-				appErrorCode: "OUTPUT_VALIDATION_ERROR",
-				data: { issues: [] },
-				errorMessage: appErrorCodes.OUTPUT_VALIDATION_ERROR.description,
-				errorName: appErrorCodes.OUTPUT_VALIDATION_ERROR.name,
-				httpStatus: appErrorCodes.OUTPUT_VALIDATION_ERROR.status,
-			};
+			return buildInternalErrorResult("OUTPUT_VALIDATION_ERROR", { issues: [] });
 		},
 	},
 	{
 		check: (error: unknown) => error instanceof MongoServerError,
 		handle: (error: unknown): ClassifiedError => {
 			const mongoError = error as MongoServerError;
-			const definition = appErrorCodes.MONGO_DB_ERROR;
-			return {
-				appErrorCode: "MONGO_DB_ERROR",
-				data: {
-					code: mongoError.code,
-					errmsg: mongoError.errorResponse?.errmsg ?? mongoError.message,
-				},
-				errorMessage: mongoError.message,
-				errorName: definition.name,
-				httpStatus: definition.status,
-			};
+			return buildInternalErrorResult("MONGO_DB_ERROR", {
+				code: mongoError.code,
+				errmsg: mongoError.errorResponse?.errmsg ?? mongoError.message,
+			});
 		},
 	},
 	{
 		check: (error: unknown) => error instanceof SyntaxError,
 		handle: (error: unknown): ClassifiedError => {
 			const syntaxError = error as SyntaxError;
-			const definition = appErrorCodes.SYNTAX_ERROR;
+			const definition = appErrorDefinitions.SYNTAX_ERROR;
 			return {
 				appErrorCode: "SYNTAX_ERROR",
 				data: {
 					cause: syntaxError.message,
 				},
-				errorMessage: syntaxError.message,
+				errorMessage: definition.description,
 				errorName: definition.name,
 				httpStatus: definition.status,
+				internalErrorCode: "SYNTAX_ERROR",
 			};
 		},
 	},
 ];
 
-const buildUnknownErrorResult = (error: unknown): ClassifiedError => {
-	const definition = appErrorCodes.UNKNOWN_ERROR;
-	return {
-		appErrorCode: "UNKNOWN_ERROR",
-		data: {
-			cause: error instanceof Error ? error.message : String(error),
-		},
-		errorMessage: definition.description,
-		errorName: definition.name,
-		httpStatus: definition.status,
-	};
-};
+const buildUnknownErrorResult = (error: unknown): ClassifiedError =>
+	buildInternalErrorResult("UNKNOWN_ERROR", { cause: error instanceof Error ? error.message : String(error) });
 
 export const handleError = (error: unknown): ErrorHandlerReturnType => {
 	if (!error || error instanceof Error === false) {

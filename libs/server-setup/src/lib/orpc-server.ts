@@ -1,5 +1,4 @@
 import { handleError } from "@gentlemans-stack/app-errors";
-import type { Pretty } from "@gentlemans-stack/global-types/utils";
 import { OpenAPIGenerator } from "@orpc/openapi";
 import { OpenAPIHandler } from "@orpc/openapi/fetch";
 import { type ContractRouter, ORPCError, onError, type Router } from "@orpc/server";
@@ -56,13 +55,16 @@ export const createOrpcServer = <T extends { [k: string]: ContractRouter<Record<
 	const createClientInterceptors = (): OrpcClientInterceptors => [
 		onError((error, { context, path }) => {
 			const { logger: contextLogger } = context;
-			const { appErrorCode, data, errorMessage, errorName, httpStatus, where } = handleError(error);
+			const { appErrorCode, data, diagnosticContext, errorMessage, errorName, httpStatus, internalErrorCode, where } =
+				handleError(error);
 			contextLogger.error(`Error in procedure ${path}`, {
 				appErrorCode,
 				data,
+				diagnosticContext,
 				errorMessage,
 				errorName,
 				httpStatus,
+				internalErrorCode,
 				where,
 			});
 			throw new ORPCError(appErrorCode, {
@@ -87,4 +89,4 @@ export const createOrpcServer = <T extends { [k: string]: ContractRouter<Record<
 	};
 };
 
-export type OrpcServer = Pretty<ReturnType<typeof createOrpcServer>>;
+export type OrpcServer = ReturnType<typeof createOrpcServer>;

@@ -1,12 +1,12 @@
 ---
 name: app-errors
-description: "Understand and update this repo's application error codes and metadata. Use when adding, renaming, or changing error codes, causes, statuses, contract error definitions, or OpenAPI error schema registration in libs/app-errors."
+description: "Understand and update this repo's public error model, contract declarations, and backend error handling. Use when changing error codes, metadata, statuses, contract errors, OpenAPI schemas, normalization, or diagnostics."
 argument-hint: "Describe the error change, e.g. add a new unauthorized cause or update an error metadata schema"
 ---
 
 # App Errors
 
-Use this skill when changing the repository's application error model in `libs/app-errors`. It captures the workflow for adding or updating error codes so the registry-derived contract errors and generated OpenAPI schema stay consistent.
+Use this skill when changing public error semantics or backend error behavior. Public definitions, contract declarations, and runtime diagnostics intentionally have separate owners.
 
 ## When to Use
 
@@ -20,23 +20,24 @@ Use this skill for:
 
 ## Architecture Map
 
-The canonical implementation lives in `libs/app-errors`:
+The implementation is split by runtime boundary:
 
-1. `libs/app-errors/src/app-errors/codes.ts` — canonical error registry: public description, HTTP status, metadata schema, OpenAPI component name, reason enums, and metadata Zod schemas. Current codes: `CONFIGURATION_ERROR`, `INPUT_VALIDATION_ERROR`, `MONGO_DB_ERROR`, `OUTPUT_VALIDATION_ERROR`, `RESOURCE_NOT_FOUND`, `SYNTAX_ERROR`, `UNKNOWN_ERROR`, `USER_UNAUTHENTICATED`, `USER_UNAUTHORIZED`.
-2. `libs/app-errors/src/app-errors/contract-errors.ts` — `defineContractErrors(...)` derives oRPC contract error declarations from the registry; also defines the reusable error sets consumed by contracts: `transportContractErrors`, `commonContractErrors` (transport + auth errors, used as every procedure's `base`), and `resourceNotFoundContractError` (used by procedures that can 404, e.g. Todo's `complete`/`delete`).
-3. `libs/app-errors/src/app-errors/openapi.ts` — derives error metadata components from the registry and registers reusable metadata leaf schemas.
+1. `models/app-error-model` — browser-safe public codes, descriptions, names, statuses, metadata schemas, and reason enums.
+2. `libs/contract-kit/src/errors.ts` — `defineContractErrors`, reusable error sets, and OpenAPI error schemas derived from the public model.
+3. `libs/app-errors` — backend-only `AppError`, runtime classification, normalization, and private diagnostic context/internal codes.
 4. `libs/server-setup/src/lib/openapi-schema-normalizer.ts` — post-processing for OpenAPI component deduplication and schema normalization.
-5. `libs/<resource>-contracts/src/*.contract.ts` (e.g. `libs/todo-contracts/src/todo.contract.ts`) — contract procedures that declare `.errors(...)` entries built from the sets above.
+5. `contracts/<resource>-contracts/src/*.contract.ts` — contract procedures that declare `.errors(...)` entries built from contract-kit.
 6. `domains/*/src/*.repository.ts` and `services/*/src/lib/*` — runtime throwing sites that use `AppError`, e.g. `todo.repository.ts` throwing `AppError("RESOURCE_NOT_FOUND", { resource: "todo" })` when completing/deleting a missing todo.
 
 ## Core Rules
 
-- All error definitions live in `libs/app-errors/src/app-errors/`. Do not add a second parallel error-code module elsewhere.
-- Keep the code registry, metadata schemas, reason enums, and error metadata component names in one place: `codes.ts`.
+- Public error definitions live in `models/app-error-model`; backend-only classification lives in `libs/app-errors`.
+- Keep public codes, metadata schemas, reason enums, and component names together in `models/app-error-model`.
 - Use existing error codes and causes where possible before introducing a new one — e.g. a "todo not found" case is `RESOURCE_NOT_FOUND` with `{ resource: "todo" }`, not a bespoke `TODO_NOT_FOUND` code.
 - Give every reusable schema a stable `.meta({ id: "PascalName" })` value (see `unauthenticatedReasonZodSchema`'s `.meta({ id: "UnauthenticatedReason" })`).
-- Make error metadata schemas explicit and typed. Reuse a shared metadata schema when multiple error codes share the same payload shape (e.g. `genericCauseErrorMetadataZodSchema` is shared by `SYNTAX_ERROR` and `UNKNOWN_ERROR`).
-- `appErrorOpenApiCommonSchemas` (in `openapi.ts`) derives every error metadata component from `appErrorCodes`; do not add those entries manually. Register only reusable child schemas — such as a reason enum or validation issue object — that would otherwise be inlined.
+- Make public metadata schemas explicit and typed. Reuse a shared schema when multiple public codes have the same payload shape.
+- `appErrorOpenApiCommonSchemas` in contract-kit derives public components; do not duplicate them in services.
+- Never expose `internalErrorCode` or `diagnosticContext` through contracts or HTTP responses.
 - If an error is used by contracts, add its code to the relevant `defineContractErrors(...)` call; never repeat its status, description, or metadata schema inline in a contract.
 - Keep the generated OpenAPI shape stable; prefer reusable components over duplicated inline schema definitions.
 
@@ -46,10 +47,10 @@ The canonical implementation lives in `libs/app-errors`:
 
 Read the relevant files first:
 
-- `libs/app-errors/src/app-errors/codes.ts`
-- `libs/app-errors/src/app-errors/contract-errors.ts`
-- `libs/app-errors/src/app-errors/openapi.ts`
-- The contract file(s) that would use the error, e.g. `libs/todo-contracts/src/todo.contract.ts`
+- `models/app-error-model/src/`
+- `libs/contract-kit/src/errors.ts`
+- `libs/app-errors/src/`
+- The contract file(s) that would use the error, e.g. `contracts/todo-contracts/src/todo.contract.ts`
 - `libs/server-setup/src/lib/openapi-schema-normalizer.ts`
 
 Look for:
@@ -60,17 +61,17 @@ Look for:
 
 ### 2. Add or Update the Error Definition
 
-In `libs/app-errors/src/app-errors/codes.ts`:
+In `models/app-error-model`:
 
-- add or update the relevant enum of causes when the error carries a typed reason (see `UNAUTHENTICATED_CAUSES`, `UNAUTHORIZED_CAUSES`, `CONFIGURATION_ERROR_CAUSES`)
+- add or update the relevant enum of public causes when the error carries a typed reason
 - define a metadata Zod schema with a stable component id
-- register the error in `appErrorCodes` with a clear `description`, the correct `metadata` schema, a meaningful `name`, a stable `openApiComponentName`, and the right HTTP `status`
+- register the error with a clear description, metadata schema, name, stable component name, and numeric HTTP status
 
 Common patterns already in this codebase:
 
 - auth failures use `unauthenticatedReasonZodSchema` (`USER_UNAUTHENTICATED`) or `unauthorizedReasonZodSchema` (`USER_UNAUTHORIZED`) — thrown by `libs/auth`'s `createAuthenticateMiddleware`/`requireRole` (e.g. `AppError("USER_UNAUTHENTICATED", { cause: "missing_token" })`, `AppError("USER_UNAUTHORIZED", { cause: "insufficient_role" })`)
 - resource-lookup failures use `resourceNotFoundErrorMetadataZodSchema` (`RESOURCE_NOT_FOUND`) — thrown by domain repositories, e.g. `todo.repository.ts`
-- config failures use `configurationErrorReasonZodSchema`
+- infrastructure/configuration/output/unknown failures are normalized publicly to `INTERNAL_SERVICE_ERROR`; preserve detailed classification privately
 - validation failures use `validationErrorMetadataZodSchema`
 - generic string causes use `genericCauseErrorMetadataZodSchema`
 
@@ -78,7 +79,7 @@ Common patterns already in this codebase:
 
 If the error is used by oRPC contracts:
 
-- add its code to the relevant `defineContractErrors(...)` call in `contract-errors.ts`, or create a named derived error set there when it is reused across contracts (following the `resourceNotFoundContractError` pattern)
+- add its code to the relevant `defineContractErrors(...)` call in `libs/contract-kit/src/errors.ts`, or create a named derived error set when reused
 - update the relevant contract file (e.g. `todo.contract.ts`) to reference the error set in `.errors(...)` — see how `todo.contract.ts` builds `base = oc.errors(commonContractErrors)` then `withNotFound = base.errors(resourceNotFoundContractError)` for the procedures that can 404
 - keep endpoint error sets explicit: only declare errors that each procedure may actually return
 
@@ -86,8 +87,8 @@ If the error is used by oRPC contracts:
 
 Error metadata components are derived from `appErrorCodes` automatically. For a reusable nested schema:
 
-- give it a stable `.meta({ id: "PascalName" })` value in `codes.ts`
-- register that leaf schema in `appErrorOpenApiCommonSchemas` in `openapi.ts`
+- give it a stable `.meta({ id: "PascalName" })` value in the public error model
+- register that leaf schema in `appErrorOpenApiCommonSchemas` in contract-kit
 - validate that the generated document has no inline or duplicate definitions (see the `api-endpoints` skill's OpenAPI checker)
 
 ### 5. Update Runtime Throw Sites
@@ -117,14 +118,14 @@ If the OpenAPI spec is affected, start the service and validate the generated do
 
 A change is complete when:
 
-- the error is defined once in `appErrorCodes`
+- the public error is defined once in `models/app-error-model`
 - the metadata schema, runtime payload shape, contract status, and OpenAPI metadata component are all derived from that single definition
 - reusable nested error schemas are registered separately when needed to prevent inline OpenAPI definitions
 - the repo still typechecks after the change
 
 ## Common Pitfalls
 
-- creating a second error-code module instead of extending `libs/app-errors`
+- putting public schemas in backend-only `libs/app-errors`
 - adding a new error code without an `openApiComponentName`
 - manually repeating a status or metadata schema in a contract error declaration
 - registering only an error metadata wrapper and leaving nested reason or issue schemas inline

@@ -85,7 +85,7 @@ export type ${className}MongooseModel = Model<${className}Document>;
 
 const ${propertyName}Schema = new Schema<${className}Document>(
 	{
-		// TODO: Mirror the ${resourceName} Zod schema from libs/global-types here.
+		// TODO: Map fields from models/${resourceName}-model when this domain has a portable model.
 	},
 	{ autoCreate: true, autoIndex: true, collection: "${collectionName}", timestamps: true }
 );
@@ -163,8 +163,8 @@ The generated model is idempotent: it reuses connection.models.${className} if r
 
 ## Complete the domain
 
-1. Define the resource Zod schemas in libs/global-types/src/custom-schemas/${resourceName}.type.ts.
-2. Mirror their fields, defaults, indexes, and references in ${resourceName}.schema.ts.
+1. Generate a portable model in \`models/${resourceName}-model\` when multiple layers share the resource representation.
+2. Map its portable fields to persistence-native fields, defaults, indexes, and references in ${resourceName}.schema.ts.
 3. Add repository methods and integration tests using the suite in ${resourceName}.repository.spec.ts.
 4. Wire a consuming service only when it actually uses this domain: add the workspace dependency and TypeScript reference, then construct the repository in its composition root.
 

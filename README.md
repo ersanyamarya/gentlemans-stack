@@ -2,8 +2,9 @@
 
 An opinionated Nx + pnpm monorepo boilerplate: contract-first Hono/oRPC services over MongoDB,
 a TanStack Start frontend, and Nx generators that scaffold new packages consistently. No product
-code ships in this repo — `libs/todo-contracts` → `domains/todo-domain` → `services/todo-service`
-→ `apps/todo-ui` is a worked example to generate from and diff against.
+code ships in this repo — `models/todo-model` → `contracts/todo-contracts` →
+`domains/todo-domain` → `services/todo-service` → `apps/todo-ui` is a worked example to generate
+from and diff against.
 
 See [docs/opinions.md](docs/opinions.md) for the reasoning behind every stack choice, and
 [CLAUDE.md](CLAUDE.md) for the architecture and conventions AI agents (and humans) should follow.
@@ -61,9 +62,10 @@ pnpm nx build <project>                                       # build a service/
 pnpm nx docker:build <service>                                # build the container image
 pnpm nx docker:run <service>                                  # run it locally (reads root .env)
 pnpm nx g @gentlemans-stack/nx-plugin:connector <name>        # new isolated connector package
-pnpm nx g @gentlemans-stack/nx-plugin:contract <name>          # new oRPC contract package
+pnpm nx g @gentlemans-stack/nx-plugin:model <name>            # new portable Zod model package
+pnpm nx g @gentlemans-stack/nx-plugin:contract <name>         # new oRPC service contract package
 pnpm nx g @gentlemans-stack/nx-plugin:domain <name>            # new Mongoose domain package
-pnpm nx g @gentlemans-stack/nx-plugin:deployable-service <name> --contract=<c> --domains=<d>
+pnpm nx g @gentlemans-stack/nx-plugin:deployable-service <name> --contracts=<c> --domains=<d>
 pnpm nx g @gentlemans-stack/nx-plugin:deployable-web-app <name> --design-system
 pnpm sync:deploy-deps <project> [--check]                     # sync bundle-retained deps for a service
 pnpm check                                                    # Biome (ultracite) lint/format check
@@ -77,9 +79,10 @@ Formatting runs automatically on commit via a `lefthook` pre-commit hook.
 ## Project layout
 
 ```
-libs/               Foundation packages: global-types, configuration, cache, app-errors,
-                     request-logger, test-support, server-setup (transport), auth, email,
-                     todo-contracts (the worked example's oRPC contract)
+models/             Browser-safe runtime schemas and inferred types shared across layers
+contracts/          Concrete public oRPC service APIs consumed by services and clients
+libs/               Foundation packages: configuration, cache, contract-kit, app-errors,
+                     request-logger, test-support, server-setup (transport), auth, email
 connectors/         Isolated infrastructure adapters plus the shared connector-factory contract
 ui-libs/design-system  shadcn/ui components + Tailwind v4 theme, source-only like libs/*
 domains/todo-domain  Mongoose schema + repository for the Todo example — reusable by any service
@@ -87,7 +90,7 @@ services/todo-service  Composition root: config + connectors + server-setup + au
                      + todo-domain
 apps/todo-ui         TanStack Start app consuming todo-contracts via @orpc/tanstack-query
 apps/email-templates React Email authoring/preview workspace (welcome/notification examples)
-tools/nx-plugin      Generators: connector, contract, domain, deployable-service, deployable-web-app
+tools/nx-plugin      Generators: connector, model, contract, domain, deployable-service, deployable-web-app
 scripts/             Node (.mjs) scripts backing Docker build/run and dependency-sync checks
 ```
 

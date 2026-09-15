@@ -1,19 +1,13 @@
 import { AppError } from "@gentlemans-stack/app-errors";
+import type { Todo } from "@gentlemans-stack/todo-model";
 import type { Log } from "evlog";
-import type { Connection, Types } from "mongoose";
+import type { Connection } from "mongoose";
 import { getTodoModel, type TodoDocument } from "./todo.schema";
 
-export type Todo = {
-	createdAt: Date;
-	done: boolean;
-	id: Types.ObjectId;
-	title: string;
-};
-
 const toTodo = (document: TodoDocument): Todo => ({
-	createdAt: document.createdAt,
+	createdAt: document.createdAt.toISOString(),
 	done: document.done,
-	id: document._id as Types.ObjectId,
+	id: document._id.toHexString(),
 	title: document.title,
 });
 

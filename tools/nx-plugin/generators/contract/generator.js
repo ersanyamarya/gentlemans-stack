@@ -2,14 +2,14 @@ const { formatFiles, joinPathFragments, names } = require("@nx/devkit");
 const {
 	addRootTypeScriptReference,
 	assertProjectRootAvailable,
-	createNodeLibraryTsConfig,
+	createLibraryTsConfig,
 	createProjectTsConfig,
 	writeJson,
 } = require("../shared/generator-utils");
 
 const createPackageJson = (projectName) => ({
 	dependencies: {
-		"@gentlemans-stack/app-errors": "workspace:*",
+		"@gentlemans-stack/contract-kit": "workspace:*",
 		"@orpc/contract": "catalog:",
 		zod: "catalog:",
 	},
@@ -29,7 +29,7 @@ const createContract = (
 	resourceName,
 	className,
 	propertyName
-) => `import { commonContractErrors, resourceNotFoundContractError } from "@gentlemans-stack/app-errors";
+) => `import { commonContractErrors, resourceNotFoundContractError } from "@gentlemans-stack/contract-kit/errors";
 import { oc } from "@orpc/contract";
 import { z } from "zod";
 
@@ -71,7 +71,7 @@ The example ${className} schema and its single \`get\` procedure exist to demons
 
 ## Complete the contract
 
-1. Model the resource with Zod schemas (mirror them into a Mongoose schema in a \`domain\` package if it needs persistence).
+1. Generate or update \`models/${resourceName}-model\`, then compose its portable schemas into this contract.
 2. Add the remaining procedures the resource needs (create, list, update, delete, ...), each with \`.route(...)\`, \`.input(...)\`, and \`.output(...)\`.
 3. Implement the contract's router in the consuming service's composition root.
 `;
@@ -80,7 +80,7 @@ async function contractGenerator(tree, options) {
 	const resourceName = names(options.name).fileName;
 	const { className, propertyName } = names(resourceName);
 	const projectName = `${resourceName}-contracts`;
-	const projectRoot = joinPathFragments("libs", projectName);
+	const projectRoot = joinPathFragments("contracts", projectName);
 
 	assertProjectRootAvailable(tree, projectRoot);
 
@@ -89,9 +89,9 @@ async function contractGenerator(tree, options) {
 	writeJson(
 		tree,
 		`${projectRoot}/tsconfig.lib.json`,
-		createNodeLibraryTsConfig({
+		createLibraryTsConfig({
 			exclude: ["src/**/*.test.ts", "src/**/*.spec.ts"],
-			references: [{ path: "../../libs/app-errors/tsconfig.lib.json" }],
+			references: [{ path: "../../libs/contract-kit/tsconfig.lib.json" }],
 		})
 	);
 	tree.write(

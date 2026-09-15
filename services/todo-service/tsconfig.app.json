@@ -10,25 +10,25 @@
   "exclude": [],
   "references": [
     {
-      "path": "../../libs/todo-contracts/tsconfig.lib.json"
+      "path": "../../models/todo-model/tsconfig.lib.json"
+    },
+    {
+      "path": "../../contracts/todo-contracts/tsconfig.lib.json"
     },
     {
       "path": "../../libs/server-setup/tsconfig.lib.json"
     },
     {
-      "path": "../../libs/global-types/tsconfig.lib.json"
+      "path": "../../connectors/mongodb-connector/tsconfig.lib.json"
     },
     {
-      "path": "../../connectors/mongodb-connector/tsconfig.lib.json"
+      "path": "../../libs/contract-kit/tsconfig.lib.json"
     },
     {
       "path": "../../libs/configuration/tsconfig.lib.json"
     },
     {
       "path": "../../libs/auth/tsconfig.lib.json"
-    },
-    {
-      "path": "../../libs/app-errors/tsconfig.lib.json"
     },
     {
       "path": "../../domains/todo-domain/tsconfig.lib.json"

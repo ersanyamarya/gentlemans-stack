@@ -18,9 +18,9 @@ per-project override.
   it never requires hunting across packages. The root `package.json` also mirrors every catalog
   entry actually in use, so the whole dependency surface is visible from a single file without
   grepping the workspace.
-- Flat, layer-based top-level layout — `libs/` (foundation), `domains/` (reusable data-access
-  packages), `services/` (composition roots), `apps/` (frontends), `ui-libs/`, `tools/`,
-  `scripts/` — not a "bounded context" folder per feature. Contract↔service is 1:1; domain↔service
+- Flat, layer-based top-level layout — `models/` (portable schemas), `contracts/` (public APIs),
+  `libs/` (foundation), `domains/` (reusable data access), `services/` (composition roots),
+  `apps/` (frontends), `ui-libs/`, `tools/`, `scripts/` — not a bounded-context folder per feature. Contract↔service is 1:1; domain↔service
   is many-to-many. Nesting a domain inside one feature's folder bakes in a false 1:1 assumption
   the moment a second service needs that domain.
 
@@ -29,11 +29,13 @@ per-project override.
 - **Hono** is the HTTP server. Small, fast, standard `Request`/`Response`-based — no framework
   lock-in to a specific Node runtime.
 - **oRPC** (`@orpc/contract` + `@orpc/server` + `@orpc/openapi` + `@orpc/zod`) is the RPC layer.
-  Contracts are written once, in a dedicated `libs/<name>-contracts` package, and both the server
+  Contracts are written once, in a dedicated `contracts/<name>-contracts` package, and both the server
   handler and the client (via `@orpc/tanstack-query`) are generated from the same contract. This
   is deliberately contract-first: the contract is the source of truth, not a side effect of
   writing route handlers.
 - OpenAPI docs are a byproduct of the contract, not hand-maintained.
+- `models/*` owns browser-safe Zod schemas and inferred types. `libs/contract-kit` owns reusable
+  contract conventions; concrete contracts compose both without importing backend runtimes.
 - **No classes.** Persistence and domain logic use factory functions
   (`getXModel`, `createXDomainRepository`), not classes with constructors and `this`. Consistency
   over ceremony.
@@ -119,11 +121,12 @@ this boilerplate.
 - **evlog** is the only logging library. Logging is request-scoped and structured — no
   `console.log`, no ad hoc string logs.
 
-## Errors: one registry, typed at the contract boundary
+## Errors: portable semantics, backend diagnostics
 
-- `libs/app-errors` defines the error registry and oRPC's `defineContractErrors` typed error
-  sets. Errors returned across the API boundary are typed and documented in the OpenAPI schema,
-  not ad hoc thrown exceptions the client has to guess the shape of.
+- `models/app-error-model` defines stable public codes, metadata schemas, descriptions, names, and
+  numeric statuses. `libs/contract-kit/errors` derives oRPC/OpenAPI declarations from it.
+- `libs/app-errors` is backend-only: it constructs exceptions, classifies runtime failures, and
+  retains private diagnostics. Infrastructure details map to a generic public service error.
 
 ## Tooling: Biome + ultracite, lefthook, Vitest only
 
@@ -141,9 +144,9 @@ this boilerplate.
 
 ## Generators are the primary interface for new code
 
-`tools/nx-plugin` ships `contract`, `domain`, `deployable-service`, and `deployable-web-app`
-generators. New contracts, domains, and services are meant to be generated, not hand-copy-pasted
+`tools/nx-plugin` ships `model`, `contract`, `domain`, `deployable-service`, and `deployable-web-app`
+generators. New models, contracts, domains, and services are meant to be generated, not hand-copy-pasted
 from an existing one — the generators are what keep every package's shape consistent as the
-workspace grows. The Todo example (`libs/todo-contracts`, `domains/todo-domain`,
+workspace grows. The Todo example (`models/todo-model`, `contracts/todo-contracts`, `domains/todo-domain`,
 `services/todo-service`, `apps/todo-ui`) exists specifically as the thing to point a generator at
 and diff against, not as product code.

@@ -21,7 +21,7 @@
   "include": ["src/**/*.ts", "src/**/*.tsx"],
   "references": [
     {
-      "path": "../../libs/todo-contracts/tsconfig.lib.json"
+      "path": "../../contracts/todo-contracts/tsconfig.lib.json"
     },
     {
       "path": "../../ui-libs/design-system/tsconfig.lib.json"

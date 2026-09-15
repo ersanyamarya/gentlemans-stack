@@ -8,9 +8,5 @@
     "types": ["node"]
   },
   "include": ["src/**/*.ts"],
-  "references": [
-    {
-      "path": "../global-types/tsconfig.lib.json"
-    }
-  ]
+  "references": []
 }

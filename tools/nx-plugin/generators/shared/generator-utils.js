@@ -26,19 +26,21 @@ const createProjectTsConfig = (references, compilerOptions) => ({
 	references,
 });
 
-const createNodeLibraryTsConfig = ({ exclude, references = [] }) => ({
+const createLibraryTsConfig = ({ exclude, references = [], types }) => ({
 	compilerOptions: {
 		emitDeclarationOnly: true,
 		outDir: "dist",
 		rootDir: "src",
 		tsBuildInfoFile: "dist/tsconfig.lib.tsbuildinfo",
-		types: ["node"],
+		...(types ? { types } : {}),
 	},
 	exclude,
 	extends: "../../tsconfig.base.json",
 	include: ["src/**/*.ts"],
 	references,
 });
+
+const createNodeLibraryTsConfig = ({ exclude, references = [] }) => createLibraryTsConfig({ exclude, references, types: ["node"] });
 
 const createVitestSpecTsConfig = ({ include, references = [] }) => ({
 	compilerOptions: {
@@ -57,6 +59,7 @@ const writeJson = (tree, path, value) => {
 module.exports = {
 	addRootTypeScriptReference,
 	assertProjectRootAvailable,
+	createLibraryTsConfig,
 	createNodeLibraryTsConfig,
 	createProjectTsConfig,
 	createVitestSpecTsConfig,

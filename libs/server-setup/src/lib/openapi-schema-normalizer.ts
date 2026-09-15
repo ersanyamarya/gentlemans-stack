@@ -2,7 +2,7 @@ import {
 	MUTATION_RESULT_RESPONSE_EXTENSION,
 	MUTATION_RESULT_RESPONSE_KIND,
 	NAMED_RESPONSE_SCHEMA_EXTENSION,
-} from "@gentlemans-stack/global-types/custom-schemas/orpc";
+} from "@gentlemans-stack/contract-kit/openapi";
 
 type JsonValue = null | boolean | number | string | JsonValue[] | JsonObject;
 type JsonValueMaybe = JsonValue | undefined;
