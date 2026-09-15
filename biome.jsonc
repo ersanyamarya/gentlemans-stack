@@ -7,7 +7,7 @@
   ],
   "$schema": "./node_modules/@biomejs/biome/configuration_schema.json",
   "files": {
-    "includes": ["!.claude/helpers"]
+    "includes": ["!.claude/helpers", "!LOCAL_INFRA"]
   },
   "formatter": {
     "lineWidth": 132,

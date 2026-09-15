@@ -13,7 +13,8 @@ See [docs/opinions.md](docs/opinions.md) for the reasoning behind every stack ch
 
 - Node.js (no `engines` field pinned; `@types/node` targets v26)
 - pnpm, enabled via corepack
-- A MongoDB instance (local or Atlas) to run `todo-service`
+- A MongoDB instance (local or Atlas) to run `todo-service` — `docker compose up -d` in
+  [LOCAL_INFRA](LOCAL_INFRA) starts one, plus a Mongo Express UI
 
 ## Getting started
 
@@ -24,7 +25,7 @@ pnpm install
 Add these to a `.env` at the repo root to run `todo-service`:
 
 ```bash
-TODO_SERVICE_MONGO_URI=mongodb://localhost:27017
+TODO_SERVICE_MONGO_URI=mongodb://todo_service:todo_service_local_dev@localhost:27017/todo_service
 TODO_SERVICE_API_ADDRESS=http://localhost:3000
 TODO_SERVICE_API_HOST=0.0.0.0   # optional, default 0.0.0.0
 TODO_SERVICE_API_PORT=3000      # optional, default 3000
@@ -55,6 +56,8 @@ for swapping in `JwtAuthProvider`).
 
 ```bash
 pnpm install                                                  # install deps (pnpm + catalog: versions)
+pnpm infra:up                                                 # start local MongoDB + Mongo Express (LOCAL_INFRA)
+pnpm infra:down                                               # stop them
 pnpm nx serve <project>                                       # run a service/app
 pnpm typecheck                                                # typecheck every project in parallel
 pnpm nx test <project>                                        # run a project's Vitest suite

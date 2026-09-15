@@ -60,3 +60,7 @@ Thumbs.db
 
 **/coverage/**
 **/.output/**
+
+# LOCAL_INFRA's Mongo data directory (bind-mounted) — runtime state, not source
+/LOCAL_INFRA/mongo-data/*
+!/LOCAL_INFRA/mongo-data/.gitkeep

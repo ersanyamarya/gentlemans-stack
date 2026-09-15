@@ -1,5 +1,11 @@
 {
-  "cSpell.words": ["evlog", "gentlemans", "lefthook", "ultracite"],
+  "cSpell.words": [
+    "evlog",
+    "gentlemans",
+    "healthcheck",
+    "lefthook",
+    "ultracite"
+  ],
   "editor.defaultFormatter": "esbenp.prettier-vscode",
   "editor.formatOnPaste": true,
   "editor.formatOnSave": true,
