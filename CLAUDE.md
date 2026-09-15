@@ -51,8 +51,8 @@ hand-copy a real product's code.
   `package.json` `devDependencies`, using the shared pnpm catalog entry.
 - **Public IDs and dates are serialized** — model packages validate strings; domains convert
   Mongoose `ObjectId`/`Date` values at repository boundaries.
-- **Barrel files are discouraged** (`noBarrelFile` at `info`) — prefer subpath exports
-  (`@gentlemans-stack/contract-kit/errors`) over broad cross-concern entry points.
+- **Barrel files are allowed** for intentional package public entry points. Use subpath exports
+  (`@gentlemans-stack/contract-kit/errors`) when they communicate distinct concerns.
 - New connectors/models/contracts/domains/services/web apps are **generated**, not hand-copied — see
   `tools/nx-plugin`'s generators and the `nx-generate`-style skills below.
 - Shared generator mechanics belong in `tools/nx-plugin/generators/shared`; keep package-specific

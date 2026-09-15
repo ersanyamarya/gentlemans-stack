@@ -82,7 +82,7 @@ async function modelGenerator(tree, options) {
 	writeJson(tree, `${projectRoot}/tsconfig.lib.json`, createLibraryTsConfig({ exclude: ["src/**/*.test.ts", "src/**/*.spec.ts"] }));
 	tree.write(
 		`${projectRoot}/src/index.ts`,
-		`/** biome-ignore-all lint/performance/noBarrelFile: This file exports the model's public surface. */\n\nexport { type ${className}, ${propertyName}IdSchema, ${propertyName}Schema } from "./${propertyName}-model";\n`
+		`export { type ${className}, ${propertyName}IdSchema, ${propertyName}Schema } from "./${propertyName}-model";\n`
 	);
 	tree.write(`${projectRoot}/src/${propertyName}-model.ts`, createModel(className, propertyName));
 	tree.write(`${projectRoot}/src/${propertyName}-model.spec.ts`, createSpec(className, propertyName));

@@ -28,7 +28,7 @@
         }
       },
       "performance": {
-        "noBarrelFile": "info"
+        "noBarrelFile": "off"
       }
     }
   }

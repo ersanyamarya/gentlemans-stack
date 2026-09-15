@@ -1,5 +1,3 @@
-/** biome-ignore-all lint/performance/noBarrelFile: package entry point re-exports the design system's public surface */
-
 export { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "./components/ui/accordion";
 export { Badge, badgeVariants } from "./components/ui/badge";
 export { Button, buttonVariants } from "./components/ui/button";

@@ -94,10 +94,7 @@ async function contractGenerator(tree, options) {
 			references: [{ path: "../../libs/contract-kit/tsconfig.lib.json" }],
 		})
 	);
-	tree.write(
-		`${projectRoot}/src/index.ts`,
-		`/** biome-ignore-all lint/performance/noBarrelFile: This file exports the contract's public surface. */\n\nexport * from "./${resourceName}.contract";\n`
-	);
+	tree.write(`${projectRoot}/src/index.ts`, `export * from "./${resourceName}.contract";\n`);
 	tree.write(`${projectRoot}/src/${resourceName}.contract.ts`, createContract(resourceName, className, propertyName));
 	tree.write(`${projectRoot}/README.md`, createReadme(projectName, resourceName, className, propertyName));
 

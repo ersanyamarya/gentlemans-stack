@@ -207,7 +207,7 @@ async function domainGenerator(tree, options) {
 	tree.write(`${projectRoot}/vitest.config.mts`, createVitestConfig(projectName));
 	tree.write(
 		`${projectRoot}/src/index.ts`,
-		`/** biome-ignore-all lint/performance/noBarrelFile: This file exports the domain's persistence boundary. */\n\nexport * from "./${resourceName}.repository";\nexport * from "./${resourceName}.schema";\n`
+		`export * from "./${resourceName}.repository";\nexport * from "./${resourceName}.schema";\n`
 	);
 	tree.write(`${projectRoot}/src/${resourceName}.schema.ts`, createSchema(resourceName, className, propertyName, collectionName));
 	tree.write(`${projectRoot}/src/${resourceName}.repository.ts`, createRepository(resourceName, className));

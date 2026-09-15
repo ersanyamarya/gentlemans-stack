@@ -13,6 +13,14 @@ the top. Keep each entry short: what was learned/decided, and why it matters.
 
 ---
 
+## 2026-09-15 — Package entry-point barrels are an intentional convention
+
+Workspace packages consistently expose a curated public surface through `src/index.ts`. Keeping
+Biome's `noBarrelFile` rule enabled required repetitive file-level suppressions without changing
+that design, so the rule is disabled globally and generators emit clean entry points. Subpath
+exports remain useful when they communicate separate concerns, not as a blanket replacement for
+package barrels.
+
 ## 2026-09-15 — Vitest project discovery must target first-party test configs
 
 A recursive `**/vitest.config.*` project glob can reach declaration files under `node_modules`,

@@ -238,10 +238,7 @@ const createDesignSystemPackage = (tree, designSystemName) => {
 		`${projectRoot}/src/lib/utils.ts`,
 		'import { clsx, type ClassValue } from "clsx";\nimport { twMerge } from "tailwind-merge";\n\nexport const cn = (...inputs: ClassValue[]) => twMerge(clsx(inputs));\n'
 	);
-	tree.write(
-		`${projectRoot}/src/index.ts`,
-		'/** biome-ignore-all lint/performance/noBarrelFile: This file exposes the design system public API. */\n\nexport { cn } from "./lib/utils";\n'
-	);
+	tree.write(`${projectRoot}/src/index.ts`, 'export { cn } from "./lib/utils";\n');
 	tree.write(`${projectRoot}/src/styles/globals.css`, createStyles(true));
 	tree.write(
 		`${projectRoot}/README.md`,
