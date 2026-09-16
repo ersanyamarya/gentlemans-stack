@@ -19,6 +19,9 @@
       "path": "../../libs/server-setup/tsconfig.lib.json"
     },
     {
+      "path": "../../connectors/redis-connector/tsconfig.lib.json"
+    },
+    {
       "path": "../../connectors/mongodb-connector/tsconfig.lib.json"
     },
     {
@@ -35,6 +38,9 @@
     },
     {
       "path": "../../libs/test-support/tsconfig.lib.json"
+    },
+    {
+      "path": "../../libs/cache/tsconfig.lib.json"
     }
   ]
 }

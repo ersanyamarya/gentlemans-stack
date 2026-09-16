@@ -35,6 +35,7 @@
   "dependencies": {
     "@gentlemans-stack/app-errors": "workspace:*",
     "@gentlemans-stack/auth": "workspace:*",
+    "@gentlemans-stack/cache": "workspace:*",
     "@gentlemans-stack/contract-kit": "workspace:*",
     "@gentlemans-stack/request-logger": "workspace:*",
     "@hono/node-server": "catalog:",

@@ -9,6 +9,7 @@
   },
   "main": "./src/lib/cache-store.ts",
   "dependencies": {
+    "@orpc/server": "catalog:",
     "ioredis": "catalog:"
   },
   "devDependencies": {

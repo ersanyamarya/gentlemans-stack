@@ -680,6 +680,9 @@ importers:
 
   libs/cache:
     dependencies:
+      '@orpc/server':
+        specifier: 'catalog:'
+        version: 1.15.0(crossws@0.4.12(srvx@0.11.22))(ws@8.21.3)
       ioredis:
         specifier: 'catalog:'
         version: 6.0.0(supports-color@8.1.1)
@@ -757,6 +760,9 @@ importers:
       '@gentlemans-stack/auth':
         specifier: workspace:*
         version: link:../auth
+      '@gentlemans-stack/cache':
+        specifier: workspace:*
+        version: link:../cache
       '@gentlemans-stack/contract-kit':
         specifier: workspace:*
         version: link:../contract-kit
@@ -830,6 +836,9 @@ importers:
       '@gentlemans-stack/auth':
         specifier: workspace:*
         version: link:../../libs/auth
+      '@gentlemans-stack/cache':
+        specifier: workspace:*
+        version: link:../../libs/cache
       '@gentlemans-stack/configuration':
         specifier: workspace:*
         version: link:../../libs/configuration
@@ -839,6 +848,9 @@ importers:
       '@gentlemans-stack/mongodb-connector':
         specifier: workspace:*
         version: link:../../connectors/mongodb-connector
+      '@gentlemans-stack/redis-connector':
+        specifier: workspace:*
+        version: link:../../connectors/redis-connector
       '@gentlemans-stack/server-setup':
         specifier: workspace:*
         version: link:../../libs/server-setup
@@ -878,6 +890,9 @@ importers:
       http-status-codes:
         specifier: 'catalog:'
         version: 2.3.0
+      ioredis:
+        specifier: 'catalog:'
+        version: 6.0.0(supports-color@8.1.1)
       jose:
         specifier: 'catalog:'
         version: 6.2.12

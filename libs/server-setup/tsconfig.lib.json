@@ -16,6 +16,9 @@
       "path": "../contract-kit/tsconfig.lib.json"
     },
     {
+      "path": "../cache/tsconfig.lib.json"
+    },
+    {
       "path": "../auth/tsconfig.lib.json"
     },
     {

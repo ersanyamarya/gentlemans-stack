@@ -1,4 +1,6 @@
 import { createAuthenticateMiddleware, createDevAuthProvider, requireRole } from "@gentlemans-stack/auth";
+import { createCacheMiddleware } from "@gentlemans-stack/cache/cache.middleware";
+import type { CacheStore } from "@gentlemans-stack/cache/cache-store";
 import type { RequestContext } from "@gentlemans-stack/server-setup/context";
 import { type GetHealthData, serviceServerApp } from "@gentlemans-stack/server-setup/service-server";
 import { todoContract } from "@gentlemans-stack/todo-contracts";
@@ -11,15 +13,24 @@ export type TodoServiceDomains = {
 };
 
 type CreateTodoServiceAppParams = {
+	cache: CacheStore;
 	domains: TodoServiceDomains;
 	getHealthData: GetHealthData | undefined;
 	serviceName: string;
 	serviceVersion: string;
 };
 
-export const createTodoServiceApp = ({ domains, getHealthData, serviceName, serviceVersion }: CreateTodoServiceAppParams) => {
+export const createTodoServiceApp = ({
+	cache,
+	domains,
+	getHealthData,
+	serviceName,
+	serviceVersion,
+}: CreateTodoServiceAppParams) => {
 	const authenticate = createAuthenticateMiddleware<RequestContext>(createDevAuthProvider());
-	const publicImplementer = implement(todoContract).$context<RequestContext>();
+	const cacheMiddleware = createCacheMiddleware<RequestContext>();
+	// cache/invalidation apply repo-wide, purely from each procedure's own contract metadata.
+	const publicImplementer = implement(todoContract).$context<RequestContext>().use(cacheMiddleware);
 	// list stays open (no auth); create/complete/delete require an authenticated caller.
 	const protectedImplementer = publicImplementer.use(authenticate).use(requireRole());
 
@@ -32,6 +43,7 @@ export const createTodoServiceApp = ({ domains, getHealthData, serviceName, serv
 
 	return {
 		...serviceServerApp(router, {
+			cache,
 			commonSchemas: serviceOpenApiSchemas,
 			getHealthData,
 			includeBearerAuth: true,

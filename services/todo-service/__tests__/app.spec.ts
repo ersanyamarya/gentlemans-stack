@@ -1,3 +1,5 @@
+import { createCacheStore } from "@gentlemans-stack/cache/cache-store";
+import { createMemoryCacheProvider } from "@gentlemans-stack/cache/memory-cache-provider";
 import { createDependencyDouble } from "@gentlemans-stack/test-support";
 import type { TodoDomainRepository } from "@gentlemans-stack/todo-domain";
 import { describe, expect, it } from "vitest";
@@ -16,6 +18,7 @@ const createTodoDouble = () => createDependencyDouble<TodoDomainRepository>(["li
 
 const createApp = (todo: ReturnType<typeof createTodoDouble> = createTodoDouble()) =>
 	createTodoServiceApp({
+		cache: createCacheStore(createMemoryCacheProvider()),
 		domains: { todo } as unknown as TodoServiceDomains,
 		getHealthData: undefined,
 		serviceName: "todo-service",
@@ -66,6 +69,38 @@ describe("todo-service HTTP service", () => {
 		);
 
 		expect(response.status).toBe(401);
+	});
+
+	it("serves a cached list on a second call without hitting the domain again", async () => {
+		const todo = createTodoDouble();
+		todo.list.mockResolvedValue([]);
+		const app = createApp(todo);
+
+		await app.fetch(new Request("http://localhost/api/"));
+		const response = await app.fetch(new Request("http://localhost/api/"));
+
+		expect(response.status).toBe(200);
+		expect(await response.json()).toEqual([]);
+		expect(todo.list).toHaveBeenCalledTimes(1);
+	});
+
+	it("invalidates the cached list after creating a todo", async () => {
+		const todo = createTodoDouble();
+		todo.list.mockResolvedValue([]);
+		todo.create.mockResolvedValue(todoFixture());
+		const app = createApp(todo);
+
+		await app.fetch(new Request("http://localhost/api/"));
+		await app.fetch(
+			new Request("http://localhost/api/", {
+				body: JSON.stringify({ title: "Write plan" }),
+				headers: { authorization: "Bearer dev-token", "content-type": "application/json" },
+				method: "POST",
+			})
+		);
+		await app.fetch(new Request("http://localhost/api/"));
+
+		expect(todo.list).toHaveBeenCalledTimes(2);
 	});
 
 	it("creates a todo for an authenticated caller", async () => {

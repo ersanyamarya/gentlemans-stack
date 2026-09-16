@@ -1,3 +1,4 @@
+import type { CacheStore } from "@gentlemans-stack/cache/cache-store";
 import { getRequestLogger } from "@gentlemans-stack/request-logger";
 import type { HttpBindings } from "@hono/node-server";
 import type { ContractRouter, Router } from "@orpc/server";
@@ -9,6 +10,7 @@ import { createOrpcServer, type OrpcServerOptions } from "./orpc-server";
 export type GetHealthData = () => Record<string, unknown> | Promise<Record<string, unknown>>;
 
 export type ServiceServerOptions = Omit<OrpcServerOptions, "apiUrl"> & {
+	cache: CacheStore;
 	getHealthData?: GetHealthData;
 };
 
@@ -16,10 +18,13 @@ type HonoContext = EvlogVariables & {
 	Bindings: HttpBindings;
 };
 
-const createOrpcRequestContext = (c: {
-	get: (key: string) => unknown;
-	req: { header: () => Record<string, string | undefined>; method: string; path: string };
-}): RequestContext => {
+const createOrpcRequestContext = (
+	c: {
+		get: (key: string) => unknown;
+		req: { header: () => Record<string, string | undefined>; method: string; path: string };
+	},
+	cache: CacheStore
+): RequestContext => {
 	const requestLogger = getRequestLogger(c.get("log") as Parameters<typeof getRequestLogger>[0]);
 	requestLogger.setContext({
 		method: c.req.method,
@@ -27,6 +32,7 @@ const createOrpcRequestContext = (c: {
 	});
 
 	return {
+		cache,
 		headers: c.req.header(),
 		logger: requestLogger,
 		principal: undefined,
@@ -37,7 +43,7 @@ export const serviceServerApp = <T extends { [k: string]: ContractRouter<Record<
 	router: Router<T, RequestContext>,
 	options: ServiceServerOptions
 ) => {
-	const { commonSchemas, getHealthData, includeBearerAuth, serviceName, serviceVersion } = options;
+	const { cache, commonSchemas, getHealthData, includeBearerAuth, serviceName, serviceVersion } = options;
 	const app = new Hono<HonoContext>();
 	app.use(honoEvlog());
 	app.use(compress());
@@ -65,7 +71,7 @@ export const serviceServerApp = <T extends { [k: string]: ContractRouter<Record<
 	app.get("/docs", (c) => c.html(openAPIDocsHTML(`${serviceName} API Reference`, "/openapi.json")));
 
 	app.all("/api/*", async (c) => {
-		const orpcContext = createOrpcRequestContext(c);
+		const orpcContext = createOrpcRequestContext(c, cache);
 
 		const { matched, response } = await openAPIHandler.handle(c.req.raw, {
 			context: orpcContext,
@@ -79,7 +85,7 @@ export const serviceServerApp = <T extends { [k: string]: ContractRouter<Record<
 	});
 
 	app.all("/rpc/*", async (c) => {
-		const orpcContext = createOrpcRequestContext(c);
+		const orpcContext = createOrpcRequestContext(c, cache);
 		const rpcResult = await rpcHandler.handle(c.req.raw, {
 			context: orpcContext, // <-- And here
 			prefix: "/rpc",

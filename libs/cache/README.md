@@ -34,6 +34,32 @@ const cache = createCacheStore(provider, { defaultTtlMs: 60_000 });
 
 Values must be JSON serializable. `undefined` is not cacheable; `null` is a valid cached value. Tag metadata receives the same TTL as its entry, and replacing or deleting an entry removes its previous tag indexes.
 
+## oRPC middleware
+
+`createCacheMiddleware` caches or invalidates a procedure's response based on its own contract
+metadata — attach it once at the root implementer and every procedure behaves according to its
+own `cache`/`invalidatesCache` fields; a procedure with neither set passes through untouched.
+
+```ts
+import { createCacheMiddleware } from "@gentlemans-stack/cache/cache.middleware";
+
+type AppContext = { cache: CacheStore /* ...rest of your RequestContext */ };
+
+const cache = createCacheMiddleware<AppContext>();
+const publicImplementer = implement(contract).$context<AppContext>().use(cache);
+```
+
+Declare the same metadata shape on the contract (`oc.$meta<{ cache?: readonly string[]; invalidatesCache?: readonly string[] }>({})`),
+then per procedure:
+
+```ts
+const list = base.route({ ... }).meta({ cache: ["todo"] }).output(...);
+const create = base.route({ ... }).meta({ invalidatesCache: ["todo"] }).input(...).output(...);
+```
+
+A cache key is derived from the procedure's path and input; invalidation only runs after the
+handler succeeds.
+
 ## Commands
 
 - `pnpm nx test cache`

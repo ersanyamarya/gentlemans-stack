@@ -1,4 +1,7 @@
+import { createCacheStore } from "@gentlemans-stack/cache/cache-store";
+import { createRedisCacheProvider } from "@gentlemans-stack/cache/redis-cache-provider";
 import { createMongoDBConnector } from "@gentlemans-stack/mongodb-connector";
+import { createRedisConnector } from "@gentlemans-stack/redis-connector";
 import { exceptions } from "@gentlemans-stack/server-setup/exceptions";
 import { gracefulShutdown } from "@gentlemans-stack/server-setup/graceful-shutdown";
 import { createTodoDomainRepository } from "@gentlemans-stack/todo-domain";
@@ -31,9 +34,21 @@ const startTodoService = async () => {
 		todo: createTodoDomainRepository(mongodbConnector.getConnection(), topLogger),
 	};
 
+	const redisConnector = createRedisConnector(topLogger, {
+		name: "todo-service-redis",
+		uri: config.redisUri,
+	});
+	const { healthCheck: redisHealthCheck, name: redisName } = await redisConnector.connect();
+	const cacheProvider = createRedisCacheProvider(redisConnector.getConnection(), {
+		namespace: "todo-service",
+		scanCount: 100,
+	});
+	const cache = createCacheStore(cacheProvider, { defaultTtlMs: config.cacheTtlMs });
+
 	const { fetch: appFetch, mainRoutes } = createTodoServiceApp({
+		cache,
 		domains,
-		getHealthData: () => ({ [mongoDbName]: healthCheck() }),
+		getHealthData: () => ({ [mongoDbName]: healthCheck(), [redisName]: redisHealthCheck() }),
 		serviceName: config.service.name,
 		serviceVersion: config.service.version,
 	});
@@ -48,7 +63,7 @@ const startTodoService = async () => {
 	});
 
 	gracefulShutdown(httpServer, topLogger, async () => {
-		await mongodbConnector.disconnect();
+		await Promise.all([mongodbConnector.disconnect(), redisConnector.disconnect()]);
 		topLogger.info({ message: "Disconnecting from todo-service and shutting down gracefully." });
 	});
 };

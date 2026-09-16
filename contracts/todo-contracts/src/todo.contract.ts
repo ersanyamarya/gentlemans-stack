@@ -3,7 +3,12 @@ import { todoIdSchema, todoSchema } from "@gentlemans-stack/todo-model";
 import { oc } from "@orpc/contract";
 import { z } from "zod";
 
-const base = oc.errors(commonContractErrors);
+export type TodoContractMeta = Readonly<{
+	cache?: readonly string[];
+	invalidatesCache?: readonly string[];
+}>;
+
+const base = oc.$meta<TodoContractMeta>({}).errors(commonContractErrors);
 const withNotFound = base.errors(resourceNotFoundContractError);
 
 export const createTodoInputSchema = z.object({ title: z.string().min(1) }).meta({ id: "CreateTodoInput" });
@@ -17,6 +22,7 @@ const list = base
 		path: "/",
 		summary: "List todos",
 	})
+	.meta({ cache: ["todo"] })
 	.output(z.array(todoSchema));
 
 const create = base
@@ -26,6 +32,7 @@ const create = base
 		path: "/",
 		summary: "Create todo",
 	})
+	.meta({ invalidatesCache: ["todo"] })
 	.input(createTodoInputSchema)
 	.output(todoSchema);
 
@@ -36,6 +43,7 @@ const complete = withNotFound
 		path: "/{id}/complete",
 		summary: "Complete todo",
 	})
+	.meta({ invalidatesCache: ["todo"] })
 	.input(z.object({ id: todoIdSchema }))
 	.output(todoSchema);
 
@@ -46,6 +54,7 @@ const del = withNotFound
 		path: "/{id}",
 		summary: "Delete todo",
 	})
+	.meta({ invalidatesCache: ["todo"] })
 	.input(z.object({ id: todoIdSchema }))
 	.output(deleteTodoResultSchema);
 
