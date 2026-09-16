@@ -1,0 +1,5 @@
+# Scopes todo-service to its own key namespace instead of a numbered Redis DB (numbered DBs
+# aren't supported in clustered Redis, so key-prefix ACL scoping is the pattern to keep).
+# Runs every container start — unlike Mongo's docker-entrypoint-initdb.d, this isn't a one-time
+# bootstrap, so it's safe to edit and just `docker compose restart redis` (no data wipe needed).
+user todo_service on >todo_service_local_dev ~todo-service:* &todo-service:* +@all -@dangerous

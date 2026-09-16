@@ -43,3 +43,32 @@ services:
       ME_CONFIG_MONGODB_ADMINPASSWORD: ${MONGO_ROOT_PASSWORD:-root-local-dev}
       ME_CONFIG_MONGODB_SERVER: mongodb
       ME_CONFIG_MONGODB_PORT: 27017
+
+  redis:
+    image: redis:8.10-alpine
+    restart: unless-stopped
+    ports:
+      - "${REDIS_PORT:-6379}:6379"
+    environment:
+      REDIS_ROOT_PASSWORD: ${REDIS_ROOT_PASSWORD:-root-local-dev}
+    volumes:
+      - ./redis-data:/data
+      - ./redis/redis.conf:/usr/local/etc/redis/redis.conf:ro
+      # Per-service ACL users are provisioned here, not via compose env vars.
+      # Add one file per service — see redis/acl.d/10-todo-service.acl and LOCAL_INFRA/README.md.
+      - ./redis/acl.d:/usr/local/etc/redis/acl.d:ro
+    entrypoint:
+      - sh
+      - -c
+      - |
+        set -e
+        { echo "user default on >$$REDIS_ROOT_PASSWORD ~* &* +@all"; cat /usr/local/etc/redis/acl.d/*.acl; } > /tmp/users.acl
+        exec redis-server /usr/local/etc/redis/redis.conf
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - redis-cli --no-auth-warning -a "$$REDIS_ROOT_PASSWORD" ping | grep -q PONG
+      interval: 5s
+      timeout: 5s
+      retries: 12
+      start_period: 10s

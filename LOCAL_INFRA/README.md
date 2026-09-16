@@ -1,7 +1,6 @@
 # Local infrastructure
 
-Docker Compose services for local development. Starts with MongoDB and a Mongo Express UI on top
-of it.
+Docker Compose services for local development: MongoDB (+ Mongo Express) and Redis.
 
 ## Usage
 
@@ -15,11 +14,12 @@ Or, from the repo root: `pnpm infra:up` / `pnpm infra:down`.
 
 - MongoDB: `mongodb://localhost:${MONGO_PORT:-27017}` (root credentials from `.env`)
 - Mongo Express: http://localhost:${MONGO_EXPRESS_PORT:-8081} (basic-auth credentials from `.env`)
+- Redis: `redis://localhost:${REDIS_PORT:-6379}` (default-user password from `.env`)
 
-Data lives in `./mongo-data`, a plain local directory (not a named Docker volume) — inspect or
-wipe it directly.
+Data lives in `./mongo-data` and `./redis-data`, plain local directories (not named Docker
+volumes) — inspect or wipe them directly.
 
-## Adding a database for a new service or app
+## Adding a database for a new service or app (MongoDB)
 
 Services never use the Mongo root user. Each service gets its own database and scoped
 application user, provisioned by a script in `mongo/init/` — Mongo's
@@ -49,10 +49,56 @@ MY_SERVICE_MONGO_URI=mongodb://my_service:my_service_local_dev@localhost:27017/m
 These are local-dev-only credentials committed for convenience — never reuse them outside this
 compose stack.
 
-To re-run init scripts (e.g. after adding a new one), the data directory has to be empty again:
+Dropping a new file into `mongo/init/` does **nothing** on its own once `./mongo-data` already has
+data in it — Mongo only runs that directory the first time it initializes an empty data
+directory, restarting the container included. Two ways to actually apply a new file:
+
+- **Wipe and reinitialize** (loses every database in the instance, not just the new one):
+
+  ```bash
+  docker compose down
+  rm -rf mongo-data/*
+  docker compose up -d
+  ```
+
+- **Apply it to the running instance instead** (keeps existing data — the normal case when you're
+  just adding one more service). `mongo/init/` is bind-mounted at `/docker-entrypoint-initdb.d/`
+  inside the container, so the new file is already there to run directly:
+
+  ```bash
+  docker compose exec -T mongodb mongosh -u root -p root-local-dev --authenticationDatabase admin \
+    --quiet /docker-entrypoint-initdb.d/20-my-service.js
+  ```
+
+## Adding a scoped user for a new service or app (Redis)
+
+Redis's official image has no `docker-entrypoint-initdb.d` equivalent, and there's no per-database
+isolation to lean on the way Mongo has separate databases — a Redis instance is one flat keyspace,
+even in clustered mode. So the pattern here is: give each service its own
+[ACL](https://redis.io/docs/latest/operate/oss_and_stack/management/security/acl/) user, scoped by
+key prefix instead of by database, defined in its own file under `redis/acl.d/`. The container's
+`entrypoint` concatenates every `*.acl` file there (plus a `default` user built from
+`REDIS_ROOT_PASSWORD`) into one ACL file on every start — unlike Mongo's init scripts, this isn't a
+one-time bootstrap, so adding a file just needs a restart, not a wiped volume.
+
+To add one, drop a new file next to
+[`redis/acl.d/10-todo-service.acl`](redis/acl.d/10-todo-service.acl), e.g.
+`redis/acl.d/20-my-service.acl`:
+
+```
+user my_service on >my_service_local_dev ~my-service:* &my-service:* +@all -@dangerous
+```
+
+Then point the service's Redis URI at it, keeping every key it writes under that same prefix
+(`my-service:*`) — the ACL will refuse anything outside it:
 
 ```bash
-docker compose down
-rm -rf mongo-data/*
-docker compose up -d
+MY_SERVICE_REDIS_URI=redis://my_service:my_service_local_dev@localhost:6379
+```
+
+Same rule as Mongo: these are local-dev-only credentials committed for convenience, never reused
+outside this compose stack. After adding or editing a file:
+
+```bash
+docker compose restart redis
 ```
