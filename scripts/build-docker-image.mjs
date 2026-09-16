@@ -1,5 +1,22 @@
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
+import { isHelpRequested, printHelp } from "./lib/help.mjs";
+
+const HELP = {
+	description: "Build (and optionally push) a service's Docker image, tagged with `latest` and the package version.",
+	options: [
+		{ description: "Show this help message.", flag: "--help, -h" },
+		{ description: "Env var. Registry image name; also enables --push.", flag: "DOCKER_IMAGE_NAME" },
+		{ description: "Env var. Push the built image when set to 'true'.", flag: "DOCKER_PUSH" },
+		{ description: "Env var. Comma-separated build platforms (default: linux/amd64).", flag: "DOCKER_PLATFORMS" },
+	],
+	usage: "node scripts/build-docker-image.mjs <image-name>",
+};
+
+if (isHelpRequested(process.argv.slice(2))) {
+	printHelp(HELP);
+	process.exit(0);
+}
 
 const [, , imageName] = process.argv;
 const outputImageName = process.env.DOCKER_IMAGE_NAME ?? imageName;

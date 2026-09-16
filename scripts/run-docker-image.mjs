@@ -2,6 +2,18 @@ import { execFileSync } from "node:child_process";
 import { accessSync, constants } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { isHelpRequested, printHelp } from "./lib/help.mjs";
+
+const HELP = {
+	description: "Run a service's Docker image locally, publishing port 3000 and loading env vars from .env.",
+	options: [{ description: "Show this help message.", flag: "--help, -h" }],
+	usage: "node scripts/run-docker-image.mjs <image-name>",
+};
+
+if (isHelpRequested(process.argv.slice(2))) {
+	printHelp(HELP);
+	process.exit(0);
+}
 
 const [, , imageName, ...options] = process.argv;
 

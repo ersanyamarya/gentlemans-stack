@@ -2,8 +2,25 @@ import { execFileSync } from "node:child_process";
 import { readFileSync, writeFileSync } from "node:fs";
 import { builtinModules } from "node:module";
 import { basename, join } from "node:path";
+import { isHelpRequested, printHelp } from "./lib/help.mjs";
+
+const HELP = {
+	description: "Sync an Nx project's package.json dependencies with the external modules its build output actually requires.",
+	options: [
+		{ description: "Show this help message.", flag: "--help, -h" },
+		{ description: "Exit non-zero instead of writing package.json when deps are missing.", flag: "--check" },
+		{ description: "Skip the `nx build` step and use the existing build output.", flag: "--skip-build" },
+	],
+	usage: "pnpm sync:deploy-deps <nx-project-name> [--check] [--skip-build]",
+};
 
 const args = process.argv.slice(2);
+
+if (isHelpRequested(args)) {
+	printHelp(HELP);
+	process.exit(0);
+}
+
 const check = args.includes("--check");
 const skipBuild = args.includes("--skip-build");
 const projectName = args.find((argument) => !argument.startsWith("--"));
