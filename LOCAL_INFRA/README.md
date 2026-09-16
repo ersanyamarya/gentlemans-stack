@@ -15,9 +15,15 @@ Or, from the repo root: `pnpm infra:up` / `pnpm infra:down`.
 - MongoDB: `mongodb://localhost:${MONGO_PORT:-27017}` (root credentials from `.env`)
 - Mongo Express: http://localhost:${MONGO_EXPRESS_PORT:-8081} (basic-auth credentials from `.env`)
 - Redis: `redis://localhost:${REDIS_PORT:-6379}` (default-user password from `.env`)
+- RedisInsight: http://localhost:${REDIS_INSIGHT_PORT:-8082} (no login — the `redis` connection is
+  preconfigured on start)
 
-Data lives in `./mongo-data` and `./redis-data`, plain local directories (not named Docker
-volumes) — inspect or wipe them directly.
+Data lives in `./mongo-data`, `./redis-data`, and `./redisinsight-data`, plain local directories
+(not named Docker volumes) — inspect or wipe them directly.
+
+RedisInsight ([`redis/redisinsight`](https://hub.docker.com/r/redis/redisinsight)) is free to use
+but source-available under Redis's own license (SSPL), not OSI-approved open source — fine for
+local dev tooling, worth knowing if that distinction matters to you.
 
 ## Adding a database for a new service or app (MongoDB)
 

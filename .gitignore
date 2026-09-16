@@ -66,3 +66,5 @@ Thumbs.db
 !/LOCAL_INFRA/mongo-data/.gitkeep
 /LOCAL_INFRA/redis-data/*
 !/LOCAL_INFRA/redis-data/.gitkeep
+/LOCAL_INFRA/redisinsight-data/*
+!/LOCAL_INFRA/redisinsight-data/.gitkeep
