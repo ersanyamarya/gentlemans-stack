@@ -61,6 +61,8 @@ Thumbs.db
 **/coverage/**
 **/.output/**
 
+**.prd.*
+
 # LOCAL_INFRA's data directories (bind-mounted) — runtime state, not source
 /LOCAL_INFRA/mongo-data/*
 !/LOCAL_INFRA/mongo-data/.gitkeep
@@ -68,3 +70,7 @@ Thumbs.db
 !/LOCAL_INFRA/redis-data/.gitkeep
 /LOCAL_INFRA/redisinsight-data/*
 !/LOCAL_INFRA/redisinsight-data/.gitkeep
+
+# slop-auditor (audit toolkit output, not part of this codebase)
+slop-auditor/
+graft/
