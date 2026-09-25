@@ -74,3 +74,4 @@ Thumbs.db
 # slop-auditor (audit toolkit output, not part of this codebase)
 slop-auditor/
 graft/
+**/graft*.cjs
