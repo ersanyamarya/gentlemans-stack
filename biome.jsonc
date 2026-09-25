@@ -31,5 +31,21 @@
         "noBarrelFile": "off"
       }
     }
-  }
+  },
+  "overrides": [
+    {
+      "includes": [
+        "domains/todo-domain/src/todo.repository.spec.ts",
+        "libs/configuration/src/lib/configuration-schemas.spec.ts",
+        "libs/configuration/src/lib/configuration.ts"
+      ],
+      "linter": {
+        "rules": {
+          "suspicious": {
+            "noUnnecessaryConditions": "off"
+          }
+        }
+      }
+    }
+  ]
 }

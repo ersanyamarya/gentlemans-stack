@@ -13,6 +13,15 @@ the top. Keep each entry short: what was learned/decided, and why it matters.
 
 ---
 
+## 2026-09-25 — Profile Biome rules before blaming monorepo file discovery
+
+Biome 2.5.12 checked this workspace's 228 files in about 10 seconds even though formatting alone
+took under 100 ms. `biome lint --profile-rules` showed that
+`suspicious/noUnnecessaryConditions` consumed 27 seconds of parallel CPU time while every other
+rule stayed below 41 ms. Its type inference became pathological in three configuration/repository
+files, so a narrow override disables that rule only there; keeping it enabled elsewhere preserves
+useful diagnostics while reducing an Ultracite check from roughly 14 seconds to under one second.
+
 ## 2026-09-15 — Mongo authentication and operation databases must stay aligned
 
 Mongoose's `dbName` option overrides the URI path for database operations, but credentials still
