@@ -18,7 +18,8 @@ Remember, before writing any code:
 
 Nx monorepo, layered bottom-up: `models/` (portable schemas) → `libs/` (foundation and contract
 machinery) / `connectors/` (isolated infrastructure adapters) → `contracts/` (public service APIs)
-/ `domains/` (Mongoose repositories) → `services/`/`apps/` (composition roots). The stack choices
+/ `domains/` (Mongoose repositories) → `services/`/`apps/` (composition roots). `ui-libs/design-tokens` (`tokens.json`) feeds both the
+web `ui-libs/design-system` and every Flutter app under `apps/` (generated, never hand-edited). The stack choices
 and reasoning live in [docs/opinions.md](docs/opinions.md). `models/todo-model` →
 `contracts/todo-contracts` → `domains/todo-domain` → `services/todo-service` →
 `apps/todo-ui` is the live worked example: point a generator at it, diff against it, don't
@@ -36,6 +37,22 @@ hand-copy a real product's code.
    `libs/auth` where needed — see the `service-handler-tests` and `api-endpoints` skills.
 5. Typecheck/test affected layers, then check the generated spec at `/docs`.
 6. Update docs in the same change — see below.
+
+### Adding a mobile app
+
+`pnpm nx g @gentlemans-stack/nx-plugin:mobile-app <name>` (needs the Flutter SDK; `--skipFlutter`
+writes files only). It creates `apps/<name>` as a Flutter project wrapped by `project.json`
+(`pnpm nx run <name>:analyze|test|format|run`), a theme generated from `ui-libs/design-tokens`, and a
+Design tokens screen; `apps/todo-mobile` is the worked example (shell only, no API calls yet). Edit
+`ui-libs/design-tokens/src/tokens.json`, then `pnpm nx run design-tokens:generate` rewrites
+`app_tokens.g.dart` + bundled fonts in every Flutter app, the web `tokens.css` and
+`docs/design-tokens.md`; `design-tokens:generate-check` catches drift. Status colors (danger/info/success/warning, each
+base/on/container/onContainer) map to shadcn (`bg-success`, `bg-destructive-container`) and Material (`error*` roles plus
+`context.status` for the rest). Any `ui-libs/*` design system whose
+`globals.css` imports `./tokens.css` gets its own generated copy (new design systems from `deployable-web-app` do).
+`pnpm nx g @gentlemans-stack/nx-plugin:mobile-app-rename <name> [--newName] [--orgId] [--appName]` changes the folder, Nx
+project, Dart package, bundle id / `applicationId` or display name everywhere (use `--dry-run` first; bundle id changes are a new app identity on the stores). See the `flutter-quality-gate` skill. Web
+twin of the tokens screen: `/design` in `apps/todo-ui`.
 
 ## Conventions
 

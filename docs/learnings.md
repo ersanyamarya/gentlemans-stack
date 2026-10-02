@@ -13,6 +13,40 @@ the top. Keep each entry short: what was learned/decided, and why it matters.
 
 ---
 
+## 2026-10-02 — Mobile app and shared design tokens, ported from DeskMate
+
+- Status colors are sets of four tokens (`danger`, `onDanger`, `dangerContainer`, `onDangerContainer`; same for `info`, `success`, `warning`);
+  the generator treats any color with a `<name>Container` sibling as a status. Web: danger keeps shadcn's `--destructive*` names, the
+  others become `--success*`/`--warning*`/`--info*` plus `-container` variants, with a generated `@theme inline` block in `tokens.css`
+  (so `bg-success text-success-foreground`, `bg-warning-container` work, and new design systems get them free). Flutter: danger fills
+  Material's `error`/`errorContainer` slots; Material has no success/warning/info slots, so the generated `AppStatusColors`
+  `ThemeExtension` carries them (`context.status.successContainer`). Every pair is held to 4.5:1 by the generated app's `theme_test.dart`.
+
+- Simulator run (iPhone 16, iOS 18.1) found a layout bug the widget tests missed: a `Card` inside `Padding` as a `Scaffold` body
+  stretches to full screen height (tight constraints). The home screen uses a `ListView` body instead. Light and dark follow the system
+  setting (`xcrun simctl ui booted appearance dark|light`).
+- `flutter create .` into a directory that already has `pubspec.yaml` and `lib/main.dart` keeps
+  them (verified in a scratch dir) and only adds the platform folders, so the `mobile-app` generator
+  writes its files first and runs `flutter create` in the post-generation callback. It also drops a
+  `<name>.iml` file, which the callback deletes. `--skipFlutter` writes files only, for CI and
+  specs.
+- Flutter apps have no `package.json`: the Nx project is `project.json` only, found by Nx and
+  invisible to pnpm. `design-tokens:generate` discovers apps by `apps/*/pubspec.yaml`, so a new app needs no
+  registration. `analyze`, `test` and `run` depend on `design-tokens:generate`, so a fresh clone builds.
+- Tokens use `#RRGGBB` or `#RRGGBBAA`; the generator turns the 8-digit form into Dart's `0xAARRGGBB`
+  (dark borders are white at 10% alpha, as the old shadcn theme had them).
+- The first token palette reproduces the previous shadcn neutrals so the web UI looks the same;
+  the one visible change is the font (Inter, bundled, instead of the system stack). Dark `onDanger` is
+  near-black, because light-on-`#FF6467` fails contrast (the generated app's `theme_test.dart` enforces 4.5:1).
+- `generate.mjs` writes `tokens.css` into every `ui-libs/*` package whose `src/styles/globals.css` contains
+  `@import "./tokens.css"`, so a design system made by `deployable-web-app --createDesignSystem` uses the tokens too (its
+  post-generation callback runs the generator). `mobile-app` reads the pubspec SDK bound from `dart --version`.
+- `mobile-app-rename` works on the Nx tree (so `--dry-run` works) instead of the `rename` pub package: the app layout is known,
+  and the tree gives specs and no network. It rewrites only known contexts (`package:x/`, `apps/x`, `nx run x:`, bundle id
+  strings), never a bare name, because short names like `app` also appear inside file names. Moving the app deletes its
+  gitignored build output; `flutter pub get` in the callback restores what is needed.
+- Biome skips `apps/*/ios`, `apps/*/android` (Xcode/Gradle JSON) and the generated `tokens.css`.
+
 ## 2026-09-25 — Profile Biome rules before blaming monorepo file discovery
 
 Biome 2.5.12 checked this workspace's 228 files in about 10 seconds even though formatting alone

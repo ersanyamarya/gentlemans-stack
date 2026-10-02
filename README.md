@@ -13,6 +13,7 @@ See [docs/opinions.md](docs/opinions.md) for the reasoning behind every stack ch
 
 - Node.js (no `engines` field pinned; `@types/node` targets v26)
 - pnpm, enabled via corepack
+- Flutter SDK (only for `apps/todo-mobile` and other mobile apps; `flutter` and `dart` on PATH)
 - A MongoDB instance (local or Atlas) to run `todo-service` — `docker compose up -d` in
   [LOCAL_INFRA](LOCAL_INFRA) starts one, plus a Mongo Express UI
 
@@ -69,6 +70,10 @@ pnpm nx g @gentlemans-stack/nx-plugin:contract <name>         # new oRPC service
 pnpm nx g @gentlemans-stack/nx-plugin:domain <name>            # new Mongoose domain package
 pnpm nx g @gentlemans-stack/nx-plugin:deployable-service <name> --contracts=<c> --domains=<d>
 pnpm nx g @gentlemans-stack/nx-plugin:deployable-web-app <name> --design-system
+pnpm nx g @gentlemans-stack/nx-plugin:mobile-app <name>      # new Flutter app themed from ui-libs/design-tokens
+pnpm nx g @gentlemans-stack/nx-plugin:mobile-app-rename <name> --newName=<n> --orgId=<org>  # rename app / bundle id everywhere
+pnpm nx run design-tokens:generate                            # regenerate web CSS + Flutter theme from tokens.json
+pnpm nx run <mobile-app>:analyze|test|run                      # Flutter tasks run through Nx too
 pnpm sync:deploy-deps <project> [--check]                     # sync bundle-retained deps for a service
 pnpm check                                                    # Biome (ultracite) lint/format check
 pnpm fix                                                      # apply lint/format fixes
@@ -86,13 +91,15 @@ contracts/          Concrete public oRPC service APIs consumed by services and c
 libs/               Foundation packages: configuration, cache, contract-kit, app-errors,
                      request-logger, test-support, server-setup (transport), auth, email
 connectors/         Isolated infrastructure adapters plus the shared connector-factory contract
-ui-libs/design-system  shadcn/ui components + Tailwind v4 theme, source-only like libs/*
+ui-libs/design-tokens  tokens.json: single source for the web theme and every Flutter app's theme
+ui-libs/design-system  shadcn/ui components + Tailwind v4 theme (tokens.css is generated), source-only like libs/*
 domains/todo-domain  Mongoose schema + repository for the Todo example — reusable by any service
 services/todo-service  Composition root: config + connectors + server-setup + auth + todo-contracts
                      + todo-domain
 apps/todo-ui         TanStack Start app consuming todo-contracts via @orpc/tanstack-query
+apps/todo-mobile     Flutter app themed from design-tokens (shell + Design tokens screen)
 apps/email-templates React Email authoring/preview workspace (welcome/notification examples)
-tools/nx-plugin      Generators: connector, model, contract, domain, deployable-service, deployable-web-app
+tools/nx-plugin      Generators: connector, model, contract, domain, deployable-service, deployable-web-app, mobile-app
 scripts/             Node (.mjs) scripts backing Docker build/run and dependency-sync checks
 ```
 
