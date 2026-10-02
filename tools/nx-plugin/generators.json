@@ -34,6 +34,11 @@
       "description": "Create a Flutter mobile app under apps/ themed from ui-libs/design-tokens, with a design tokens screen.",
       "factory": "./generators/mobile-app/generator.js#mobileAppGenerator",
       "schema": "./generators/mobile-app/schema.json"
+    },
+    "mobile-app-rename": {
+      "description": "Rename a mobile app's folder, Nx project, Dart package, organization (bundle id / applicationId) or display name everywhere.",
+      "factory": "./generators/mobile-app-rename/generator.js#mobileAppRenameGenerator",
+      "schema": "./generators/mobile-app-rename/schema.json"
     }
   }
 }
