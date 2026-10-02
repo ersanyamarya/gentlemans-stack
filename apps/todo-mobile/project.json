@@ -1,0 +1,68 @@
+{
+  "$schema": "../../node_modules/nx/schemas/project-schema.json",
+  "name": "todo-mobile",
+  "projectType": "application",
+  "sourceRoot": "apps/todo-mobile/lib",
+  "tags": ["type:app", "platform:flutter"],
+  "implicitDependencies": ["design-tokens"],
+  "namedInputs": {
+    "flutter": [
+      "{projectRoot}/lib/**/*",
+      "{projectRoot}/test/**/*",
+      "{projectRoot}/assets/**/*",
+      "{projectRoot}/pubspec.yaml",
+      "{projectRoot}/pubspec.lock",
+      "{projectRoot}/analysis_options.yaml"
+    ]
+  },
+  "targets": {
+    "pub-get": {
+      "command": "flutter pub get",
+      "options": { "cwd": "{projectRoot}" },
+      "inputs": ["{projectRoot}/pubspec.yaml"],
+      "outputs": ["{projectRoot}/pubspec.lock"],
+      "cache": true
+    },
+    "analyze": {
+      "command": "flutter analyze",
+      "options": { "cwd": "{projectRoot}" },
+      "dependsOn": ["pub-get", "design-tokens:generate"],
+      "inputs": ["flutter"],
+      "cache": true
+    },
+    "format": {
+      "command": "dart format lib test",
+      "options": { "cwd": "{projectRoot}" }
+    },
+    "format-check": {
+      "command": "dart format --set-exit-if-changed lib test",
+      "options": { "cwd": "{projectRoot}" },
+      "dependsOn": ["design-tokens:generate"],
+      "inputs": ["flutter"],
+      "cache": true
+    },
+    "test": {
+      "command": "flutter test",
+      "options": { "cwd": "{projectRoot}" },
+      "dependsOn": ["pub-get", "design-tokens:generate"],
+      "inputs": ["flutter"],
+      "cache": true
+    },
+    "run": {
+      "command": "flutter run",
+      "options": { "cwd": "{projectRoot}" },
+      "dependsOn": ["pub-get", "design-tokens:generate"],
+      "continuous": true
+    },
+    "build-ios": {
+      "command": "flutter build ios",
+      "options": { "cwd": "{projectRoot}" },
+      "dependsOn": ["pub-get", "design-tokens:generate"]
+    },
+    "build-apk": {
+      "command": "flutter build apk",
+      "options": { "cwd": "{projectRoot}" },
+      "dependsOn": ["pub-get", "design-tokens:generate"]
+    }
+  }
+}

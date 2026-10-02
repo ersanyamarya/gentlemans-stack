@@ -1,0 +1,19 @@
+import 'package:flutter/material.dart';
+
+import 'core/theme/app_theme.dart';
+import 'features/home/home_screen.dart';
+
+class <%= className %> extends StatelessWidget {
+  const <%= className %>({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return MaterialApp(
+      title: '<%= title %>',
+      theme: buildLightTheme(),
+      darkTheme: buildDarkTheme(),
+      themeMode: ThemeMode.system,
+      home: const HomeScreen(),
+    );
+  }
+}

@@ -1,5 +1,9 @@
 const { updateJson } = require("@nx/devkit");
 
+const PROJECT_NAME_PATTERN = /^[a-z][a-z0-9-]*$/;
+const ORG_ID_PATTERN = /^[a-z][a-z0-9]*(\.[a-z][a-z0-9]*)+$/;
+const FALLOW_CONFIG = ".fallowrc.json";
+
 const VITEST_TYPES = ["vitest/globals", "vitest/importMeta", "vite/client", "node", "vitest"];
 
 const assertProjectRootAvailable = (tree, projectRoot) => {
@@ -52,6 +56,23 @@ const createVitestSpecTsConfig = ({ include, references = [] }) => ({
 	...(references.length > 0 ? { references } : {}),
 });
 
+const toTitle = (fileName) =>
+	fileName
+		.split("-")
+		.map((word) => word[0].toUpperCase() + word.slice(1))
+		.join(" ");
+
+/** Flutter apps have no package.json, so fallow's `apps/*` workspace glob needs each one listed as ignored. */
+const updateFallowIgnore = (tree, { add, remove }) => {
+	if (!tree.exists(FALLOW_CONFIG)) {
+		return;
+	}
+	updateJson(tree, FALLOW_CONFIG, (config) => {
+		const patterns = (config.ignorePatterns ?? []).filter((pattern) => pattern !== remove);
+		return { ...config, ignorePatterns: add && !patterns.includes(add) ? [...patterns, add] : patterns };
+	});
+};
+
 const writeJson = (tree, path, value) => {
 	tree.write(path, `${JSON.stringify(value, null, 2)}\n`);
 };
@@ -63,5 +84,9 @@ module.exports = {
 	createNodeLibraryTsConfig,
 	createProjectTsConfig,
 	createVitestSpecTsConfig,
+	ORG_ID_PATTERN,
+	PROJECT_NAME_PATTERN,
+	toTitle,
+	updateFallowIgnore,
 	writeJson,
 };

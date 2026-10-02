@@ -29,6 +29,11 @@
       "description": "Create a deployable TanStack Start app with Paraglide, Tailwind, optional shadcn design system, tests, and Docker.",
       "factory": "./generators/deployable-web-app/generator.js#deployableWebAppGenerator",
       "schema": "./generators/deployable-web-app/schema.json"
+    },
+    "mobile-app": {
+      "description": "Create a Flutter mobile app under apps/ themed from ui-libs/design-tokens, with a design tokens screen.",
+      "factory": "./generators/mobile-app/generator.js#mobileAppGenerator",
+      "schema": "./generators/mobile-app/schema.json"
     }
   }
 }

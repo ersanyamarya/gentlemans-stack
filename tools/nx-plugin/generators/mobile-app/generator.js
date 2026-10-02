@@ -1,0 +1,89 @@
+const { execFileSync } = require("node:child_process");
+const { existsSync, rmSync } = require("node:fs");
+const path = require("node:path");
+const { formatFiles, generateFiles, joinPathFragments, names, workspaceRoot } = require("@nx/devkit");
+const {
+	assertProjectRootAvailable,
+	ORG_ID_PATTERN,
+	PROJECT_NAME_PATTERN,
+	toTitle,
+	updateFallowIgnore,
+} = require("../shared/generator-utils");
+
+const DEFAULT_ORG_ID = "com.gentlemansstack";
+const FALLBACK_DART_SDK = "3.9.0";
+const dartVersionPattern = /Dart SDK version: (\d+\.\d+\.\d+)/;
+
+/** The installed Dart SDK sets the pubspec lower bound, so the app always resolves with the toolchain that created it. */
+const detectDartSdk = () => {
+	try {
+		return (
+			execFileSync("dart", ["--version"], { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] }).match(dartVersionPattern)?.[1] ??
+			FALLBACK_DART_SDK
+		);
+	} catch {
+		return FALLBACK_DART_SDK;
+	}
+};
+
+const run = (command, args, cwd) => execFileSync(command, args, { cwd, stdio: "inherit" });
+
+/**
+ * Runs `flutter create --org <orgId> --project-name <packageName> apps/<name>` from the workspace root. The platform folders
+ * (ios, android) come from it; it never overwrites the files this generator already wrote.
+ */
+const setUpFlutter = ({ orgId, packageName, projectRoot }) => {
+	try {
+		run(
+			"flutter",
+			["create", "--org", orgId, "--project-name", packageName, "--platforms", "ios,android", "--no-pub", projectRoot],
+			workspaceRoot
+		);
+	} catch (error) {
+		throw new Error("flutter create failed. Install the Flutter SDK or re-run with --skipFlutter.", { cause: error });
+	}
+	const cwd = path.join(workspaceRoot, projectRoot);
+	// flutter create drops an IDE file we do not want in the repo.
+	const imlFile = path.join(cwd, `${packageName}.iml`);
+	if (existsSync(imlFile)) {
+		rmSync(imlFile);
+	}
+	run("node", [path.join(workspaceRoot, "ui-libs/design-tokens/scripts/generate.mjs")], workspaceRoot);
+	run("flutter", ["pub", "get"], cwd);
+};
+
+async function mobileAppGenerator(tree, options) {
+	if (!PROJECT_NAME_PATTERN.test(options.name ?? "")) {
+		throw new Error("name must use lowercase letters, numbers, and hyphens, and start with a letter.");
+	}
+	const orgId = options.orgId ?? DEFAULT_ORG_ID;
+	if (!ORG_ID_PATTERN.test(orgId)) {
+		throw new Error("orgId must be a reverse-domain name such as com.example.");
+	}
+
+	const { className, fileName } = names(options.name);
+	const projectRoot = joinPathFragments("apps", fileName);
+	assertProjectRootAvailable(tree, projectRoot);
+
+	const packageName = fileName.replace(/-/g, "_");
+	// biome-ignore lint/correctness/noGlobalDirnameFilename: this generator is CommonJS, where import.meta is a syntax error
+	generateFiles(tree, path.join(__dirname, "files"), projectRoot, {
+		className: `${className}App`,
+		dartSdk: detectDartSdk(),
+		orgId,
+		packageName,
+		projectName: fileName,
+		projectRoot,
+		title: toTitle(fileName),
+	});
+
+	updateFallowIgnore(tree, { add: projectRoot });
+	await formatFiles(tree);
+
+	if (options.skipFlutter) {
+		return;
+	}
+	return () => setUpFlutter({ orgId, packageName, projectRoot });
+}
+
+module.exports = { mobileAppGenerator };

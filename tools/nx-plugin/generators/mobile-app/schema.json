@@ -1,0 +1,29 @@
+{
+  "$schema": "https://json-schema.org/schema",
+  "cli": "nx",
+  "title": "Mobile App",
+  "type": "object",
+  "properties": {
+    "name": {
+      "$default": {
+        "$source": "argv",
+        "index": 0
+      },
+      "description": "App name. The Flutter app is created under apps/<name>.",
+      "pattern": "^[a-z][a-z0-9-]*$",
+      "type": "string"
+    },
+    "orgId": {
+      "default": "com.gentlemansstack",
+      "description": "Reverse-domain organization used for the Android applicationId and iOS bundle id.",
+      "pattern": "^[a-z][a-z0-9]*(\\.[a-z][a-z0-9]*)+$",
+      "type": "string"
+    },
+    "skipFlutter": {
+      "default": false,
+      "description": "Only write files. Skips flutter create, the token generator and flutter pub get (for machines without the Flutter SDK).",
+      "type": "boolean"
+    }
+  },
+  "required": ["name"]
+}
