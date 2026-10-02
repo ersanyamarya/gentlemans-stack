@@ -1,0 +1,214 @@
+#!/usr/bin/env node
+// Generates web CSS variables (for every ui-libs/* design system importing ./tokens.css), Flutter Dart constants (one file per apps/*/pubspec.yaml app) and a swatch doc from src/tokens.json.
+// Usage: node generate.mjs [--check]   (--check exits 1 if generated files are stale)
+import { spawnSync } from "node:child_process";
+import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { dirname, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+
+const root = resolve(dirname(fileURLToPath(import.meta.url)), "../../..");
+const tokens = JSON.parse(readFileSync(resolve(root, "ui-libs/design-tokens/src/tokens.json"), "utf8"));
+const check = process.argv.includes("--check");
+const banner = "GENERATED from ui-libs/design-tokens/src/tokens.json. Do not edit; run `pnpm nx run design-tokens:generate`.";
+
+// ---- CSS ----------------------------------------------------------------
+// Semantic token -> shadcn custom properties.
+const cssVars = (c) => ({
+	"--accent": c.surface,
+	"--accent-foreground": c.text,
+	"--background": c.background,
+	"--border": c.border,
+	"--card": c.raised,
+	"--card-foreground": c.text,
+	...statusVars(c),
+	"--foreground": c.text,
+	"--input": c.input,
+	"--muted": c.surface,
+	"--muted-foreground": c.textSecondary,
+	"--popover": c.raised,
+	"--popover-foreground": c.text,
+	"--primary": c.accent,
+	"--primary-foreground": c.onAccent,
+	"--ring": c.ring,
+	"--secondary": c.surface,
+	"--secondary-foreground": c.text,
+});
+// A status is any color that has a `<name>Container` sibling. danger keeps shadcn's `destructive` names; the rest are new variables.
+const colorKeys = Object.keys(tokens.color.light);
+const onPrefix = /^on[A-Z]/;
+const cap = (word) => word[0].toUpperCase() + word.slice(1);
+const statuses = colorKeys.filter((k) => !onPrefix.test(k) && colorKeys.includes(`${k}Container`));
+const cssName = (status) => (status === "danger" ? "destructive" : status);
+const statusVars = (c) =>
+	Object.fromEntries(
+		statuses.flatMap((s) => [
+			[`--${cssName(s)}`, c[s]],
+			[`--${cssName(s)}-foreground`, c[`on${cap(s)}`]],
+			[`--${cssName(s)}-container`, c[`${s}Container`]],
+			[`--${cssName(s)}-container-foreground`, c[`on${cap(s)}Container`]],
+		])
+	);
+const block = (selector, vars) =>
+	`${selector} {\n${Object.entries(vars)
+		.map(([k, v]) => `\t${k}: ${v};`)
+		.join("\n")}\n}\n`;
+
+const fonts = Object.values(tokens.font);
+const fontFaces = fonts
+	.flatMap((font) => font.files.map((f) => ({ ...f, family: font.family })))
+	.map(
+		(f) =>
+			`@font-face {\n\tfont-display: swap;\n\tfont-family: "${f.family}";\n\tfont-style: normal;\n\tfont-weight: ${f.weight};\n\tsrc: url("../../../design-tokens/fonts/${f.file}") format("truetype");\n}\n`
+	)
+	.join("\n");
+const { durationMs, easing } = tokens.motion;
+let css = `/* ${banner} */\n\n${fontFaces}\n`;
+css += block(":root", {
+	...cssVars(tokens.color.light),
+	"--duration-standard": `${durationMs}ms`,
+	"--ease-standard": `cubic-bezier(${easing.join(", ")})`,
+	"--font-sans": tokens.font.sans.webStack,
+	"--radius": `${tokens.radius.control}px`,
+	"--radius-card": `${tokens.radius.card}px`,
+	"color-scheme": "light",
+});
+css += `\n${block(".dark", { ...cssVars(tokens.color.dark), "color-scheme": "dark" })}`;
+// Tailwind utilities for the status colors (bg-success, text-success-container-foreground, ...). shadcn's own names are mapped in globals.css.
+css += `\n@theme inline {\n${statuses
+	.flatMap((s) =>
+		["", "-foreground", "-container", "-container-foreground"].map(
+			(suffix) => `\t--color-${cssName(s)}${suffix}: var(--${cssName(s)}${suffix});`
+		)
+	)
+	.join("\n")}\n}\n`;
+
+// ---- Dart ---------------------------------------------------------------
+// #RRGGBB -> 0xFFRRGGBB, #RRGGBBAA -> 0xAARRGGBB.
+const dartHex = (h) => {
+	const hex = h.slice(1).toUpperCase();
+	return `Color(0x${hex.length === 8 ? hex.slice(6) + hex.slice(0, 6) : `FF${hex}`})`;
+};
+const palette = (name, c) =>
+	`  static const ${name} = AppPalette(\n${Object.entries(c)
+		.map(([k, v]) => `    ${k}: ${dartHex(v)},`)
+		.join("\n")}\n  );\n`;
+let dart = `// ${banner}\n// ignore_for_file: public_member_api_docs\nimport 'package:flutter/material.dart';\n\n`;
+dart += `/// Semantic colors for one brightness.\nclass AppPalette {\n  const AppPalette({\n${colorKeys
+	.map((k) => `    required this.${k},`)
+	.join(
+		"\n"
+	)}\n  });\n\n${colorKeys.map((k) => `  final Color ${k};`).join("\n")}\n\n  /// Every color by token name, for the design tokens screen.\n  Map<String, Color> get entries => {\n${colorKeys
+	.map((k) => `    '${k}': ${k},`)
+	.join("\n")}\n  };\n}\n\n`;
+// Material's ColorScheme has error slots only, so the other statuses ride in a ThemeExtension (`context.status`).
+const extraStatuses = statuses.filter((s) => s !== "danger");
+const statusFields = extraStatuses.flatMap((s) => [s, `on${cap(s)}`, `${s}Container`, `on${cap(s)}Container`]);
+dart += `/// Success, warning and info colors (danger is ColorScheme.error). Read with \`context.status\`.\n@immutable\nclass AppStatusColors extends ThemeExtension<AppStatusColors> {\n  const AppStatusColors({\n${statusFields
+	.map((f) => `    required this.${f},`)
+	.join("\n")}\n  });\n\n  factory AppStatusColors.fromPalette(AppPalette p) => AppStatusColors(\n${statusFields
+	.map((f) => `    ${f}: p.${f},`)
+	.join(
+		"\n"
+	)}\n  );\n\n${statusFields.map((f) => `  final Color ${f};`).join("\n")}\n\n  @override\n  AppStatusColors copyWith({\n${statusFields
+	.map((f) => `    Color? ${f},`)
+	.join("\n")}\n  }) => AppStatusColors(\n${statusFields
+	.map((f) => `    ${f}: ${f} ?? this.${f},`)
+	.join(
+		"\n"
+	)}\n  );\n\n  @override\n  AppStatusColors lerp(ThemeExtension<AppStatusColors>? other, double t) {\n    if (other is! AppStatusColors) return this;\n    return AppStatusColors(\n${statusFields
+	.map((f) => `      ${f}: Color.lerp(${f}, other.${f}, t)!,`)
+	.join(
+		"\n"
+	)}\n    );\n  }\n}\n\nextension AppStatusColorsContext on BuildContext {\n  AppStatusColors get status => Theme.of(this).extension<AppStatusColors>()!;\n}\n\n`;
+dart += `abstract final class AppTokens {\n${palette("light", tokens.color.light)}\n${palette("dark", tokens.color.dark)}\n`;
+dart += `  static const fontFamily = '${tokens.font.sans.family.replace(/ /g, "")}';\n  static const controlRadius = ${tokens.radius.control}.0;\n  static const cardRadius = ${tokens.radius.card}.0;\n  static const borderWidth = ${tokens.border.width}.0;\n  static const motionDuration = Duration(milliseconds: ${durationMs});\n  static const motionCurve = Cubic(${easing.join(", ")});\n}\n`;
+
+// Dart output goes through `dart format` so the committed file is stable under the app's format check.
+const formatDart = (source) => {
+	const file = resolve(mkdtempSync(resolve(tmpdir(), "app-tokens-")), "app_tokens.g.dart");
+	writeFileSync(file, source);
+	const result = spawnSync("dart", ["format", file], { encoding: "utf8" });
+	if (result.status !== 0) {
+		console.error(result.stderr || "dart format failed (is the Flutter/Dart SDK on PATH?)");
+		process.exit(1);
+	}
+	return readFileSync(file, "utf8");
+};
+
+// ---- Docs ---------------------------------------------------------------
+const swatchRows = colorKeys.map((k) => `| \`${k}\` | \`${tokens.color.light[k]}\` | \`${tokens.color.dark[k]}\` |`).join("\n");
+const doc = `<!-- ${banner} -->
+# Design tokens
+
+Source: \`ui-libs/design-tokens/src/tokens.json\`. Web consumes \`tokens.css\`; each Flutter app consumes \`lib/core/theme/app_tokens.g.dart\`.
+The live view is the \`/design\` route in \`apps/todo-ui\` and the Design tokens screen in the mobile app.
+
+| Token | Light | Dark |
+| ----- | ----- | ---- |
+${swatchRows}
+
+| Token | Value |
+| ----- | ----- |
+| \`radius.control\` | ${tokens.radius.control}px |
+| \`radius.card\` | ${tokens.radius.card}px |
+| \`border.width\` | ${tokens.border.width}px |
+| \`motion.durationMs\` | ${durationMs}ms |
+| \`motion.easing\` | cubic-bezier(${easing.join(", ")}) |
+| \`font.sans\` | ${tokens.font.sans.family} |
+`;
+
+// ---- Outputs ------------------------------------------------------------
+const flutterApps = readdirSync(resolve(root, "apps"), { withFileTypes: true })
+	.filter((e) => e.isDirectory() && existsSync(resolve(root, "apps", e.name, "pubspec.yaml")))
+	.map((e) => e.name);
+// Any ui-libs/* package whose globals.css imports ./tokens.css gets its own copy (generated design systems included).
+const designSystems = readdirSync(resolve(root, "ui-libs"), { withFileTypes: true })
+	.filter((e) => {
+		const globals = resolve(root, "ui-libs", e.name, "src/styles/globals.css");
+		return e.isDirectory() && existsSync(globals) && readFileSync(globals, "utf8").includes('@import "./tokens.css"');
+	})
+	.map((e) => e.name);
+const outputs = [...designSystems.map((name) => [`ui-libs/${name}/src/styles/tokens.css`, css]), ["docs/design-tokens.md", doc]];
+if (flutterApps.length > 0) {
+	const formatted = formatDart(dart);
+	for (const app of flutterApps) {
+		outputs.push([`apps/${app}/lib/core/theme/app_tokens.g.dart`, formatted]);
+	}
+}
+
+// Flutter can only bundle assets inside its own package, so the shared fonts are copied in.
+const fontSourceDir = resolve(root, "ui-libs/design-tokens/fonts");
+const fontFiles = [...fonts.flatMap((font) => font.files.map((f) => f.file)), "LICENSES.txt"];
+let stale = false;
+for (const app of flutterApps) {
+	const fontTargetDir = resolve(root, "apps", app, "assets/fonts");
+	for (const file of fontFiles) {
+		const from = resolve(fontSourceDir, file);
+		const to = resolve(fontTargetDir, file);
+		if (check) {
+			if (!(existsSync(to) && readFileSync(from).equals(readFileSync(to)))) {
+				console.error(`stale: apps/${app}/assets/fonts/${file}`);
+				stale = true;
+			}
+		} else {
+			mkdirSync(fontTargetDir, { recursive: true });
+			copyFileSync(from, to);
+			console.log(`copied apps/${app}/assets/fonts/${file}`);
+		}
+	}
+}
+for (const [rel, content] of outputs) {
+	const path = resolve(root, rel);
+	if (check) {
+		if (!existsSync(path) || readFileSync(path, "utf8") !== content) {
+			console.error(`stale: ${rel}`);
+			stale = true;
+		}
+	} else {
+		mkdirSync(dirname(path), { recursive: true });
+		writeFileSync(path, content);
+		console.log(`wrote ${rel}`);
+	}
+}
+process.exit(stale ? 1 : 0);

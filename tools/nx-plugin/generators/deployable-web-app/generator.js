@@ -1,5 +1,7 @@
 const { createInterface } = require("node:readline/promises");
-const { formatFiles, joinPathFragments, names } = require("@nx/devkit");
+const { execFileSync } = require("node:child_process");
+const path = require("node:path");
+const { formatFiles, joinPathFragments, names, workspaceRoot } = require("@nx/devkit");
 const {
 	addRootTypeScriptReference,
 	assertProjectRootAvailable,
@@ -249,7 +251,7 @@ const createDesignSystemPackage = (tree, designSystemName) => {
 };
 
 const createStyles = (forDesignSystem) => `@import "tailwindcss";
-${forDesignSystem ? '@import "tw-animate-css";\n\n@source "../components";\n@source "../lib";\n' : ""}
+${forDesignSystem ? '@import "tw-animate-css";\n@import "./tokens.css";\n\n@source "../components";\n@source "../lib";\n' : ""}
 @custom-variant dark (&:is(.dark *));
 
 @theme inline {
@@ -263,13 +265,16 @@ ${forDesignSystem ? '@import "tw-animate-css";\n\n@source "../components";\n@sou
 	--color-muted-foreground: var(--muted-foreground);
 	--color-border: var(--border);
 	--color-ring: var(--ring);
-	--radius-sm: calc(var(--radius) - 4px);
+${forDesignSystem ? "\t--font-sans: var(--font-sans);\n" : ""}	--radius-sm: calc(var(--radius) - 4px);
 	--radius-md: calc(var(--radius) - 2px);
 	--radius-lg: var(--radius);
 	--radius-xl: calc(var(--radius) + 4px);
 }
 
-:root {
+${
+	forDesignSystem
+		? ""
+		: `:root {
 	--background: oklch(1 0 0);
 	--foreground: oklch(0.145 0 0);
 	--card: oklch(1 0 0);
@@ -298,14 +303,15 @@ ${forDesignSystem ? '@import "tw-animate-css";\n\n@source "../components";\n@sou
 	color-scheme: dark;
 }
 
-@layer base {
+`
+}@layer base {
 	* {
 		@apply border-border outline-ring/50;
 	}
 
 	body {
 		@apply bg-background text-foreground;
-		margin: 0;
+${forDesignSystem ? "\t\tfont-family: var(--font-sans);\n" : ""}		margin: 0;
 	}
 }
 `;
@@ -714,6 +720,18 @@ const createWebApp = (tree, options, designSystem) => {
 	addRootTypeScriptReference(tree, projectRoot);
 };
 
+/** A new design system imports ./tokens.css, which only exists once the token generator has written it. */
+const generateDesignTokens = () => {
+	try {
+		execFileSync("node", [path.join(workspaceRoot, "ui-libs/design-tokens/scripts/generate.mjs")], {
+			cwd: workspaceRoot,
+			stdio: "inherit",
+		});
+	} catch (error) {
+		console.warn(`Could not run design-tokens:generate (${error.message}); run it before building the app.`);
+	}
+};
+
 async function deployableWebAppGenerator(tree, rawOptions) {
 	const options = await normalizeOptions(tree, rawOptions);
 	const designSystem = options.createDesignSystem
@@ -721,6 +739,9 @@ async function deployableWebAppGenerator(tree, rawOptions) {
 		: resolveExistingDesignSystem(tree, options.existingDesignSystem);
 	createWebApp(tree, options, designSystem);
 	await formatFiles(tree);
+	if (options.createDesignSystem) {
+		return () => generateDesignTokens();
+	}
 }
 
 module.exports = { deployableWebAppGenerator };

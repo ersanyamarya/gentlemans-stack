@@ -1,0 +1,45 @@
+{
+  "name": "@gentlemans-stack/design-tokens",
+  "version": "0.0.1",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./tokens.json": "./src/tokens.json",
+    "./package.json": "./package.json"
+  },
+  "nx": {
+    "name": "design-tokens",
+    "targets": {
+      "generate": {
+        "command": "node ui-libs/design-tokens/scripts/generate.mjs",
+        "cache": true,
+        "inputs": [
+          "{projectRoot}/src/tokens.json",
+          "{projectRoot}/scripts/generate.mjs",
+          "{projectRoot}/fonts/*",
+          "{workspaceRoot}/apps/*/pubspec.yaml"
+        ],
+        "outputs": [
+          "{workspaceRoot}/ui-libs/*/src/styles/tokens.css",
+          "{workspaceRoot}/docs/design-tokens.md",
+          "{workspaceRoot}/apps/*/lib/core/theme/app_tokens.g.dart",
+          "{workspaceRoot}/apps/*/assets/fonts"
+        ]
+      },
+      "generate-check": {
+        "command": "node ui-libs/design-tokens/scripts/generate.mjs --check",
+        "cache": true,
+        "inputs": [
+          "{projectRoot}/src/tokens.json",
+          "{projectRoot}/scripts/generate.mjs",
+          "{projectRoot}/fonts/*",
+          "{workspaceRoot}/apps/*/pubspec.yaml",
+          "{workspaceRoot}/apps/*/lib/core/theme/app_tokens.g.dart",
+          "{workspaceRoot}/ui-libs/*/src/styles/tokens.css",
+          "{workspaceRoot}/ui-libs/*/src/styles/globals.css",
+          "{workspaceRoot}/docs/design-tokens.md"
+        ]
+      }
+    }
+  }
+}

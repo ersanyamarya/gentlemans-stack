@@ -1,0 +1,123 @@
+/* GENERATED from ui-libs/design-tokens/src/tokens.json. Do not edit; run `pnpm nx run design-tokens:generate`. */
+
+@font-face {
+	font-display: swap;
+	font-family: "Inter";
+	font-style: normal;
+	font-weight: 500;
+	src: url("../../../design-tokens/fonts/Inter-Medium.ttf") format("truetype");
+}
+
+@font-face {
+	font-display: swap;
+	font-family: "Inter";
+	font-style: normal;
+	font-weight: 600;
+	src: url("../../../design-tokens/fonts/Inter-SemiBold.ttf") format("truetype");
+}
+
+@font-face {
+	font-display: swap;
+	font-family: "Inter";
+	font-style: normal;
+	font-weight: 700;
+	src: url("../../../design-tokens/fonts/Inter-Bold.ttf") format("truetype");
+}
+
+:root {
+	--accent: #F5F5F5;
+	--accent-foreground: #0A0A0A;
+	--background: #FFFFFF;
+	--border: #E5E5E5;
+	--card: #FFFFFF;
+	--card-foreground: #0A0A0A;
+	--destructive: #E7000B;
+	--destructive-foreground: #FAFAFA;
+	--destructive-container: #FEE2E2;
+	--destructive-container-foreground: #991B1B;
+	--info: #0369A1;
+	--info-foreground: #FAFAFA;
+	--info-container: #E0F2FE;
+	--info-container-foreground: #075985;
+	--success: #15803D;
+	--success-foreground: #FAFAFA;
+	--success-container: #DCFCE7;
+	--success-container-foreground: #166534;
+	--warning: #B45309;
+	--warning-foreground: #FAFAFA;
+	--warning-container: #FEF3C7;
+	--warning-container-foreground: #92400E;
+	--foreground: #0A0A0A;
+	--input: #E5E5E5;
+	--muted: #F5F5F5;
+	--muted-foreground: #737373;
+	--popover: #FFFFFF;
+	--popover-foreground: #0A0A0A;
+	--primary: #171717;
+	--primary-foreground: #FAFAFA;
+	--ring: #A3A3A3;
+	--secondary: #F5F5F5;
+	--secondary-foreground: #0A0A0A;
+	--duration-standard: 150ms;
+	--ease-standard: cubic-bezier(0.2, 0, 0, 1);
+	--font-sans: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+	--radius: 10px;
+	--radius-card: 14px;
+	color-scheme: light;
+}
+
+.dark {
+	--accent: #262626;
+	--accent-foreground: #FAFAFA;
+	--background: #0A0A0A;
+	--border: #FFFFFF1A;
+	--card: #171717;
+	--card-foreground: #FAFAFA;
+	--destructive: #FF6467;
+	--destructive-foreground: #0A0A0A;
+	--destructive-container: #450A0A;
+	--destructive-container-foreground: #FCA5A5;
+	--info: #38BDF8;
+	--info-foreground: #082F49;
+	--info-container: #082F49;
+	--info-container-foreground: #7DD3FC;
+	--success: #4ADE80;
+	--success-foreground: #052E16;
+	--success-container: #052E16;
+	--success-container-foreground: #86EFAC;
+	--warning: #FBBF24;
+	--warning-foreground: #451A03;
+	--warning-container: #451A03;
+	--warning-container-foreground: #FCD34D;
+	--foreground: #FAFAFA;
+	--input: #FFFFFF26;
+	--muted: #262626;
+	--muted-foreground: #A3A3A3;
+	--popover: #171717;
+	--popover-foreground: #FAFAFA;
+	--primary: #E5E5E5;
+	--primary-foreground: #171717;
+	--ring: #737373;
+	--secondary: #262626;
+	--secondary-foreground: #FAFAFA;
+	color-scheme: dark;
+}
+
+@theme inline {
+	--color-destructive: var(--destructive);
+	--color-destructive-foreground: var(--destructive-foreground);
+	--color-destructive-container: var(--destructive-container);
+	--color-destructive-container-foreground: var(--destructive-container-foreground);
+	--color-info: var(--info);
+	--color-info-foreground: var(--info-foreground);
+	--color-info-container: var(--info-container);
+	--color-info-container-foreground: var(--info-container-foreground);
+	--color-success: var(--success);
+	--color-success-foreground: var(--success-foreground);
+	--color-success-container: var(--success-container);
+	--color-success-container-foreground: var(--success-container-foreground);
+	--color-warning: var(--warning);
+	--color-warning-foreground: var(--warning-foreground);
+	--color-warning-container: var(--warning-container);
+	--color-warning-container-foreground: var(--warning-container-foreground);
+}

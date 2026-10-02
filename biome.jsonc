@@ -7,7 +7,13 @@
   ],
   "$schema": "./node_modules/@biomejs/biome/configuration_schema.json",
   "files": {
-    "includes": ["!.claude/helpers", "!LOCAL_INFRA"]
+    "includes": [
+      "!.claude/helpers",
+      "!LOCAL_INFRA",
+      "!apps/*/ios",
+      "!apps/*/android",
+      "!ui-libs/design-system/src/styles/tokens.css"
+    ]
   },
   "formatter": {
     "lineWidth": 132,

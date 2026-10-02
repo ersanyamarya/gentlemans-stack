@@ -98,6 +98,9 @@ describe("deployableWebAppGenerator", () => {
 		assert.equal(designPackage.exports["./styles.css"], "./src/styles/globals.css");
 		assert.equal(shadcnConfig.tailwind.css, "src/styles/globals.css");
 		assert.equal(shadcnConfig.rsc, false);
+		const styles = tree.read("ui-libs/customer-design-system/src/styles/globals.css", "utf8");
+		assert.ok(styles.includes('@import "./tokens.css";'));
+		assert.ok(!styles.includes("oklch"));
 		assert.ok(tree.exists("ui-libs/customer-design-system/src/lib/utils.ts"));
 		assert.ok(rootTsConfig.references.some(({ path }) => path === "./ui-libs/customer-design-system"));
 		assert.ok(rootTsConfig.references.some(({ path }) => path === "./apps/customer-app"));

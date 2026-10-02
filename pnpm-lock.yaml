@@ -461,7 +461,7 @@ importers:
     devDependencies:
       '@react-email/ui':
         specifier: 'catalog:'
-        version: 6.9.3(@babel/core@7.29.7(supports-color@7.2.0))(@types/node@26.5.0)(babel-plugin-macros@3.1.0)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
+        version: 6.9.3(@babel/core@7.29.7(supports-color@8.1.1))(@types/node@26.5.0)(babel-plugin-macros@3.1.0)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
       '@types/react':
         specifier: 'catalog:'
         version: 19.2.18
@@ -924,6 +924,9 @@ importers:
 
   ui-libs/design-system:
     dependencies:
+      '@gentlemans-stack/design-tokens':
+        specifier: workspace:*
+        version: link:../design-tokens
       '@tanstack/react-router':
         specifier: 'catalog:'
         version: 1.170.33(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
@@ -967,6 +970,8 @@ importers:
       tailwindcss:
         specifier: 'catalog:'
         version: 4.3.3
+
+  ui-libs/design-tokens: {}
 
 packages:
 
@@ -11617,6 +11622,21 @@ snapshots:
       - react-dom
       - sass
 
+  '@react-email/ui@6.9.3(@babel/core@7.29.7(supports-color@8.1.1))(@types/node@26.5.0)(babel-plugin-macros@3.1.0)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)':
+    dependencies:
+      esbuild: 0.28.1
+      next: 16.3.0(@babel/core@7.29.7(supports-color@8.1.1))(@types/node@26.5.0)(babel-plugin-macros@3.1.0)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
+    transitivePeerDependencies:
+      - '@babel/core'
+      - '@opentelemetry/api'
+      - '@playwright/test'
+      - '@types/node'
+      - babel-plugin-macros
+      - babel-plugin-react-compiler
+      - react
+      - react-dom
+      - sass
+
   '@rolldown/binding-android-arm-eabi@1.2.7':
     optional: true
 
@@ -14757,7 +14777,6 @@ snapshots:
       - '@babel/core'
       - '@types/node'
       - babel-plugin-macros
-    optional: true
 
   nf3@0.3.24: {}
 
@@ -15748,7 +15767,6 @@ snapshots:
     optionalDependencies:
       '@babel/core': 7.29.7(supports-color@8.1.1)
       babel-plugin-macros: 3.1.0
-    optional: true
 
   supports-color@7.2.0:
     dependencies:
