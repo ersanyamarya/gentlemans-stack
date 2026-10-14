@@ -1,0 +1,16 @@
+# Generates the backend REST client from schemes/openapi.json into
+# lib/data/api. Re-run scripts/flutter/sync-api-schema.mjs after the backend's OpenAPI
+# spec changes — it re-fetches the schema and runs both generators for you.
+swagger_parser:
+  schema_path: schemes/openapi.json
+  output_directory: lib/data/api
+
+  name: __CLIENT_NAME__
+  language: dart
+  json_serializer: json_serializable
+
+  root_client: true
+  root_client_name: __ROOT_CLIENT_CLASS__
+  client_postfix: Client
+  put_clients_in_folder: true
+  export_file: true

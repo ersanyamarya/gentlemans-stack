@@ -41,6 +41,12 @@
     },
     {
       "path": "../../libs/cache/tsconfig.lib.json"
+    },
+    {
+      "path": "../../libs/app-errors/tsconfig.lib.json"
+    },
+    {
+      "path": "../../libs/rate-limit/tsconfig.lib.json"
     }
   ]
 }

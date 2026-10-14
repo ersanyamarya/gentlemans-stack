@@ -9,9 +9,13 @@ pnpm nx run design-tokens:generate-check  # fail if any generated file is stale
 
 | Output | Consumer |
 | ------ | -------- |
-| `ui-libs/design-system/src/styles/tokens.css` | Web: shadcn variables for `:root` and `.dark`, `@font-face`, `--radius` |
-| `apps/*/lib/core/theme/app_tokens.g.dart` | Every Flutter app (found by `apps/*/pubspec.yaml`) |
-| `apps/*/assets/fonts/` | Fonts copied from `fonts/`, because Flutter can only bundle assets inside its own package |
+| `ui-libs/design-system/src/styles/tokens.css` | Web: shadcn variables for `:root` and `.dark`, `@font-face` (WOFF2), `--radius` |
+| `fonts/*.woff2` | Web fonts compressed from each TTF with `wawoff2`; `--check` fails if one is missing or stale |
+| `apps/*/lib/core/theme/app_tokens.g.dart` | Every Flutter app (found by `apps/*/pubspec.yaml`). Palettes, plus flat `lightAccent` / `darkAccent`-style `const Color`s |
+| `apps/*/assets/fonts/` | TTFs copied from `fonts/`, because Flutter can only bundle assets inside its own package |
+| `apps/email-templates/src/email-tokens.g.ts` | Email: `emailColors` (dark and light), `emailFontFamily`, `emailRadius`. Mail clients cannot read CSS variables, so the values are literal |
 | `docs/design-tokens.md` | Swatch table |
 
 Never hand-edit those outputs. Live views: `/design` in `apps/todo-ui` and the Design tokens screen in each mobile app.
+
+Web and email share the same `tokens.json` values; the web reads them as CSS variables and the email templates as TypeScript constants.

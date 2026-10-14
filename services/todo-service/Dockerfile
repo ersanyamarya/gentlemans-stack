@@ -8,9 +8,8 @@ WORKDIR /app
 
 COPY dist .
 
-# Nx preserves devDependencies in package.json while pruning them from the deployment lockfile.
-RUN node -e 'const fs = require("node:fs"); const packageJson = JSON.parse(fs.readFileSync("package.json", "utf8")); delete packageJson.devDependencies; fs.writeFileSync("package.json", JSON.stringify(packageJson, null, 2) + "\n");'
-
+# The pruned lockfile still lists devDependencies, so package.json must keep them too for --frozen-lockfile to match;
+# --prod then skips installing them.
 RUN CI=true pnpm install --frozen-lockfile --prod
 
 FROM docker.io/node:lts-alpine AS runner

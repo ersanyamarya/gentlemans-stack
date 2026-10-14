@@ -9,6 +9,7 @@ export type NotificationEmailProps = {
 	brandName?: string;
 	brandUrl?: string;
 	title: string;
+	unsubscribeUrl?: string;
 };
 
 const NotificationEmail = ({
@@ -18,8 +19,9 @@ const NotificationEmail = ({
 	brandName = "Gentleman's Stack",
 	brandUrl = "https://example.com",
 	title,
+	unsubscribeUrl,
 }: NotificationEmailProps) => (
-	<EmailLayout brandName={brandName} brandUrl={brandUrl} preview={title}>
+	<EmailLayout brandName={brandName} brandUrl={brandUrl} preview={title} unsubscribeUrl={unsubscribeUrl}>
 		<Text className={emailClassNames.heading} style={emailStyles.heading}>
 			{title}
 		</Text>

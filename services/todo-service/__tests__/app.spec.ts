@@ -1,5 +1,7 @@
 import { createCacheStore } from "@gentlemans-stack/cache/cache-store";
 import { createMemoryCacheProvider } from "@gentlemans-stack/cache/memory-cache-provider";
+import { createMemoryRateLimitProvider } from "@gentlemans-stack/rate-limit/memory-rate-limit-provider";
+import { createRateLimiter } from "@gentlemans-stack/rate-limit/rate-limiter";
 import { createDependencyDouble } from "@gentlemans-stack/test-support";
 import type { TodoDomainRepository } from "@gentlemans-stack/todo-domain";
 import { describe, expect, it } from "vitest";
@@ -21,6 +23,7 @@ const createApp = (todo: ReturnType<typeof createTodoDouble> = createTodoDouble(
 		cache: createCacheStore(createMemoryCacheProvider()),
 		domains: { todo } as unknown as TodoServiceDomains,
 		getHealthData: undefined,
+		rateLimiter: createRateLimiter(createMemoryRateLimitProvider()),
 		serviceName: "todo-service",
 		serviceVersion: "0.0.1",
 	});
@@ -119,6 +122,32 @@ describe("todo-service HTTP service", () => {
 		expect(response.status).toBe(200);
 		expect(todo.create).toHaveBeenCalledWith("Write plan");
 		expect(await response.json()).toMatchObject({ title: "Write plan" });
+	});
+
+	it("refuses creates over the per-IP limit with a 429 and a retry-after header", async () => {
+		const todo = createTodoDouble();
+		todo.create.mockResolvedValue(todoFixture());
+		const app = createApp(todo);
+		const createTodo = () =>
+			app.fetch(
+				new Request("http://localhost/api/", {
+					body: JSON.stringify({ title: "Write plan" }),
+					headers: {
+						authorization: "Bearer dev-token",
+						"content-type": "application/json",
+						"x-forwarded-for": "203.0.113.7",
+					},
+					method: "POST",
+				})
+			);
+
+		const allowed = await Promise.all(Array.from({ length: 30 }, () => createTodo()));
+		expect(allowed.map(({ status }) => status)).toEqual(Array.from({ length: 30 }, () => 200));
+		const refused = await createTodo();
+
+		expect(refused.status).toBe(429);
+		expect(Number(refused.headers.get("retry-after"))).toBeGreaterThanOrEqual(1);
+		expect(todo.create).toHaveBeenCalledTimes(30);
 	});
 
 	it("completes a todo for an authenticated caller", async () => {

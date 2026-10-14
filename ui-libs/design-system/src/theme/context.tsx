@@ -9,16 +9,16 @@ type ThemeContextValue = {
 
 const ThemeContext = createContext<ThemeContextValue | null>(null);
 
-function readStoredTheme(storageKey: string): Theme {
+function readStoredTheme(storageKey: string, defaultTheme: Theme): Theme {
 	if (typeof window === "undefined") {
-		return "system";
+		return defaultTheme;
 	}
 	try {
 		const stored = window.localStorage.getItem(storageKey);
-		return stored === "dark" || stored === "light" ? stored : "system";
+		return stored === "dark" || stored === "light" || stored === "system" ? stored : defaultTheme;
 	} catch {
 		// Same reasoning as the init script: a blocked localStorage must not break the page.
-		return "system";
+		return defaultTheme;
 	}
 }
 
@@ -29,12 +29,21 @@ function resolveTheme(theme: Theme): ResolvedTheme {
 	return window.matchMedia(PREFERS_DARK_QUERY).matches ? "dark" : "light";
 }
 
-export function ThemeProvider({ children, storageKey = DEFAULT_THEME_STORAGE_KEY }: { children: ReactNode; storageKey?: string }) {
+export function ThemeProvider({
+	children,
+	defaultTheme = "system",
+	storageKey = DEFAULT_THEME_STORAGE_KEY,
+}: {
+	children: ReactNode;
+	/** Used until the visitor picks a theme; pass the same value to `createThemeInitScript`. */
+	defaultTheme?: Theme;
+	storageKey?: string;
+}) {
 	// Read straight from storage on the first client render so the effect below never has to correct a
 	// placeholder value — that correction is exactly what would produce a one-frame flash of the wrong
-	// theme. SSR has no storage to read, so it renders "system"; the provider itself emits no DOM, so
+	// theme. SSR has no storage to read, so it renders `defaultTheme`; the provider itself emits no DOM, so
 	// that difference can't cause a hydration mismatch.
-	const [theme, setThemeState] = useState<Theme>(() => readStoredTheme(storageKey));
+	const [theme, setThemeState] = useState<Theme>(() => readStoredTheme(storageKey, defaultTheme));
 	const [resolvedTheme, setResolvedTheme] = useState<ResolvedTheme>("light");
 
 	useEffect(() => {

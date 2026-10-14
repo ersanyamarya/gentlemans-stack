@@ -1,14 +1,18 @@
 import type { CSSProperties } from "react";
+import { emailColors, emailFontFamily, emailRadius } from "./email-tokens.g";
+
+// Every color comes from ui-libs/design-tokens (via email-tokens.g.ts); never type a hex value in this file.
+const { dark, light } = emailColors;
 
 export const emailStyles = {
 	body: {
-		backgroundColor: "#F4F4F5",
-		fontFamily: "Arial, sans-serif",
+		backgroundColor: light.surface,
+		fontFamily: emailFontFamily,
 		margin: "0",
 		padding: "0",
 	} satisfies CSSProperties,
 	brand: {
-		color: "#71717A",
+		color: light.textSecondary,
 		fontSize: "14px",
 		fontWeight: "700",
 		letterSpacing: "2px",
@@ -16,9 +20,9 @@ export const emailStyles = {
 		margin: "0",
 	} satisfies CSSProperties,
 	button: {
-		backgroundColor: "#18181B",
+		backgroundColor: light.accent,
 		borderRadius: "999px",
-		color: "#FFFFFF",
+		color: light.onAccent,
 		display: "inline-block",
 		fontSize: "16px",
 		fontWeight: "600",
@@ -30,36 +34,36 @@ export const emailStyles = {
 		margin: "28px 0",
 	} satisfies CSSProperties,
 	container: {
-		backgroundColor: "#FFFFFF",
-		border: "1px solid #E4E4E7",
-		borderRadius: "16px",
+		backgroundColor: light.background,
+		border: `1px solid ${light.border}`,
+		borderRadius: `${emailRadius.card}px`,
 		margin: "40px auto",
 		maxWidth: "560px",
 		padding: "32px",
 	} satisfies CSSProperties,
 	footer: {
-		color: "#71717A",
+		color: light.textSecondary,
 		fontSize: "14px",
 		lineHeight: "20px",
 		margin: "20px 0 0",
 	} satisfies CSSProperties,
 	footerLink: {
-		color: "#18181B",
+		color: light.accent,
 		textDecoration: "underline",
 	} satisfies CSSProperties,
 	heading: {
-		color: "#18181B",
+		color: light.text,
 		fontSize: "28px",
 		fontWeight: "700",
 		lineHeight: "36px",
 		margin: "0 0 24px",
 	} satisfies CSSProperties,
 	rule: {
-		borderColor: "#E4E4E7",
+		borderColor: light.border,
 		margin: "32px 0 0",
 	} satisfies CSSProperties,
 	text: {
-		color: "#3F3F46",
+		color: light.textSecondary,
 		fontSize: "16px",
 		lineHeight: "24px",
 		margin: "0 0 16px",
@@ -81,38 +85,38 @@ export const emailClassNames = {
 export const emailDarkModeStyles = `
 	@media (prefers-color-scheme: dark) {
 		.${emailClassNames.body} {
-			background-color: #09090B !important;
+			background-color: ${dark.background} !important;
 		}
 
 		.${emailClassNames.container} {
-			background-color: #18181B !important;
-			border-color: #3F3F46 !important;
+			background-color: ${dark.raised} !important;
+			border-color: ${dark.border} !important;
 		}
 
 		.${emailClassNames.brand} {
-			color: #A1A1AA !important;
+			color: ${dark.textSecondary} !important;
 		}
 
 		.${emailClassNames.heading} {
-			color: #FAFAFA !important;
+			color: ${dark.text} !important;
 		}
 
 		.${emailClassNames.text},
 		.${emailClassNames.footer} {
-			color: #D4D4D8 !important;
+			color: ${dark.textSecondary} !important;
 		}
 
 		.${emailClassNames.footerLink} {
-			color: #FAFAFA !important;
+			color: ${dark.accent} !important;
 		}
 
 		.${emailClassNames.button} {
-			background-color: #FAFAFA !important;
-			color: #09090B !important;
+			background-color: ${dark.accent} !important;
+			color: ${dark.onAccent} !important;
 		}
 
 		.${emailClassNames.rule} {
-			border-color: #3F3F46 !important;
+			border-color: ${dark.border} !important;
 		}
 	}
 `;

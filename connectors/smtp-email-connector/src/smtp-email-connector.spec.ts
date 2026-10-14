@@ -50,6 +50,23 @@ describe("createSMTPEmailConnector", () => {
 		await expect(info.healthCheck()).resolves.toEqual({ connected: true, status: "connected" });
 	});
 
+	it("sets the configured Reply-To as a default for every message", async () => {
+		await createSMTPEmailConnector(logger, { ...config, replyTo: "help@example.com" }).connect();
+
+		expect(createTransport).toHaveBeenCalledWith(config.smtp, { from: config.from, replyTo: "help@example.com" });
+	});
+
+	it("passes a per-message from through to Nodemailer", async () => {
+		const connector = createSMTPEmailConnector(logger, config);
+		await connector.connect();
+
+		await connector
+			.getConnection()
+			.send({ from: "billing@example.com", html: "<p>Hi</p>", subject: "Invoice", text: "Hi", to: "ada@example.com" });
+
+		expect(transporter.sendMail).toHaveBeenCalledWith(expect.objectContaining({ from: "billing@example.com" }));
+	});
+
 	it("sends rendered HTML and text and returns delivery metadata", async () => {
 		const connector = createSMTPEmailConnector(logger, config);
 		await connector.connect();

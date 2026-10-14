@@ -24,4 +24,15 @@ describe("sendEmail", () => {
 			to: ["ada@example.com"],
 		});
 	});
+
+	it("passes a per-message from only when one is given", async () => {
+		const sender = { send: vi.fn().mockResolvedValue({}) };
+		const template = () => createElement("p", null, "Hi");
+
+		await sendEmail(sender, { from: "billing@example.com", props: {}, subject: "Invoice", template, to: "ada@example.com" });
+		await sendEmail(sender, { props: {}, subject: "Invoice", template, to: "ada@example.com" });
+
+		expect(sender.send.mock.calls[0]?.[0]).toMatchObject({ from: "billing@example.com" });
+		expect(sender.send.mock.calls[1]?.[0]).not.toHaveProperty("from");
+	});
 });

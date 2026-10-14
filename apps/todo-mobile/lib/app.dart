@@ -1,19 +1,19 @@
 import 'package:flutter/material.dart';
 
+import 'core/router/app_router.dart';
 import 'core/theme/app_theme.dart';
-import 'features/home/home_screen.dart';
 
 class TodoMobileApp extends StatelessWidget {
   const TodoMobileApp({super.key});
 
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
+    return MaterialApp.router(
       title: 'Todo Mobile',
       theme: buildLightTheme(),
       darkTheme: buildDarkTheme(),
       themeMode: ThemeMode.system,
-      home: const HomeScreen(),
+      routerConfig: appRouter,
     );
   }
 }

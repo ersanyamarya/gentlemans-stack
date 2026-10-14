@@ -1,7 +1,7 @@
 <!-- GENERATED from ui-libs/design-tokens/src/tokens.json. Do not edit; run `pnpm nx run design-tokens:generate`. -->
 # Design tokens
 
-Source: `ui-libs/design-tokens/src/tokens.json`. Web consumes `tokens.css`; each Flutter app consumes `lib/core/theme/app_tokens.g.dart`.
+Source: `ui-libs/design-tokens/src/tokens.json`. Web consumes `tokens.css`; each Flutter app consumes `lib/core/theme/app_tokens.g.dart`; email templates consume `apps/email-templates/src/email-tokens.g.ts`.
 The live view is the `/design` route in `apps/todo-ui` and the Design tokens screen in the mobile app.
 
 | Token | Light | Dark |

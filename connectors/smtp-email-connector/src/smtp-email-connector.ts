@@ -5,11 +5,14 @@ import type SMTPTransport from "nodemailer/lib/smtp-transport/index.js";
 export type SMTPEmailConfig = {
 	from: NonNullable<SendMailOptions["from"]>;
 	name?: string;
+	/** Default Reply-To for every message; a message's own `replyTo` wins. */
+	replyTo?: SendMailOptions["replyTo"];
 	smtp: SMTPTransport.Options;
 };
 
 export type EmailMessage = {
 	attachments?: SendMailOptions["attachments"];
+	from?: SendMailOptions["from"];
 	headers?: SendMailOptions["headers"];
 	html: string;
 	replyTo?: SendMailOptions["replyTo"];
@@ -30,7 +33,7 @@ export type EmailClient = {
 
 const normalizeAddresses = (addresses: unknown[]): string[] => addresses.map(String);
 
-export const createSMTPEmailConnector: ConnectorFactory<SMTPEmailConfig, EmailClient> = (logger, { from, name, smtp }) => {
+export const createSMTPEmailConnector: ConnectorFactory<SMTPEmailConfig, EmailClient> = (logger, { from, name, replyTo, smtp }) => {
 	let connected = false;
 	let transporter: Transporter<SMTPTransport.SentMessageInfo> | undefined;
 
@@ -72,7 +75,7 @@ export const createSMTPEmailConnector: ConnectorFactory<SMTPEmailConfig, EmailCl
 	return {
 		connect: async (): Promise<ConnectorInfo> => {
 			logger.info({ message: "Connecting to SMTP server", name, status: "Connecting" });
-			transporter = createTransport(smtp, { from });
+			transporter = createTransport(smtp, { from, replyTo });
 
 			const health = await healthCheck();
 			if (!health.connected) {

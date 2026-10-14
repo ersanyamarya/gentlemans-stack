@@ -1,0 +1,22 @@
+{
+  "name": "@gentlemans-stack/rate-limit",
+  "version": "0.0.1",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./package.json": "./package.json",
+    "./*": "./src/lib/*.ts"
+  },
+  "main": "./src/lib/rate-limiter.ts",
+  "dependencies": {
+    "@orpc/server": "catalog:",
+    "ioredis": "catalog:"
+  },
+  "devDependencies": {
+    "@types/node": "catalog:",
+    "vitest": "catalog:"
+  },
+  "nx": {
+    "name": "rate-limit"
+  }
+}

@@ -1,6 +1,8 @@
 import { createCacheStore } from "@gentlemans-stack/cache/cache-store";
 import { createRedisCacheProvider } from "@gentlemans-stack/cache/redis-cache-provider";
 import { createMongoDBConnector } from "@gentlemans-stack/mongodb-connector";
+import { createRateLimiter } from "@gentlemans-stack/rate-limit/rate-limiter";
+import { createRedisRateLimitProvider } from "@gentlemans-stack/rate-limit/redis-rate-limit-provider";
 import { createRedisConnector } from "@gentlemans-stack/redis-connector";
 import { exceptions } from "@gentlemans-stack/server-setup/exceptions";
 import { gracefulShutdown } from "@gentlemans-stack/server-setup/graceful-shutdown";
@@ -44,11 +46,16 @@ const startTodoService = async () => {
 		scanCount: 100,
 	});
 	const cache = createCacheStore(cacheProvider, { defaultTtlMs: config.cacheTtlMs });
+	// Separate namespace from the cache so cache invalidation (SCAN + UNLINK on its own prefix) never touches rate-limit windows.
+	const rateLimiter = createRateLimiter(
+		createRedisRateLimitProvider(redisConnector.getConnection(), { namespace: "todo-service-rate-limit", now: undefined })
+	);
 
 	const { fetch: appFetch, mainRoutes } = createTodoServiceApp({
 		cache,
 		domains,
 		getHealthData: () => ({ [mongoDbName]: healthCheck(), [redisName]: redisHealthCheck() }),
+		rateLimiter,
 		serviceName: config.service.name,
 		serviceVersion: config.service.version,
 	});

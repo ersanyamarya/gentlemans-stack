@@ -13,6 +13,59 @@ the top. Keep each entry short: what was learned/decided, and why it matters.
 
 ---
 
+## 2026-10-13 — Porting rate limits, token outputs and the mobile skeleton back
+
+- **Rate-limit windows live in their own Redis namespace** (`todo-service-rate-limit`), never under the cache prefix: cache
+  invalidation SCANs and UNLINKs its own prefix and would clear live windows. The Mongo provider's TTL index is built lazily by
+  `autoIndex`, so services call `ensureRateLimitIndexes` at startup (the `deployable-service` generator does).
+- **A new workspace lib needs a root `tsconfig.json` reference**, or every `pnpm nx` run refuses with "workspace is out of sync".
+  `pnpm nx sync:check` is the read-only diagnosis.
+- **`wawoff2.compress` shares one WASM heap:** parallel calls return different bytes, so the generator compresses fonts one at a
+  time. That is also what makes `generate-check`'s byte comparison of the WOFF2 files safe.
+- **Email tokens keep the alpha hex** of the dark `border`/`input` tokens (`#RRGGBBAA`); older Outlook may not render it. Switch
+  to solid hex in `email-tokens.g.ts` if that audience matters.
+- **Generated Dart is not formatted by the generator** (`formatFiles` handles ts/json/md only), so mobile-app templates with no
+  placeholders are copies of the formatted files in `apps/todo-mobile`; diff a rendered app against it to catch drift.
+- **Keep app names out of `Logger('...')` strings:** `mobile-app-rename` rewrites imports, package names and titles, not logger
+  names. A top-level `GoRouter` is shared across `testWidgets` in one file, so its location leaks between tests.
+- **Biome here enforces `useTopLevelRegex`, `noNamespaceImport` and `noAwaitInLoops`:** `tools/image-gen-tools` hoists regexes,
+  uses default imports and marks the deliberately sequential awaits (one browser page, one simulator) with `biome-ignore`.
+- **Generated services pass a memory `CacheStore`:** `serviceServerApp` requires `cache`, but the `deployable-service` template
+  never passed one, so every generated service failed typecheck. Swap in `createRedisCacheProvider` when instances must share it.
+
+## 2026-10-13 — Patterns carried back from the first product built on this stack
+
+Learned in a product repo generated from this boilerplate, recorded here because they apply to any app built on it.
+
+- **Rate-limit keys:** a limiter needs one atomic "add one and return the count". `CacheProvider` (get, then set) lets two
+  simultaneous requests read the same count, so the limiter has its own provider interface. One limit per dimension is the
+  only way to say "10 per IP and 3 per email", so procedure meta is a list of rules. Hash personal data (`sha256` of the
+  trimmed, lowercased email) before it becomes a key, so the store never holds the address.
+- **Client IP:** the first `x-forwarded-for` entry is written by the caller and can be forged. Only entries a trusted proxy
+  appended can be believed, so count hops from the right, and check the real hop count behind your hosting before treating
+  per-IP limits as hard. A header such as `x-client-ip` set by your own frontend is only trustworthy with a shared secret,
+  compared with `timingSafeEqual` over SHA-256 digests.
+- **Store failure:** decide per rule whether a broken limiter store lets calls through (`open`, log an error) or refuses them
+  (`closed`). Abuse-sensitive public endpoints such as "email me a link" should fail closed.
+- **Emailed token links:** store only the SHA-256 of the token, never the raw value; the raw token exists only in the email.
+  Mail scanners prefetch links, so the GET that opens the link must never be the destructive step: it shows a preview, and
+  only a button that POSTs acts. Put the token in the request body, not the URL, to keep it out of access logs. Endpoints that
+  take an email ("send me a link") answer the same way and with the same timing whether or not the account exists, and send
+  the email after responding.
+- **Deploy bundles keep npm packages external:** a runtime import missing from a deployable service's `package.json` only
+  fails on the server, with `MODULE_NOT_FOUND`. Run `pnpm nx run <service>:sync-deploy-deps` after adding a runtime import.
+- **`pnpm install --frozen-lockfile --prod` in Docker:** the Nx-pruned lockfile still lists devDependencies, so stripping
+  them from `package.json` first makes the frozen install fail on a mismatch. Keep them and let `--prod` skip installing them.
+- **macOS ships bash 3.2:** `"${arr[@]}"` on an empty array under `set -u` is an "unbound variable" error. Another reason the
+  repo's scripts are Node (`scripts/*.mjs`), not bash.
+- **`tsconfig` `lib` replaces, it doesn't extend:** a package setting `lib: ["dom"]` drops the base `es2022` and hides
+  `Array.prototype.at`, which Biome's `useAtIndex` then asks for. Fix it with `["dom", "es2022"]`, not by changing the call.
+- **Run `pnpm fix` and `nx sync` on a clean or backed-up tree:** in the product repo, running them coincided with every unstaged
+  edit to tracked files vanishing (the cause was not found). It was recovered from a dangling `WIP on <branch>` stash commit
+  (`git fsck --no-reflog --lost-found`). Take `git diff HEAD > file` first when the tree is dirty.
+- **Release builds bake in Flutter's `.env`:** an app that lists `.env` as an asset ships whatever `API_BASE_URL` it holds, so a
+  LAN address produces a build that succeeds and is useless. The release script refuses non-public, non-`https` URLs.
+
 ## 2026-10-02 — Mobile app and shared design tokens, ported from DeskMate
 
 - Status colors are sets of four tokens (`danger`, `onDanger`, `dangerContainer`, `onDangerContainer`; same for `info`, `success`, `warning`);

@@ -89,7 +89,7 @@ Formatting runs automatically on commit via a `lefthook` pre-commit hook.
 models/             Browser-safe runtime schemas and inferred types shared across layers
 contracts/          Concrete public oRPC service APIs consumed by services and clients
 libs/               Foundation packages: configuration, cache, contract-kit, app-errors,
-                     request-logger, test-support, server-setup (transport), auth, email
+                     request-logger, test-support, server-setup (transport), auth, email, rate-limit
 connectors/         Isolated infrastructure adapters plus the shared connector-factory contract
 ui-libs/design-tokens  tokens.json: single source for the web theme and every Flutter app's theme
 ui-libs/design-system  shadcn/ui components + Tailwind v4 theme (tokens.css is generated), source-only like libs/*
@@ -100,7 +100,8 @@ apps/todo-ui         TanStack Start app consuming todo-contracts via @orpc/tanst
 apps/todo-mobile     Flutter app themed from design-tokens (shell + Design tokens screen)
 apps/email-templates React Email authoring/preview workspace (welcome/notification examples)
 tools/nx-plugin      Generators: connector, model, contract, domain, deployable-service, deployable-web-app, mobile-app
-scripts/             Node (.mjs) scripts backing Docker build/run and dependency-sync checks
+tools/image-gen-tools Store screenshots, icons and website images rendered from HTML (Playwright + sharp)
+scripts/             Node (.mjs) scripts: Docker build/run, dependency sync, version bump, scripts/flutter/ device and release builds
 ```
 
 Each layer's responsibilities and the endpoint-adding recipe are in [CLAUDE.md](CLAUDE.md).

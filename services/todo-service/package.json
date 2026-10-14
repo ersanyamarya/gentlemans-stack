@@ -3,11 +3,13 @@
   "version": "0.0.1",
   "private": true,
   "dependencies": {
+    "@gentlemans-stack/app-errors": "workspace:*",
     "@gentlemans-stack/auth": "workspace:*",
     "@gentlemans-stack/cache": "workspace:*",
     "@gentlemans-stack/configuration": "workspace:*",
     "@gentlemans-stack/contract-kit": "workspace:*",
     "@gentlemans-stack/mongodb-connector": "workspace:*",
+    "@gentlemans-stack/rate-limit": "workspace:*",
     "@gentlemans-stack/redis-connector": "workspace:*",
     "@gentlemans-stack/server-setup": "workspace:*",
     "@gentlemans-stack/todo-contracts": "workspace:*",

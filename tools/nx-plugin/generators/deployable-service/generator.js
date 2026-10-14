@@ -110,9 +110,11 @@ const getTargets = (projectName, projectRoot) => ({
 const getDependencies = (usesMongoDb, contracts, domains) => ({
 	"@gentlemans-stack/app-errors": "workspace:*",
 	"@gentlemans-stack/auth": "workspace:*",
+	"@gentlemans-stack/cache": "workspace:*",
 	"@gentlemans-stack/configuration": "workspace:*",
 	"@gentlemans-stack/contract-kit": "workspace:*",
 	...(usesMongoDb ? { "@gentlemans-stack/mongodb-connector": "workspace:*" } : {}),
+	"@gentlemans-stack/rate-limit": "workspace:*",
 	...Object.fromEntries(domains.map(({ packageName }) => [packageName, "workspace:*"])),
 	"@gentlemans-stack/server-setup": "workspace:*",
 	"@hono/node-server": "catalog:",
@@ -132,8 +134,10 @@ const getDependencies = (usesMongoDb, contracts, domains) => ({
 const getTypeScriptReferences = (usesMongoDb, contracts, domains) => [
 	{ path: "../../libs/app-errors/tsconfig.lib.json" },
 	{ path: "../../libs/auth/tsconfig.lib.json" },
+	{ path: "../../libs/cache/tsconfig.lib.json" },
 	{ path: "../../libs/configuration/tsconfig.lib.json" },
 	{ path: "../../libs/contract-kit/tsconfig.lib.json" },
+	{ path: "../../libs/rate-limit/tsconfig.lib.json" },
 	...(usesMongoDb ? [{ path: "../../connectors/mongodb-connector/tsconfig.lib.json" }] : []),
 	...contracts.map(({ projectRoot }) => ({ path: `../../${projectRoot}/tsconfig.lib.json` })),
 	...domains.map(({ projectRoot }) => ({ path: `../../${projectRoot}/tsconfig.lib.json` })),
@@ -197,26 +201,32 @@ const createApp = ({ className, contracts, domains }) => {
 	const serviceContract = contracts.length > 0 ? `{\n${contractFields}\n}` : "{}";
 
 	return `${contractImports}${domainImports}import { createAuthenticateMiddleware, createDevAuthProvider } from "@gentlemans-stack/auth";
+import type { CacheStore } from "@gentlemans-stack/cache/cache-store";
+import type { RateLimiter } from "@gentlemans-stack/rate-limit/rate-limit-provider";
 import type { RequestContext } from "@gentlemans-stack/server-setup/context";
 import { type GetHealthData, serviceServerApp } from "@gentlemans-stack/server-setup/service-server";
 import { implement } from "@orpc/server";
 import { serviceOpenApiSchemas } from "./openapi-schemas";${domainsType}
 
-type Create${className}AppParams = {${domainsParamField}
+type Create${className}AppParams = {
+	cache: CacheStore;${domainsParamField}
 	getHealthData: GetHealthData | undefined;
+	rateLimiter: RateLimiter;
 	serviceName: string;
 	serviceVersion: string;
 };
 
-export const create${className}App = ({ ${domainsDestructure}getHealthData, serviceName, serviceVersion }: Create${className}AppParams) => {
+export const create${className}App = ({ cache, ${domainsDestructure}getHealthData, rateLimiter, serviceName, serviceVersion }: Create${className}AppParams) => {
 	const authenticate = createAuthenticateMiddleware<RequestContext>(createDevAuthProvider());
 	const router = implement(${serviceContract}).$context<RequestContext>().use(authenticate).router({});
 
 	return {
 		...serviceServerApp(router, {
+			cache,
 			commonSchemas: serviceOpenApiSchemas,
 			getHealthData,
 			includeBearerAuth: true,
+			rateLimiter,
 			serviceName,
 			serviceVersion,
 		}),${domainsReturnField}
@@ -257,11 +267,20 @@ const createMain = ({ className, databaseName, domains, projectName, usesMongoDb
 				)
 				.join("\n")}\n\t};`
 		: "";
+	const rateLimitImports = usesMongoDb
+		? 'import { createMongoRateLimitProvider, ensureRateLimitIndexes } from "@gentlemans-stack/mongodb-connector/mongo-rate-limit-provider";\nimport { createRateLimiter } from "@gentlemans-stack/rate-limit/rate-limiter";\n'
+		: 'import { createMemoryRateLimitProvider } from "@gentlemans-stack/rate-limit/memory-rate-limit-provider";\nimport { createRateLimiter } from "@gentlemans-stack/rate-limit/rate-limiter";\n';
+	// Mongo shares limits across instances; without a database each instance counts on its own.
+	const rateLimitSetup = usesMongoDb
+		? "\n\tawait ensureRateLimitIndexes(mongodbConnector.getConnection());\n\tconst rateLimiter = createRateLimiter(createMongoRateLimitProvider(mongodbConnector.getConnection()));"
+		: "\n\tconst rateLimiter = createRateLimiter(createMemoryRateLimitProvider());";
 	const healthData = usesMongoDb ? "() => ({ [mongoDbName]: healthCheck() })" : "undefined";
 	const shutdown = usesMongoDb ? "await mongodbConnector.disconnect();" : "";
 	const domainsArg = hasDomains ? "\n\t\tdomains," : "";
 
-	return `${mongoImport}${domainImports}import { exceptions } from "@gentlemans-stack/server-setup/exceptions";
+	return `import { createCacheStore } from "@gentlemans-stack/cache/cache-store";
+import { createMemoryCacheProvider } from "@gentlemans-stack/cache/memory-cache-provider";
+${mongoImport}${domainImports}${rateLimitImports}import { exceptions } from "@gentlemans-stack/server-setup/exceptions";
 import { gracefulShutdown } from "@gentlemans-stack/server-setup/graceful-shutdown";
 import { serve } from "@hono/node-server";
 import { initLogger, log as topLogger } from "evlog";
@@ -275,10 +294,14 @@ const start${className} = async () => {
 		env: { service: config.service.name, version: config.service.version },
 		minLevel: config.logLevel,
 		pretty: config.isDevelopment,
-	});${mongoSetup}${domainsSetup}
+	});${mongoSetup}${domainsSetup}${rateLimitSetup}
+	// Per-instance memory cache; switch to createRedisCacheProvider when instances must share it.
+	const cache = createCacheStore(createMemoryCacheProvider());
 
-	const { fetch: appFetch, mainRoutes } = create${className}App({${domainsArg}
+	const { fetch: appFetch, mainRoutes } = create${className}App({
+		cache,${domainsArg}
 		getHealthData: ${healthData},
+		rateLimiter,
 		serviceName: config.service.name,
 		serviceVersion: config.service.version,
 	});
@@ -323,11 +346,17 @@ const createAppSpec = ({ className, domains, projectName }) => {
 	const domainsArg = hasDomains ? `\n\t\tdomains: {} as ${className}Domains,` : "";
 
 	return `import { describe, expect, it } from "vitest";
+import { createCacheStore } from "@gentlemans-stack/cache/cache-store";
+import { createMemoryCacheProvider } from "@gentlemans-stack/cache/memory-cache-provider";
+import { createMemoryRateLimitProvider } from "@gentlemans-stack/rate-limit/memory-rate-limit-provider";
+import { createRateLimiter } from "@gentlemans-stack/rate-limit/rate-limiter";
 ${importLine}
 
 const createApp = () =>
-	create${className}App({${domainsArg}
+	create${className}App({
+		cache: createCacheStore(createMemoryCacheProvider()),${domainsArg}
 		getHealthData: undefined,
+		rateLimiter: createRateLimiter(createMemoryRateLimitProvider()),
 		serviceName: "${projectName}",
 		serviceVersion: "0.0.1",
 	});
@@ -506,9 +535,8 @@ async function deployableServiceGenerator(tree, options) {
 			"",
 			"COPY dist .",
 			"",
-			"# Nx preserves devDependencies in package.json while pruning them from the deployment lockfile.",
-			'RUN node -e \'const fs = require("node:fs"); const packageJson = JSON.parse(fs.readFileSync("package.json", "utf8")); delete packageJson.devDependencies; fs.writeFileSync("package.json", JSON.stringify(packageJson, null, 2) + "\\n");\'',
-			"",
+			"# The pruned lockfile still lists devDependencies, so package.json must keep them too for --frozen-lockfile to match;",
+			"# --prod then skips installing them.",
 			"RUN CI=true pnpm install --frozen-lockfile --prod",
 			"",
 			"FROM docker.io/node:lts-alpine AS runner",

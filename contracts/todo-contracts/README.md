@@ -15,7 +15,7 @@ oRPC contract for **todo**: the typed request/response surface `todo-service` im
 - `complete` — `POST /{id}/complete` — marks a todo done.
 - `delete` — `DELETE /{id}` — removes a todo.
 
-`complete` and `delete` also declare `resourceNotFoundContractError` for the missing-id case. This is the worked example referenced from `CLAUDE.md`'s "adding an endpoint" recipe.
+`create` declares `rateLimitContractError` (429) and a per-IP `rateLimit` rule of 30 calls per minute. `complete` and `delete` also declare `resourceNotFoundContractError` for the missing-id case. This is the worked example referenced from `CLAUDE.md`'s "adding an endpoint" recipe.
 
 The named input/result schemas are registered by `todo-service` as reusable OpenAPI components;
 portable entity schemas remain owned by `@gentlemans-stack/todo-model`.

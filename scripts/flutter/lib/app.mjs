@@ -1,0 +1,85 @@
+import { existsSync, readFileSync } from "node:fs";
+import { dirname, join, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+
+export const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..", "..");
+export const DEFAULT_APP = "todo-mobile";
+
+const APPLICATION_ID = /applicationId\s*=\s*"([^"]+)"/;
+const ACTIVITY = /<activity\b[^>]*android:name="([^"]+)"[^>]*>([\s\S]*?)<\/activity>/g;
+const BUNDLE_ID = /PRODUCT_BUNDLE_IDENTIFIER = "?([^";\n]+)"?;/g;
+const TEST_BUNDLE_ID = /tests?$/i;
+const DEVELOPMENT_TEAM = /DEVELOPMENT_TEAM = "?([A-Z0-9]+)"?;/;
+const MACOS_PRODUCT_NAME = /^PRODUCT_NAME\s*=\s*(.+?)\s*$/m;
+const PUBSPEC_VERSION = /^version:\s*([^\s+]+)/m;
+const SWAGGER_PARSER = /^\s+swagger_parser:/m;
+const ENV_LINE = /^([A-Z_][A-Z0-9_]*)=(.*)$/;
+const QUOTES = /^["']|["']$/g;
+
+const readText = (file) => (existsSync(file) ? readFileSync(file, "utf8") : undefined);
+
+const firstMatch = (text, pattern) => text?.match(pattern)?.[1];
+
+/** Android launch component: the activity whose intent-filter declares MAIN. `.Foo` stays relative for `am start`. */
+const launchActivity = (manifest) => {
+	if (!manifest) {
+		return;
+	}
+	for (const match of manifest.matchAll(ACTIVITY)) {
+		if (match[2].includes("android.intent.action.MAIN")) {
+			return match[1];
+		}
+	}
+};
+
+/** KEY=value lines of a dotenv file; the last definition wins, quotes and spaces are stripped. */
+export const parseEnv = (text) => {
+	const env = {};
+	for (const line of text.split("\n")) {
+		const match = line.match(ENV_LINE);
+		if (match) {
+			env[match[1]] = match[2].trim().replace(QUOTES, "");
+		}
+	}
+	return env;
+};
+
+/**
+ * Reads a Flutter app's identifiers from its own files, so no script hardcodes an app.
+ * Platforms the app does not have come back as `null`.
+ */
+export const resolveApp = (name = DEFAULT_APP) => {
+	const root = join(REPO_ROOT, "apps", name);
+	const pubspec = readText(join(root, "pubspec.yaml"));
+	if (!pubspec) {
+		throw new Error(`No Flutter app at apps/${name} (missing pubspec.yaml).`);
+	}
+
+	const applicationId = firstMatch(readText(join(root, "android/app/build.gradle.kts")), APPLICATION_ID);
+	const activity = launchActivity(readText(join(root, "android/app/src/main/AndroidManifest.xml")));
+	const android = applicationId && activity ? { applicationId, launchComponent: `${applicationId}/${activity}`, root } : null;
+
+	const pbxproj = readText(join(root, "ios/Runner.xcodeproj/project.pbxproj")) ?? "";
+	const bundleIds = [...pbxproj.matchAll(BUNDLE_ID)].map((match) => match[1]);
+	const bundleId = bundleIds.find((id) => !TEST_BUNDLE_ID.test(id));
+	const ios = bundleId ? { bundleId, developmentTeam: firstMatch(pbxproj, DEVELOPMENT_TEAM), root } : null;
+
+	const macosName = firstMatch(readText(join(root, "macos/Runner/Configs/AppInfo.xcconfig")), MACOS_PRODUCT_NAME);
+	const macos = macosName ? { appName: macosName, root } : null;
+
+	const envText = readText(join(root, ".env"));
+
+	return {
+		android,
+		buildName: firstMatch(pubspec, PUBSPEC_VERSION),
+		env: envText === undefined ? undefined : parseEnv(envText),
+		firebase: existsSync(join(root, "android/app/google-services.json"))
+			? join(root, "android/app/google-services.json")
+			: undefined,
+		ios,
+		macos,
+		name,
+		root,
+		swaggerParser: SWAGGER_PARSER.test(pubspec),
+	};
+};

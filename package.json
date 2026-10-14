@@ -4,6 +4,7 @@
   "private": true,
   "license": "MIT",
   "scripts": {
+    "bump": "node scripts/bump-version.mjs",
     "check": "ultracite check",
     "clean": "pnpm nx reset && rimraf -g \"{libs,connectors,domains,services,apps,ui-libs,tools}/*/{dist,out-tsc,coverage}\"",
     "clean:install": "rimraf node_modules pnpm-lock.yaml && pnpm install",
@@ -42,7 +43,6 @@
     "@swc/helpers": "catalog:",
     "@tailwindcss/vite": "catalog:",
     "@tanstack/react-query": "catalog:",
-
     "@tanstack/react-router": "catalog:",
     "@tanstack/react-router-with-query": "catalog:",
     "@tanstack/react-start": "catalog:",
@@ -60,7 +60,6 @@
     "clsx": "catalog:",
     "esbuild": "catalog:",
     "evlog": "catalog:",
-
     "hono": "catalog:",
     "http-status-codes": "catalog:",
     "ioredis": "catalog:",
@@ -76,23 +75,22 @@
     "nodemailer": "catalog:",
     "nx": "catalog:",
     "openapi-types": "catalog:",
+    "playwright-core": "catalog:",
     "radix-ui": "catalog:",
     "react": "catalog:",
     "react-dom": "catalog:",
-
     "react-email": "catalog:",
     "rimraf": "catalog:",
+    "sharp": "catalog:",
     "tailwind-merge": "catalog:",
-
     "tailwindcss": "catalog:",
-
     "tslib": "catalog:",
     "tw-animate-css": "catalog:",
     "typescript": "catalog:",
     "ultracite": "catalog:",
-
     "vite": "catalog:",
     "vitest": "catalog:",
+    "wawoff2": "catalog:",
     "zod": "catalog:"
   }
 }

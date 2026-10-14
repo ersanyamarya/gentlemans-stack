@@ -49,6 +49,9 @@
       "path": "./libs/cache"
     },
     {
+      "path": "./libs/rate-limit"
+    },
+    {
       "path": "./connectors/connector-factory"
     },
     {

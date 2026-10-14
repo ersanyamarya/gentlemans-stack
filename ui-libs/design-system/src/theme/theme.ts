@@ -16,8 +16,9 @@ export const PREFERS_DARK_QUERY = "(prefers-color-scheme: dark)";
  * is dark.
  *
  * Deliberately dependency-free and wrapped in try/catch: localStorage throws in some privacy modes,
- * and a failure here must never block the page from rendering.
+ * and a failure here must never block the page from rendering. `defaultTheme` applies until the visitor picks
+ * one; pass the same value to `ThemeProvider`.
  */
-export function createThemeInitScript(storageKey: string = DEFAULT_THEME_STORAGE_KEY): string {
-	return `(()=>{try{var s=localStorage.getItem("${storageKey}");var d=s==="dark"||(s!=="light"&&matchMedia("${PREFERS_DARK_QUERY}").matches);document.documentElement.classList.toggle("dark",d)}catch(e){}})()`;
+export function createThemeInitScript(storageKey: string = DEFAULT_THEME_STORAGE_KEY, defaultTheme: Theme = "system"): string {
+	return `(()=>{var t="${defaultTheme}";try{var s=localStorage.getItem("${storageKey}");if(s==="dark"||s==="light"||s==="system"){t=s}}catch(e){}document.documentElement.classList.toggle("dark",t==="dark"||(t==="system"&&matchMedia("${PREFERS_DARK_QUERY}").matches))})()`;
 }

@@ -7,6 +7,9 @@
     "./tokens.json": "./src/tokens.json",
     "./package.json": "./package.json"
   },
+  "devDependencies": {
+    "wawoff2": "catalog:"
+  },
   "nx": {
     "name": "design-tokens",
     "targets": {
@@ -23,7 +26,9 @@
           "{workspaceRoot}/ui-libs/*/src/styles/tokens.css",
           "{workspaceRoot}/docs/design-tokens.md",
           "{workspaceRoot}/apps/*/lib/core/theme/app_tokens.g.dart",
-          "{workspaceRoot}/apps/*/assets/fonts"
+          "{workspaceRoot}/apps/*/assets/fonts",
+          "{workspaceRoot}/apps/email-templates/src/email-tokens.g.ts",
+          "{projectRoot}/fonts/*.woff2"
         ]
       },
       "generate-check": {
@@ -37,7 +42,8 @@
           "{workspaceRoot}/apps/*/lib/core/theme/app_tokens.g.dart",
           "{workspaceRoot}/ui-libs/*/src/styles/tokens.css",
           "{workspaceRoot}/ui-libs/*/src/styles/globals.css",
-          "{workspaceRoot}/docs/design-tokens.md"
+          "{workspaceRoot}/docs/design-tokens.md",
+          "{workspaceRoot}/apps/email-templates/src/email-tokens.g.ts"
         ]
       }
     }

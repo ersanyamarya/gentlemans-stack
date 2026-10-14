@@ -20,3 +20,11 @@ Colors, radii, fonts and motion come from `ui-libs/design-tokens/src/tokens.json
 (`lib/features/design_tokens/`) shows every token; the web twin is `/design` in `apps/todo-ui`.
 
 Widgets read colors from `Theme.of(context)` or `AppTokens`, never from literals.
+
+## Structure
+
+- `lib/main.dart` calls `initLogging()` first, then installs the framework error handler.
+- `lib/core/logging/app_logger.dart`: `package:logging` sink and named loggers. Use `appLog`, or add `Logger('app.<subsystem>')`. Never `print`; `debugPrint` is used only inside the sink.
+- `lib/core/router/`: `app_routes.dart` holds path constants and `app_router.dart` the `go_router` route table.
+- `lib/features/<feature>/`: screens. Add one with the `add-flutter-page` skill.
+- `lib/core/theme/`: generated tokens plus the theme builders.

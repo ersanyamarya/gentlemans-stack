@@ -5,7 +5,7 @@
 	font-family: "Inter";
 	font-style: normal;
 	font-weight: 500;
-	src: url("../../../design-tokens/fonts/Inter-Medium.ttf") format("truetype");
+	src: url("../../../design-tokens/fonts/Inter-Medium.woff2") format("woff2");
 }
 
 @font-face {
@@ -13,7 +13,7 @@
 	font-family: "Inter";
 	font-style: normal;
 	font-weight: 600;
-	src: url("../../../design-tokens/fonts/Inter-SemiBold.ttf") format("truetype");
+	src: url("../../../design-tokens/fonts/Inter-SemiBold.woff2") format("woff2");
 }
 
 @font-face {
@@ -21,7 +21,7 @@
 	font-family: "Inter";
 	font-style: normal;
 	font-weight: 700;
-	src: url("../../../design-tokens/fonts/Inter-Bold.ttf") format("truetype");
+	src: url("../../../design-tokens/fonts/Inter-Bold.woff2") format("woff2");
 }
 
 :root {

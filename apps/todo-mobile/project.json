@@ -63,6 +63,25 @@
       "command": "flutter build apk",
       "options": { "cwd": "{projectRoot}" },
       "dependsOn": ["pub-get", "design-tokens:generate"]
+    },
+    "run-all": {
+      "command": "node scripts/flutter/run-all.mjs {projectName} {args}",
+      "options": { "cwd": "{workspaceRoot}" },
+      "dependsOn": ["design-tokens:generate"]
+    },
+    "build-release": {
+      "command": "node scripts/flutter/build-release.mjs {projectName} {args}",
+      "options": { "cwd": "{workspaceRoot}" },
+      "dependsOn": ["design-tokens:generate"]
+    },
+    "bundle": {
+      "command": "node scripts/flutter/build-bundles.mjs {projectName} {args}",
+      "options": { "cwd": "{workspaceRoot}" },
+      "dependsOn": ["design-tokens:generate"]
+    },
+    "sync-api": {
+      "command": "node scripts/flutter/sync-api-schema.mjs {projectName} {args}",
+      "options": { "cwd": "{workspaceRoot}" }
     }
   }
 }

@@ -9,9 +9,11 @@ export type EmailLayoutProps = {
 	brandUrl: string;
 	children: ReactNode;
 	preview: string;
+	/** Set on marketing emails only. Transactional emails (verification, deletion, support) carry no unsubscribe link. */
+	unsubscribeUrl?: string;
 };
 
-export const EmailLayout = ({ brandName, brandUrl, children, preview }: EmailLayoutProps) => (
+export const EmailLayout = ({ brandName, brandUrl, children, preview, unsubscribeUrl }: EmailLayoutProps) => (
 	<Html lang="en">
 		<Head>
 			<meta content="light dark" name="color-scheme" />
@@ -34,6 +36,15 @@ export const EmailLayout = ({ brandName, brandUrl, children, preview }: EmailLay
 						{brandUrl.replace(PROTOCOL_PREFIX_REGEX, "")}
 					</Link>
 				</Text>
+				{unsubscribeUrl ? (
+					<Text className={emailClassNames.footer} style={{ ...emailStyles.footer, margin: "8px 0 0" }}>
+						You get these emails because you have an account with {brandName}. Prefer not to?{" "}
+						<Link className={emailClassNames.footerLink} href={unsubscribeUrl} style={emailStyles.footerLink}>
+							Unsubscribe
+						</Link>
+						.
+					</Text>
+				) : null}
 			</Container>
 		</Body>
 	</Html>

@@ -23,6 +23,9 @@
     },
     {
       "path": "../app-errors/tsconfig.lib.json"
+    },
+    {
+      "path": "../rate-limit/tsconfig.lib.json"
     }
   ]
 }

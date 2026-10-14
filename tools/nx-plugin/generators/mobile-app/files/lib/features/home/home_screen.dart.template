@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 
-import '../design_tokens/design_tokens_screen.dart';
+import '../../core/router/app_routes.dart';
 
 class HomeScreen extends StatelessWidget {
   const HomeScreen({super.key});
@@ -27,11 +28,7 @@ class HomeScreen extends StatelessWidget {
                   ),
                   const SizedBox(height: 16),
                   FilledButton(
-                    onPressed: () => Navigator.of(context).push(
-                      MaterialPageRoute<void>(
-                        builder: (_) => const DesignTokensScreen(),
-                      ),
-                    ),
+                    onPressed: () => context.push(AppRoutes.designTokens),
                     child: const Text('Design tokens'),
                   ),
                 ],

@@ -10,12 +10,14 @@ It includes health, Scalar docs, OpenAPI, RPC, and REST transports, a `DevAuthPr
 
 `list` is cached (`.meta({ cache: ["todo"] })`); `create`, `complete`, and `delete` invalidate that cache (`.meta({ invalidatesCache: ["todo"] })`) after a successful write — see `@gentlemans-stack/cache`'s `createCacheMiddleware`, attached once in `src/lib/create-app.ts`.
 
+`create` is rate limited per client IP (`.meta({ rateLimit: { rules: [{ by: "ip", limit: 30, windowMs: 60_000 }] } })`). A refused call returns `429 RATE_LIMIT_EXCEEDED` with a `Retry-After` header. The client address is the last `x-forwarded-for` entry (`TRUSTED_PROXY_HOPS` in `src/lib/rate-limit.ts`). The limiter is `@gentlemans-stack/rate-limit` backed by Redis, in its own namespace so cache invalidation never clears rate-limit windows.
+
 ## Configuration
 
 Add these values to the repository root `.env`:
 
 - `TODO_SERVICE_MONGO_URI` — MongoDB connection URI.
-- `TODO_SERVICE_REDIS_URI` — Redis connection URI, used for response caching.
+- `TODO_SERVICE_REDIS_URI` — Redis connection URI, used for response caching and rate-limit windows.
 - `TODO_SERVICE_CACHE_TTL_MS` — default cache entry TTL in milliseconds; defaults to `30000`.
 - `TODO_SERVICE_API_ADDRESS` — externally advertised service address.
 - `TODO_SERVICE_API_HOST` — listener host; defaults to `0.0.0.0`.

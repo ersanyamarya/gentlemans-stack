@@ -31,6 +31,15 @@ describe("mobileAppGenerator", () => {
 		assert.ok(tree.read("apps/todo-mobile/lib/main.dart", "utf8").includes("runApp(const TodoMobileApp())"));
 		assert.ok(tree.exists("apps/todo-mobile/lib/core/theme/app_theme.dart"));
 		assert.ok(tree.exists("apps/todo-mobile/lib/features/design_tokens/design_tokens_screen.dart"));
+		assert.ok(tree.read("apps/todo-mobile/lib/app.dart", "utf8").includes("routerConfig: appRouter"));
+		assert.ok(tree.read("apps/todo-mobile/lib/core/router/app_router.dart", "utf8").includes("path: AppRoutes.designTokens"));
+		assert.ok(
+			tree.read("apps/todo-mobile/lib/core/logging/app_logger.dart", "utf8").includes("final Logger appLog = Logger('app');")
+		);
+		assert.ok(tree.read("apps/todo-mobile/lib/main.dart", "utf8").includes("initLogging();"));
+		assert.ok(
+			tree.read("apps/todo-mobile/test/logging_test.dart", "utf8").includes("package:todo_mobile/core/logging/app_logger.dart")
+		);
 		assert.ok(tree.read("apps/todo-mobile/test/widget_test.dart", "utf8").includes("package:todo_mobile/app.dart"));
 		assert.equal(callback, undefined);
 	});

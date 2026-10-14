@@ -34,7 +34,8 @@ hand-copy a real product's code.
    (`<x>.repository.ts` + its Mongoose schema) — see the `domain-repository-tests` skill.
 4. Implement the handler in `services/<x>-service/src/lib/handlers/`, wired through
    `implement(contract).$context<RequestContext>()`, guarded by `requireRole(...)` from
-   `libs/auth` where needed — see the `service-handler-tests` and `api-endpoints` skills.
+   `libs/auth` where needed — see the `service-handler-tests` and `api-endpoints` skills. Public or
+   abuse-prone procedures get a `rateLimit` meta in the contract (`libs/rate-limit`; Todo `create` is the example).
 5. Typecheck/test affected layers, then check the generated spec at `/docs`.
 6. Update docs in the same change — see below.
 
@@ -43,9 +44,11 @@ hand-copy a real product's code.
 `pnpm nx g @gentlemans-stack/nx-plugin:mobile-app <name>` (needs the Flutter SDK; `--skipFlutter`
 writes files only). It creates `apps/<name>` as a Flutter project wrapped by `project.json`
 (`pnpm nx run <name>:analyze|test|format|run`), a theme generated from `ui-libs/design-tokens`, and a
-Design tokens screen; `apps/todo-mobile` is the worked example (shell only, no API calls yet). Edit
+Design tokens screen, wired through a `go_router` router (`lib/core/router`) and `package:logging` (`lib/core/logging`);
+`apps/todo-mobile` is the worked example (shell only, no API calls yet; add screens with the `add-flutter-page` skill). Edit
 `ui-libs/design-tokens/src/tokens.json`, then `pnpm nx run design-tokens:generate` rewrites
-`app_tokens.g.dart` + bundled fonts in every Flutter app, the web `tokens.css` and
+`app_tokens.g.dart` + bundled fonts in every Flutter app, the web `tokens.css` (WOFF2 fonts compressed from the TTFs),
+`apps/email-templates/src/email-tokens.g.ts` (literal colors, since mail clients ignore CSS variables) and
 `docs/design-tokens.md`; `design-tokens:generate-check` catches drift. Status colors (danger/info/success/warning, each
 base/on/container/onContainer) map to shadcn (`bg-success`, `bg-destructive-container`) and Material (`error*` roles plus
 `context.status` for the rest). Any `ui-libs/*` design system whose

@@ -37,6 +37,8 @@ export const commonContractErrors = {
 
 export const resourceNotFoundContractError = defineContractErrors("RESOURCE_NOT_FOUND");
 
+export const rateLimitContractError = defineContractErrors("RATE_LIMIT_EXCEEDED");
+
 export const appErrorOpenApiCommonSchemas = Object.fromEntries([
 	...Object.values(appErrorDefinitions).map(({ metadata: schema, openApiComponentName }) => [openApiComponentName, { schema }]),
 	["UnauthenticatedReason", { schema: unauthenticatedReasonSchema }],

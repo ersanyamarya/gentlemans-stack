@@ -1,0 +1,11 @@
+{
+  "name": "@gentlemans-stack/image-gen-tools",
+  "version": "0.0.1",
+  "private": true,
+  "type": "module",
+  "devDependencies": {
+    "@types/node": "catalog:",
+    "playwright-core": "catalog:",
+    "sharp": "catalog:"
+  }
+}

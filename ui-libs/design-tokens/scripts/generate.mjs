@@ -1,11 +1,12 @@
 #!/usr/bin/env node
-// Generates web CSS variables (for every ui-libs/* design system importing ./tokens.css), Flutter Dart constants (one file per apps/*/pubspec.yaml app) and a swatch doc from src/tokens.json.
+// Generates web CSS variables (for every ui-libs/* design system importing ./tokens.css), Flutter Dart constants (one file per apps/*/pubspec.yaml app), the email-templates color constants and a swatch doc from src/tokens.json.
 // Usage: node generate.mjs [--check]   (--check exits 1 if generated files are stale)
 import { spawnSync } from "node:child_process";
 import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { compress } from "wawoff2";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "../../..");
 const tokens = JSON.parse(readFileSync(resolve(root, "ui-libs/design-tokens/src/tokens.json"), "utf8"));
@@ -54,12 +55,14 @@ const block = (selector, vars) =>
 		.map(([k, v]) => `\t${k}: ${v};`)
 		.join("\n")}\n}\n`;
 
+const TTF = /\.ttf$/;
+const toWoff2 = (file) => file.replace(TTF, ".woff2");
 const fonts = Object.values(tokens.font);
 const fontFaces = fonts
 	.flatMap((font) => font.files.map((f) => ({ ...f, family: font.family })))
 	.map(
 		(f) =>
-			`@font-face {\n\tfont-display: swap;\n\tfont-family: "${f.family}";\n\tfont-style: normal;\n\tfont-weight: ${f.weight};\n\tsrc: url("../../../design-tokens/fonts/${f.file}") format("truetype");\n}\n`
+			`@font-face {\n\tfont-display: swap;\n\tfont-family: "${f.family}";\n\tfont-style: normal;\n\tfont-weight: ${f.weight};\n\tsrc: url("../../../design-tokens/fonts/${toWoff2(f.file)}") format("woff2");\n}\n`
 	)
 	.join("\n");
 const { durationMs, easing } = tokens.motion;
@@ -122,6 +125,12 @@ dart += `/// Success, warning and info colors (danger is ColorScheme.error). Rea
 		"\n"
 	)}\n    );\n  }\n}\n\nextension AppStatusColorsContext on BuildContext {\n  AppStatusColors get status => Theme.of(this).extension<AppStatusColors>()!;\n}\n\n`;
 dart += `abstract final class AppTokens {\n${palette("light", tokens.color.light)}\n${palette("dark", tokens.color.dark)}\n`;
+// Flat constants too: `AppTokens.light.accent` is not a constant expression, `AppTokens.lightAccent` is.
+for (const mode of ["light", "dark"]) {
+	dart += `${Object.entries(tokens.color[mode])
+		.map(([k, v]) => `  static const Color ${mode}${cap(k)} = ${dartHex(v)};`)
+		.join("\n")}\n\n`;
+}
 dart += `  static const fontFamily = '${tokens.font.sans.family.replace(/ /g, "")}';\n  static const controlRadius = ${tokens.radius.control}.0;\n  static const cardRadius = ${tokens.radius.card}.0;\n  static const borderWidth = ${tokens.border.width}.0;\n  static const motionDuration = Duration(milliseconds: ${durationMs});\n  static const motionCurve = Cubic(${easing.join(", ")});\n}\n`;
 
 // Dart output goes through `dart format` so the committed file is stable under the app's format check.
@@ -136,12 +145,30 @@ const formatDart = (source) => {
 	return readFileSync(file, "utf8");
 };
 
+// ---- Email --------------------------------------------------------------
+// Email clients cannot read CSS variables, so apps/email-templates gets the literal values as TypeScript constants (tab-indented, keys in token order, so Biome leaves the file alone).
+const tsColors = (c) =>
+	`{\n${Object.entries(c)
+		.map(([k, v]) => `\t\t${k}: "${v}",`)
+		.join("\n")}\n\t}`;
+const emailTs = `// ${banner}
+export const emailColors = {
+	dark: ${tsColors(tokens.color.dark)},
+	light: ${tsColors(tokens.color.light)},
+} as const;
+
+/** The web font first; mail clients that cannot load it fall back to Arial. */
+export const emailFontFamily = "${tokens.font.sans.family}, Arial, sans-serif";
+
+export const emailRadius = { card: ${tokens.radius.card}, control: ${tokens.radius.control} } as const;
+`;
+
 // ---- Docs ---------------------------------------------------------------
 const swatchRows = colorKeys.map((k) => `| \`${k}\` | \`${tokens.color.light[k]}\` | \`${tokens.color.dark[k]}\` |`).join("\n");
 const doc = `<!-- ${banner} -->
 # Design tokens
 
-Source: \`ui-libs/design-tokens/src/tokens.json\`. Web consumes \`tokens.css\`; each Flutter app consumes \`lib/core/theme/app_tokens.g.dart\`.
+Source: \`ui-libs/design-tokens/src/tokens.json\`. Web consumes \`tokens.css\`; each Flutter app consumes \`lib/core/theme/app_tokens.g.dart\`; email templates consume \`apps/email-templates/src/email-tokens.g.ts\`.
 The live view is the \`/design\` route in \`apps/todo-ui\` and the Design tokens screen in the mobile app.
 
 | Token | Light | Dark |
@@ -170,6 +197,9 @@ const designSystems = readdirSync(resolve(root, "ui-libs"), { withFileTypes: tru
 	})
 	.map((e) => e.name);
 const outputs = [...designSystems.map((name) => [`ui-libs/${name}/src/styles/tokens.css`, css]), ["docs/design-tokens.md", doc]];
+if (existsSync(resolve(root, "apps/email-templates/src"))) {
+	outputs.push(["apps/email-templates/src/email-tokens.g.ts", emailTs]);
+}
 if (flutterApps.length > 0) {
 	const formatted = formatDart(dart);
 	for (const app of flutterApps) {
@@ -181,6 +211,23 @@ if (flutterApps.length > 0) {
 const fontSourceDir = resolve(root, "ui-libs/design-tokens/fonts");
 const fontFiles = [...fonts.flatMap((font) => font.files.map((f) => f.file)), "LICENSES.txt"];
 let stale = false;
+
+// The TTF files are the source; browsers get a WOFF2 built from each (Flutter cannot load WOFF2).
+for (const file of fonts.flatMap((font) => font.files.map((f) => f.file))) {
+	const woff2 = toWoff2(file);
+	const to = resolve(fontSourceDir, woff2);
+	// biome-ignore lint/performance/noAwaitInLoops: wawoff2 shares one WASM heap, so parallel calls produce different bytes.
+	const content = Buffer.from(await compress(readFileSync(resolve(fontSourceDir, file))));
+	if (check) {
+		if (!(existsSync(to) && content.equals(readFileSync(to)))) {
+			console.error(`stale: ui-libs/design-tokens/fonts/${woff2}`);
+			stale = true;
+		}
+	} else {
+		writeFileSync(to, content);
+		console.log(`wrote ui-libs/design-tokens/fonts/${woff2}`);
+	}
+}
 for (const app of flutterApps) {
 	const fontTargetDir = resolve(root, "apps", app, "assets/fonts");
 	for (const file of fontFiles) {

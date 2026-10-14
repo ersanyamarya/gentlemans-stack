@@ -5,6 +5,7 @@ import {
 	authenticationContractErrors,
 	commonContractErrors,
 	defineContractErrors,
+	rateLimitContractError,
 	resourceNotFoundContractError,
 	transportContractErrors,
 } from "./errors";
@@ -33,11 +34,14 @@ describe("shared contract error sets", () => {
 			"USER_UNAUTHORIZED",
 		]);
 		expect(Object.keys(resourceNotFoundContractError)).toEqual(["RESOURCE_NOT_FOUND"]);
+		expect(Object.keys(rateLimitContractError)).toEqual(["RATE_LIMIT_EXCEEDED"]);
+		expect(rateLimitContractError.RATE_LIMIT_EXCEEDED.status).toBe(429);
 	});
 
 	it("registers every referenced OpenAPI metadata schema", () => {
 		expect(Object.keys(appErrorOpenApiCommonSchemas).sort()).toEqual([
 			"InternalServiceErrorMetadata",
+			"RateLimitExceededErrorMetadata",
 			"ResourceNotFoundErrorMetadata",
 			"SyntaxErrorMetadata",
 			"UnauthenticatedErrorMetadata",

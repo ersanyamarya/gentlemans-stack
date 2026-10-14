@@ -9,16 +9,23 @@
       "import": "./src/mongodb-connector.ts",
       "default": "./src/mongodb-connector.ts"
     },
-    "./package.json": "./package.json"
+    "./package.json": "./package.json",
+    "./mongo-rate-limit-provider": {
+      "types": "./src/mongo-rate-limit-provider.ts",
+      "import": "./src/mongo-rate-limit-provider.ts",
+      "default": "./src/mongo-rate-limit-provider.ts"
+    }
   },
   "main": "./src/mongodb-connector.ts",
   "types": "./src/mongodb-connector.ts",
   "dependencies": {
     "@gentlemans-stack/connector-factory": "workspace:*",
+    "@gentlemans-stack/rate-limit": "workspace:*",
     "mongoose": "catalog:"
   },
   "devDependencies": {
     "@types/node": "catalog:",
+    "mongodb-memory-server": "catalog:",
     "vitest": "catalog:"
   },
   "nx": {

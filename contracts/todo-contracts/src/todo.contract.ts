@@ -1,4 +1,4 @@
-import { commonContractErrors, resourceNotFoundContractError } from "@gentlemans-stack/contract-kit/errors";
+import { commonContractErrors, rateLimitContractError, resourceNotFoundContractError } from "@gentlemans-stack/contract-kit/errors";
 import { todoIdSchema, todoSchema } from "@gentlemans-stack/todo-model";
 import { oc } from "@orpc/contract";
 import { z } from "zod";
@@ -6,10 +6,16 @@ import { z } from "zod";
 export type TodoContractMeta = Readonly<{
 	cache?: readonly string[];
 	invalidatesCache?: readonly string[];
+	/** Same shape `createRateLimitMiddleware` reads from `@gentlemans-stack/rate-limit`. Every rule is checked. */
+	rateLimit?: Readonly<{
+		onStoreFailure?: "closed" | "open";
+		rules: readonly { by: string; limit: number; windowMs: number }[];
+	}>;
 }>;
 
 const base = oc.$meta<TodoContractMeta>({}).errors(commonContractErrors);
 const withNotFound = base.errors(resourceNotFoundContractError);
+const withRateLimit = base.errors(rateLimitContractError);
 
 export const createTodoInputSchema = z.object({ title: z.string().min(1) }).meta({ id: "CreateTodoInput" });
 
@@ -25,14 +31,14 @@ const list = base
 	.meta({ cache: ["todo"] })
 	.output(z.array(todoSchema));
 
-const create = base
+const create = withRateLimit
 	.route({
 		description: "Create a todo.",
 		method: "POST",
 		path: "/",
 		summary: "Create todo",
 	})
-	.meta({ invalidatesCache: ["todo"] })
+	.meta({ invalidatesCache: ["todo"], rateLimit: { rules: [{ by: "ip", limit: 30, windowMs: 60_000 }] } })
 	.input(createTodoInputSchema)
 	.output(todoSchema);
 

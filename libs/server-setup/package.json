@@ -37,6 +37,7 @@
     "@gentlemans-stack/auth": "workspace:*",
     "@gentlemans-stack/cache": "workspace:*",
     "@gentlemans-stack/contract-kit": "workspace:*",
+    "@gentlemans-stack/rate-limit": "workspace:*",
     "@gentlemans-stack/request-logger": "workspace:*",
     "@hono/node-server": "catalog:",
     "@orpc/openapi": "catalog:",

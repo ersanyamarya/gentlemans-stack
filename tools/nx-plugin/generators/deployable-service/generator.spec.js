@@ -3,6 +3,8 @@ const { describe, it } = require("node:test");
 const { createTreeWithEmptyWorkspace } = require("@nx/devkit/testing");
 const { deployableServiceGenerator } = require("./generator");
 
+const SERVICE_SERVER_RATE_LIMITER_OPTION = /serviceServerApp\(router, \{[\s\S]*rateLimiter,/;
+
 const createWorkspaceTree = () => {
 	const tree = createTreeWithEmptyWorkspace();
 	tree.write("pnpm-workspace.yaml", 'packages:\n  - "tools/*"\nallowBuilds:\n  protobufjs: true\n');
@@ -61,6 +63,11 @@ describe("deployableServiceGenerator", () => {
 		assert.ok(!config.includes("global-types"));
 		assert.ok(createApp.includes("createDevAuthProvider"));
 		assert.ok(createApp.includes("createAuthenticateMiddleware"));
+		assert.equal(packageJson.dependencies["@gentlemans-stack/rate-limit"], "workspace:*");
+		assert.ok(createApp.includes("rateLimiter: RateLimiter;"));
+		assert.match(createApp, SERVICE_SERVER_RATE_LIMITER_OPTION);
+		assert.ok(main.includes("createMongoRateLimitProvider("));
+		assert.ok(main.includes("ensureRateLimitIndexes(mongodbConnector.getConnection())"));
 		assert.ok(!createApp.includes("Domains"));
 		assert.ok(tree.exists("services/notifications-api/__tests__/app.spec.ts"));
 		assert.ok(!tree.exists("services/notifications-api/cloud-run.config.sh"));
@@ -82,6 +89,9 @@ describe("deployableServiceGenerator", () => {
 		assert.equal(packageJson.dependencies.mongoose, undefined);
 		assert.ok(!appTsConfig.references.some(({ path }) => path.includes("connectors")));
 		assert.ok(!main.includes("createMongoDBConnector"));
+		assert.equal(packageJson.dependencies["@gentlemans-stack/rate-limit"], "workspace:*");
+		assert.ok(main.includes("createMemoryRateLimitProvider()"));
+		assert.ok(!main.includes("createMongoRateLimitProvider"));
 		assert.ok(!config.includes("MONGO_URI"));
 		assert.ok(config.includes("WEBHOOKS_API_ADDRESS"));
 	});

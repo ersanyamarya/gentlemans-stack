@@ -46,6 +46,12 @@ export const resourceNotFoundErrorMetadataSchema = z
 
 export const internalServiceErrorMetadataSchema = z.object({}).meta({ id: "InternalServiceErrorMetadata" });
 
+export const rateLimitExceededErrorMetadataSchema = z
+	.object({
+		cause: z.string(),
+	})
+	.meta({ id: "RateLimitExceededErrorMetadata" });
+
 export const appErrorDefinitions = {
 	INPUT_VALIDATION_ERROR: {
 		description: "The request body or parameters failed validation.",
@@ -60,6 +66,13 @@ export const appErrorDefinitions = {
 		name: "InternalServiceError",
 		openApiComponentName: "InternalServiceErrorMetadata",
 		status: 500,
+	},
+	RATE_LIMIT_EXCEEDED: {
+		description: "Too many requests were made in a short time. Wait for the Retry-After period and try again.",
+		metadata: rateLimitExceededErrorMetadataSchema,
+		name: "RateLimitExceededError",
+		openApiComponentName: "RateLimitExceededErrorMetadata",
+		status: 429,
 	},
 	RESOURCE_NOT_FOUND: {
 		description: "The requested resource could not be found.",

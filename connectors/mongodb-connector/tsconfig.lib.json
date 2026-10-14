@@ -12,6 +12,9 @@
   "references": [
     {
       "path": "../connector-factory/tsconfig.lib.json"
+    },
+    {
+      "path": "../../libs/rate-limit/tsconfig.lib.json"
     }
   ]
 }

@@ -6,10 +6,12 @@ export type EmailTemplate<TProps> = (props: TProps) => ReactElement;
 
 /** A transport capable of delivering rendered email content. */
 export type EmailSender<TDelivery> = {
-	send: (message: { html: string; subject: string; text: string; to: string | string[] }) => Promise<TDelivery>;
+	send: (message: { from?: string; html: string; subject: string; text: string; to: string | string[] }) => Promise<TDelivery>;
 };
 
 export type SendEmailInput<TProps> = {
+	/** Overrides the transport's default sender for this message. */
+	from?: string;
 	props: TProps;
 	subject: string;
 	template: EmailTemplate<TProps>;
@@ -23,10 +25,10 @@ export const sendEmail = async <TProps, TDelivery>(
 	emailSender: EmailSender<TDelivery>,
 	input: SendEmailInput<TProps>
 ): Promise<TDelivery> => {
-	const { props, subject, template, to } = input;
+	const { from, props, subject, template, to } = input;
 	const element = template(props);
 
 	const [html, text] = await Promise.all([render(element), render(element, { plainText: true })]);
 
-	return emailSender.send({ html, subject, text, to });
+	return emailSender.send(from ? { from, html, subject, text, to } : { html, subject, text, to });
 };
