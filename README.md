@@ -17,6 +17,23 @@ See [docs/opinions.md](docs/opinions.md) for the reasoning behind every stack ch
 - A MongoDB instance (local or Atlas) to run `todo-service` — `docker compose up -d` in
   [LOCAL_INFRA](LOCAL_INFRA) starts one, plus a Mongo Express UI
 
+### Agent tooling (installed once per machine)
+
+Claude Code tooling is global, not repeated in each repo. The repo's tracked `.claude/settings.json` holds only
+project hooks (format on edit, the Nx plugin, sandbox rules).
+
+- MCP servers in `~/.claude.json`: `graft`, `context7`, `fallow`, `chrome-devtools`, `shadcn`
+- Plugin `context-mode@context-mode`, plus the `graft` hooks in `~/.claude/settings.json`
+- `CONTEXT7_API_KEY` exported in your shell (for example in `~/.zshrc`); never write the key into a repo file
+- Generic skills, rules and agents from [agentry-labs](https://github.com/ersanyamarya/agentry-labs):
+  `scripts/install.sh --global --bundle global`, and `--bundle flutter`, `--bundle mongodb` or `--bundle web` where they apply
+  (add `--source <path to a local checkout>` to avoid cloning)
+- Skills tied to this stack's layers and generators (`api-endpoints`, `service-handler-tests`, ...) live in this
+  repo's `.claude/skills` and are copied into projects built from it
+
+`node scripts/apply-global.mjs` in agentry-labs previews the changes to your global settings and MCP servers before
+writing them. A repo-level `.mcp.json` is only for servers that belong to that project.
+
 ## Getting started
 
 ```bash

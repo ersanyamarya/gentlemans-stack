@@ -78,6 +78,28 @@ twin of the tokens screen: `/design` in `apps/todo-ui`.
 - Shared generator mechanics belong in `tools/nx-plugin/generators/shared`; keep package-specific
   dependencies, source templates, and runtime configuration in the owning generator.
 
+## Agent tooling
+
+`graft`, `context7`, `fallow`, `chrome-devtools`, `shadcn` and the `context-mode` plugin are installed globally, so the
+repo's `.claude/settings.json` and `.mcp.json` must not repeat them (they would load twice). Generic skills come from
+agentry-labs bundles (`global`, `flutter`, `mongodb`, `web`); stack-specific skills live in `.claude/skills` here.
+
+Project hooks (tracked `.claude/settings.json`): `pnpm run fix` after Write/Edit, and a Stop hook,
+`scripts/agent-hooks/flutter-stop.mjs`, that formats, fixes and analyzes only the Flutter apps with changed `.dart` files.
+It never blocks the agent and does nothing when no Dart file changed. Prerequisites are listed in the README under "Agent tooling".
+
+## Skill hand-offs
+
+Three generic skills come from agentry-labs, so this repo records the stack facts they rely on:
+
+- **flutter-quality-gate**: per app run `pnpm nx run <app>:format`, `:analyze`, `:test`, and
+  `pnpm nx run design-tokens:generate-check` when `tokens.json` or a theme file changed. Never hand-edit
+  `lib/core/theme/app_tokens.g.dart` or `assets/fonts/`.
+- **shadcn**: `ui-libs/design-system` is the only package with a `components.json`; pass `-c ui-libs/design-system`.
+  Apps such as `apps/todo-ui` consume it as a `workspace:*` dependency and need a matching `@` alias in their
+  `vite.config.mts` (the package uses `@/*` internally; the rest of the repo uses relative imports).
+- **sync-docs-from-diff**: the "Keeping the docs current" table below is the doc-ownership map it follows.
+
 ## Keeping the docs current
 
 Documentation is part of the change, not a follow-up:
