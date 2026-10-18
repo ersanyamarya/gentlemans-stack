@@ -96,7 +96,7 @@ Source of truth for progress. Tick a step only after its test in the tables belo
 - [ ] 8.1 Publish @gentlemans-stack/* libs to npm and replace sync-from-stack with versioned dependencies (Opus)
 - [ ] 8.2 A gentlemans-stack CLI (init, add, update, doctor) that wraps the Nx generators and replaces the shell install... (Opus)
 - [ ] 8.3 More platform add-ons (platforms/aws, platforms/azure) and more --deploy targets (Sonnet)
-- [ ] 8.4 Turn agentry-labs into a versioned plugin/marketplace so --sync becomes a plugin update (Sonnet)
+- [ ] 8.4 Turn agentry-labs into a versioned plugin/marketplace so --sync becomes a plugin update; each skill-shelf group becomes a plugin and `scripts/shelf.mjs` is retired (Sonnet)
 - [ ] 8.5 Revisit large leftovers: DeskMate's fork (plugin-kit, connectors), the stack's mobile and web UI kits, design-... (Opus)
 
 ---
@@ -223,7 +223,7 @@ Starts only after Phases 0 to 7 are merged and green. Each item gets its own pla
 | 8.1 | Publish `@gentlemans-stack/*` libs to npm and replace `sync-from-stack` with versioned dependencies | **Opus** | A fresh project installs from npm and passes its tests without copied kit code |
 | 8.2 | A `gentlemans-stack` CLI (init, add, update, doctor) that wraps the Nx generators and replaces the shell installer | **Opus** | `npx gentlemans-stack init` produces a project equal to today's template output |
 | 8.3 | More platform add-ons (`platforms/aws`, `platforms/azure`) and more `--deploy` targets | Sonnet | Same boundary lint and generator tests as GCP |
-| 8.4 | Turn agentry-labs into a versioned plugin/marketplace so `--sync` becomes a plugin update | Sonnet | Install on a clean machine; skills and hooks load once |
+| 8.4 | Turn agentry-labs into a versioned plugin/marketplace so `--sync` becomes a plugin update. Each `~/.claude/skill-shelf` group (`video`, `audit`, `flutter-assets`) becomes its own plugin, switched on and off with Claude Code's built-in plugin enable/disable, globally or per project; then retire `scripts/shelf.mjs` and the shelf folder | Sonnet | Install on a clean machine; skills and hooks load once; disabling a group's plugin removes its skills from the listing, enabling it in one project shows them only there |
 | 8.5 | Revisit large leftovers: DeskMate's fork (`plugin-kit`, connectors), the stack's mobile and web UI kits, `design-tokens` as a package | **Opus** | Written proposal per item, reviewed before any change |
 
 ## Order and dependencies
