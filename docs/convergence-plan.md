@@ -38,6 +38,8 @@ Source of truth for progress. Tick a step only after its test in the tables belo
 
 - [x] 2.6 Shared project hooks: `pnpm run fix` after Write/Edit and a Flutter Stop hook (`scripts/agent-hooks/flutter-stop.mjs`, changed files only) in the stack, DeskMate, mqtizer and wemove (Sonnet) (tested on todo-mobile and the three apps)
 
+- [x] 2.7 Graft: single global install (mise, latest), global statusLine, repos "unwired" so `graft init`/refresh stops re-adding hooks, graphs rebuilt in every repo (Sonnet) (done 2026-10-18: graft 0.23.0 via mise, npm-global removed, global shims and statusLine refreshed, six repos unwired, graphs rebuilt; backups in the session scratchpad)
+
 **Phase 3: Stack kit convergence (code)**
 
 - [ ] 3.1 Reconcile libs/auth: mqtizer's typed TClaims + authenticateRequest as base, fold in wemove's provider-chain an... (Opus)
@@ -142,6 +144,7 @@ Commit rule: no AI attribution lines in commits or PRs (your global rule overrid
 | 2.3 | Remove duplicated graft/context-mode/context7 entries and the `vscode-copilot` hooks from every repo's `.mcp.json` and `settings.json`; keep Flutter/format hooks and project-only MCPs (mqtizer, playwright, netlify) | Haiku | In each repo a session loads each MCP once; hook output appears once per event |
 | 2.4 | Remove copied `.claude/helpers/graft-*.cjs` from repos once global ones are used | Haiku | Graft status line and hooks still work in a fresh session |
 | 2.6 | Shared project hooks: `pnpm run fix` after Write/Edit and one Flutter Stop hook script in the stack, replacing the hand-written per-app versions in mqtizer and wemove and added to DeskMate | Sonnet | On `todo-mobile` and each app: add an unformatted `.dart` file, run the script; it formats and fixes only that file, reports analyzer issues, exits 0 and touches no other file |
+| 2.7 | Graft single source: upgrade graft via mise and remove the stale npm-global 0.18.0; re-bake the global hook shim; add graft's statusLine to the global settings; per repo delete the ignored `.claude/helpers/graft-*.cjs` and `graft/.cache/wiring-stamp.json` and drop `statusLine`/`subagentStatusLine` from the tracked `settings.json`, so graft's wiring refresh sees no wired host; run `graft build` in each repo | Sonnet | `graft --version` shows the new version everywhere; start a session in each repo: hooks and statusline fire once, no `.claude/helpers` or `.mcp.json` reappears, `git status` stays clean; `graft check` passes in all repos |
 | 2.5 | Document the global prerequisites (graft, context-mode, context7, env var) in stack README and CLAUDE.md | Sonnet | New-machine checklist in README is followable end to end |
 
 ## Phase 3: Stack kit convergence (code)
