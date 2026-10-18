@@ -30,9 +30,9 @@ Source of truth for progress. Tick a step only after its test in the tables belo
 
 **Phase 2: Consistent MCP, settings and hooks**
 
-- [~] 2.1 Global config (you approve): graft, context7 (key from $CONTEXT7_API_KEY), fallow, chrome-devtools, shadcn MCP... (Sonnet) (applied 2026-10-18: chrome-devtools, fallow, shadcn added, backups kept; context7 still uses the literal key until you confirm the env var reaches Claude)
-- [x] 2.2 Stack template: tracked .mcp.json with no secrets (project servers only), tracked .claude/settings.json with o... (Sonnet)
-- [x] 2.3 Remove duplicated graft/context-mode/context7 entries and the vscode-copilot hooks from every repo's .mcp.json... (Haiku) (done in 5 repos; agentry-labs own config left for your review; project-level fallow/shadcn/chrome-devtools entries removed after 2.1)
+- [x] 2.1 Global config (you approve): graft, context7 (key from $CONTEXT7_API_KEY), fallow, chrome-devtools, shadcn MCP... (Sonnet) (applied 2026-10-18: chrome-devtools, fallow, shadcn added, backups kept; context7 reads `${CONTEXT7_API_KEY}`, exported from `~/.zshenv` since `~/.zshrc` only loads in interactive shells and the desktop app never saw it; `claude mcp list` shows each server once with no missing-variable warning; revised the same day: fallow, chrome-devtools and shadcn moved back to project scope to cut per-session context, so only graft, context7 and context-mode stay global)
+- [x] 2.2 Stack template: tracked .mcp.json with no secrets (project servers only), tracked .claude/settings.json with o... (Sonnet) (2026-10-18: `.mcp.json` un-ignored and tracked in stack, DeskMate, mqtizer, wemove, arya-folio with unpinned `npx -y <pkg>@latest` servers; fallow+shadcn everywhere, chrome-devtools where a web app exists (not wemove); mqtizer's own server loads its token via `node --env-file-if-exists=.env`; agentry-labs keeps none)
+- [x] 2.3 Remove duplicated graft/context-mode/context7 entries and the vscode-copilot hooks from every repo's .mcp.json... (Haiku) (done in all 6 repos; agentry-labs' gitignored `.mcp.json` emptied 2026-10-18, its old context-mode/context7/chrome-devtools entries backed up in the session scratchpad; project-level fallow/shadcn/chrome-devtools entries removed after 2.1)
 - [ ] 2.4 Remove copied .claude/helpers/graft-*.cjs from repos once global ones are used (Haiku) (revised: helpers are gitignored and written by `graft init`, so nothing to delete; see risk note)
 - [x] 2.5 Document the global prerequisites (graft, context-mode, context7, env var) in stack README and CLAUDE.md (Sonnet)
 

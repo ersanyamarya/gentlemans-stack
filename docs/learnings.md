@@ -13,6 +13,14 @@ the top. Keep each entry short: what was learned/decided, and why it matters.
 
 ---
 
+## 2026-10-18 — Agent tooling env and context cost
+
+- **Secrets that MCP config expands (`${CONTEXT7_API_KEY}`) must be exported from `~/.zshenv`, not `~/.zshrc`.** The desktop
+  app and its tool shells start non-interactive zsh, which skips `~/.zshrc`; context7 then connected keylessly and only
+  `claude mcp list` warned about the missing variable. `zsh -c` vs `zsh -ic` shows the difference.
+- **Every user-scoped MCP server costs context in every repo.** Tool schemas load on demand, but each connected server's
+  instructions block and tool-name list arrive at session start whether used or not; only project scope avoids that.
+
 ## 2026-10-13 — Porting rate limits, token outputs and the mobile skeleton back
 
 - **Rate-limit windows live in their own Redis namespace** (`todo-service-rate-limit`), never under the cache prefix: cache

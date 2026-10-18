@@ -19,12 +19,13 @@ See [docs/opinions.md](docs/opinions.md) for the reasoning behind every stack ch
 
 ### Agent tooling (installed once per machine)
 
-Claude Code tooling is global, not repeated in each repo. The repo's tracked `.claude/settings.json` holds only
-project hooks (format on edit, the Nx plugin, sandbox rules).
+Only tooling every repo needs is global. The repo's tracked `.claude/settings.json` holds only project hooks (format on
+edit, the Nx plugin, sandbox rules), and its tracked `.mcp.json` adds `fallow`, `chrome-devtools` and `shadcn` through
+`npx -y <pkg>@latest` (Claude asks once per machine before starting them).
 
-- MCP servers in `~/.claude.json`: `graft`, `context7`, `fallow`, `chrome-devtools`, `shadcn`
+- MCP servers in `~/.claude.json`: `graft`, `context7`
 - Plugin `context-mode@context-mode`, plus the `graft` hooks in `~/.claude/settings.json`
-- `CONTEXT7_API_KEY` exported in your shell (for example in `~/.zshrc`); never write the key into a repo file
+- `CONTEXT7_API_KEY` exported from `~/.zshenv` (the desktop app never reads `~/.zshrc`); never write the key into a repo file
 - Generic skills, rules and agents from [agentry-labs](https://github.com/ersanyamarya/agentry-labs):
   `scripts/install.sh --global --bundle global`, and `--bundle flutter`, `--bundle mongodb` or `--bundle web` where they apply
   (add `--source <path to a local checkout>` to avoid cloning)
@@ -32,7 +33,8 @@ project hooks (format on edit, the Nx plugin, sandbox rules).
   repo's `.claude/skills` and are copied into projects built from it
 
 `node scripts/apply-global.mjs` in agentry-labs previews the changes to your global settings and MCP servers before
-writing them. A repo-level `.mcp.json` is only for servers that belong to that project.
+writing them. A repo-level `.mcp.json` is only for servers that belong to that project, and holds no secrets: use
+`${VAR}` expansion or let the server read the project's `.env`.
 
 ## Getting started
 

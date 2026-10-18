@@ -80,8 +80,9 @@ twin of the tokens screen: `/design` in `apps/todo-ui`.
 
 ## Agent tooling
 
-`graft`, `context7`, `fallow`, `chrome-devtools`, `shadcn` and the `context-mode` plugin are installed globally, so the
-repo's `.claude/settings.json` and `.mcp.json` must not repeat them (they would load twice). Generic skills come from
+`graft`, `context7` and the `context-mode` plugin are installed globally, so the repo's `.claude/settings.json` and
+`.mcp.json` must not repeat them (they would load twice). The tracked `.mcp.json` holds the project servers (`fallow`,
+`chrome-devtools`, `shadcn`) as unpinned `npx -y <pkg>@latest` commands, with no secrets. Generic skills come from
 agentry-labs bundles (`global`, `flutter`, `mongodb`, `web`); stack-specific skills live in `.claude/skills` here.
 
 Project hooks (tracked `.claude/settings.json`): `pnpm run fix` after Write/Edit, and a Stop hook,

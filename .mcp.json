@@ -1,0 +1,16 @@
+{
+  "mcpServers": {
+    "chrome-devtools": {
+      "args": ["-y", "chrome-devtools-mcp@latest"],
+      "command": "npx"
+    },
+    "fallow": {
+      "args": ["-y", "--package", "fallow@latest", "fallow-mcp"],
+      "command": "npx"
+    },
+    "shadcn": {
+      "args": ["-y", "shadcn@latest", "mcp"],
+      "command": "npx"
+    }
+  }
+}
