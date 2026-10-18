@@ -20,6 +20,10 @@ the top. Keep each entry short: what was learned/decided, and why it matters.
   `claude mcp list` warned about the missing variable. `zsh -c` vs `zsh -ic` shows the difference.
 - **Every user-scoped MCP server costs context in every repo.** Tool schemas load on demand, but each connected server's
   instructions block and tool-name list arrive at session start whether used or not; only project scope avoids that.
+- **Skills cost a listing line each, and the listing has a budget (1% of the context window).** Past it Claude Code drops
+  descriptions of the least-used skills, which then rarely trigger. Rarely used groups (video, audit, flutter-assets) are
+  shelved in `~/.claude/skill-shelf` and symlinked in with agentry-labs `scripts/shelf.mjs`; symlinked skill folders load,
+  and skill folders are watched live. Attached `--add-dir` repos add their skills too, so attach only what a task needs.
 
 ## 2026-10-13 — Porting rate limits, token outputs and the mobile skeleton back
 
