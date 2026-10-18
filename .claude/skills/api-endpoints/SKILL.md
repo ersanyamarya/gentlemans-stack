@@ -6,6 +6,8 @@ argument-hint: "Describe the resource and endpoint(s), e.g. add a due-date field
 
 # API Endpoints
 
+> Examples use the Todo resource from the gentlemans-stack template (`models/todo-model`, `contracts/todo-contracts`, `domains/todo-domain`, `services/todo-service`). If this repo has no Todo, use the reference resource its CLAUDE.md names, or the closest existing resource in the same layer, and keep the same pattern.
+
 Use this skill when adding or modifying API endpoints in this Nx/pnpm monorepo. It encodes the workflow demonstrated by the Todo example (`models/todo-model` → `contracts/todo-contracts` → `domains/todo-domain` → `services/todo-service`): portable schema, contract, repository mapping, service composition, and OpenAPI verification.
 
 ## Architecture Map
@@ -119,7 +121,7 @@ Generate `tmp/openapi.json` from the running service and run the bundled checker
 ```bash
 mkdir -p tmp
 curl --fail --silent --show-error http://localhost:3000/openapi.json --output tmp/openapi.json
-python3 ./.claude/skills/api-endpoints/scripts/check-openapi.py tmp/openapi.json
+python3 ${CLAUDE_SKILL_DIR}/scripts/check-openapi.py tmp/openapi.json
 ```
 
 When using an agent terminal, run the serve command as a long-running background process, fetch the spec once available, then kill that process — don't leave the service running after verification unless the user explicitly wants it kept alive.

@@ -6,6 +6,8 @@ argument-hint: "Describe the error change, e.g. add a new unauthorized cause or 
 
 # App Errors
 
+> Examples use the Todo resource from the gentlemans-stack template (`models/todo-model`, `contracts/todo-contracts`, `domains/todo-domain`, `services/todo-service`). If this repo has no Todo, use the reference resource its CLAUDE.md names, or the closest existing resource in the same layer, and keep the same pattern.
+
 Use this skill when changing public error semantics or backend error behavior. Public definitions, contract declarations, and runtime diagnostics intentionally have separate owners.
 
 ## When to Use

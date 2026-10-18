@@ -6,6 +6,8 @@ argument-hint: "Describe the domain repository behavior or integration suite"
 
 # Domain Repository Tests
 
+> Examples use the Todo resource from the gentlemans-stack template (`models/todo-model`, `contracts/todo-contracts`, `domains/todo-domain`, `services/todo-service`). If this repo has no Todo, use the reference resource its CLAUDE.md names, or the closest existing resource in the same layer, and keep the same pattern.
+
 Test persistence behavior through the real repository and Mongoose model against an isolated ephemeral MongoDB. These are integration tests, never unit tests. `domains/todo-domain/src/todo.repository.spec.ts` is the concrete, up-to-date reference for every pattern below.
 
 ## Boundary Rule

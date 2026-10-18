@@ -6,6 +6,8 @@ argument-hint: "Describe the service handler, middleware, router, or transport b
 
 # Service Handler Tests
 
+> Examples use the Todo resource from the gentlemans-stack template (`models/todo-model`, `contracts/todo-contracts`, `domains/todo-domain`, `services/todo-service`). If this repo has no Todo, use the reference resource its CLAUDE.md names, or the closest existing resource in the same layer, and keep the same pattern.
+
 Create meaningful, isolated tests that preserve dependency-inversion boundaries. Prefer the narrowest boundary that proves the behavior.
 
 ## Boundary Router

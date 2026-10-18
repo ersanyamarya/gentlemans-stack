@@ -6,6 +6,8 @@ argument-hint: "Describe the shared library or adapter behavior to test"
 
 # Library and Adapter Tests
 
+> Examples use the Todo resource from the gentlemans-stack template (`models/todo-model`, `contracts/todo-contracts`, `domains/todo-domain`, `services/todo-service`). If this repo has no Todo, use the reference resource its CLAUDE.md names, or the closest existing resource in the same layer, and keep the same pattern.
+
 Choose the narrowest boundary that proves a shared library or adapter's public contract.
 
 ## Routing Rule
