@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import '../../core/theme/app_tokens.g.dart';
+import 'package:todo_mobile/core/theme/app_tokens.g.dart';
 
 /// Shows the generated design tokens the way `/design` shows them on the web.
 class DesignTokensScreen extends StatelessWidget {
@@ -48,10 +48,10 @@ class DesignTokensScreen extends StatelessWidget {
           const SizedBox(height: 24),
           Text('Shape', style: text.titleMedium),
           const SizedBox(height: 8),
-          Row(
+          const Row(
             children: [
               _ShapeBox(label: 'control', radius: AppTokens.controlRadius),
-              const SizedBox(width: 16),
+              SizedBox(width: 16),
               _ShapeBox(label: 'card', radius: AppTokens.cardRadius),
             ],
           ),
@@ -144,10 +144,7 @@ class _Swatch extends StatelessWidget {
       decoration: BoxDecoration(
         color: color,
         borderRadius: BorderRadius.circular(AppTokens.controlRadius),
-        border: Border.all(
-          color: Theme.of(context).dividerColor,
-          width: AppTokens.borderWidth,
-        ),
+        border: Border.all(color: Theme.of(context).dividerColor),
       ),
     );
   }
@@ -170,10 +167,7 @@ class _ShapeBox extends StatelessWidget {
           decoration: BoxDecoration(
             color: Theme.of(context).cardTheme.color,
             borderRadius: BorderRadius.circular(radius),
-            border: Border.all(
-              color: Theme.of(context).dividerColor,
-              width: AppTokens.borderWidth,
-            ),
+            border: Border.all(color: Theme.of(context).dividerColor),
           ),
         ),
         const SizedBox(height: 4),

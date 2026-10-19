@@ -13,6 +13,17 @@ the top. Keep each entry short: what was learned/decided, and why it matters.
 
 ---
 
+## 2026-10-19 — One lint and format config across the projects (plan 3.8, 4.6)
+
+- **Biome doesn't follow an `extends` inside an extended file.** A `biome.shared.jsonc` that itself extended the ultracite
+  presets silently dropped them (217 instead of 347 rules) and narrowed `files.includes` to one file. So each
+  `biome.jsonc` lists the presets, then `./biome.shared.jsonc`; `biome rage --linter` is the quick check.
+- **Biome 2.5 ignores `.editorconfig` by default**, so the editorconfig only guides editors and can't fight Biome.
+- **`dart fix` turns constructors into broken primary-constructor syntax** (`class const DeskMateApp({...})`) under
+  `use_primary_constructors`. Those two rules are off until the apps adopt primary constructors together; they only
+  fired on apps with a recent SDK constraint anyway.
+- **`lint/strict`'s strict inference finds real bugs:** `?? const []` in desk_mate's `_syncSensors` was `List<dynamic>`.
+
 ## 2026-10-19 — Convergence baseline (plan step 0.3)
 
 Taken on `chore/stack-convergence` before Phase 3, so kit code is still as on `main`; step 7.1 compares against it.

@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
-import 'app.dart';
-import 'core/logging/app_logger.dart';
+import 'package:todo_mobile/app.dart';
+import 'package:todo_mobile/core/logging/app_logger.dart';
 
 void main() {
   // First, so every bootstrap step below can log.

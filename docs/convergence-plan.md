@@ -79,6 +79,8 @@ Work in gentlemans-stack first; each step ends with that repo green.
 | 3.5 | ⬜ | Backport small fixes: wemove's `resourceConflictContractError`, mqtizer's mongodb-connector disconnect log, contract-kit specs | Haiku | `nx test contract-kit mongodb-connector` |
 | 3.6 | ⬜ | Reconcile `tools/nx-plugin`: take the stack's cache/rate-limit wiring, add `--deploy=cloud-run\|none` and `--platform=gcp\|none`, keep `generators.json` consistent across repos | Sonnet | Generator specs pass; generate a throwaway service in a temp workspace, then `typecheck` and `test` it |
 | 3.7 | ⬜ | Full stack verification and docs update (README, CLAUDE.md, opinions.md, learnings.md, package READMEs) | Sonnet | `nx run-many -t lint,typecheck,test`; `fallow` clean; docs-lint (Phase 6) passes |
+| 3.8 | ✅ | Same lint and format rules in every Nx repo: `biome.shared.jsonc` (formatter + linter) identical in stack, DeskMate, mqtizer, wemove, each `biome.jsonc` listing the ultracite presets then the shared file and keeping only its ignores/overrides; one `.editorconfig` in all 6 repos *(done 2026-10-19; DeskMate gained the `tanstack` preset with no new findings; arya-folio carries a marked Prettier section until 3.9)* | Sonnet | `biome rage --linter` shows the same 347 rules in all four; `pnpm run check` passes; `md5` of `biome.shared.jsonc` and `.editorconfig` match across repos |
+| 3.9 | ⬜ | Move arya-folio from Prettier to Biome/ultracite with the shared config, then delete its `.editorconfig` override section | Sonnet | `pnpm run check` passes in arya-folio; its `.editorconfig` matches the stack byte for byte; the site builds |
 
 ## Phase 4: Generalised Flutter targets
 
@@ -89,6 +91,7 @@ Work in gentlemans-stack first; each step ends with that repo green.
 | 4.3 | ⬜ | Update `mobile-app` generator + `project.json.template`: flags `--sync-api`, `--codegen`, `--platforms=ios,android,web,macos` | Sonnet | `--skipFlutter` generation in a temp workspace; `nx show project` lists the expected targets |
 | 4.4 | ⬜ | Run real targets on `todo-mobile` (needs Flutter SDK): analyze, test, format-check, build-apk | Haiku | All pass; output matches wemove's equivalents |
 | 4.5 | ⬜ | Reconcile existing apps (`wemove-mobile`, `mqtizermqtt_client`, `desk_mate`) to the preset | Sonnet | `nx show project` target list matches preset; their analyze and test still pass |
+| 4.6 | ✅ | One Flutter lint config: `lint/strict` + `sort_pub_dependencies`, generated files excluded, primary-constructor rules off, in all four apps and the `mobile-app` generator template (`lint` replaces `flutter_lints` in the pubspec template) *(done 2026-10-19: todo-mobile 41 and desk_mate 409 findings fixed, mostly `dart fix`; strict inference found a real `dynamic` in desk_mate's `_syncSensors`)* | Sonnet | `flutter analyze` clean and `flutter test` green in all four apps; `analysis_options.yaml` identical to the template; `nx test nx-plugin` passes |
 
 ## Phase 4A: Brand and store asset generators
 
@@ -108,7 +111,7 @@ Finding: the stack and wemove share a small `tools/image-gen-tools` (capture, fe
 
 | # | Done | Step | Model | How to test |
 |---|---|---|---|---|
-| 5.1 | ⬜ | Write `scripts/sync-from-stack.mjs`: copies kit paths (libs, connectors, nx-plugin, scripts/flutter, tools, and the stack-tied skills in `.claude/skills`) with scope rewrite, honours a per-project `stack-sync.json` (kit paths, product-only exclusions) and a `--check` drift mode | **Opus** | Run on a temp copy of wemove: second run is a no-op; `--check` exits non-zero when a kit file is hand-edited |
+| 5.1 | ⬜ | Write `scripts/sync-from-stack.mjs`: copies kit paths (libs, connectors, nx-plugin, scripts/flutter, tools, the stack-tied skills in `.claude/skills`, and the shared config files `biome.shared.jsonc`, `.editorconfig` and each Flutter app's `analysis_options.yaml`) with scope rewrite, honours a per-project `stack-sync.json` (kit paths, product-only exclusions) and a `--check` drift mode | **Opus** | Run on a temp copy of wemove: second run is a no-op; `--check` exits non-zero when a kit file is hand-edited |
 | 5.2 | ⬜ | Sync wemoveapp (keep `libs/scoring` and RBAC); fix breakage | Sonnet | `nx run-many -t lint,typecheck,test` green; compare to Phase 0 baseline |
 | 5.3 | ⬜ | Sync mqtizer (platform auth-firebase, image-gen-tools stays product-side) | Sonnet | Same green run; OpenAPI spec diff reviewed |
 | 5.4 | ⬜ | Sync DeskMate for the kit libs it uses only (`app-errors`, `contract-kit`, `server-setup`, `configuration`, `request-logger`, `test-support`) | Sonnet | Same green run; `plugin-kit` and connectors untouched |

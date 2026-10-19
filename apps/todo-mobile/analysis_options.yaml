@@ -1,7 +1,22 @@
-include: package:flutter_lints/flutter.yaml
+# Shared by every gentlemans-stack Flutter app and kept identical by sync-from-stack (plan 5.1); edit it in the stack's
+# mobile-app generator template. Formatting is `dart format` defaults (2 spaces, 80 columns), matching .editorconfig.
+include: package:lint/strict.yaml
 
 analyzer:
   exclude:
     - build/**
+    - lib/**/*.g.dart
     - android/**
     - ios/**
+    - web/**
+    - windows/**
+    - macos/**
+    - linux/**
+
+linter:
+  rules:
+    sort_pub_dependencies: true
+    # Primary constructors are new Dart syntax and only fire on apps with a recent SDK constraint; `dart fix` also
+    # rewrites them into code that doesn't compile. Adopting them is a separate decision for all apps at once.
+    unnecessary_type_name_in_constructor: false
+    use_primary_constructors: false
