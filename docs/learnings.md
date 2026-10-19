@@ -13,6 +13,20 @@ the top. Keep each entry short: what was learned/decided, and why it matters.
 
 ---
 
+## 2026-10-19 — Phase 3 verification and the `cloud-run` workspace glob (plan 3.7)
+
+- **`platforms/*/*` matched the plain script folder `platforms/gcp/cloud-run`**, so fallow warned about a missing `package.json`.
+  `pnpm-workspace.yaml` now excludes it (`!platforms/gcp/cloud-run`) and `.fallowrc.json` lists it in `ignorePatterns`;
+  fallow's own `workspaces.patterns` has no negation, and a dummy `package.json` would have made a bash folder look like a package.
+  Add the same pair for any future script-only folder under `platforms/`.
+- **Fallow after Phase 3: 49 findings against 53 at `0e3288d`, none new except two:** `firebase-admin` as an unused root devDependency
+  (the "every external dependency is also in the root `package.json`" rule produces the same finding for 22 other root devDependencies) and a
+  `private-type-leaks` warning for `JsonObject` (exported from the normalizer module, which the package entry doesn't re-export;
+  re-exporting the module did not clear it). Everything else (unused Flutter scripts, `todo-ui` exports, health findings, 4 clone
+  groups) was already there. `fallow architecture --boundaries` is clean, `boundary-violation` count 0.
+
+---
+
 ## 2026-10-19 — Small backports from the products (plan 3.5)
 
 - **`RESOURCE_CONFLICT` (409) and `resourceConflictContractError` come from wemove**, with the metadata `{ cause, resource }` and the

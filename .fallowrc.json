@@ -6,7 +6,8 @@
     "scripts/build-docker-image.mjs",
     "scripts/run-docker-image.mjs",
     "ui-libs/design-tokens/scripts/generate.mjs",
-    "apps/todo-mobile"
+    "apps/todo-mobile",
+    "platforms/gcp/cloud-run"
   ],
   "ignoreDependencies": [
     "@orpc/contract",
