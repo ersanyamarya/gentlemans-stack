@@ -55,13 +55,13 @@ import { createDevAuthProvider } from "@gentlemans-stack/auth";
 it("trusts the bearer token as the principal id with the configured roles", () => {
 	const provider = createDevAuthProvider({ roles: ["admin"] });
 
-	expect(provider.verifyToken("some-token")).toEqual({ id: "some-token", roles: ["admin"] });
+	expect(provider.verifyToken("some-token")).toEqual({ claims: {}, id: "some-token", roles: ["admin"] });
 });
 
 it("falls back to dev-user when the token is empty", () => {
 	const provider = createDevAuthProvider();
 
-	expect(provider.verifyToken("")).toEqual({ id: "dev-user", roles: ["admin"] });
+	expect(provider.verifyToken("")).toEqual({ claims: {}, id: "dev-user", roles: ["admin"] });
 });
 ```
 
@@ -80,7 +80,7 @@ it("resolves a valid signed token to a principal", async () => {
 		.sign(secret);
 	const provider = createJwtAuthProvider({ secret: "test-only-secret-do-not-reuse" });
 
-	await expect(provider.verifyToken(token)).resolves.toEqual({ id: "user-1", roles: ["admin"] });
+	await expect(provider.verifyToken(token)).resolves.toEqual({ claims: {}, id: "user-1", roles: ["admin"] });
 });
 
 it("rejects an expired token", async () => {

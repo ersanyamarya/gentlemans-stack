@@ -10,6 +10,11 @@
       "default": "./src/mongodb-connector.ts"
     },
     "./package.json": "./package.json",
+    "./transaction": {
+      "types": "./src/transaction.ts",
+      "import": "./src/transaction.ts",
+      "default": "./src/transaction.ts"
+    },
     "./mongo-rate-limit-provider": {
       "types": "./src/mongo-rate-limit-provider.ts",
       "import": "./src/mongo-rate-limit-provider.ts",

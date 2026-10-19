@@ -1,11 +1,12 @@
 {
+  "$schema": "./node_modules/@biomejs/biome/configuration_schema.json",
   "extends": [
     "ultracite/biome/core",
     "ultracite/biome/react",
     "ultracite/biome/vitest",
-    "ultracite/biome/tanstack"
+    "ultracite/biome/tanstack",
+    "./biome.shared.jsonc"
   ],
-  "$schema": "./node_modules/@biomejs/biome/configuration_schema.json",
   "files": {
     "includes": [
       "!.claude/helpers",
@@ -14,29 +15,6 @@
       "!apps/*/android",
       "!ui-libs/design-system/src/styles/tokens.css"
     ]
-  },
-  "formatter": {
-    "lineWidth": 132,
-    "indentWidth": 2,
-    "bracketSpacing": true,
-    "attributePosition": "auto",
-    "indentStyle": "tab",
-    "bracketSameLine": true
-  },
-  "linter": {
-    "rules": {
-      "style": {
-        "useConsistentTypeDefinitions": {
-          "level": "warn",
-          "options": {
-            "style": "type"
-          }
-        }
-      },
-      "performance": {
-        "noBarrelFile": "off"
-      }
-    }
   },
   "overrides": [
     {

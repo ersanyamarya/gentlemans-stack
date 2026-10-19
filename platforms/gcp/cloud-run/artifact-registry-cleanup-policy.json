@@ -1,0 +1,12 @@
+[
+  {
+    "name": "delete-untagged-after-seven-days",
+    "action": {
+      "type": "Delete"
+    },
+    "condition": {
+      "tagState": "UNTAGGED",
+      "olderThan": "604800s"
+    }
+  }
+]

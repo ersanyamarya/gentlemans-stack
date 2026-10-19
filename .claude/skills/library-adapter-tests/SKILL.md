@@ -1,10 +1,12 @@
 ---
 name: library-adapter-tests
-description: "Write, audit, debug, or improve Vitest tests for this repo's shared libraries and infrastructure adapters. Use for pure utilities, configuration loaders (libs/configuration), connectors (connectors/*), request-logger, error normalization (libs/app-errors), or libs/auth's JwtAuthProvider/DevAuthProvider; not service handlers or Mongoose domain repositories."
+description: "Write, audit, debug, or improve Vitest tests for this repo's shared libraries and infrastructure adapters. Use for pure utilities, configuration loaders (libs/configuration), connectors (connectors/*), request-logger, error normalization (libs/app-errors), or libs/auth's providers (JWT, dev, access token, provider chain); not service handlers or Mongoose domain repositories."
 argument-hint: "Describe the shared library or adapter behavior to test"
 ---
 
 # Library and Adapter Tests
+
+> Examples use the Todo resource from the gentlemans-stack template (`models/todo-model`, `contracts/todo-contracts`, `domains/todo-domain`, `services/todo-service`). If this repo has no Todo, use the reference resource its CLAUDE.md names, or the closest existing resource in the same layer, and keep the same pattern.
 
 Choose the narrowest boundary that proves a shared library or adapter's public contract.
 
@@ -21,6 +23,7 @@ Choose the narrowest boundary that proves a shared library or adapter's public c
 | `libs/app-errors`' normalizer                 | Direct unit test against representative thrown/caught error shapes                                  |
 | `libs/auth`'s `JwtAuthProvider`               | Direct unit test with a locally-generated test signing key/secret — never a real one                |
 | `libs/auth`'s `DevAuthProvider`               | Direct unit test (it's pure and synchronous — no I/O to double)                                     |
+| `libs/auth`'s access-token provider and chain | Direct unit test with injected lookup, owner and rate-limiter doubles                               |
 
 Use `service-handler-tests` for service handlers, auth middleware wiring, oRPC routers, and Hono transport. Use `domain-repository-tests` for Mongoose domain repositories under `domains/*`.
 
@@ -69,10 +72,14 @@ See [library and adapter patterns](./references/library-adapter-patterns.md).
 
 ## Auth Providers
 
-`libs/auth` ships two `AuthProvider` implementations — test them directly, no mocking framework needed:
+`libs/auth` ships two token verifiers, an access-token provider and a provider chain. Test them directly against
+`libs/auth/src/*.spec.ts`; principals are `{ claims, id, roles }`.
 
-- `createDevAuthProvider({ roles })` is pure and synchronous: assert `verifyToken(token)` returns `{ id: token || "dev-user", roles }` for a given input, including the empty-token default.
-- `createJwtAuthProvider({ secret, audience, issuer, rolesClaim })` needs a real (but test-only) HS256 secret or a locally-run JWKS-style key to sign fixture tokens with `jose`'s `SignJWT` — never point it at a real issuer or production secret. Cover: valid token → correct `Principal`, expired/mis-signed token → rejects, missing/malformed roles claim → empty roles array.
+- `createDevAuthProvider({ roles })` is pure and synchronous: assert `verifyToken(token)` returns `{ claims: {}, id: token || "dev-user", roles }`, including the empty-token default.
+- `createJwtAuthProvider({ secret, audience, issuer, rolesClaim })` needs a test-only HS256 secret or a locally-run JWKS-style key to sign fixture tokens with `jose`'s `SignJWT` — never a real issuer or production secret. Cover: valid token → correct `Principal`, expired/mis-signed token → rejects, missing/malformed roles claim → empty roles, and `email`/`name`/`picture` in `claims` only when the token carries them as strings.
+- `createAccessTokenAuthProvider` (RBAC intent): inject `findActiveByHash`, `resolveOwner`, `touchLastUsed` and a `rateLimiter` as `vi.fn()` doubles. Cover: a token without the prefix → `undefined` and no lookup; unknown token or `resolveOwner` → `null` → `USER_UNAUTHENTICATED`; a scope that does not allow the procedure's intent → `USER_UNAUTHORIZED`, before the owner is loaded; over a rate limit → `RATE_LIMIT_EXCEEDED` with `retry-after`; limiter-store and `touchLastUsed` failures still authenticate.
+- `createAuthProviderChain`: first principal wins; `undefined` passes the token on; a throw stops the chain.
+- Vendor providers are tested in their platform package, not here: Firebase in `platforms/gcp/auth-firebase`, guided by the nested `platforms/gcp/.claude/skills/firebase-auth-tests` skill.
 
 ## Configuration
 

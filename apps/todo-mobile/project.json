@@ -18,70 +18,127 @@
   "targets": {
     "pub-get": {
       "command": "flutter pub get",
-      "options": { "cwd": "{projectRoot}" },
+      "options": {
+        "cwd": "{projectRoot}"
+      },
       "inputs": ["{projectRoot}/pubspec.yaml"],
       "outputs": ["{projectRoot}/pubspec.lock"],
       "cache": true
     },
     "analyze": {
       "command": "flutter analyze",
-      "options": { "cwd": "{projectRoot}" },
+      "options": {
+        "cwd": "{projectRoot}"
+      },
       "dependsOn": ["pub-get", "design-tokens:generate"],
       "inputs": ["flutter"],
       "cache": true
     },
     "format": {
       "command": "dart format lib test",
-      "options": { "cwd": "{projectRoot}" }
+      "options": {
+        "cwd": "{projectRoot}"
+      }
     },
     "format-check": {
       "command": "dart format --set-exit-if-changed lib test",
-      "options": { "cwd": "{projectRoot}" },
+      "options": {
+        "cwd": "{projectRoot}"
+      },
       "dependsOn": ["design-tokens:generate"],
       "inputs": ["flutter"],
       "cache": true
     },
     "test": {
       "command": "flutter test",
-      "options": { "cwd": "{projectRoot}" },
+      "options": {
+        "cwd": "{projectRoot}"
+      },
       "dependsOn": ["pub-get", "design-tokens:generate"],
       "inputs": ["flutter"],
       "cache": true
     },
     "run": {
       "command": "flutter run",
-      "options": { "cwd": "{projectRoot}" },
+      "options": {
+        "cwd": "{projectRoot}"
+      },
       "dependsOn": ["pub-get", "design-tokens:generate"],
       "continuous": true
     },
-    "build-ios": {
-      "command": "flutter build ios",
-      "options": { "cwd": "{projectRoot}" },
+    "refresh": {
+      "command": "flutter clean && flutter pub get",
+      "options": {
+        "cwd": "{projectRoot}"
+      }
+    },
+    "build-check": {
+      "command": "node scripts/flutter/build-check.mjs {projectName} {args}",
+      "options": {
+        "cwd": "{workspaceRoot}"
+      },
       "dependsOn": ["pub-get", "design-tokens:generate"]
     },
     "build-apk": {
       "command": "flutter build apk",
-      "options": { "cwd": "{projectRoot}" },
+      "options": {
+        "cwd": "{projectRoot}"
+      },
+      "dependsOn": ["pub-get", "design-tokens:generate"]
+    },
+    "build-ios": {
+      "command": "flutter build ios",
+      "options": {
+        "cwd": "{projectRoot}"
+      },
       "dependsOn": ["pub-get", "design-tokens:generate"]
     },
     "run-all": {
       "command": "node scripts/flutter/run-all.mjs {projectName} {args}",
-      "options": { "cwd": "{workspaceRoot}" },
+      "options": {
+        "cwd": "{workspaceRoot}"
+      },
       "dependsOn": ["design-tokens:generate"]
     },
     "build-release": {
       "command": "node scripts/flutter/build-release.mjs {projectName} {args}",
-      "options": { "cwd": "{workspaceRoot}" },
+      "options": {
+        "cwd": "{workspaceRoot}"
+      },
       "dependsOn": ["design-tokens:generate"]
     },
     "bundle": {
       "command": "node scripts/flutter/build-bundles.mjs {projectName} {args}",
-      "options": { "cwd": "{workspaceRoot}" },
+      "options": {
+        "cwd": "{workspaceRoot}"
+      },
       "dependsOn": ["design-tokens:generate"]
     },
-    "sync-api": {
-      "command": "node scripts/flutter/sync-api-schema.mjs {projectName} {args}",
-      "options": { "cwd": "{workspaceRoot}" }
+    "generate-assets": {
+      "command": "node scripts/flutter/generate-assets.mjs {projectName} {args}",
+      "options": {
+        "cwd": "{workspaceRoot}"
+      },
+      "dependsOn": ["pub-get"]
+    },
+    "capture": {
+      "command": "node scripts/flutter/capture.mjs {projectName} {args}",
+      "options": {
+        "cwd": "{workspaceRoot}"
+      },
+      "dependsOn": ["pub-get", "design-tokens:generate"]
+    },
+    "store-assets": {
+      "command": "node scripts/flutter/store-assets.mjs {projectName} {args}",
+      "options": {
+        "cwd": "{workspaceRoot}"
+      }
+    },
+    "rename-app": {
+      "command": "node scripts/flutter/rename-app.mjs {projectName} {args}",
+      "options": {
+        "cwd": "{workspaceRoot}"
+      }
     }
   }
 }

@@ -6,7 +6,8 @@
     "scripts/build-docker-image.mjs",
     "scripts/run-docker-image.mjs",
     "ui-libs/design-tokens/scripts/generate.mjs",
-    "apps/todo-mobile"
+    "apps/todo-mobile",
+    "platforms/gcp/cloud-run"
   ],
   "ignoreDependencies": [
     "@orpc/contract",
@@ -25,13 +26,14 @@
       "models/*",
       "ui-libs/*",
       "domains/*",
+      "platforms/*/*",
       "services/*",
       "apps/*",
       "tools/*"
     ]
   },
   "rules": {
-    "boundary-violation": "warn",
+    "boundary-violation": "error",
     "private-type-leaks": "warn"
   },
   "boundaries": {
@@ -71,8 +73,24 @@
         "patterns": ["ui-libs/design-system/src/**", "libs/email/src/**"]
       },
       {
+        "name": "standalone-libs",
+        "patterns": [
+          "libs/cache/src/**",
+          "libs/rate-limit/src/**",
+          "libs/test-support/src/**"
+        ]
+      },
+      {
+        "name": "platforms",
+        "patterns": ["platforms/*/*/src/**"]
+      },
+      {
         "name": "services",
         "patterns": ["services/*/src/**"]
+      },
+      {
+        "name": "email-templates",
+        "patterns": ["apps/email-templates/src/**"]
       },
       {
         "name": "applications",
@@ -86,7 +104,7 @@
       },
       {
         "from": "foundation",
-        "allow": ["foundation", "models"]
+        "allow": ["foundation", "models", "standalone-libs"]
       },
       {
         "from": "contract-kit",
@@ -98,15 +116,23 @@
       },
       {
         "from": "domains",
-        "allow": ["domains", "foundation", "models"]
+        "allow": ["domains", "foundation", "models", "standalone-libs"]
       },
       {
         "from": "transport",
-        "allow": ["contract-kit", "foundation", "transport"]
+        "allow": ["contract-kit", "foundation", "standalone-libs", "transport"]
       },
       {
         "from": "ui-foundation",
-        "allow": ["ui-foundation", "foundation"]
+        "allow": ["foundation", "ui-foundation"]
+      },
+      {
+        "from": "standalone-libs",
+        "allow": ["standalone-libs"]
+      },
+      {
+        "from": "platforms",
+        "allow": ["foundation", "models", "platforms"]
       },
       {
         "from": "services",
@@ -114,12 +140,19 @@
           "contract-kit",
           "contracts",
           "domains",
+          "email-templates",
           "foundation",
           "models",
+          "platforms",
           "services",
+          "standalone-libs",
           "transport",
           "ui-foundation"
         ]
+      },
+      {
+        "from": "email-templates",
+        "allow": ["email-templates", "ui-foundation"]
       },
       {
         "from": "applications",
@@ -128,6 +161,7 @@
           "contract-kit",
           "contracts",
           "models",
+          "platforms",
           "ui-foundation"
         ]
       }

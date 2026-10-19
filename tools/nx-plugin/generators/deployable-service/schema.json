@@ -23,6 +23,12 @@
       "pattern": "^[a-zA-Z][a-zA-Z0-9_-]*$",
       "type": "string"
     },
+    "deploy": {
+      "default": "none",
+      "description": "Deploy target. cloud-run writes cloud-run.config.sh and a deploy target that runs platforms/gcp/cloud-run/deploy-cloud-run.sh; requires --platform=gcp.",
+      "enum": ["cloud-run", "none"],
+      "type": "string"
+    },
     "domains": {
       "description": "Names of existing domains/<name>-domain packages to wire into the composition root. Requires --database=mongodb.",
       "items": {
@@ -43,6 +49,12 @@
       },
       "description": "The service name. The project is created under services/<name>.",
       "pattern": "^[a-z][a-z0-9-]*$",
+      "type": "string"
+    },
+    "platform": {
+      "default": "none",
+      "description": "Cloud platform packages to wire in. gcp adds @gentlemans-stack/auth-firebase (platforms/gcp) as a dependency.",
+      "enum": ["gcp", "none"],
       "type": "string"
     }
   },

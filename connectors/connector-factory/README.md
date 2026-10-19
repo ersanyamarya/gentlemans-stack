@@ -6,6 +6,11 @@ It defines `Connector`, `ConnectorFactory`, connector health information, and no
 statuses. Adapter packages depend on this package without inheriting another adapter's runtime
 dependencies.
 
+## API
+
+- Types: `Connector`, `ConnectorFactory`, `ConnectorInfo`, `HealthCheck`, `Status`.
+- `STATUSES`: the allowed status values.
+
 ## Commands
 
 - `pnpm nx typecheck connector-factory`

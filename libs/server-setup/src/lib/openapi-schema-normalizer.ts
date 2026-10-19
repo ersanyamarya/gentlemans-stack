@@ -6,7 +6,7 @@ import {
 
 type JsonValue = null | boolean | number | string | JsonValue[] | JsonObject;
 type JsonValueMaybe = JsonValue | undefined;
-type JsonObject = { [key: string]: JsonValueMaybe };
+export type JsonObject = { [key: string]: JsonValueMaybe };
 type OrpcErrorResponseSchema = JsonObject & { oneOf: JsonValue[] };
 
 type OpenApiSpec = JsonObject & {
@@ -16,23 +16,50 @@ type OpenApiSpec = JsonObject & {
 	paths?: JsonObject;
 };
 
-const COMPONENT_SCHEMA_OVERRIDES = {
+/**
+ * Everything product-specific the normalizer needs. Every key is optional: an empty config gives the stack defaults.
+ * Replacing a component through `componentSchemaOverrides` is how a numeric literal enum (which Zod emits without a
+ * `type`, and the Dart generator needs one) gets `type: "integer"`.
+ */
+export type OpenApiNormalizerOptions = {
+	/** Property names whose array items are Mongo ObjectIds. Replaces the default `["_ids"]`. */
+	arrayObjectIdProperties?: readonly string[];
+	/** Component schemas replaced wholesale when present in the spec, merged over the built-in `MongoObjectId`. */
+	componentSchemaOverrides?: Record<string, JsonObject>;
+	/** Shared enum components that carry a Zod `.default(...)`; `required` is restored for them on response schemas. */
+	defaultedEnumComponentNames?: readonly string[];
+	/** Fields merged into the 200 JSON response schema of one operation, in key order; `undefined` removes a key. */
+	operationResponseSchemas?: readonly OperationResponseSchema[];
+	/** Property names that are single Mongo ObjectIds. Replaces the default `["_id", "userId"]`. */
+	scalarObjectIdProperties?: readonly string[];
+};
+
+export type OperationResponseSchema = {
+	method: "delete" | "get" | "patch" | "post" | "put";
+	path: string;
+	schema: JsonObject;
+};
+
+type ResolvedOptions = {
+	arrayObjectIdProperties: ReadonlySet<string>;
+	defaultedEnumComponentNames: ReadonlySet<string>;
+	scalarObjectIdProperties: ReadonlySet<string>;
+};
+
+const DEFAULT_COMPONENT_SCHEMA_OVERRIDES: Record<string, JsonObject> = {
 	MongoObjectId: {
 		pattern: "^[0-9a-fA-F]{24}$",
 		type: "string",
 	},
-} as const satisfies Record<string, JsonObject>;
+};
 
-const applyComponentSchemaOverrides = (schemas: Record<string, JsonObject>): void => {
-	for (const [name, override] of Object.entries(COMPONENT_SCHEMA_OVERRIDES)) {
+const applyComponentSchemaOverrides = (schemas: Record<string, JsonObject>, overrides: Record<string, JsonObject>): void => {
+	for (const [name, override] of Object.entries(overrides)) {
 		if (name in schemas) {
 			schemas[name] = override;
 		}
 	}
 };
-
-const SCALAR_OBJECT_ID_PROPERTIES = new Set(["_id", "userId"]);
-const ARRAY_OBJECT_ID_PROPERTIES = new Set(["_ids"]);
 
 // `@orpc/zod` resolves `required` for a `$ref`'d enum component once, from the bare component schema itself
 // (a `ZodDefault`, so `required` is always computed as `false`), and reuses that flag at every call site —
@@ -40,26 +67,25 @@ const ARRAY_OBJECT_ID_PROPERTIES = new Set(["_ids"]);
 // These are the shared enum components that carry a Zod `.default(...)`; on response/entity schemas (as
 // opposed to `Create*`/`Update*` input schemas, where "optional, server fills in the default" is correct)
 // the field is always present on a real stored document, so we restore `required` for them here. Empty by
-// default — add your own project's defaulted-enum component names here as they come up.
-const DEFAULTED_ENUM_COMPONENT_NAMES = new Set<string>([]);
+// default — a service lists its own through `defaultedEnumComponentNames`.
 const MUTATION_INPUT_SCHEMA_NAME_PATTERN = /^(Create|Update)/;
 
-const defaultedEnumRef = (propertySchema: JsonValueMaybe): string | undefined => {
+const defaultedEnumRef = (propertySchema: JsonValueMaybe, defaultedNames: ReadonlySet<string>): string | undefined => {
 	if (!isJsonObject(propertySchema) || typeof propertySchema.$ref !== "string") {
 		return;
 	}
 	const componentName = propertySchema.$ref.slice(COMPONENT_REF_PREFIX.length);
-	return DEFAULTED_ENUM_COMPONENT_NAMES.has(componentName) ? componentName : undefined;
+	return defaultedNames.has(componentName) ? componentName : undefined;
 };
 
-const requireDefaultedEnumProperties = (schemas: Record<string, JsonObject>): void => {
+const requireDefaultedEnumProperties = (schemas: Record<string, JsonObject>, defaultedNames: ReadonlySet<string>): void => {
 	for (const [name, schema] of Object.entries(schemas)) {
 		if (MUTATION_INPUT_SCHEMA_NAME_PATTERN.test(name) || !isJsonObject(schema.properties)) {
 			continue;
 		}
 		const requiredProperties = new Set(Array.isArray(schema.required) ? (schema.required as string[]) : []);
 		for (const [propertyName, propertySchema] of Object.entries(schema.properties)) {
-			if (defaultedEnumRef(propertySchema)) {
+			if (defaultedEnumRef(propertySchema, defaultedNames)) {
 				requiredProperties.add(propertyName);
 			}
 		}
@@ -138,10 +164,14 @@ const isNullableEmptySchema = (schema: JsonValueMaybe) =>
 	schema.anyOf.some((option) => isEmptySchema(option)) &&
 	schema.anyOf.some((option) => isJsonObject(option) && option.type === "null");
 
-const replaceArrayObjectIdItems = (propertyName: string, propertySchema: JsonValueMaybe): JsonValueMaybe => {
+const replaceArrayObjectIdItems = (
+	propertyName: string,
+	propertySchema: JsonValueMaybe,
+	options: ResolvedOptions
+): JsonValueMaybe => {
 	if (
 		isJsonObject(propertySchema) &&
-		ARRAY_OBJECT_ID_PROPERTIES.has(propertyName) &&
+		options.arrayObjectIdProperties.has(propertyName) &&
 		propertySchema.type === "array" &&
 		(isEmptySchema(propertySchema.items) || isNullableEmptySchema(propertySchema.items))
 	) {
@@ -150,21 +180,21 @@ const replaceArrayObjectIdItems = (propertyName: string, propertySchema: JsonVal
 	return propertySchema;
 };
 
-const replaceObjectIdProperty = ([propertyName, propertySchema]: [string, JsonValueMaybe]) => {
-	if (SCALAR_OBJECT_ID_PROPERTIES.has(propertyName)) {
+const replaceObjectIdProperty = ([propertyName, propertySchema]: [string, JsonValueMaybe], options: ResolvedOptions) => {
+	if (options.scalarObjectIdProperties.has(propertyName)) {
 		return [propertyName, ref("MongoObjectId")];
 	}
-	return [propertyName, replaceArrayObjectIdItems(propertyName, propertySchema)];
+	return [propertyName, replaceArrayObjectIdItems(propertyName, propertySchema, options)];
 };
 
-const replaceObjectIdProperties = (schema: JsonObject): JsonObject => {
+const replaceObjectIdProperties = (schema: JsonObject, options: ResolvedOptions): JsonObject => {
 	if (!isJsonObject(schema.properties)) {
 		return schema;
 	}
 
 	return {
 		...schema,
-		properties: Object.fromEntries(Object.entries(schema.properties).map(replaceObjectIdProperty)),
+		properties: Object.fromEntries(Object.entries(schema.properties).map((entry) => replaceObjectIdProperty(entry, options))),
 	};
 };
 
@@ -368,6 +398,23 @@ const replaceMutationResponseSchemas = (paths: JsonObject) => {
 	}
 };
 
+const operationAt = (paths: JsonObject, path: string, method: string): JsonObject | undefined => {
+	const pathItem = paths[path];
+	return isJsonObject(pathItem) && isJsonObject(pathItem[method]) ? pathItem[method] : undefined;
+};
+
+/** Points a response at a component; a list endpoint keeps its array and names only the items. */
+const pointResponseAtComponent = (responseSchema: JsonObject, componentName: string) => {
+	if (responseSchema.type === "array") {
+		responseSchema.items = ref(componentName);
+		return;
+	}
+	for (const key of Object.keys(responseSchema)) {
+		delete responseSchema[key];
+	}
+	responseSchema.$ref = `${COMPONENT_REF_PREFIX}${componentName}`;
+};
+
 const replaceNamedResponseSchemas = (paths: JsonObject, schemas: Record<string, JsonObject>) => {
 	for (const pathItem of Object.values(paths)) {
 		if (!isJsonObject(pathItem)) {
@@ -380,24 +427,35 @@ const replaceNamedResponseSchemas = (paths: JsonObject, schemas: Record<string, 
 			const componentName = operation[NAMED_RESPONSE_SCHEMA_EXTENSION];
 			const responseSchema = jsonContentSchema(operation);
 			if (typeof componentName === "string" && responseSchema && componentName in schemas) {
-				for (const key of Object.keys(responseSchema)) {
-					delete responseSchema[key];
-				}
-				responseSchema.$ref = `#/components/schemas/${componentName}`;
+				pointResponseAtComponent(responseSchema, componentName);
 			}
 		}
 	}
 };
 
-const replaceEndpointResponseSchemas = (paths: JsonObject, schemas: Record<string, JsonObject>) => {
-	replaceMutationResponseSchemas(paths);
-	replaceNamedResponseSchemas(paths, schemas);
+const applyOperationResponseSchemas = (paths: JsonObject, overrides: readonly OperationResponseSchema[]) => {
+	for (const { method, path, schema } of overrides) {
+		const responseSchema = jsonContentSchema(operationAt(paths, path, method));
+		if (responseSchema) {
+			Object.assign(responseSchema, schema);
+		}
+	}
 };
 
-const deduplicateInlineSchemas = (schemas: Record<string, JsonObject>): Record<string, string> => {
+const replaceEndpointResponseSchemas = (
+	paths: JsonObject,
+	schemas: Record<string, JsonObject>,
+	overrides: readonly OperationResponseSchema[]
+) => {
+	replaceMutationResponseSchemas(paths);
+	replaceNamedResponseSchemas(paths, schemas);
+	applyOperationResponseSchemas(paths, overrides);
+};
+
+const deduplicateInlineSchemas = (schemas: Record<string, JsonObject>, options: ResolvedOptions): Record<string, string> => {
 	const componentLookup = createComponentLookup(schemas);
 	for (const [name, schema] of Object.entries(schemas)) {
-		schemas[name] = replaceInlineDefinitions(schema, componentLookup, false) as JsonObject;
+		schemas[name] = replaceInlineDefinitions(schema, componentLookup, false, options) as JsonObject;
 	}
 	return createComponentLookup(schemas);
 };
@@ -413,14 +471,18 @@ const normalizePaths = (
 	paths: JsonObject,
 	schemas: Record<string, JsonObject>,
 	componentLookup: Record<string, string>,
-	namesToRewrite: Map<string, string>
+	namesToRewrite: Map<string, string>,
+	{
+		operationResponseSchemas,
+		resolved,
+	}: { operationResponseSchemas: readonly OperationResponseSchema[]; resolved: ResolvedOptions }
 ): JsonObject => {
-	let normalizedPaths = replaceInlineDefinitions(paths, componentLookup, true) as JsonObject;
+	let normalizedPaths = replaceInlineDefinitions(paths, componentLookup, true, resolved) as JsonObject;
 	normalizedPaths = rewriteComponentRefs(normalizedPaths, namesToRewrite) as JsonObject;
 	const branchesByCode = collectOrpcErrorBranches(normalizedPaths);
 	registerOrpcErrorBranchComponents(schemas, branchesByCode);
 	rewriteOrpcErrorResponsesInPaths(normalizedPaths);
-	replaceEndpointResponseSchemas(normalizedPaths, schemas);
+	replaceEndpointResponseSchemas(normalizedPaths, schemas, operationResponseSchemas);
 	return normalizedPaths;
 };
 
@@ -435,10 +497,11 @@ const matchingComponentReference = (value: JsonObject, componentLookup: Record<s
 const replaceInlineDefinitions = (
 	value: JsonValueMaybe,
 	componentLookup: Record<string, string>,
-	canReplace: boolean
+	canReplace: boolean,
+	options: ResolvedOptions
 ): JsonValueMaybe => {
 	if (Array.isArray(value)) {
-		return value.map((item) => replaceInlineDefinitions(item, componentLookup, true)) as JsonValue;
+		return value.map((item) => replaceInlineDefinitions(item, componentLookup, true, options)) as JsonValue;
 	}
 
 	if (!isJsonObject(value) || isReference(value)) {
@@ -451,9 +514,9 @@ const replaceInlineDefinitions = (
 	}
 
 	const normalizedValue = Object.fromEntries(
-		Object.entries(replaceObjectIdProperties(value)).map(([key, childValue]) => [
+		Object.entries(replaceObjectIdProperties(value, options)).map(([key, childValue]) => [
 			key,
-			replaceInlineDefinitions(childValue, componentLookup, true),
+			replaceInlineDefinitions(childValue, componentLookup, true, options),
 		])
 	);
 	return matchingComponentReference(normalizedValue, componentLookup, canReplace) ?? normalizedValue;
@@ -471,28 +534,46 @@ const rewriteOrpcErrorResponsesInPaths = (paths: JsonObject) => {
 	}
 };
 
-export const normalizeOpenApiSchemas = <TSpec>(spec: TSpec): TSpec => {
-	const openApiSpec = spec as OpenApiSpec;
-	const { components } = openApiSpec;
-	if (!components) {
+export const createOpenApiNormalizer = ({
+	arrayObjectIdProperties = ["_ids"],
+	componentSchemaOverrides = {},
+	defaultedEnumComponentNames = [],
+	operationResponseSchemas = [],
+	scalarObjectIdProperties = ["_id", "userId"],
+}: OpenApiNormalizerOptions = {}) => {
+	const resolved: ResolvedOptions = {
+		arrayObjectIdProperties: new Set(arrayObjectIdProperties),
+		defaultedEnumComponentNames: new Set(defaultedEnumComponentNames),
+		scalarObjectIdProperties: new Set(scalarObjectIdProperties),
+	};
+	const overrides = { ...DEFAULT_COMPONENT_SCHEMA_OVERRIDES, ...componentSchemaOverrides };
+
+	return <TSpec>(spec: TSpec): TSpec => {
+		const openApiSpec = spec as OpenApiSpec;
+		const { components } = openApiSpec;
+		if (!components) {
+			return spec;
+		}
+		const { schemas: initialSchemas } = components;
+		if (!initialSchemas) {
+			return spec;
+		}
+		applyComponentSchemaOverrides(initialSchemas, overrides);
+		let componentLookup = deduplicateInlineSchemas(initialSchemas, resolved);
+
+		const { namesToRewrite, schemas } = canonicalizeErrorMetadataComponents(initialSchemas);
+		components.schemas = schemas;
+		componentLookup = createComponentLookup(schemas);
+		requireDefaultedEnumProperties(schemas, resolved.defaultedEnumComponentNames);
+		addEnumVarNames(schemas);
+
+		if (openApiSpec.paths) {
+			openApiSpec.paths = normalizePaths(openApiSpec.paths, schemas, componentLookup, namesToRewrite, {
+				operationResponseSchemas,
+				resolved,
+			});
+		}
+
 		return spec;
-	}
-	const { schemas: initialSchemas } = components;
-	if (!initialSchemas) {
-		return spec;
-	}
-	applyComponentSchemaOverrides(initialSchemas);
-	let componentLookup = deduplicateInlineSchemas(initialSchemas);
-
-	const { namesToRewrite, schemas } = canonicalizeErrorMetadataComponents(initialSchemas);
-	components.schemas = schemas;
-	componentLookup = createComponentLookup(schemas);
-	requireDefaultedEnumProperties(schemas);
-	addEnumVarNames(schemas);
-
-	if (openApiSpec.paths) {
-		openApiSpec.paths = normalizePaths(openApiSpec.paths, schemas, componentLookup, namesToRewrite);
-	}
-
-	return spec;
+	};
 };

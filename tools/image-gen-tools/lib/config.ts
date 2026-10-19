@@ -1,88 +1,163 @@
 /**
- * Loads image-gen.config.json (copy, screens, output paths) and the brand colours from the design tokens. Every
- * generator reads through here, so nothing else hardcodes an app name, a colour or a path.
+ * The schema of apps/<app>/image-gen.config.json and its loader. Everything app-specific (copy, screens, card order,
+ * store targets, capture defines, website output) is validated here, once, so a generator never meets a half-valid
+ * config. Colours and the font are design-token names, resolved in tokens.ts.
  */
 import fs from "node:fs";
 import path from "node:path";
+import { z } from "zod";
 
-export type Tone = "dark" | "light";
-export type StoreTarget = "android" | "ios";
-export type Variant = "center" | "left" | "right";
+export const TONES = ["dark", "light"] as const;
+export type Tone = (typeof TONES)[number];
 
-export type Card = {
-	readonly body: string;
-	readonly capture: string;
-	readonly cover?: boolean;
-	readonly name: string;
-	/** Shows the screen in both themes, side by side, instead of one device. */
-	readonly pair?: boolean;
-	readonly skip?: readonly StoreTarget[];
-	readonly title: string;
-	readonly variant: Variant;
+export const DEVICES = ["iphone", "ipad", "macos"] as const;
+export type Device = (typeof DEVICES)[number];
+
+export const STORE_TARGETS = ["ios", "android", "ipad", "android-tablet", "macos"] as const;
+export type StoreTarget = (typeof STORE_TARGETS)[number];
+
+/** The capture device whose screenshots a store target shows. Android shows the iPhone and iPad captures. */
+export const TARGET_DEVICE: Readonly<Record<StoreTarget, Device>> = {
+	android: "iphone",
+	"android-tablet": "ipad",
+	ios: "iphone",
+	ipad: "ipad",
+	macos: "macos",
 };
 
-export type Screen = { readonly name: string; readonly path: string };
+const fraction = z.number().min(0).max(1);
 
-export type Config = {
-	readonly app: {
-		readonly brandName: string;
-		readonly icon: { readonly dark: string; readonly light: string; readonly logo: string };
-	};
-	readonly brand: {
-		readonly accentToken: string;
-		readonly fontFamily: string;
-		readonly fontsHref: string;
-		readonly tokens: string;
-	};
-	readonly cards: readonly Card[];
-	readonly captures: { readonly scheme: string; readonly screens: readonly Screen[] };
-	readonly featureGraphic: { readonly title: string };
-	readonly project: string;
-	readonly website: { readonly publicDir: string; readonly shots: readonly { readonly capture: string; readonly width: number }[] };
-};
+const calloutSchema = z.strictObject({
+	left: fraction,
+	rect: z.tuple([fraction, fraction, fraction, fraction]),
+	top: fraction,
+	width: fraction,
+});
 
-/** Colours one ground needs. `accent` marks the key word of a headline. */
-export type ToneColors = {
-	readonly accent: string;
-	readonly background: string;
-	readonly body: string;
-	readonly surface: string;
-	readonly text: string;
-};
+const cardSchema = z.strictObject({
+	body: z.string().min(1),
+	bodyDesktop: z.string().optional(),
+	bodyTablet: z.string().optional(),
+	callout: calloutSchema.optional(),
+	capture: z.string().min(1),
+	cover: z.boolean().optional(),
+	name: z.string().regex(/^[a-z0-9-]+$/, "use lowercase letters, digits and dashes: it becomes part of the file name"),
+	pair: z.boolean().optional(),
+	skip: z.array(z.enum(STORE_TARGETS)).optional(),
+	title: z.string().min(1),
+	variant: z.enum(["center", "left", "right"]),
+});
 
-export type Palette = Readonly<Record<Tone, ToneColors>>;
+const screenSchema = z.strictObject({
+	action: z.string().min(1).optional(),
+	name: z.string().regex(/^[a-z0-9_-]+$/i, "use letters, digits, dashes and underscores: it becomes a file name"),
+	route: z.string().startsWith("/"),
+	waitMs: z.number().int().positive().optional(),
+});
 
-/** The tool's own folder: tools/image-gen-tools. */
-export const TOOL_DIR = path.resolve(import.meta.dirname, "..");
-export const REPO_ROOT = path.resolve(TOOL_DIR, "..", "..");
-export const CAPTURES = path.join(TOOL_DIR, "captures");
+/** The design-token file brand colours and the font are read from, unless `brand.tokens` names a brand file. */
+export const DEFAULT_TOKENS_FILE = "ui-libs/design-tokens/src/tokens.json";
 
-export const config: Config = JSON.parse(fs.readFileSync(path.join(TOOL_DIR, "image-gen.config.json"), "utf8"));
+const colorsSchema = z.strictObject({
+	accent: z.string().min(1),
+	background: z.string().default("background"),
+	body: z.string().default("textSecondary"),
+	surface: z.string().default("surface"),
+	text: z.string().default("text"),
+});
 
-export const APP_ROOT = path.join(REPO_ROOT, "apps", config.project);
-export const DIST = path.join(REPO_ROOT, "dist", config.project);
+const configSchema = z
+	.strictObject({
+		app: z.strictObject({
+			brandName: z.string().min(1),
+			icon: z.strictObject({ dark: z.string().min(1), light: z.string().min(1), logo: z.string().min(1) }),
+		}),
+		brand: z.strictObject({
+			colors: colorsSchema,
+			font: z.string().default("sans"),
+			tokens: z.string().min(1).default(DEFAULT_TOKENS_FILE),
+		}),
+		capture: z.strictObject({
+			dartDefines: z.record(z.string(), z.string()).default({}),
+			devices: z.array(z.enum(DEVICES)).min(1).default(["iphone"]),
+			screens: z.array(screenSchema).min(1),
+		}),
+		featureGraphic: z.strictObject({ captures: z.array(z.string().min(1)).min(1).max(2), title: z.string().min(1) }),
+		store: z.strictObject({
+			cards: z.array(cardSchema).min(1),
+			targets: z.array(z.enum(STORE_TARGETS)).min(1).default(["ios", "android"]),
+		}),
+		website: z.strictObject({
+			publicDir: z.string().min(1),
+			shareCard: z.strictObject({ title: z.string().min(1) }).optional(),
+			shots: z
+				.array(
+					z.strictObject({
+						capture: z.string().min(1),
+						device: z.enum(DEVICES).default("iphone"),
+						width: z.number().int().positive(),
+					})
+				)
+				.default([]),
+		}),
+	})
+	.superRefine((config, ctx) => {
+		const issue = (pathParts: (string | number)[], message: string): void => {
+			ctx.addIssue({ code: "custom", message, path: pathParts });
+		};
+		const screens = new Set(config.capture.screens.map((screen) => screen.name));
+		if (screens.size !== config.capture.screens.length) {
+			issue(["capture", "screens"], "screen names must be unique");
+		}
+		const known = (pathParts: (string | number)[], name: string): void => {
+			if (!screens.has(name)) {
+				issue(pathParts, `"${name}" is not a screen in capture.screens`);
+			}
+		};
+		for (const [i, name] of config.featureGraphic.captures.entries()) {
+			known(["featureGraphic", "captures", i], name);
+		}
+		for (const [i, shot] of config.website.shots.entries()) {
+			known(["website", "shots", i, "capture"], shot.capture);
+			if (!config.capture.devices.includes(shot.device)) {
+				issue(["website", "shots", i, "device"], `"${shot.device}" is not in capture.devices`);
+			}
+		}
+		const names = new Set<string>();
+		for (const [i, card] of config.store.cards.entries()) {
+			known(["store", "cards", i, "capture"], card.capture);
+			if (names.has(card.name)) {
+				issue(["store", "cards", i, "name"], `duplicate card name "${card.name}"`);
+			}
+			names.add(card.name);
+		}
+		for (const [i, target] of config.store.targets.entries()) {
+			if (!config.capture.devices.includes(TARGET_DEVICE[target])) {
+				issue(["store", "targets", i], `"${target}" needs "${TARGET_DEVICE[target]}" in capture.devices`);
+			}
+		}
+		if (!config.capture.devices.includes("iphone")) {
+			issue(["capture", "devices"], 'the feature graphic and share card show phones, so "iphone" is required');
+		}
+	});
 
-/** Absolute path of an app-relative file, e.g. `assets/icon/light.png`. */
-export const appFile = (relative: string): string => path.join(APP_ROOT, relative);
+export type Config = z.infer<typeof configSchema>;
+export type Card = Config["store"]["cards"][number];
+export type Screen = Config["capture"]["screens"][number];
+export type Variant = Card["variant"];
 
-type TokenColors = Record<string, string>;
+export const CONFIG_FILE = "image-gen.config.json";
 
-const tokens: { color: Record<Tone, TokenColors> } = JSON.parse(fs.readFileSync(path.join(REPO_ROOT, config.brand.tokens), "utf8"));
-
-const toneColors = (tone: Tone): ToneColors => {
-	const colors = tokens.color[tone];
-	const accent = colors[config.brand.accentToken];
-	if (!accent) {
-		throw new Error(`No color "${config.brand.accentToken}" in ${config.brand.tokens} (${tone}).`);
+/** Reads and validates `<appRoot>/image-gen.config.json`, failing with every problem listed at once. */
+export const loadConfig = (appRoot: string): Config => {
+	const file = path.join(appRoot, CONFIG_FILE);
+	if (!fs.existsSync(file)) {
+		throw new Error(`Missing ${file}. Write one (schema: docs/opinions.md, "Store and website images").`);
 	}
-	return {
-		accent,
-		background: colors.background ?? "#FFFFFF",
-		body: colors.textSecondary ?? colors.text ?? "#737373",
-		surface: colors.surface ?? colors.background ?? "#F5F5F5",
-		text: colors.text ?? "#0A0A0A",
-	};
+	const result = configSchema.safeParse(JSON.parse(fs.readFileSync(file, "utf8")));
+	if (!result.success) {
+		const lines = result.error.issues.map((issue) => `  - ${issue.path.join(".") || "(root)"}: ${issue.message}`);
+		throw new Error(`Invalid ${file}:\n${lines.join("\n")}`);
+	}
+	return result.data;
 };
-
-/** Dark ground for dark copy and light ground for light copy; both come from the design tokens. */
-export const palette: Palette = { dark: toneColors("dark"), light: toneColors("light") };

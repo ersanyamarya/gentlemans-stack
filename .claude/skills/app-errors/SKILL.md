@@ -6,6 +6,8 @@ argument-hint: "Describe the error change, e.g. add a new unauthorized cause or 
 
 # App Errors
 
+> Examples use the Todo resource from the gentlemans-stack template (`models/todo-model`, `contracts/todo-contracts`, `domains/todo-domain`, `services/todo-service`). If this repo has no Todo, use the reference resource its CLAUDE.md names, or the closest existing resource in the same layer, and keep the same pattern.
+
 Use this skill when changing public error semantics or backend error behavior. Public definitions, contract declarations, and runtime diagnostics intentionally have separate owners.
 
 ## When to Use
@@ -34,7 +36,7 @@ The implementation is split by runtime boundary:
 - Public error definitions live in `models/app-error-model`; backend-only classification lives in `libs/app-errors`.
 - Keep public codes, metadata schemas, reason enums, and component names together in `models/app-error-model`.
 - Use existing error codes and causes where possible before introducing a new one — e.g. a "todo not found" case is `RESOURCE_NOT_FOUND` with `{ resource: "todo" }`, not a bespoke `TODO_NOT_FOUND` code.
-- Give every reusable schema a stable `.meta({ id: "PascalName" })` value (see `unauthenticatedReasonZodSchema`'s `.meta({ id: "UnauthenticatedReason" })`).
+- Give every reusable schema a stable `.meta({ id: "PascalName" })` value (see `unauthenticatedReasonSchema`'s `.meta({ id: "UnauthenticatedReason" })`).
 - Make public metadata schemas explicit and typed. Reuse a shared schema when multiple public codes have the same payload shape.
 - `appErrorOpenApiCommonSchemas` in contract-kit derives public components; do not duplicate them in services.
 - Never expose `internalErrorCode` or `diagnosticContext` through contracts or HTTP responses.
@@ -69,11 +71,14 @@ In `models/app-error-model`:
 
 Common patterns already in this codebase:
 
-- auth failures use `unauthenticatedReasonZodSchema` (`USER_UNAUTHENTICATED`) or `unauthorizedReasonZodSchema` (`USER_UNAUTHORIZED`) — thrown by `libs/auth`'s `createAuthenticateMiddleware`/`requireRole` (e.g. `AppError("USER_UNAUTHENTICATED", { cause: "missing_token" })`, `AppError("USER_UNAUTHORIZED", { cause: "insufficient_role" })`)
-- resource-lookup failures use `resourceNotFoundErrorMetadataZodSchema` (`RESOURCE_NOT_FOUND`) — thrown by domain repositories, e.g. `todo.repository.ts`
-- infrastructure/configuration/output/unknown failures are normalized publicly to `INTERNAL_SERVICE_ERROR`; preserve detailed classification privately
-- validation failures use `validationErrorMetadataZodSchema`
-- generic string causes use `genericCauseErrorMetadataZodSchema`
+- auth failures use `unauthenticatedReasonSchema` (`USER_UNAUTHENTICATED`) or `unauthorizedReasonSchema` (`USER_UNAUTHORIZED`) — thrown by `libs/auth`'s `createAuthenticateMiddleware`/`requireRole` (e.g. `AppError("USER_UNAUTHENTICATED", { cause: "missing_token" })`, `AppError("USER_UNAUTHORIZED", { cause: "insufficient_role" })`)
+- resource-lookup failures use `resourceNotFoundErrorMetadataSchema` (`RESOURCE_NOT_FOUND`) — thrown by domain repositories, e.g. `todo.repository.ts`
+- state conflicts (the resource exists but refuses the operation, e.g. a full squad) use `resourceConflictErrorMetadataSchema` (`RESOURCE_CONFLICT`, 409, `{ cause, resource }`); declare it per procedure with `resourceConflictContractError`; no stack procedure uses it yet
+- infrastructure, output-validation and unknown failures are normalized publicly to `INTERNAL_SERVICE_ERROR` (500, `data: {}`) by `handleError`, which keeps `MONGO_DB_ERROR`/`OUTPUT_VALIDATION_ERROR`/`UNKNOWN_ERROR` as the private `internalErrorCode` plus a `diagnosticContext`
+- a server-side misconfiguration found at request time (e.g. a procedure with no RBAC intent) is `new AppError("INTERNAL_SERVICE_ERROR", {}, { cause: "missing_rbac_intent", ... })`; there is deliberately no public `CONFIGURATION_ERROR`, `MONGO_DB_ERROR` or `UNKNOWN_ERROR` code, because a client cannot act on them and their payloads leak internals
+- a body that is not JSON becomes `SYNTAX_ERROR` (`syntaxErrorMetadataSchema`) in `libs/server-setup`'s request-level interceptor; a `SyntaxError` thrown inside a procedure is an internal failure, not a 400
+- validation failures use `validationErrorMetadataSchema`
+- rate-limit refusals use `rateLimitExceededErrorMetadataSchema` (`RATE_LIMIT_EXCEEDED`)
 
 ### 3. Update Contract Error Wiring
 
@@ -124,6 +129,9 @@ A change is complete when:
 - the repo still typechecks after the change
 
 ## Common Pitfalls
+
+- adding a public code for a failure the client cannot act on (database, configuration, unknown); throw `INTERNAL_SERVICE_ERROR` with private context instead
+- putting a raw driver or exception message in public `metadata`; it belongs in the third (`context`) argument
 
 - putting public schemas in backend-only `libs/app-errors`
 - adding a new error code without an `openApiComponentName`

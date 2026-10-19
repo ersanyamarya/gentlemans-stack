@@ -35,6 +35,8 @@ export const commonContractErrors = {
 	...transportContractErrors,
 };
 
+export const resourceConflictContractError = defineContractErrors("RESOURCE_CONFLICT");
+
 export const resourceNotFoundContractError = defineContractErrors("RESOURCE_NOT_FOUND");
 
 export const rateLimitContractError = defineContractErrors("RATE_LIMIT_EXCEEDED");

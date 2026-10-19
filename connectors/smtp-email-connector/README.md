@@ -9,6 +9,11 @@ dependency set.
 Config: `from` is the default sender and `replyTo` an optional default Reply-To. A message can set its own
 `from` (passed to Nodemailer only when given) or `replyTo`, which wins over the default.
 
+## API
+
+- `createSMTPEmailConnector` (config: `SMTPEmailConfig`): sends mail over SMTP.
+- Types: `EmailClient`, `EmailDelivery`, `EmailMessage`.
+
 ## Commands
 
 - `pnpm nx typecheck smtp-email-connector`

@@ -52,6 +52,8 @@ describe("deployableServiceGenerator", () => {
 		assert.equal(packageJson.dependencies["@gentlemans-stack/auth"], "workspace:*");
 		assert.equal(packageJson.dependencies["@gentlemans-stack/contract-kit"], "workspace:*");
 		assert.equal(packageJson.dependencies["@gentlemans-stack/global-types"], undefined);
+		assert.equal(packageJson.dependencies["@gentlemans-stack/auth-firebase"], undefined);
+		assert.equal(packageJson.nx.targets.deploy, undefined);
 		assert.equal(packageJson.dependencies.mongoose, "catalog:");
 		assert.ok(appTsConfig.references.some(({ path }) => path === "../../connectors/mongodb-connector/tsconfig.lib.json"));
 		assert.ok(main.includes("createMongoDBConnector"));
@@ -94,6 +96,52 @@ describe("deployableServiceGenerator", () => {
 		assert.ok(!main.includes("createMongoRateLimitProvider"));
 		assert.ok(!config.includes("MONGO_URI"));
 		assert.ok(config.includes("WEBHOOKS_API_ADDRESS"));
+	});
+
+	it("wires gcp and cloud-run only when asked", async () => {
+		const tree = await generateService({ deploy: "cloud-run", platform: "gcp" });
+		const packageJson = readJson(tree, "services/notifications-api/package.json");
+		const appTsConfig = readJson(tree, "services/notifications-api/tsconfig.app.json");
+		const cloudRunConfig = tree.read("services/notifications-api/cloud-run.config.sh", "utf8");
+		const readme = tree.read("services/notifications-api/README.md", "utf8");
+
+		assert.equal(packageJson.dependencies["@gentlemans-stack/auth-firebase"], "workspace:*");
+		assert.ok(appTsConfig.references.some(({ path }) => path === "../../platforms/gcp/auth-firebase/tsconfig.lib.json"));
+		assert.equal(packageJson.nx.targets.deploy.command, "bash ../../platforms/gcp/cloud-run/deploy-cloud-run.sh notifications-api");
+		assert.equal(packageJson.nx.targets.deploy.options.cwd, "services/notifications-api");
+		assert.ok(cloudRunConfig.includes("SERVICE_PORT=3000"));
+		assert.ok(cloudRunConfig.includes("SERVICE_ALLOW_UNAUTHENTICATED=false"));
+		assert.ok(cloudRunConfig.includes('SERVICE_SECRET_REFS=("NOTIFICATIONS_API_MONGO_URI=NOTIFICATIONS_API_MONGO_URI:latest")'));
+		assert.ok(cloudRunConfig.includes('SERVICE_ENV_SECRET_VALUES=("NOTIFICATIONS_API_MONGO_URI|NOTIFICATIONS_API_MONGO_URI")'));
+		assert.ok(readme.includes("pnpm nx deploy notifications-api"));
+		assert.ok(readme.includes("createFirebaseJwksAuthProvider"));
+	});
+
+	it("adds the gcp platform without deploy files", async () => {
+		const tree = await generateService({ platform: "gcp" });
+		const packageJson = readJson(tree, "services/notifications-api/package.json");
+
+		assert.equal(packageJson.dependencies["@gentlemans-stack/auth-firebase"], "workspace:*");
+		assert.equal(packageJson.nx.targets.deploy, undefined);
+		assert.ok(!tree.exists("services/notifications-api/cloud-run.config.sh"));
+	});
+
+	it("writes a cloud-run config without secrets for a service without MongoDB", async () => {
+		const tree = await generateService({ database: "none", deploy: "cloud-run", name: "webhooks-api", platform: "gcp" });
+		const cloudRunConfig = tree.read("services/webhooks-api/cloud-run.config.sh", "utf8");
+
+		assert.ok(cloudRunConfig.includes("SERVICE_SECRET_REFS=()"));
+		assert.ok(!cloudRunConfig.includes("MONGO_URI"));
+	});
+
+	it("rejects cloud-run without the gcp platform", async () => {
+		const tree = createWorkspaceTree();
+
+		await assert.rejects(
+			deployableServiceGenerator(tree, { deploy: "cloud-run", name: "todo-api" }),
+			(error) => error.message === "--deploy=cloud-run requires --platform=gcp."
+		);
+		assert.ok(!tree.exists("services/todo-api"));
 	});
 
 	it("wires one or more domains into the composition root", async () => {

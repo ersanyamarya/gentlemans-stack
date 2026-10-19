@@ -44,6 +44,13 @@ export const resourceNotFoundErrorMetadataSchema = z
 	})
 	.meta({ id: "ResourceNotFoundErrorMetadata" });
 
+export const resourceConflictErrorMetadataSchema = z
+	.object({
+		cause: z.string(),
+		resource: z.string(),
+	})
+	.meta({ id: "ResourceConflictErrorMetadata" });
+
 export const internalServiceErrorMetadataSchema = z.object({}).meta({ id: "InternalServiceErrorMetadata" });
 
 export const rateLimitExceededErrorMetadataSchema = z
@@ -73,6 +80,13 @@ export const appErrorDefinitions = {
 		name: "RateLimitExceededError",
 		openApiComponentName: "RateLimitExceededErrorMetadata",
 		status: 429,
+	},
+	RESOURCE_CONFLICT: {
+		description: "The resource is in a state that does not allow this operation.",
+		metadata: resourceConflictErrorMetadataSchema,
+		name: "ResourceConflictError",
+		openApiComponentName: "ResourceConflictErrorMetadata",
+		status: 409,
 	},
 	RESOURCE_NOT_FOUND: {
 		description: "The requested resource could not be found.",

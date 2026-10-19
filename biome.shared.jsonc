@@ -1,0 +1,29 @@
+// Shared by every gentlemans-stack project and kept identical by sync-from-stack (plan 5.1); edit it in the stack.
+// Biome does not follow an extends inside an extended file, so the ultracite presets are listed in each biome.jsonc,
+// before this file. Project-specific ignores and overrides belong in biome.jsonc.
+{
+  "$schema": "./node_modules/@biomejs/biome/configuration_schema.json",
+  "formatter": {
+    "lineWidth": 132,
+    "indentWidth": 2,
+    "bracketSpacing": true,
+    "attributePosition": "auto",
+    "indentStyle": "tab",
+    "bracketSameLine": true
+  },
+  "linter": {
+    "rules": {
+      "style": {
+        "useConsistentTypeDefinitions": {
+          "level": "warn",
+          "options": {
+            "style": "type"
+          }
+        }
+      },
+      "performance": {
+        "noBarrelFile": "off"
+      }
+    }
+  }
+}

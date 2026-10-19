@@ -11,21 +11,22 @@ A framework for building ui, components and design systems. Components are added
 
 > **IMPORTANT:** Run all CLI commands using the project's package runner: `npx shadcn@latest`, `pnpm dlx shadcn@latest`, or `bunx --bun shadcn@latest` — based on the project's `packageManager`. Examples below use `npx shadcn@latest` but substitute the correct runner for the project.
 
-## This Repo's Layout (gentlemans-stack)
+## Monorepo layout
 
-This is an Nx pnpm monorepo, not a single shadcn project. `shadcn` only recognizes one workspace here: `ui-libs/design-system` (`@gentlemans-stack/design-system`) — that's the sole package with a `components.json`, and it's where every `ui`/`lib`/`utils` component actually lives. Running any `shadcn` command from the repo root fails with `monorepo_root` and lists the detected targets — **always pass `-c ui-libs/design-system`** (or `cd` into that directory first).
+In a monorepo, `shadcn` only recognizes workspaces that have a `components.json`. Running a `shadcn` command from the repo root then fails with `monorepo_root` and lists the detected targets, so **always pass `-c <package-dir>`** (or `cd` into that directory first).
 
-Consuming apps (e.g. `apps/todo-ui`) do **not** have their own `components.json` and never run `shadcn init`/`add` directly — they consume `@gentlemans-stack/design-system` as an ordinary `workspace:*` dependency (`Button`, `Card`, `cn`, `styles.css` re-exported from `src/index.ts`). Add or update components only inside `ui-libs/design-system`, then the consuming apps pick them up through that package export.
-
-`ui-libs/design-system` uses shadcn's default `@/*` import alias internally (`@/lib/utils`, `@/components/ui/...`), declared in both `ui-libs/design-system/tsconfig.json` and `tsconfig.lib.json` as `"paths": { "@/*": ["./src/*"] }` — this is scoped to this one package only; the rest of the repo deliberately uses plain relative imports with no path aliases (see root `CLAUDE.md`). Because TypeScript `paths` only helps the type-checker, every app that actually bundles this package's unbundled source (currently `apps/todo-ui`, via Vite) must also declare a matching `resolve.alias` in its own `vite.config` pointing `@` at `ui-libs/design-system/src` — see the alias block in `apps/todo-ui/vite.config.mts` for the pattern to copy into any new consuming app.
+- Find the package that owns `components.json` (usually a shared `ui-libs/*` or `packages/ui` package). That package holds every `ui`, `lib` and `utils` component.
+- Consuming apps do not have their own `components.json` and never run `shadcn init`/`add`. Add or update components only in the owning package; apps pick them up through its exports.
+- If the owning package uses shadcn's default `@/*` import alias, TypeScript `paths` only helps the type-checker. Every app that bundles that package's unbundled source (for example with Vite) needs a matching `resolve.alias` pointing `@` at the package's `src`. Copy the alias block from an existing consuming app into any new one.
+- The repo's CLAUDE.md names the owning package and its alias rules; follow it over these defaults.
 
 ## Current Project Context
 
 ```json
-!`npx shadcn@latest info --json -c ui-libs/design-system`
+!`npx shadcn@latest info --json`
 ```
 
-The JSON above contains the project config and installed components. Use `npx shadcn@latest docs <component>` to get documentation and example URLs for any component.
+The JSON above contains the project config and installed components. In a monorepo the command lists targets instead; rerun it with `-c <package-dir>`. Use `npx shadcn@latest docs <component>` to get documentation and example URLs for any component.
 
 ## Principles
 

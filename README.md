@@ -17,6 +17,25 @@ See [docs/opinions.md](docs/opinions.md) for the reasoning behind every stack ch
 - A MongoDB instance (local or Atlas) to run `todo-service` — `docker compose up -d` in
   [LOCAL_INFRA](LOCAL_INFRA) starts one, plus a Mongo Express UI
 
+### Agent tooling (installed once per machine)
+
+Only tooling every repo needs is global. The repo's tracked `.claude/settings.json` holds only project hooks (format on
+edit, Nx daemon sandbox rules), and its tracked `.mcp.json` adds `fallow`, `chrome-devtools` and `shadcn` through
+`npx -y <pkg>@latest` (Claude asks once per machine before starting them).
+
+- MCP servers in `~/.claude.json`: `graft`, `context7`
+- Plugin `context-mode@context-mode`, plus the `graft` hooks in `~/.claude/settings.json`
+- `CONTEXT7_API_KEY` exported from `~/.zshenv` (the desktop app never reads `~/.zshrc`); never write the key into a repo file
+- Generic skills, rules and agents from [agentry-labs](https://github.com/ersanyamarya/agentry-labs):
+  `scripts/install.sh --global --bundle global`, and `--bundle flutter`, `--bundle mongodb` or `--bundle web` where they apply
+  (add `--source <path to a local checkout>` to avoid cloning)
+- Skills tied to this stack's layers and generators (`api-endpoints`, `service-handler-tests`, ...) live in this
+  repo's `.claude/skills` and are copied into projects built from it
+
+The `apply-global` script in agentry-labs previews the changes to your global settings and MCP servers before
+writing them. A repo-level `.mcp.json` is only for servers that belong to that project, and holds no secrets: use
+`${VAR}` expansion or let the server read the project's `.env`.
+
 ## Getting started
 
 ```bash
@@ -69,12 +88,15 @@ pnpm nx g @gentlemans-stack/nx-plugin:model <name>            # new portable Zod
 pnpm nx g @gentlemans-stack/nx-plugin:contract <name>         # new oRPC service contract package
 pnpm nx g @gentlemans-stack/nx-plugin:domain <name>            # new Mongoose domain package
 pnpm nx g @gentlemans-stack/nx-plugin:deployable-service <name> --contracts=<c> --domains=<d>
+pnpm nx g @gentlemans-stack/nx-plugin:deployable-service <name> --platform=gcp --deploy=cloud-run  # + auth-firebase dep, cloud-run.config.sh, `nx deploy`
 pnpm nx g @gentlemans-stack/nx-plugin:deployable-web-app <name> --design-system
 pnpm nx g @gentlemans-stack/nx-plugin:mobile-app <name>      # new Flutter app themed from ui-libs/design-tokens
 pnpm nx g @gentlemans-stack/nx-plugin:mobile-app-rename <name> --newName=<n> --orgId=<org>  # rename app / bundle id everywhere
 pnpm nx run design-tokens:generate                            # regenerate web CSS + Flutter theme from tokens.json
 pnpm nx run <mobile-app>:analyze|test|run                      # Flutter tasks run through Nx too
 pnpm sync:deploy-deps <project> [--check]                     # sync bundle-retained deps for a service
+node scripts/sync-from-stack.mjs [--check|--dry-run]          # in a project: copy kit paths from the stack (stack-sync.json)
+node scripts/docs-lint.mjs                                    # check doc headings, relative links and pnpm/node commands (template: docs/DOC_TEMPLATE.md)
 pnpm check                                                    # Biome (ultracite) lint/format check
 pnpm fix                                                      # apply lint/format fixes
 pnpm clean                                                    # reset Nx cache + build/output dirs
@@ -86,11 +108,14 @@ Formatting runs automatically on commit via a `lefthook` pre-commit hook.
 ## Project layout
 
 ```
+LOCAL_INFRA/        Docker Compose for local MongoDB, Mongo Express, Redis and RedisInsight (pnpm infra:up)
 models/             Browser-safe runtime schemas and inferred types shared across layers
 contracts/          Concrete public oRPC service APIs consumed by services and clients
 libs/               Foundation packages: configuration, cache, contract-kit, app-errors,
                      request-logger, test-support, server-setup (transport), auth, email, rate-limit
 connectors/         Isolated infrastructure adapters plus the shared connector-factory contract
+platforms/gcp/auth-firebase  Firebase AuthProvider (firebase-admin or JWKS); core never imports platforms/
+platforms/gcp/cloud-run  Bash deploy/cleanup scripts for Cloud Run and Artifact Registry (not an Nx project)
 ui-libs/design-tokens  tokens.json: single source for the web theme and every Flutter app's theme
 ui-libs/design-system  shadcn/ui components + Tailwind v4 theme (tokens.css is generated), source-only like libs/*
 domains/todo-domain  Mongoose schema + repository for the Todo example — reusable by any service
@@ -101,7 +126,9 @@ apps/todo-mobile     Flutter app themed from design-tokens (shell + Design token
 apps/email-templates React Email authoring/preview workspace (welcome/notification examples)
 tools/nx-plugin      Generators: connector, model, contract, domain, deployable-service, deployable-web-app, mobile-app
 tools/image-gen-tools Store screenshots, icons and website images rendered from HTML (Playwright + sharp)
-scripts/             Node (.mjs) scripts: Docker build/run, dependency sync, version bump, scripts/flutter/ device and release builds
+docs/               Stack opinions, learnings, design tokens and the convergence plan
+scripts/             Node (.mjs) scripts: Docker build/run, dependency sync, version bump, kit sync into projects, docs lint,
+                     scripts/flutter/ device and release builds
 ```
 
 Each layer's responsibilities and the endpoint-adding recipe are in [CLAUDE.md](CLAUDE.md).
@@ -110,7 +137,10 @@ Each layer's responsibilities and the endpoint-adding recipe are in [CLAUDE.md](
 
 Services build to a single bundled CommonJS file plus a pruned lockfile and are packaged as
 plain Docker images — `docker:build`/`docker:run` only, no registry push and no assumed cloud
-host (see [docs/opinions.md](docs/opinions.md#no-cloud-provider-anywhere)). Before a service's
+host (see [docs/opinions.md](docs/opinions.md#no-cloud-provider-in-the-core)). Before a service's
 first Docker build, run `pnpm sync:deploy-deps <project> --check` to confirm its `package.json`
 declares every package its bundle retains; this also runs automatically as part of that
 service's `sync-deploy-deps` Nx target and `pnpm verify`.
+
+To run on Google Cloud Run, [platforms/gcp/cloud-run](platforms/gcp/cloud-run/README.md) has the registry push, deploy and
+cleanup scripts (all with `--dry-run`); they reuse the `docker:build` target and nothing in the core depends on them.

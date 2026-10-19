@@ -1,0 +1,20 @@
+# Native splash for flutter_native_splash, same shape as the flutter-brand-icons skill writes. That skill regenerates
+# this file and the PNGs in assets/icon/ from the logo SVG and the brand colors; replace these colors there, not by hand.
+# `pnpm nx run <%= projectName %>:generate-assets` runs it once assets/icon/light.png exists.
+flutter_native_splash:
+  color: "#FFFFFF"
+  color_dark: "#000000"
+  image: "assets/icon/light.png"
+  image_dark: "assets/icon/dark.png"
+  image_ios: "assets/icon/ios_splash_light.png"
+  image_dark_ios: "assets/icon/ios_splash_dark.png"
+  fullscreen: false
+  android: <%= hasAndroid %>
+  ios: <%= hasIos %>
+  web: <%= hasWeb %>
+<% if (hasAndroid) { %>  android_12:
+    color: "#FFFFFF"
+    color_dark: "#000000"
+    image: "assets/icon/android12_light.png"
+    image_dark: "assets/icon/android12_dark.png"
+<% } %>

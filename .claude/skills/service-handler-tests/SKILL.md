@@ -6,6 +6,8 @@ argument-hint: "Describe the service handler, middleware, router, or transport b
 
 # Service Handler Tests
 
+> Examples use the Todo resource from the gentlemans-stack template (`models/todo-model`, `contracts/todo-contracts`, `domains/todo-domain`, `services/todo-service`). If this repo has no Todo, use the reference resource its CLAUDE.md names, or the closest existing resource in the same layer, and keep the same pattern.
+
 Create meaningful, isolated tests that preserve dependency-inversion boundaries. Prefer the narrowest boundary that proves the behavior.
 
 ## Boundary Router
@@ -60,10 +62,11 @@ See [handler and transport patterns](./references/spec-patterns.md).
 
 ## Auth
 
-This repo's auth seam is `libs/auth`'s `AuthProvider` contract (`verifyToken(token) → Principal`), not a vendor SDK — there is no Firebase/cloud call to mock.
+This repo's auth seam is `libs/auth`'s `AuthProvider` contract (`verifyToken(token, { context, procedure }) → Principal | undefined`, where `Principal` is `{ claims, id, roles }`), not a vendor SDK. Vendor providers live in platform packages; a service test injects a fake provider rather than mocking a vendor SDK.
 
 - For normal handler tests, exercise the real `createAuthenticateMiddleware`/`requireRole` chain (as `services/todo-service`'s composition root does) with a request carrying (or omitting) an `authorization: Bearer <token>` header — no need to stub a token verifier, since the default `DevAuthProvider` trusts whatever token string is sent as the principal id and grants a fixed role set.
-- When testing `createAuthenticateMiddleware`/`requireRole` in isolation from a specific service, inject a fake `AuthProvider` (`{ verifyToken: vi.fn() }`) and cover: missing token (401, `cause: "missing_token"`), a provider that throws/rejects (401, `cause: "invalid_token"`), and a resolved `Principal` missing a required role (403, `cause: "insufficient_role"`).
+- When testing `createAuthenticateMiddleware`/`requireRole` in isolation from a specific service, inject a fake `AuthProvider` (`{ verifyToken: vi.fn() }`) and cover: missing token (401, `cause: "missing_token"`), a provider that throws/rejects (401, `cause: "invalid_token"`), a token no provider claims (401, `cause: "invalid_token"`), an `AppError` a provider throws passing through unchanged (a refused scope stays 403, a rate limit stays 429), and a resolved `Principal` missing a required role (403, `cause: "insufficient_role"`).
+- Intent-based RBAC (a product's own `authorize`-style middleware calling `authenticateRequest`, then checking the procedure's `intent` meta against the caller): replace it with `createPassThroughMiddleware` in handler specs and arrange the caller's context directly. In the middleware's own spec, cover a procedure with no intent meta (a server-side 500, not a 403), an intent the caller's roles do not grant (403), and an access token whose scope does not allow the intent (403 from the provider, before any handler runs). The policy (which roles grant which intents) stays in the product's model and is unit-tested there as pure functions.
 - Never use a real signing secret, JWKS endpoint, or credential file in a unit test — `JwtAuthProvider` itself is exercised with a locally-generated test key/secret if it needs direct coverage, never a real one.
 
 ## Logger

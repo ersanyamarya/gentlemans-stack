@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 
-import 'app_shapes.dart';
-import 'app_tokens.g.dart';
-import 'app_typography.dart';
+import 'package:todo_mobile/core/theme/app_shapes.dart';
+import 'package:todo_mobile/core/theme/app_tokens.g.dart';
+import 'package:todo_mobile/core/theme/app_typography.dart';
 
 /// Hand-authored [ColorScheme] so every role lands on an exact token. Danger maps to the error roles; success, warning
 /// and info have no Material slot and live in [AppStatusColors] (`context.status`).
@@ -73,7 +73,7 @@ ThemeData _build(AppPalette p, Brightness b) {
     outlinedButtonTheme: OutlinedButtonThemeData(
       style: OutlinedButton.styleFrom(
         foregroundColor: p.text,
-        side: BorderSide(color: p.border, width: AppTokens.borderWidth),
+        side: BorderSide(color: p.border),
         shape: AppShapes.controlBorder(p.border),
         textStyle: text.labelLarge,
       ),

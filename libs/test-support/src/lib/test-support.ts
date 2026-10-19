@@ -27,8 +27,8 @@ export type RequestLoggerDouble = {
 };
 
 /**
- * Structural authenticated context used by isolated handler tests — shaped like `libs/auth`'s
- * `Principal` (`{ id, roles }`) flattened onto the request context, so handler tests don't need a
+ * Structural authenticated context used by isolated handler tests — shaped like the `id` and
+ * `roles` of `libs/auth`'s `Principal` flattened onto the request context, so handler tests don't need a
  * real `AuthProvider` to exercise `requireRole(...)`-guarded procedures.
  */
 export type TestRequestContext<TLogger extends object = RequestLoggerDouble> = {

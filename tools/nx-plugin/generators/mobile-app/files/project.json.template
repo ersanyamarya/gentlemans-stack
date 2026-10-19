@@ -54,14 +54,13 @@
       "dependsOn": ["pub-get", "design-tokens:generate"],
       "continuous": true
     },
-    "build-ios": {
-      "command": "flutter build ios",
-      "options": { "cwd": "{projectRoot}" },
-      "dependsOn": ["pub-get", "design-tokens:generate"]
+    "refresh": {
+      "command": "flutter clean && flutter pub get",
+      "options": { "cwd": "{projectRoot}" }
     },
-    "build-apk": {
-      "command": "flutter build apk",
-      "options": { "cwd": "{projectRoot}" },
+    "build-check": {
+      "command": "node scripts/flutter/build-check.mjs {projectName} {args}",
+      "options": { "cwd": "{workspaceRoot}" },
       "dependsOn": ["pub-get", "design-tokens:generate"]
     },
     "run-all": {
@@ -79,8 +78,22 @@
       "options": { "cwd": "{workspaceRoot}" },
       "dependsOn": ["design-tokens:generate"]
     },
-    "sync-api": {
-      "command": "node scripts/flutter/sync-api-schema.mjs {projectName} {args}",
+    "generate-assets": {
+      "command": "node scripts/flutter/generate-assets.mjs {projectName} {args}",
+      "options": { "cwd": "{workspaceRoot}" },
+      "dependsOn": ["pub-get"]
+    },
+    "capture": {
+      "command": "node scripts/flutter/capture.mjs {projectName} {args}",
+      "options": { "cwd": "{workspaceRoot}" },
+      "dependsOn": ["pub-get", "design-tokens:generate"]
+    },
+    "store-assets": {
+      "command": "node scripts/flutter/store-assets.mjs {projectName} {args}",
+      "options": { "cwd": "{workspaceRoot}" }
+    },
+    "rename-app": {
+      "command": "node scripts/flutter/rename-app.mjs {projectName} {args}",
       "options": { "cwd": "{workspaceRoot}" }
     }
   }

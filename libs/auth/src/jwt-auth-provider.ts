@@ -1,5 +1,5 @@
 import { createRemoteJWKSet, type JWTVerifyGetKey, type JWTVerifyOptions, jwtVerify } from "jose";
-import type { AuthProvider, Principal } from "./provider";
+import type { Principal } from "./provider";
 
 export type JwtAuthProviderConfig = {
 	/** Expected `aud` claim. Omit to skip audience verification. */
@@ -14,13 +14,25 @@ export type JwtAuthProviderConfig = {
 	rolesClaim?: string;
 };
 
+/** The standard OIDC profile claims a JWT principal carries, each present only when the token has it as a string. */
+export type JwtProfileClaims = {
+	email?: string;
+	name?: string;
+	picture?: string;
+};
+
 /**
- * The one real, working `AuthProvider` adapter this boilerplate ships: verifies a standard signed
- * JWT (HS256 via a shared secret, or any asymmetric algorithm via a remote JWKS URL). Any token
- * issuer that speaks JWT — self-rolled, Auth0, Clerk, Cognito, Firebase, ... — works against this,
- * so it demonstrates a genuine adapter without coupling the boilerplate to a specific vendor.
+ * Verifies a standard signed JWT (HS256 via a shared secret, or any asymmetric algorithm via a remote JWKS URL). Any token
+ * issuer that speaks JWT — self-rolled, Auth0, Clerk, Cognito, Firebase, ... — works against this, so the stack ships a
+ * genuine adapter without coupling to a vendor. The principal's `id` is `sub`, its roles come from `rolesClaim`, and its
+ * claims are the token's OIDC profile (`email`, `name`, `picture`).
+ *
+ * Typed as a one-argument `verifyToken` that always resolves a `Principal` (it throws on a bad token), so a vendor provider
+ * can wrap it; it still fits any `AuthProvider` slot.
  */
-export const createJwtAuthProvider = (config: JwtAuthProviderConfig): AuthProvider => {
+export const createJwtAuthProvider = (
+	config: JwtAuthProviderConfig
+): { verifyToken: (token: string) => Promise<Principal<JwtProfileClaims>> } => {
 	if (!(config.secret || config.jwksUrl)) {
 		throw new Error("createJwtAuthProvider requires exactly one of `secret` or `jwksUrl`");
 	}
@@ -32,13 +44,18 @@ export const createJwtAuthProvider = (config: JwtAuthProviderConfig): AuthProvid
 		: new TextEncoder().encode(config.secret);
 
 	return {
-		verifyToken: async (token): Promise<Principal> => {
+		verifyToken: async (token) => {
 			const { payload } = await jwtVerify(token, key, verifyOptions);
 			const rawRoles = payload[rolesClaim];
 			const roles = Array.isArray(rawRoles) ? rawRoles.filter((role): role is string => typeof role === "string") : [];
 			const id = typeof payload.sub === "string" ? payload.sub : "";
+			const claims: JwtProfileClaims = {
+				...(typeof payload.email === "string" && { email: payload.email }),
+				...(typeof payload.name === "string" && { name: payload.name }),
+				...(typeof payload.picture === "string" && { picture: payload.picture }),
+			};
 
-			return { id, roles };
+			return { claims, id, roles };
 		},
 	};
 };

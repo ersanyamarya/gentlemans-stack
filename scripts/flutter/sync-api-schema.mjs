@@ -1,9 +1,9 @@
-import { existsSync, mkdirSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { isHelpRequested, printHelp } from "../lib/help.mjs";
 import { filterAppSpec } from "./filter-app-spec.mjs";
 import { DEFAULT_APP, resolveApp } from "./lib/app.mjs";
-import { run, step } from "./lib/devices.mjs";
+import { DRY_RUN, run, step } from "./lib/devices.mjs";
 
 const DEFAULT_URL = "http://localhost:3000/openapi.json";
 
@@ -33,22 +33,35 @@ const positional = args.filter((arg, i) => !arg.startsWith("-") && i !== urlInde
 const app = resolveApp(positional[0] ?? DEFAULT_APP);
 
 step(`Fetching schema from ${url}...`);
-const response = await fetch(url);
-if (!response.ok) {
-	throw new Error(`Failed to fetch ${url} (HTTP ${response.status}). Is the backend running?`);
-}
-const filtered = filterAppSpec(await response.json());
+if (DRY_RUN) {
+	step(`[dry-run] would fetch ${url} and save apps/${app.name}/schemes/openapi.json`);
+} else {
+	const response = await fetch(url);
+	if (!response.ok) {
+		throw new Error(`Failed to fetch ${url} (HTTP ${response.status}). Is the backend running?`);
+	}
+	const filtered = filterAppSpec(await response.json());
 
-const schemaFile = join(app.root, "schemes/openapi.json");
-mkdirSync(join(app.root, "schemes"), { recursive: true });
-writeFileSync(schemaFile, `${JSON.stringify(filtered, null, 2)}\n`);
-step(`Schema saved to apps/${app.name}/schemes/openapi.json.`);
+	const schemaFile = join(app.root, "schemes/openapi.json");
+	mkdirSync(join(app.root, "schemes"), { recursive: true });
+	writeFileSync(schemaFile, `${JSON.stringify(filtered, null, 2)}\n`);
+	step(`Schema saved to apps/${app.name}/schemes/openapi.json.`);
+}
 
 if (app.swaggerParser) {
+	// swagger_parser only writes; it never deletes a file whose schema vanished. Clear the generated tree first
+	// (README.md and hand-written files stay), so a removed schema cannot leave an orphan client or model behind.
+	const apiDir = join(app.root, "lib/data/api");
+	if (existsSync(apiDir) && !DRY_RUN) {
+		for (const entry of readdirSync(apiDir)) {
+			if (entry === "clients" || entry === "models" || entry === "export.dart" || /_client\.dart$/.test(entry)) {
+				rmSync(join(apiDir, entry), { force: true, recursive: true });
+			}
+		}
+	}
 	step("Running swagger_parser and build_runner...");
 	run("dart", ["run", "swagger_parser"], app.root);
 	run("dart", ["run", "build_runner", "build", "-d"], app.root);
-	const apiDir = join(app.root, "lib/data/api");
 	if (existsSync(apiDir)) {
 		run("dart", ["format", apiDir], app.root);
 	}

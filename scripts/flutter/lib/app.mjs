@@ -6,6 +6,8 @@ export const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..", 
 export const DEFAULT_APP = "todo-mobile";
 
 const APPLICATION_ID = /applicationId\s*=\s*"([^"]+)"/;
+const DEBUG_ID_SUFFIX = /\bdebug\s*\{[^}]*?applicationIdSuffix\s*=\s*"([^"]*)"/;
+const NAMESPACE = /namespace\s*=\s*"([^"]+)"/;
 const ACTIVITY = /<activity\b[^>]*android:name="([^"]+)"[^>]*>([\s\S]*?)<\/activity>/g;
 const BUNDLE_ID = /PRODUCT_BUNDLE_IDENTIFIER = "?([^";\n]+)"?;/g;
 const TEST_BUNDLE_ID = /tests?$/i;
@@ -13,6 +15,7 @@ const DEVELOPMENT_TEAM = /DEVELOPMENT_TEAM = "?([A-Z0-9]+)"?;/;
 const MACOS_PRODUCT_NAME = /^PRODUCT_NAME\s*=\s*(.+?)\s*$/m;
 const PUBSPEC_VERSION = /^version:\s*([^\s+]+)/m;
 const SWAGGER_PARSER = /^\s+swagger_parser:/m;
+const BUILD_RUNNER = /^\s+build_runner:/m;
 const ENV_LINE = /^([A-Z_][A-Z0-9_]*)=(.*)$/;
 const QUOTES = /^["']|["']$/g;
 
@@ -57,7 +60,19 @@ export const resolveApp = (name = DEFAULT_APP) => {
 
 	const applicationId = firstMatch(readText(join(root, "android/app/build.gradle.kts")), APPLICATION_ID);
 	const activity = launchActivity(readText(join(root, "android/app/src/main/AndroidManifest.xml")));
-	const android = applicationId && activity ? { applicationId, launchComponent: `${applicationId}/${activity}`, root } : null;
+	const namespace = firstMatch(readText(join(root, "android/app/build.gradle.kts")), NAMESPACE);
+	// `am start` resolves a leading-dot activity against the applicationId, but the manifest resolves it against the namespace.
+	const fullActivity = activity?.startsWith(".") && namespace ? `${namespace}${activity}` : activity;
+	const debugId = `${applicationId}${firstMatch(readText(join(root, "android/app/build.gradle.kts")), DEBUG_ID_SUFFIX) ?? ""}`;
+	const android =
+		applicationId && activity
+			? {
+					applicationId,
+					debugLaunchComponent: `${debugId}/${fullActivity}`,
+					launchComponent: `${applicationId}/${fullActivity}`,
+					root,
+				}
+			: null;
 
 	const pbxproj = readText(join(root, "ios/Runner.xcodeproj/project.pbxproj")) ?? "";
 	const bundleIds = [...pbxproj.matchAll(BUNDLE_ID)].map((match) => match[1]);
@@ -66,12 +81,14 @@ export const resolveApp = (name = DEFAULT_APP) => {
 
 	const macosName = firstMatch(readText(join(root, "macos/Runner/Configs/AppInfo.xcconfig")), MACOS_PRODUCT_NAME);
 	const macos = macosName ? { appName: macosName, root } : null;
+	const web = existsSync(join(root, "web/index.html")) ? { root } : null;
 
 	const envText = readText(join(root, ".env"));
 
 	return {
 		android,
 		buildName: firstMatch(pubspec, PUBSPEC_VERSION),
+		buildRunner: BUILD_RUNNER.test(pubspec),
 		env: envText === undefined ? undefined : parseEnv(envText),
 		firebase: existsSync(join(root, "android/app/google-services.json"))
 			? join(root, "android/app/google-services.json")
@@ -81,5 +98,6 @@ export const resolveApp = (name = DEFAULT_APP) => {
 		name,
 		root,
 		swaggerParser: SWAGGER_PARSER.test(pubspec),
+		web,
 	};
 };

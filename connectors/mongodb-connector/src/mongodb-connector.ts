@@ -58,7 +58,7 @@ export const createMongoDBConnector: ConnectorFactory<MongoDBConfig, Connection>
 			}
 
 			await connection.close(true);
-			logger.info({ message: `Disconnected from MongoDB at ${uri}`, name, status: "Disconnected" });
+			logger.info({ message: "Disconnected from MongoDB", name, status: "Disconnected" });
 		},
 		getConnection: () => connection,
 	};

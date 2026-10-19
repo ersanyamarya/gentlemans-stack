@@ -3,7 +3,7 @@ import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync,
 import { join } from "node:path";
 import { isHelpRequested, printHelp } from "../lib/help.mjs";
 import { DEFAULT_APP, REPO_ROOT, resolveApp } from "./lib/app.mjs";
-import { run, step } from "./lib/devices.mjs";
+import { DRY_RUN, run, step } from "./lib/devices.mjs";
 
 const PRIVATE_HOST = /^https:\/\/(localhost|127\.|10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/;
 const BLANK_SIGNING_VALUE = /^(storePassword|keyPassword|keyAlias)=\s*$/m;
@@ -18,11 +18,12 @@ const HELP = {
 		{ description: "Build the iOS IPA (.ipa), one file for iPhone and iPad.", flag: "--ipa" },
 		{ description: "Build the signed Mac App Store package (.pkg). Needs a macos/ target.", flag: "--macos" },
 		{ description: "Build every platform the app has.", flag: "--all" },
+		{ description: "Print the commands without running them.", flag: "--dry-run" },
 	],
-	usage: "node scripts/flutter/build-bundles.mjs [app] [--appbundle] [--ipa] [--macos] [--all]",
+	usage: "node scripts/flutter/build-bundles.mjs [app] [--appbundle] [--ipa] [--macos] [--all] [--dry-run]",
 };
 
-const KNOWN_FLAGS = new Set(["--appbundle", "--ipa", "--macos", "--all"]);
+const KNOWN_FLAGS = new Set(["--appbundle", "--ipa", "--macos", "--all", "--dry-run"]);
 const args = process.argv.slice(2);
 if (isHelpRequested(args)) {
 	printHelp(HELP);
@@ -94,6 +95,16 @@ const requireArtifact = (dir, suffix) => {
 	return found;
 };
 
+/** Copies the build output named `suffix` into `release`. Under --dry-run it only prints the copy. */
+const copyArtifact = (dir, suffix, release) => {
+	if (DRY_RUN) {
+		console.log(`[dry-run] copy *${suffix} from ${dir} to ${release}`);
+		return;
+	}
+	const found = requireArtifact(dir, suffix);
+	copyFileSync(found, join(release, found.split("/").pop()));
+};
+
 const zipDsyms = (sourceDir, target) => {
 	if (existsSync(join(sourceDir, "dSYMs"))) {
 		execFileSync("zip", ["-r", target, "dSYMs"], { cwd: sourceDir, stdio: "ignore" });
@@ -141,8 +152,7 @@ const buildAppBundle = (release, symbols) => {
 	step("Building Android App Bundle (.aab)...");
 	warnUnsignedAndroid();
 	run("flutter", ["build", "appbundle", "--release", "--obfuscate", `--split-debug-info=${symbols}`], app.root);
-	const aab = requireArtifact(join(app.root, "build/app/outputs/bundle/release"), ".aab");
-	copyFileSync(aab, join(release, aab.split("/").pop()));
+	copyArtifact(join(app.root, "build/app/outputs/bundle/release"), ".aab", release);
 	step(`Android App Bundle copied to ${release}`);
 	uploadCrashlyticsSymbols(symbols);
 };
@@ -150,8 +160,7 @@ const buildAppBundle = (release, symbols) => {
 const buildIpa = (release, symbols) => {
 	step("Building iOS IPA (.ipa)...");
 	run("flutter", ["build", "ipa", "--release", "--obfuscate", `--split-debug-info=${symbols}`], app.root);
-	const ipa = requireArtifact(join(app.root, "build/ios/ipa"), ".ipa");
-	copyFileSync(ipa, join(release, ipa.split("/").pop()));
+	copyArtifact(join(app.root, "build/ios/ipa"), ".ipa", release);
 	step(`iOS IPA copied to ${release}`);
 	const archive = findNamed(join(app.root, "build/ios/archive"), ".xcarchive");
 	if (archive) {
@@ -217,8 +226,7 @@ const buildMacos = (release, symbols) => {
 		],
 		macosDir
 	);
-	const pkg = requireArtifact(exportPath, ".pkg");
-	copyFileSync(pkg, join(release, pkg.split("/").pop()));
+	copyArtifact(exportPath, ".pkg", release);
 	step(`macOS package copied to ${release}`);
 	zipDsyms(archivePath, join(release, "dSYMs-macos.zip"));
 };

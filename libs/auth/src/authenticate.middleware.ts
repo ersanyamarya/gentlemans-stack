@@ -1,4 +1,4 @@
-import { AppError } from "@gentlemans-stack/app-errors";
+import { AppError, isAppError } from "@gentlemans-stack/app-errors";
 import { os } from "@orpc/server";
 import type { AuthProvider, Principal } from "./provider";
 
@@ -13,37 +13,71 @@ const extractBearerToken = (authHeader: string | undefined): string => {
 };
 
 /**
- * Context shape `createAuthenticateMiddleware` needs. Generic over the caller's full context type
- * (via `<TContext>` below) so this middleware never has to import — and can never cyclically
- * depend on — the composition root's concrete `RequestContext`.
+ * Context shape `authenticateRequest` needs. Generic over the caller's full context type so this package never has to
+ * import — and can never cyclically depend on — the composition root's concrete `RequestContext`.
  */
-export type AuthenticateContext = {
+export type AuthenticateRequestContext = {
 	headers: Record<string, string | undefined>;
 	logger: {
 		error: (message: string, meta?: Record<string, unknown>) => void;
+	};
+};
+
+/** Context shape `createAuthenticateMiddleware` needs: `authenticateRequest`'s, plus `setUser` to name the caller in the log. */
+export type AuthenticateContext = AuthenticateRequestContext & {
+	logger: {
 		setUser: (userId: string, userName?: string) => void;
 	};
-	principal?: Principal;
+	principal?: Principal<unknown>;
+};
+
+export type AuthenticateRequestParams<TContext extends AuthenticateRequestContext, TClaims> = {
+	authProvider: AuthProvider<TContext, TClaims>;
+	context: TContext;
+	procedure: unknown;
 };
 
 /**
- * Verifies the request's bearer token via the injected `AuthProvider` and attaches the resulting
- * `Principal` to context. Pair with `requireRole(...)` on individual procedures to enforce access;
- * this middleware only authenticates, it never authorizes.
+ * Verifies the request's bearer token with `authProvider` and returns the caller's `Principal`. A service whose middleware
+ * needs more than this step (an intent-based RBAC check after authentication, say) calls it from its own middleware.
+ *
+ * An `AppError` a provider throws passes through unchanged, since the provider chose it (a refused scope, a rate limit).
+ * Any other failure, or a token no provider claims, is an invalid token.
  */
-export const createAuthenticateMiddleware = <TContext extends AuthenticateContext>(authProvider: AuthProvider) =>
-	os.$context<TContext>().middleware(async ({ context, next }) => {
-		const token = extractBearerToken(context.headers.authorization);
+export const authenticateRequest = async <TContext extends AuthenticateRequestContext, TClaims>({
+	authProvider,
+	context,
+	procedure,
+}: AuthenticateRequestParams<TContext, TClaims>): Promise<Principal<TClaims>> => {
+	const token = extractBearerToken(context.headers.authorization);
 
-		let principal: Principal;
-		try {
-			principal = await authProvider.verifyToken(token);
-		} catch (error) {
-			context.logger.error("Error verifying auth token", { error });
-			// biome-ignore lint/style/useErrorCause: cause is constrained to a typed enum by AppError's metadata schema
-			throw new AppError("USER_UNAUTHENTICATED", { cause: "invalid_token" });
+	let principal: Principal<TClaims> | undefined;
+	try {
+		principal = await authProvider.verifyToken(token, { context, procedure });
+	} catch (error) {
+		if (isAppError(error)) {
+			throw error;
 		}
+		context.logger.error("Error verifying auth token", { error });
+		// biome-ignore lint/style/useErrorCause: cause is constrained to a typed enum by AppError's metadata schema
+		throw new AppError("USER_UNAUTHENTICATED", { cause: "invalid_token" });
+	}
+	if (!principal) {
+		throw new AppError("USER_UNAUTHENTICATED", { cause: "invalid_token" });
+	}
 
+	return principal;
+};
+
+/**
+ * Runs `authenticateRequest`, names the caller in the request log, and attaches the `Principal` to context. Pair with
+ * `requireRole(...)` on individual procedures to enforce access; this middleware only authenticates, it never authorizes.
+ */
+export const createAuthenticateMiddleware = <TContext extends AuthenticateContext, TClaims = Record<string, unknown>>(
+	authProvider: AuthProvider<TContext, TClaims>
+) =>
+	os.$context<TContext>().middleware(async ({ context, next, procedure }) => {
+		const principal = await authenticateRequest({ authProvider, context, procedure });
 		context.logger.setUser(principal.id);
 
 		return next({

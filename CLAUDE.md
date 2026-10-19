@@ -18,7 +18,12 @@ Remember, before writing any code:
 
 Nx monorepo, layered bottom-up: `models/` (portable schemas) → `libs/` (foundation and contract
 machinery) / `connectors/` (isolated infrastructure adapters) → `contracts/` (public service APIs)
-/ `domains/` (Mongoose repositories) → `services/`/`apps/` (composition roots). `ui-libs/design-tokens` (`tokens.json`) feeds both the
+/ `domains/` (Mongoose repositories) → `services/`/`apps/` (composition roots). Beside that core, `platforms/<cloud>/<pkg>`
+holds code that only makes sense on one cloud (`platforms/gcp/auth-firebase`: Firebase `AuthProvider`s on `libs/auth`; `platforms/gcp/cloud-run`: Cloud Run deploy and
+cleanup scripts, bash, not an Nx project, built on the core `docker:build` target).
+A platform package may import `libs/`/`connectors/`/`models/`; only `services/` and `apps/` import a platform, the core
+never does (fallow `platforms` zone, `boundary-violation: error`, checked by `fallow architecture --boundaries`).
+Keep each vendor SDK behind its own subpath export so a service that doesn't use it never loads it. `ui-libs/design-tokens` (`tokens.json`) feeds both the
 web `ui-libs/design-system` and every Flutter app under `apps/` (generated, never hand-edited). The stack choices
 and reasoning live in [docs/opinions.md](docs/opinions.md). `models/todo-model` →
 `contracts/todo-contracts` → `domains/todo-domain` → `services/todo-service` →
@@ -39,9 +44,14 @@ hand-copy a real product's code.
 5. Typecheck/test affected layers, then check the generated spec at `/docs`.
 6. Update docs in the same change — see below.
 
+`deployable-service` also takes `--platform=gcp|none` (adds `@gentlemans-stack/auth-firebase` as a dependency and tsconfig
+reference) and `--deploy=cloud-run|none` (needs `--platform=gcp`; writes `services/<x>/cloud-run.config.sh` and a `deploy` target
+running `platforms/gcp/cloud-run/deploy-cloud-run.sh`). Both default to `none`, so the core stays cloud-free. There is no
+generator for a `platforms/<cloud>/<pkg>` package yet; hand-write it like `platforms/gcp/auth-firebase`.
+
 ### Adding a mobile app
 
-`pnpm nx g @gentlemans-stack/nx-plugin:mobile-app <name>` (needs the Flutter SDK; `--skipFlutter`
+`pnpm nx g @gentlemans-stack/nx-plugin:mobile-app <name> [--platforms=ios,android,web,macos] [--syncApi] [--codegen]` (targets: [docs/flutter-targets.md](docs/flutter-targets.md); needs the Flutter SDK; `--skipFlutter`
 writes files only). It creates `apps/<name>` as a Flutter project wrapped by `project.json`
 (`pnpm nx run <name>:analyze|test|format|run`), a theme generated from `ui-libs/design-tokens`, and a
 Design tokens screen, wired through a `go_router` router (`lib/core/router`) and `package:logging` (`lib/core/logging`);
@@ -65,6 +75,9 @@ twin of the tokens screen: `/design` in `apps/todo-ui`.
   Biome/ultracite enforces this; `pnpm fix` reorders for you.
 - **Formatting**: tabs, 132-char lines, Biome via ultracite. A `lefthook` pre-commit hook runs
   `pnpm fix` automatically — don't hand-format.
+- **Shared lint and format config**: `biome.shared.jsonc`, `.editorconfig` and every Flutter app's `analysis_options.yaml`
+  (`lint/strict`) are identical across gentlemans-stack projects; change them in the stack. `biome.jsonc` keeps only this
+  repo's ignores and overrides, and lists the ultracite presets itself (Biome doesn't follow an `extends` inside an extended file).
 - **Logging** via `evlog` only — no `console.log`. Request-scoped logger from context; module-level
   `topLogger` at startup.
 - **External dependencies** used by any workspace package must also be listed in the root
@@ -77,6 +90,32 @@ twin of the tokens screen: `/design` in `apps/todo-ui`.
   `tools/nx-plugin`'s generators and the `nx-generate`-style skills below.
 - Shared generator mechanics belong in `tools/nx-plugin/generators/shared`; keep package-specific
   dependencies, source templates, and runtime configuration in the owning generator.
+
+## Agent tooling
+
+`graft`, `context7` and the `context-mode` plugin are installed globally, so the repo's `.claude/settings.json` and
+`.mcp.json` must not repeat them (they would load twice). The tracked `.mcp.json` holds the project servers (`fallow`,
+`chrome-devtools`, `shadcn`) as unpinned `npx -y <pkg>@latest` commands, with no secrets. Generic skills come from
+agentry-labs bundles (`global`, `flutter`, `mongodb`, `web`); stack-specific skills live in `.claude/skills` here.
+
+Project hooks (tracked `.claude/settings.json`): `pnpm run fix --skip=correctness/noUnusedImports --skip=types` after Write/Edit (the type-aware rules cost
+~10s per run, so they run only in `pnpm run check` and the pre-commit hook), and a Stop hook,
+`scripts/agent-hooks/flutter-stop.mjs`, that formats, fixes and analyzes only the Flutter apps with changed `.dart` files.
+It never blocks the agent and does nothing when no Dart file changed. Prerequisites are listed in the README under "Agent tooling".
+
+## Skill hand-offs
+
+Four generic skills come from agentry-labs, so this repo records the stack facts they rely on:
+
+- **flutter-quality-gate**: per app run `pnpm nx run <app>:format`, `:analyze`, `:test`, and
+  `pnpm nx run design-tokens:generate-check` when `tokens.json` or a theme file changed. Never hand-edit
+  `lib/core/theme/app_tokens.g.dart` or `assets/fonts/`.
+- **shadcn**: `ui-libs/design-system` is the only package with a `components.json`; pass `-c ui-libs/design-system`.
+  Apps such as `apps/todo-ui` consume it as a `workspace:*` dependency and need a matching `@` alias in their
+  `vite.config.mts` (the package uses `@/*` internally; the rest of the repo uses relative imports).
+- **sync-docs-from-diff**: the "Keeping the docs current" table below is the doc-ownership map it follows.
+- **run-fallow**: config is `.fallowrc.json`. Its `ignoreDependencies` are packages a service bundle keeps (see
+  `docs/learnings.md`); run `node scripts/sync-bundle-dependencies.mjs <service> --check` before removing one.
 
 ## Keeping the docs current
 
@@ -93,27 +132,17 @@ Documentation is part of the change, not a follow-up:
 State only what you have verified in the repo — no invented version floors or commands. A stale
 instruction is worse than a missing one; delete rather than leave it dangling.
 
-<!-- nx configuration start-->
-<!-- Leave the start & end comments to automatically receive updates. -->
+Before you finish a docs change, run `node scripts/docs-lint.mjs` (required headings, relative links, and `pnpm` and `node` commands that still exist).
 
 # General Guidelines for working with Nx
+
+The Nx Claude plugin (and its MCP server) is deliberately not installed, to keep every session's context small; the
+`nx-workspace` skill and the CLI cover the same ground. Don't re-run `nx configure-ai-agents`: it would re-add the plugin.
 
 - For navigating/exploring the workspace, invoke the `nx-workspace` skill first - it has patterns for querying projects, targets, and dependencies
 - When running tasks (for example build, lint, test, e2e, etc.), always prefer running the task through `nx` (i.e. `nx run`, `nx run-many`, `nx affected`) instead of using the underlying tooling directly
 - Prefix nx commands with the workspace's package manager (e.g., `pnpm nx build`, `npm exec nx test`) - avoids using globally installed CLI
-- You have access to the Nx MCP server and its tools, use them to help the user
 - For Nx plugin best practices, check `node_modules/@nx/<plugin>/PLUGIN.md`. Not all plugins have this file - proceed without it if unavailable.
-- NEVER guess CLI flags - always check nx_docs or `--help` first when unsure
-
-## Scaffolding & Generators
-
-- For scaffolding tasks (creating apps, libs, project structure, setup), ALWAYS invoke the `nx-generate` skill FIRST before exploring or calling MCP tools
-
-## When to use nx_docs
-
-- USE for: advanced config options, unfamiliar flags, migration guides, plugin configuration, edge cases
-- DON'T USE for: basic generator syntax (`nx g @nx/react:app`), standard commands, things you already know
-- The `nx-generate` skill handles generator discovery internally - don't call nx_docs just to look up generator syntax
-
-
-<!-- nx configuration end-->
+- NEVER guess CLI flags - check `--help` first when unsure (`pnpm nx g <generator> --help`, `pnpm nx show project <name> --json`);
+  use context7 for Nx docs beyond that
+- Scaffolding uses this repo's generators (`pnpm nx g @gentlemans-stack/nx-plugin:<generator>`); run with `--dry-run` first

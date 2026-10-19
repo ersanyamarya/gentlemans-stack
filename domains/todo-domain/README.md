@@ -2,6 +2,12 @@
 
 Mongoose persistence boundary for **todo**.
 
+## API
+
+- `createTodoDomainRepository`: the todo repository (create, read, update, delete).
+- `getTodoModel`: the Mongoose model for todos.
+- Types: `TodoDomainRepository`, `TodoDocument`, `TodoMongooseModel`, `TodoPersistence`.
+
 ## What's in here
 
 | File | Exports |

@@ -3,10 +3,12 @@ import { isHelpRequested, printHelp } from "../lib/help.mjs";
 import { DEFAULT_APP, resolveApp } from "./lib/app.mjs";
 import {
 	androidSerials,
+	DRY_RUN,
 	installAndroid,
 	iosUdids,
 	launchAndroid,
 	macosAvailable,
+	planned,
 	quitMacos,
 	run,
 	startIosDebugRun,
@@ -30,9 +32,9 @@ if (isHelpRequested(args)) {
 }
 
 const app = resolveApp(args.find((arg) => !arg.startsWith("-")) ?? DEFAULT_APP);
-const androidDevices = app.android ? androidSerials() : [];
-const iosDevices = app.ios ? iosUdids() : [];
-const macos = macosAvailable(app);
+const androidDevices = app.android ? planned(androidSerials(), "<android-device>") : [];
+const iosDevices = app.ios ? planned(iosUdids(), "<ios-device>") : [];
+const macos = DRY_RUN ? app.macos !== null : macosAvailable(app);
 
 if (androidDevices.length === 0 && iosDevices.length === 0 && !macos) {
 	throw new Error("No devices found (checked adb, xcrun devicectl and this Mac).");
@@ -45,7 +47,7 @@ if (androidDevices.length > 0) {
 	for (const serial of androidDevices) {
 		step(`Installing on Android device ${serial}...`);
 		installAndroid(serial, apk);
-		launchAndroid(serial, app.android.launchComponent);
+		launchAndroid(serial, app.android.debugLaunchComponent);
 	}
 }
 

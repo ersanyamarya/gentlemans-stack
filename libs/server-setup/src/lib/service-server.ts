@@ -13,6 +13,8 @@ export type GetHealthData = () => Record<string, unknown> | Promise<Record<strin
 export type ServiceServerOptions = Omit<OrpcServerOptions, "apiUrl"> & {
 	cache: CacheStore;
 	getHealthData?: GetHealthData;
+	/** Where the health/metadata document is served. Defaults to `/`; set it when `/` belongs to a UI. */
+	healthRoute?: string;
 	rateLimiter: RateLimiter;
 };
 
@@ -54,11 +56,21 @@ export const serviceServerApp = <T extends { [k: string]: ContractRouter<Record<
 	router: Router<T, RequestContext>,
 	options: ServiceServerOptions
 ) => {
-	const { cache, commonSchemas, getHealthData, includeBearerAuth, rateLimiter, serviceName, serviceVersion } = options;
+	const {
+		cache,
+		commonSchemas,
+		getHealthData,
+		healthRoute = "/",
+		includeBearerAuth,
+		openApiNormalizer,
+		rateLimiter,
+		serviceName,
+		serviceVersion,
+	} = options;
 	const app = new Hono<HonoContext>();
 	app.use(honoEvlog());
 	app.use(compress());
-	app.get("/", async (c) =>
+	app.get(healthRoute, async (c) =>
 		c.json({
 			health: getHealthData ? await getHealthData() : { status: "ok" },
 			reqHeaders: c.req.header(),
@@ -73,6 +85,7 @@ export const serviceServerApp = <T extends { [k: string]: ContractRouter<Record<
 		apiUrl: "/api",
 		commonSchemas,
 		includeBearerAuth,
+		openApiNormalizer,
 		serviceName,
 		serviceVersion,
 	});
@@ -115,7 +128,7 @@ export const serviceServerApp = <T extends { [k: string]: ContractRouter<Record<
 
 	return {
 		fetch: app.fetch,
-		mainRoutes: ["/", "/docs", "/openapi.json", "/rpc", "/api"],
+		mainRoutes: [healthRoute, "/docs", "/openapi.json", "/rpc", "/api"],
 	};
 };
 

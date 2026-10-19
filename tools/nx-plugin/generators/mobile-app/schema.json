@@ -4,6 +4,11 @@
   "title": "Mobile App",
   "type": "object",
   "properties": {
+    "codegen": {
+      "default": false,
+      "description": "Add the codegen target (build_runner). Only useful when the app has build_runner in pubspec.yaml.",
+      "type": "boolean"
+    },
     "name": {
       "$default": {
         "$source": "argv",
@@ -19,9 +24,20 @@
       "pattern": "^[a-z][a-z0-9]*(\\.[a-z][a-z0-9]*)+$",
       "type": "string"
     },
+    "platforms": {
+      "default": "ios,android",
+      "description": "Comma-separated platforms to create (android, ios, macos, web). Each gets a build-<platform> target.",
+      "pattern": "^(android|ios|macos|web)(,(android|ios|macos|web))*$",
+      "type": "string"
+    },
     "skipFlutter": {
       "default": false,
       "description": "Only write files. Skips flutter create, the token generator and flutter pub get (for machines without the Flutter SDK).",
+      "type": "boolean"
+    },
+    "syncApi": {
+      "default": false,
+      "description": "Add the sync-api target (fetch the backend's OpenAPI schema and regenerate the Dart client with swagger_parser).",
       "type": "boolean"
     }
   },

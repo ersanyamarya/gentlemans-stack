@@ -2,6 +2,13 @@
 
 Fixed-window rate limiting with pluggable stores and an oRPC middleware driven by procedure metadata.
 
+## API
+
+- `createRateLimiter`, `createRateLimitMiddleware`: the limiter and its oRPC middleware.
+- `createMemoryRateLimitProvider`, `createRedisRateLimitProvider`: storage providers.
+- `assertValidRateLimit`: validates a rule at startup.
+- Types: `RateLimitRule`, `RateLimitMeta`, `RateLimitProvider`, `RateLimitMiddleware`, and others in `src/lib`.
+
 ## Layers
 
 - `RateLimitProvider` atomically adds one hit to a window and returns the new count and the window's reset time. This is the only operation the limiter needs, which is why `CacheProvider` (get, then set) is not reused: two simultaneous requests would both read the same count.

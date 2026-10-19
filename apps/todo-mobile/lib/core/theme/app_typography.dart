@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import 'app_tokens.g.dart';
+import 'package:todo_mobile/core/theme/app_tokens.g.dart';
 
 const _fallback = ['Helvetica Neue', 'Roboto', 'sans-serif'];
 
