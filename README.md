@@ -96,7 +96,7 @@ pnpm nx run design-tokens:generate                            # regenerate web C
 pnpm nx run <mobile-app>:analyze|test|run                      # Flutter tasks run through Nx too
 pnpm sync:deploy-deps <project> [--check]                     # sync bundle-retained deps for a service
 node scripts/sync-from-stack.mjs [--check|--dry-run]          # in a project: copy kit paths from the stack (stack-sync.json)
-node scripts/docs-lint.mjs                                    # check doc headings, relative links and pnpm/node commands (DOC_TEMPLATE.md in agentry-labs)
+node scripts/docs-lint.mjs                                    # check doc headings, relative links and pnpm/node commands (template: docs/DOC_TEMPLATE.md)
 pnpm check                                                    # Biome (ultracite) lint/format check
 pnpm fix                                                      # apply lint/format fixes
 pnpm clean                                                    # reset Nx cache + build/output dirs
@@ -108,6 +108,7 @@ Formatting runs automatically on commit via a `lefthook` pre-commit hook.
 ## Project layout
 
 ```
+LOCAL_INFRA/        Docker Compose for local MongoDB, Mongo Express, Redis and RedisInsight (pnpm infra:up)
 models/             Browser-safe runtime schemas and inferred types shared across layers
 contracts/          Concrete public oRPC service APIs consumed by services and clients
 libs/               Foundation packages: configuration, cache, contract-kit, app-errors,
@@ -125,6 +126,7 @@ apps/todo-mobile     Flutter app themed from design-tokens (shell + Design token
 apps/email-templates React Email authoring/preview workspace (welcome/notification examples)
 tools/nx-plugin      Generators: connector, model, contract, domain, deployable-service, deployable-web-app, mobile-app
 tools/image-gen-tools Store screenshots, icons and website images rendered from HTML (Playwright + sharp)
+docs/               Stack opinions, learnings, design tokens and the convergence plan
 scripts/             Node (.mjs) scripts: Docker build/run, dependency sync, version bump, kit sync into projects, docs lint,
                      scripts/flutter/ device and release builds
 ```

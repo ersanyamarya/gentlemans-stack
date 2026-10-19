@@ -98,7 +98,7 @@ twin of the tokens screen: `/design` in `apps/todo-ui`.
 `chrome-devtools`, `shadcn`) as unpinned `npx -y <pkg>@latest` commands, with no secrets. Generic skills come from
 agentry-labs bundles (`global`, `flutter`, `mongodb`, `web`); stack-specific skills live in `.claude/skills` here.
 
-Project hooks (tracked `.claude/settings.json`): `pnpm run fix --skip=types` after Write/Edit (the type-aware rules cost
+Project hooks (tracked `.claude/settings.json`): `pnpm run fix --skip=correctness/noUnusedImports --skip=types` after Write/Edit (the type-aware rules cost
 ~10s per run, so they run only in `pnpm run check` and the pre-commit hook), and a Stop hook,
 `scripts/agent-hooks/flutter-stop.mjs`, that formats, fixes and analyzes only the Flutter apps with changed `.dart` files.
 It never blocks the agent and does nothing when no Dart file changed. Prerequisites are listed in the README under "Agent tooling".
@@ -131,6 +131,8 @@ Documentation is part of the change, not a follow-up:
 
 State only what you have verified in the repo — no invented version floors or commands. A stale
 instruction is worse than a missing one; delete rather than leave it dangling.
+
+Before you finish a docs change, run `node scripts/docs-lint.mjs` (required headings, relative links, and `pnpm` and `node` commands that still exist).
 
 # General Guidelines for working with Nx
 

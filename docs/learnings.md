@@ -15,7 +15,7 @@ the top. Keep each entry short: what was learned/decided, and why it matters.
 
 ## 2026-10-19 — One doc shape, checked by `docs-lint` (plan 6.1 to 6.4)
 
-- **Decided:** the shared doc shape lives in agentry-labs `claude-md-files/DOC_TEMPLATE.md`. `scripts/docs-lint.mjs` enforces its required headings and order, relative links, and `pnpm run` / `pnpm nx run` / `node` commands.
+- **Decided:** the shared doc shape lives in `docs/DOC_TEMPLATE.md`. `scripts/docs-lint.mjs` enforces its required headings and order, relative links, and `pnpm run` / `pnpm nx run` / `node` commands.
 - **Why the lint skips `docs/learnings.md` commands:** a log entry records the repo on its date, so a command that has since gone is history, not stale guidance.
 - **Why paths starting with `../` are skipped:** they resolve from a `cd` earlier in the same block, which a static check cannot follow.
 - **Why the kit READMEs were fixed in the stack, not in each product:** `libs/*`, `connectors/*` and `tools/image-gen-tools` are kit paths. A hand edit in a product fails `sync-from-stack --check`, so they were synced instead.
