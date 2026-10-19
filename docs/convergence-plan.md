@@ -9,7 +9,7 @@ Repos: gentlemans-stack, agentry-labs, DeskMate, mqtizer (mqtizermqtt_client), w
 
 ✅ done, ⬜ open. A step is ticked only after its **How to test** passes.
 
-Current state: phases 0 to 4A are done, except the open rows (0.4, 0.6, 2.9, 4A.10). Phase 5 starts after 5.0.
+Current state: phases 0 to 4A and steps 5.0 to 5.2 are done. All GitHub CI workflows were deleted on 2026-10-19 (rebuilt in 7.4). Next: 5.3 (mqtizer).
 
 ---
 
@@ -32,7 +32,7 @@ Commit rule: no AI attribution lines in commits or PRs (your global rule overrid
 | 0.3 | ✅ | Record baseline: `pnpm nx run-many -t lint,typecheck,test` in stack, DeskMate, mqtizer, wemove; `skill validate` in agentry-labs; save results to `docs/learnings.md` notes | Haiku | Baseline pass/fail list saved; known failures noted so they aren't blamed on us |
 | 0.4 | ✅ | Rotate the Context7 key. The key exported from `~/.zshenv` is still the old one, and it is written in plaintext in the `.mcp.json` of six repos outside this plan: CareerBrainAI, gm-stack, photo-moto (untracked) and commit-gpt, slop-auditor-toolkit, nisha-portfolio (committed to git). Create a new key, put it in `~/.zshenv`, revoke the old one (that makes the committed copies useless, so no history rewrite), then switch those six files to `${CONTEXT7_API_KEY}` | you | `echo ${CONTEXT7_API_KEY:+set}` prints `set` in a new shell; the old key is revoked in the Context7 dashboard; `grep -rl 'ctx7sk-' ~/ws --include=.mcp.json` finds nothing |
 | 0.5 | ✅ | Copy this plan into `gentlemans-stack/docs/convergence-plan.md` | Haiku | File exists on the stack branch |
-| 0.6 | ⬜ | Commit each repo's work on `chore/stack-convergence` once you approve. Phases 0 to 4A are uncommitted in every repo | you | `git log main..chore/stack-convergence` shows the phase commits in each repo |
+| 0.6 | ✅ | Commit each repo's work on `chore/stack-convergence` once you approve. Phases 0 to 4A are uncommitted in every repo | you | `git log main..chore/stack-convergence` shows the phase commits in each repo |
 
 ## Phase 1: agentry-labs becomes the agent-asset home
 
@@ -122,12 +122,12 @@ Three overlapping sources (the stack and wemove tool, mqtizer's tool, the global
 
 | # | Done | Step | Model | How to test |
 |---|---|---|---|---|
-| 5.0 | ⬜ | Prerequisites: 0.6 commits done in each repo, 4A.8 and 4A.9 done, and mqtizer's `image-gen.config.json` reviewed (it is untracked today) | you | Each prerequisite is ticked before 5.1 starts |
-| 5.1 | ⬜ | Write `scripts/sync-from-stack.mjs`: copies kit paths (libs, connectors, nx-plugin, scripts/flutter, tools, the stack-tied skills in `.claude/skills`, and the shared config files `biome.shared.jsonc`, `.editorconfig` and each Flutter app's `analysis_options.yaml`) with scope rewrite, honours a per-project `stack-sync.json` (kit paths, product-only exclusions) and a `--check` drift mode | Opus | Run on a temp copy of wemove: second run is a no-op; `--check` exits non-zero when a kit file is hand-edited |
-| 5.2 | ⬜ | Sync wemoveapp (keep `libs/scoring` and RBAC); fix breakage | Sonnet | `nx run-many -t lint,typecheck,test` green; compare to Phase 0 baseline |
+| 5.0 | ✅ | Prerequisites: 0.6 commits done in each repo, 4A.8 and 4A.9 done, and mqtizer's `image-gen.config.json` reviewed (it is untracked today) | you | Each prerequisite is ticked before 5.1 starts |
+| 5.1 | ✅ | Write `scripts/sync-from-stack.mjs`: copies kit paths (libs, connectors, nx-plugin, scripts/flutter, tools, the stack-tied skills in `.claude/skills`, and the shared config files `biome.shared.jsonc`, `.editorconfig` and each Flutter app's `analysis_options.yaml`) with scope rewrite, honours a per-project `stack-sync.json` (kit paths, product-only exclusions) and a `--check` drift mode | Opus | Run on a temp copy of wemove: second run is a no-op; `--check` exits non-zero when a kit file is hand-edited |
+| 5.2 | ✅ | Sync wemoveapp (keep `libs/scoring` and RBAC); fix breakage | Sonnet | `nx run-many -t lint,typecheck,test` green; compare to Phase 0 baseline |
 | 5.3 | ⬜ | Sync mqtizer (platform auth-firebase, image-gen-tools stays product-side) | Sonnet | Same green run; OpenAPI spec diff reviewed |
 | 5.4 | ⬜ | Sync DeskMate for the kit libs it uses only (`app-errors`, `contract-kit`, `server-setup`, `configuration`, `request-logger`, `test-support`) | Sonnet | Same green run; `plugin-kit` and connectors untouched |
-| 5.5 | ⬜ | Add `sync-from-stack --check` as an Nx target and CI step in each project | Haiku | CI fails on a deliberately drifted kit file, then passes after revert |
+| 5.5 | ⬜ | Add `sync-from-stack --check` as an Nx target in each project (the CI step waits for the CI rebuild, see below) | Haiku | The target fails on a deliberately drifted kit file, then passes after revert |
 
 ## Phase 6: Consistent documentation
 
@@ -145,7 +145,8 @@ Three overlapping sources (the stack and wemove tool, mqtizer's tool, the global
 |---|---|---|---|---|
 | 7.1 | ⬜ | Re-run baseline from 0.3 in every repo (Nx typecheck/test plus `pnpm run check`); compare | Haiku | No new failures vs baseline |
 | 7.2 | ⬜ | Fresh-session check in each repo: MCPs load once, skills resolve, hooks fire once | Haiku | Checklist ticked per repo |
-| 7.3 | ⬜ | Open one PR per repo from `chore/stack-convergence`; descriptions without AI attribution | Sonnet | PRs exist; CI green |
+| 7.3 | ⬜ | Open one PR per repo from `chore/stack-convergence`; descriptions without AI attribution | Sonnet | PRs exist; the 7.1 run is attached to each (no CI yet) |
+| 7.4 | ⬜ | Rebuild CI in every repo from scratch (the old GitHub workflows were deleted before Phase 5): one shared workflow shape, including the `sync-from-stack --check` step | Sonnet | CI green in each repo; a deliberately drifted kit file fails the check step |
 
 ## Phase 8: Later, bigger refactor (planned, not started)
 

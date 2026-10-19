@@ -75,7 +75,9 @@ twin of the tokens screen: `/design` in `apps/todo-ui`.
   Biome/ultracite enforces this; `pnpm fix` reorders for you.
 - **Formatting**: tabs, 132-char lines, Biome via ultracite. A `lefthook` pre-commit hook runs
   `pnpm fix` automatically — don't hand-format.
-- **Shared lint and format config**: `biome.shared.jsonc`, `.editorconfig` and every Flutter app's `analysis_options.yaml`\n  (`lint/strict`) are identical across gentlemans-stack projects; change them in the stack. `biome.jsonc` keeps only this\n  repo's ignores and overrides, and lists the ultracite presets itself (Biome doesn't follow an `extends` inside an extended file).
+- **Shared lint and format config**: `biome.shared.jsonc`, `.editorconfig` and every Flutter app's `analysis_options.yaml`
+  (`lint/strict`) are identical across gentlemans-stack projects; change them in the stack. `biome.jsonc` keeps only this
+  repo's ignores and overrides, and lists the ultracite presets itself (Biome doesn't follow an `extends` inside an extended file).
 - **Logging** via `evlog` only — no `console.log`. Request-scoped logger from context; module-level
   `topLogger` at startup.
 - **External dependencies** used by any workspace package must also be listed in the root

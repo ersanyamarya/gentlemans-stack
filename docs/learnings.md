@@ -13,6 +13,23 @@ the top. Keep each entry short: what was learned/decided, and why it matters.
 
 ---
 
+## 2026-10-19 — Kit sync into projects: a lock file, not a stack checkout, detects hand edits
+
+- **`scripts/sync-from-stack.mjs` runs inside a project, not in the stack.** It reads the project's `stack-sync.json` (`paths`, string or `{ from, to }`; `exclude` globs; `replace`, a literal text map such as `"@gentlemans-stack/": "@wemove/"`; `stack`, the checkout path) and copies only files the stack tracks in git, so `node_modules` and build output never travel.
+- **`stack-sync.lock.json` records the sha256 of every file the last sync wrote.** A kit file whose hash no longer matches was hand-edited: the sync refuses to overwrite it without `--force`, and `--check` fails on it even when the stack checkout is missing (the CI case). With the stack present, `--check` also fails when the project is behind it.
+- **Removals follow the stack.** A file in the lock that the stack no longer produces is deleted; a project file that was never synced (wemove's `libs/scoring`) is never touched, so whole folders like `libs` can be listed safely.
+- **Stack-tied skills are the ones not in an agentry-labs bundle** (`bundles.tsv`): add-flutter-page, api-endpoints, app-errors, domain-repository-tests, email-templates, flutter-sync-engine, library-adapter-tests, script-writer, service-handler-tests.
+- **CI was removed from every repo before Phase 5** (rebuilt in 7.4), so the drift check is an Nx target until then.
+- **The lock holds two hashes per file (`source` and `written`).** The scope rewrite changes line lengths and import sort order
+  (`@wemove/` sorts differently from `@gentlemans-stack/`), so the project's own formatter (`format` in `stack-sync.json`, here
+  `pnpm exec ultracite fix`) runs on every synced file. `source` is the rewritten stack content and says whether the stack moved;
+  `written` is the formatted file on disk and says whether someone edited it. One hash could not tell those apart.
+- **5.2 (wemove) needed two service changes, no kit changes beyond one backport.** Profile fields moved from `principal.name` to
+  `principal.claims.name` (the 3.1 `Principal<TClaims>`), the access-token `resolveOwnerProfile` is now `resolveOwner`, and
+  wemove-service passes `openApiNormalizer: { scalarObjectIdProperties: ["_id"] }` because its `userId` is a Firebase UID. Its
+  OpenAPI output equals the committed `schemes/openapi.json`. wemove's `mongodb-connector/transaction` (`createRunInTransaction`)
+  and its connector spec were generic, so they moved into the stack instead of being lost.
+
 
 ## Tilted store cards are not byte-stable (image-gen-tools)
 

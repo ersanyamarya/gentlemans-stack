@@ -95,6 +95,7 @@ pnpm nx g @gentlemans-stack/nx-plugin:mobile-app-rename <name> --newName=<n> --o
 pnpm nx run design-tokens:generate                            # regenerate web CSS + Flutter theme from tokens.json
 pnpm nx run <mobile-app>:analyze|test|run                      # Flutter tasks run through Nx too
 pnpm sync:deploy-deps <project> [--check]                     # sync bundle-retained deps for a service
+node scripts/sync-from-stack.mjs [--check|--dry-run]          # in a project: copy kit paths from the stack (stack-sync.json)
 pnpm check                                                    # Biome (ultracite) lint/format check
 pnpm fix                                                      # apply lint/format fixes
 pnpm clean                                                    # reset Nx cache + build/output dirs
@@ -123,7 +124,8 @@ apps/todo-mobile     Flutter app themed from design-tokens (shell + Design token
 apps/email-templates React Email authoring/preview workspace (welcome/notification examples)
 tools/nx-plugin      Generators: connector, model, contract, domain, deployable-service, deployable-web-app, mobile-app
 tools/image-gen-tools Store screenshots, icons and website images rendered from HTML (Playwright + sharp)
-scripts/             Node (.mjs) scripts: Docker build/run, dependency sync, version bump, scripts/flutter/ device and release builds
+scripts/             Node (.mjs) scripts: Docker build/run, dependency sync, version bump, kit sync into projects,
+                     scripts/flutter/ device and release builds
 ```
 
 Each layer's responsibilities and the endpoint-adding recipe are in [CLAUDE.md](CLAUDE.md).

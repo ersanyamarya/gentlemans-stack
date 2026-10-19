@@ -10,6 +10,11 @@ MongoDB/Mongoose dependency set.
 MongoDB store for `@gentlemans-stack/rate-limit`. Each hit is one atomic `findOneAndUpdate`, and a TTL index on `expiresAt`
 removes old windows. Call `ensureRateLimitIndexes(connection)` at startup so the TTL index exists before traffic arrives.
 
+`createRunInTransaction(connection)` (`@gentlemans-stack/mongodb-connector/transaction`) returns `runInTransaction(work)`, which runs `work(dbSession)` in
+one `session.withTransaction`: pass `dbSession` to every write that must commit or roll back together. `work` can run again on a
+transient error, so write only through `dbSession`. Transactions need a replica set; on a standalone database it throws an error
+saying so and writes nothing. Tests use `MongoMemoryReplSet`.
+
 ## Commands
 
 - `pnpm nx typecheck mongodb-connector`
