@@ -152,9 +152,13 @@ for (const change of changes) {
 const runFormatter = (paths) => {
 	const [command, ...formatArgs] = config.format;
 	try {
-		execFileSync(command, [...formatArgs, ...paths], { cwd: root, stdio: "ignore" });
-	} catch {
-		// The formatter exits non-zero when lint findings remain; the files it could fix are already written.
+		execFileSync(command, [...formatArgs, ...paths], { cwd: root, stdio: "pipe" });
+	} catch (error) {
+		// Lint findings that remain also exit non-zero, and the files the formatter could fix are already written; say so anyway,
+		// because a formatter that failed outright leaves unformatted files whose hashes then go into the lock.
+		console.warn(
+			`warning: formatter exited ${error.status ?? "abnormally"}; run \`pnpm run check\` and resync if it reports a synced file.`
+		);
 	}
 };
 

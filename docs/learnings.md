@@ -13,6 +13,19 @@ the top. Keep each entry short: what was learned/decided, and why it matters.
 
 ---
 
+## 2026-10-19 — DeskMate sync (plan 5.4): two features back into the stack, no driver in app-errors
+
+- **DeskMate's fork of `server-setup` had two generic features the stack lacked:** `findFreePort` (`server-setup/free-port`) and
+  `serviceServerApp`'s `healthRoute` option (for a service whose `/` belongs to a UI). Both are in the stack now. The stack's
+  `server-setup` needs `auth`, `cache` and `rate-limit`, so DeskMate syncs those too; its daemon passes in-memory stores and
+  `includeBearerAuth: false` (DeskMate's old default).
+- **`app-errors` no longer imports `mongodb`.** It recognised `MongoServerError` with `instanceof`, so every service, Mongo or not,
+  loaded the driver. It now matches `error.name.startsWith("Mongo")`: every driver error class defines that name getter, and it
+  survives minification. `mongodb` stays a devDependency for the spec, which still throws a real `MongoServerError`.
+- **The sync now warns when the formatter fails.** In DeskMate's first sync one rewritten file stayed unformatted and its hash went
+  into the lock, so the next `pnpm fix` would have flagged it as hand-edited. A fresh sync was clean and the cause did not
+  reproduce; the warning makes the next occurrence visible. Run `pnpm run check` after a sync.
+
 ## 2026-10-19 — mqtizer sync (plan 5.3): platform auth, the stack's error model, wider boundary rules
 
 - **mqtizer's Firebase provider moved to the platform package unchanged.** `libs/auth/src/firebase-auth-provider.ts` was the

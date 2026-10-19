@@ -15,11 +15,11 @@
   "dependencies": {
     "@gentlemans-stack/app-error-model": "workspace:*",
     "@orpc/server": "catalog:",
-    "mongodb": "catalog:",
     "zod": "catalog:"
   },
   "devDependencies": {
     "@types/node": "catalog:",
+    "mongodb": "catalog:",
     "vitest": "catalog:"
   },
   "nx": {

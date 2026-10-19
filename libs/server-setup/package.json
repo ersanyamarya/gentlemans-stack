@@ -18,6 +18,11 @@
       "import": "./src/lib/exceptions/index.ts",
       "default": "./src/lib/exceptions/index.ts"
     },
+    "./free-port": {
+      "types": "./src/lib/free-port/index.ts",
+      "import": "./src/lib/free-port/index.ts",
+      "default": "./src/lib/free-port/index.ts"
+    },
     "./graceful-shutdown": {
       "types": "./src/lib/graceful-shutdown/index.ts",
       "import": "./src/lib/graceful-shutdown/index.ts",

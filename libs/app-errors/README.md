@@ -33,7 +33,7 @@ whole record with the request's evlog logger and sends only the public part as a
 | `AppError(code, metadata, context)` | `code` (its status) | `metadata` | `code` | `context` |
 | oRPC input validation failure | `INPUT_VALIDATION_ERROR` (400) | `{ issues }` | `INPUT_VALIDATION_ERROR` | none |
 | oRPC output validation failure | `INTERNAL_SERVICE_ERROR` (500) | `{}` | `OUTPUT_VALIDATION_ERROR` | `{ issues, validationMessage }` |
-| `MongoServerError` | `INTERNAL_SERVICE_ERROR` (500) | `{}` | `MONGO_DB_ERROR` | `{ code, errmsg }` |
+| a MongoDB driver error (`error.name` starts with `Mongo`; the driver is never imported) | `INTERNAL_SERVICE_ERROR` (500) | `{}` | `MONGO_DB_ERROR` | `{ code, errmsg }` |
 | anything else, including a `SyntaxError` thrown by a procedure | `INTERNAL_SERVICE_ERROR` (500) | `{}` | `UNKNOWN_ERROR` | `{ cause: message }` |
 
 A request body that is not JSON fails before any procedure runs; `libs/server-setup` turns it into

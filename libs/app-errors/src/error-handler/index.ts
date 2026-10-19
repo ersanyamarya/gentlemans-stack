@@ -1,6 +1,5 @@
 import { type AppErrorCode, appErrorDefinitions } from "@gentlemans-stack/app-error-model";
 import { ORPCError, ValidationError } from "@orpc/server";
-import { MongoServerError } from "mongodb";
 import { z } from "zod";
 import { type AppError, isAppError } from "../app-errors";
 import { extractWhereFromError } from "../utils";
@@ -72,6 +71,13 @@ const buildInternalErrorResult = (
 	};
 };
 
+/** The fields read from a MongoDB driver error; typed here so this package never loads the driver. */
+type MongoDriverError = Error & { code?: number | string; errorResponse?: { errmsg?: string } };
+
+// Every driver error class (`MongoServerError`, `MongoNetworkError`, ...) defines a `Mongo*` name getter, which survives
+// minification, unlike `instanceof` against a driver this package would have to import.
+const isMongoDriverError = (error: unknown): error is MongoDriverError => error instanceof Error && error.name.startsWith("Mongo");
+
 export const allowedErrors: AllowedError[] = [
 	{
 		check: isAppError,
@@ -97,9 +103,9 @@ export const allowedErrors: AllowedError[] = [
 		},
 	},
 	{
-		check: (error: unknown) => error instanceof MongoServerError,
+		check: isMongoDriverError,
 		handle: (error: unknown): ClassifiedError => {
-			const mongoError = error as MongoServerError;
+			const mongoError = error as MongoDriverError;
 			return buildInternalErrorResult("MONGO_DB_ERROR", {
 				code: mongoError.code,
 				errmsg: mongoError.errorResponse?.errmsg ?? mongoError.message,
