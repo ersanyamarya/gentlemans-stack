@@ -13,6 +13,16 @@ the top. Keep each entry short: what was learned/decided, and why it matters.
 
 ---
 
+## 2026-10-19 — The drift check is a root Nx project target (plan 5.5)
+
+- **Each synced project's root `package.json` declares `nx: { name: "workspace", includedScripts: [], targets: { stack-sync-check } }`.**
+  The root was not an Nx project, and the check is about the whole repo, not one package. `includedScripts: []` keeps root npm
+  scripts out of Nx: `typecheck` is `nx run-many -t typecheck`, and as a root target it would run itself. No plugin infers
+  `typecheck` or `test` for the root (checked with `nx show projects --with-target`). `cache: false`, because the result depends on
+  the stack checkout outside the workspace.
+- **Run it as `pnpm nx run workspace:stack-sync-check`.** It fails on a hand-edited kit file and passes after the revert (tested in
+  all three). Without a stack checkout (CI) it checks only for hand edits against the lock.
+
 ## 2026-10-19 — DeskMate sync (plan 5.4): two features back into the stack, no driver in app-errors
 
 - **DeskMate's fork of `server-setup` had two generic features the stack lacked:** `findFreePort` (`server-setup/free-port`) and
