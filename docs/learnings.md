@@ -13,6 +13,16 @@ the top. Keep each entry short: what was learned/decided, and why it matters.
 
 ---
 
+## 2026-10-19 — Skill cleanup before Phase 3
+
+- **A repo copy of a globally installed skill is dead weight.** `run-fallow` sat in four repos' `.claude/skills` and in
+  `~/.claude/skills` (agentry-labs `global` bundle); only one loads per name, and the repo copies were older. They are
+  deleted; the one stack-only fact (check `sync-bundle-dependencies.mjs` before dropping an `ignoreDependencies` entry)
+  moved to CLAUDE.md "Skill hand-offs".
+- **Skills seen in a session can come from other folders.** `flutter-quality-gate` and `shadcn` only appeared here
+  because sibling repos were added to the session; a stack-only session lacked them though CLAUDE.md hands off to them.
+  They are now installed from agentry-labs into `.claude/skills`.
+
 ## 2026-10-19 — One lint and format config across the projects (plan 3.8, 4.6)
 
 - **Biome doesn't follow an `extends` inside an extended file.** A `biome.shared.jsonc` that itself extended the ultracite

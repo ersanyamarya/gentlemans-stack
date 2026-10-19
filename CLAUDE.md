@@ -92,7 +92,7 @@ It never blocks the agent and does nothing when no Dart file changed. Prerequisi
 
 ## Skill hand-offs
 
-Three generic skills come from agentry-labs, so this repo records the stack facts they rely on:
+Four generic skills come from agentry-labs, so this repo records the stack facts they rely on:
 
 - **flutter-quality-gate**: per app run `pnpm nx run <app>:format`, `:analyze`, `:test`, and
   `pnpm nx run design-tokens:generate-check` when `tokens.json` or a theme file changed. Never hand-edit
@@ -101,6 +101,8 @@ Three generic skills come from agentry-labs, so this repo records the stack fact
   Apps such as `apps/todo-ui` consume it as a `workspace:*` dependency and need a matching `@` alias in their
   `vite.config.mts` (the package uses `@/*` internally; the rest of the repo uses relative imports).
 - **sync-docs-from-diff**: the "Keeping the docs current" table below is the doc-ownership map it follows.
+- **run-fallow**: config is `.fallowrc.json`. Its `ignoreDependencies` are packages a service bundle keeps (see
+  `docs/learnings.md`); run `node scripts/sync-bundle-dependencies.mjs <service> --check` before removing one.
 
 ## Keeping the docs current
 
