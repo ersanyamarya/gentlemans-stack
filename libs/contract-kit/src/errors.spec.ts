@@ -6,6 +6,7 @@ import {
 	commonContractErrors,
 	defineContractErrors,
 	rateLimitContractError,
+	resourceConflictContractError,
 	resourceNotFoundContractError,
 	transportContractErrors,
 } from "./errors";
@@ -34,6 +35,8 @@ describe("shared contract error sets", () => {
 			"USER_UNAUTHORIZED",
 		]);
 		expect(Object.keys(resourceNotFoundContractError)).toEqual(["RESOURCE_NOT_FOUND"]);
+		expect(Object.keys(resourceConflictContractError)).toEqual(["RESOURCE_CONFLICT"]);
+		expect(resourceConflictContractError.RESOURCE_CONFLICT.status).toBe(409);
 		expect(Object.keys(rateLimitContractError)).toEqual(["RATE_LIMIT_EXCEEDED"]);
 		expect(rateLimitContractError.RATE_LIMIT_EXCEEDED.status).toBe(429);
 	});
@@ -42,6 +45,7 @@ describe("shared contract error sets", () => {
 		expect(Object.keys(appErrorOpenApiCommonSchemas).sort()).toEqual([
 			"InternalServiceErrorMetadata",
 			"RateLimitExceededErrorMetadata",
+			"ResourceConflictErrorMetadata",
 			"ResourceNotFoundErrorMetadata",
 			"SyntaxErrorMetadata",
 			"UnauthenticatedErrorMetadata",

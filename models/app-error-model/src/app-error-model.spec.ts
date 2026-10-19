@@ -3,6 +3,7 @@ import {
 	appErrorDefinitions,
 	internalServiceErrorMetadataSchema,
 	rateLimitExceededErrorMetadataSchema,
+	resourceConflictErrorMetadataSchema,
 	unauthenticatedReasonSchema,
 	validationErrorMetadataSchema,
 } from "./app-error-model";
@@ -13,6 +14,7 @@ describe("appErrorDefinitions", () => {
 			"INPUT_VALIDATION_ERROR",
 			"INTERNAL_SERVICE_ERROR",
 			"RATE_LIMIT_EXCEEDED",
+			"RESOURCE_CONFLICT",
 			"RESOURCE_NOT_FOUND",
 			"SYNTAX_ERROR",
 			"USER_UNAUTHENTICATED",
@@ -21,7 +23,7 @@ describe("appErrorDefinitions", () => {
 	});
 
 	it("uses numeric HTTP status literals", () => {
-		expect(Object.values(appErrorDefinitions).map(({ status }) => status)).toEqual([400, 500, 429, 404, 400, 401, 403]);
+		expect(Object.values(appErrorDefinitions).map(({ status }) => status)).toEqual([400, 500, 429, 409, 404, 400, 401, 403]);
 	});
 });
 
@@ -41,5 +43,13 @@ describe("public error metadata schemas", () => {
 	it("requires a cause on rate limit errors", () => {
 		expect(rateLimitExceededErrorMetadataSchema.safeParse({}).success).toBe(false);
 		expect(rateLimitExceededErrorMetadataSchema.parse({ cause: "too_many_requests" })).toEqual({ cause: "too_many_requests" });
+	});
+
+	it("requires a cause and a resource on conflict errors", () => {
+		expect(resourceConflictErrorMetadataSchema.safeParse({ cause: "already_full" }).success).toBe(false);
+		expect(resourceConflictErrorMetadataSchema.parse({ cause: "already_full", resource: "todo" })).toEqual({
+			cause: "already_full",
+			resource: "todo",
+		});
 	});
 });

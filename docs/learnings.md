@@ -13,6 +13,18 @@ the top. Keep each entry short: what was learned/decided, and why it matters.
 
 ---
 
+## 2026-10-19 — Small backports from the products (plan 3.5)
+
+- **`RESOURCE_CONFLICT` (409) and `resourceConflictContractError` come from wemove**, with the metadata `{ cause, resource }` and the
+  description made generic. No stack procedure declares it (YAGNI), but the code is registered, so the todo-service OpenAPI
+  document gains a `ResourceConflictErrorMetadata` component (`appErrorOpenApiCommonSchemas` registers every public code).
+- **The MongoDB connector logged the full connection URI on disconnect.** A URI usually embeds credentials; mqtizer's fix (log
+  `Disconnected from MongoDB`, the connector `name` is already in the record) is now in the stack. The connect path never logged it.
+- **The contract-kit specs had nothing else to port.** Besides each product's own scope and error codes, mqtizer's and wemove's
+  specs match the stack's; the only extra cases were wemove's conflict ones.
+
+---
+
 ## 2026-10-19 — One error handler: the stack's `buildInternalErrorResult`, no public `CONFIGURATION_ERROR` (plan 3.4)
 
 - **The two designs differ only in what reaches the client.** wemove and DeskMate run the stack's handler unchanged (DeskMate
