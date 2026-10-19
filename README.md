@@ -20,7 +20,7 @@ See [docs/opinions.md](docs/opinions.md) for the reasoning behind every stack ch
 ### Agent tooling (installed once per machine)
 
 Only tooling every repo needs is global. The repo's tracked `.claude/settings.json` holds only project hooks (format on
-edit, the Nx plugin, sandbox rules), and its tracked `.mcp.json` adds `fallow`, `chrome-devtools` and `shadcn` through
+edit, Nx daemon sandbox rules), and its tracked `.mcp.json` adds `fallow`, `chrome-devtools` and `shadcn` through
 `npx -y <pkg>@latest` (Claude asks once per machine before starting them).
 
 - MCP servers in `~/.claude.json`: `graft`, `context7`

@@ -24,6 +24,10 @@ the top. Keep each entry short: what was learned/decided, and why it matters.
   descriptions of the least-used skills, which then rarely trigger. Rarely used groups (video, audit, flutter-assets) are
   shelved in `~/.claude/skill-shelf` and symlinked in with agentry-labs `scripts/shelf.mjs`; symlinked skill folders load,
   and skill folders are watched live. Attached `--add-dir` repos add their skills too, so attach only what a task needs.
+- **The Nx Claude plugin was enabled but never installed**, so `/reload-plugins` reported a load error and CLAUDE.md
+  promised an Nx MCP server that didn't exist. It's removed rather than installed (its MCP adds tools to every session; the
+  `nx-workspace` skill and CLI cover it). The CLAUDE.md Nx block lost its `nx configuration` markers so
+  `nx configure-ai-agents` can't silently restore it. wemoveapp's settings still enable it.
 
 ## 2026-10-13 — Porting rate limits, token outputs and the mobile skeleton back
 
