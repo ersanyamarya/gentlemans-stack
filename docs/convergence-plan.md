@@ -9,7 +9,7 @@ Repos: gentlemans-stack, agentry-labs, DeskMate, mqtizer (mqtizermqtt_client), w
 
 ✅ done, ⬜ open. A step is ticked only after its **How to test** passes.
 
-Current state: phases 0 to 4A and steps 5.0 to 5.2 are done. All GitHub CI workflows were deleted on 2026-10-19 (rebuilt in 7.4). 5.3 (mqtizer) is synced and green, uncommitted, waiting for your review of its OpenAPI diff.
+Current state: phases 0 to 4A and steps 5.0 to 5.3 are done. All GitHub CI workflows were deleted on 2026-10-19 (rebuilt in 7.4). Next: 5.4 (DeskMate).
 
 ---
 
@@ -125,7 +125,7 @@ Three overlapping sources (the stack and wemove tool, mqtizer's tool, the global
 | 5.0 | ✅ | Prerequisites: 0.6 commits done in each repo, 4A.8 and 4A.9 done, and mqtizer's `image-gen.config.json` reviewed (it is untracked today) | you | Each prerequisite is ticked before 5.1 starts |
 | 5.1 | ✅ | Write `scripts/sync-from-stack.mjs`: copies kit paths (libs, connectors, nx-plugin, scripts/flutter, tools, the stack-tied skills in `.claude/skills`, and the shared config files `biome.shared.jsonc`, `.editorconfig` and each Flutter app's `analysis_options.yaml`) with scope rewrite, honours a per-project `stack-sync.json` (kit paths, product-only exclusions) and a `--check` drift mode | Opus | Run on a temp copy of wemove: second run is a no-op; `--check` exits non-zero when a kit file is hand-edited |
 | 5.2 | ✅ | Sync wemoveapp (keep `libs/scoring` and RBAC); fix breakage | Sonnet | `nx run-many -t lint,typecheck,test` green; compare to Phase 0 baseline |
-| 5.3 | ⬜ | Sync mqtizer (platform auth-firebase, image-gen-tools stays product-side) | Sonnet | Same green run; OpenAPI spec diff reviewed |
+| 5.3 | ✅ | Sync mqtizer (platform auth-firebase, image-gen-tools stays product-side) | Sonnet | Same green run; OpenAPI spec diff reviewed |
 | 5.4 | ⬜ | Sync DeskMate for the kit libs it uses only (`app-errors`, `contract-kit`, `server-setup`, `configuration`, `request-logger`, `test-support`) | Sonnet | Same green run; `plugin-kit` and connectors untouched |
 | 5.5 | ⬜ | Add `sync-from-stack --check` as an Nx target in each project (the CI step waits for the CI rebuild, see below) | Haiku | The target fails on a deliberately drifted kit file, then passes after revert |
 

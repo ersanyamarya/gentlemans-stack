@@ -26,6 +26,11 @@ the top. Keep each entry short: what was learned/decided, and why it matters.
   `ORPCError_*` internal codes and `ValidationError` (now `ValidationIssue`), and gains `InternalServiceErrorMetadata`,
   `RateLimitExceededErrorMetadata` and `ResourceConflictErrorMetadata`. The committed `schemes/openapi.json` was also stale
   (no `AccountDeletion*` schemas), independent of the sync.
+- **A product's normalizer settings must be passed, not assumed.** 3.3 moved mqtizer's hardcoded OpenAPI settings into
+  `createOpenApiNormalizer` options, but mqtizer-api never passed them, so after the sync its integer enums and required
+  defaulted enums silently disappeared. They are now `mqtizerOpenApiNormalizer`. Dump `/openapi.json` and diff it against the
+  app's committed `schemes/openapi.json` after every product sync. The Dart client was regenerated and
+  `InternalServiceApiError` replaces the four old 500 classes.
 - **The stack's fallow boundaries were stricter than its own recipes.** Domain specs import `test-support` (the
   domain-repository-tests skill says to), and a service that sends mail imports `apps/email-templates`. Domains may now import
   `standalone-libs`, and `apps/email-templates/src` is its own zone that services may import.
