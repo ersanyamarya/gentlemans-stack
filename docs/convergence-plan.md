@@ -9,7 +9,7 @@ Repos: gentlemans-stack, agentry-labs, DeskMate, mqtizer (mqtizermqtt_client), w
 
 ✅ done, ⬜ open. A step is ticked only after its **How to test** passes.
 
-Current state: phases 0 to 4A and steps 5.0 to 5.2 are done. All GitHub CI workflows were deleted on 2026-10-19 (rebuilt in 7.4). Next: 5.3 (mqtizer).
+Current state: phases 0 to 4A and steps 5.0 to 5.2 are done. All GitHub CI workflows were deleted on 2026-10-19 (rebuilt in 7.4). 5.3 (mqtizer) is synced and green, uncommitted, waiting for your review of its OpenAPI diff.
 
 ---
 

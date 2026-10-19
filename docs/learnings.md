@@ -13,6 +13,23 @@ the top. Keep each entry short: what was learned/decided, and why it matters.
 
 ---
 
+## 2026-10-19 — mqtizer sync (plan 5.3): platform auth, the stack's error model, wider boundary rules
+
+- **mqtizer's Firebase provider moved to the platform package unchanged.** `libs/auth/src/firebase-auth-provider.ts` was the
+  same code as `platforms/gcp/auth-firebase`'s `createFirebaseAdminAuthProvider`, so mqtizer-api imports
+  `@mqtizer/auth-firebase/admin` and the lib copy is deleted. Its `scripts/deploy-*.sh` went the same way, to
+  `platforms/gcp/cloud-run`; those scripts have no defaults, so `pnpm deploy:gcp` / `cleanup:gcp` set `PROJECT_ID`, `REGION` and
+  `REPOSITORY` inline.
+- **`models/app-error-model` is product code, not a kit path,** because each product adds causes. mqtizer took the stack's file and
+  kept one product cause (`insufficient_plan_tier`). Its RBAC guards now throw `INTERNAL_SERVICE_ERROR` with the old reason in
+  the log context, as wemove does. The OpenAPI document loses `ConfigurationError*`, `MongoDbErrorMetadata`, the four
+  `ORPCError_*` internal codes and `ValidationError` (now `ValidationIssue`), and gains `InternalServiceErrorMetadata`,
+  `RateLimitExceededErrorMetadata` and `ResourceConflictErrorMetadata`. The committed `schemes/openapi.json` was also stale
+  (no `AccountDeletion*` schemas), independent of the sync.
+- **The stack's fallow boundaries were stricter than its own recipes.** Domain specs import `test-support` (the
+  domain-repository-tests skill says to), and a service that sends mail imports `apps/email-templates`. Domains may now import
+  `standalone-libs`, and `apps/email-templates/src` is its own zone that services may import.
+
 ## 2026-10-19 — Kit sync into projects: a lock file, not a stack checkout, detects hand edits
 
 - **`scripts/sync-from-stack.mjs` runs inside a project, not in the stack.** It reads the project's `stack-sync.json` (`paths`, string or `{ from, to }`; `exclude` globs; `replace`, a literal text map such as `"@gentlemans-stack/": "@wemove/"`; `stack`, the checkout path) and copies only files the stack tracks in git, so `node_modules` and build output never travel.

@@ -89,6 +89,10 @@
         "patterns": ["services/*/src/**"]
       },
       {
+        "name": "email-templates",
+        "patterns": ["apps/email-templates/src/**"]
+      },
+      {
         "name": "applications",
         "patterns": ["apps/*/src/**"]
       }
@@ -112,7 +116,7 @@
       },
       {
         "from": "domains",
-        "allow": ["domains", "foundation", "models"]
+        "allow": ["domains", "foundation", "models", "standalone-libs"]
       },
       {
         "from": "transport",
@@ -120,7 +124,7 @@
       },
       {
         "from": "ui-foundation",
-        "allow": ["ui-foundation", "foundation"]
+        "allow": ["foundation", "ui-foundation"]
       },
       {
         "from": "standalone-libs",
@@ -136,6 +140,7 @@
           "contract-kit",
           "contracts",
           "domains",
+          "email-templates",
           "foundation",
           "models",
           "platforms",
@@ -144,6 +149,10 @@
           "transport",
           "ui-foundation"
         ]
+      },
+      {
+        "from": "email-templates",
+        "allow": ["email-templates", "ui-foundation"]
       },
       {
         "from": "applications",
