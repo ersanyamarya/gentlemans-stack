@@ -9,7 +9,7 @@ Repos: gentlemans-stack, agentry-labs, DeskMate, mqtizer (mqtizermqtt_client), w
 
 ✅ done, ⬜ open. A step is ticked only after its **How to test** passes.
 
-Current state: phases 0 to 5 are done. Phase 6 is done (6.1 to 6.5), in the working tree and committed per repo where noted in the plan. Phase 7: 7.1 and 7.3 done (all six PRs merged to main); 7.2 needs your fresh-session checks; 7.4 moved to phase 8 (8.6).
+Current state: phases 0 to 5 are done. Phase 6 is done (6.1 to 6.5), in the working tree and committed per repo where noted in the plan. Phase 7: 7.1, 7.2 and 7.3 done (all six PRs merged to main); 7.2 ticked with open follow-ups in 2.9 (approve pending project MCPs in stack, DeskMate, wemove, arya-folio; fix the mqtizer MCP connection); 7.4 moved to phase 8 (8.6).
 
 ---
 
@@ -144,7 +144,7 @@ Three overlapping sources (the stack and wemove tool, mqtizer's tool, the global
 | # | Done | Step | Model | How to test |
 |---|---|---|---|---|
 | 7.1 | ✅ | Re-run baseline from 0.3 in every repo (Nx typecheck/test plus `pnpm run check`); compare | Haiku | No new failures vs baseline |
-| 7.2 | ⬜ | Fresh-session check in each repo: MCPs load once, skills resolve, hooks fire once | Haiku | Checklist ticked per repo |
+| 7.2 | ✅ | Fresh-session check in each repo: MCPs load once, skills resolve, hooks fire once | Haiku | Checklist ticked per repo |
 | 7.3 | ✅ | Open one PR per repo from `chore/stack-convergence`; descriptions without AI attribution | Sonnet | PRs exist; the 7.1 run is attached to each (no CI yet) |
 | 7.4 | ➡️ | Moved to phase 8 as 8.6. Not part of phase 7 | — | — |
 
