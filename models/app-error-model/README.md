@@ -8,3 +8,9 @@ The package exports canonical error codes, metadata schemas, descriptions, names
 
 `RESOURCE_CONFLICT` (409) is returned when the resource exists but its state refuses the operation. Its metadata is
 `{ cause: string, resource: string }` (`ResourceConflictErrorMetadata`), for example `{ cause: "already_full", resource: "squad" }`.
+
+## API
+
+- `appErrorDefinitions`: every public error code and its metadata.
+- Metadata schemas: `validationErrorMetadataSchema`, `resourceNotFoundErrorMetadataSchema`, `resourceConflictErrorMetadataSchema`, `rateLimitExceededErrorMetadataSchema`, and the others with the `ErrorMetadataSchema` suffix.
+- Types: `AppErrorCode`, `AppErrorMetadata`.

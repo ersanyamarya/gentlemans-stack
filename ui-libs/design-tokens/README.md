@@ -19,3 +19,8 @@ pnpm nx run design-tokens:generate-check  # fail if any generated file is stale
 Never hand-edit those outputs. Live views: `/design` in `apps/todo-ui` and the Design tokens screen in each mobile app.
 
 Web and email share the same `tokens.json` values; the web reads them as CSS variables and the email templates as TypeScript constants.
+
+## API
+
+- `@gentlemans-stack/design-tokens/tokens.json`: the token source that every generated output reads.
+- The generated outputs and their commands are in [docs/design-tokens.md](../../docs/design-tokens.md).

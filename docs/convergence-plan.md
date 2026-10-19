@@ -9,7 +9,7 @@ Repos: gentlemans-stack, agentry-labs, DeskMate, mqtizer (mqtizermqtt_client), w
 
 ✅ done, ⬜ open. A step is ticked only after its **How to test** passes.
 
-Current state: phases 0 to 5 are done. All GitHub CI workflows were deleted on 2026-10-19; 7.4 rebuilds them with a `pnpm nx run workspace:stack-sync-check` step. Next: Phase 6.
+Current state: phases 0 to 5 are done; phase 6 is 6.2 to 6.4 done, 6.1 awaits your review of the template, 6.5 is partly done (stack only). All GitHub CI workflows were deleted on 2026-10-19; 7.4 rebuilds them with a `pnpm nx run workspace:stack-sync-check` step. Next: Phase 6.
 
 ---
 
@@ -134,9 +134,9 @@ Three overlapping sources (the stack and wemove tool, mqtizer's tool, the global
 | # | Done | Step | Model | How to test |
 |---|---|---|---|---|
 | 6.1 | ⬜ | Define the doc template: CLAUDE.md section order (Implementation principles, Architecture, Conventions, Keeping the docs current, Nx), README skeleton, `docs/opinions.md`, `docs/learnings.md`, package README format | Sonnet | Template reviewed and stored in `agentry-labs/claude-md-files/` |
-| 6.2 | ⬜ | Write `scripts/docs-lint.mjs`: required headings, relative links resolve, no stale commands | Sonnet | Run on stack: passes; break a link on purpose: fails |
-| 6.3 | ⬜ | Apply the template to stack, wemove, mqtizer, DeskMate (project-specific sections kept, e.g. DeskMate "Learnings log") | Sonnet | `docs-lint` passes in each; diff of shared sections between repos is empty |
-| 6.4 | ⬜ | arya-folio and agentry-labs: align CLAUDE.md headings and README to the template where applicable | Haiku | `docs-lint` passes; skill list in each CLAUDE.md matches the real `.claude/skills` |
+| 6.2 | ✅ | Write `scripts/docs-lint.mjs`: required headings, relative links resolve, no stale commands | Sonnet | Run on stack: passes; break a link on purpose: fails |
+| 6.3 | ✅ | Apply the template to stack, wemove, mqtizer, DeskMate (project-specific sections kept, e.g. DeskMate "Learnings log") | Sonnet | `docs-lint` passes in each; diff of shared sections between repos is empty |
+| 6.4 | ✅ | arya-folio and agentry-labs: align CLAUDE.md headings and README to the template where applicable | Haiku | `docs-lint` passes; skill list in each CLAUDE.md matches the real `.claude/skills` |
 | 6.5 | ⬜ | Use the `sync-docs-from-diff` skill on each branch's diff to catch stale docs | Sonnet | Skill reports no stale items |
 
 ## Phase 7: Finish

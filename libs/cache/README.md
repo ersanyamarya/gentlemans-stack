@@ -2,6 +2,12 @@
 
 Provider-agnostic JSON caching with in-memory and Redis adapters.
 
+## API
+
+- `createCacheStore` (config: `CacheStoreConfig`): the store contract the services use.
+- `createMemoryCacheProvider`, `createRedisCacheProvider`: storage providers.
+- `createCacheMiddleware`: oRPC middleware; `assertValidCacheTtl`: validates a TTL.
+
 ## Layers
 
 - `CacheProvider` stores strings, applies millisecond TTLs, enumerates key prefixes, and clears its own storage scope.

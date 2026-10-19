@@ -6,6 +6,10 @@ Source-only ioredis connection adapter.
 exposes the connected Redis client, reports normalized health, and owns graceful shutdown. This
 package owns only the ioredis dependency set.
 
+## API
+
+- `createRedisConnector` (config: `RedisConfig`): owns the Redis connection lifecycle.
+
 ## Commands
 
 - `pnpm nx typecheck redis-connector`

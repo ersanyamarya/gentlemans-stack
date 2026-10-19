@@ -2,6 +2,12 @@
 
 oRPC contract for **todo**: the typed request/response surface `todo-service` implements and clients call against.
 
+## API
+
+- `todoContract`: the oRPC contract for todo procedures.
+- `createTodoInputSchema`, `deleteTodoResultSchema`: request and result schemas.
+- Type: `TodoContractMeta`.
+
 ## What's in here
 
 | File | Exports |

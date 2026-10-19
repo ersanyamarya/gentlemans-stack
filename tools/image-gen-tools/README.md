@@ -4,7 +4,7 @@ The one implementation of store and website images for a Flutter app: screen cap
 cards (iPhone, iPad, Mac, Play phone, Play tablet), the Play feature graphic, the store listing icons and the website's
 favicons, share card and screenshots. Every image is HTML/CSS rendered in Playwright's Chromium (or resized with `sharp`),
 so re-run a command after a UI or brand change. The tool is an Nx project in `tools/image-gen-tools` and runs as plain
-Node (`node file.ts`, type stripping, no build step). The reasoning is in
+Node (type stripping runs `.ts` files directly, no build step). The reasoning is in
 [docs/opinions.md](../../docs/opinions.md#store-and-website-images-one-stack-tool-configured-per-app-run-by-skills).
 
 The tool holds no app data. Everything app-specific is in `apps/<app>/image-gen.config.json`, validated with Zod in
@@ -12,6 +12,10 @@ The tool holds no app data. Everything app-specific is in `apps/<app>/image-gen.
 and the font are design-token *names*: [lib/tokens.ts](lib/tokens.ts) reads their values from
 `ui-libs/design-tokens/src/tokens.json` and embeds the font's bundled files from `ui-libs/design-tokens/fonts`, so a
 render never reaches Google Fonts.
+
+## API
+
+This package exports no library API. It is a CLI; its commands are under [Commands](#commands).
 
 ## Before you start
 

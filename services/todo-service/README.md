@@ -4,6 +4,12 @@ Hono/oRPC service implementing `todoContract` against `todo-domain`. This is the
 
 It includes health, Scalar docs, OpenAPI, RPC, and REST transports, a `DevAuthProvider`-backed authenticate middleware, and the todo domain repository.
 
+## API
+
+- `createTodoServiceApp`: builds the service app; `loadTodoServiceConfig`: reads its config.
+- `createTodoRateLimitMiddleware`, `resolveClientIp`: rate limiting and client IP helpers.
+- `serviceOpenApiSchemas`: schemas merged into the OpenAPI document; type `TodoServiceDomains`.
+
 ## Endpoints
 
 `list` is open (no bearer token required); `create`, `complete`, and `delete` go through `createAuthenticateMiddleware` + `requireRole()` (authentication required, no specific role) — see `src/lib/create-app.ts`.

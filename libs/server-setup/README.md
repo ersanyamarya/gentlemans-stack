@@ -2,6 +2,13 @@
 
 Hono transport for an oRPC router: `serviceServerApp` mounts the OpenAPI handler (`/api`), the RPC handler (`/rpc`), health at `healthRoute` (default `/`; move it when `/` belongs to a UI), `/openapi.json` and `/docs`, and `createOrpcServer` builds the handlers and the OpenAPI document. Also exports the request `context`, `exceptions`, `graceful-shutdown` and `free-port` (`findFreePort({ from, host, attempts?, exclude? })`: the first port from `from` upward that `host` can listen on; `exclude` holds ports already picked but not listening yet).
 
+## API
+
+- `createOrpcServer`, `serviceServerApp`: build the HTTP server for a service.
+- `createOpenApiNormalizer`: normalizes the generated OpenAPI document (config: `OpenApiNormalizerOptions`).
+- `findFreePort`, `gracefulShutdown`, `handleUncaughtException`, `handleUnhandledRejection`: process helpers.
+- `exceptions`, `./context`: error and request-context helpers.
+
 ## Errors
 
 Every error a procedure throws goes through `handleError` from `@gentlemans-stack/app-errors`: the full classification is logged

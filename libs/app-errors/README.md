@@ -4,6 +4,12 @@ Backend-only error handling: `AppError` for the errors code throws on purpose, a
 thrown during a request. Public codes, statuses and metadata schemas live in `@gentlemans-stack/app-error-model`; this
 package adds the private side (internal codes and diagnostic context) and must never be imported by contracts or clients.
 
+## API
+
+- `AppError` (class), `isAppError`, `handleError`: throw, classify and normalize errors.
+- `allowedErrors`, `extractWhereFromError`: helpers for error classification.
+- Types: `AppErrorCodes`, `AppErrorContext`, `AppErrorMetadata`, `AllowedError`, `ClassifiedError`, `ErrorHandlerReturnType`, `InternalErrorCode`.
+
 ## Throwing
 
 ```ts

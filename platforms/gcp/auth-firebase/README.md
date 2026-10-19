@@ -10,6 +10,11 @@ Two providers, each behind its own subpath so a service loads only the SDK it us
 | `@gentlemans-stack/auth-firebase/admin` | `createFirebaseAdminAuthProvider<TLogger, TOwner>({ resolveOwner })` | The service already runs `firebase-admin` and must cut off disabled or revoked accounts at once. |
 | `@gentlemans-stack/auth-firebase/jwks` | `createFirebaseJwksAuthProvider({ projectId, jwksUrl? })`, `FIREBASE_JWKS_URL` | Verifying the token is enough and the service should not pull in `firebase-admin`. |
 
+## API
+
+- `./admin`: `createFirebaseAdminAuthProvider` (config: `FirebaseAdminAuthProviderConfig`), using `firebase-admin`.
+- `./jwks`: `createFirebaseJwksAuthProvider` (config: `FirebaseJwksAuthProviderConfig`), without `firebase-admin`; `FIREBASE_JWKS_URL`.
+
 ## `admin`: `firebase-admin`, with revocation
 
 ```ts

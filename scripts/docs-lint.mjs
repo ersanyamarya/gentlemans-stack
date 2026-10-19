@@ -1,0 +1,244 @@
+import { execFileSync } from "node:child_process";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { dirname, join, relative, resolve, sep } from "node:path";
+import { fileURLToPath } from "node:url";
+import { isHelpRequested, printHelp } from "./lib/help.mjs";
+
+const HELP = {
+	description:
+		"Check the shared doc shape from DOC_TEMPLATE.md: required headings in order, relative links that resolve, and pnpm/node commands that still exist.",
+	options: [{ description: "Show this help message.", flag: "--help, -h" }],
+	usage: "node scripts/docs-lint.mjs [root]",
+};
+
+const args = process.argv.slice(2);
+
+if (isHelpRequested(args)) {
+	printHelp(HELP);
+	process.exit(0);
+}
+
+const root = resolve(args.find((arg) => !arg.startsWith("-")) ?? join(dirname(fileURLToPath(import.meta.url)), ".."));
+
+// Package READMEs live beside a package.json; apps under apps/ get the H1 check only.
+const SKIP_DIRS = new Set([
+	"node_modules",
+	"dist",
+	"out-tsc",
+	"build",
+	"coverage",
+	"ios",
+	"android",
+	"macos",
+	"linux",
+	"windows",
+	"web",
+	"graft",
+]);
+
+const REQUIRED = {
+	app: { sections: [] },
+	claude: { sections: ["Implementation principles", "Architecture", "Conventions", "Keeping the docs current"] },
+	learnings: { h1: "Learnings", sections: [] },
+	opinions: { h1: "Opinions", sections: [] },
+	package: { sections: ["API"] },
+	readme: { sections: ["Requirements", "Getting started", "Commands", "Project layout"] },
+};
+
+const walk = (dir, depth = 0, found = []) => {
+	if (depth > 5) {
+		return found;
+	}
+	for (const entry of readdirSync(dir, { withFileTypes: true })) {
+		if (entry.isDirectory()) {
+			if (!(SKIP_DIRS.has(entry.name) || entry.name.startsWith("."))) {
+				walk(join(dir, entry.name), depth + 1, found);
+			}
+		} else if (entry.name === "README.md") {
+			found.push(join(dir, entry.name));
+		}
+	}
+	return found;
+};
+
+const files = new Map();
+const addIfExists = (file, kind) => existsSync(file) && files.set(file, kind);
+
+addIfExists(join(root, "CLAUDE.md"), "claude");
+addIfExists(join(root, "README.md"), "readme");
+addIfExists(join(root, "docs/opinions.md"), "opinions");
+addIfExists(join(root, "docs/learnings.md"), "learnings");
+
+for (const file of walk(root)) {
+	const dir = dirname(file);
+	if (dir === root || !existsSync(join(dir, "package.json"))) {
+		continue;
+	}
+	files.set(file, relative(root, dir).split(sep)[0] === "apps" ? "app" : "package");
+}
+
+// Headings, links and commands outside fenced code blocks; commands inside fenced blocks.
+const scan = (text) => {
+	const headings = [];
+	const links = [];
+	const commands = [];
+	let inFence = false;
+	let fenceLang = "";
+	text.split("\n").forEach((line, index) => {
+		const lineNo = index + 1;
+		const fence = line.match(/^\s*(```|~~~)(.*)$/);
+		if (fence) {
+			inFence = !inFence;
+			fenceLang = inFence ? fence[2].trim() : "";
+			return;
+		}
+		if (inFence) {
+			if (/^(bash|sh|shell|zsh|)$/.test(fenceLang)) {
+				const command = line.trim().replace(/\s+#\s.*$/, "");
+				if (/^(pnpm|node)\s/.test(command)) {
+					commands.push({ command, line: lineNo });
+				}
+			}
+			return;
+		}
+		const heading = line.match(/^(#{1,6})\s+(.*\S)\s*$/);
+		if (heading) {
+			headings.push({ level: heading[1].length, line: lineNo, text: heading[2] });
+		}
+		for (const match of line.matchAll(/\]\(([^)\s]+)\)/g)) {
+			links.push({ line: lineNo, target: match[1] });
+		}
+		for (const match of line.matchAll(/`((?:pnpm|node) [^`]+)`/g)) {
+			commands.push({ command: match[1], line: lineNo });
+		}
+	});
+	return { commands, headings, links };
+};
+
+const failures = [];
+const fail = (file, line, message) => failures.push(`${relative(root, file)}${line ? `:${line}` : ""}  ${message}`);
+
+const rootPackage = existsSync(join(root, "package.json")) ? JSON.parse(readFileSync(join(root, "package.json"), "utf8")) : {};
+const scripts = new Set(Object.keys(rootPackage.scripts ?? {}));
+const projectTargets = new Map();
+const targetsOf = (project) => {
+	if (!projectTargets.has(project)) {
+		try {
+			const out = execFileSync("pnpm", ["nx", "show", "project", project, "--json"], {
+				cwd: root,
+				encoding: "utf8",
+				stdio: ["ignore", "pipe", "ignore"],
+			});
+			projectTargets.set(project, new Set(Object.keys(JSON.parse(out).targets ?? {})));
+		} catch {
+			projectTargets.set(project, null);
+		}
+	}
+	return projectTargets.get(project);
+};
+
+const isPlaceholder = (text) => /[<>{}$|]/.test(text);
+
+const checkCommand = (file, { command, line }) => {
+	const tokens = command.split(/\s+/);
+	if (tokens[0] === "pnpm" && tokens[1] === "run" && tokens[2] && !isPlaceholder(tokens[2])) {
+		if (!scripts.has(tokens[2])) {
+			fail(file, line, `unknown root script \`pnpm run ${tokens[2]}\``);
+		}
+		return;
+	}
+	if (tokens[0] === "pnpm" && tokens[1] === "nx" && tokens[2] === "run" && tokens[3] && !isPlaceholder(tokens[3])) {
+		const [project, ...targetParts] = tokens[3].split(":");
+		const target = targetParts.join(":");
+		const targets = targetsOf(project);
+		if (targets === null) {
+			fail(file, line, `unknown Nx project \`${project}\``);
+		} else if (target && !targets.has(target)) {
+			fail(file, line, `project \`${project}\` has no target \`${target}\``);
+		}
+		return;
+	}
+	if (
+		tokens[0] === "node" &&
+		tokens[1] &&
+		!tokens[1].startsWith("-") &&
+		!tokens[1].startsWith("../") &&
+		!isPlaceholder(tokens[1]) &&
+		!existsSync(join(root, tokens[1]))
+	) {
+		fail(file, line, `missing script \`${tokens[1]}\``);
+	}
+};
+
+const checkLink = (file, { line, target }) => {
+	if (/^(https?:|mailto:|#|<)/.test(target)) {
+		return;
+	}
+	const path = target.split("#")[0].split("?")[0];
+	if (!path) {
+		return;
+	}
+	if (!existsSync(resolve(dirname(file), path))) {
+		fail(file, line, `broken link \`${target}\``);
+	}
+};
+
+const checkSections = (file, headings, kind) => {
+	const rules = REQUIRED[kind];
+	if (rules.h1 && !headings.some((h) => h.level === 1 && h.text === rules.h1)) {
+		fail(file, 0, `missing \`# ${rules.h1}\``);
+	}
+	if (!headings.some((h) => h.level === 1)) {
+		fail(file, 0, "missing H1 title");
+	}
+	const h2 = headings.filter((h) => h.level === 2);
+	let last = -1;
+	for (const section of rules.sections) {
+		const index = h2.findIndex((h) => h.text === section);
+		if (index === -1) {
+			fail(file, 0, `missing \`## ${section}\``);
+		} else if (index < last) {
+			fail(file, h2[index].line, `\`## ${section}\` is out of order`);
+		} else {
+			last = index;
+		}
+	}
+};
+
+const checkLearnings = (file, headings) => {
+	let previous = null;
+	for (const heading of headings.filter((h) => h.level === 2)) {
+		const date = heading.text.match(/^(\d{4}-\d{2}-\d{2}) — \S/)?.[1];
+		if (!date) {
+			fail(file, heading.line, "entry heading must start `YYYY-MM-DD — `");
+			continue;
+		}
+		if (previous && date > previous) {
+			fail(file, heading.line, `entry ${date} is newer than the entry above it`);
+		}
+		previous = date;
+	}
+};
+
+// learnings.md is a dated log: its commands described the repo on that date, so they are not checked.
+for (const [file, kind] of files) {
+	const { commands, headings, links } = scan(readFileSync(file, "utf8"));
+	checkSections(file, headings, kind);
+	if (kind === "learnings") {
+		checkLearnings(file, headings);
+	}
+	for (const link of links) {
+		checkLink(file, link);
+	}
+	for (const command of kind === "learnings" ? [] : commands) {
+		checkCommand(file, command);
+	}
+}
+
+if (failures.length > 0) {
+	console.log(failures.join("\n"));
+	console.log(`\ndocs-lint: ${failures.length} problem(s) in ${files.size} file(s)`);
+	process.exit(1);
+}
+
+console.log(`docs-lint: ${files.size} file(s) pass`);

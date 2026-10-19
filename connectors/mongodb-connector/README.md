@@ -15,6 +15,12 @@ one `session.withTransaction`: pass `dbSession` to every write that must commit 
 transient error, so write only through `dbSession`. Transactions need a replica set; on a standalone database it throws an error
 saying so and writes nothing. Tests use `MongoMemoryReplSet`.
 
+## API
+
+- `createMongoDBConnector` (config: `MongoDBConfig`): owns the MongoDB connection lifecycle.
+- `./transaction`: `createRunInTransaction` (type `RunInTransaction`).
+- `./mongo-rate-limit-provider`: `createMongoRateLimitProvider` (config: `MongoRateLimitProviderConfig`), `ensureRateLimitIndexes`, `getRateLimitModel`; types `RateLimitDocument`, `RateLimitMongooseModel`.
+
 ## Commands
 
 - `pnpm nx typecheck mongodb-connector`
