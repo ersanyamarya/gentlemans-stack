@@ -13,6 +13,15 @@ the top. Keep each entry short: what was learned/decided, and why it matters.
 
 ---
 
+## 2026-10-19 — Biome's type-aware rules cost ~10s, so the edit hook skips them
+
+- **`ultracite check` took ~10s in every repo; format and all other rules take 0.3–0.5s.** The time is the `types` lint
+  domain (`noFloatingPromises`, `noMisusedPromises`, from the ultracite preset). Biome resolves types across the workspace for
+  them; a single file is fast, a folder pays the full cost. `--skip=types` removes it.
+- **Only the after-edit agent hook skips them** (`pnpm run fix ... --skip=types`; ultracite passes flags through to
+  Biome), in all five repos. `pnpm run check` and the pre-commit hook still run every rule, so a missed `await` is still
+  caught before a commit. `biome.shared.jsonc` is unchanged.
+
 ## 2026-10-19 — Phase 3 verification and the `cloud-run` workspace glob (plan 3.7)
 
 - **`platforms/*/*` matched the plain script folder `platforms/gcp/cloud-run`**, so fallow warned about a missing `package.json`.

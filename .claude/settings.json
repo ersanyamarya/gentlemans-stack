@@ -13,7 +13,7 @@
       {
         "hooks": [
           {
-            "command": "pnpm run fix --skip=correctness/noUnusedImports",
+            "command": "pnpm run fix --skip=correctness/noUnusedImports --skip=types",
             "type": "command"
           }
         ],
