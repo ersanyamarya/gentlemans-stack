@@ -1,0 +1,31 @@
+{
+  "name": "@gentlemans-stack/auth-firebase",
+  "version": "0.0.1",
+  "private": true,
+  "exports": {
+    "./admin": {
+      "types": "./src/firebase-admin-auth-provider.ts",
+      "import": "./src/firebase-admin-auth-provider.ts",
+      "default": "./src/firebase-admin-auth-provider.ts"
+    },
+    "./jwks": {
+      "types": "./src/firebase-jwks-auth-provider.ts",
+      "import": "./src/firebase-jwks-auth-provider.ts",
+      "default": "./src/firebase-jwks-auth-provider.ts"
+    },
+    "./package.json": "./package.json"
+  },
+  "dependencies": {
+    "@gentlemans-stack/app-errors": "workspace:*",
+    "@gentlemans-stack/auth": "workspace:*",
+    "firebase-admin": "catalog:"
+  },
+  "devDependencies": {
+    "@types/node": "catalog:",
+    "jose": "catalog:",
+    "vitest": "catalog:"
+  },
+  "nx": {
+    "name": "auth-firebase"
+  }
+}

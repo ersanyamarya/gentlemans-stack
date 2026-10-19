@@ -79,7 +79,7 @@ See [library and adapter patterns](./references/library-adapter-patterns.md).
 - `createJwtAuthProvider({ secret, audience, issuer, rolesClaim })` needs a test-only HS256 secret or a locally-run JWKS-style key to sign fixture tokens with `jose`'s `SignJWT` — never a real issuer or production secret. Cover: valid token → correct `Principal`, expired/mis-signed token → rejects, missing/malformed roles claim → empty roles, and `email`/`name`/`picture` in `claims` only when the token carries them as strings.
 - `createAccessTokenAuthProvider` (RBAC intent): inject `findActiveByHash`, `resolveOwner`, `touchLastUsed` and a `rateLimiter` as `vi.fn()` doubles. Cover: a token without the prefix → `undefined` and no lookup; unknown token or `resolveOwner` → `null` → `USER_UNAUTHENTICATED`; a scope that does not allow the procedure's intent → `USER_UNAUTHORIZED`, before the owner is loaded; over a rate limit → `RATE_LIMIT_EXCEEDED` with `retry-after`; limiter-store and `touchLastUsed` failures still authenticate.
 - `createAuthProviderChain`: first principal wins; `undefined` passes the token on; a throw stops the chain.
-- Vendor providers (Firebase and others) are tested in their platform package, not here.
+- Vendor providers are tested in their platform package, not here: Firebase in `platforms/gcp/auth-firebase`, guided by the nested `platforms/gcp/.claude/skills/firebase-auth-tests` skill.
 
 ## Configuration
 

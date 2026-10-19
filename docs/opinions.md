@@ -19,8 +19,9 @@ per-project override.
   entry actually in use, so the whole dependency surface is visible from a single file without
   grepping the workspace.
 - Flat, layer-based top-level layout — `models/` (portable schemas), `contracts/` (public APIs),
-  `libs/` (foundation), `domains/` (reusable data access), `services/` (composition roots),
-  `apps/` (frontends), `ui-libs/`, `tools/`, `scripts/` — not a bounded-context folder per feature. Contract↔service is 1:1; domain↔service
+  `libs/` (foundation), `connectors/` (infrastructure adapters), `domains/` (reusable data access),
+  `platforms/<cloud>/` (cloud-specific add-ons), `services/` (composition roots), `apps/` (frontends), `ui-libs/`,
+  `tools/`, `scripts/` — not a bounded-context folder per feature. Contract↔service is 1:1; domain↔service
   is many-to-many. Nesting a domain inside one feature's folder bakes in a false 1:1 assumption
   the moment a second service needs that domain.
 
@@ -81,19 +82,23 @@ per-project override.
 - `JwtAuthProvider` (via **jose**) is the one real, working adapter — it verifies a standard
   signed JWT (HS256/RS256, configurable issuer/audience/secret-or-JWKS-url), which means any
   token issuer that speaks JWT (self-rolled, Auth0, Clerk, Cognito, Firebase) works against it.
-  There is deliberately no vendor-specific adapter shipped.
+  `libs/auth` itself ships no vendor adapter; vendor providers live in `platforms/` (Firebase: `platforms/gcp/auth-firebase`).
 - `DevAuthProvider` is the generated default for new services — permissive, local/test-friendly.
   Swapping to `JwtAuthProvider` is a one-line change once a project is ready for real auth; the
   generator never forces that decision up front.
 
-## No cloud provider, anywhere
+## No cloud provider in the core
 
-This is the least negotiable opinion in the stack: **nothing in this repository assumes a
-specific cloud host.** No GCP, no Firebase, no AWS-specific service, no Cloud Run target — not as
-a default, not as an optional adapter, not as an example. Docker is the packaging format (it's
-portable), and the generators wire `docker:build` + `docker:run` only. Pushing to a registry and
-deploying is a decision — and a script — that belongs to whichever project picks a host, not to
-this boilerplate.
+This is the least negotiable opinion in the stack: **the core assumes no cloud host.** `models/`, `libs/`,
+`connectors/`, `contracts/` and `domains/` never name GCP, Firebase, AWS or a deploy target. Docker is the
+packaging format (it's portable), and the generators wire `docker:build` + `docker:run` only.
+
+Code that only makes sense on one cloud lives in `platforms/<cloud>/<package>` (today `platforms/gcp/auth-firebase`).
+A platform package builds on the core's seams (an `AuthProvider`, say) and is opted into by a service or app; nothing in
+the core imports it. The `platforms` zone in `.fallowrc.json` enforces that, and `boundary-violation` is an `error`, so
+`fallow architecture --boundaries` fails on a core → platform import. Products that never pick that cloud never load its
+SDKs: a platform package keeps each vendor SDK behind its own subpath export, and a service's deploy bundle only
+retains what it imports.
 
 ## Frontend: TanStack, end to end
 
@@ -154,9 +159,9 @@ this boilerplate.
   (e.g. `rimraf` for cleanup). No bash scripts in this repository — if a script needs shell
   logic, that's a signal to reach for an installed dependency or stdlib instead (see
   [CLAUDE.md](../CLAUDE.md)'s implementation principles).
-- **Fallow** provides advisory dependency-layering/architecture-boundary checks
-  (`.fallowrc.json`) matching the `libs/` → `domains/` → `services/`/`apps/` layering — so
-  boundary violations are visible before they calcify, without hard-blocking the build.
+- **Fallow** checks dependency layering and architecture boundaries (`.fallowrc.json`) matching the
+  `libs/` → `domains/` → `services/`/`apps/` layering, with `platforms/` reachable only from `services/` and `apps/`.
+  Boundary violations are errors (`fallow architecture --boundaries` exits non-zero); the other findings stay advisory.
 
 ## Generators are the primary interface for new code
 

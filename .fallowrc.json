@@ -25,13 +25,14 @@
       "models/*",
       "ui-libs/*",
       "domains/*",
+      "platforms/*/*",
       "services/*",
       "apps/*",
       "tools/*"
     ]
   },
   "rules": {
-    "boundary-violation": "warn",
+    "boundary-violation": "error",
     "private-type-leaks": "warn"
   },
   "boundaries": {
@@ -71,6 +72,18 @@
         "patterns": ["ui-libs/design-system/src/**", "libs/email/src/**"]
       },
       {
+        "name": "standalone-libs",
+        "patterns": [
+          "libs/cache/src/**",
+          "libs/rate-limit/src/**",
+          "libs/test-support/src/**"
+        ]
+      },
+      {
+        "name": "platforms",
+        "patterns": ["platforms/*/*/src/**"]
+      },
+      {
         "name": "services",
         "patterns": ["services/*/src/**"]
       },
@@ -86,7 +99,7 @@
       },
       {
         "from": "foundation",
-        "allow": ["foundation", "models"]
+        "allow": ["foundation", "models", "standalone-libs"]
       },
       {
         "from": "contract-kit",
@@ -102,11 +115,19 @@
       },
       {
         "from": "transport",
-        "allow": ["contract-kit", "foundation", "transport"]
+        "allow": ["contract-kit", "foundation", "standalone-libs", "transport"]
       },
       {
         "from": "ui-foundation",
         "allow": ["ui-foundation", "foundation"]
+      },
+      {
+        "from": "standalone-libs",
+        "allow": ["standalone-libs"]
+      },
+      {
+        "from": "platforms",
+        "allow": ["foundation", "models", "platforms"]
       },
       {
         "from": "services",
@@ -116,7 +137,9 @@
           "domains",
           "foundation",
           "models",
+          "platforms",
           "services",
+          "standalone-libs",
           "transport",
           "ui-foundation"
         ]
@@ -128,6 +151,7 @@
           "contract-kit",
           "contracts",
           "models",
+          "platforms",
           "ui-foundation"
         ]
       }

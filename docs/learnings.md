@@ -13,6 +13,36 @@ the top. Keep each entry short: what was learned/decided, and why it matters.
 
 ---
 
+## 2026-10-19 — The `platforms/` layer and Firebase auth (plan 3.2)
+
+- **Both Firebase providers ship, one per subpath, no root export.** `auth-firebase/admin` is mqtizer's (`firebase-admin`,
+  `verifyIdToken(token, true)`, injected `resolveOwner`); `auth-firebase/jwks` is wemove's (`createJwtAuthProvider` on
+  Google's securetoken JWKS, `jose` only). Each product needs its own: mqtizer already initializes `firebase-admin` for user
+  management, reads `DecodedIdToken` (`iat`, `email`) in its owner upsert, and wants disabled accounts cut off at once;
+  wemove needs neither and shouldn't pay `firebase-admin`'s import on a Cloud Run cold start. The revocation check costs a
+  Firebase Auth API call per request, so it is the reason to pick `admin`, not a default. Renamed to
+  `createFirebaseAdminAuthProvider` / `createFirebaseJwksAuthProvider` so the choice is visible at the call site.
+- **`firebase-admin` is a plain `dependency`, not an optional peer.** A service's deploy bundle keeps only what it imports
+  (`sync-bundle-dependencies.mjs`), so a `jwks` user ships no `firebase-admin`; the install-time weight is dev-only.
+  fallow reports the root `devDependencies` mirror as unused, like every other mirrored entry.
+- **Layout `platforms/<cloud>/<pkg>`** (workspace glob `platforms/*/*`, also in fallow `workspaces`, root
+  `vitest.config.ts`, the `clean` script and `tsconfig.json` references). No generator fits (the `connector` one hardcodes
+  `connectors/` and two-level paths), so the package mirrors `libs/auth` by hand; a platform generator is 3.6's.
+- **No `platforms/gcp/cloud-run` yet.** 3.2 has nothing for it; the scripts arrive in 3.2b, which creates it.
+- **Boundaries: a `platforms` zone, `boundary-violation` raised to `error`.** Platforms may import `foundation` and
+  `models`; only `services` and `applications` may import `platforms`. Unzoned files are unrestricted in fallow, so
+  `libs/cache`, `libs/rate-limit` and `libs/test-support` got a `standalone-libs` zone (allowed from foundation, transport
+  and services, matching their existing importers); otherwise they could import a platform unnoticed. The gate is
+  `fallow architecture --boundaries` (exit 1 on a violation; with `warn` the same import exits 0). Plain `fallow check`
+  already exits 1 on unrelated findings, so it can't serve as the gate. No existing violations surfaced.
+- **The Firebase testing skill is nested: `platforms/gcp/.claude/skills/firebase-auth-tests`.** Claude Code loads a nested
+  `.claude/skills` once it works on files under that directory (verified: it appeared as soon as a file there was written),
+  and the skill travels with `platforms/gcp` when 5.1 syncs it, so products without GCP never see it.
+- **mqtizer builds on it unchanged otherwise.** In a throwaway worktree, swapping in the stack's `libs/auth`, the platform
+  package (scope rewritten) and one import change (`createFirebaseAdminAuthProvider` from `@mqtizer/auth-firebase/admin`)
+  typechecked, built and passed `mqtizer-api`'s 144 tests; the 3.1 caller changes listed below weren't needed for mqtizer.
+  `nx sync` must run after adding the package (tsconfig references).
+
 ## 2026-10-19 — `libs/auth` reconciled from mqtizer and wemove (plan 3.1)
 
 - **Base is mqtizer's `Principal<TClaims>` (`{ claims, id, roles }`) and `authenticateRequest`.** wemove instead widened

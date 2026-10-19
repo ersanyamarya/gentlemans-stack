@@ -110,6 +110,7 @@ contracts/          Concrete public oRPC service APIs consumed by services and c
 libs/               Foundation packages: configuration, cache, contract-kit, app-errors,
                      request-logger, test-support, server-setup (transport), auth, email, rate-limit
 connectors/         Isolated infrastructure adapters plus the shared connector-factory contract
+platforms/gcp/auth-firebase  Firebase AuthProvider (firebase-admin or JWKS); core never imports platforms/
 ui-libs/design-tokens  tokens.json: single source for the web theme and every Flutter app's theme
 ui-libs/design-system  shadcn/ui components + Tailwind v4 theme (tokens.css is generated), source-only like libs/*
 domains/todo-domain  Mongoose schema + repository for the Todo example — reusable by any service
@@ -129,7 +130,7 @@ Each layer's responsibilities and the endpoint-adding recipe are in [CLAUDE.md](
 
 Services build to a single bundled CommonJS file plus a pruned lockfile and are packaged as
 plain Docker images — `docker:build`/`docker:run` only, no registry push and no assumed cloud
-host (see [docs/opinions.md](docs/opinions.md#no-cloud-provider-anywhere)). Before a service's
+host (see [docs/opinions.md](docs/opinions.md#no-cloud-provider-in-the-core)). Before a service's
 first Docker build, run `pnpm sync:deploy-deps <project> --check` to confirm its `package.json`
 declares every package its bundle retains; this also runs automatically as part of that
 service's `sync-deploy-deps` Nx target and `pnpm verify`.

@@ -31,6 +31,9 @@
       "path": "./libs/auth"
     },
     {
+      "path": "./platforms/gcp/auth-firebase"
+    },
+    {
       "path": "./ui-libs/design-system"
     },
     {

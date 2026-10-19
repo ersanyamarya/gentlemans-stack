@@ -18,7 +18,11 @@ Remember, before writing any code:
 
 Nx monorepo, layered bottom-up: `models/` (portable schemas) → `libs/` (foundation and contract
 machinery) / `connectors/` (isolated infrastructure adapters) → `contracts/` (public service APIs)
-/ `domains/` (Mongoose repositories) → `services/`/`apps/` (composition roots). `ui-libs/design-tokens` (`tokens.json`) feeds both the
+/ `domains/` (Mongoose repositories) → `services/`/`apps/` (composition roots). Beside that core, `platforms/<cloud>/<pkg>`
+holds code that only makes sense on one cloud (`platforms/gcp/auth-firebase`: Firebase `AuthProvider`s on `libs/auth`).
+A platform package may import `libs/`/`connectors/`/`models/`; only `services/` and `apps/` import a platform, the core
+never does (fallow `platforms` zone, `boundary-violation: error`, checked by `fallow architecture --boundaries`).
+Keep each vendor SDK behind its own subpath export so a service that doesn't use it never loads it. `ui-libs/design-tokens` (`tokens.json`) feeds both the
 web `ui-libs/design-system` and every Flutter app under `apps/` (generated, never hand-edited). The stack choices
 and reasoning live in [docs/opinions.md](docs/opinions.md). `models/todo-model` →
 `contracts/todo-contracts` → `domains/todo-domain` → `services/todo-service` →
