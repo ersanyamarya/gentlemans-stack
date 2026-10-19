@@ -45,6 +45,19 @@ const REQUIRED = {
 	readme: { sections: ["Requirements", "Getting started", "Commands", "Project layout"] },
 };
 
+const FENCE = /^\s*(```|~~~)(.*)$/;
+const SHELL_LANG = /^(bash|sh|shell|zsh|)$/;
+const TRAILING_COMMENT = /\s+#\s.*$/;
+const PNPM_OR_NODE_COMMAND = /^(pnpm|node)\s/;
+const HEADING = /^(#{1,6})\s+(.*\S)\s*$/;
+const MARKDOWN_LINK = /\]\(([^)\s]+)\)/g;
+const INLINE_COMMAND = /`((?:pnpm|node) [^`]+)`/g;
+const WHITESPACE = /\s+/;
+const PLACEHOLDER = /[<>{}$|]/;
+const EXTERNAL_LINK = /^(https?:|mailto:|#|<)/;
+const LINK_PATH_END = /[#?]/;
+const LEARNING_DATE = /^(\d{4}-\d{2}-\d{2}) — \S/;
+
 const walk = (dir, depth = 0, found = []) => {
 	if (depth > 5) {
 		return found;
@@ -86,29 +99,29 @@ const scan = (text) => {
 	let fenceLang = "";
 	text.split("\n").forEach((line, index) => {
 		const lineNo = index + 1;
-		const fence = line.match(/^\s*(```|~~~)(.*)$/);
+		const fence = line.match(FENCE);
 		if (fence) {
 			inFence = !inFence;
 			fenceLang = inFence ? fence[2].trim() : "";
 			return;
 		}
 		if (inFence) {
-			if (/^(bash|sh|shell|zsh|)$/.test(fenceLang)) {
-				const command = line.trim().replace(/\s+#\s.*$/, "");
-				if (/^(pnpm|node)\s/.test(command)) {
+			if (SHELL_LANG.test(fenceLang)) {
+				const command = line.trim().replace(TRAILING_COMMENT, "");
+				if (PNPM_OR_NODE_COMMAND.test(command)) {
 					commands.push({ command, line: lineNo });
 				}
 			}
 			return;
 		}
-		const heading = line.match(/^(#{1,6})\s+(.*\S)\s*$/);
+		const heading = line.match(HEADING);
 		if (heading) {
 			headings.push({ level: heading[1].length, line: lineNo, text: heading[2] });
 		}
-		for (const match of line.matchAll(/\]\(([^)\s]+)\)/g)) {
+		for (const match of line.matchAll(MARKDOWN_LINK)) {
 			links.push({ line: lineNo, target: match[1] });
 		}
-		for (const match of line.matchAll(/`((?:pnpm|node) [^`]+)`/g)) {
+		for (const match of line.matchAll(INLINE_COMMAND)) {
 			commands.push({ command: match[1], line: lineNo });
 		}
 	});
@@ -137,10 +150,10 @@ const targetsOf = (project) => {
 	return projectTargets.get(project);
 };
 
-const isPlaceholder = (text) => /[<>{}$|]/.test(text);
+const isPlaceholder = (text) => PLACEHOLDER.test(text);
 
 const checkCommand = (file, { command, line }) => {
-	const tokens = command.split(/\s+/);
+	const tokens = command.split(WHITESPACE);
 	if (tokens[0] === "pnpm" && tokens[1] === "run" && tokens[2] && !isPlaceholder(tokens[2])) {
 		if (!scripts.has(tokens[2])) {
 			fail(file, line, `unknown root script \`pnpm run ${tokens[2]}\``);
@@ -171,10 +184,10 @@ const checkCommand = (file, { command, line }) => {
 };
 
 const checkLink = (file, { line, target }) => {
-	if (/^(https?:|mailto:|#|<)/.test(target)) {
+	if (EXTERNAL_LINK.test(target)) {
 		return;
 	}
-	const path = target.split("#")[0].split("?")[0];
+	const [path] = target.split(LINK_PATH_END);
 	if (!path) {
 		return;
 	}
@@ -208,7 +221,7 @@ const checkSections = (file, headings, kind) => {
 const checkLearnings = (file, headings) => {
 	let previous = null;
 	for (const heading of headings.filter((h) => h.level === 2)) {
-		const date = heading.text.match(/^(\d{4}-\d{2}-\d{2}) — \S/)?.[1];
+		const date = heading.text.match(LEARNING_DATE)?.[1];
 		if (!date) {
 			fail(file, heading.line, "entry heading must start `YYYY-MM-DD — `");
 			continue;
