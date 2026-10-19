@@ -28,8 +28,8 @@ Commit rule: no AI attribution lines in commits or PRs (your global rule overrid
 |---|---|---|---|---|
 | 0.1 | ✅ | Check each repo's working tree is clean; stash or commit nothing without asking | Haiku | `git status --porcelain` is empty in all 6 repos |
 | 0.2 | ✅ | Create `chore/stack-convergence` from `main` in all 6 repos | Haiku | `git branch --show-current` prints the branch in each |
-| 0.3 | ⬜ | Record baseline: `pnpm nx run-many -t lint,typecheck,test` in stack, DeskMate, mqtizer, wemove; `skill validate` in agentry-labs; save results to `docs/learnings.md` notes *(was ticked but nothing was recorded; re-run 2026-10-19 before Phase 3, while kit code is still unchanged)* | Haiku | Baseline pass/fail list saved; known failures noted so they aren't blamed on us |
-| 0.4 | ⬜ | Rotate the Context7 key. The key exported from `~/.zshenv` is still the old one, and it is written in plaintext in the `.mcp.json` of six repos outside this plan: CareerBrainAI, gm-stack, photo-moto (untracked) and commit-gpt, slop-auditor-toolkit, nisha-portfolio (committed to git). Create a new key, put it in `~/.zshenv`, revoke the old one (that makes the committed copies useless, so no history rewrite), then switch those six files to `${CONTEXT7_API_KEY}` | you | `echo ${CONTEXT7_API_KEY:+set}` prints `set` in a new shell; the old key is revoked in the Context7 dashboard; `grep -rl 'ctx7sk-' ~/ws --include=.mcp.json` finds nothing |
+| 0.3 | ✅ | Record baseline: `pnpm nx run-many -t lint,typecheck,test` in stack, DeskMate, mqtizer, wemove; `skill validate` in agentry-labs; save results to `docs/learnings.md` notes *(first tick recorded nothing; re-run 2026-10-19 before Phase 3: all green, see learnings "Convergence baseline". No Nx `lint` target exists, so lint is `pnpm run check`; its only failures were the new `.mcp.json` formatting, fixed)* | Haiku | Baseline pass/fail list saved; known failures noted so they aren't blamed on us |
+| 0.4 | ⬜ | Rotate the Context7 key. The key exported from `~/.zshenv` is still the old one, and it is written in plaintext in the `.mcp.json` of six repos outside this plan: CareerBrainAI, gm-stack, photo-moto (untracked) and commit-gpt, slop-auditor-toolkit, nisha-portfolio (committed to git). Create a new key, put it in `~/.zshenv`, revoke the old one (that makes the committed copies useless, so no history rewrite), then switch those six files to `${CONTEXT7_API_KEY}` *(2026-10-19: new key in `~/.zshenv`, context7 connects with it; still to do: revoke the old key, and four files still hold it: nisha-portfolio, slop-auditor-toolkit, gm-stack, commit-gpt)* | you | `echo ${CONTEXT7_API_KEY:+set}` prints `set` in a new shell; the old key is revoked in the Context7 dashboard; `grep -rl 'ctx7sk-' ~/ws --include=.mcp.json` finds nothing |
 | 0.5 | ✅ | Copy this plan into `gentlemans-stack/docs/convergence-plan.md` | Haiku | File exists on the stack branch |
 
 ## Phase 1: agentry-labs becomes the agent-asset home
@@ -128,7 +128,7 @@ Finding: the stack and wemove share a small `tools/image-gen-tools` (capture, fe
 
 | # | Done | Step | Model | How to test |
 |---|---|---|---|---|
-| 7.1 | ⬜ | Re-run baseline from 0.3 in every repo; compare | Haiku | No new failures vs baseline |
+| 7.1 | ⬜ | Re-run baseline from 0.3 in every repo (Nx typecheck/test plus `pnpm run check`); compare | Haiku | No new failures vs baseline |
 | 7.2 | ⬜ | Fresh-session check in each repo: MCPs load once, skills resolve, hooks fire once | Haiku | Checklist ticked per repo |
 | 7.3 | ⬜ | Open one PR per repo from `chore/stack-convergence`; descriptions without AI attribution | Sonnet | PRs exist; CI green |
 

@@ -13,6 +13,23 @@ the top. Keep each entry short: what was learned/decided, and why it matters.
 
 ---
 
+## 2026-10-19 — Convergence baseline (plan step 0.3)
+
+Taken on `chore/stack-convergence` before Phase 3, so kit code is still as on `main`; step 7.1 compares against it.
+
+| Repo | Commit | `pnpm nx run-many -t lint,typecheck,test` | `pnpm run check` (ultracite) |
+| --- | --- | --- | --- |
+| gentlemans-stack | `3c77322` | pass: typecheck + test, 25 projects | pass, 284 files |
+| DeskMate | `a332b26` | pass: typecheck + test, 31 projects | pass after `6b16ede`, 465 files |
+| mqtizer (mqtizermqtt_client) | `8f432c9` | pass: typecheck + test, 28 projects | pass after `67ab43f`, 451 files |
+| wemoveapp | `573aaac` | pass: typecheck + test, 38 projects | pass, 403 files |
+| agentry-labs | `cd9ceb0` | `validate.mjs skills/*/`: 20 pass, 0 fail, 38 warnings (mostly missing `evals/`); `bash -n` on the scripts passes | — |
+
+- **No project has an Nx `lint` target**, so `-t lint` runs nothing; lint lives in the root `pnpm run check` (ultracite/Biome).
+  Run both when comparing.
+- **The only check failures were self-inflicted:** the generated `.mcp.json` used tabs, but DeskMate and mqtizer format
+  JSON with spaces. Format generated config with the repo's own formatter (`pnpm exec biome format --write <file>`).
+
 ## 2026-10-18 — Agent tooling env and context cost
 
 - **Secrets that MCP config expands (`${CONTEXT7_API_KEY}`) must be exported from `~/.zshenv`, not `~/.zshrc`.** The desktop
