@@ -13,6 +13,7 @@ const DEVELOPMENT_TEAM = /DEVELOPMENT_TEAM = "?([A-Z0-9]+)"?;/;
 const MACOS_PRODUCT_NAME = /^PRODUCT_NAME\s*=\s*(.+?)\s*$/m;
 const PUBSPEC_VERSION = /^version:\s*([^\s+]+)/m;
 const SWAGGER_PARSER = /^\s+swagger_parser:/m;
+const BUILD_RUNNER = /^\s+build_runner:/m;
 const ENV_LINE = /^([A-Z_][A-Z0-9_]*)=(.*)$/;
 const QUOTES = /^["']|["']$/g;
 
@@ -66,12 +67,14 @@ export const resolveApp = (name = DEFAULT_APP) => {
 
 	const macosName = firstMatch(readText(join(root, "macos/Runner/Configs/AppInfo.xcconfig")), MACOS_PRODUCT_NAME);
 	const macos = macosName ? { appName: macosName, root } : null;
+	const web = existsSync(join(root, "web/index.html")) ? { root } : null;
 
 	const envText = readText(join(root, ".env"));
 
 	return {
 		android,
 		buildName: firstMatch(pubspec, PUBSPEC_VERSION),
+		buildRunner: BUILD_RUNNER.test(pubspec),
 		env: envText === undefined ? undefined : parseEnv(envText),
 		firebase: existsSync(join(root, "android/app/google-services.json"))
 			? join(root, "android/app/google-services.json")
@@ -81,5 +84,6 @@ export const resolveApp = (name = DEFAULT_APP) => {
 		name,
 		root,
 		swaggerParser: SWAGGER_PARSER.test(pubspec),
+		web,
 	};
 };

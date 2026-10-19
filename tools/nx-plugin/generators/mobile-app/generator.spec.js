@@ -6,6 +6,8 @@ const { mobileAppGenerator } = require("./generator");
 const LOWERCASE_ERROR = /lowercase/;
 const REVERSE_DOMAIN_ERROR = /reverse-domain/;
 const EXISTS_ERROR = /already exists/;
+const PLATFORM_ERROR = /platforms must be/;
+const PLATFORM_TARGET = /^build-(apk|ios|macos|web)$/;
 
 const readJson = (tree, path) => JSON.parse(tree.read(path, "utf8"));
 
@@ -42,6 +44,62 @@ describe("mobileAppGenerator", () => {
 		);
 		assert.ok(tree.read("apps/todo-mobile/test/widget_test.dart", "utf8").includes("package:todo_mobile/app.dart"));
 		assert.equal(callback, undefined);
+	});
+
+	it("adds a build target per platform and the opt-in targets", async () => {
+		const tree = createTreeWithEmptyWorkspace();
+		tree.write(".fallowrc.json", '{"ignorePatterns":[]}\n');
+		await mobileAppGenerator(tree, {
+			codegen: true,
+			name: "demo",
+			platforms: "android,web",
+			skipFlutter: true,
+			syncApi: true,
+		});
+
+		const { targets } = readJson(tree, "apps/demo/project.json");
+		assert.deepEqual(
+			Object.keys(targets)
+				.filter((name) => PLATFORM_TARGET.test(name))
+				.sort(),
+			["build-apk", "build-web"]
+		);
+		assert.equal(targets["build-apk"].command, "flutter build apk");
+		assert.equal(targets["build-web"].command, "flutter build web");
+		assert.equal(targets["sync-api"].command, "node scripts/flutter/sync-api-schema.mjs {projectName} {args}");
+		assert.equal(targets.codegen.command, "node scripts/flutter/codegen.mjs {projectName} {args}");
+	});
+
+	it("adds generate-assets only when asked for", async () => {
+		const tree = createTreeWithEmptyWorkspace();
+		tree.write(".fallowrc.json", '{"ignorePatterns":[]}\n');
+		await mobileAppGenerator(tree, { generateAssets: true, name: "demo", skipFlutter: true });
+		const { targets } = readJson(tree, "apps/demo/project.json");
+		assert.equal(targets["generate-assets"].command, "node scripts/flutter/generate-assets.mjs {projectName} {args}");
+		const plain = createTreeWithEmptyWorkspace();
+		plain.write(".fallowrc.json", '{"ignorePatterns":[]}\n');
+		await mobileAppGenerator(plain, { name: "demo", skipFlutter: true });
+		assert.equal(readJson(plain, "apps/demo/project.json").targets["generate-assets"], undefined);
+	});
+
+	it("leaves the opt-in targets out by default", async () => {
+		const tree = createTreeWithEmptyWorkspace();
+		await mobileAppGenerator(tree, { name: "demo", skipFlutter: true });
+
+		const { targets } = readJson(tree, "apps/demo/project.json");
+		assert.deepEqual(
+			Object.keys(targets)
+				.filter((name) => PLATFORM_TARGET.test(name))
+				.sort(),
+			["build-apk", "build-ios"]
+		);
+		assert.equal(targets["sync-api"], undefined);
+		assert.equal(targets.codegen, undefined);
+	});
+
+	it("rejects an unknown platform", async () => {
+		const tree = createTreeWithEmptyWorkspace();
+		await assert.rejects(mobileAppGenerator(tree, { name: "demo", platforms: "ios,linux", skipFlutter: true }), PLATFORM_ERROR);
 	});
 
 	it("returns a post-generation callback unless skipFlutter is set", async () => {

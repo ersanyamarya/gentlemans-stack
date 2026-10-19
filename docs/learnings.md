@@ -13,6 +13,14 @@ the top. Keep each entry short: what was learned/decided, and why it matters.
 
 ---
 
+## 2026-10-19 — Flutter targets: one preset, opt-ins by flag, scripts for logic
+
+- **The target superset and opt-ins are in [flutter-targets.md](flutter-targets.md).** The generator writes the common targets from its template and adds the per-platform builds (from `--platforms`, default `ios,android`) and the opt-ins (`--syncApi`, `--codegen`) in code, so a platform the app lacks gets no build target. Nx takes the camelCase flag names (`--syncApi`).
+- **`build-check` and `codegen` are scripts.** `build-check` builds whichever platforms `resolveApp` finds, so it needs no per-app list. Every script in `scripts/flutter/` honours `--dry-run`, so it can be checked without a device or a build.
+- **`sync-api` is opt-in now, so todo-mobile dropped it.** It only fits apps that use `swagger_parser`.
+- **Every app runs the stack's `.mjs` scripts.** The `.sh` copies in mqtizer and DeskMate were replaced; the only ones ported first were `audit-comments` (now `.mjs`) and wemove's `sync-api` clear-before-regenerate step, which the stack lacked. `build-bundles` accepts `--dry-run`, and its artifact copy is skipped under it. `rename-app` is a target everywhere, backed by the rename package (`setAppName`). `generate-assets` is a script and an opt-in generator flag (`--generateAssets`); DeskMate has it now.
+- **`desk_mate` is now bundle-capable but not store-ready.** Its Android release build still signs with the debug key (no `key.properties`), so `bundle` warns and Play would reject the upload.
+
 ## 2026-10-19 — Biome's type-aware rules cost ~10s, so the edit hook skips them
 
 - **`ultracite check` took ~10s in every repo; format and all other rules take 0.3–0.5s.** The time is the `types` lint

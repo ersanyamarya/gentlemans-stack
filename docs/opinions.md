@@ -123,6 +123,8 @@ retains what it imports.
   defined.** `generate.mjs` writes the web `tokens.css` and each Flutter app's `app_tokens.g.dart`
   (plus bundled fonts); `generate-check` fails on drift. Web and phone cannot disagree because
   neither hand-writes a value.
+- Every app gets the same Nx target set. The superset, opt-ins and per-platform builds are in
+  [flutter-targets.md](flutter-targets.md).
 - The tokens are shown, not just defined: `/design` in `apps/todo-ui`, the Design tokens screen in
   each mobile app, and the generated `docs/design-tokens.md`.
 

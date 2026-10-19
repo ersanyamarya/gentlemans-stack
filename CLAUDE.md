@@ -51,7 +51,7 @@ generator for a `platforms/<cloud>/<pkg>` package yet; hand-write it like `platf
 
 ### Adding a mobile app
 
-`pnpm nx g @gentlemans-stack/nx-plugin:mobile-app <name>` (needs the Flutter SDK; `--skipFlutter`
+`pnpm nx g @gentlemans-stack/nx-plugin:mobile-app <name> [--platforms=ios,android,web,macos] [--syncApi] [--codegen]` (targets: [docs/flutter-targets.md](docs/flutter-targets.md); needs the Flutter SDK; `--skipFlutter`
 writes files only). It creates `apps/<name>` as a Flutter project wrapped by `project.json`
 (`pnpm nx run <name>:analyze|test|format|run`), a theme generated from `ui-libs/design-tokens`, and a
 Design tokens screen, wired through a `go_router` router (`lib/core/router`) and `package:logging` (`lib/core/logging`);

@@ -20,8 +20,23 @@ const readOr = (file, fallback = "") => (existsSync(file) ? readFileSync(file, "
 
 export const step = (message) => console.log(`\x1b[1;34m[dev]\x1b[0m ${message}`);
 
-/** Runs a command in `cwd` (default: the repo root), streaming its output. Throws when it fails. */
-export const run = (command, args, cwd = REPO_ROOT) => execFileSync(command, args, { cwd, stdio: "inherit" });
+/** `--dry-run` on any script prints each `run` call instead of making it. */
+export const DRY_RUN = process.argv.includes("--dry-run");
+
+/** Under `--dry-run` an empty device list gets one placeholder, so the planned steps still print. */
+export const planned = (found, placeholder) => (found.length > 0 || !DRY_RUN ? found : [placeholder]);
+
+/**
+ * Runs a command in `cwd` (default: the repo root), streaming its output. Throws when it fails. Under `--dry-run` it only
+ * prints the command.
+ */
+export const run = (command, args, cwd = REPO_ROOT) => {
+	if (DRY_RUN) {
+		console.log(`[dry-run] cd ${cwd} && ${[command, ...args].join(" ")}`);
+		return;
+	}
+	return execFileSync(command, args, { cwd, stdio: "inherit" });
+};
 
 /** Serials of Android devices in the `device` state (unauthorized and offline ones are skipped). */
 export const androidSerials = () =>
@@ -76,6 +91,10 @@ const isAlive = (pid) => {
  * app reports it is up. Reuses a run that is still alive for the same device.
  */
 export const startIosDebugRun = async (app, udid) => {
+	if (DRY_RUN) {
+		console.log(`[dry-run] flutter run -d ${udid} --debug (kept alive in the background)`);
+		return;
+	}
 	const runDir = join(REPO_ROOT, "dist", app.name, "run");
 	mkdirSync(runDir, { recursive: true });
 	const logFile = join(runDir, `${udid}.log`);
@@ -114,6 +133,10 @@ const macosRunning = (appName) => tryOutput("pgrep", ["-x", appName]) !== null;
 
 /** Quits the running macOS app and waits for it to exit, so `open` starts a fresh copy. */
 export const quitMacos = async (appName) => {
+	if (DRY_RUN) {
+		console.log(`[dry-run] quit ${appName} if it is running`);
+		return;
+	}
 	if (!macosRunning(appName)) {
 		return;
 	}
