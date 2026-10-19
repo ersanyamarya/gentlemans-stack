@@ -114,6 +114,26 @@
       },
       "dependsOn": ["design-tokens:generate"]
     },
+    "generate-assets": {
+      "command": "node scripts/flutter/generate-assets.mjs {projectName} {args}",
+      "options": {
+        "cwd": "{workspaceRoot}"
+      },
+      "dependsOn": ["pub-get"]
+    },
+    "capture": {
+      "command": "node scripts/flutter/capture.mjs {projectName} {args}",
+      "options": {
+        "cwd": "{workspaceRoot}"
+      },
+      "dependsOn": ["pub-get", "design-tokens:generate"]
+    },
+    "store-assets": {
+      "command": "node scripts/flutter/store-assets.mjs {projectName} {args}",
+      "options": {
+        "cwd": "{workspaceRoot}"
+      }
+    },
     "rename-app": {
       "command": "node scripts/flutter/rename-app.mjs {projectName} {args}",
       "options": {

@@ -48,9 +48,9 @@ const run = (command, args, cwd) => execFileSync(command, args, { cwd, stdio: "i
 
 /**
  * Adds the opt-in targets to the template's project.json (see docs/flutter-targets.md): one build per platform, plus
- * `sync-api` and `codegen` when asked for.
+ * `sync-api` and `codegen` when asked for. `generate-assets`, `capture` and `store-assets` are in every app.
  */
-const addOptionalTargets = (tree, projectRoot, { codegen, generateAssets, platforms, syncApi }) => {
+const addOptionalTargets = (tree, projectRoot, { codegen, platforms, syncApi }) => {
 	updateJson(tree, joinPathFragments(projectRoot, "project.json"), (project) => {
 		const targets = { ...project.targets };
 		for (const platform of platforms) {
@@ -64,13 +64,6 @@ const addOptionalTargets = (tree, projectRoot, { codegen, generateAssets, platfo
 		if (syncApi) {
 			targets["sync-api"] = {
 				command: "node scripts/flutter/sync-api-schema.mjs {projectName} {args}",
-				options: { cwd: "{workspaceRoot}" },
-			};
-		}
-		if (generateAssets) {
-			targets["generate-assets"] = {
-				command: "node scripts/flutter/generate-assets.mjs {projectName} {args}",
-				dependsOn: ["pub-get"],
 				options: { cwd: "{workspaceRoot}" },
 			};
 		}
@@ -128,6 +121,11 @@ async function mobileAppGenerator(tree, options) {
 	generateFiles(tree, path.join(__dirname, "files"), projectRoot, {
 		className: `${className}App`,
 		dartSdk: detectDartSdk(),
+		// Which platforms the icon and splash YAML templates configure.
+		hasAndroid: platforms.includes("android"),
+		hasIos: platforms.includes("ios"),
+		hasMacos: platforms.includes("macos"),
+		hasWeb: platforms.includes("web"),
 		orgId,
 		packageName,
 		projectName: fileName,
@@ -137,7 +135,6 @@ async function mobileAppGenerator(tree, options) {
 
 	addOptionalTargets(tree, projectRoot, {
 		codegen: options.codegen ?? false,
-		generateAssets: options.generateAssets ?? false,
 		platforms,
 		syncApi: options.syncApi ?? false,
 	});

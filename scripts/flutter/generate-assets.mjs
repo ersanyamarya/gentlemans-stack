@@ -2,7 +2,7 @@ import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { isHelpRequested, printHelp } from "../lib/help.mjs";
 import { DEFAULT_APP, resolveApp } from "./lib/app.mjs";
-import { run, step } from "./lib/devices.mjs";
+import { DRY_RUN, run, step } from "./lib/devices.mjs";
 
 const HELP = {
 	description:
@@ -22,13 +22,30 @@ if (isHelpRequested(args)) {
 }
 
 const app = resolveApp(args.find((arg) => !arg.startsWith("-")) ?? DEFAULT_APP);
-const configs = ["flutter_launcher_icons.yaml", "flutter_native_splash.yaml"];
-const missing = configs.filter((file) => !existsSync(join(app.root, file)));
-if (missing.length > 0) {
-	throw new Error(`apps/${app.name} is missing ${missing.join(" and ")}.`);
+const steps = [
+	{
+		args: ["run", "flutter_launcher_icons"],
+		config: "flutter_launcher_icons.yaml",
+		label: "launcher icons",
+	},
+	{
+		args: ["run", "flutter_native_splash:create", "--path=flutter_native_splash.yaml"],
+		config: "flutter_native_splash.yaml",
+		label: "native splash screens",
+	},
+];
+
+// The YAML comes from the mobile-app generator or the flutter-brand-icons skill; without it there is nothing to run.
+const ready = steps.filter(({ config }) => existsSync(join(app.root, config)));
+if (ready.length === 0) {
+	step(`apps/${app.name} has no flutter_launcher_icons.yaml or flutter_native_splash.yaml; nothing to generate.`);
+	process.exit(0);
+}
+if (!(DRY_RUN || existsSync(join(app.root, "assets/icon/light.png")))) {
+	throw new Error(`apps/${app.name} has no assets/icon/light.png. Create the artwork first (the flutter-brand-icons skill).`);
 }
 
-step(`Generating launcher icons in apps/${app.name}...`);
-run("dart", ["run", "flutter_launcher_icons"], app.root);
-step(`Generating native splash screens in apps/${app.name}...`);
-run("dart", ["run", "flutter_native_splash:create", "--path=flutter_native_splash.yaml"], app.root);
+for (const { args: stepArgs, label } of ready) {
+	step(`Generating ${label} in apps/${app.name}...`);
+	run("dart", stepArgs, app.root);
+}

@@ -13,12 +13,19 @@ the top. Keep each entry short: what was learned/decided, and why it matters.
 
 ---
 
+
+## Tilted store cards are not byte-stable (image-gen-tools)
+
+- **Decided (2026-10-19):** store cards with a tilted device (`variant` `left` or `right`, `rotate(±3deg)`) are not byte-stable between runs. Chromium rasterizes the rotated, layer-promoted device with its large blurred shadow differently on some launches, by at most 16 per channel on the device edge. Centre cards (no rotation) are byte-identical across runs.
+- **Why it's acceptable:** the difference is raster noise, not content. Drift checks compare these cards with a small pixel tolerance, not `cmp`. Other cards stay byte-exact.
+- **Tried and reverted:** awaiting `img.decode()` before the screenshot, and `--disable-gpu --force-color-profile=srgb` (the flags changed every card's output, so they were reverted).
+
 ## 2026-10-19 — Flutter targets: one preset, opt-ins by flag, scripts for logic
 
 - **The target superset and opt-ins are in [flutter-targets.md](flutter-targets.md).** The generator writes the common targets from its template and adds the per-platform builds (from `--platforms`, default `ios,android`) and the opt-ins (`--syncApi`, `--codegen`) in code, so a platform the app lacks gets no build target. Nx takes the camelCase flag names (`--syncApi`).
 - **`build-check` and `codegen` are scripts.** `build-check` builds whichever platforms `resolveApp` finds, so it needs no per-app list. Every script in `scripts/flutter/` honours `--dry-run`, so it can be checked without a device or a build.
 - **`sync-api` is opt-in now, so todo-mobile dropped it.** It only fits apps that use `swagger_parser`.
-- **Every app runs the stack's `.mjs` scripts.** The `.sh` copies in mqtizer and DeskMate were replaced; the only ones ported first were `audit-comments` (now `.mjs`) and wemove's `sync-api` clear-before-regenerate step, which the stack lacked. `build-bundles` accepts `--dry-run`, and its artifact copy is skipped under it. `rename-app` is a target everywhere, backed by the rename package (`setAppName`). `generate-assets` is a script and an opt-in generator flag (`--generateAssets`); DeskMate has it now.
+- **Every app runs the stack's `.mjs` scripts.** The `.sh` copies in mqtizer and DeskMate were replaced; the only ones ported first were `audit-comments` (now `.mjs`) and wemove's `sync-api` clear-before-regenerate step, which the stack lacked. `build-bundles` accepts `--dry-run`, and its artifact copy is skipped under it. `rename-app` is a target everywhere, backed by the rename package (`setAppName`). `generate-assets`, `capture` and `store-assets` are scripts and targets in every generated app (the `--generateAssets` flag is gone); DeskMate has `generate-assets` now.
 - **`desk_mate` is now bundle-capable but not store-ready.** Its Android release build still signs with the debug key (no `key.properties`), so `bundle` warns and Play would reject the upload.
 
 ## 2026-10-19 — Biome's type-aware rules cost ~10s, so the edit hook skips them

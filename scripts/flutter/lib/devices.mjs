@@ -65,7 +65,12 @@ export const iosUdids = () => {
 		}
 	}
 	return deviceCtlDevices()
-		.filter((d) => d.hardwareProperties?.deviceType === "iPhone" && d.connectionProperties?.tunnelState === "connected")
+		.filter(
+			(d) =>
+				d.hardwareProperties?.deviceType === "iPhone" &&
+				d.hardwareProperties?.reality === "physical" &&
+				d.connectionProperties?.tunnelState === "connected"
+		)
 		.map((d) => d.hardwareProperties.udid);
 };
 

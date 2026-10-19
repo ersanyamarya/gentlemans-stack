@@ -1,66 +1,80 @@
 # image-gen-tools
 
-Generates the store screenshots, the Play feature graphic, the store icons and the website's images for a Flutter app.
-Every image is HTML/CSS rendered in Playwright's Chromium (or resized with `sharp`), so nothing is drawn by hand: re-run a
-command after a UI or brand change. The tool is an Nx project in `tools/image-gen-tools`, and it runs as plain Node
-(`node file.ts`, type stripping, no build step).
+The one implementation of store and website images for a Flutter app: screen capture, the App Store and Play screenshot
+cards (iPhone, iPad, Mac, Play phone, Play tablet), the Play feature graphic, the store listing icons and the website's
+favicons, share card and screenshots. Every image is HTML/CSS rendered in Playwright's Chromium (or resized with `sharp`),
+so re-run a command after a UI or brand change. The tool is an Nx project in `tools/image-gen-tools` and runs as plain
+Node (`node file.ts`, type stripping, no build step). The reasoning is in
+[docs/opinions.md](../../docs/opinions.md#store-and-website-images-one-stack-tool-configured-per-app-run-by-skills).
 
-The app is set in [image-gen.config.json](image-gen.config.json) (`project`, currently `todo-mobile`). Copy, screens and
-output paths live there. Colours and the font family come from [ui-libs/design-tokens/src/tokens.json](../../ui-libs/design-tokens/src/tokens.json),
-never from this tool.
+The tool holds no app data. Everything app-specific is in `apps/<app>/image-gen.config.json`, validated with Zod in
+[lib/config.ts](lib/config.ts) (screens, copy, card order, store targets, capture defines, website output). Colours
+and the font are design-token *names*: [lib/tokens.ts](lib/tokens.ts) reads their values from
+`ui-libs/design-tokens/src/tokens.json` and embeds the font's bundled files from `ui-libs/design-tokens/fonts`, so a
+render never reaches Google Fonts.
 
 ## Before you start
 
 | You need | Where | Notes |
 | --- | --- | --- |
-| App icon PNGs | `apps/<app>/assets/icon/light.png`, `dark.png` | Made by the `flutter-brand-icons` skill. `store-cards`, `feature-graphic` and `store-icons` read them. |
+| Config | `apps/<app>/image-gen.config.json` | Schema and an example: the decision section linked above. `todo-mobile` has one. |
+| App icon PNGs | `apps/<app>/assets/icon/light.png`, `dark.png` | Made by `flutter-brand-icons`; read only here. |
 | Logo SVG | `apps/<app>/assets/icon/source/logo.svg` | One flat black fill, tight crop. `website` draws the favicons from it. |
-| Simulator | A booted iPhone simulator | `capture` needs one. Xcode and `xcrun simctl` must work. |
-| Chromium | `pnpm nx run image-gen-tools:install-browser` (once) | Downloads Playwright's Chromium. Not run by any other target. |
-| Deep links | The app handles the scheme in `captures.scheme` | `capture` opens `<scheme>://<path>` per screen. go_router reads the path. |
+| Capture harness | `integration_test/capture_test.dart`, `test_driver/integration_test.dart` | Written by the `mobile-app` generator (a later step). |
+| Simulators, Mac | Booted iPhone and iPad simulators; Xcode; Flutter | `capture` drives each device in `capture.devices`. |
+| Chromium | `pnpm nx run image-gen-tools:install-browser` (once) | Not run by any other target. |
+
+`--app=<name>` picks the app under `apps/`; it can be left out while only one app has a config.
 
 ## Commands
 
-Run from the repo root as `pnpm nx run image-gen-tools:<command>`.
+Run from the repo root as `pnpm nx run image-gen-tools:<command> [-- --app=<name>]`.
 
-| Command | What it does | Reads | Writes |
-| --- | --- | --- | --- |
-| `install-browser` | Once: downloads Playwright's Chromium. | n/a | Playwright's cache |
-| `capture` | Builds the app for the simulator, installs it, and screenshots every configured screen in light and dark. Pass `-- --skip-build` to reuse the installed app. | the app, config | `captures/ios/<screen>.png`, `captures/ios/dark/<screen>.png` (gitignored) |
-| `store-cards` | Renders the App Store and Play screenshot cards. Pass `-- ios` or `-- android` for one. | `captures/`, icons, config | `dist/<app>/store/store-assets/<ios\|android>/` |
-| `feature-graphic` | Renders the Play feature graphic, 1024x500, no alpha. | `captures/`, icons, config | `dist/<app>/store/feature-graphic/` |
-| `store-icons` | Renders the App Store (1024, no alpha) and Play (512) listing icons. | the light icon | `dist/<app>/store/store-icons/` |
-| `store` | `store-cards`, `feature-graphic` and `store-icons` in order. | as above | as above |
-| `website` | Writes `favicon.svg`, `favicon.ico`, `apple-touch-icon.png`, `og-default.png` and `shots/*.webp` into `website.publicDir`. | `captures/`, logo SVG, config | `apps/todo-ui/public/` (committed) |
-| `typecheck` | Type-checks the tool. | `*.ts` | n/a |
+| Command | What it does | Writes |
+| --- | --- | --- |
+| `install-browser` | Once: downloads Playwright's Chromium. | Playwright's cache |
+| `capture [iphone ipad macos]` | Runs the capture test with `flutter drive` on each booted simulator and on this Mac, in light then dark. | `dist/<app>/captures/<device>/[dark/]<screen>.png` |
+| `store [target...]` | Cards for each `store.targets` entry, the feature graphic and the listing icons. Naming targets renders only their cards. | `dist/<app>/store/` |
+| `website` | `favicon.svg`, `favicon.ico`, `apple-touch-icon.png`, `og-default.png`, `shots/<device>-<screen>-<light\|dark>.webp` | `website.publicDir` |
+| `typecheck` | Type-checks the tool. | n/a |
 
 The normal loop is `capture`, then `store` and `website`.
 
-## Copy and cards
+## Capture
 
-Edit [image-gen.config.json](image-gen.config.json), not the generators. Each card has a `title` (`\n` breaks a line,
-`*word*` sets the word in the accent colour), a `body`, the `capture` (a screen name) and a `variant` (`left`, `center`,
-`right`). `cover: true` adds the brand lockup, `pair: true` shows both themes side by side, and `skip: ["android"]` leaves
-a card out of one store. The copy in the repo is placeholder text: replace it with the product's.
+`capture` passes the screen list as `--dart-define=CAPTURE_PLAN=<json>` (`[{ action?, name, route, waitMs? }]`, copied from
+`capture.screens`), every `capture.dartDefines` entry, and the output folder in the `CAPTURE_DIR` environment variable. The
+harness opens each route and writes `<name>.png` then `dark/<name>.png` there. A screen's `action` names an entry in
+`integration_test/capture_actions.dart`. Demo data is app code behind a `capture.dartDefines` flag, never in the tool.
 
-The accent is a design-token name (`brand.accentToken`, default `info`). The text, body and ground colours are the tokens
-`text`, `textSecondary`, `background` and `surface`, read from both themes.
+On the Mac, Flutter cannot screenshot, so the run adds `--dart-define=CAPTURE_DESKTOP=true`; the test prints
+`CAPTURE_SHOT <name>` and holds still while the tool resizes the window to 1440x900 pt and grabs it with `screencapture`.
+That needs Screen Recording permission (and Accessibility for the resize) for the terminal. The window is found by
+`PRODUCT_NAME` in `macos/Runner/Configs/AppInfo.xcconfig`. With several simulators of one kind booted, the first is used.
 
-## Output sizes
+## Cards
 
-| Output | Size |
-| --- | --- |
-| App Store iPhone cards | 1320x2868 (440x956 pt at 3x) |
-| Play phone cards | 1080x1920 (360x640 pt at 3x) |
-| Play feature graphic | 1024x500, no alpha |
-| App Store icon / Play icon | 1024x1024 no alpha / 512x512 with alpha |
-| Website share card | 1200x630 |
+Cards render in array order, alternating a dark and a light ground by position. Keys: `name`, `title` (`\n` breaks a
+line, `*word*` is the accent colour), `body` (optional `bodyTablet`, `bodyDesktop`), `capture` (a screen name), `variant`
+(`left`, `center`, `right`), and the optional `cover` (brand lockup, two devices), `pair` (both themes), `callout`
+(a crop of the capture in front of a phone; `rect` is `[x, y, w, h]` of the capture, `left`/`top`/`width` of the canvas,
+all fractions) and `skip` (store targets). The layouts are a fixed set in [lib/store-design.ts](lib/store-design.ts): a
+new layout is a change there for every app, not a per-app template.
 
-Android cards show the iPhone captures: Flutter renders the same UI on both platforms. Cards are flattened to opaque RGB,
-since the stores reject transparency.
+| Target | Shows | Output |
+| --- | --- | --- |
+| `ios` | iPhone captures, phone frame | 1320x2868 |
+| `android` | iPhone captures, Pixel-style frame | 1080x1920 |
+| `ipad` | iPad captures, tablet frame | 2064x2752 |
+| `android-tablet` | iPad captures, tablet frame | 2064x2752 |
+| `macos` | Mac captures, window frame | 2880x1800 |
+
+Each target needs its device (`iphone`, `ipad`, `macos`) in `capture.devices`. The feature graphic (1024x500) and share
+card (1200x630) are flattened to opaque RGB, like every card; the App Store icon (1024) has no alpha, the Play icon (512)
+has.
 
 ## Not covered
 
-- iPad, Mac and Play tablet sets: the app has no iPad or macOS target yet. Add a canvas to `lib/store-design.ts` and a
-  capture folder when it does.
-- Video capture: not part of this tool.
+- Android video (`record-android.ts`) stays in mqtizer.
+- Brand icons and splash: `flutter-brand-icons` owns them.
+- The capture harness (`mobile-app` generator) and the skills that run this tool.

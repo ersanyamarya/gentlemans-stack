@@ -9,11 +9,6 @@
       "description": "Add the codegen target (build_runner). Only useful when the app has build_runner in pubspec.yaml.",
       "type": "boolean"
     },
-    "generateAssets": {
-      "default": false,
-      "description": "Add the generate-assets target (launcher icons and native splash from the app's YAML configs and artwork). It overwrites committed platform files, so it is opt-in.",
-      "type": "boolean"
-    },
     "name": {
       "$default": {
         "$source": "argv",

@@ -1,80 +1,162 @@
 /**
- * Captures every configured screen of the app on the first booted iPhone simulator, in light and dark.
+ * Captures every configured screen of the app in light then dark, through a Flutter integration test run by
+ * `flutter drive` (integration_test/capture_test.dart and test_driver/integration_test.dart, written by the mobile-app
+ * generator). The tool passes the screen list as `--dart-define=CAPTURE_PLAN=<json>`, each entry
+ * `{ action?, name, route, waitMs? }` straight from `capture.screens`, plus every `capture.dartDefines` entry, and the
+ * output folder as the CAPTURE_DIR environment variable. The harness opens each route and writes <name>.png and
+ * dark/<name>.png there.
  *
- * It builds the app for the simulator, installs it, then for each theme and each screen opens the screen's deep link
- * (`<scheme>://<path>`, see image-gen.config.json) and takes a screenshot with `simctl`. Light shots land in
- * captures/ios/<screen>.png and dark ones in captures/ios/dark/<screen>.png.
+ * - Every booted iPhone and iPad simulator (one of each kind) -> dist/<app>/captures/iphone and ipad. Flutter takes the
+ *   screenshot itself, so there is no status bar. Simulators run one after another: they share one `build/` folder.
+ * - This Mac -> dist/<app>/captures/macos. Flutter cannot screenshot on desktop, so the test is started with
+ *   `--dart-define=CAPTURE_DESKTOP=true`, prints `CAPTURE_SHOT <name>` and holds still while this tool resizes the
+ *   window to 1440x900 pt and grabs it with `screencapture`. Needs Screen Recording permission (and Accessibility for
+ *   the resize) for the terminal, and the window must stay visible. The window is found by the Xcode product name
+ *   (PRODUCT_NAME in macos/Runner/Configs/AppInfo.xcconfig).
  *
- * The app must handle the scheme (go_router reads the path of an incoming link). Until it does, a capture shows whatever
- * screen is on top.
- *
- * Usage: pnpm nx run image-gen-tools:capture [-- --skip-build]
+ * Usage: pnpm nx run image-gen-tools:capture [-- --app=<name>] [iphone ipad macos]
+ * With no device named it runs every device in `capture.devices`.
  */
-import { execFileSync } from "node:child_process";
+import { spawn, spawnSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
-import { isHelpRequested, printHelp } from "./lib/cli.ts";
-import { APP_ROOT, appFile, CAPTURES, config, type Tone } from "./lib/config.ts";
-import { bootedIphones, simctl } from "./lib/simulator.ts";
+import readline from "node:readline";
+import { parseCli } from "./lib/cli.ts";
+import { DEVICES, type Device } from "./lib/config.ts";
+import { type Context, createContext } from "./lib/context.ts";
+import { captureWindow, resizeWindow, windowId } from "./lib/mac-window.ts";
+import { bootedSimulators } from "./lib/simulator.ts";
 
-const TEST_BUNDLE = /tests?$/i;
+const CAPTURE_SHOT = /CAPTURE_SHOT (\S+)/;
+const PRODUCT_NAME = /^PRODUCT_NAME\s*=\s*(.+)$/m;
 
-const HELP = {
-	description: "Capture the app's screens on the first booted iPhone simulator, in light and dark.",
+const { app, positionals } = parseCli({
+	description: "Capture the app's screens in light and dark with flutter drive, on simulators and this Mac.",
 	options: [
-		{ description: "Show this help message.", flag: "--help, -h" },
-		{ description: "Reuse the app already installed on the simulator.", flag: "--skip-build" },
+		{ description: "Devices to capture: iphone, ipad, macos. Default: every device in capture.devices.", flag: "[device...]" },
 	],
-	usage: "pnpm nx run image-gen-tools:capture [-- --skip-build]",
-};
+	usage: "pnpm nx run image-gen-tools:capture [-- --app=<name>] [iphone ipad macos]",
+});
+const ctx = createContext(app);
 
-const args = process.argv.slice(2);
-if (isHelpRequested(args)) {
-	printHelp(HELP);
-	process.exit(0);
+const requested = positionals.map((name) => {
+	const device = DEVICES.find((candidate) => candidate === name);
+	if (!device) {
+		throw new Error(`Unknown device "${name}". Use ${DEVICES.join(", ")}.`);
+	}
+	return device;
+});
+for (const device of requested) {
+	if (!ctx.config.capture.devices.includes(device)) {
+		throw new Error(`"${device}" is not in capture.devices of apps/${ctx.app}/image-gen.config.json.`);
+	}
 }
+const devices: readonly Device[] = requested.length > 0 ? requested : ctx.config.capture.devices;
 
 const sleep = (ms: number): Promise<void> => new Promise((resolve) => setTimeout(resolve, ms));
 
-/** The iOS bundle id, read from the app's Xcode project so nothing is hardcoded. */
-const bundleId = (): string => {
-	const pbxproj = fs.readFileSync(appFile("ios/Runner.xcodeproj/project.pbxproj"), "utf8");
-	const id = [...pbxproj.matchAll(/PRODUCT_BUNDLE_IDENTIFIER = "?([^";\n]+)"?;/g)]
-		.map((m) => m[1] ?? "")
-		.find((v) => v !== "" && !TEST_BUNDLE.test(v));
-	if (!id) {
-		throw new Error(`No PRODUCT_BUNDLE_IDENTIFIER in apps/${config.project}/ios/Runner.xcodeproj.`);
+const DRIVE = ["drive", "--driver=test_driver/integration_test.dart", "--target=integration_test/capture_test.dart"];
+
+/** `--dart-define` arguments: the capture plan, then the app's own flags (such as DEMO=true). */
+const defines = (extra: Readonly<Record<string, string>>): string[] =>
+	Object.entries({ ...ctx.config.capture.dartDefines, CAPTURE_PLAN: JSON.stringify(ctx.config.capture.screens), ...extra }).map(
+		([key, value]) => `--dart-define=${key}=${value}`
+	);
+
+const driveSimulator = (udid: string, outDir: string): boolean =>
+	spawnSync("flutter", [...DRIVE, "-d", udid, ...defines({})], {
+		cwd: ctx.appRoot,
+		env: { ...process.env, CAPTURE_DIR: outDir },
+		stdio: "inherit",
+	}).status === 0;
+
+/** The Mac app's process name, which is the window owner `screencapture` finds. */
+const macProcessName = (context: Context): string => {
+	const file = context.appFile("macos/Runner/Configs/AppInfo.xcconfig");
+	const name = fs.existsSync(file) ? PRODUCT_NAME.exec(fs.readFileSync(file, "utf8"))?.[1]?.trim() : undefined;
+	if (!name) {
+		throw new Error(`No PRODUCT_NAME in apps/${context.app}/macos/Runner/Configs/AppInfo.xcconfig: add the macOS target first.`);
 	}
-	return id;
+	return name;
 };
 
-const [simulator] = bootedIphones();
-if (!simulator) {
-	throw new Error("No booted iPhone simulator. Boot one in Xcode or with `xcrun simctl boot <device>` first.");
-}
-console.log(`Capturing on ${simulator.name} (${simulator.udid})`);
+/** Runs the test on this Mac and screenshots the window whenever the test prints `CAPTURE_SHOT <name>`. */
+const driveMac = (outDir: string): Promise<boolean> =>
+	new Promise((resolve) => {
+		const processName = macProcessName(ctx);
+		const child = spawn("flutter", [...DRIVE, "-d", "macos", ...defines({ CAPTURE_DESKTOP: "true" })], {
+			cwd: ctx.appRoot,
+			env: { ...process.env, CAPTURE_DIR: outDir },
+			stdio: ["ignore", "pipe", "inherit"],
+		});
+		let resized = false;
+		// One grab at a time, in the order the test announced them.
+		let queue: Promise<void> = Promise.resolve();
 
-if (!args.includes("--skip-build")) {
-	console.log("Building the app for the simulator...");
-	execFileSync("flutter", ["build", "ios", "--simulator", "--debug"], { cwd: APP_ROOT, stdio: "inherit" });
-	simctl(["install", simulator.udid, appFile("build/ios/iphonesimulator/Runner.app")]);
-}
+		const grab = async (name: string): Promise<void> => {
+			const id = windowId(processName);
+			if (id === undefined) {
+				console.error(`  No "${processName}" window to capture for ${name}.`);
+				return;
+			}
+			if (resized) {
+				await sleep(400);
+			} else {
+				resized = true;
+				resizeWindow(processName);
+				await sleep(1200);
+			}
+			// The harness names a dark shot `dark/<screen>`, so the folder may not exist yet.
+			const target = path.join(outDir, `${name}.png`);
+			fs.mkdirSync(path.dirname(target), { recursive: true });
+			const failure = captureWindow(windowId(processName) ?? id, target);
+			console.log(failure === undefined ? `  wrote ${path.relative(ctx.dist, target)}` : `  failed ${name}: ${failure}`);
+		};
 
-const id = bundleId();
-const themes: readonly Tone[] = ["light", "dark"];
-for (const theme of themes) {
-	const dir = theme === "dark" ? path.join(CAPTURES, "ios", "dark") : path.join(CAPTURES, "ios");
-	fs.mkdirSync(dir, { recursive: true });
-	simctl(["ui", simulator.udid, "appearance", theme]);
-	simctl(["launch", simulator.udid, id]);
-	for (const screen of config.captures.screens) {
-		simctl(["openurl", simulator.udid, `${config.captures.scheme}://${screen.path}`]);
-		// biome-ignore lint/performance/noAwaitInLoops: simctl acts on one simulator at a time, so each screen waits for the last
-		await sleep(1500);
-		const file = path.join(dir, `${screen.name}.png`);
-		simctl(["io", simulator.udid, "screenshot", "--type=png", file]);
-		console.log(`wrote ${path.relative(CAPTURES, file)} (${theme})`);
+		readline.createInterface({ input: child.stdout }).on("line", (line) => {
+			console.log(line);
+			const name = CAPTURE_SHOT.exec(line)?.[1];
+			if (name) {
+				queue = queue.then(() => grab(name));
+			}
+		});
+		child.on("close", (code) => {
+			queue.then(
+				() => resolve(code === 0),
+				() => resolve(false)
+			);
+		});
+	});
+
+const failures: string[] = [];
+
+const booted = bootedSimulators();
+for (const kind of ["iphone", "ipad"] as const) {
+	if (!devices.includes(kind)) {
+		continue;
+	}
+	const simulator = booted.find((candidate) => candidate.kind === kind);
+	if (!simulator) {
+		failures.push(`${kind} (no booted simulator)`);
+		continue;
+	}
+	const outDir = path.join(ctx.captures, kind);
+	console.log(`\n== ${simulator.name} (${simulator.udid}) -> ${path.relative(ctx.dist, outDir)}/`);
+	if (!driveSimulator(simulator.udid, outDir)) {
+		failures.push(simulator.name);
 	}
 }
-simctl(["ui", simulator.udid, "appearance", "light"]);
+
+if (devices.includes("macos")) {
+	const outDir = path.join(ctx.captures, "macos");
+	console.log(`\n== This Mac -> ${path.relative(ctx.dist, outDir)}/`);
+	if (!(await driveMac(outDir))) {
+		failures.push("macOS");
+	}
+}
+
+if (failures.length > 0) {
+	console.error(`\nCapture failed on: ${failures.join(", ")}`);
+	process.exit(1);
+}
 console.log("\nDone. Run `pnpm nx run image-gen-tools:store` and `:website` to render from these captures.");

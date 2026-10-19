@@ -70,16 +70,27 @@ describe("mobileAppGenerator", () => {
 		assert.equal(targets.codegen.command, "node scripts/flutter/codegen.mjs {projectName} {args}");
 	});
 
-	it("adds generate-assets only when asked for", async () => {
+	it("adds the asset targets, the capture harness and the icon and splash YAML to every app", async () => {
 		const tree = createTreeWithEmptyWorkspace();
-		tree.write(".fallowrc.json", '{"ignorePatterns":[]}\n');
-		await mobileAppGenerator(tree, { generateAssets: true, name: "demo", skipFlutter: true });
+		await mobileAppGenerator(tree, { name: "demo", platforms: "ios,web", skipFlutter: true });
+
 		const { targets } = readJson(tree, "apps/demo/project.json");
 		assert.equal(targets["generate-assets"].command, "node scripts/flutter/generate-assets.mjs {projectName} {args}");
-		const plain = createTreeWithEmptyWorkspace();
-		plain.write(".fallowrc.json", '{"ignorePatterns":[]}\n');
-		await mobileAppGenerator(plain, { name: "demo", skipFlutter: true });
-		assert.equal(readJson(plain, "apps/demo/project.json").targets["generate-assets"], undefined);
+		assert.equal(targets.capture.command, "node scripts/flutter/capture.mjs {projectName} {args}");
+		assert.equal(targets["store-assets"].command, "node scripts/flutter/store-assets.mjs {projectName} {args}");
+
+		const capture = tree.read("apps/demo/integration_test/capture_test.dart", "utf8");
+		assert.ok(capture.includes("package:demo/main.dart"));
+		assert.ok(capture.includes("CAPTURE_PLAN") && capture.includes("CAPTURE_SHOT"));
+		assert.ok(tree.read("apps/demo/integration_test/capture_actions.dart", "utf8").includes("captureActions"));
+		assert.ok(tree.read("apps/demo/test_driver/integration_test.dart", "utf8").includes("CAPTURE_DIR"));
+
+		const icons = tree.read("apps/demo/flutter_launcher_icons.yaml", "utf8");
+		assert.ok(icons.includes("ios: true") && icons.includes("android: false") && icons.includes("web:"));
+		const splash = tree.read("apps/demo/flutter_native_splash.yaml", "utf8");
+		assert.ok(splash.includes("web: true") && !splash.includes("android_12"));
+		const pubspec = tree.read("apps/demo/pubspec.yaml", "utf8");
+		assert.ok(pubspec.includes("flutter_launcher_icons:") && pubspec.includes("integration_test:"));
 	});
 
 	it("leaves the opt-in targets out by default", async () => {

@@ -21,6 +21,8 @@ target stays a one-line call.
 | `bundle`        | `scripts/flutter/build-bundles.mjs`                         | Store artifacts: `.aab`, `.ipa`, Mac `.pkg`                    |
 | `rename-app`    | `scripts/flutter/rename-app.mjs --name "<Name>"`            | Display name on every platform folder the app has              |
 
+Fonts from `google_fonts`: `node scripts/flutter/bundle-fonts.mjs scan|fetch|verify [app]` (not a target; driven by the `flutter-bundle-google-fonts` skill).
+
 `analyze`, `test`, `run` and the builds depend on `pub-get` and `design-tokens:generate`.
 
 ## Per platform
@@ -40,7 +42,6 @@ Chosen with `--platforms` (default `ios,android`). A target exists only when its
 | ---------- | -------------- | --------------------------------------- | -------------------------------------------------- |
 | `sync-api` | `--syncApi`    | `scripts/flutter/sync-api-schema.mjs`   | A running backend; `swagger_parser` in the app     |
 | `codegen`  | `--codegen`    | `scripts/flutter/codegen.mjs`           | `build_runner` in the app                          |
-| `generate-assets` | `--generateAssets` | `scripts/flutter/generate-assets.mjs` | `flutter_launcher_icons.yaml`, `flutter_native_splash.yaml`, artwork in `assets/icon/` |
 
 ## Generator flags
 
@@ -58,11 +59,22 @@ The three existing apps run the same `.mjs` scripts as the stack. Each keeps its
 - `desk_mate`: `generate-assets` added (it has both YAML configs).
 - `desk_mate` (Nx name `desk-mate`): has no `codegen` (no build_runner). `bundle` is present, but it signs the Android build with the debug key until `android/key.properties` exists, so Play rejects the upload. The script warns about this.
 
-## generate-assets
+## Assets and store images
 
-`--generateAssets` adds the target to a new app. Before this step, wemove and mqtizer had it inline, and DeskMate had none.
+Every generated app has these three targets (no flag), each a one-line call to a script that takes `--dry-run`:
 
-Regenerates the app icons and splash screens from the artwork in `assets/icon/`, using the YAML config in the app root. `flutter_launcher_icons` writes launcher icons for every platform folder. `flutter_native_splash` writes the splash screens, including the Android 12 splash. It overwrites committed platform files, so run it when the artwork changes, not on every build. That is why it stays opt-in.
+| Target | Script | Runs | Needs |
+| ------ | ------ | ---- | ----- |
+| `generate-assets` | `scripts/flutter/generate-assets.mjs` | `flutter_launcher_icons` and `flutter_native_splash` | The two YAML files (generated, same shape as the `flutter-brand-icons` skill writes) and `assets/icon/light.png` |
+| `capture` | `scripts/flutter/capture.mjs` | `image-gen-tools:capture` (`flutter drive` on `integration_test/capture_test.dart`) | `apps/<app>/image-gen.config.json`; booted simulators or this Mac |
+| `store-assets` | `scripts/flutter/store-assets.mjs` | `image-gen-tools:store` (cards, feature graphic, listing icons into `dist/<app>/store/`) | The config and the captures |
+
+`generate-assets` skips a step whose YAML is missing and exits 0, so an app without icons yet is not an error. It
+overwrites committed platform files, so run it when the artwork changes, not on every build. The generator also writes
+the capture harness (`integration_test/capture_test.dart`, `test_driver/integration_test.dart`, an empty
+`integration_test/capture_actions.dart`) and adds `flutter_launcher_icons`, `flutter_native_splash` and
+`integration_test` to the dev dependencies. Colors in the YAML are placeholders; the `flutter-brand-icons` skill
+regenerates both files and the PNGs from the logo and the theme.
 
 ## Why a script, not a shell line
 

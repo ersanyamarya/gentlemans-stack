@@ -28,43 +28,17 @@
         "cwd": "{projectRoot}"
       }
     },
-    "store-cards": {
-      "executor": "nx:run-commands",
-      "options": {
-        "command": "node store-cards.ts {args}",
-        "cwd": "{projectRoot}"
-      }
-    },
-    "feature-graphic": {
-      "executor": "nx:run-commands",
-      "options": {
-        "command": "node feature-graphic.ts",
-        "cwd": "{projectRoot}"
-      }
-    },
-    "store-icons": {
-      "executor": "nx:run-commands",
-      "options": {
-        "command": "node store-icons.ts",
-        "cwd": "{projectRoot}"
-      }
-    },
     "store": {
       "executor": "nx:run-commands",
       "options": {
-        "commands": [
-          { "command": "node store-cards.ts", "forwardAllArgs": false },
-          { "command": "node feature-graphic.ts", "forwardAllArgs": false },
-          { "command": "node store-icons.ts", "forwardAllArgs": false }
-        ],
-        "cwd": "{projectRoot}",
-        "parallel": false
+        "command": "node store.ts {args}",
+        "cwd": "{projectRoot}"
       }
     },
     "website": {
       "executor": "nx:run-commands",
       "options": {
-        "command": "node website.ts",
+        "command": "node website.ts {args}",
         "cwd": "{projectRoot}"
       }
     }

@@ -47,7 +47,7 @@ if (androidDevices.length > 0) {
 	for (const serial of androidDevices) {
 		step(`Installing on Android device ${serial}...`);
 		installAndroid(serial, apk);
-		launchAndroid(serial, app.android.launchComponent);
+		launchAndroid(serial, app.android.debugLaunchComponent);
 	}
 }
 

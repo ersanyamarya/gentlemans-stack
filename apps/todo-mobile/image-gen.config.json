@@ -1,0 +1,72 @@
+{
+  "app": {
+    "brandName": "Todo",
+    "icon": {
+      "dark": "assets/icon/dark.png",
+      "light": "assets/icon/light.png",
+      "logo": "assets/icon/source/logo.svg"
+    }
+  },
+  "brand": {
+    "colors": {
+      "accent": "info",
+      "background": "background",
+      "body": "textSecondary",
+      "surface": "surface",
+      "text": "text"
+    },
+    "font": "sans"
+  },
+  "capture": {
+    "dartDefines": {},
+    "devices": ["iphone"],
+    "screens": [
+      { "name": "home", "route": "/" },
+      { "name": "design-tokens", "route": "/design-tokens" }
+    ]
+  },
+  "featureGraphic": {
+    "captures": ["home", "design-tokens"],
+    "title": "Plan the day\n*one list at a time.*"
+  },
+  "store": {
+    "cards": [
+      {
+        "body": "Add tasks, check them off, and see what is left, on every device.",
+        "capture": "home",
+        "cover": true,
+        "name": "cover",
+        "title": "Plan the day\n*one list at a time.*",
+        "variant": "center"
+      },
+      {
+        "body": "Type a task, tap it when it is done. The list keeps your place.",
+        "capture": "home",
+        "name": "tasks",
+        "title": "Add a task,\n*check it off.*",
+        "variant": "left"
+      },
+      {
+        "body": "Colours, type and radius come from one JSON file, shared by the web and Flutter apps.",
+        "capture": "design-tokens",
+        "name": "design-tokens",
+        "title": "One set of tokens,\n*every platform.*",
+        "variant": "right"
+      },
+      {
+        "body": "The same screens in both themes.",
+        "capture": "home",
+        "name": "themes",
+        "pair": true,
+        "title": "Light and dark,\n*on every screen.*",
+        "variant": "center"
+      }
+    ],
+    "targets": ["ios", "android"]
+  },
+  "website": {
+    "publicDir": "../todo-ui/public",
+    "shareCard": { "title": "Plan the day, one list at a time." },
+    "shots": [{ "capture": "home", "device": "iphone", "width": 640 }]
+  }
+}
