@@ -13,6 +13,36 @@ the top. Keep each entry short: what was learned/decided, and why it matters.
 
 ---
 
+## 2026-10-19 — One error handler: the stack's `buildInternalErrorResult`, no public `CONFIGURATION_ERROR` (plan 3.4)
+
+- **The two designs differ only in what reaches the client.** wemove and DeskMate run the stack's handler unchanged (DeskMate
+  without the Mongo branch). mqtizer's `buildCodeResult` makes every internal failure a public code with its own payload:
+  `MONGO_DB_ERROR` sends `{ code, errmsg }` and the driver message (a duplicate-key `errmsg` contains the index and the
+  duplicated value), `UNKNOWN_ERROR` sends any exception's message as `cause`, `OUTPUT_VALIDATION_ERROR` sends the response
+  schema issues, and `CONFIGURATION_ERROR` sends RBAC-internal reasons. The stack's `buildInternalErrorResult` sends
+  `INTERNAL_SERVICE_ERROR` with `data: {}` and the fixed description, and logs the same detail as `internalErrorCode` +
+  `diagnosticContext`. The stack's design wins: nothing internal leaks, the public code set is small and stable, and the
+  detail is still in the evlog record. mqtizer only kept its codes because its Flutter client parses them (its learnings,
+  2026-10-06); the client already maps an unknown code to `UnknownApiError(message)`, so released apps degrade to a generic
+  error, not a crash.
+- **`CONFIGURATION_ERROR` is not a code, public or internal.** The stack's `libs/configuration` fails at startup with a plain
+  `Error` (no request in flight), DeskMate never raises it, and the only request-time raisers are mqtizer's RBAC guards (a
+  procedure with no intent or plan-limit meta: a server bug the caller cannot fix). wemove already throws exactly that case as
+  `new AppError("INTERNAL_SERVICE_ERROR", {}, { cause: "missing_rbac_intent" })`, which needs no new API and keeps the reason
+  in the log. An internal-only code would have needed a second way to construct `AppError` for one product's three call sites.
+- **The `SyntaxError` branch of `handleError` never saw a malformed body.** oRPC decodes the body before the procedure client
+  runs, so a bad JSON body skipped `clientInterceptors` and came back as oRPC's own undeclared `BAD_REQUEST` (`defined: false`).
+  The branch only caught `SyntaxError`s thrown inside a procedure (a `JSON.parse` of stored data) and answered them as a 400
+  with the internal message as `cause`. In all four repos. Now `handleError` treats them as `UNKNOWN_ERROR`, and
+  `libs/server-setup` adds a request-level `onError` interceptor that turns a decode `SyntaxError` into
+  `AppError("SYNTAX_ERROR", { cause })` and sends it through the same `toPublicError` helper as procedure errors
+  (`defined: true`, since every contract declares `transportContractErrors`). A non-JSON multipart body fails with a
+  `TypeError` and still gets oRPC's `BAD_REQUEST`; the stack is JSON-only.
+- **The todo-service OpenAPI document is byte-identical** before and after (dumped through `app.fetch("/openapi.json")`).
+  mqtizer's will change in 5.3: its four internal codes and their metadata components go, `INTERNAL_SERVICE_ERROR` arrives.
+
+---
+
 ## 2026-10-19 — `tools/nx-plugin` gets `--platform` and `--deploy` (plan 3.6)
 
 - **The products had nothing to merge.** With each product's scope normalized, mqtizer's and wemove's `tools/nx-plugin` differ

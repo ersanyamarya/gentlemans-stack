@@ -1,4 +1,4 @@
-import { handleError } from "@gentlemans-stack/app-errors";
+import { AppError, handleError } from "@gentlemans-stack/app-errors";
 import { OpenAPIGenerator } from "@orpc/openapi";
 import { OpenAPIHandler } from "@orpc/openapi/fetch";
 import { type ContractRouter, ORPCError, onError, type Router } from "@orpc/server";
@@ -19,7 +19,38 @@ export type OrpcServerOptions = {
 	serviceVersion: string;
 };
 
-type OrpcClientInterceptors = NonNullable<ConstructorParameters<typeof RPCHandler<RequestContext>>[1]>["clientInterceptors"];
+type OrpcHandlerOptions = NonNullable<ConstructorParameters<typeof RPCHandler<RequestContext>>[1]>;
+
+/**
+ * The one path from a thrown value to the client: `handleError` classifies it, the full record is logged, only the public part is
+ * sent. `defined` marks a code the contract declares; inside a procedure oRPC sets it itself from the procedure's error map.
+ */
+const toPublicError = (
+	error: unknown,
+	logger: RequestContext["logger"],
+	procedure: string,
+	defined = false
+): ORPCError<string, unknown> => {
+	const { appErrorCode, data, diagnosticContext, errorMessage, errorName, httpStatus, internalErrorCode, where } =
+		handleError(error);
+	logger.error(`Error in procedure ${procedure}`, {
+		appErrorCode,
+		data,
+		diagnosticContext,
+		errorMessage,
+		errorName,
+		httpStatus,
+		internalErrorCode,
+		where,
+	});
+	return new ORPCError(appErrorCode, {
+		cause: error instanceof Error ? error : undefined,
+		data,
+		defined,
+		message: errorMessage,
+		status: httpStatus,
+	});
+};
 
 export const createOrpcServer = <T extends { [k: string]: ContractRouter<Record<string, unknown>> }>(
 	router: Router<T, RequestContext>,
@@ -53,35 +84,32 @@ export const createOrpcServer = <T extends { [k: string]: ContractRouter<Record<
 	).then(createOpenApiNormalizer(openApiNormalizer));
 
 	// RPCHandler's StrictGetMethodPlugin mutates this array, so each transport needs its own instance.
-	const createClientInterceptors = (): OrpcClientInterceptors => [
+	const createClientInterceptors = (): OrpcHandlerOptions["clientInterceptors"] => [
 		onError((error, { context, path }) => {
-			const { logger: contextLogger } = context;
-			const { appErrorCode, data, diagnosticContext, errorMessage, errorName, httpStatus, internalErrorCode, where } =
-				handleError(error);
-			contextLogger.error(`Error in procedure ${path}`, {
-				appErrorCode,
-				data,
-				diagnosticContext,
-				errorMessage,
-				errorName,
-				httpStatus,
-				internalErrorCode,
-				where,
-			});
-			throw new ORPCError(appErrorCode, {
-				cause: error instanceof Error ? error : undefined,
-				data,
-				message: errorMessage,
-				status: httpStatus,
-			});
+			throw toPublicError(error, context.logger, path.join("/"));
+		}),
+	];
+	// A body that is not JSON fails while oRPC decodes the input, before any procedure (and the interceptors above) runs.
+	// Anything else reaching this level is already an ORPCError from a procedure, or one oRPC made itself. SYNTAX_ERROR is in
+	// contract-kit's `transportContractErrors`, which every contract declares, so the error is marked as defined.
+	const createInterceptors = (): OrpcHandlerOptions["interceptors"] => [
+		onError((error, { context, request }) => {
+			if (error instanceof SyntaxError) {
+				throw toPublicError(new AppError("SYNTAX_ERROR", { cause: error.message }), context.logger, request.url.pathname, true);
+			}
 		}),
 	];
 
 	const openAPIHandler = new OpenAPIHandler(router, {
 		clientInterceptors: createClientInterceptors(),
+		interceptors: createInterceptors(),
 		plugins: [new CORSPlugin()],
 	});
-	const rpcHandler = new RPCHandler(router, { clientInterceptors: createClientInterceptors(), plugins: [new CORSPlugin()] });
+	const rpcHandler = new RPCHandler(router, {
+		clientInterceptors: createClientInterceptors(),
+		interceptors: createInterceptors(),
+		plugins: [new CORSPlugin()],
+	});
 
 	return {
 		openAPIHandler,

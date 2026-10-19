@@ -2,6 +2,13 @@
 
 Hono transport for an oRPC router: `serviceServerApp` mounts the OpenAPI handler (`/api`), the RPC handler (`/rpc`), `/` health, `/openapi.json` and `/docs`, and `createOrpcServer` builds the handlers and the OpenAPI document. Also exports the request `context`, `exceptions` and `graceful-shutdown`.
 
+## Errors
+
+Every error a procedure throws goes through `handleError` from `@gentlemans-stack/app-errors`: the full classification is logged
+with the request's logger, and only the public code, status, message and `data` reach the client. A request body that is not
+JSON fails while oRPC decodes the input, before any procedure runs; a request-level interceptor sends it through the same path as
+`SYNTAX_ERROR` (400), which `transportContractErrors` declares on every contract.
+
 ## OpenAPI normalizer
 
 The generated document is post-processed by `createOpenApiNormalizer(options)`. It returns `(spec) => spec` and is wired through the optional `openApiNormalizer` option of `serviceServerApp` and `createOrpcServer`. With no option you get the stack behaviour; every key below is optional and product-specific, so it lives in the service, not here.

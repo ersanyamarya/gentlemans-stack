@@ -106,23 +106,6 @@ export const allowedErrors: AllowedError[] = [
 			});
 		},
 	},
-	{
-		check: (error: unknown) => error instanceof SyntaxError,
-		handle: (error: unknown): ClassifiedError => {
-			const syntaxError = error as SyntaxError;
-			const definition = appErrorDefinitions.SYNTAX_ERROR;
-			return {
-				appErrorCode: "SYNTAX_ERROR",
-				data: {
-					cause: syntaxError.message,
-				},
-				errorMessage: definition.description,
-				errorName: definition.name,
-				httpStatus: definition.status,
-				internalErrorCode: "SYNTAX_ERROR",
-			};
-		},
-	},
 ];
 
 const buildUnknownErrorResult = (error: unknown): ClassifiedError =>

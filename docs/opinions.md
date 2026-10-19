@@ -149,6 +149,8 @@ retains what it imports.
   numeric statuses. `libs/contract-kit/errors` derives oRPC/OpenAPI declarations from it.
 - `libs/app-errors` is backend-only: it constructs exceptions, classifies runtime failures, and
   retains private diagnostics. Infrastructure details map to a generic public service error.
+- A public code exists only for a failure the client can act on. Database, misconfiguration, output-validation and
+  unknown failures are all `INTERNAL_SERVICE_ERROR` (500, empty `data`); what went wrong is in the log, not the response.
 
 ## Tooling: Biome + ultracite, lefthook, Vitest only
 
