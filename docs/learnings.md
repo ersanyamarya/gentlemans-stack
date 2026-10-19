@@ -13,6 +13,25 @@ the top. Keep each entry short: what was learned/decided, and why it matters.
 
 ---
 
+## 2026-10-19 — The OpenAPI normalizer takes a config instead of product names (plan 3.3)
+
+- **`createOpenApiNormalizer(options)` replaces the `normalizeOpenApiSchemas` export.** The three copies differed only in
+  data: ObjectId property names (mqtizer adds `authorId`, `licenseId`, `workspaceId`, `brokers`, `recentBrokers`; wemove drops
+  `userId` because it is a Firebase UID), integer-enum overrides (`Qos`, `AccessTokenExpiryDays`), the defaulted-enum list and
+  two path-specific response rewrites (`/template/list`, `/user/me`). All of it is now `OpenApiNormalizerOptions`, passed as
+  `openApiNormalizer` to `serviceServerApp`; an empty config is the old stack behaviour, so todo-service and the
+  `deployable-service` template needed no change.
+- **Generic fixes taken from mqtizer:** `operationAt` (now a helper for the configured response rewrites) and a named
+  response that is an array keeps its array and names only `items`.
+- **Path rewrites became data, not code.** `operationResponseSchemas` is `Object.assign` onto the existing response schema, so
+  key order (and with it `JSON.stringify` output) matches the old hand-written mutations; `undefined` removes a key.
+- **Byte-identical check:** in detached worktrees of mqtizer and wemove (with `pnpm install --offline`; run vitest from the
+  service directory, not through `pnpm exec`, because `services/*/pnpm-workspace.yaml` breaks catalog resolution) the existing
+  OpenAPI spec test was made to write `/openapi.json`, then the stack normalizer plus the product's config was swapped in:
+  `mq` 76679 bytes and `we` 70966 bytes, `cmp` clean both times.
+
+---
+
 ## 2026-10-19 — Cloud Run scripts move to `platforms/gcp/cloud-run` (plan 3.2b)
 
 - **Not an Nx project, not a pnpm package.** Nothing calls a `deploy` target (services deploy by hand, and the core has no

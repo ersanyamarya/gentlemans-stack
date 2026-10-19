@@ -54,7 +54,8 @@ export const serviceServerApp = <T extends { [k: string]: ContractRouter<Record<
 	router: Router<T, RequestContext>,
 	options: ServiceServerOptions
 ) => {
-	const { cache, commonSchemas, getHealthData, includeBearerAuth, rateLimiter, serviceName, serviceVersion } = options;
+	const { cache, commonSchemas, getHealthData, includeBearerAuth, openApiNormalizer, rateLimiter, serviceName, serviceVersion } =
+		options;
 	const app = new Hono<HonoContext>();
 	app.use(honoEvlog());
 	app.use(compress());
@@ -73,6 +74,7 @@ export const serviceServerApp = <T extends { [k: string]: ContractRouter<Record<
 		apiUrl: "/api",
 		commonSchemas,
 		includeBearerAuth,
+		openApiNormalizer,
 		serviceName,
 		serviceVersion,
 	});

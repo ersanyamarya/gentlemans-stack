@@ -6,7 +6,7 @@ import { RPCHandler } from "@orpc/server/fetch";
 import { CORSPlugin } from "@orpc/server/plugins";
 import { ZodToJsonSchemaConverter } from "@orpc/zod/zod4";
 import type { RequestContext } from "./context";
-import { normalizeOpenApiSchemas } from "./openapi-schema-normalizer";
+import { createOpenApiNormalizer, type OpenApiNormalizerOptions } from "./openapi-schema-normalizer";
 
 type OpenApiGeneratorOptions = NonNullable<Parameters<OpenAPIGenerator["generate"]>[1]>;
 
@@ -14,6 +14,7 @@ export type OrpcServerOptions = {
 	apiUrl: string;
 	commonSchemas: NonNullable<OpenApiGeneratorOptions["commonSchemas"]>;
 	includeBearerAuth?: boolean;
+	openApiNormalizer?: OpenApiNormalizerOptions;
 	serviceName: string;
 	serviceVersion: string;
 };
@@ -24,7 +25,7 @@ export const createOrpcServer = <T extends { [k: string]: ContractRouter<Record<
 	router: Router<T, RequestContext>,
 	options: OrpcServerOptions
 ) => {
-	const { apiUrl, commonSchemas, includeBearerAuth = true, serviceName, serviceVersion } = options;
+	const { apiUrl, commonSchemas, includeBearerAuth = true, openApiNormalizer, serviceName, serviceVersion } = options;
 	const openAPIGenerator = new OpenAPIGenerator({
 		schemaConverters: [new ZodToJsonSchemaConverter()], // Integrates zod4
 	});
@@ -49,7 +50,7 @@ export const createOrpcServer = <T extends { [k: string]: ContractRouter<Record<
 			info: { title: serviceName, version: serviceVersion },
 			servers: [{ url: apiUrl }],
 		})
-	).then(normalizeOpenApiSchemas);
+	).then(createOpenApiNormalizer(openApiNormalizer));
 
 	// RPCHandler's StrictGetMethodPlugin mutates this array, so each transport needs its own instance.
 	const createClientInterceptors = (): OrpcClientInterceptors => [

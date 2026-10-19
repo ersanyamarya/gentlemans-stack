@@ -7,7 +7,7 @@ import {
 	withResponseSchemaSpec,
 } from "@gentlemans-stack/contract-kit/openapi";
 import { describe, expect, it } from "vitest";
-import { normalizeOpenApiSchemas } from "./openapi-schema-normalizer";
+import { createOpenApiNormalizer } from "./openapi-schema-normalizer";
 
 const createOperation = () => ({
 	responses: {
@@ -34,7 +34,9 @@ const applySpec = (spec: OperationSpec): TestOperation => {
 	return (typeof spec === "function" ? spec(operation as OperationObject) : spec) as TestOperation;
 };
 
-describe("normalizeOpenApiSchemas", () => {
+const normalizeOpenApiSchemas = createOpenApiNormalizer();
+
+describe("createOpenApiNormalizer", () => {
 	it("uses a named-response extension to replace the generated response schema", () => {
 		const operation = applySpec(withResponseSchemaSpec("Todo"));
 		const spec = {
@@ -53,6 +55,126 @@ describe("normalizeOpenApiSchemas", () => {
 		expect(operation).toHaveProperty(NAMED_RESPONSE_SCHEMA_EXTENSION, "Todo");
 		expect(normalizeOpenApiSchemas(spec).paths["/todos"].get.responses["200"].content["application/json"].schema).toEqual({
 			$ref: "#/components/schemas/Todo",
+		});
+	});
+
+	it("names only the items when a named response is an array", () => {
+		const operation = applySpec(withResponseSchemaSpec("Todo"));
+		operation.responses["200"].content["application/json"].schema = {
+			items: { properties: { value: { type: "string" } }, required: ["value"], type: "object" },
+			type: "array",
+		} as unknown as ReturnType<typeof createOperation>["responses"]["200"]["content"]["application/json"]["schema"];
+		const spec = {
+			components: {
+				schemas: {
+					Todo: { properties: { value: { type: "string" } }, required: ["value"], type: "object" },
+				},
+			},
+			paths: { "/todos": { get: operation } },
+		};
+
+		expect(normalizeOpenApiSchemas(spec).paths["/todos"].get.responses["200"].content["application/json"].schema).toEqual({
+			items: { $ref: "#/components/schemas/Todo" },
+			type: "array",
+		});
+	});
+
+	describe("config", () => {
+		const objectIdSpec = () => ({
+			components: {
+				schemas: {
+					Item: {
+						properties: { _id: {}, authorId: {}, brokers: { items: {}, type: "array" }, userId: {} },
+						type: "object",
+					},
+					MongoObjectId: { type: "string" },
+				},
+			},
+		});
+
+		it("treats _id and userId as scalar ObjectIds and _ids as an ObjectId array by default", () => {
+			const { properties } = normalizeOpenApiSchemas(objectIdSpec()).components.schemas.Item;
+
+			expect(properties._id).toEqual({ $ref: "#/components/schemas/MongoObjectId" });
+			expect(properties.userId).toEqual({ $ref: "#/components/schemas/MongoObjectId" });
+			expect(properties.authorId).toEqual({});
+			expect(properties.brokers).toEqual({ items: {}, type: "array" });
+		});
+
+		it("replaces the ObjectId property names it is given", () => {
+			const normalize = createOpenApiNormalizer({
+				arrayObjectIdProperties: ["brokers"],
+				scalarObjectIdProperties: ["_id", "authorId"],
+			});
+			const { properties } = normalize(objectIdSpec()).components.schemas.Item;
+
+			expect(properties.authorId).toEqual({ $ref: "#/components/schemas/MongoObjectId" });
+			expect(properties.userId).toEqual({});
+			expect(properties.brokers).toEqual({ items: { $ref: "#/components/schemas/MongoObjectId" }, type: "array" });
+		});
+
+		it("overrides a component schema, such as an integer enum Zod emitted without a type", () => {
+			const spec = { components: { schemas: { Qos: { enum: [0, 1, 2] } } } };
+			const normalize = createOpenApiNormalizer({
+				componentSchemaOverrides: { Qos: { default: 0, enum: [0, 1, 2], type: "integer" } },
+			});
+
+			expect(normalize(spec).components.schemas.Qos).toEqual({ default: 0, enum: [0, 1, 2], type: "integer" });
+			expect(normalizeOpenApiSchemas({ components: { schemas: { Qos: { enum: [0, 1, 2] } } } }).components.schemas.Qos).toEqual({
+				enum: [0, 1, 2],
+			});
+		});
+
+		it("requires defaulted enum components on response schemas but not on Create/Update inputs", () => {
+			const makeSpec = (): {
+				components: { schemas: Record<string, { enum?: string[]; properties?: object; required?: string[]; type: string }> };
+			} => ({
+				components: {
+					schemas: {
+						CreateItem: { properties: { role: { $ref: "#/components/schemas/Role" } }, type: "object" },
+						Item: { properties: { role: { $ref: "#/components/schemas/Role" } }, type: "object" },
+						Role: { enum: ["admin", "user"], type: "string" },
+					},
+				},
+			});
+			const { schemas } = createOpenApiNormalizer({ defaultedEnumComponentNames: ["Role"] })(makeSpec()).components;
+
+			expect(schemas.Item.required).toEqual(["role"]);
+			expect(schemas.CreateItem.required).toBeUndefined();
+			expect(normalizeOpenApiSchemas(makeSpec()).components.schemas.Item.required).toBeUndefined();
+		});
+
+		it("merges the configured fields into one operation's response schema in order", () => {
+			const spec = {
+				components: { schemas: {} },
+				paths: { "/user/me": { get: createOperation() } },
+			};
+			const normalize = createOpenApiNormalizer({
+				operationResponseSchemas: [
+					{
+						method: "get",
+						path: "/user/me",
+						schema: {
+							anyOf: [{ $ref: "#/components/schemas/Me" }, { type: "null" }],
+							properties: undefined,
+							required: undefined,
+							type: undefined,
+						},
+					},
+				],
+			});
+			const { schema } = normalize(spec).paths["/user/me"].get.responses["200"].content["application/json"];
+
+			expect(JSON.parse(JSON.stringify(schema))).toEqual({ anyOf: [{ $ref: "#/components/schemas/Me" }, { type: "null" }] });
+		});
+
+		it("leaves an unknown operation alone", () => {
+			const spec = { components: { schemas: {} }, paths: { "/other": { get: createOperation() } } };
+			const normalize = createOpenApiNormalizer({
+				operationResponseSchemas: [{ method: "get", path: "/missing", schema: { type: "array" } }],
+			});
+
+			expect(normalize(spec).paths["/other"].get.responses["200"].content["application/json"].schema.type).toBe("object");
 		});
 	});
 
