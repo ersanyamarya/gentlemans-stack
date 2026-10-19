@@ -73,7 +73,7 @@ export const serviceServerApp = <T extends { [k: string]: ContractRouter<Record<
 	app.get(healthRoute, async (c) =>
 		c.json({
 			health: getHealthData ? await getHealthData() : { status: "ok" },
-			reqHeaders: c.req.header(),
+			// reqHeaders: c.req.header(),
 			service: {
 				name: serviceName,
 				version: serviceVersion,
