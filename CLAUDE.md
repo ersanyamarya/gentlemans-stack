@@ -44,6 +44,11 @@ hand-copy a real product's code.
 5. Typecheck/test affected layers, then check the generated spec at `/docs`.
 6. Update docs in the same change — see below.
 
+`deployable-service` also takes `--platform=gcp|none` (adds `@gentlemans-stack/auth-firebase` as a dependency and tsconfig
+reference) and `--deploy=cloud-run|none` (needs `--platform=gcp`; writes `services/<x>/cloud-run.config.sh` and a `deploy` target
+running `platforms/gcp/cloud-run/deploy-cloud-run.sh`). Both default to `none`, so the core stays cloud-free. There is no
+generator for a `platforms/<cloud>/<pkg>` package yet; hand-write it like `platforms/gcp/auth-firebase`.
+
 ### Adding a mobile app
 
 `pnpm nx g @gentlemans-stack/nx-plugin:mobile-app <name>` (needs the Flutter SDK; `--skipFlutter`

@@ -13,6 +13,33 @@ the top. Keep each entry short: what was learned/decided, and why it matters.
 
 ---
 
+## 2026-10-19 — `tools/nx-plugin` gets `--platform` and `--deploy` (plan 3.6)
+
+- **The products had nothing to merge.** With each product's scope normalized, mqtizer's and wemove's `tools/nx-plugin` differ
+  from the stack only by being behind: no cache/rate-limit wiring in `deployable-service` (mqtizer, wemove), no
+  router/logging in the `mobile-app` templates (both), product `DEFAULT_ORG_ID`s and package names, and wemove's unsorted
+  dependency keys. `generators.json` and every schema except `mobile-app`'s org default are byte-identical, so Phase 5 only
+  has to take the stack's directory whole and keep each product's `DEFAULT_ORG_ID`/`orgId` default.
+- **`--deploy=cloud-run` requires `--platform=gcp`; it does not imply it.** An error beats a quietly added dependency, and it
+  matches `--domains` requiring `--database=mongodb`. The check lives in `shared/generator-utils.js` (`resolvePlatformOptions`)
+  so a later web-app flag reuses it. `--platform=gcp` alone adds the `auth-firebase` dependency and tsconfig reference; it
+  does not change the auth provider (the README of the service says which two to swap in), since `admin` vs `jwks` is a
+  product choice.
+- **The `deploy` target is `bash ../../platforms/gcp/cloud-run/deploy-cloud-run.sh <name>`**, not an Nx executor chain: the
+  script already runs `nx docker:build`, so a `dependsOn` would build twice. Nx forwards `--dry-run` to it. The script needs
+  the secret source (`<PREFIX>_MONGO_URI`) exported even in `--dry-run`.
+- **Only `deployable-service` got the flags.** Core packages (connector, contract, model, domain) must never see a platform;
+  the web app has no deploy consumer yet (YAGNI).
+- **No `platform` generator.** It would need `generator-utils`' tsconfig helpers parametrized on depth (they hardcode
+  `../../tsconfig.base.json`) for a package shape that differs per platform (subpath exports, vendor SDKs); two hand-written
+  packages are not enough to know the template. Revisit with a third.
+- **Plan test:** generated `demo-api --platform=gcp --deploy=cloud-run` in a copy of the stack; `typecheck` and `test` pass,
+  `deploy-gcp.sh --all --service demo-api --dry-run` and `nx deploy demo-api --dry-run` print the expected commands. The
+  `cloud-run.config.sh` leaves `<PREFIX>_API_ADDRESS` as a placeholder because the config schema requires it and the URL is
+  unknown before the first deploy.
+
+---
+
 ## 2026-10-19 — The OpenAPI normalizer takes a config instead of product names (plan 3.3)
 
 - **`createOpenApiNormalizer(options)` replaces the `normalizeOpenApiSchemas` export.** The three copies differed only in

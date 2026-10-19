@@ -85,8 +85,10 @@ SERVICE_SECRET_REFS=("DATABASE_URI=DATABASE_URI:latest")
 SERVICE_ENV_SECRET_VALUES=("DATABASE_URI|DATABASE_URI")
 ```
 
-The `deployable-service` generator does not write this file (the core assumes no cloud host); copy the shape above into the
-service. Secret values never go in the config; a secret you do not want a deploy to rotate (an encryption key, say) stays out
+`pnpm nx g @gentlemans-stack/nx-plugin:deployable-service <name> --platform=gcp --deploy=cloud-run` writes this file for the
+service (port 3000, not public, `NODE_ENV`/`LOG_LEVEL`, and the Mongo URI as a secret when the service has a database) and adds a
+`deploy` target, so `PROJECT_ID=... REGION=... REPOSITORY=... pnpm nx deploy <name> [--dry-run]` runs `deploy-cloud-run.sh`. Without
+`--deploy=cloud-run` the generator writes nothing (the core assumes no cloud host); copy the shape above into the service. Secret values never go in the config; a secret you do not want a deploy to rotate (an encryption key, say) stays out
 of `SERVICE_ENV_SECRET_VALUES` and is pinned by version in `SERVICE_SECRET_REFS` (`KEY=KEY:1`), created once by hand:
 
 ```bash

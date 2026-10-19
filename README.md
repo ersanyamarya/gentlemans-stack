@@ -88,6 +88,7 @@ pnpm nx g @gentlemans-stack/nx-plugin:model <name>            # new portable Zod
 pnpm nx g @gentlemans-stack/nx-plugin:contract <name>         # new oRPC service contract package
 pnpm nx g @gentlemans-stack/nx-plugin:domain <name>            # new Mongoose domain package
 pnpm nx g @gentlemans-stack/nx-plugin:deployable-service <name> --contracts=<c> --domains=<d>
+pnpm nx g @gentlemans-stack/nx-plugin:deployable-service <name> --platform=gcp --deploy=cloud-run  # + auth-firebase dep, cloud-run.config.sh, `nx deploy`
 pnpm nx g @gentlemans-stack/nx-plugin:deployable-web-app <name> --design-system
 pnpm nx g @gentlemans-stack/nx-plugin:mobile-app <name>      # new Flutter app themed from ui-libs/design-tokens
 pnpm nx g @gentlemans-stack/nx-plugin:mobile-app-rename <name> --newName=<n> --orgId=<org>  # rename app / bundle id everywhere

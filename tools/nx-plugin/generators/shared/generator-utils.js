@@ -56,6 +56,17 @@ const createVitestSpecTsConfig = ({ include, references = [] }) => ({
 	...(references.length > 0 ? { references } : {}),
 });
 
+/**
+ * Validates the shared `--platform` / `--deploy` options. `--deploy=cloud-run` runs the `platforms/gcp/cloud-run` scripts,
+ * so it needs `--platform=gcp`; the core stays cloud-free when both are `none`.
+ */
+const resolvePlatformOptions = ({ deploy = "none", platform = "none" }) => {
+	if (deploy === "cloud-run" && platform !== "gcp") {
+		throw new Error("--deploy=cloud-run requires --platform=gcp.");
+	}
+	return { usesCloudRun: deploy === "cloud-run", usesGcp: platform === "gcp" };
+};
+
 const toTitle = (fileName) =>
 	fileName
 		.split("-")
@@ -86,6 +97,7 @@ module.exports = {
 	createVitestSpecTsConfig,
 	ORG_ID_PATTERN,
 	PROJECT_NAME_PATTERN,
+	resolvePlatformOptions,
 	toTitle,
 	updateFallowIgnore,
 	writeJson,

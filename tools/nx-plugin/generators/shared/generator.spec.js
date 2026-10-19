@@ -7,6 +7,7 @@ const {
 	createNodeLibraryTsConfig,
 	createProjectTsConfig,
 	createVitestSpecTsConfig,
+	resolvePlatformOptions,
 	writeJson,
 } = require("./generator-utils");
 
@@ -70,5 +71,15 @@ describe("generator utilities", () => {
 
 		assert.deepEqual(JSON.parse(tree.read("libs/example/tsconfig.spec.json", "utf8")), config);
 		assert.ok(tree.read("libs/example/tsconfig.spec.json", "utf8").endsWith("\n"));
+	});
+
+	it("resolves platform options and requires gcp for cloud-run", () => {
+		assert.deepEqual(resolvePlatformOptions({}), { usesCloudRun: false, usesGcp: false });
+		assert.deepEqual(resolvePlatformOptions({ platform: "gcp" }), { usesCloudRun: false, usesGcp: true });
+		assert.deepEqual(resolvePlatformOptions({ deploy: "cloud-run", platform: "gcp" }), { usesCloudRun: true, usesGcp: true });
+		assert.throws(
+			() => resolvePlatformOptions({ deploy: "cloud-run" }),
+			(error) => error.message === "--deploy=cloud-run requires --platform=gcp."
+		);
 	});
 });

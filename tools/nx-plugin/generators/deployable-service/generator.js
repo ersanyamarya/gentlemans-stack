@@ -1,6 +1,11 @@
 const { formatFiles, joinPathFragments, names, updateJson } = require("@nx/devkit");
 const { applicationGenerator } = require("@nx/node");
-const { assertProjectRootAvailable, createVitestSpecTsConfig, writeJson } = require("../shared/generator-utils");
+const {
+	assertProjectRootAvailable,
+	createVitestSpecTsConfig,
+	resolvePlatformOptions,
+	writeJson,
+} = require("../shared/generator-utils");
 
 const allowBuildsPattern = /^allowBuilds:\n(?: {2}.*\n?)*/m;
 const apiSuffixPattern = /-api$/;
@@ -46,7 +51,7 @@ const resolveContracts = (tree, contractNames = []) =>
 		propertyName,
 	}));
 
-const getTargets = (projectName, projectRoot) => ({
+const getTargets = (projectName, projectRoot, usesCloudRun) => ({
 	build: {
 		configurations: {
 			development: {},
@@ -73,6 +78,11 @@ const getTargets = (projectName, projectRoot) => ({
 		options: { buildTarget: "build" },
 		outputs: [`{workspaceRoot}/${projectRoot}/dist/workspace_modules`],
 	},
+	...(usesCloudRun
+		? {
+				deploy: { command: `bash ../../platforms/gcp/cloud-run/deploy-cloud-run.sh ${projectName}`, options: { cwd: projectRoot } },
+			}
+		: {}),
 	"docker:build": {
 		command: `node ../../scripts/build-docker-image.mjs ${projectName}`,
 		dependsOn: ["build", "prune"],
@@ -107,9 +117,10 @@ const getTargets = (projectName, projectRoot) => ({
 	},
 });
 
-const getDependencies = (usesMongoDb, contracts, domains) => ({
+const getDependencies = (usesMongoDb, usesGcp, contracts, domains) => ({
 	"@gentlemans-stack/app-errors": "workspace:*",
 	"@gentlemans-stack/auth": "workspace:*",
+	...(usesGcp ? { "@gentlemans-stack/auth-firebase": "workspace:*" } : {}),
 	"@gentlemans-stack/cache": "workspace:*",
 	"@gentlemans-stack/configuration": "workspace:*",
 	"@gentlemans-stack/contract-kit": "workspace:*",
@@ -131,9 +142,10 @@ const getDependencies = (usesMongoDb, contracts, domains) => ({
 	zod: "catalog:",
 });
 
-const getTypeScriptReferences = (usesMongoDb, contracts, domains) => [
+const getTypeScriptReferences = (usesMongoDb, usesGcp, contracts, domains) => [
 	{ path: "../../libs/app-errors/tsconfig.lib.json" },
 	{ path: "../../libs/auth/tsconfig.lib.json" },
+	...(usesGcp ? [{ path: "../../platforms/gcp/auth-firebase/tsconfig.lib.json" }] : []),
 	{ path: "../../libs/cache/tsconfig.lib.json" },
 	{ path: "../../libs/configuration/tsconfig.lib.json" },
 	{ path: "../../libs/contract-kit/tsconfig.lib.json" },
@@ -331,6 +343,23 @@ start${className}().catch((error: unknown) => {
 `;
 };
 
+const createCloudRunConfig = ({
+	envPrefix,
+	usesMongoDb,
+}) => `# Sourced by platforms/gcp/cloud-run/deploy-cloud-run.sh; non-secret values only (see that folder's README).
+SERVICE_PORT=3000
+# The generated app authenticates with createDevAuthProvider(); swap in a real provider before allowing public traffic.
+SERVICE_ALLOW_UNAUTHENTICATED=false
+# Replace ${envPrefix}_API_ADDRESS with the service's public URL once it is known.
+SERVICE_ENV_VARS=("NODE_ENV=production" "LOG_LEVEL=info" "${envPrefix}_API_ADDRESS=https://REPLACE_WITH_SERVICE_URL")
+${
+	usesMongoDb
+		? `SERVICE_SECRET_REFS=("${envPrefix}_MONGO_URI=${envPrefix}_MONGO_URI:latest")
+SERVICE_ENV_SECRET_VALUES=("${envPrefix}_MONGO_URI|${envPrefix}_MONGO_URI")`
+		: "SERVICE_SECRET_REFS=()\nSERVICE_ENV_SECRET_VALUES=()"
+}
+`;
+
 const createOpenApiSchemas = () => `import { appErrorOpenApiCommonSchemas } from "@gentlemans-stack/contract-kit/errors";
 
 export const serviceOpenApiSchemas = {
@@ -409,7 +438,7 @@ export default defineConfig(() => ({
 }));
 `;
 
-const createReadme = ({ contracts, domains, envPrefix, projectName, usesMongoDb }) => {
+const createReadme = ({ contracts, domains, envPrefix, projectName, usesCloudRun, usesGcp, usesMongoDb }) => {
 	const domainsNote =
 		domains.length > 0
 			? ` the ${domains.map(({ propertyName }) => propertyName).join(", ")} domain repositor${domains.length > 1 ? "ies" : "y"}, but`
@@ -442,7 +471,20 @@ ${usesMongoDb ? `- \`${envPrefix}_MONGO_URI\` — MongoDB connection URI.\n` : "
 - \`pnpm nx typecheck ${projectName}\` — type-check the service and dependencies.
 - \`pnpm nx build ${projectName}\` — create the deployable bundle.
 - \`pnpm nx prune ${projectName}\` — create the deployment manifest and workspace modules.
-- \`pnpm nx docker:build ${projectName}\` — build the container image.
+- \`pnpm nx docker:build ${projectName}\` — build the container image.${
+		usesCloudRun
+			? `
+- \`PROJECT_ID=<project> REGION=<region> REPOSITORY=<registry> pnpm nx deploy ${projectName}\` — build, push and deploy to Cloud Run with \`cloud-run.config.sh\` (add \`--dry-run\` to print the commands; see \`platforms/gcp/cloud-run/README.md\`).`
+			: ""
+	}${
+		usesGcp
+			? `
+
+## Firebase auth
+
+\`@gentlemans-stack/auth-firebase\` is a dependency: swap \`createDevAuthProvider()\` for \`createFirebaseJwksAuthProvider\` (\`@gentlemans-stack/auth-firebase/jwks\`) or \`createFirebaseAdminAuthProvider\` (\`/admin\`, adds revocation checks) in \`src/lib/create-app.ts\`.`
+			: ""
+	}
 `;
 };
 
@@ -455,6 +497,7 @@ async function deployableServiceGenerator(tree, options) {
 	const envPrefix = options.envPrefix ?? constantName;
 	const contracts = resolveContracts(tree, options.contracts);
 	const domains = resolveDomains(tree, options.domains);
+	const { usesCloudRun, usesGcp } = resolvePlatformOptions(options);
 
 	if (domains.length > 0 && !usesMongoDb) {
 		throw new Error("--domains requires --database=mongodb.");
@@ -476,13 +519,13 @@ async function deployableServiceGenerator(tree, options) {
 
 	updateJson(tree, `${projectRoot}/package.json`, (packageJson) => ({
 		...packageJson,
-		dependencies: getDependencies(usesMongoDb, contracts, domains),
+		dependencies: getDependencies(usesMongoDb, usesGcp, contracts, domains),
 		name: `@gentlemans-stack/${projectName}`,
-		nx: { name: projectName, targets: getTargets(projectName, projectRoot) },
+		nx: { name: projectName, targets: getTargets(projectName, projectRoot, usesCloudRun) },
 	}));
 	updateJson(tree, `${projectRoot}/tsconfig.app.json`, (tsConfig) => ({
 		...tsConfig,
-		references: getTypeScriptReferences(usesMongoDb, contracts, domains),
+		references: getTypeScriptReferences(usesMongoDb, usesGcp, contracts, domains),
 	}));
 	updateJson(tree, `${projectRoot}/tsconfig.json`, (tsConfig) => ({
 		...tsConfig,
@@ -557,7 +600,13 @@ async function deployableServiceGenerator(tree, options) {
 		`${projectRoot}/pnpm-workspace.yaml`,
 		["packages:", '  - "."', '  - "workspace_modules/@gentlemans-stack/*"', getBuildPolicy(tree)].join("\n")
 	);
-	tree.write(`${projectRoot}/README.md`, createReadme({ contracts, domains, envPrefix, projectName, usesMongoDb }));
+	if (usesCloudRun) {
+		tree.write(`${projectRoot}/cloud-run.config.sh`, createCloudRunConfig({ envPrefix, usesMongoDb }));
+	}
+	tree.write(
+		`${projectRoot}/README.md`,
+		createReadme({ contracts, domains, envPrefix, projectName, usesCloudRun, usesGcp, usesMongoDb })
+	);
 
 	await formatFiles(tree);
 }
