@@ -9,7 +9,7 @@ Repos: gentlemans-stack, agentry-labs, DeskMate, mqtizer (mqtizermqtt_client), w
 
 ✅ done, ⬜ open. A step is ticked only after its **How to test** passes.
 
-Current state: phases 0 to 5 are done. Phase 6 is done (6.1 to 6.5), in the working tree and committed per repo where noted in the plan. Phase 7: 7.1 done; 7.2 needs your fresh-session checks; 7.3 and 7.4 open.
+Current state: phases 0 to 5 are done. Phase 6 is done (6.1 to 6.5), in the working tree and committed per repo where noted in the plan. Phase 7: 7.1 done; 7.2 needs your fresh-session checks; 7.3 PRs open; 7.4 moved to phase 8 (8.6).
 
 ---
 
@@ -146,7 +146,7 @@ Three overlapping sources (the stack and wemove tool, mqtizer's tool, the global
 | 7.1 | ✅ | Re-run baseline from 0.3 in every repo (Nx typecheck/test plus `pnpm run check`); compare | Haiku | No new failures vs baseline |
 | 7.2 | ⬜ | Fresh-session check in each repo: MCPs load once, skills resolve, hooks fire once | Haiku | Checklist ticked per repo |
 | 7.3 | ⬜ | Open one PR per repo from `chore/stack-convergence`; descriptions without AI attribution | Sonnet | PRs exist; the 7.1 run is attached to each (no CI yet) |
-| 7.4 | ⬜ | Rebuild CI in every repo from scratch (the old GitHub workflows were deleted before Phase 5): one shared workflow shape, including the `sync-from-stack --check` step | Sonnet | CI green in each repo; a deliberately drifted kit file fails the check step |
+| 7.4 | ➡️ | Moved to phase 8 as 8.6. Not part of phase 7 | — | — |
 
 ## Phase 8: Later, bigger refactor (planned, not started)
 
@@ -159,6 +159,7 @@ Starts only after Phases 0 to 7 are merged and green. Each item gets its own pla
 | 8.3 | ⬜ | More platform add-ons (`platforms/aws`, `platforms/azure`) and more `--deploy` targets | Sonnet | Same boundary lint and generator tests as GCP |
 | 8.4 | ⬜ | Turn agentry-labs into a versioned plugin/marketplace so `--sync` becomes a plugin update. Each `~/.claude/skill-shelf` group (`video`, `audit`, `flutter-assets`) becomes its own plugin, switched on and off with Claude Code's built-in plugin enable/disable, globally or per project; then retire `scripts/shelf.mjs` and the shelf folder | Sonnet | Install on a clean machine; skills and hooks load once; disabling a group's plugin removes its skills from the listing, enabling it in one project shows them only there |
 | 8.5 | ⬜ | Revisit large leftovers: DeskMate's fork (`plugin-kit`, connectors), the stack's mobile and web UI kits, `design-tokens` as a package | Opus | Written proposal per item, reviewed before any change |
+| 8.6 | ⬜ | Rebuild CI in every repo from scratch (the old GitHub workflows were deleted before Phase 5): one shared workflow shape, including the `sync-from-stack --check` step. Moved from 7.4 | Sonnet | CI green in each repo; a deliberately drifted kit file fails the check step |
 
 ## Order and dependencies
 
