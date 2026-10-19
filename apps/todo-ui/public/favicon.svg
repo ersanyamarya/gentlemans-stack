@@ -1,0 +1,14 @@
+<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+	<title>Todo</title>
+	<style>
+	.m {
+		fill: #0a0a0a;
+	}
+	@media (prefers-color-scheme: dark) {
+		.m {
+			fill: #fafafa;
+		}
+	}
+	</style>
+	<path class="m" d="M18 52l20 20 44-46 8 8-52 54-28-28z" />
+</svg>
