@@ -304,6 +304,16 @@ the top. Keep each entry short: what was learned/decided, and why it matters.
   fired on apps with a recent SDK constraint anyway.
 - **`lint/strict`'s strict inference finds real bugs:** `?? const []` in desk_mate's `_syncSensors` was `List<dynamic>`.
 
+## 2026-10-19 — Phase 7.1 re-run against the baseline
+
+- **`scripts/docs-lint.mjs` failed `pnpm run check` the first time** (10 Biome errors: `useTopLevelRegex` on inline regex
+  literals, `useDestructuring` on `split(...)[0]`). Fixed by hoisting the regexes to module constants and using
+  `const [path] = target.split(/[#?]/)`. Biome checks every script in the repo, not only the app code, so new `scripts/*.mjs`
+  files need the same treatment before the phase closes.
+- Nx `typecheck` and `test` pass in stack, DeskMate, mqtizer and wemove. Project counts grew since the baseline (26/34/29/38
+  against 25/31/28/38), so the check is pass/fail, not a count match. `pnpm run check` passes in all four.
+- agentry-labs skill validator: 20 pass, 0 fail, as at baseline. Warnings rose from 38 to 42.
+
 ## 2026-10-19 — Convergence baseline (plan step 0.3)
 
 Taken on `chore/stack-convergence` before Phase 3, so kit code is still as on `main`; step 7.1 compares against it.
