@@ -111,6 +111,7 @@ libs/               Foundation packages: configuration, cache, contract-kit, app
                      request-logger, test-support, server-setup (transport), auth, email, rate-limit
 connectors/         Isolated infrastructure adapters plus the shared connector-factory contract
 platforms/gcp/auth-firebase  Firebase AuthProvider (firebase-admin or JWKS); core never imports platforms/
+platforms/gcp/cloud-run  Bash deploy/cleanup scripts for Cloud Run and Artifact Registry (not an Nx project)
 ui-libs/design-tokens  tokens.json: single source for the web theme and every Flutter app's theme
 ui-libs/design-system  shadcn/ui components + Tailwind v4 theme (tokens.css is generated), source-only like libs/*
 domains/todo-domain  Mongoose schema + repository for the Todo example — reusable by any service
@@ -134,3 +135,6 @@ host (see [docs/opinions.md](docs/opinions.md#no-cloud-provider-in-the-core)). B
 first Docker build, run `pnpm sync:deploy-deps <project> --check` to confirm its `package.json`
 declares every package its bundle retains; this also runs automatically as part of that
 service's `sync-deploy-deps` Nx target and `pnpm verify`.
+
+To run on Google Cloud Run, [platforms/gcp/cloud-run](platforms/gcp/cloud-run/README.md) has the registry push, deploy and
+cleanup scripts (all with `--dry-run`); they reuse the `docker:build` target and nothing in the core depends on them.

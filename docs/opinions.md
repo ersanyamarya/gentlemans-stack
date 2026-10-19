@@ -93,7 +93,8 @@ This is the least negotiable opinion in the stack: **the core assumes no cloud h
 `connectors/`, `contracts/` and `domains/` never name GCP, Firebase, AWS or a deploy target. Docker is the
 packaging format (it's portable), and the generators wire `docker:build` + `docker:run` only.
 
-Code that only makes sense on one cloud lives in `platforms/<cloud>/<package>` (today `platforms/gcp/auth-firebase`).
+Code that only makes sense on one cloud lives in `platforms/<cloud>/<package>` (today `platforms/gcp/auth-firebase` and the
+Cloud Run deploy scripts in `platforms/gcp/cloud-run`, which push and deploy the image `docker:build` produced).
 A platform package builds on the core's seams (an `AuthProvider`, say) and is opted into by a service or app; nothing in
 the core imports it. The `platforms` zone in `.fallowrc.json` enforces that, and `boundary-violation` is an `error`, so
 `fallow architecture --boundaries` fails on a core → platform import. Products that never pick that cloud never load its

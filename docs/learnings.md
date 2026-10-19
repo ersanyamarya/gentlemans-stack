@@ -13,6 +13,26 @@ the top. Keep each entry short: what was learned/decided, and why it matters.
 
 ---
 
+## 2026-10-19 — Cloud Run scripts move to `platforms/gcp/cloud-run` (plan 3.2b)
+
+- **Not an Nx project, not a pnpm package.** Nothing calls a `deploy` target (services deploy by hand, and the core has no
+  deploy opinion), and the workspace glob `platforms/*/*` only picks up directories with a `package.json`, so the directory
+  is scripts, a policy JSON and a README. fallow, `nx sync` and the tsconfig references needed no change.
+- **Image building stays in core.** mqtizer's deploy already built through `pnpm nx docker:build <service>` with
+  `DOCKER_IMAGE_NAME`/`DOCKER_PLATFORMS`/`DOCKER_PUSH`, which the stack's `scripts/build-docker-image.mjs` honours
+  (it differs from mqtizer's copy only in the buildx builder name); the script just pushes and deploys.
+- **No defaults for project, region, repository or service.** mqtizer's `theexuberantindian`/`europe-west3`/`main-registry`/
+  `mqtizer-api` and cleanup's `MQTIZER5_MONGO_URI` are gone: `PROJECT_ID`, `REGION`, `REPOSITORY`, `SERVICE` are required, and
+  cleanup inspects secret versions only for names given (`--secret` or `SECRET_NAMES`).
+- **`--dry-run` is a `run` wrapper in `lib.sh` (renamed from `utils.sh`).** Mutating `gcloud` calls and the docker build are
+  printed to stderr, read-only queries are skipped and secrets assumed to exist; stdin values are never printed. Prints go to
+  stderr because several calls end in `>/dev/null`. In `cleanup-gcp.sh` queries still run (it is an audit); only mutations print.
+- **macOS bash 3.2**: an empty array expanded under `set -u` errors, hence `${SECRET_NAMES[@]+"${SECRET_NAMES[@]}"}`.
+- **Left for later:** the scripts are still bash (a port is sketched in the README); the product-specific parts of mqtizer's
+  `docs/deployment.md` (URLs, secret table, broker key rotation, open items) and the Flutter/iOS/Android parts of
+  `PLATFORM_SETUP.md` stay in mqtizer; only the generic Cloud Run, Secret Manager, Hosting-hop and Firebase-credential notes
+  came over. mqtizer's `deploy-cloud-run.sh` call sites and its `cleanup:gcp` package script change in 5.3.
+
 ## 2026-10-19 — The `platforms/` layer and Firebase auth (plan 3.2)
 
 - **Both Firebase providers ship, one per subpath, no root export.** `auth-firebase/admin` is mqtizer's (`firebase-admin`,
