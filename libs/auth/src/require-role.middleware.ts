@@ -10,7 +10,7 @@ export type RequireRoleContext = {
 	logger: {
 		warn: (message: string, meta?: Record<string, unknown>) => void;
 	};
-	principal?: Principal;
+	principal?: Principal<unknown>;
 };
 
 /**

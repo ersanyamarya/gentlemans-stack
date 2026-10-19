@@ -13,6 +13,30 @@ the top. Keep each entry short: what was learned/decided, and why it matters.
 
 ---
 
+## 2026-10-19 — `libs/auth` reconciled from mqtizer and wemove (plan 3.1)
+
+- **Base is mqtizer's `Principal<TClaims>` (`{ claims, id, roles }`) and `authenticateRequest`.** wemove instead widened
+  `Principal` with optional `email`/`name`/`picture`/`accessTokenId`/`accessTokenScope`, which grows the core type with every
+  product field. Typed `claims` keep the core small; wemove's OIDC profile became `JwtProfileClaims` on the JWT provider.
+- **`createAuthenticateMiddleware` still calls `logger.setUser(principal.id)`** (stack and wemove did; mqtizer moved it to the
+  service). Products that need a different log identity call `authenticateRequest` from their own middleware, as mqtizer does.
+- **Access tokens: mqtizer's generics, wemove's order.** `TId`/`TOwnerId` stay generic (mqtizer passes ObjectIds, stringified
+  on output). The scope check now runs before the owner lookup (wemove), and `touchLastUsed` after it (mqtizer), so a refused
+  or orphaned token costs no owner read or write. `resolveOwner` returning `null` rejects (mqtizer); wemove's "owner without a
+  profile is fine" is `resolveOwner` returning `{}`.
+- **The rate limiter is a structural type (wemove), not an import of `libs/rate-limit` (mqtizer).** `libs/auth` is in the
+  fallow `foundation` zone and `libs/rate-limit` is not, and the provider needs only `check`. The stack's `RateLimiter` fits.
+- **JWT and dev providers return a one-argument, never-undefined `verifyToken` (wemove)**, so a vendor provider can wrap
+  them (wemove's Firebase provider wraps the JWT one); they still fit any `AuthProvider` slot.
+- **`isAppError` instead of `instanceof AppError`** for the pass-through check (same thing today, one place to change).
+- **Left out:** mqtizer's `createFirebaseAuthProvider` and its spec (`firebase-admin`; moves to `platforms/gcp` in 3.2).
+  Squad, workspace and plan RBAC never lived in the lib, so nothing was dropped for that.
+- **For 3.2:** wemove has a second Firebase provider (`services/wemove-service/src/lib/auth.ts`) with no `firebase-admin`: it
+  wraps `createJwtAuthProvider` with Google's securetoken JWKS. 3.2 picks one of the two or offers both.
+- **Caller changes when syncing (5.2/5.3):** wemove: `principal.name` and the other profile fields become `principal.claims.*`,
+  `resolveOwnerProfile` becomes `resolveOwner` returning `{}`, the access-token type args change, `AccessTokenLogger` needs
+  `set`. mqtizer: its `RateLimiter` import becomes the structural type; dev and JWT providers return narrowed types.
+
 ## 2026-10-19 — Skill cleanup before Phase 3
 
 - **A repo copy of a globally installed skill is dead weight.** `run-fallow` sat in four repos' `.claude/skills` and in

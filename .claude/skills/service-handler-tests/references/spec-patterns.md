@@ -104,7 +104,7 @@ import type { AuthProvider } from "@gentlemans-stack/auth";
 const fakeAuthProvider: AuthProvider = { verifyToken: vi.fn() };
 
 it("rejects an insufficient role", async () => {
-	(fakeAuthProvider.verifyToken as Mock).mockResolvedValue({ id: "user-1", roles: ["viewer"] });
+	(fakeAuthProvider.verifyToken as Mock).mockResolvedValue({ claims: {}, id: "user-1", roles: ["viewer"] });
 	// build a minimal context + call the middleware chain directly, or through createRouterClient
 	// on a tiny test router guarded by requireRole("admin")
 });

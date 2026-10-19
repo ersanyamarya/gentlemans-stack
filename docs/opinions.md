@@ -72,8 +72,12 @@ per-project override.
 
 ## Auth: a pluggable contract, not a vendor
 
-- `libs/auth` defines a small `AuthProvider` contract (`verifyToken(token) → Principal`) and a
-  `requireRole(...roles)` oRPC middleware that depends only on that contract.
+- `libs/auth` defines a small `AuthProvider` contract (`verifyToken(token, { context, procedure }) →
+  Principal | undefined`) and a `requireRole(...roles)` oRPC middleware that depends only on that contract.
+  `Principal<TClaims>` is `{ claims, id, roles }`: the service types `claims`, so the lib never knows a product's user shape.
+- Providers compose with `createAuthProviderChain`: returning `undefined` passes a token on, throwing rejects it. The generic
+  `createAccessTokenAuthProvider` (opaque, hashed personal access tokens with per-token rate limits and intent scopes) sits in
+  front of the identity provider. RBAC policy (which roles grant which intents) stays in each product.
 - `JwtAuthProvider` (via **jose**) is the one real, working adapter — it verifies a standard
   signed JWT (HS256/RS256, configurable issuer/audience/secret-or-JWKS-url), which means any
   token issuer that speaks JWT (self-rolled, Auth0, Clerk, Cognito, Firebase) works against it.
