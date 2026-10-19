@@ -27,7 +27,7 @@ the top. Keep each entry short: what was learned/decided, and why it matters.
 - **The Nx Claude plugin was enabled but never installed**, so `/reload-plugins` reported a load error and CLAUDE.md
   promised an Nx MCP server that didn't exist. It's removed rather than installed (its MCP adds tools to every session; the
   `nx-workspace` skill and CLI cover it). The CLAUDE.md Nx block lost its `nx configuration` markers so
-  `nx configure-ai-agents` can't silently restore it. wemoveapp's settings still enable it.
+  `nx configure-ai-agents` can't silently restore it. Same change made in wemoveapp.
 
 ## 2026-10-13 — Porting rate limits, token outputs and the mobile skeleton back
 
