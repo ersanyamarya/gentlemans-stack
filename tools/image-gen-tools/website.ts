@@ -16,7 +16,7 @@ import fs from "node:fs";
 import path from "node:path";
 import sharp from "sharp";
 import { bannerDocument } from "./lib/banner.ts";
-import { captureFile, dataUri, requireCaptures } from "./lib/captures.ts";
+import { captureFile, dataUri, imageAspect, requireCaptures } from "./lib/captures.ts";
 import { parseCli } from "./lib/cli.ts";
 import type { Device, Tone } from "./lib/config.ts";
 import { createContext, REPO_ROOT } from "./lib/context.ts";
@@ -40,8 +40,7 @@ const APPLE_SIZE = 180;
 /** Share of the icon square the mark fills. */
 const MARK_SHARE = 0.62;
 const WEBP_QUALITY = 82;
-/** A Mac capture's own title bar, at 2x, and the replacement bar we draw. */
-const MAC_TITLE_PX = 64;
+/** The title bar drawn above a Mac capture, at 2x. */
 const MAC_BAR_PX = 56;
 
 const logoPath = ctx.appFile(ctx.config.app.icon.logo);
@@ -107,7 +106,8 @@ const writePublic = (name: string, data: Buffer | string): void => {
 	console.log(`wrote ${path.relative(REPO_ROOT, target)} (${(fs.statSync(target).size / 1024).toFixed(1)} KB)`);
 };
 
-/** A Mac capture with its own title bar swapped for a plain one in the app's surface colour, flattened to one image. */
+/** A Mac capture under a plain title bar in the app's surface colour, flattened to one image. The capture is the window's
+ * content only (the app draws no title bar of its own), so all of it is kept. */
 const macFramed = async (source: string, tone: Tone): Promise<Buffer> => {
 	const { height = 0, width = 0 } = await sharp(source).metadata();
 	const bar = palette[tone].surface;
@@ -115,14 +115,11 @@ const macFramed = async (source: string, tone: Tone): Promise<Buffer> => {
 	const barSvg = Buffer.from(
 		`<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${MAC_BAR_PX}"><rect width="${width}" height="${MAC_BAR_PX}" fill="${bar}"/>${dot(36, "#FF5F57")}${dot(70, "#FEBC2E")}${dot(104, "#28C840")}</svg>`
 	);
-	const body = await sharp(source)
-		.extract({ height: height - MAC_TITLE_PX, left: 0, top: MAC_TITLE_PX, width })
-		.toBuffer();
 	// Flattened to a buffer first: sharp would otherwise resize before compositing, and the pieces would no longer fit.
-	return await sharp({ create: { background: bar, channels: 3, height: height - MAC_TITLE_PX + MAC_BAR_PX, width } })
+	return await sharp({ create: { background: bar, channels: 3, height: height + MAC_BAR_PX, width } })
 		.composite([
 			{ input: barSvg, left: 0, top: 0 },
-			{ input: body, left: 0, top: MAC_BAR_PX },
+			{ input: source, left: 0, top: MAC_BAR_PX },
 		])
 		.png()
 		.toBuffer();
@@ -153,6 +150,7 @@ const shareCardPng = async (): Promise<Buffer> => {
 		throw new Error("featureGraphic.captures needs at least one screen for the share card.");
 	}
 	const html = bannerDocument(ctx, {
+		aspect: await imageAspect(captureFile(ctx, "iphone", first, "light")),
 		back: dataUri(captureFile(ctx, "iphone", second, "dark")),
 		front: dataUri(captureFile(ctx, "iphone", first, "light")),
 		height: OG.height,

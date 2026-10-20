@@ -5,17 +5,13 @@ type DeviceKind = "island" | "punch" | "tablet";
 export type DeviceFrame = {
 	readonly kind: DeviceKind;
 	readonly width: number;
-	/** Height / width of the whole device. */
+	/** Height / width of the screenshot. The device is sized around it, so the whole capture shows, uncropped. */
 	readonly aspect: number;
 	readonly tiltDeg: number;
 	readonly left: number;
 	readonly top: number;
 	readonly zIndex?: number;
 };
-
-/** A phone aspect (700 / 320) and tablet aspect (1013 / 760), as drawn on the design canvas. */
-export const PHONE_ASPECT = 700 / 320;
-export const TABLET_ASPECT = 1013 / 760;
 
 const ISLAND = (k: number): string =>
 	`<div style="position:absolute;left:50%;top:${10 * k}px;width:${92 * k}px;height:${26 * k}px;margin-left:${-46 * k}px;border-radius:${13 * k}px;background:#0A0D0F"></div>`;
@@ -30,8 +26,8 @@ export const deviceFrame = (src: string, frame: DeviceFrame): string => {
 	const { kind, width: w, tiltDeg: tilt, left, top } = frame;
 	const tablet = kind === "tablet";
 	const k = w / (tablet ? 760 : 320);
-	const h = Math.round(w * frame.aspect);
 	const pad = (tablet ? 16 : 9) * k;
+	const h = Math.round((w - 2 * pad) * frame.aspect + 2 * pad);
 	const outerR = (tablet ? 56 : 54) * k;
 	const innerR = (tablet ? 40 : 45) * k;
 	const camera = { island: ISLAND(k), punch: PUNCH(k), tablet: "" }[kind];

@@ -13,7 +13,7 @@
  */
 import type { Card, StoreTarget, Tone, Variant } from "./config.ts";
 import type { Context } from "./context.ts";
-import { deviceFrame, PHONE_ASPECT, TABLET_ASPECT } from "./device-frame.ts";
+import { deviceFrame } from "./device-frame.ts";
 
 /** iPad and the Play tablet sets share a layout: both show the iPad captures in a tablet frame. */
 export const isTablet = (target: StoreTarget): boolean => target === "ipad" || target === "android-tablet";
@@ -30,9 +30,6 @@ export const CANVAS: Readonly<Record<StoreTarget, Canvas>> = {
 
 /** Both themes of one screen as PNG data URIs, and the capture's height over width. */
 export type Screens = { readonly aspect: number; readonly dark: string; readonly light: string };
-
-/** What a Mac capture's own title bar takes: 64 px of a 2880 px wide capture. The card draws its own bar instead. */
-const MAC_TITLE_SHARE = 64 / 2880;
 
 export const escapeHtml = (text: string): string => text.replaceAll("&", "&amp;").replaceAll("<", "&lt;");
 
@@ -76,7 +73,8 @@ const calloutHtml = (ctx: Context, src: string, aspect: number, callout: Callout
 	</div>`;
 };
 
-/** A Mac window: our own title bar over the capture, whose own title bar is cropped away. */
+/** A Mac window: our own title bar above the whole capture. The capture is the window's content only (the app draws no
+ * title bar of its own), so nothing is cropped. */
 const macWindow = (
 	ctx: Context,
 	src: string,
@@ -85,11 +83,10 @@ const macWindow = (
 	opts: { left: number; top: number; width: number; z: number }
 ): string => {
 	const bar = ctx.brand.palette[theme].surface;
-	const crop = MAC_TITLE_SHARE * opts.width;
 	const dot = (color: string): string => `<span style="width:11px;height:11px;border-radius:50%;background:${color}"></span>`;
 	return `<div style="position:absolute;left:${opts.left}px;top:${opts.top}px;width:${opts.width}px;z-index:${opts.z};border-radius:14px;overflow:hidden;background:${bar};box-shadow:0 0 0 1px ${edge(ctx, theme, 14)},0 40px 110px rgba(0,0,0,0.46)">
 		<div style="height:28px;display:flex;align-items:center;gap:8px;padding-left:14px;background:${bar}">${dot("#FF5F57")}${dot("#FEBC2E")}${dot("#28C840")}</div>
-		<div style="width:${opts.width}px;height:${aspect * opts.width - crop}px;overflow:hidden">${img(src, `display:block;width:${opts.width}px;margin-top:${-crop}px`)}</div>
+		${img(src, `display:block;width:${opts.width}px;height:${aspect * opts.width}px`)}
 	</div>`;
 };
 
@@ -99,12 +96,13 @@ type Placed = { left: number; tilt: number; top: number; width: number; z: numbe
 
 const TILT: Readonly<Record<Variant, number>> = { center: 0, left: -3, right: 3 };
 
-/** Left edge in canvas points: centred, or pushed off the right or left edge. */
+/** Left edge in canvas points: centred, or towards the right or left edge. The margin leaves room for the tilt, so the
+ * device (and the app on it) stays whole on the canvas. */
 const placedLeft = (variant: Variant, w: number, width: number): number => {
 	if (variant === "center") {
 		return (w - width) / 2;
 	}
-	return variant === "right" ? w - width * 0.94 : -width * 0.06;
+	return variant === "right" ? w * 0.95 - width : w * 0.05;
 };
 
 /** Where a single device starts, as a share of the canvas height. */
@@ -133,9 +131,9 @@ const place = (target: StoreTarget, variant: Variant): Placed => {
 	return { left: placedLeft(variant, w, width), tilt: TILT[variant], top, width, z: 3 };
 };
 
-const frameHtml = (target: StoreTarget, src: string, p: Placed): string =>
+const frameHtml = (target: StoreTarget, src: string, aspect: number, p: Placed): string =>
 	deviceFrame(src, {
-		aspect: isTablet(target) ? TABLET_ASPECT : PHONE_ASPECT,
+		aspect,
 		kind: isTablet(target) ? "tablet" : phoneKind(target),
 		left: p.left,
 		tiltDeg: p.tilt,
@@ -206,7 +204,7 @@ const coverDevices = (ctx: Context, target: StoreTarget, screens: Screens): stri
 	const width = Math.round(w * (tablet ? 0.6 : 0.56));
 	const back = { left: w * (tablet ? 0.4 : 0.42), tilt: 6, top: h * (tablet ? 0.56 : 0.5), width, z: 2 };
 	const front = { left: w * (tablet ? 0.04 : 0.05), tilt: -6, top: h * (tablet ? 0.5 : 0.45), width, z: 3 };
-	return frameHtml(target, screens.dark, back) + frameHtml(target, screens.light, front);
+	return frameHtml(target, screens.dark, screens.aspect, back) + frameHtml(target, screens.light, screens.aspect, front);
 };
 
 /** A complete HTML document for one card at one size. `tone` picks the ground; the device shows the other theme. */
@@ -227,7 +225,7 @@ export const cardDocument = (
 	} else if (target === "macos") {
 		devices = macWindow(ctx, shown, screens.aspect, shownTheme, { left: 88, top: 330, width: 1264, z: 3 });
 	} else {
-		devices = frameHtml(target, shown, place(target, card.variant));
+		devices = frameHtml(target, shown, screens.aspect, place(target, card.variant));
 	}
 	// A callout is a crop of the device's own capture, so it shows the theme opposite to the ground. Phones only.
 	const callout =

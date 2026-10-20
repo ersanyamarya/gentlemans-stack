@@ -100,6 +100,7 @@ const renderFeatureGraphic = async (context: Context): Promise<void> => {
 		throw new Error("featureGraphic.captures needs at least one screen.");
 	}
 	const html = bannerDocument(context, {
+		aspect: await imageAspect(captureFile(context, "iphone", first, "light")),
 		back: dataUri(captureFile(context, "iphone", second, "dark")),
 		front: dataUri(captureFile(context, "iphone", first, "light")),
 		height: HEIGHT,

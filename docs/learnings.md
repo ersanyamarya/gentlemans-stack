@@ -13,6 +13,15 @@ the top. Keep each entry short: what was learned/decided, and why it matters.
 
 ---
 
+## 2026-10-20 — image-gen-tools sizes frames around the capture, never crops it
+
+Found on Mqtizer, fixed here in the same files. The Mac window (store cards and `website` shots) cut a 64 px "title
+bar" off the top of every macOS capture, but the capture is the window's content only, so real UI was lost (logo, page
+header). Phone and tablet frames had a fixed shape with `object-fit: cover`, trimming the sides of any capture with
+another aspect, and the left/right variants pushed the phone 6% off the canvas. Now `deviceFrame` takes the capture's
+aspect (`Screens.aspect`, `Banner.aspect`) and sizes the bezel around it, both Mac paths draw their bar above the whole
+capture, and tilted variants keep a 5% margin. A site that hard-codes a shot's `height` must match the new size.
+
 ## 2026-10-19 — One doc shape, checked by `docs-lint` (plan 6.1 to 6.4)
 
 - **Decided:** the shared doc shape lives in `docs/DOC_TEMPLATE.md`. `scripts/docs-lint.mjs` enforces its required headings and order, relative links, and `pnpm run` / `pnpm nx run` / `node` commands.
