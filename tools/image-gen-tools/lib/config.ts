@@ -13,14 +13,16 @@ export type Tone = (typeof TONES)[number];
 export const DEVICES = ["iphone", "ipad", "macos"] as const;
 export type Device = (typeof DEVICES)[number];
 
-export const STORE_TARGETS = ["ios", "android", "ipad", "android-tablet", "macos"] as const;
+export const STORE_TARGETS = ["ios", "ios-6.3", "android", "ipad", "android-tablet", "macos"] as const;
 export type StoreTarget = (typeof STORE_TARGETS)[number];
 
-/** The capture device whose screenshots a store target shows. Android shows the iPhone and iPad captures. */
+/** The capture device whose screenshots a store target shows. Android shows the iPhone and iPad captures; `ios-6.3` is
+ * the App Store's 6.1"/6.3" iPhone slot, the same iPhone captures on a 1206x2622 canvas. */
 export const TARGET_DEVICE: Readonly<Record<StoreTarget, Device>> = {
 	android: "iphone",
 	"android-tablet": "ipad",
 	ios: "iphone",
+	"ios-6.3": "iphone",
 	ipad: "ipad",
 	macos: "macos",
 };
@@ -72,6 +74,13 @@ const configSchema = z
 			brandName: z.string().min(1),
 			icon: z.strictObject({ dark: z.string().min(1), light: z.string().min(1), logo: z.string().min(1) }),
 		}),
+		/** The App Store product page header (21:9 and 16:9): one screen per device kind, side by side. */
+		appleHeader: z
+			.strictObject({
+				captures: z.partialRecord(z.enum(DEVICES), z.string().min(1)),
+				title: z.string().min(1),
+			})
+			.optional(),
 		brand: z.strictObject({
 			colors: colorsSchema,
 			font: z.string().default("sans"),
@@ -100,6 +109,12 @@ const configSchema = z
 				)
 				.default([]),
 		}),
+		/** The YouTube channel banner (2048x1152): one or two screens, the title beside them. Optional: the profile picture and watermark need no config. */
+		youtube: z
+			.strictObject({
+				banner: z.strictObject({ captures: z.array(z.string().min(1)).min(1).max(2), title: z.string().min(1) }).optional(),
+			})
+			.optional(),
 	})
 	.superRefine((config, ctx) => {
 		const issue = (pathParts: (string | number)[], message: string): void => {
@@ -116,6 +131,18 @@ const configSchema = z
 		};
 		for (const [i, name] of config.featureGraphic.captures.entries()) {
 			known(["featureGraphic", "captures", i], name);
+		}
+		for (const [i, name] of (config.youtube?.banner?.captures ?? []).entries()) {
+			known(["youtube", "banner", "captures", i], name);
+		}
+		for (const [device, name] of Object.entries(config.appleHeader?.captures ?? {})) {
+			known(["appleHeader", "captures", device], name);
+			if (!config.capture.devices.includes(device as Device)) {
+				issue(["appleHeader", "captures", device], `"${device}" is not in capture.devices`);
+			}
+		}
+		if (config.appleHeader && Object.keys(config.appleHeader.captures).length === 0) {
+			issue(["appleHeader", "captures"], "name a screen for at least one device");
 		}
 		for (const [i, shot] of config.website.shots.entries()) {
 			known(["website", "shots", i, "capture"], shot.capture);

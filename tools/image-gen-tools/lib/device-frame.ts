@@ -22,11 +22,20 @@ const PUNCH = (k: number): string =>
  * One tilted device holding the screenshot `src` (a data URI). `k` scales every bezel measurement from the size it was
  * drawn at, so the same frame works at any size: store cards, the Play feature graphic, the share card.
  */
+/** The bezel padding as a share of the device width. */
+const padShare = (kind: DeviceKind): number => (kind === "tablet" ? 16 / 760 : 9 / 320);
+
+/** The device width whose frame is `height` tall around a screenshot of `aspect` (height / width). */
+export const widthForHeight = (kind: DeviceKind, aspect: number, height: number): number => {
+	const c = padShare(kind);
+	return height / ((1 - 2 * c) * aspect + 2 * c);
+};
+
 export const deviceFrame = (src: string, frame: DeviceFrame): string => {
 	const { kind, width: w, tiltDeg: tilt, left, top } = frame;
 	const tablet = kind === "tablet";
 	const k = w / (tablet ? 760 : 320);
-	const pad = (tablet ? 16 : 9) * k;
+	const pad = padShare(kind) * w;
 	const h = Math.round((w - 2 * pad) * frame.aspect + 2 * pad);
 	const outerR = (tablet ? 56 : 54) * k;
 	const innerR = (tablet ? 40 : 45) * k;

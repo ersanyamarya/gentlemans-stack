@@ -38,11 +38,18 @@ Run from the repo root as `pnpm nx run image-gen-tools:<command> [-- --app=<name
 | --- | --- | --- |
 | `install-browser` | Once: downloads Playwright's Chromium. | Playwright's cache |
 | `capture [iphone ipad macos]` | Runs the capture test with `flutter drive` on each booted simulator and on this Mac, in light then dark. | `dist/<app>/captures/<device>/[dark/]<screen>.png` |
-| `store [target...]` | Cards for each `store.targets` entry, the feature graphic and the listing icons. Naming targets renders only their cards. | `dist/<app>/store/` |
+| `store [target...]` | Cards for each `store.targets` entry, the feature graphic, the App Store header (with `appleHeader`) and the listing icons. Naming targets renders only their cards. | `dist/<app>/store/` |
 | `website` | `favicon.svg`, `favicon.ico`, `apple-touch-icon.png`, `og-default.png`, `shots/<device>-<screen>-<light\|dark>.webp` | `website.publicDir` |
+| `youtube` | `profile-picture-800.png`, `watermark-150.png` and, with `youtube.banner`, `banner-2048x1152.png` (lib/youtube.ts). | `dist/<app>/youtube/` |
 | `typecheck` | Type-checks the tool. | n/a |
 
-The normal loop is `capture`, then `store` and `website`.
+The normal loop is `capture`, then `store`, `website` and `youtube`.
+
+## YouTube
+
+`youtube` makes the channel's profile picture (800x800) and video watermark (150x150) from `app.icon.light`, with no config.
+The banner (2048x1152) needs `youtube.banner`: `{ "title": "...", "captures": ["<screen>", "<screen>"] }`, one or two iPhone
+screens. Only the centre 1235x338 px shows on phones, so the title sits there and the phones stay at the edges.
 
 ## Capture
 
@@ -68,10 +75,20 @@ new layout is a change there for every app, not a per-app template.
 | Target | Shows | Output |
 | --- | --- | --- |
 | `ios` | iPhone captures, phone frame | 1320x2868 |
+| `ios-6.3` | iPhone captures, phone frame (the App Store's 6.1"/6.3" slot) | 1206x2622 |
 | `android` | iPhone captures, Pixel-style frame | 1080x1920 |
 | `ipad` | iPad captures, tablet frame | 2064x2752 |
 | `android-tablet` | iPad captures, tablet frame | 2064x2752 |
 | `macos` | Mac captures, window frame | 2880x1800 |
+
+## App Store header
+
+With an `appleHeader` entry (`{ "title": "...", "captures": { "iphone": "<screen>", "ipad": "<screen>", "macos": "<screen>" } }`,
+any subset of devices, each in `capture.devices`), `store` also writes the App Store Connect product page header in both sizes:
+`apple-header/apple-header-21x9.png` (3840x1646), `apple-header-16x9.png` (5244x2950, which also fits the search result
+slot) and `apple-search-3x2.png` (3840x2560, the search result slot). The title sits centred over the devices, the Mac in the middle in the light theme and the tablet and phone in front
+of its corners in the dark one ([lib/header.ts](lib/header.ts)). Apple crops these per device and orientation, so keep the
+title short. Both are opaque RGB.
 
 Each target needs its device (`iphone`, `ipad`, `macos`) in `capture.devices`. The feature graphic (1024x500) and share
 card (1200x630) are flattened to opaque RGB, like every card; the App Store icon (1024) has no alpha, the Play icon (512)

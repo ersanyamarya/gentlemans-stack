@@ -24,6 +24,7 @@ export const CANVAS: Readonly<Record<StoreTarget, Canvas>> = {
 	android: { h: 640, scale: 3, w: 360 },
 	"android-tablet": { h: 1376, scale: 2, w: 1032 },
 	ios: { h: 956, scale: 3, w: 440 },
+	"ios-6.3": { h: 874, scale: 3, w: 402 },
 	ipad: { h: 1376, scale: 2, w: 1032 },
 	macos: { h: 900, scale: 2, w: 1440 },
 };
@@ -73,19 +74,24 @@ const calloutHtml = (ctx: Context, src: string, aspect: number, callout: Callout
 	</div>`;
 };
 
+/** The Mac window's title bar height at `k = 1`. */
+export const MAC_BAR = 28;
+
 /** A Mac window: our own title bar above the whole capture. The capture is the window's content only (the app draws no
- * title bar of its own), so nothing is cropped. */
-const macWindow = (
+ * title bar of its own), so nothing is cropped. `k` scales the bar, corners and shadow (1 on the Mac cards). */
+export const macWindow = (
 	ctx: Context,
 	src: string,
 	aspect: number,
 	theme: Tone,
-	opts: { left: number; top: number; width: number; z: number }
+	opts: { k?: number; left: number; top: number; width: number; z: number }
 ): string => {
+	const k = opts.k ?? 1;
 	const bar = ctx.brand.palette[theme].surface;
-	const dot = (color: string): string => `<span style="width:11px;height:11px;border-radius:50%;background:${color}"></span>`;
-	return `<div style="position:absolute;left:${opts.left}px;top:${opts.top}px;width:${opts.width}px;z-index:${opts.z};border-radius:14px;overflow:hidden;background:${bar};box-shadow:0 0 0 1px ${edge(ctx, theme, 14)},0 40px 110px rgba(0,0,0,0.46)">
-		<div style="height:28px;display:flex;align-items:center;gap:8px;padding-left:14px;background:${bar}">${dot("#FF5F57")}${dot("#FEBC2E")}${dot("#28C840")}</div>
+	const dot = (color: string): string =>
+		`<span style="width:${11 * k}px;height:${11 * k}px;border-radius:50%;background:${color}"></span>`;
+	return `<div style="position:absolute;left:${opts.left}px;top:${opts.top}px;width:${opts.width}px;z-index:${opts.z};border-radius:${14 * k}px;overflow:hidden;background:${bar};box-shadow:0 0 0 ${k}px ${edge(ctx, theme, 14)},0 ${40 * k}px ${110 * k}px rgba(0,0,0,0.46)">
+		<div style="height:${MAC_BAR * k}px;display:flex;align-items:center;gap:${8 * k}px;padding-left:${14 * k}px;background:${bar}">${dot("#FF5F57")}${dot("#FEBC2E")}${dot("#28C840")}</div>
 		${img(src, `display:block;width:${opts.width}px;height:${aspect * opts.width}px`)}
 	</div>`;
 };
@@ -110,6 +116,7 @@ const DEVICE_TOP: Readonly<Record<StoreTarget, number>> = {
 	android: 0.33,
 	"android-tablet": 0.43,
 	ios: 0.3,
+	"ios-6.3": 0.3,
 	ipad: 0.43,
 	macos: 0.3,
 };
@@ -119,6 +126,7 @@ const COVER_TITLE_SCALE: Readonly<Record<StoreTarget, number>> = {
 	android: 0.7,
 	"android-tablet": 0.6,
 	ios: 0.86,
+	"ios-6.3": 0.86,
 	ipad: 0.6,
 	macos: 1,
 };
@@ -229,7 +237,7 @@ export const cardDocument = (
 	}
 	// A callout is a crop of the device's own capture, so it shows the theme opposite to the ground. Phones only.
 	const callout =
-		card.callout && !(card.cover || card.pair) && (target === "ios" || target === "android")
+		card.callout && !(card.cover || card.pair) && (target === "ios" || target === "ios-6.3" || target === "android")
 			? calloutHtml(ctx, shown, screens.aspect, card.callout, canvas, tone)
 			: "";
 

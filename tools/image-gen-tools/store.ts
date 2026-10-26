@@ -2,11 +2,16 @@
  * The store assets for one app, rendered from the captures (run `capture` first; this never captures anything):
  *
  * - store-assets/<target>/NN-<name>.png   one card per `store.cards` entry for each of `store.targets` (layouts and
- *   canvases in lib/store-design.ts). ios 1320x2868, android 1080x1920, ipad and android-tablet 2064x2752, macos
+ *   canvases in lib/store-design.ts). ios 1320x2868 (6.9"), ios-6.3 1206x2622 (6.1"/6.3"), android 1080x1920, ipad and android-tablet 2064x2752, macos
  *   2880x1800. Android shows the iPhone captures and android-tablet the iPad ones: Flutter renders the same UI.
  *   Cards are flattened to opaque RGB, since the stores reject transparency.
  * - feature-graphic/play-feature-graphic.png   1024x500, no alpha: the lockup and `featureGraphic.title` beside the
  *   `featureGraphic.captures` screens. Rendered at 2x and downscaled with Lanczos so the screens stay sharp.
+ * - apple-header/apple-header-21x9.png (3840x1646) and apple-header-16x9.png (5244x2950)   only with `appleHeader`: the
+ *   App Store product page header, `appleHeader.title` over one screen per device kind (lib/header.ts). The 16:9 file
+ *   also serves the search result slot. Opaque RGB, rendered at 2x.
+ * - apple-header/apple-search-3x2.png (3840x2560, the search result slot; the 16:9 file fits that slot too)   only with
+ *   `appleHeader`, same design as the header.
  * - store-icons/app-store-icon-1024.png and play-store-icon-512.png   the light icon on the light background token
  *   (the App Store icon has no alpha, Apple rejects one with alpha).
  *
@@ -22,13 +27,14 @@ import sharp from "sharp";
 import { bannerDocument } from "./lib/banner.ts";
 import { captureFile, dataUri, imageAspect, requireCaptures } from "./lib/captures.ts";
 import { parseCli } from "./lib/cli.ts";
-import { type Device, STORE_TARGETS, type StoreTarget, TARGET_DEVICE, type Tone } from "./lib/config.ts";
+import { DEVICES, type Device, STORE_TARGETS, type StoreTarget, TARGET_DEVICE, type Tone } from "./lib/config.ts";
 import { type Context, createContext } from "./lib/context.ts";
+import { type HeaderScreens, headerDocument } from "./lib/header.ts";
 import { withRenderer } from "./lib/render.ts";
 import { CANVAS, cardDocument, type Screens } from "./lib/store-design.ts";
 
 const { app, positionals } = parseCli({
-	description: "Render the store cards, the Play feature graphic and the store listing icons.",
+	description: "Render the store cards, the Play feature graphic, the App Store header and the store listing icons.",
 	options: [
 		{
 			description: `Only these cards: ${STORE_TARGETS.join(", ")}. Default: all configured, plus graphic and icons.`,
@@ -120,6 +126,45 @@ const renderFeatureGraphic = async (context: Context): Promise<void> => {
 	console.log(`wrote ${path.relative(context.dist, target)} (${WIDTH}x${HEIGHT}, no alpha)`);
 };
 
+/**
+ * App Store Connect sizes, in pixels, for the product page header and the search result creative. Each is rendered at
+ * half size and 2x.
+ */
+const APPLE_HEADERS = [
+	{ file: "apple-header-21x9.png", h: 1646, w: 3840 },
+	{ file: "apple-header-16x9.png", h: 2950, w: 5244 },
+	{ file: "apple-search-3x2.png", h: 2560, w: 3840 },
+] as const;
+
+const renderAppleHeaders = async (context: Context): Promise<void> => {
+	const header = context.config.appleHeader;
+	if (!header) {
+		return;
+	}
+	const screens: HeaderScreens = {};
+	for (const device of DEVICES) {
+		const capture = header.captures[device];
+		if (capture) {
+			requireCaptures(context, device, [capture]);
+			// biome-ignore lint/performance/noAwaitInLoops: at most three small reads
+			screens[device] = await screensOf(device, capture);
+		}
+	}
+	const outDir = path.join(storeDir, "apple-header");
+	fs.rmSync(outDir, { force: true, recursive: true });
+	fs.mkdirSync(outDir, { recursive: true });
+	for (const { file, h, w } of APPLE_HEADERS) {
+		const size = { h: h / 2, w: w / 2 };
+		// biome-ignore lint/performance/noAwaitInLoops: one size at a time keeps a single large page in memory
+		const png = await withRenderer({ height: size.h, scale: 2, width: size.w }, (render) =>
+			render(headerDocument(context, size, header.title, screens))
+		);
+		const target = path.join(outDir, file);
+		await sharp(png).flatten({ background: context.brand.palette.dark.background }).png().toFile(target);
+		console.log(`wrote ${path.relative(context.dist, target)} (${w}x${h}, no alpha)`);
+	}
+};
+
 /** Google Play's feature graphic size. */
 const WIDTH = 1024;
 const HEIGHT = 500;
@@ -154,5 +199,6 @@ for (const target of requestedTargets.length > 0 ? requestedTargets : ctx.config
 }
 if (requestedTargets.length === 0) {
 	await renderFeatureGraphic(ctx);
+	await renderAppleHeaders(ctx);
 	await renderIcons(ctx);
 }
