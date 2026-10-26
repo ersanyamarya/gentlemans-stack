@@ -41,6 +41,13 @@
         "command": "node website.ts {args}",
         "cwd": "{projectRoot}"
       }
+    },
+    "youtube": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "node youtube.ts {args}",
+        "cwd": "{projectRoot}"
+      }
     }
   }
 }

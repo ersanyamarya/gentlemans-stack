@@ -1,12 +1,14 @@
 /** The brand banner the Play feature graphic and the website share card both use: lockup and headline left, two phones right. */
 import type { Context } from "./context.ts";
-import { deviceFrame, PHONE_ASPECT } from "./device-frame.ts";
+import { deviceFrame } from "./device-frame.ts";
 import { documentHead, ground, lockup, titleHtml } from "./store-design.ts";
 
 /** Everything below is laid out for a 1024 px wide banner and scaled by `width / 1024`. */
 const BASE_WIDTH = 1024;
 
 export type Banner = {
+	/** Height over width of the captures, so the phones fit them uncropped. */
+	readonly aspect: number;
 	/** The screen on the dark device behind. */
 	readonly back: string;
 	readonly front: string;
@@ -19,11 +21,11 @@ export type Banner = {
 
 /** `front` is the light-theme screen in front; `back` the dark-theme one behind it. Both are PNG data URIs. */
 export const bannerDocument = (ctx: Context, banner: Banner): string => {
-	const { back, front, height, logoSrc, title, width } = banner;
+	const { aspect, back, front, height, logoSrc, title, width } = banner;
 	const k = width / BASE_WIDTH;
 	const colors = ctx.brand.palette.dark;
 	const phone = (src: string, left: number, top: number, tiltDeg: number, zIndex: number): string =>
-		deviceFrame(src, { aspect: PHONE_ASPECT, kind: "island", left: left * k, tiltDeg, top: top * k, width: 190 * k, zIndex });
+		deviceFrame(src, { aspect, kind: "island", left: left * k, tiltDeg, top: top * k, width: 190 * k, zIndex });
 
 	return `<!doctype html><html><head>${documentHead(ctx, { h: height, w: width }, colors.background)}</head><body>
 <div style="position:absolute;inset:0;background:${ground(ctx, "dark")}"></div>

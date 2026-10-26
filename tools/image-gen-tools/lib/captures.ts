@@ -24,7 +24,7 @@ export const requireCaptures = (ctx: Context, device: Device, captures: readonly
 export const dataUri = (file: string, mime = "image/png"): string =>
 	`data:${mime};base64,${fs.readFileSync(file).toString("base64")}`;
 
-/** Height over width of a capture, for the callout and Mac window crops. */
+/** Height over width of a capture: sizes the device frames, the callout and the Mac window crops. */
 export const imageAspect = async (file: string): Promise<number> => {
 	const { height, width } = await sharp(file).metadata();
 	if (!(height && width)) {
