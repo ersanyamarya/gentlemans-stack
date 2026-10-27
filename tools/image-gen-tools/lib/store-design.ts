@@ -8,7 +8,7 @@
  * ground (the device shows the light theme) and a light ground (the device shows the dark theme), so both themes get
  * shown. Colours and the font come from the design tokens (tokens.ts), the copy from the config.
  *
- * Design canvas, in points: iPhone 440x956 @3x, Android 360x640 @3x, iPad 1032x1376 @2x, Mac 1440x900 @2x. Every
+ * Design canvas, in points: iPhone 440x956 @3x, Android 360x640 @3x, iPad 1032x1376 @2x, iPhone Duo 951x669 @3x, Mac 1440x900 @2x. Every
  * number below is in canvas points, so a card renders the same at any output scale.
  */
 import type { Card, StoreTarget, Tone, Variant } from "./config.ts";
@@ -25,12 +25,19 @@ export const CANVAS: Readonly<Record<StoreTarget, Canvas>> = {
 	"android-tablet": { h: 1376, scale: 2, w: 1032 },
 	ios: { h: 956, scale: 3, w: 440 },
 	"ios-6.3": { h: 874, scale: 3, w: 402 },
+	"ios-fold": { h: 669, scale: 3, w: 951 },
 	ipad: { h: 1376, scale: 2, w: 1032 },
 	macos: { h: 900, scale: 2, w: 1440 },
 };
 
 /** Both themes of one screen as PNG data URIs, and the capture's height over width. */
-export type Screens = { readonly aspect: number; readonly dark: string; readonly light: string };
+export type Screens = {
+	readonly aspect: number;
+	/** The closed phone's captures, loaded for `ios-fold` cards that ask for it. */
+	readonly closed?: Screens;
+	readonly dark: string;
+	readonly light: string;
+};
 
 export const escapeHtml = (text: string): string => text.replaceAll("&", "&amp;").replaceAll("<", "&lt;");
 
@@ -96,7 +103,15 @@ export const macWindow = (
 	</div>`;
 };
 
-const phoneKind = (target: StoreTarget): "island" | "punch" => (target === "android" ? "punch" : "island");
+const deviceKind = (target: StoreTarget): "ipad" | "iphone" | "punch" | "tablet" => {
+	if (target === "ipad") {
+		return "ipad";
+	}
+	if (target === "android-tablet") {
+		return "tablet";
+	}
+	return target === "android" ? "punch" : "iphone";
+};
 
 type Placed = { left: number; tilt: number; top: number; width: number; z: number };
 
@@ -117,6 +132,7 @@ const DEVICE_TOP: Readonly<Record<StoreTarget, number>> = {
 	"android-tablet": 0.43,
 	ios: 0.3,
 	"ios-6.3": 0.3,
+	"ios-fold": 0.43,
 	ipad: 0.43,
 	macos: 0.3,
 };
@@ -127,6 +143,7 @@ const COVER_TITLE_SCALE: Readonly<Record<StoreTarget, number>> = {
 	"android-tablet": 0.6,
 	ios: 0.86,
 	"ios-6.3": 0.86,
+	"ios-fold": 0.6,
 	ipad: 0.6,
 	macos: 1,
 };
@@ -134,7 +151,7 @@ const COVER_TITLE_SCALE: Readonly<Record<StoreTarget, number>> = {
 /** Device placement for the single-device cards, in canvas points. */
 const place = (target: StoreTarget, variant: Variant): Placed => {
 	const { h, w } = CANVAS[target];
-	const width = Math.round(w * 0.8);
+	const width = Math.round(w * (isTablet(target) ? 0.92 : 0.8));
 	const top = Math.round(h * DEVICE_TOP[target]);
 	return { left: placedLeft(variant, w, width), tilt: TILT[variant], top, width, z: 3 };
 };
@@ -142,7 +159,7 @@ const place = (target: StoreTarget, variant: Variant): Placed => {
 const frameHtml = (target: StoreTarget, src: string, aspect: number, p: Placed): string =>
 	deviceFrame(src, {
 		aspect,
-		kind: isTablet(target) ? "tablet" : phoneKind(target),
+		kind: deviceKind(target),
 		left: p.left,
 		tiltDeg: p.tilt,
 		top: p.top,
@@ -156,6 +173,9 @@ type CopyMetrics = { bodySize: number; k: number; pad: number; titleSize: number
 const copyMetrics = (card: Card, target: StoreTarget): CopyMetrics => {
 	if (target === "macos") {
 		return { bodySize: 24, k: 1, pad: 88, titleSize: 66, top: 76 };
+	}
+	if (target === "ios-fold") {
+		return { bodySize: 21, k: 1, pad: 56, titleSize: 52 * (card.cover ? COVER_TITLE_SCALE[target] : 1), top: 56 };
 	}
 	const k = CANVAS[target].w / 440;
 	const coverScale = COVER_TITLE_SCALE[target];
@@ -185,14 +205,45 @@ export const lockup = (
 		<span style="font-size:${size.text}px;font-weight:700;letter-spacing:0.14em;color:${ctx.brand.palette[tone].text}">${escapeHtml(ctx.config.app.brandName.toUpperCase())}</span>
 	</div>`;
 
+/** The copy column of an `ios-fold` card, in canvas points: the devices stand to its right and below it. */
+const FOLD_COPY_WIDTH = 380;
+
+/** The unfolded Duo (a landscape tablet frame, bleeding off the bottom right) and, when asked, the closed phone in front. */
+const foldDevices = (
+	target: StoreTarget,
+	shown: string,
+	aspect: number,
+	closed: string | undefined,
+	closedAspect: number
+): string => {
+	const { h, w } = CANVAS[target];
+	const openWidth = closed ? 640 : 740;
+	const open = deviceFrame(shown, {
+		aspect,
+		kind: "fold",
+		left: w - openWidth - 28,
+		tiltDeg: 0,
+		top: h * (closed ? 0.44 : 0.47),
+		width: openWidth,
+		zIndex: 3,
+	});
+	if (!closed) {
+		return open;
+	}
+	return (
+		open + deviceFrame(closed, { aspect: closedAspect, kind: "folded", left: 48, tiltDeg: 0, top: h * 0.5, width: 230, zIndex: 4 })
+	);
+};
+
 const copyBlock = (ctx: Context, card: Card, tone: Tone, target: StoreTarget, logoSrc: string): string => {
 	const mac = target === "macos";
 	const { bodySize, k, pad, titleSize, top } = copyMetrics(card, target);
 	const colors = ctx.brand.palette[tone];
+	const copyWidth = target === "ios-fold" ? FOLD_COPY_WIDTH : CANVAS[target].w - 2 * pad;
 	const mark = card.cover
 		? `<div style="margin-bottom:${mac ? 30 : 22 * k}px">${lockup(ctx, logoSrc, tone, mac ? { gap: 12, icon: 52, radius: 12, text: 30 } : { gap: 12 * k, icon: 40 * k, radius: 9 * k, text: 24 * k })}</div>`
 		: "";
-	return `<div id="copy" style="position:absolute;left:${pad}px;top:${top}px;width:${mac ? 760 : CANVAS[target].w - 2 * pad}px;z-index:7">
+	return `<div id="copy" style="position:absolute;left:${pad}px;top:${top}px;width:${mac ? 760 : copyWidth}px;z-index:7">
 		${mark}
 		<h1 style="margin:0;font-size:${titleSize}px;line-height:1.05;font-weight:700;letter-spacing:-0.025em;color:${colors.text}">${titleHtml(ctx, card.title, tone)}</h1>
 		<p style="margin:${mac ? 20 : 14 * k}px 0 0;max-width:${mac ? 640 : 360 * k}px;font-size:${bodySize}px;line-height:1.42;font-weight:600;color:${colors.body}">${escapeHtml(bodyFor(card, target))}</p>
@@ -228,7 +279,16 @@ export const cardDocument = (
 	const shown = tone === "dark" ? screens.light : screens.dark;
 	const shownTheme: Tone = tone === "dark" ? "light" : "dark";
 	let devices: string;
-	if (card.cover || card.pair) {
+	if (target === "ios-fold") {
+		const closed = card.closed || card.cover ? screens.closed : undefined;
+		devices = foldDevices(
+			target,
+			shown,
+			screens.aspect,
+			closed && (tone === "dark" ? closed.light : closed.dark),
+			closed?.aspect ?? 1
+		);
+	} else if (card.cover || card.pair) {
 		devices = coverDevices(ctx, target, screens);
 	} else if (target === "macos") {
 		devices = macWindow(ctx, shown, screens.aspect, shownTheme, { left: 88, top: 330, width: 1264, z: 3 });
@@ -246,14 +306,18 @@ export const cardDocument = (
 ${copyBlock(ctx, card, tone, target, logoSrc)}
 <div id="devices" style="position:absolute;inset:0">${devices}${callout}</div>
 <script>
-// A long line of copy must never run into the devices: if it would, move them down (they bleed off the bottom anyway).
+${
+	target === "ios-fold"
+		? ""
+		: `// A long line of copy must never run into the devices: if it would, move them down (they bleed off the bottom anyway).
 document.fonts.ready.then(() => {
 	const copyBottom = document.getElementById("copy").getBoundingClientRect().bottom;
 	const stage = document.getElementById("devices");
 	const top = Math.min(...[...stage.children].map((el) => el.getBoundingClientRect().top));
 	const gap = ${Math.round(canvas.w * 0.03)};
 	if (top < copyBottom + gap) stage.style.transform = "translateY(" + (copyBottom + gap - top) + "px)";
-});
+});`
+}
 </script>
 </body></html>`;
 };

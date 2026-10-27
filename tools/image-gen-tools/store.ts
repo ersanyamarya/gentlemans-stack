@@ -27,7 +27,7 @@ import sharp from "sharp";
 import { bannerDocument } from "./lib/banner.ts";
 import { captureFile, dataUri, imageAspect, requireCaptures } from "./lib/captures.ts";
 import { parseCli } from "./lib/cli.ts";
-import { DEVICES, type Device, STORE_TARGETS, type StoreTarget, TARGET_DEVICE, type Tone } from "./lib/config.ts";
+import { type Card, DEVICES, type Device, STORE_TARGETS, type StoreTarget, TARGET_DEVICE, type Tone } from "./lib/config.ts";
 import { type Context, createContext } from "./lib/context.ts";
 import { type HeaderScreens, headerDocument } from "./lib/header.ts";
 import { withRenderer } from "./lib/render.ts";
@@ -65,19 +65,26 @@ const appIcon = (file: string): string => {
 	return absolute;
 };
 
-const screensOf = async (device: Device, capture: string): Promise<Screens> => {
+const screensOf = async (device: Device, capture: string, closed?: Screens): Promise<Screens> => {
 	const dark = captureFile(ctx, device, capture, "dark");
 	return {
 		aspect: await imageAspect(dark),
+		...(closed ? { closed } : {}),
 		dark: dataUri(dark),
 		light: dataUri(captureFile(ctx, device, capture, "light")),
 	};
 };
 
+/** The card's capture, with the closed phone's capture of the same screen when the card shows one. */
+const cardScreens = async (device: Device, card: Card, withClosed: boolean): Promise<Screens> =>
+	screensOf(device, card.capture, withClosed ? await screensOf("duo-closed", card.capture) : undefined);
+
 const renderCards = async (context: Context, target: StoreTarget): Promise<void> => {
 	const cards = context.config.store.cards.filter((card) => !card.skip?.includes(target));
 	const device = TARGET_DEVICE[target];
 	requireCaptures(context, device, [...new Set(cards.map((card) => card.capture))]);
+	const closedCards = target === "ios-fold" ? cards.filter((card) => card.closed || card.cover) : [];
+	requireCaptures(context, "duo-closed", [...new Set(closedCards.map((card) => card.capture))]);
 	// Dark ground then light, by position, so the rhythm survives a target skipping a card.
 	const logos = { dark: dataUri(appIcon(context.config.app.icon.dark)), light: dataUri(appIcon(context.config.app.icon.light)) };
 
@@ -90,7 +97,9 @@ const renderCards = async (context: Context, target: StoreTarget): Promise<void>
 		for (const [i, card] of cards.entries()) {
 			const tone: Tone = i % 2 === 0 ? "dark" : "light";
 			// biome-ignore lint/performance/noAwaitInLoops: one browser page renders the cards in order
-			const png = await render(cardDocument(context, target, card, tone, await screensOf(device, card.capture), logos[tone]));
+			const png = await render(
+				cardDocument(context, target, card, tone, await cardScreens(device, card, closedCards.includes(card)), logos[tone])
+			);
 			const file = path.join(outDir, `${String(i + 1).padStart(2, "0")}-${card.name}.png`);
 			await sharp(png).removeAlpha().png().toFile(file);
 			console.log(`wrote ${path.relative(context.dist, file)}`);

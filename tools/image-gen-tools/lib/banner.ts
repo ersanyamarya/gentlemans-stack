@@ -25,7 +25,7 @@ export const bannerDocument = (ctx: Context, banner: Banner): string => {
 	const k = width / BASE_WIDTH;
 	const colors = ctx.brand.palette.dark;
 	const phone = (src: string, left: number, top: number, tiltDeg: number, zIndex: number): string =>
-		deviceFrame(src, { aspect, kind: "island", left: left * k, tiltDeg, top: top * k, width: 190 * k, zIndex });
+		deviceFrame(src, { aspect, kind: "iphone", left: left * k, tiltDeg, top: top * k, width: 190 * k, zIndex });
 
 	return `<!doctype html><html><head>${documentHead(ctx, { h: height, w: width }, colors.background)}</head><body>
 <div style="position:absolute;inset:0;background:${ground(ctx, "dark")}"></div>

@@ -14,7 +14,7 @@ export type HeaderScreens = Partial<Record<Device, Screens>>;
 const ORDER: readonly Device[] = ["ipad", "macos", "iphone"];
 
 /** Device heights as a share of the stage: the Mac fills it, the others stand in front, shorter. */
-const HEIGHT_SHARE: Readonly<Record<Device, number>> = { ipad: 0.82, iphone: 0.7, macos: 1 };
+const HEIGHT_SHARE: Readonly<Record<Device, number>> = { duo: 0.82, "duo-closed": 0.7, ipad: 0.82, iphone: 0.7, macos: 1 };
 
 /** The Mac window's width at which its bar is drawn at `k = 1`. */
 const MAC_BASE_WIDTH = 1000;
@@ -25,7 +25,7 @@ const widthOf = (device: Device, aspect: number, height: number): number => {
 	if (device === "macos") {
 		return height / (MAC_BAR / MAC_BASE_WIDTH + aspect);
 	}
-	return widthForHeight(device === "ipad" ? "tablet" : "island", aspect, height);
+	return widthForHeight(device === "ipad" ? "ipad" : "iphone", aspect, height);
 };
 
 export const headerDocument = (
@@ -81,7 +81,7 @@ export const headerDocument = (
 				? macWindow(ctx, src, shot.aspect, "light", { k: p.width / MAC_BASE_WIDTH, left, top, width: p.width, z })
 				: deviceFrame(src, {
 						aspect: shot.aspect,
-						kind: p.device === "ipad" ? "tablet" : "island",
+						kind: p.device === "ipad" ? "ipad" : "iphone",
 						left,
 						tiltDeg: 0,
 						top,

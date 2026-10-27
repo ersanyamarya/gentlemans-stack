@@ -13,6 +13,24 @@ the top. Keep each entry short: what was learned/decided, and why it matters.
 
 ---
 
+## 2026-10-27 — device frames are PNG overlays, cut by `cut-devices.ts`
+
+The iPhone, iPad and both iPhone Duo frames are photo-real PNGs in `tools/image-gen-tools/assets/` with the screen
+cut out: the screenshot sits behind the overlay, masked by `<name>-screen.png` so it follows the rounded screen, and the
+overlay casts a CSS `drop-shadow`. The Android phone and tablet (and the Mac window) are still drawn in CSS: a Pixel photo we tried looked flat and cartoonish next to the CSS frame, so it was dropped. The source photos live
+in the stack's `assets/source/` only (projects exclude them in `stack-sync.json`); `pnpm nx run image-gen-tools:cut-devices [name...]` rebuilds the overlay, the mask and `devices.json`
+(each overlay's size and screen box in its own pixels) from them. The cut is a flood fill of the screen from a seed
+point, so a new photo needs its seed and screen colour in the `DEVICES` table. Every device keeps its camera: the
+iPhone's square island (and its grey antialiased outline) is filled into the screen and redrawn as a pill, the closed
+Duo's tiny lens gets a black disc under it (`camera`) with the lens protected from the fill (`keep`), and the iPad keeps
+its own. The open Duo has none, like the real device. The screen mask is grown 2 px and feathered so
+no halo of page background shows around the screen. The earlier 3D `rotateY` fold is gone, and with
+it the scale-1 render workaround in `store.ts` (Chromium rasterised 3D layers at 1x). A Duo simulator has two displays,
+so `capture duo` and `capture duo-closed` both run on it: unfold or fold it first. `scripts/sync-from-stack.mjs` copies
+tracked files only: `git add -N` new assets in the stack before syncing.
+
+---
+
 ## 2026-10-20 — image-gen-tools sizes frames around the capture, never crops it
 
 Found on Mqtizer, fixed here in the same files. The Mac window (store cards and `website` shots) cut a 64 px "title
