@@ -42,6 +42,13 @@
         "cwd": "{projectRoot}"
       }
     },
+    "cut-devices": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "node cut-devices.ts {args}",
+        "cwd": "{projectRoot}"
+      }
+    },
     "youtube": {
       "executor": "nx:run-commands",
       "options": {

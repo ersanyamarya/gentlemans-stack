@@ -10,19 +10,22 @@ import { z } from "zod";
 export const TONES = ["dark", "light"] as const;
 export type Tone = (typeof TONES)[number];
 
-export const DEVICES = ["iphone", "ipad", "macos"] as const;
+export const DEVICES = ["iphone", "ipad", "duo", "duo-closed", "macos"] as const;
 export type Device = (typeof DEVICES)[number];
 
-export const STORE_TARGETS = ["ios", "ios-6.3", "android", "ipad", "android-tablet", "macos"] as const;
+export const STORE_TARGETS = ["ios", "ios-6.3", "ios-fold", "android", "ipad", "android-tablet", "macos"] as const;
 export type StoreTarget = (typeof STORE_TARGETS)[number];
 
 /** The capture device whose screenshots a store target shows. Android shows the iPhone and iPad captures; `ios-6.3` is
- * the App Store's 6.1"/6.3" iPhone slot, the same iPhone captures on a 1206x2622 canvas. */
+ * the App Store's 6.1"/6.3" iPhone slot, the same iPhone captures on a 1206x2622 canvas.
+ * `ios-fold` is the App Store's iPhone Duo (foldable) slot: the unfolded Duo (`duo`, landscape) with, on cards that ask
+ * for it, the closed phone (`duo-closed`, the outer display) on a 2853x2007 canvas. */
 export const TARGET_DEVICE: Readonly<Record<StoreTarget, Device>> = {
 	android: "iphone",
 	"android-tablet": "ipad",
 	ios: "iphone",
 	"ios-6.3": "iphone",
+	"ios-fold": "duo",
 	ipad: "ipad",
 	macos: "macos",
 };
@@ -42,6 +45,8 @@ const cardSchema = z.strictObject({
 	bodyTablet: z.string().optional(),
 	callout: calloutSchema.optional(),
 	capture: z.string().min(1),
+	/** `ios-fold` only: also show the closed (outer display) phone beside the open one. */
+	closed: z.boolean().optional(),
 	cover: z.boolean().optional(),
 	name: z.string().regex(/^[a-z0-9-]+$/, "use lowercase letters, digits and dashes: it becomes part of the file name"),
 	pair: z.boolean().optional(),

@@ -6,7 +6,7 @@
  * output folder as the CAPTURE_DIR environment variable. The harness opens each route and writes <name>.png and
  * dark/<name>.png there.
  *
- * - Every booted iPhone and iPad simulator (one of each kind) -> dist/<app>/captures/iphone and ipad. Flutter takes the
+ * - Every booted iPhone, iPad and iPhone Duo simulator (one of each kind) -> dist/<app>/captures/iphone, ipad and duo. Flutter takes the
  *   screenshot itself, so there is no status bar. Simulators run one after another: they share one `build/` folder.
  * - This Mac -> dist/<app>/captures/macos. Flutter cannot screenshot on desktop, so the test is started with
  *   `--dart-define=CAPTURE_DESKTOP=true`, prints `CAPTURE_SHOT <name>` and holds still while this tool resizes the
@@ -14,7 +14,7 @@
  *   the resize) for the terminal, and the window must stay visible. The window is found by the Xcode product name
  *   (PRODUCT_NAME in macos/Runner/Configs/AppInfo.xcconfig).
  *
- * Usage: pnpm nx run image-gen-tools:capture [-- --app=<name>] [iphone ipad macos]
+ * Usage: pnpm nx run image-gen-tools:capture [-- --app=<name>] [iphone ipad duo duo-closed macos]
  * With no device named it runs every device in `capture.devices`.
  */
 import { spawn, spawnSync } from "node:child_process";
@@ -33,9 +33,12 @@ const PRODUCT_NAME = /^PRODUCT_NAME\s*=\s*(.+)$/m;
 const { app, positionals } = parseCli({
 	description: "Capture the app's screens in light and dark with flutter drive, on simulators and this Mac.",
 	options: [
-		{ description: "Devices to capture: iphone, ipad, macos. Default: every device in capture.devices.", flag: "[device...]" },
+		{
+			description: "Devices to capture: iphone, ipad, duo, duo-closed, macos. Default: every device in capture.devices.",
+			flag: "[device...]",
+		},
 	],
-	usage: "pnpm nx run image-gen-tools:capture [-- --app=<name>] [iphone ipad macos]",
+	usage: "pnpm nx run image-gen-tools:capture [-- --app=<name>] [iphone ipad duo duo-closed macos]",
 });
 const ctx = createContext(app);
 
@@ -131,16 +134,23 @@ const driveMac = (outDir: string): Promise<boolean> =>
 const failures: string[] = [];
 
 const booted = bootedSimulators();
-for (const kind of ["iphone", "ipad"] as const) {
-	if (!devices.includes(kind)) {
+/** Each simulator device and the kind of simulator it runs on. `duo-closed` is the Duo folded: the same simulator, its outer display. */
+const SIMULATOR_DEVICES = [
+	{ device: "iphone", kind: "iphone" },
+	{ device: "ipad", kind: "ipad" },
+	{ device: "duo", kind: "duo" },
+	{ device: "duo-closed", kind: "duo" },
+] as const;
+for (const { device, kind } of SIMULATOR_DEVICES) {
+	if (!devices.includes(device)) {
 		continue;
 	}
 	const simulator = booted.find((candidate) => candidate.kind === kind);
 	if (!simulator) {
-		failures.push(`${kind} (no booted simulator)`);
+		failures.push(`${device} (no booted simulator)`);
 		continue;
 	}
-	const outDir = path.join(ctx.captures, kind);
+	const outDir = path.join(ctx.captures, device);
 	console.log(`\n== ${simulator.name} (${simulator.udid}) -> ${path.relative(ctx.dist, outDir)}/`);
 	if (!driveSimulator(simulator.udid, outDir)) {
 		failures.push(simulator.name);

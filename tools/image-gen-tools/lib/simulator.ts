@@ -2,10 +2,18 @@ import { spawnSync } from "node:child_process";
 
 const PHONE_OR_TABLET = /iPhone|iPad/;
 const IPAD = /ipad/i;
+const DUO = /duo/i;
 
-export type Simulator = { readonly kind: "ipad" | "iphone"; readonly name: string; readonly udid: string };
+export type Simulator = { readonly kind: "duo" | "ipad" | "iphone"; readonly name: string; readonly udid: string };
 
-/** Booted iPhone and iPad simulators, as reported by `xcrun simctl`. */
+const simulatorKind = (name: string): Simulator["kind"] => {
+	if (DUO.test(name)) {
+		return "duo";
+	}
+	return IPAD.test(name) ? "ipad" : "iphone";
+};
+
+/** Booted iPhone, iPhone Duo and iPad simulators, as reported by `xcrun simctl`. */
 export const bootedSimulators = (): Simulator[] => {
 	const result = spawnSync("xcrun", ["simctl", "list", "devices", "booted", "-j"], { encoding: "utf-8" });
 	if (result.status !== 0) {
@@ -15,5 +23,5 @@ export const bootedSimulators = (): Simulator[] => {
 	return Object.values(groups)
 		.flat()
 		.filter((device) => PHONE_OR_TABLET.test(device.name))
-		.map((device) => ({ ...device, kind: IPAD.test(device.name) ? ("ipad" as const) : ("iphone" as const) }));
+		.map((device) => ({ ...device, kind: simulatorKind(device.name) }));
 };

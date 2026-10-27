@@ -25,7 +25,7 @@ export type YoutubeBanner = {
 export const youtubeBannerDocument = (ctx: Context, banner: YoutubeBanner): string => {
 	const colors = ctx.brand.palette.dark;
 	const phone = (src: string, left: number, tiltDeg: number, zIndex: number): string =>
-		deviceFrame(src, { aspect: banner.aspect, kind: "island", left, tiltDeg, top: 80, width: 200, zIndex });
+		deviceFrame(src, { aspect: banner.aspect, kind: "iphone", left, tiltDeg, top: 80, width: 200, zIndex });
 
 	return `<!doctype html><html><head>${documentHead(ctx, BANNER, colors.background)}</head><body>
 <div style="position:absolute;inset:0;background:${ground(ctx, "dark")}"></div>

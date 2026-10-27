@@ -37,10 +37,11 @@ Run from the repo root as `pnpm nx run image-gen-tools:<command> [-- --app=<name
 | Command | What it does | Writes |
 | --- | --- | --- |
 | `install-browser` | Once: downloads Playwright's Chromium. | Playwright's cache |
-| `capture [iphone ipad macos]` | Runs the capture test with `flutter drive` on each booted simulator and on this Mac, in light then dark. | `dist/<app>/captures/<device>/[dark/]<screen>.png` |
+| `capture [iphone ipad duo macos]` | Runs the capture test with `flutter drive` on each booted simulator (iPhone, iPad, iPhone Duo) and on this Mac, in light then dark. | `dist/<app>/captures/<device>/[dark/]<screen>.png` |
 | `store [target...]` | Cards for each `store.targets` entry, the feature graphic, the App Store header (with `appleHeader`) and the listing icons. Naming targets renders only their cards. | `dist/<app>/store/` |
 | `website` | `favicon.svg`, `favicon.ico`, `apple-touch-icon.png`, `og-default.png`, `shots/<device>-<screen>-<light\|dark>.webp` | `website.publicDir` |
 | `youtube` | `profile-picture-800.png`, `watermark-150.png` and, with `youtube.banner`, `banner-2048x1152.png` (lib/youtube.ts). | `dist/<app>/youtube/` |
+| `cut-devices [name...]` | Rebuilds the device frames from the photos in `assets/source/`: the overlay PNG with a transparent screen, its screen mask and `devices.json`. Needed only when a photo or its entry in `cut-devices.ts` changes. | `assets/` |
 | `typecheck` | Type-checks the tool. | n/a |
 
 The normal loop is `capture`, then `store`, `website` and `youtube`.
@@ -74,11 +75,12 @@ new layout is a change there for every app, not a per-app template.
 
 | Target | Shows | Output |
 | --- | --- | --- |
-| `ios` | iPhone captures, phone frame | 1320x2868 |
-| `ios-6.3` | iPhone captures, phone frame (the App Store's 6.1"/6.3" slot) | 1206x2622 |
-| `android` | iPhone captures, Pixel-style frame | 1080x1920 |
-| `ipad` | iPad captures, tablet frame | 2064x2752 |
-| `android-tablet` | iPad captures, tablet frame | 2064x2752 |
+| `ios` | iPhone captures, iPhone frame | 1320x2868 |
+| `ios-6.3` | iPhone captures, iPhone frame (the App Store's 6.1"/6.3" slot) | 1206x2622 |
+| `android` | iPhone captures, CSS Android phone frame | 1080x1920 |
+| `ios-fold` | iPhone Duo captures, open Duo frame, closed Duo on some cards (the App Store iPhone Duo slot) | 2007x2853 |
+| `ipad` | iPad captures, iPad frame | 2064x2752 |
+| `android-tablet` | iPad captures, CSS tablet frame | 2064x2752 |
 | `macos` | Mac captures, window frame | 2880x1800 |
 
 ## App Store header
