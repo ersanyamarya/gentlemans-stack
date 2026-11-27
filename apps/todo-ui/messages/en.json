@@ -1,6 +1,15 @@
 {
-  "home_description": "Routing, server rendering, Tailwind CSS, and Paraglide are ready for your product.",
-  "home_eyebrow": "Ready to build",
-  "home_title": "Your new web app starts here.",
-  "locale_navigation": "Choose language"
+  "locale_navigation": "Choose language",
+  "todo_add": "Add",
+  "todo_complete": "Complete",
+  "todo_delete": "Delete",
+  "todo_done": "Done",
+  "todo_empty": "No todos yet.",
+  "todo_eyebrow": "Worked example",
+  "todo_intro": "Contract → domain → service → UI, wired end to end with the generated boilerplate.",
+  "todo_loading": "Loading todos…",
+  "todo_open": "Open",
+  "todo_placeholder": "What needs doing?",
+  "todo_service_error": "Could not reach todo-service.",
+  "todo_title": "Todo"
 }
