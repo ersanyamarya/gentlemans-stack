@@ -34,6 +34,7 @@ const SKIP_DIRS = new Set([
 	"windows",
 	"web",
 	"graft",
+	".trail",
 ]);
 
 const REQUIRED = {

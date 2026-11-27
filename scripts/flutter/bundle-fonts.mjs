@@ -22,7 +22,7 @@ const HELP = {
 	usage: "node scripts/flutter/bundle-fonts.mjs <scan|fetch|verify> [app] [--family <dir> --weights 400,700 --italic]",
 };
 
-const SKIP = new Set(["build", ".dart_tool", ".git", "node_modules", "Pods", ".gradle", "graft", ".idea"]);
+const SKIP = new Set(["build", ".dart_tool", ".git", "node_modules", "Pods", ".gradle", "graft", ".trail", ".idea"]);
 const WEIGHTS = {
 	bold: 700,
 	normal: 400,

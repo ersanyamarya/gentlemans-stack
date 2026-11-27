@@ -23,8 +23,8 @@ Only tooling every repo needs is global. The repo's tracked `.claude/settings.js
 edit, Nx daemon sandbox rules), and its tracked `.mcp.json` adds `fallow`, `chrome-devtools` and `shadcn` through
 `npx -y <pkg>@latest` (Claude asks once per machine before starting them).
 
-- MCP servers in `~/.claude.json`: `graft`, `context7`
-- Plugin `context-mode@context-mode`, plus the `graft` hooks in `~/.claude/settings.json`
+- MCP servers in `~/.claude.json`: `context7`
+- Plugin `context-mode@context-mode`, plus the `trail` hooks in `~/.claude/settings.json`
 - `CONTEXT7_API_KEY` exported from `~/.zshenv` (the desktop app never reads `~/.zshrc`); never write the key into a repo file
 - Generic skills, rules and agents from [agentry-labs](https://github.com/ersanyamarya/agentry-labs):
   `scripts/install.sh --global --bundle global`, and `--bundle flutter`, `--bundle mongodb` or `--bundle web` where they apply

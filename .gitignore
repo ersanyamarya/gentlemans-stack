@@ -54,8 +54,6 @@ Thumbs.db
 
 **/plans
 
-# graft's local graph cache — regenerable, not committed (run `graft build`).
-/graft/
 
 **/coverage/**
 **/.output/**
@@ -72,6 +70,4 @@ Thumbs.db
 
 # slop-auditor (audit toolkit output, not part of this codebase)
 slop-auditor/
-graft/
-**/graft*.cjs
 context-mode/
