@@ -12,7 +12,7 @@ Generated TanStack Start SSR application with Paraglide URL localization, Tailwi
 | `/` | Public landing page. Signed out it links to `/login` and `/login?mode=sign-up`; signed in it links to `/dashboard`. |
 | `/login` | Sign in and sign-up (`?mode=sign-up`). `?redirect=` is honoured only for same-origin paths (`src/lib/safe-redirect.ts`). |
 | `/design` | Design tokens and a Sidebar sample. |
-| `/dashboard` | Layout route: shadcn Sidebar, header with the theme toggle, and an `<Outlet />`. Its index redirects to `/dashboard/todos`. |
+| `/dashboard` | Protected layout route (signed-out visitors go to `/login?redirect=…`, in the same locale): shadcn Sidebar, header with the theme toggle, and an `<Outlet />`. Its index redirects to `/dashboard/todos`. |
 | `/dashboard/todos` | The todo list (`src/features/todos/todo-list.tsx`). |
 
 Every path also exists under `/de/`.
@@ -26,6 +26,8 @@ The browser talks to iam-service through Better Auth's client (`src/lib/auth-cli
 | `VITE_IAM_SERVICE_URL` | `http://localhost:3001` | Origin of iam-service. |
 
 The cookie reaches IAM only when both are on the same site (same registrable domain, or one reverse proxy; `localhost` ports count as one site). IAM must list this app's origin in `IAM_SERVICE_TRUSTED_ORIGINS`, which also drives its CORS allow-list. Todo calls still send the dev bearer until tenants arrive.
+
+**The guard** is `beforeLoad` on `src/routes/dashboard.tsx`: it calls the `getSession` server function (`src/lib/session.ts`), which forwards the request's `Cookie` header to iam-service's `GET /api/auth/get-session` and treats any error as signed out. Every sub-route inherits it, on SSR and on client navigation. It is UX only; it protects nothing on the server. `IAM_SERVICE_URL` (server-side, default `http://localhost:3001`) sets where `getSession` asks.
 
 **Add a dashboard page:** create one route file `src/routes/dashboard/<name>.tsx` with `staticData: { nav: { icon, label: () => m.<key>(), order } }`. The sidebar builds its menu from the routes that carry `staticData.nav` (see `src/features/dashboard/dashboard-nav.ts`), so nothing else changes. Add the label to `messages/en.json` and `messages/de.json`.
 

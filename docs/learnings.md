@@ -13,6 +13,13 @@ the top. Keep each entry short: what was learned/decided, and why it matters.
 
 ---
 
+## 2026-11-28 — Protecting TanStack Start routes with a server-function session check
+
+- `createServerFn` from `@tanstack/react-start` plus `getRequestHeader("cookie")` from `@tanstack/react-start/server` (react-start 1.168) reads the browser's cookie on the server. The same function works from a route's `beforeLoad` on SSR and on client navigation (the client calls it over HTTP, and the browser sends its cookies to the app's own origin).
+- A `throw redirect({ to: "/login", search })` in a layout's `beforeLoad` guards every sub-route, and the `createLocalizedRouter` rewrite localizes it: `/de/dashboard` redirects to `/de/login`. No `localizeHref` is needed.
+- Cookies are scoped by host, not port, so the IAM cookie set on `localhost:3001` is also sent to `localhost:4200`. Outside localhost the two services need one registrable domain (or one proxy), the "same-site" requirement.
+- `router.flatRoutes` is undefined at runtime; use `router.routesByPath`. jsdom has no `matchMedia`, so route specs stub it, and the design system's `@/` alias must be set in `vitest.config.mts` as well as `vite.config.mts`.
+
 ## 2026-11-28 — Adding the shadcn Sidebar to the design system
 
 - `shadcn add sidebar -c ui-libs/design-system` writes `sidebar`, `tooltip`, `input`, `skeleton` and `hooks/use-mobile.ts`, and wants to overwrite `button`, `sheet` and `separator`; answer `n` to keep ours (`yes n | pnpm dlx shadcn@latest add ...`, since `-y` overwrites).

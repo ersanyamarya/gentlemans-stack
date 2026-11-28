@@ -1,8 +1,9 @@
+import { createLocalizedRouter } from "@gentlemans-stack/design-system";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { createMemoryHistory, createRouter, RouterProvider } from "@tanstack/react-router";
+import { createMemoryHistory, RouterProvider } from "@tanstack/react-router";
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { overwriteGetLocale } from "../paraglide/runtime.js";
+import { deLocalizeUrl, localizeUrl, overwriteGetLocale } from "../paraglide/runtime.js";
 import { routeTree } from "../routeTree.gen";
 
 const auth = vi.hoisted(() => ({
@@ -19,6 +20,10 @@ vi.mock("../lib/auth-client", () => ({
 		signUp: { email: auth.signUp },
 		useSession: () => ({ data: auth.session }),
 	},
+}));
+
+vi.mock("../lib/session", () => ({
+	getSession: async () => (auth.session ? { user: { email: "sam@example.com", id: "1", ...auth.session.user } } : null),
 }));
 
 vi.mock("../lib/orpc", () => ({
@@ -43,7 +48,12 @@ Object.defineProperty(window, "matchMedia", {
 });
 
 const renderAt = async (path: string) => {
-	const router = createRouter({ history: createMemoryHistory({ initialEntries: [path] }), routeTree });
+	const router = createLocalizedRouter({
+		deLocalizeUrl,
+		history: createMemoryHistory({ initialEntries: [path] }),
+		localizeUrl,
+		routeTree,
+	});
 	render(
 		<QueryClientProvider client={new QueryClient()}>
 			<RouterProvider router={router} />
@@ -92,17 +102,41 @@ describe("landing page", () => {
 });
 
 describe("dashboard", () => {
-	it("redirects /dashboard to /dashboard/todos", async () => {
+	it("redirects /dashboard to /dashboard/todos when signed in", async () => {
+		auth.session = { user: { name: "Sam" } };
 		const router = await renderAt("/dashboard");
 
 		await waitFor(() => expect(router.state.location.pathname).toBe("/dashboard/todos"));
 	});
 
+	it("sends a signed-out visitor to /login and remembers where they were going", async () => {
+		const router = await renderAt("/dashboard/todos");
+
+		await waitFor(() => expect(router.history.location.pathname).toBe("/login"));
+		expect(router.history.location.search).toBe("?redirect=%2Fdashboard%2Ftodos");
+	});
+
+	it("keeps the locale when it sends a signed-out visitor to the login page", async () => {
+		overwriteGetLocale(() => "de");
+		const router = await renderAt("/de/dashboard");
+
+		await waitFor(() => expect(router.history.location.pathname).toBe("/de/login"));
+	});
+
 	it("lists a nav link per route with staticData.nav and renders the todo list", async () => {
+		auth.session = { user: { name: "Sam" } };
 		await renderAt("/dashboard/todos");
 
 		await waitFor(() => expect(screen.getByRole("link", { name: "Todos" })).toBeTruthy());
 		expect(screen.getByPlaceholderText("What needs doing?")).toBeTruthy();
+	});
+});
+
+describe("public pages", () => {
+	it("render the design page signed out", async () => {
+		await renderAt("/design");
+
+		await waitFor(() => expect(screen.getByText("Sidebar")).toBeTruthy());
 	});
 });
 
@@ -117,20 +151,16 @@ describe("dashboard header", () => {
 		await waitFor(() => expect(auth.signOut).toHaveBeenCalled());
 		await waitFor(() => expect(router.state.location.pathname).toBe("/"));
 	});
-
-	it("shows no user menu when signed out", async () => {
-		await renderAt("/dashboard/todos");
-
-		await waitFor(() => expect(screen.getByRole("link", { name: "Todos" })).toBeTruthy());
-		expect(screen.queryByRole("button", { name: "Sign out" })).toBeNull();
-	});
 });
 
 describe("login page", () => {
 	const fill = (label: string, value: string) => fireEvent.change(screen.getByLabelText(label), { target: { value } });
 
 	it("signs in and lands on the redirect target", async () => {
-		auth.signIn.mockResolvedValue({ data: {}, error: null });
+		auth.signIn.mockImplementation(() => {
+			auth.session = { user: { name: "Sam" } };
+			return Promise.resolve({ data: {}, error: null });
+		});
 		const router = await renderAt("/login?redirect=%2Fdashboard%2Ftodos");
 
 		fill("Email", "sam@example.com");
@@ -142,7 +172,10 @@ describe("login page", () => {
 	});
 
 	it("ignores an off-site redirect target", async () => {
-		auth.signIn.mockResolvedValue({ data: {}, error: null });
+		auth.signIn.mockImplementation(() => {
+			auth.session = { user: { name: "Sam" } };
+			return Promise.resolve({ data: {}, error: null });
+		});
 		const router = await renderAt("/login?redirect=https%3A%2F%2Fevil.example");
 
 		fill("Email", "sam@example.com");

@@ -13,10 +13,11 @@ import {
 	SidebarTrigger,
 	ThemeToggle,
 } from "@gentlemans-stack/design-system";
-import { createFileRoute, Link, Outlet } from "@tanstack/react-router";
+import { createFileRoute, Link, Outlet, redirect } from "@tanstack/react-router";
 import { useDashboardNav } from "../features/dashboard/dashboard-nav";
 import { LocaleSwitcher } from "../features/dashboard/locale-switcher";
 import { SessionMenu } from "../features/dashboard/session-menu";
+import { getSession } from "../lib/session";
 import { m } from "../paraglide/messages.js";
 
 const DashboardSidebar = () => {
@@ -68,4 +69,15 @@ export const DashboardLayout = () => (
 	</SidebarProvider>
 );
 
-export const Route = createFileRoute("/dashboard")({ component: DashboardLayout });
+// The guard runs for this layout and every sub-route, on SSR and on client navigation. It is UX only: IAM checks the
+// session on every real request. The router rewrite localizes the redirect, so `/de/dashboard` lands on `/de/login`.
+export const Route = createFileRoute("/dashboard")({
+	beforeLoad: async ({ location }) => {
+		const session = await getSession();
+		if (!session) {
+			throw redirect({ search: { redirect: location.href }, to: "/login" });
+		}
+		return { user: session.user };
+	},
+	component: DashboardLayout,
+});
