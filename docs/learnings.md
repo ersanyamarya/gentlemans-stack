@@ -13,6 +13,13 @@ the top. Keep each entry short: what was learned/decided, and why it matters.
 
 ---
 
+## 2026-11-28 — Adding the shadcn Sidebar to the design system
+
+- `shadcn add sidebar -c ui-libs/design-system` writes `sidebar`, `tooltip`, `input`, `skeleton` and `hooks/use-mobile.ts`, and wants to overwrite `button`, `sheet` and `separator`; answer `n` to keep ours (`yes n | pnpm dlx shadcn@latest add ...`, since `-y` overwrites).
+- The CLI imports `cn` from an npm package called `cn` and adds it as a dependency. Our helper is `src/lib/utils`: rewrite the imports and drop the dependency.
+- It appends hard-coded `--sidebar-*` colours to `globals.css`. They are replaced with aliases of existing tokens, so no `tokens.json` change and `design-tokens:generate-check` stays green.
+- The generated sidebar breaks a handful of Biome rules (namespace import, `document.cookie`, shadowing, exhaustive deps); a `biome.jsonc` override covers only `sidebar.tsx` and `use-mobile.ts`.
+
 ## 2026-11-28 — IAM Phase 1 spike: Better Auth on Mongo, mounted beside oRPC
 
 Verified against better-auth 1.7.28, Mongoose 9.9.5, mongodb-memory-server and the local mongo:7.0.

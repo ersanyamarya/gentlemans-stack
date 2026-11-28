@@ -18,6 +18,27 @@
   },
   "overrides": [
     {
+      // shadcn-generated sidebar sources; regenerate with the shadcn CLI instead of reshaping them for these rules
+      "includes": [
+        "ui-libs/design-system/src/components/ui/sidebar.tsx",
+        "ui-libs/design-system/src/hooks/use-mobile.ts"
+      ],
+      "linter": {
+        "rules": {
+          "correctness": { "useExhaustiveDependencies": "off" },
+          "performance": {
+            "noJsxPropsBind": "off",
+            "noNamespaceImport": "off"
+          },
+          "suspicious": {
+            "noDocumentCookie": "off",
+            "noLeakedRender": "off",
+            "noShadow": "off"
+          }
+        }
+      }
+    },
+    {
       "includes": [
         "domains/todo-domain/src/todo.repository.spec.ts",
         "libs/configuration/src/lib/configuration-schemas.spec.ts",
