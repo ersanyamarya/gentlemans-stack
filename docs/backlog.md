@@ -24,25 +24,17 @@ shows the signed-in user. It talks only to IAM, like todo-ui.
 | [ ] | Docs: `apps/todo-mobile/README.md` (IAM URL, how to run against local IAM) and a learnings entry for any quirk. Run `node scripts/docs-lint.mjs`. | Haiku 5.5 |
 
 
-### When tenants arrive
+### Workspaces follow-ups
 
-Deferred work, kept here so the design is not lost. None of it is an active phase. Turn it into phases with the
-phased-plan skill when the user asks. New tenant and settings pages slot into the dashboard as one route file each
-under `apps/todo-ui/src/routes/dashboard/`.
-
-### Real auth in todo-service
-
-- The user will write their own cookie-forwarding auth middleware for todo-service. This plan does not design it.
-- Precondition: todo-ui, IAM and todo-service share a site (subdomains of one registrable domain, or one reverse
-  proxy; localhost ports count as the same site), so the browser's IAM session cookie reaches todo-service.
-- For bearer callers (mobile), a session `AuthProvider` fits `libs/auth` unchanged:
-  `createIamSessionAuthProvider({ cacheTtlMs, fetch, getSessionUrl })`. Its `verifyToken(token)` calls IAM get-session
-  with `Authorization: Bearer <token>` and returns a `Principal`: `id` from the user id, `roles` from the admin role
-  split into a `string[]`, and `claims` (email, name, image). It caches by a hash of the token, for no longer than the
-  IAM cookie cache.
-- `createTodoServiceApp` (`services/todo-service/src/lib/create-app.ts:34`) should take its auth provider injected
-  instead of calling `createDevAuthProvider()`, so tests never need a running IAM. Then drop the dev bearer from
-  `apps/todo-ui/src/lib/orpc.ts`.
+- Workspaces and intent-based RBAC are built (`models/workspace-model`, `domains/workspace-domain`,
+  `contracts/workspace-contracts`, served by `services/iam-service`). todo-service uses `createIamSessionAuthProvider`
+  and a `resolveRole` that reads the `workspaces` collection through `workspace-domain` (read only).
+- Invites: require a verified email on accept once email delivery exists, and clean up invites of deleted workspaces.
+- The rate-limit metas on `workspaces.create` and the invitation procedures are declarations only: the iam-service router
+  does not apply the `libs/rate-limit` middleware yet.
+- Cache tags in todo-service are per service (`todo`), because contract meta is static; a write clears every
+  workspace's cached list.
+- A bearer caller (mobile) works with the same session provider; todo-mobile has no login yet (see above).
 
 ### Don't read Better Auth's session collection directly
 
@@ -52,39 +44,6 @@ under `apps/todo-ui/src/routes/dashboard/`.
   read access to password hashes (see "Known gaps": the shared Mongo user can read them).
 - Do: give iam-service its own Mongo user or database in production so other services cannot read those collections at all.
   Until then, add a lint or review check that no service imports `mongoose` models for them.
-
-### Tenant roles in libs/auth
-
-- `libs/auth/src/require-tenant-role.middleware.ts`: `createRequireTenantRole({ getTenantId, resolveMembership })`
-  returning `(...roles) => middleware`.
-- `ResolveMembership` is `({ context, tenantId, userId }) => Promise<{ roles: string[] } or undefined>`, and
-  `getTenantId` defaults to `input.tenantId`.
-- It throws `USER_UNAUTHENTICATED` / `USER_UNAUTHORIZED` like `require-role.middleware.ts`. `Principal` is unchanged.
-- Tenant roles are checked per request, never put in a token.
-
-### Tenancy packages and handlers
-
-- Generate `models/iam-model`: `UserProfile` (id, name, email, image), `Tenant`, `Membership` (userId as a plain
-  string), `Invitation` (no token in the public shape) and `TenantRole`.
-- Generate `contracts/iam-contracts` with `tenants.create`, `tenants.listMine`, `memberships.me`, `memberships.list`,
-  `invitations.create`, `invitations.accept` and `invitations.revoke`, with `rateLimit` meta on the invitation calls.
-- Generate `domains/iam-domain`, in the shared `gentlemans-stack` database, collections separate from Better Auth's:
-  - a unique `tenantId`+`userId` index on memberships;
-  - invitations store only a token hash, `expiresAt` and a status.
-- Write the handlers in `services/iam-service/src/lib/handlers/`, authenticated in process through
-  `auth.api.getSession`, and guarded by `requireTenantRole` with a repository-backed resolver.
-- Invitation accept is the security-sensitive part. It must:
-  - accept only a signed-in user whose email matches, before `expiresAt`;
-  - be single use;
-  - create the membership and mark the invitation in one transaction
-    (`connectors/mongodb-connector/src/transaction.ts`).
-
-### Membership resolver for other services
-
-- A `membership-resolver` subpath of `contracts/iam-contracts`: `createIamMembershipResolver({ cacheTtlMs, iamUrl })`.
-- It calls `memberships.me` with the caller's credentials forwarded, so there is no service secret, and caches per user
-  and tenant for a short TTL.
-- It lives in `contracts/` because `libs/` cannot import a contract. The session `AuthProvider` can move next to it.
 
 ### deployable-service --auth flag
 

@@ -94,9 +94,10 @@ per-project override.
   the `admin` plugin for the application-wide role, and the `bearer` plugin for non-browser clients. Opaque sessions revoke at once;
   JWT and a JWKS-verifying todo-service are a later, optional step, not the default.
 - Better Auth's collections (`user`, `session`, `account`, `verification`) get no model or Mongoose schema; only IAM writes them.
-  Tenants, memberships and per-tenant roles will be this app's own data, not Better Auth's organization plugin.
+  Workspaces, members and per-workspace roles are this app's own data (`workspace-domain`), not Better Auth's organization plugin.
+- Authorization inside a workspace is intent-based: a procedure declares `intent` in its contract meta, one `ROLE_INTENTS` table in `models/workspace-model` maps roles (owner, admin, member, viewer) to intents, and `createRequireIntent` in `libs/auth` checks the caller's role in the request's `workspaceId`. Members are embedded in the workspace document. Platform roles (Better Auth admin/user) stay separate.
 - Services share one MongoDB database (`gentlemans-stack`, one `MONGO_URI`); each domain owns its own collections.
-- `todo-service` still uses `DevAuthProvider` until tenants arrive; the todo-ui `/dashboard` guard is UX only.
+- Services learn the caller through `createIamSessionAuthProvider` (IAM get-session, cached briefly); todo-service no longer uses the dev bearer. The todo-ui `/dashboard` guard is UX only.
 
 ## No cloud provider in the core
 

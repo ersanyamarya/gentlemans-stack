@@ -30,7 +30,8 @@ and reasoning live in [docs/opinions.md](docs/opinions.md). `models/todo-model` 
 `apps/todo-ui` is the live worked example: point a generator at it, diff against it, don't
 hand-copy a real product's code.
 
-`services/iam-service` is the identity service: Better Auth, mounted at `/api/auth` through the `mounts` seam of
+`services/iam-service` is the identity service, and also serves `contracts/workspace-contracts` (workspaces, members,
+invitations; data in `domains/workspace-domain`): Better Auth, mounted at `/api/auth` through the `mounts` seam of
 `libs/server-setup` (which also merges Better Auth's OpenAPI into `/docs`). It owns the `user`, `session`, `account` and
 `verification` collections; every service shares one `gentlemans-stack` MongoDB database and one `MONGO_URI`, so a domain
 owns collections, not a database. Local Mongo is a single-node replica set because Better Auth uses transactions.
@@ -44,7 +45,8 @@ owns collections, not a database. Local Mongo is a single-node replica set becau
    (`<x>.repository.ts` + its Mongoose schema) — see the `domain-repository-tests` skill.
 4. Implement the handler in `services/<x>-service/src/lib/handlers/`, wired through
    `implement(contract).$context<RequestContext>()`, guarded by `requireRole(...)` from
-   `libs/auth` where needed — see the `service-handler-tests` and `api-endpoints` skills. Public or
+   `libs/auth` where needed. A workspace-scoped procedure instead declares `intent` in its contract `.meta()` and goes
+   through `createRequireIntent` (intents and `ROLE_INTENTS` live in `models/workspace-model`) — see the `service-handler-tests` and `api-endpoints` skills. Public or
    abuse-prone procedures get a `rateLimit` meta in the contract (`libs/rate-limit`; Todo `create` is the example).
 5. Typecheck/test affected layers, then check the generated spec at `/docs`.
 6. Update docs in the same change — see below.
