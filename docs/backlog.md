@@ -110,7 +110,7 @@ under `apps/todo-ui/src/routes/dashboard/`.
 - Better Auth's organization plugin (ruled out), and models or Mongoose schemas for Better Auth's collections.
 - Real email delivery through `libs/email` and `apps/email-templates`; callbacks only log for now.
 - Social login, passkeys, two-factor, magic links and SSO providers.
-- Impersonation, deleting your own account, changing email, email verification and resend, custom roles and permissions, and a Cloud Run deploy config for iam-service.
+- Deleting your own account, changing email, email verification and resend, custom roles and permissions, and a Cloud Run deploy config for iam-service.
 - Swapping Better Auth's limiter to `libs/rate-limit` storage.
 
 

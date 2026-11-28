@@ -5,18 +5,19 @@ import {
 	SidebarGroup,
 	SidebarGroupContent,
 	SidebarGroupLabel,
+	SidebarHeader,
 	SidebarInset,
 	SidebarMenu,
 	SidebarMenuButton,
 	SidebarMenuItem,
 	SidebarProvider,
 	SidebarTrigger,
-	ThemeToggle,
 } from "@gentlemans-stack/design-system";
-import { createFileRoute, Link, Outlet, redirect } from "@tanstack/react-router";
+import { createFileRoute, Link, Outlet, redirect, useMatches } from "@tanstack/react-router";
+import { ListTodo } from "lucide-react";
 import { useDashboardNav } from "../features/dashboard/dashboard-nav";
-import { LocaleSwitcher } from "../features/dashboard/locale-switcher";
-import { SessionMenu } from "../features/dashboard/session-menu";
+import { ImpersonationBanner } from "../features/dashboard/impersonation-banner";
+import { NavUser } from "../features/dashboard/nav-user";
 import { getSession } from "../lib/session";
 import { m } from "../paraglide/messages.js";
 
@@ -24,7 +25,19 @@ const DashboardSidebar = () => {
 	const items = useDashboardNav();
 
 	return (
-		<Sidebar>
+		<Sidebar collapsible="icon">
+			<SidebarHeader>
+				<SidebarMenu>
+					<SidebarMenuItem>
+						<SidebarMenuButton asChild size="lg">
+							<Link to="/dashboard">
+								<ListTodo />
+								<span className="font-semibold group-data-[collapsible=icon]:hidden">{m.app_name()}</span>
+							</Link>
+						</SidebarMenuButton>
+					</SidebarMenuItem>
+				</SidebarMenu>
+			</SidebarHeader>
 			<SidebarContent>
 				<SidebarGroup>
 					<SidebarGroupLabel>{m.dashboard_title()}</SidebarGroupLabel>
@@ -32,7 +45,7 @@ const DashboardSidebar = () => {
 						<SidebarMenu>
 							{items.map(({ active, nav, to }) => (
 								<SidebarMenuItem key={to}>
-									<SidebarMenuButton asChild isActive={active}>
+									<SidebarMenuButton asChild isActive={active} tooltip={nav.label()}>
 										<Link to={to}>
 											<nav.icon />
 											<span>{nav.label()}</span>
@@ -45,9 +58,25 @@ const DashboardSidebar = () => {
 				</SidebarGroup>
 			</SidebarContent>
 			<SidebarFooter>
-				<LocaleSwitcher />
+				<NavUser />
 			</SidebarFooter>
 		</Sidebar>
+	);
+};
+
+const Breadcrumb = () => {
+	const title = useMatches({ select: (matches) => [...matches].reverse()[0]?.staticData.title?.() });
+
+	return (
+		<span className="text-muted-foreground text-sm">
+			{m.dashboard_title()}
+			{title ? (
+				<>
+					{" / "}
+					<span className="font-medium text-foreground">{title}</span>
+				</>
+			) : null}
+		</span>
 	);
 };
 
@@ -55,14 +84,12 @@ export const DashboardLayout = () => (
 	<SidebarProvider>
 		<DashboardSidebar />
 		<SidebarInset>
-			<header className="flex items-center justify-between gap-2 border-b p-3">
+			<ImpersonationBanner />
+			<header className="flex items-center gap-2 border-b p-3">
 				<SidebarTrigger />
-				<div className="flex items-center gap-3">
-					<SessionMenu />
-					<ThemeToggle />
-				</div>
+				<Breadcrumb />
 			</header>
-			<main className="mx-auto flex w-full max-w-3xl flex-col gap-6 px-6 py-10">
+			<main className="flex w-full flex-col gap-5 px-12 py-10">
 				<Outlet />
 			</main>
 		</SidebarInset>

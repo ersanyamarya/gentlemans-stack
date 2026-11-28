@@ -94,11 +94,22 @@ export const createIamAuth = ({
 				}
 			}),
 		},
-		plugins: [admin({ adminRoles: ["admin"], defaultRole: "user" }), bearer(), openAPI({ disableDefaultReference: true })],
+		plugins: [
+			admin({
+				adminRoles: ["admin"],
+				// An admin may act as another user for an hour, never as another admin.
+				allowImpersonatingAdmins: false,
+				defaultRole: "user",
+				impersonationSessionDuration: 60 * 60,
+			}),
+			bearer(),
+			openAPI({ disableDefaultReference: true }),
+		],
 		rateLimit: {
 			customRules: {
 				"/admin/ban-user": { max: 10, window: 60 },
 				"/admin/create-user": { max: 10, window: 60 },
+				"/admin/impersonate-user": { max: 10, window: 60 },
 				"/admin/remove-user": { max: 10, window: 60 },
 				"/admin/set-user-password": { max: 5, window: 60 },
 				"/change-password": { max: 5, window: 60 },

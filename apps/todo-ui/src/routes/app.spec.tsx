@@ -148,13 +148,16 @@ describe("public pages", () => {
 	});
 });
 
-describe("dashboard header", () => {
+describe("dashboard profile menu", () => {
 	it("shows the signed-in user and signs out back to the landing page", async () => {
 		auth.session = { user: { name: "Sam" } };
 		const router = await renderAt("/dashboard/todos");
 
-		await waitFor(() => expect(screen.getByText("Sam")).toBeTruthy());
-		fireEvent.click(screen.getByRole("button", { name: "Sign out" }));
+		const trigger = await screen.findByRole("button", { name: "Open profile menu" });
+		expect(screen.getByText("Sam")).toBeTruthy();
+		fireEvent.keyDown(trigger, { key: "Enter" });
+		expect(await screen.findByRole("menuitem", { name: "Profile" })).toBeTruthy();
+		fireEvent.click(screen.getByRole("menuitem", { name: "Sign out" }));
 
 		await waitFor(() => expect(auth.signOut).toHaveBeenCalled());
 		await waitFor(() => expect(router.state.location.pathname).toBe("/"));
@@ -234,7 +237,7 @@ describe("admin page", () => {
 
 		await waitFor(() => expect(router.state.location.pathname).toBe("/dashboard/todos"));
 		expect(screen.queryByRole("link", { name: "Admin" })).toBeNull();
-		expect(screen.getByRole("link", { name: "Account" })).toBeTruthy();
+		expect(screen.getByRole("link", { name: "Todos" })).toBeTruthy();
 	});
 
 	it("shows the Admin entry and the users table to an admin", async () => {
@@ -251,6 +254,6 @@ describe("admin page", () => {
 		auth.session = { user: { name: "Sam", role: "admin" } };
 		await renderAt("/de/dashboard/admin");
 
-		await waitFor(() => expect(screen.getByRole("link", { name: "Konto" })).toBeTruthy());
+		await waitFor(() => expect(screen.getByRole("link", { name: "Aufgaben" })).toBeTruthy());
 	});
 });

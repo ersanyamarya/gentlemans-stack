@@ -31,7 +31,7 @@ export const PasswordForm = () => {
 	);
 
 	return (
-		<form className="flex max-w-md flex-col gap-4" onSubmit={handleSubmit}>
+		<form className="flex flex-col gap-4" onSubmit={handleSubmit}>
 			<div className="flex flex-col gap-2">
 				<Label htmlFor="password-current">{m.account_password_current()}</Label>
 				<Input autoComplete="current-password" id="password-current" name="currentPassword" required type="password" />

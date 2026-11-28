@@ -5,12 +5,13 @@ import { authClient } from "../../lib/auth-client";
 import { m } from "../../paraglide/messages.js";
 import type { AdminUser } from "./admin-user";
 import { BanDialog } from "./ban-dialog";
+import { ImpersonateDialog } from "./impersonate-dialog";
 import { RemoveUserDialog } from "./remove-user-dialog";
 import { RoleDialog } from "./role-dialog";
 import { SetPasswordDialog } from "./set-password-dialog";
 import { UserSessionsDialog } from "./user-sessions-dialog";
 
-type Action = "ban" | "password" | "remove" | "role" | "sessions";
+type Action = "ban" | "impersonate" | "password" | "remove" | "role" | "sessions";
 
 type ActionItemProps = { action: Action; disabled?: boolean; label: string; onChoose: (action: Action) => void };
 
@@ -24,7 +25,7 @@ const ActionItem = ({ action, disabled, label, onChoose }: ActionItemProps) => {
 };
 
 /**
- * One menu per row. Ban, remove and role change are disabled on the signed-in admin's own row; IAM refuses them too
+ * One menu per row. Ban, remove, impersonate and role change are disabled on the signed-in admin's own row; IAM refuses them too
  * (see `services/iam-service/src/lib/auth.ts`), so this is only to avoid offering a button that cannot work.
  */
 export const UserActionsMenu = ({ user }: { user: AdminUser }) => {
@@ -50,6 +51,12 @@ export const UserActionsMenu = ({ user }: { user: AdminUser }) => {
 						onChoose={setAction}
 					/>
 					<ActionItem action="sessions" label={m.admin_action_sessions()} onChoose={setAction} />
+					<ActionItem
+						action="impersonate"
+						disabled={isSelf || user.role === "admin" || Boolean(user.banned)}
+						label={m.admin_action_impersonate()}
+						onChoose={setAction}
+					/>
 					<ActionItem action="password" label={m.admin_action_password()} onChoose={setAction} />
 					<ActionItem action="remove" disabled={isSelf} label={m.admin_action_remove()} onChoose={setAction} />
 				</DropdownMenuContent>
@@ -57,6 +64,7 @@ export const UserActionsMenu = ({ user }: { user: AdminUser }) => {
 			{action === "role" ? <RoleDialog onOpenChange={handleOpenChange} open user={user} /> : null}
 			{action === "ban" ? <BanDialog onOpenChange={handleOpenChange} open user={user} /> : null}
 			{action === "sessions" ? <UserSessionsDialog onOpenChange={handleOpenChange} open user={user} /> : null}
+			{action === "impersonate" ? <ImpersonateDialog onOpenChange={handleOpenChange} open user={user} /> : null}
 			{action === "password" ? <SetPasswordDialog onOpenChange={handleOpenChange} open user={user} /> : null}
 			{action === "remove" ? <RemoveUserDialog onOpenChange={handleOpenChange} open user={user} /> : null}
 		</>

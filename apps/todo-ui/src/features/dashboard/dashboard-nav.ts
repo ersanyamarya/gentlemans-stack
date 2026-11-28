@@ -15,6 +15,8 @@ declare module "@tanstack/react-router" {
 	interface StaticDataRouteOption {
 		/** Put a route under `/dashboard` and set this to show it in the sidebar. A new page is one route file. */
 		nav?: DashboardNav;
+		/** The page name shown in the header breadcrumb. A message function, so it follows the active locale. */
+		title?: () => string;
 	}
 }
 

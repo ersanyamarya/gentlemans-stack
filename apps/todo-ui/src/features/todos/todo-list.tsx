@@ -1,4 +1,4 @@
-import { Badge, Button, Card } from "@gentlemans-stack/design-system";
+import { Badge, Button } from "@gentlemans-stack/design-system";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useCallback, useState } from "react";
 import { orpc } from "../../lib/orpc";
@@ -66,12 +66,12 @@ export const TodoList = () => {
 			{todosQuery.isError ? <p className="text-destructive text-sm">{m.todo_service_error()}</p> : null}
 			{todosQuery.data?.length === 0 ? <p className="text-muted-foreground text-sm">{m.todo_empty()}</p> : null}
 
-			<ul className="flex flex-col gap-2">
-				{todosQuery.data?.map((todo) => {
-					const id = todo.id.toString();
-					return (
-						<li key={id}>
-							<Card className="flex flex-row items-center justify-between gap-4 p-4">
+			{todosQuery.data?.length ? (
+				<ul className="flex flex-col divide-y rounded-lg border">
+					{todosQuery.data.map((todo) => {
+						const id = todo.id.toString();
+						return (
+							<li className="flex items-center justify-between gap-4 px-4 py-3" key={id}>
 								<div className="flex items-center gap-3">
 									<Badge variant={todo.done ? "secondary" : "default"}>{todo.done ? m.todo_done() : m.todo_open()}</Badge>
 									<span className={todo.done ? "text-muted-foreground line-through" : undefined}>{todo.title}</span>
@@ -92,11 +92,11 @@ export const TodoList = () => {
 										{m.todo_delete()}
 									</Button>
 								</div>
-							</Card>
-						</li>
-					);
-				})}
-			</ul>
+							</li>
+						);
+					})}
+				</ul>
+			) : null}
 		</div>
 	);
 };

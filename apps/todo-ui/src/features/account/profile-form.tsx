@@ -28,7 +28,7 @@ export const ProfileForm = () => {
 	}
 
 	return (
-		<form className="flex max-w-md flex-col gap-4" key={data.user.id} onSubmit={handleSubmit}>
+		<form className="flex flex-col gap-4" key={data.user.id} onSubmit={handleSubmit}>
 			<div className="flex flex-col gap-2">
 				<Label htmlFor="profile-name">{m.account_profile_name()}</Label>
 				<Input defaultValue={data.user.name} id="profile-name" name="name" required />

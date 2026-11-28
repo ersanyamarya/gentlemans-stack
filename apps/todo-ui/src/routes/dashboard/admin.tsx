@@ -1,15 +1,12 @@
 import { createFileRoute, redirect } from "@tanstack/react-router";
 import { Shield } from "lucide-react";
 import { UsersTable } from "../../features/admin/users-table";
+import { PageHeader } from "../../features/dashboard/page-header";
 import { m } from "../../paraglide/messages.js";
 
 export const AdminPage = () => (
 	<>
-		<div className="flex flex-col gap-1">
-			<p className="font-medium text-muted-foreground text-sm uppercase tracking-widest">{m.admin_eyebrow()}</p>
-			<h1 className="text-balance font-bold text-4xl tracking-tight">{m.admin_title()}</h1>
-			<p className="max-w-xl text-pretty text-muted-foreground">{m.admin_intro()}</p>
-		</div>
+		<PageHeader description={m.admin_intro()} title={m.admin_title()} />
 		<UsersTable />
 	</>
 );
@@ -22,5 +19,5 @@ export const Route = createFileRoute("/dashboard/admin")({
 		}
 	},
 	component: AdminPage,
-	staticData: { nav: { icon: Shield, label: () => m.nav_admin(), order: 90, roles: ["admin"] } },
+	staticData: { title: () => m.nav_admin(), nav: { icon: Shield, label: () => m.nav_admin(), order: 90, roles: ["admin"] } },
 });

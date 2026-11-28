@@ -3,6 +3,7 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-li
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { overwriteGetLocale } from "../../paraglide/runtime.js";
 import { BanDialog } from "./ban-dialog";
+import { ImpersonateDialog } from "./impersonate-dialog";
 import { RemoveUserDialog } from "./remove-user-dialog";
 import { RoleDialog } from "./role-dialog";
 import { SetPasswordDialog } from "./set-password-dialog";
@@ -11,6 +12,7 @@ import { UserSessionsDialog } from "./user-sessions-dialog";
 
 const admin = vi.hoisted(() => ({
 	banUser: vi.fn(),
+	impersonateUser: vi.fn(),
 	listUserSessions: vi.fn(),
 	removeUser: vi.fn(),
 	revokeUserSession: vi.fn(),
@@ -222,5 +224,20 @@ describe("UserActionsMenu", () => {
 		openMenu("target@example.com");
 
 		await screen.findByRole("menuitem", { name: "Unban user" });
+	});
+});
+
+describe("ImpersonateDialog", () => {
+	it("impersonates the user and reloads into the dashboard", async () => {
+		const assign = vi.fn();
+		vi.stubGlobal("location", { ...window.location, assign });
+		admin.impersonateUser.mockResolvedValue({ data: { session: {} }, error: null });
+		renderWithQuery(<ImpersonateDialog onOpenChange={onOpenChange} open user={target} />);
+
+		fireEvent.click(screen.getByRole("button", { name: "Impersonate" }));
+
+		await waitFor(() => expect(admin.impersonateUser).toHaveBeenCalledWith({ userId: "u1" }));
+		await waitFor(() => expect(assign).toHaveBeenCalledWith("/dashboard"));
+		vi.unstubAllGlobals();
 	});
 });

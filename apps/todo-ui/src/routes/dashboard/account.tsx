@@ -1,18 +1,14 @@
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@gentlemans-stack/design-system";
 import { createFileRoute } from "@tanstack/react-router";
-import { UserRound } from "lucide-react";
 import { PasswordForm } from "../../features/account/password-form";
 import { ProfileForm } from "../../features/account/profile-form";
 import { SessionList } from "../../features/account/session-list";
+import { PageHeader } from "../../features/dashboard/page-header";
 import { m } from "../../paraglide/messages.js";
 
 export const AccountPage = () => (
 	<>
-		<div className="flex flex-col gap-1">
-			<p className="font-medium text-muted-foreground text-sm uppercase tracking-widest">{m.account_eyebrow()}</p>
-			<h1 className="text-balance font-bold text-4xl tracking-tight">{m.account_title()}</h1>
-			<p className="max-w-xl text-pretty text-muted-foreground">{m.account_intro()}</p>
-		</div>
+		<PageHeader description={m.account_intro()} title={m.account_title()} />
 		<Tabs defaultValue="profile">
 			<TabsList>
 				<TabsTrigger value="profile">{m.account_tab_profile()}</TabsTrigger>
@@ -34,5 +30,5 @@ export const AccountPage = () => (
 
 export const Route = createFileRoute("/dashboard/account")({
 	component: AccountPage,
-	staticData: { nav: { icon: UserRound, label: () => m.nav_account(), order: 80 } },
+	staticData: { title: () => m.account_title() },
 });
