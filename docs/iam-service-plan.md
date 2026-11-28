@@ -63,8 +63,8 @@ Tenancy, real auth in todo-service and JWTs are written down under "When tenants
   - new services are generated, never hand-copied
     (`pnpm nx g @gentlemans-stack/nx-plugin:<generator> --help`, then `--dry-run`).
 - Better Auth's own collections (user, session, account, verification, rateLimit) get no model and no Mongoose schema.
-  Only `iam-service` writes them, in their own database (default `iam-auth`, settled in Phase 1), so no service's
-  Mongoose `autoIndex` ever touches them.
+  Only `iam-service` writes them, in the shared `gentlemans-stack` database (one database for every service, changed
+  2026-11-28), and Mongoose `autoIndex` only touches its own models' collections.
 - Design system:
   - `ui-libs/design-system` is the only package with a `components.json`, so shadcn components are added with
     `-c ui-libs/design-system` (shadcn skill). It has no sidebar yet; today `src/components/ui` holds accordion, badge,
@@ -113,17 +113,17 @@ back. `/docs` shows Better Auth's endpoints next to the service's own. The open 
 
 | Done | Task | Model |
 |---|---|---|
-| [ ] | Generate the service: `pnpm nx g @gentlemans-stack/nx-plugin:deployable-service --help`, then the same with `iam-service --database=mongodb --dry-run`, then for real. Set the default port to 3001 in `services/iam-service/src/lib/config` so it runs beside todo-service. | Haiku 5.5 |
-| [ ] | Add `better-auth` to the `pnpm-workspace.yaml` catalog, the root `package.json` `devDependencies` and `services/iam-service/package.json` as `catalog:`; run `pnpm install`. | Haiku 5.5 |
-| [ ] | Spike (1): from `mongodbConnector.getConnection()`, build `mongodbAdapter(db, { client })` with `connection.getClient()` and `getClient().db("iam-auth")`. Check types and a real sign-up against local Mongo. Fall back to a separate `MongoClient` on the same URI only if types or transactions fail. | Sonnet 5.5 |
-| [ ] | Spike (2): find the exact call that returns Better Auth's OpenAPI document (for example `auth.api.generateOpenAPISchema()`) with the `openAPI` plugin and `disableDefaultReference: true`. Record its path prefixes, `servers` entry and component names (`User`, `Session`). Then check that the oRPC spec's `servers: [{ url: "/api" }]` and `createOpenApiNormalizer` in `libs/server-setup/src/lib/openapi-schema-normalizer.ts` accept the merged result. | Sonnet 5.5 |
-| [ ] | Spike (3): enable the `bearer` and `admin` plugins. Confirm that sign-in returns `set-auth-token`, and that get-session and `auth.api.getSession({ headers })` accept both the cookie and `Authorization: Bearer`. Confirm the response carries `user.role`, and record whether several roles arrive comma-separated. Record whether the bearer token is the signed cookie value or the raw token. | Sonnet 5.5 |
-| [ ] | Spike (4): enable `session.cookieCache` (short `maxAge`). Confirm it skips the database read for cookie requests, and record whether bearer requests use it. Record how fast a revoked session (`/api/auth/revoke-session`) is rejected, and the cookie attributes in dev over http (`SameSite`, `Secure`, `Domain`). | Sonnet 5.5 |
-| [ ] | Spike (5): read the route order in `libs/server-setup/src/lib/service-server.ts`. `/api/*` goes to oRPC and a final `*` returns 404, so Better Auth cannot be added from outside. Decide between a mount before `/api/*` and a different `basePath`. Spike (6): check whether Better Auth `rateLimit.customStorage` (get/set) can wrap `libs/rate-limit`; the default stays `storage: "database"`. Also check whether the Mongo adapter needs indexes created by hand on `session`, `rateLimit` and `verification`. | Sonnet 5.5 |
-| [ ] | Add an extension seam to `serviceServerApp` in `libs/server-setup/src/lib/service-server.ts`, for example `mounts: [{ handler, path }]` registered before `/api/*` and added to `mainRoutes`, plus `extraOpenApiDocuments` merged into `openApiSpec` (paths re-prefixed against the `/api` server, components namespaced so they never collide). Cover it with transport tests: mount order, oRPC routes untouched, merged spec. Existing callers keep working with no change. | Opus 5.5 |
-| [ ] | Create `services/iam-service/src/lib/auth.ts` with `createIamAuth({ client, config, db, logger })` returning the Better Auth instance (emailAndPassword, `admin`, `bearer`, `openAPI` with `disableDefaultReference`). Mount `auth.handler` and its OpenAPI document in `create-app.ts` through the new seam, and wire it in `main.ts` from the connector. | Sonnet 5.5 |
-| [ ] | Write every spike result, the auth database choice and any version quirks as one dated entry at the top of `docs/learnings.md` (newest first). Facts only, each tied to the file or doc that proves it. | Opus 5.5 |
-| [ ] | Docs: `libs/server-setup/README.md` (new seam), a new `services/iam-service/README.md` section on the Better Auth mount, and README.md env vars (`IAM_SERVICE_*`). Run `node scripts/docs-lint.mjs`. | Haiku 5.5 |
+| [x] | Generate the service: `pnpm nx g @gentlemans-stack/nx-plugin:deployable-service --help`, then the same with `iam-service --database=mongodb --dry-run`, then for real. Set the default port to 3001 in `services/iam-service/src/lib/config` so it runs beside todo-service. | Haiku 5.5 |
+| [x] | Add `better-auth` to the `pnpm-workspace.yaml` catalog, the root `package.json` `devDependencies` and `services/iam-service/package.json` as `catalog:`; run `pnpm install`. | Haiku 5.5 |
+| [x] | Spike (1): from `mongodbConnector.getConnection()`, build `mongodbAdapter(db, { client })` with `connection.getClient()` and `getClient().db("iam-auth")`. Check types and a real sign-up against local Mongo. Fall back to a separate `MongoClient` on the same URI only if types or transactions fail. | Sonnet 5.5 |
+| [x] | Spike (2): find the exact call that returns Better Auth's OpenAPI document (for example `auth.api.generateOpenAPISchema()`) with the `openAPI` plugin and `disableDefaultReference: true`. Record its path prefixes, `servers` entry and component names (`User`, `Session`). Then check that the oRPC spec's `servers: [{ url: "/api" }]` and `createOpenApiNormalizer` in `libs/server-setup/src/lib/openapi-schema-normalizer.ts` accept the merged result. | Sonnet 5.5 |
+| [x] | Spike (3): enable the `bearer` and `admin` plugins. Confirm that sign-in returns `set-auth-token`, and that get-session and `auth.api.getSession({ headers })` accept both the cookie and `Authorization: Bearer`. Confirm the response carries `user.role`, and record whether several roles arrive comma-separated. Record whether the bearer token is the signed cookie value or the raw token. | Sonnet 5.5 |
+| [x] | Spike (4): enable `session.cookieCache` (short `maxAge`). Confirm it skips the database read for cookie requests, and record whether bearer requests use it. Record how fast a revoked session (`/api/auth/revoke-session`) is rejected, and the cookie attributes in dev over http (`SameSite`, `Secure`, `Domain`). | Sonnet 5.5 |
+| [x] | Spike (5): read the route order in `libs/server-setup/src/lib/service-server.ts`. `/api/*` goes to oRPC and a final `*` returns 404, so Better Auth cannot be added from outside. Decide between a mount before `/api/*` and a different `basePath`. Spike (6): check whether Better Auth `rateLimit.customStorage` (get/set) can wrap `libs/rate-limit`; the default stays `storage: "database"`. Also check whether the Mongo adapter needs indexes created by hand on `session`, `rateLimit` and `verification`. | Sonnet 5.5 |
+| [x] | Add an extension seam to `serviceServerApp` in `libs/server-setup/src/lib/service-server.ts`, for example `mounts: [{ handler, path }]` registered before `/api/*` and added to `mainRoutes`, plus `extraOpenApiDocuments` merged into `openApiSpec` (paths re-prefixed against the `/api` server, components namespaced so they never collide). Cover it with transport tests: mount order, oRPC routes untouched, merged spec. Existing callers keep working with no change. | Opus 5.5 |
+| [x] | Create `services/iam-service/src/lib/auth.ts` with `createIamAuth({ client, config, db, logger })` returning the Better Auth instance (emailAndPassword, `admin`, `bearer`, `openAPI` with `disableDefaultReference`). Mount `auth.handler` and its OpenAPI document in `create-app.ts` through the new seam, and wire it in `main.ts` from the connector. | Sonnet 5.5 |
+| [x] | Write every spike result, the auth database choice and any version quirks as one dated entry at the top of `docs/learnings.md` (newest first). Facts only, each tied to the file or doc that proves it. | Opus 5.5 |
+| [x] | Docs: `libs/server-setup/README.md` (new seam), a new `services/iam-service/README.md` section on the Better Auth mount, and README.md env vars (`IAM_SERVICE_*`). Run `node scripts/docs-lint.mjs`. | Haiku 5.5 |
 
 ## Phase 2: Hardened Better Auth config
 
@@ -314,7 +314,7 @@ under `apps/todo-ui/src/routes/dashboard/`.
   string), `Invitation` (no token in the public shape) and `TenantRole`.
 - Generate `contracts/iam-contracts` with `tenants.create`, `tenants.listMine`, `memberships.me`, `memberships.list`,
   `invitations.create`, `invitations.accept` and `invitations.revoke`, with `rateLimit` meta on the invitation calls.
-- Generate `domains/iam-domain`, in database `iam-service` and separate from `iam-auth`:
+- Generate `domains/iam-domain`, in the shared `gentlemans-stack` database, collections separate from Better Auth's:
   - a unique `tenantId`+`userId` index on memberships;
   - invitations store only a token hash, `expiresAt` and a status.
 - Write the handlers in `services/iam-service/src/lib/handlers/`, authenticated in process through
@@ -377,4 +377,4 @@ under `apps/todo-ui/src/routes/dashboard/`.
 | 2026-11-28 | Phase order: the design-system sidebar (3) and the dashboard shell (4) come before login (5) and the guard (6), so each phase is testable alone. The guard is UX only, and `toSafeRedirect` falls back to `/dashboard`. |
 | 2026-11-28 | Work on `main`, no branches or worktrees. Phases 1 to 7 are regular; todo-mobile login is optional Phase 8 and talks only to IAM. |
 | 2026-11-28 | `serviceServerApp` registers `/api/*`, `/rpc/*` and a final `*` 404 inside itself, so Better Auth needs a new mount seam in `libs/server-setup` registered before `/api/*`. Phase 1 may pick a different `basePath` instead if the spike shows it is simpler. |
-| 2026-11-28 | Better Auth collections go in their own database (`iam-auth`, to confirm in Phase 1). |
+| 2026-11-28 | One shared `gentlemans-stack` database for every service; Better Auth and each domain own separate collections in it. |

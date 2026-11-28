@@ -4,7 +4,7 @@ Hono transport for an oRPC router: `serviceServerApp` mounts the OpenAPI handler
 
 ## API
 
-- `createOrpcServer`, `serviceServerApp`: build the HTTP server for a service.
+- `createOrpcServer`, `serviceServerApp`: build the HTTP server for a service. `serviceServerApp` also takes `mounts` (see Mounts).
 - `createOpenApiNormalizer`: normalizes the generated OpenAPI document (config: `OpenApiNormalizerOptions`).
 - `findFreePort`, `gracefulShutdown`, `handleUncaughtException`, `handleUnhandledRejection`: process helpers.
 - `exceptions`, `./context`: error and request-context helpers.
@@ -44,3 +44,33 @@ Always on, whatever the config:
 - oRPC error unions become a `discriminator` over `ORPCError_<code>` components;
 - `withMutationResultSpec` and `withResponseSchemaSpec` operations point at `MutationResult` / the named component (a list endpoint keeps its array and names only `items`);
 - colon/dash-delimited string enums get `x-enum-varnames`.
+
+## Mounts
+
+`serviceServerApp` takes an optional `mounts` list of plain Fetch-API handlers served beside the oRPC routes, for example Better Auth's `auth.handler`:
+
+```ts
+serviceServerApp(router, {
+	// ...
+	mounts: [
+		{
+			handler: auth.handler,
+			openApi: { document: () => auth.api.generateOpenAPISchema(), namespace: "Auth" },
+			path: "/api/auth",
+		},
+	],
+});
+```
+
+Type: `mounts?: readonly { handler: (request: Request) => Response | Promise<Response>; openApi?: { document: () => unknown | Promise<unknown>; namespace: string }; path: string }[]`.
+
+- The handler is registered at `path` and `path/*`, after evlog and compress and before `/api/*`. `path` is appended to the `mainRoutes` that `serviceServerApp` returns.
+- `path` must start with `/`; trailing slashes are stripped. A mount with `openApi` must sit under `/api/`.
+- The `openApi` document is fetched lazily on the first `/openapi.json` request. It is cached on success and retried on failure. It is merged after the oRPC spec is normalized:
+  - paths are re-prefixed with the mount path minus `/api` (mount `/api/auth` gives `/auth/...`);
+  - every component section is namespaced with `namespace` (`User` becomes `AuthUser`) and its `$ref`s are rewritten;
+  - the document's top-level `security` is moved onto its own operations;
+  - new tags are appended; `info`, `servers` and `openapi` are dropped;
+  - a clash on a path, component or operationId throws, and `/openapi.json` answers 500.
+- Mounted handlers sit outside oRPC's `CORSPlugin`, so a cross-origin UI needs `cors()` on the mount.
+- Callers that pass no `mounts` are unchanged.

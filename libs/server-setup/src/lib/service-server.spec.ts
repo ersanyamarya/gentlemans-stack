@@ -1,0 +1,216 @@
+import type { CacheStore } from "@gentlemans-stack/cache/cache-store";
+import type { RateLimiter } from "@gentlemans-stack/rate-limit/rate-limit-provider";
+import { os } from "@orpc/server";
+import { describe, expect, it, vi } from "vitest";
+import type { RequestContext } from "./context";
+import { mergeOpenApiDocuments } from "./openapi-document-merge";
+import { createOpenApiNormalizer } from "./openapi-schema-normalizer";
+import { createOrpcServer } from "./orpc-server";
+import { type ServiceMount, serviceServerApp } from "./service-server";
+
+const base = os.$context<RequestContext>();
+const router = base.router({
+	ping: base.route({ method: "GET", path: "/ping" }).handler(() => ({ pong: true })),
+});
+
+const serviceOptions = {
+	// The ping procedure never touches the cache or the rate limiter.
+	cache: {} as CacheStore,
+	commonSchemas: {},
+	rateLimiter: {} as RateLimiter,
+	serviceName: "test-service",
+	serviceVersion: "0.0.1",
+};
+
+const createApp = (mounts?: ServiceMount[]) => serviceServerApp(router, { ...serviceOptions, mounts });
+
+const baselineSpec = () =>
+	createOrpcServer(router, {
+		apiUrl: "/api",
+		commonSchemas: serviceOptions.commonSchemas,
+		serviceName: serviceOptions.serviceName,
+		serviceVersion: serviceOptions.serviceVersion,
+	}).openApiSpec;
+
+type SpecForAssertions = {
+	components: Record<string, Record<string, unknown>>;
+	info: unknown;
+	paths: Record<string, Record<string, { security?: unknown }>>;
+	servers: unknown;
+};
+
+const getSpec = async (app: ReturnType<typeof createApp>): Promise<SpecForAssertions> =>
+	(await app.fetch(new Request("http://localhost/openapi.json"))).json() as Promise<SpecForAssertions>;
+
+/** An enum component the normalizer would rewrite (it adds `x-enum-varnames`), so it proves the normalizer skipped it. */
+const PROVIDER_SCHEMA = { enum: ["email-password"], type: "string" };
+
+/** Shaped like Better Auth's `generateOpenAPISchema()` output, paths relative to the auth base path. */
+const authDocument = () => ({
+	components: {
+		schemas: {
+			Provider: PROVIDER_SCHEMA,
+			User: { properties: { email: { type: "string" }, provider: { $ref: "#/components/schemas/Provider" } }, type: "object" },
+		},
+		securitySchemes: { bearerAuth: { scheme: "bearer", type: "http" } },
+	},
+	info: { title: "Better Auth", version: "1.1.0" },
+	openapi: "3.1.1",
+	paths: {
+		"/sign-in/email": {
+			post: {
+				operationId: "signInEmail",
+				responses: { "200": { content: { "application/json": { schema: { $ref: "#/components/schemas/User" } } } } },
+				security: [{ bearerAuth: [] }],
+			},
+		},
+	},
+	servers: [{ url: "http://localhost:3001/api/auth" }],
+});
+
+const echoHandler = vi.fn(async (request: Request) =>
+	Response.json({ body: request.method === "POST" ? await request.text() : null, method: request.method, url: request.url })
+);
+
+describe("serviceServerApp without mounts", () => {
+	it("serves the oRPC spec exactly as createOrpcServer generates it", async () => {
+		expect(await getSpec(createApp())).toEqual(await baselineSpec());
+	});
+
+	it("keeps the original main routes and lets oRPC answer every /api path", async () => {
+		const app = createApp();
+		const notFound = await app.fetch(new Request("http://localhost/api/auth/sign-in/email", { method: "POST" }));
+
+		expect(app.mainRoutes).toEqual(["/", "/docs", "/openapi.json", "/rpc", "/api"]);
+		expect(await (await app.fetch(new Request("http://localhost/api/ping"))).json()).toEqual({ pong: true });
+		expect(notFound.status).toBe(404);
+		expect(await notFound.text()).toBe("Not found");
+	});
+});
+
+describe("serviceServerApp with a mounted Fetch handler", () => {
+	it("routes the mount path and everything under it to the handler, ahead of /api/*", async () => {
+		const app = createApp([{ handler: echoHandler, path: "/api/auth" }]);
+		const signIn = await app.fetch(
+			new Request("http://localhost/api/auth/sign-in/email?redirect=%2F", { body: '{"email":"a@b.c"}', method: "POST" })
+		);
+		const root = await app.fetch(new Request("http://localhost/api/auth"));
+
+		expect(await signIn.json()).toEqual({
+			body: '{"email":"a@b.c"}',
+			method: "POST",
+			url: "http://localhost/api/auth/sign-in/email?redirect=%2F",
+		});
+		expect(await root.json()).toMatchObject({ method: "GET", url: "http://localhost/api/auth" });
+	});
+
+	it("still serves the oRPC routes and the final 404 for everything else", async () => {
+		const app = createApp([{ handler: echoHandler, path: "/api/auth" }]);
+
+		expect(await (await app.fetch(new Request("http://localhost/api/ping"))).json()).toEqual({ pong: true });
+		expect((await app.fetch(new Request("http://localhost/api/authors"))).status).toBe(404);
+		expect((await app.fetch(new Request("http://localhost/elsewhere"))).status).toBe(404);
+	});
+
+	it("passes the handler's own 404 through instead of oRPC's", async () => {
+		const handler = () => new Response("auth route not found", { status: 404 });
+		const response = await createApp([{ handler, path: "/api/auth" }]).fetch(new Request("http://localhost/api/auth/nope"));
+
+		expect(response.status).toBe(404);
+		expect(await response.text()).toBe("auth route not found");
+	});
+
+	it("keeps every Set-Cookie header when the response is compressed", async () => {
+		const payload = { padding: "x".repeat(4096) };
+		const handler = () => {
+			const headers = new Headers({ "content-type": "application/json" });
+			headers.append("set-cookie", "session=abc; HttpOnly; Path=/");
+			headers.append("set-cookie", "csrf=def; Path=/");
+			return new Response(JSON.stringify(payload), { headers });
+		};
+		const response = await createApp([{ handler, path: "/api/auth" }]).fetch(
+			new Request("http://localhost/api/auth/get-session", { headers: { "accept-encoding": "gzip" } })
+		);
+		const body = await new Response(response.body?.pipeThrough(new DecompressionStream("gzip"))).json();
+
+		expect(response.headers.get("content-encoding")).toBe("gzip");
+		expect(response.headers.getSetCookie()).toEqual(["session=abc; HttpOnly; Path=/", "csrf=def; Path=/"]);
+		expect(body).toEqual(payload);
+	});
+
+	it("accepts a handler response with immutable headers", async () => {
+		const handler = () => Response.redirect("http://localhost/dashboard", 302);
+		const response = await createApp([{ handler, path: "/api/auth" }]).fetch(new Request("http://localhost/api/auth/callback/x"));
+
+		expect(response.status).toBe(302);
+		expect(response.headers.get("location")).toBe("http://localhost/dashboard");
+	});
+
+	it("appends the mount path, without a trailing slash, to the main routes", () => {
+		expect(createApp([{ handler: echoHandler, path: "/api/auth/" }]).mainRoutes).toEqual([
+			"/",
+			"/docs",
+			"/openapi.json",
+			"/rpc",
+			"/api",
+			"/api/auth",
+		]);
+	});
+
+	it("serves the unchanged oRPC spec when the mount has no OpenAPI document", async () => {
+		expect(await getSpec(createApp([{ handler: echoHandler, path: "/api/auth" }]))).toEqual(await baselineSpec());
+	});
+
+	it.each([
+		["auth", 'must start with "/"'],
+		["/", 'must start with "/"'],
+	])("rejects the mount path %j", (path, message) => {
+		expect(() => createApp([{ handler: echoHandler, path }])).toThrow(message);
+	});
+
+	it("rejects an OpenAPI document on a mount outside /api/", () => {
+		expect(() =>
+			createApp([{ handler: echoHandler, openApi: { document: authDocument, namespace: "Auth" }, path: "/auth" }])
+		).toThrow("must sit under /api/");
+	});
+});
+
+describe("serviceServerApp with a mounted OpenAPI document", () => {
+	const createDocumentedApp = (document: () => unknown = authDocument) =>
+		createApp([{ handler: echoHandler, openApi: { document, namespace: "Auth" }, path: "/api/auth" }]);
+
+	it("merges the document into /openapi.json under the mount's path relative to /api", async () => {
+		const spec = await getSpec(createDocumentedApp());
+
+		expect(Object.keys(spec.paths)).toEqual(["/ping", "/auth/sign-in/email"]);
+		expect(spec.servers).toEqual([{ url: "/api" }]);
+		expect(spec.info).toEqual({ title: "test-service", version: "0.0.1" });
+		expect(spec.components.securitySchemes).toHaveProperty("bearerAuth.bearerFormat", "JWT");
+		expect(spec.components.securitySchemes).toHaveProperty("AuthBearerAuth");
+		expect(spec.paths["/auth/sign-in/email"].post.security).toEqual([{ AuthBearerAuth: [] }]);
+	});
+
+	it("merges after the normalizer, so the mounted document's schemas arrive as written", async () => {
+		const normalizedProvider = createOpenApiNormalizer()({
+			components: { schemas: { Provider: { ...PROVIDER_SCHEMA } } },
+			paths: {},
+		}).components.schemas.Provider;
+		const spec = await getSpec(createDocumentedApp());
+
+		expect(normalizedProvider).not.toEqual(PROVIDER_SCHEMA);
+		expect(spec.components.schemas.AuthProvider).toEqual(PROVIDER_SCHEMA);
+		expect(spec).toEqual(
+			mergeOpenApiDocuments(await baselineSpec(), [{ document: authDocument(), namespace: "Auth", pathPrefix: "/auth" }])
+		);
+	});
+
+	it("builds the document only when /openapi.json is first requested", async () => {
+		const document = vi.fn(authDocument);
+		const app = createDocumentedApp(document);
+
+		expect(document).not.toHaveBeenCalled();
+		await getSpec(app);
+		await getSpec(app);
+		expect(document).toHaveBeenCalledTimes(1);
+	});
+});

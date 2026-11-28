@@ -71,6 +71,9 @@
     },
     {
       "path": "./contracts/todo-contracts"
+    },
+    {
+      "path": "./services/iam-service"
     }
   ],
   "compilerOptions": {

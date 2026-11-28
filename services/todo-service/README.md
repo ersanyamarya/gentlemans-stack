@@ -22,7 +22,7 @@ It includes health, Scalar docs, OpenAPI, RPC, and REST transports, a `DevAuthPr
 
 Add these values to the repository root `.env`:
 
-- `TODO_SERVICE_MONGO_URI` — MongoDB connection URI.
+- `MONGO_URI` — MongoDB connection URI, shared by every service.
 - `TODO_SERVICE_REDIS_URI` — Redis connection URI, used for response caching and rate-limit windows.
 - `TODO_SERVICE_CACHE_TTL_MS` — default cache entry TTL in milliseconds; defaults to `30000`.
 - `TODO_SERVICE_API_ADDRESS` — externally advertised service address.

@@ -50,7 +50,8 @@ cp .env.example .env
 
 The template connects `todo-service` to the local infrastructure defaults and documents optional
 UI and Docker overrides. Adjust the values when using a different MongoDB instance or public API
-address.
+address. The `# IAM service` block configures `iam-service` (variables listed in
+[services/iam-service/README.md](services/iam-service/README.md#configuration)).
 
 Then run the service and the UI:
 
@@ -121,6 +122,7 @@ ui-libs/design-system  shadcn/ui components + Tailwind v4 theme (tokens.css is g
 domains/todo-domain  Mongoose schema + repository for the Todo example — reusable by any service
 services/todo-service  Composition root: config + connectors + server-setup + auth + todo-contracts
                      + todo-domain
+services/iam-service  Better Auth mounted at /api/auth beside a generated service shell (no product procedures yet)
 apps/todo-ui         TanStack Start app consuming todo-contracts via @orpc/tanstack-query
 apps/todo-mobile     Flutter app themed from design-tokens (shell + Design tokens screen)
 apps/email-templates React Email authoring/preview workspace (welcome/notification examples)

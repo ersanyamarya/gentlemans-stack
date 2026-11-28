@@ -58,8 +58,8 @@ describe("deployableServiceGenerator", () => {
 		assert.ok(appTsConfig.references.some(({ path }) => path === "../../connectors/mongodb-connector/tsconfig.lib.json"));
 		assert.ok(main.includes("createMongoDBConnector"));
 		assert.ok(main.includes("@gentlemans-stack/mongodb-connector"));
-		assert.ok(main.includes("dbName:") && main.includes("notifications"));
-		assert.ok(config.includes("NOTIFICATIONS_API_MONGO_URI"));
+		assert.ok(main.includes("dbName:") && main.includes("gentlemans-stack"));
+		assert.ok(config.includes("MONGO_URI"));
 		assert.ok(config.includes("numberTransformSchema"));
 		assert.ok(config.includes("@gentlemans-stack/configuration"));
 		assert.ok(!config.includes("global-types"));
@@ -111,8 +111,8 @@ describe("deployableServiceGenerator", () => {
 		assert.equal(packageJson.nx.targets.deploy.options.cwd, "services/notifications-api");
 		assert.ok(cloudRunConfig.includes("SERVICE_PORT=3000"));
 		assert.ok(cloudRunConfig.includes("SERVICE_ALLOW_UNAUTHENTICATED=false"));
-		assert.ok(cloudRunConfig.includes('SERVICE_SECRET_REFS=("NOTIFICATIONS_API_MONGO_URI=NOTIFICATIONS_API_MONGO_URI:latest")'));
-		assert.ok(cloudRunConfig.includes('SERVICE_ENV_SECRET_VALUES=("NOTIFICATIONS_API_MONGO_URI|NOTIFICATIONS_API_MONGO_URI")'));
+		assert.ok(cloudRunConfig.includes('SERVICE_SECRET_REFS=("MONGO_URI=MONGO_URI:latest")'));
+		assert.ok(cloudRunConfig.includes('SERVICE_ENV_SECRET_VALUES=("MONGO_URI|MONGO_URI")'));
 		assert.ok(readme.includes("pnpm nx deploy notifications-api"));
 		assert.ok(readme.includes("createFirebaseJwksAuthProvider"));
 	});

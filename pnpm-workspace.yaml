@@ -55,6 +55,7 @@ catalog:
   "@types/node": ^26.5.0
 
   # Backend runtime
+  better-auth: ^1.7.28
   hono: ^4.13.7
   "@hono/node-server": ^2.1.1
   "@orpc/client": ^1.15.0
@@ -68,7 +69,8 @@ catalog:
   playwright-core: ^1.62.1
   sharp: ^0.35.3
   wawoff2: ^2.0.1
-  mongodb: ^7.6.0
+  # Exact: Mongoose 9.9.5 pins mongodb 7.5.0; keep the two equal so their Db/MongoClient types match.
+  mongodb: 7.5.0
   evlog: ^2.28.1
   firebase-admin: ^14.3.0
   nodemailer: ^10.0.1

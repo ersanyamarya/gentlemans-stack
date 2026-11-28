@@ -13,7 +13,7 @@ removes old windows. Call `ensureRateLimitIndexes(connection)` at startup so the
 `createRunInTransaction(connection)` (`@gentlemans-stack/mongodb-connector/transaction`) returns `runInTransaction(work)`, which runs `work(dbSession)` in
 one `session.withTransaction`: pass `dbSession` to every write that must commit or roll back together. `work` can run again on a
 transient error, so write only through `dbSession`. Transactions need a replica set; on a standalone database it throws an error
-saying so and writes nothing. Tests use `MongoMemoryReplSet`.
+saying so and writes nothing. Tests use `MongoMemoryReplSet`. Local infra (`LOCAL_INFRA`) runs MongoDB as a single-node replica set, so transactions work from the host too.
 
 ## API
 

@@ -8,7 +8,6 @@ const {
 } = require("../shared/generator-utils");
 
 const allowBuildsPattern = /^allowBuilds:\n(?: {2}.*\n?)*/m;
-const apiSuffixPattern = /-api$/;
 
 const getBuildPolicy = (tree) => {
 	const workspaceConfig = tree.read("pnpm-workspace.yaml", "utf8");
@@ -164,7 +163,7 @@ const createConfig = ({
 import { z } from "zod";
 
 const configSchema = z.object({
-	${usesMongoDb ? `mongoUri: z.string().describe("${envPrefix}_MONGO_URI"),\n\t` : ""}logLevel: z.enum(["error", "warn", "info", "debug"]).default("info").describe("LOG_LEVEL"),
+	${usesMongoDb ? `mongoUri: z.string().describe("MONGO_URI"),\n\t` : ""}logLevel: z.enum(["error", "warn", "info", "debug"]).default("info").describe("LOG_LEVEL"),
 	nodeEnv: z.enum(["development", "production", "test"]).default("development").describe("NODE_ENV"),
 	server: z.object({
 		address: z.string().describe("${envPrefix}_API_ADDRESS"),
@@ -354,8 +353,8 @@ SERVICE_ALLOW_UNAUTHENTICATED=false
 SERVICE_ENV_VARS=("NODE_ENV=production" "LOG_LEVEL=info" "${envPrefix}_API_ADDRESS=https://REPLACE_WITH_SERVICE_URL")
 ${
 	usesMongoDb
-		? `SERVICE_SECRET_REFS=("${envPrefix}_MONGO_URI=${envPrefix}_MONGO_URI:latest")
-SERVICE_ENV_SECRET_VALUES=("${envPrefix}_MONGO_URI|${envPrefix}_MONGO_URI")`
+		? `SERVICE_SECRET_REFS=("MONGO_URI=MONGO_URI:latest")
+SERVICE_ENV_SECRET_VALUES=("MONGO_URI|MONGO_URI")`
 		: "SERVICE_SECRET_REFS=()\nSERVICE_ENV_SECRET_VALUES=()"
 }
 `;
@@ -452,7 +451,7 @@ Generated Hono/oRPC service shell. It includes health, Scalar docs, OpenAPI, RPC
 
 Add these values to the repository root \`.env\`:
 
-${usesMongoDb ? `- \`${envPrefix}_MONGO_URI\` — MongoDB connection URI.\n` : ""}- \`${envPrefix}_API_ADDRESS\` — externally advertised service address.
+${usesMongoDb ? "- `MONGO_URI` — MongoDB connection URI, shared by every service.\n" : ""}- \`${envPrefix}_API_ADDRESS\` — externally advertised service address.
 - \`${envPrefix}_API_HOST\` — listener host; defaults to \`0.0.0.0\`.
 - \`${envPrefix}_API_PORT\` — listener port; defaults to \`3000\`.
 - \`LOG_LEVEL\` and \`NODE_ENV\` — shared logging/runtime configuration.
@@ -493,7 +492,7 @@ async function deployableServiceGenerator(tree, options) {
 	const { className, constantName } = names(projectName);
 	const projectRoot = joinPathFragments("services", projectName);
 	const usesMongoDb = (options.database ?? "mongodb") === "mongodb";
-	const databaseName = options.databaseName ?? projectName.replace(apiSuffixPattern, "");
+	const databaseName = options.databaseName ?? "gentlemans-stack";
 	const envPrefix = options.envPrefix ?? constantName;
 	const contracts = resolveContracts(tree, options.contracts);
 	const domains = resolveDomains(tree, options.domains);

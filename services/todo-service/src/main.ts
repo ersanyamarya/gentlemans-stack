@@ -24,7 +24,7 @@ const startTodoService = async () => {
 		name: "todo-service-mongodb",
 		options: {
 			autoIndex: true,
-			dbName: "todo-service",
+			dbName: "gentlemans-stack",
 			maxPoolSize: 10,
 			minPoolSize: 1,
 			serverSelectionTimeoutMS: 5000,

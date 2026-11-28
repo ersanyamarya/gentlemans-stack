@@ -25,15 +25,28 @@ RedisInsight ([`redis/redisinsight`](https://hub.docker.com/r/redis/redisinsight
 but source-available under Redis's own license (SSPL), not OSI-approved open source — fine for
 local dev tooling, worth knowing if that distinction matters to you.
 
-## Adding a database for a new service or app (MongoDB)
+## Replica set
 
-Services never use the Mongo root user. Each service gets its own database and scoped
-application user, provisioned by a script in `mongo/init/` — Mongo's
+MongoDB runs as a single-node replica set named `rs0`, because transactions need one (Better Auth's adapter
+uses them). The `mongodb` service's `entrypoint` writes a fresh keyfile to `/data/keyfile` and starts `mongod
+--replSet rs0 --keyFile /data/keyfile`; its healthcheck runs `rs.initiate` the first time (member `localhost:27017`)
+and passes once the node is primary.
+
+Existing `./mongo-data` is kept. After pulling this change, run `pnpm infra:up` to recreate the container. The
+connection URIs are unchanged: host clients connect to `localhost:27017` without `directConnection`.
+
+## The shared database (MongoDB)
+
+Services never use the Mongo root user. Every service shares one database, `gentlemans-stack`, and one scoped
+application user (`gentlemans_stack`), provisioned by [`mongo/init/10-gentlemans-stack.js`](mongo/init/10-gentlemans-stack.js).
+Each domain owns its own collections inside it, so a new service needs no new database or user: point its Mongo URI at
+`mongodb://gentlemans_stack:gentlemans_stack_local_dev@localhost:27017/gentlemans-stack`. The rest of this section is for
+when you really need a separate database — Mongo's
 [`docker-entrypoint-initdb.d`](https://hub.docker.com/_/mongo) mechanism runs every `.js`/`.sh`
 file there, in filename order, but **only the first time a container starts against an empty
 `./mongo-data`**.
 
-To add one, drop a new file next to [`mongo/init/10-todo-service.js`](mongo/init/10-todo-service.js),
+To add one, drop a new file next to [`mongo/init/10-gentlemans-stack.js`](mongo/init/10-gentlemans-stack.js),
 e.g. `mongo/init/20-my-service.js`:
 
 ```js

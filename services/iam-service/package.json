@@ -1,0 +1,146 @@
+{
+  "name": "@gentlemans-stack/iam-service",
+  "version": "0.0.1",
+  "private": true,
+  "dependencies": {
+    "@gentlemans-stack/app-errors": "workspace:*",
+    "@gentlemans-stack/auth": "workspace:*",
+    "@gentlemans-stack/cache": "workspace:*",
+    "@gentlemans-stack/configuration": "workspace:*",
+    "@gentlemans-stack/contract-kit": "workspace:*",
+    "@gentlemans-stack/mongodb-connector": "workspace:*",
+    "@gentlemans-stack/rate-limit": "workspace:*",
+    "@gentlemans-stack/server-setup": "workspace:*",
+    "@hono/node-server": "catalog:",
+    "@orpc/contract": "catalog:",
+    "@orpc/openapi": "catalog:",
+    "@orpc/server": "catalog:",
+    "@orpc/zod": "catalog:",
+    "better-auth": "catalog:",
+    "bson": "catalog:",
+    "evlog": "catalog:",
+    "hono": "catalog:",
+    "http-status-codes": "catalog:",
+    "mongodb": "catalog:",
+    "mongoose": "catalog:",
+    "zod": "catalog:"
+  },
+  "nx": {
+    "name": "iam-service",
+    "targets": {
+      "build": {
+        "configurations": {
+          "development": {},
+          "production": {
+            "esbuildOptions": {
+              "outExtension": {
+                ".js": ".js"
+              },
+              "sourcemap": false
+            }
+          }
+        },
+        "defaultConfiguration": "production",
+        "executor": "@nx/esbuild:esbuild",
+        "options": {
+          "assets": [
+            "services/iam-service/pnpm-workspace.yaml"
+          ],
+          "bundle": true,
+          "esbuildOptions": {
+            "outExtension": {
+              ".js": ".js"
+            },
+            "sourcemap": true
+          },
+          "format": [
+            "cjs"
+          ],
+          "main": "services/iam-service/src/main.ts",
+          "outputPath": "services/iam-service/dist",
+          "platform": "node",
+          "tsConfig": "services/iam-service/tsconfig.app.json"
+        },
+        "outputs": [
+          "{options.outputPath}"
+        ]
+      },
+      "copy-workspace-modules": {
+        "cache": true,
+        "dependsOn": [
+          "build"
+        ],
+        "executor": "@nx/js:copy-workspace-modules",
+        "options": {
+          "buildTarget": "build"
+        },
+        "outputs": [
+          "{workspaceRoot}/services/iam-service/dist/workspace_modules"
+        ]
+      },
+      "docker:build": {
+        "command": "node ../../scripts/build-docker-image.mjs iam-service",
+        "dependsOn": [
+          "build",
+          "prune"
+        ],
+        "options": {
+          "cwd": "services/iam-service"
+        }
+      },
+      "docker:run": {
+        "command": "node ../../scripts/run-docker-image.mjs iam-service",
+        "options": {
+          "cwd": "services/iam-service"
+        }
+      },
+      "prune": {
+        "dependsOn": [
+          "prune-lockfile",
+          "copy-workspace-modules"
+        ],
+        "executor": "nx:noop"
+      },
+      "prune-lockfile": {
+        "cache": true,
+        "dependsOn": [
+          "build"
+        ],
+        "executor": "@nx/js:prune-lockfile",
+        "options": {
+          "buildTarget": "build"
+        },
+        "outputs": [
+          "{workspaceRoot}/services/iam-service/dist/package.json",
+          "{workspaceRoot}/services/iam-service/dist/pnpm-lock.yaml"
+        ]
+      },
+      "serve": {
+        "configurations": {
+          "development": {
+            "buildTarget": "iam-service:build:development"
+          },
+          "production": {
+            "buildTarget": "iam-service:build:production"
+          }
+        },
+        "continuous": true,
+        "defaultConfiguration": "development",
+        "dependsOn": [
+          "build"
+        ],
+        "executor": "@nx/js:node",
+        "options": {
+          "buildTarget": "iam-service:build",
+          "runBuildTargetDependencies": false
+        }
+      },
+      "sync-deploy-deps": {
+        "command": "node scripts/sync-bundle-dependencies.mjs iam-service --check --skip-build",
+        "dependsOn": [
+          "build"
+        ]
+      }
+    }
+  }
+}

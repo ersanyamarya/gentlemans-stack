@@ -4,6 +4,16 @@ services:
   mongodb:
     image: mongo:7.0
     restart: unless-stopped
+    # A single-node replica set (rs0): MongoDB transactions need one, and it matches production. A replica set with
+    # auth enabled needs a keyfile; a single node only has to agree with itself, so a fresh one per start is fine.
+    entrypoint:
+      - bash
+      - -c
+      - >-
+        openssl rand -base64 756 > /data/keyfile
+        && chmod 400 /data/keyfile
+        && chown mongodb:mongodb /data/keyfile
+        && exec docker-entrypoint.sh mongod --replSet rs0 --keyFile /data/keyfile --bind_ip_all
     ports:
       - "${MONGO_PORT:-27017}:27017"
     environment:
@@ -12,9 +22,10 @@ services:
     volumes:
       - ./mongo-data:/data/db
       # Per-service databases/users are provisioned here, not via compose env vars.
-      # Add one script per service — see mongo/init/10-todo-service.js and LOCAL_INFRA/README.md.
+      # One shared database and user — see mongo/init/10-gentlemans-stack.js and LOCAL_INFRA/README.md.
       - ./mongo/init:/docker-entrypoint-initdb.d:ro
     healthcheck:
+      # Initiates the replica set the first time (idempotent), then passes once this node is primary.
       test:
         - CMD-SHELL
         - >-
@@ -22,11 +33,12 @@ services:
           --username "$${MONGO_INITDB_ROOT_USERNAME}"
           --password "$${MONGO_INITDB_ROOT_PASSWORD}"
           --authenticationDatabase admin
-          --eval "db.adminCommand({ ping: 1 }).ok" | grep 1
+          --eval "try { rs.status().ok } catch (e) { rs.initiate({ _id: 'rs0', members: [{ _id: 0, host: 'localhost:27017' }] }).ok }; db.hello().isWritablePrimary"
+          | grep true
       interval: 5s
-      timeout: 5s
+      timeout: 10s
       retries: 12
-      start_period: 10s
+      start_period: 15s
 
   mongo-express:
     image: mongo-express:1.0

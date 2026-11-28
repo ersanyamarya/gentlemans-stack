@@ -13,6 +13,53 @@ the top. Keep each entry short: what was learned/decided, and why it matters.
 
 ---
 
+## 2026-11-28 — IAM Phase 1 spike: Better Auth on Mongo, mounted beside oRPC
+
+Verified against better-auth 1.7.28, Mongoose 9.9.5, mongodb-memory-server and the local mongo:7.0.
+
+- **Adapter gets `client` and `db`.** `mongodbAdapter(db, { client })` (`better-auth/adapters/mongodb`) runs Better
+  Auth's multi-document writes in transactions. Passing only `db` failed at first: a standalone mongod (the original
+  LOCAL_INFRA compose) rejects transactions with "Transaction numbers are only allowed on a replica set member or
+  mongos". The fix was to run local Mongo as a single-node replica set (`rs0`, see `LOCAL_INFRA/README.md`) and pass
+  `client`; production must be a replica set or Atlas. See `services/iam-service/src/lib/auth.ts`.
+- **One mongodb version.** Mongoose 9.9.5 pins mongodb 7.5.0 exactly, so the workspace catalog pins `mongodb` to
+  `7.5.0` too (`pnpm-workspace.yaml`); the `Db` types now match and `services/iam-service/src/main.ts` needs no cast.
+  Bump Mongoose and the catalog `mongodb` together.
+- **Collections:** `session`, `user`, `account`, `verification`; `rateLimit` appears only once the database rate
+  limiter is enabled. `advanced.cookiePrefix` works (`gs.session_token`); the default prefix is `better-auth`.
+- **Cookies:** `<prefix>.session_token` (Max-Age 604800, HttpOnly, SameSite=Lax, Path=/, no Domain, no Secure over
+  http) and, with `session.cookieCache`, `<prefix>.session_data` (Max-Age = cache maxAge). The `bearer` plugin adds a
+  `set-auth-token` header (also in access-control-expose-headers) holding the signed token; `GET /api/auth/get-session`
+  and `auth.api.getSession({ headers })` accept the cookies or `Authorization: Bearer <that value>`. The admin plugin
+  adds `role` (default `user`) and `banned`. Not tested: how several roles are stored (docs say comma-separated).
+- **Revocation lags by cookieCache maxAge.** After `POST /api/auth/revoke-session` a bearer request fails at once, but
+  a cookie request still carrying `session_data` returns the user until the cache expires. Keep maxAge short.
+- **OpenAPI:** `auth.api.generateOpenAPISchema()` (with `openAPI({ disableDefaultReference: true })`) gives 45 paths
+  relative to the auth base path (`/sign-in/email`), `servers: [{ url: "<baseURL>/api/auth" }]`, schemas User,
+  Session, Account, Verification, plus its own `bearerAuth` scheme on every operation, which collides with the
+  service's JWT `bearerAuth` (`libs/server-setup/src/lib/orpc-server.ts`).
+- **Seam: `serviceServerApp({ mounts })`.** `libs/server-setup/src/lib/service-server.ts` registered `/api/*` then a
+  404 catch-all, so nothing could be mounted from outside. A mount's handler now sits at `path` and `path/*` after
+  evlog and compress, before `/api/*`. Its document is merged lazily (cached on success, retried on failure) after
+  `createOpenApiNormalizer`, which would otherwise rewrite foreign schemas (adds `x-enum-varnames`).
+  `libs/server-setup/src/lib/openapi-document-merge.ts` re-prefixes paths (mount path minus `/api`: `/auth/sign-in/email`),
+  namespaces every component section (`User` to `AuthUser`, `bearerAuth` to `AuthBearerAuth`) with refs rewritten,
+  moves top-level `security` onto the operations and throws on any path/component/operationId clash. Live:
+  `/openapi.json` showed 45 auth paths under `servers [{ url: "/api" }]`; `/docs` returned 200.
+- **Mounts are outside oRPC's CORSPlugin:** a cross-origin UI needs `cors()` on the mount (Phase 3).
+- **Rate limiting:** `rateLimit.customStorage` now needs an atomic `consume` (separate get/set are rejected), so
+  reusing `libs/rate-limit` needs a `consume` adapter; the default stays `storage: "database"`. Better Auth's limiter
+  covers `/api/auth/*` only; `libs/rate-limit` covers oRPC procedures.
+- **Local infra (OrbStack):** `LOCAL_INFRA/mongo/init` runs only against an empty `./mongo-data`, so an existing volume
+  needs the user created by hand (`LOCAL_INFRA/README.md`). `LOCAL_INFRA/mongo/init/10-gentlemans-stack.js` creates
+  the one shared `gentlemans_stack` user with readWrite on the shared `gentlemans-stack` database (every service and
+  Better Auth use it; each domain owns its own collections).
+- **Env:** `IAM_SERVICE_AUTH_SECRET` (32+ chars, env only, never logged), `IAM_SERVICE_BASE_URL`,
+  `IAM_SERVICE_TRUSTED_ORIGINS` (comma list, default
+  `http://localhost:4200`); default port 3001.
+
+---
+
 ## 2026-10-27 — device frames are PNG overlays, cut by `cut-devices.ts`
 
 The iPhone, iPad and both iPhone Duo frames are photo-real PNGs in `tools/image-gen-tools/assets/` with the screen
@@ -204,7 +251,7 @@ capture, and tilted variants keep a 5% margin. A site that hard-codes a shot's `
   product choice.
 - **The `deploy` target is `bash ../../platforms/gcp/cloud-run/deploy-cloud-run.sh <name>`**, not an Nx executor chain: the
   script already runs `nx docker:build`, so a `dependsOn` would build twice. Nx forwards `--dry-run` to it. The script needs
-  the secret source (`<PREFIX>_MONGO_URI`) exported even in `--dry-run`.
+  the secret source (`MONGO_URI`, shared by every service) exported even in `--dry-run`.
 - **Only `deployable-service` got the flags.** Core packages (connector, contract, model, domain) must never see a platform;
   the web app has no deploy consumer yet (YAGNI).
 - **No `platform` generator.** It would need `generator-utils`' tsconfig helpers parametrized on depth (they hardcode

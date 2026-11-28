@@ -55,6 +55,7 @@
     "@vitejs/plugin-react": "catalog:",
     "@vitest/coverage-v8": "catalog:",
     "@vitest/ui": "catalog:",
+    "better-auth": "catalog:",
     "bson": "catalog:",
     "class-variance-authority": "catalog:",
     "clsx": "catalog:",

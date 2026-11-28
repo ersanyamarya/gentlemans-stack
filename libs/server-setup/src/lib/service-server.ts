@@ -7,15 +7,41 @@ import { type EvlogVariables, evlog as honoEvlog } from "evlog/hono";
 import { Hono } from "hono";
 import { compress } from "hono/compress";
 import type { RequestContext } from "./context";
+import { createOpenApiSpecLoader, type ExtraOpenApiDocument } from "./openapi-document-merge";
 import { createOrpcServer, type OrpcServerOptions } from "./orpc-server";
 export type GetHealthData = () => Record<string, unknown> | Promise<Record<string, unknown>>;
+
+/** A plain Fetch-API handler mounted beside the oRPC routes, for example Better Auth's `auth.handler` at `/api/auth`. */
+export type ServiceMount = {
+	/** Receives the raw request (full URL, body unread); its response is passed through, compressed like any other. */
+	handler: (request: Request) => Response | Promise<Response>;
+	/** Merges the handler's own OpenAPI document, whose paths are relative to `path`, into `/openapi.json`. */
+	openApi?: Pick<ExtraOpenApiDocument, "document" | "namespace">;
+	/** Answers `path` and everything under it, ahead of `/api/*`. Must start with `/`; with `openApi` it must sit under `/api/`. */
+	path: string;
+};
 
 export type ServiceServerOptions = Omit<OrpcServerOptions, "apiUrl"> & {
 	cache: CacheStore;
 	getHealthData?: GetHealthData;
 	/** Where the health/metadata document is served. Defaults to `/`; set it when `/` belongs to a UI. */
 	healthRoute?: string;
+	mounts?: readonly ServiceMount[];
 	rateLimiter: RateLimiter;
+};
+
+const API_PREFIX = "/api";
+const TRAILING_SLASHES_PATTERN = /\/+$/;
+
+const resolveMountPath = ({ openApi, path }: ServiceMount): string => {
+	const mountPath = path.replace(TRAILING_SLASHES_PATTERN, "");
+	if (!mountPath.startsWith("/")) {
+		throw new Error(`Mount path "${path}" must start with "/"`);
+	}
+	if (openApi && !mountPath.startsWith(`${API_PREFIX}/`)) {
+		throw new Error(`Mount path "${path}" has an OpenAPI document, so it must sit under ${API_PREFIX}/ (the document's server)`);
+	}
+	return mountPath;
 };
 
 type HonoContext = EvlogVariables & {
@@ -62,14 +88,26 @@ export const serviceServerApp = <T extends { [k: string]: ContractRouter<Record<
 		getHealthData,
 		healthRoute = "/",
 		includeBearerAuth,
+		mounts = [],
 		openApiNormalizer,
 		rateLimiter,
 		serviceName,
 		serviceVersion,
 	} = options;
+	const resolvedMounts = mounts.map((mount) => ({ ...mount, path: resolveMountPath(mount) }));
 	const app = new Hono<HonoContext>();
 	app.use(honoEvlog());
 	app.use(compress());
+	// Registered before `/api/*` (Hono runs the first matching handler), so `/api/auth/...` never reaches oRPC's 404.
+	for (const { handler, path } of resolvedMounts) {
+		for (const route of [path, `${path}/*`]) {
+			app.all(route, async (c) => {
+				const response = await handler(c.req.raw);
+				// A copy with mutable headers, since middleware (compress's Vary) may set headers on a handler's immutable response.
+				return new Response(response.body, response);
+			});
+		}
+	}
 	app.get(healthRoute, async (c) =>
 		c.json({
 			health: getHealthData ? await getHealthData() : { status: "ok" },
@@ -90,7 +128,12 @@ export const serviceServerApp = <T extends { [k: string]: ContractRouter<Record<
 		serviceVersion,
 	});
 
-	app.get("/openapi.json", async (c) => c.json(await openApiSpec));
+	// Mount documents merge into the normalized oRPC spec; see openapi-document-merge.ts for why the normalizer skips them.
+	const getOpenApiSpec = createOpenApiSpecLoader(
+		openApiSpec,
+		resolvedMounts.flatMap(({ openApi, path }) => (openApi ? [{ ...openApi, pathPrefix: path.slice(API_PREFIX.length) }] : []))
+	);
+	app.get("/openapi.json", async (c) => c.json(await getOpenApiSpec()));
 
 	app.get("/docs", (c) => c.html(openAPIDocsHTML(`${serviceName} API Reference`, "/openapi.json")));
 
@@ -128,7 +171,7 @@ export const serviceServerApp = <T extends { [k: string]: ContractRouter<Record<
 
 	return {
 		fetch: app.fetch,
-		mainRoutes: [healthRoute, "/docs", "/openapi.json", "/rpc", "/api"],
+		mainRoutes: [healthRoute, "/docs", "/openapi.json", "/rpc", "/api", ...resolvedMounts.map(({ path }) => path)],
 	};
 };
 
