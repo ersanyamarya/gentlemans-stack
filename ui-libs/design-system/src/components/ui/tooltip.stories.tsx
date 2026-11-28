@@ -2,7 +2,7 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { Button } from "./button";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "./tooltip";
 
-const meta = { component: Tooltip, title: "Tooltip" } satisfies Meta<typeof Tooltip>;
+const meta = { component: Tooltip, title: "Overlays/Tooltip" } satisfies Meta<typeof Tooltip>;
 
 export default meta;
 

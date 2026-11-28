@@ -9,7 +9,7 @@ import {
 	DropdownMenuTrigger,
 } from "./dropdown-menu";
 
-const meta = { component: DropdownMenu, title: "DropdownMenu" } satisfies Meta<typeof DropdownMenu>;
+const meta = { component: DropdownMenu, title: "Overlays/DropdownMenu" } satisfies Meta<typeof DropdownMenu>;
 
 export default meta;
 

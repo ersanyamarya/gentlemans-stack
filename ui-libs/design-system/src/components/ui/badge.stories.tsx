@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { Badge } from "./badge";
 
-const meta = { component: Badge, title: "Badge" } satisfies Meta<typeof Badge>;
+const meta = { component: Badge, title: "Display/Badge" } satisfies Meta<typeof Badge>;
 
 export default meta;
 

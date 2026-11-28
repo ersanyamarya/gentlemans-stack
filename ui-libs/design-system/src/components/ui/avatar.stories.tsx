@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { Avatar, AvatarBadge, AvatarFallback, AvatarGroup, AvatarGroupCount } from "./avatar";
 
-const meta = { component: Avatar, title: "Avatar" } satisfies Meta<typeof Avatar>;
+const meta = { component: Avatar, title: "Display/Avatar" } satisfies Meta<typeof Avatar>;
 
 export default meta;
 

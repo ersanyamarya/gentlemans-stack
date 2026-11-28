@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { Switch } from "./switch";
 
-const meta = { component: Switch, title: "Switch" } satisfies Meta<typeof Switch>;
+const meta = { component: Switch, title: "Inputs/Switch" } satisfies Meta<typeof Switch>;
 
 export default meta;
 

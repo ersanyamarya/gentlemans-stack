@@ -12,7 +12,7 @@ import {
 } from "./alert-dialog";
 import { Button } from "./button";
 
-const meta = { component: AlertDialog, title: "AlertDialog" } satisfies Meta<typeof AlertDialog>;
+const meta = { component: AlertDialog, title: "Overlays/AlertDialog" } satisfies Meta<typeof AlertDialog>;
 
 export default meta;
 

@@ -12,7 +12,10 @@ const preview: Preview = {
 			</ThemeProvider>
 		),
 	],
-	parameters: { layout: "centered" },
+	parameters: {
+		layout: "centered",
+		options: { storySort: { method: "alphabetical", order: ["Inputs", "Overlays", "Display"] } },
+	},
 	tags: ["autodocs"],
 };
 

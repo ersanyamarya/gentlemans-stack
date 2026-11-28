@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "./accordion";
 
-const meta = { args: { collapsible: true, type: "single" }, component: Accordion, title: "Accordion" } satisfies Meta<
+const meta = { args: { collapsible: true, type: "single" }, component: Accordion, title: "Display/Accordion" } satisfies Meta<
 	typeof Accordion
 >;
 

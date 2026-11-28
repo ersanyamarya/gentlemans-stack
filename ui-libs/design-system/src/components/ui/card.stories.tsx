@@ -2,7 +2,7 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { Button } from "./button";
 import { Card, CardAction, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "./card";
 
-const meta = { component: Card, title: "Card" } satisfies Meta<typeof Card>;
+const meta = { component: Card, title: "Display/Card" } satisfies Meta<typeof Card>;
 
 export default meta;
 

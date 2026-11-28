@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { Table, TableBody, TableCaption, TableCell, TableHead, TableHeader, TableRow } from "./table";
 
-const meta = { component: Table, title: "Table" } satisfies Meta<typeof Table>;
+const meta = { component: Table, title: "Display/Table" } satisfies Meta<typeof Table>;
 
 export default meta;
 

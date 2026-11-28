@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "./tabs";
 
-const meta = { component: Tabs, title: "Tabs" } satisfies Meta<typeof Tabs>;
+const meta = { component: Tabs, title: "Display/Tabs" } satisfies Meta<typeof Tabs>;
 
 export default meta;
 

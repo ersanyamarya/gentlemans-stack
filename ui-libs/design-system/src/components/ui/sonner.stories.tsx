@@ -3,7 +3,7 @@ import { toast } from "sonner";
 import { Button } from "./button";
 import { Toaster } from "./sonner";
 
-const meta = { component: Toaster, title: "Sonner" } satisfies Meta<typeof Toaster>;
+const meta = { component: Toaster, title: "Overlays/Sonner" } satisfies Meta<typeof Toaster>;
 
 export default meta;
 

@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { Button } from "./button";
 
-const meta = { component: Button, title: "Button" } satisfies Meta<typeof Button>;
+const meta = { component: Button, title: "Inputs/Button" } satisfies Meta<typeof Button>;
 
 export default meta;
 

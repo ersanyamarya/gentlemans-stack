@@ -1,6 +1,7 @@
 export { toast } from "sonner";
 export { TokenShowcase } from "./components/token-showcase";
 export { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "./components/ui/accordion";
+export { ActionButton, type ActionButtonConfirm, type ActionButtonProps } from "./components/ui/action-button";
 export {
 	AlertDialog,
 	AlertDialogAction,

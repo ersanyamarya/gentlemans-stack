@@ -13,7 +13,7 @@ import {
 	SidebarTrigger,
 } from "./sidebar";
 
-const meta = { component: Sidebar, parameters: { layout: "fullscreen" }, title: "Sidebar" } satisfies Meta<typeof Sidebar>;
+const meta = { component: Sidebar, parameters: { layout: "fullscreen" }, title: "Display/Sidebar" } satisfies Meta<typeof Sidebar>;
 
 export default meta;
 

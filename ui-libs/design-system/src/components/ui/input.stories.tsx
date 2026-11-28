@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { Input } from "./input";
 
-const meta = { args: { placeholder: "Email" }, component: Input, title: "Input" } satisfies Meta<typeof Input>;
+const meta = { args: { placeholder: "Email" }, component: Input, title: "Inputs/Input" } satisfies Meta<typeof Input>;
 
 export default meta;
 

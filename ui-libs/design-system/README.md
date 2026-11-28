@@ -4,9 +4,11 @@ shadcn components, theme provider and generated design tokens shared by every we
 
 ## API
 
-Exported from `src/index.ts`: `Accordion`, `Badge`, `Button`, `Card`, `Input`, `Separator`, `Sheet`, `Sidebar` (provider, content, groups, menu, trigger, inset, `useSidebar`), `Skeleton`, `ThemeToggle`, `Tooltip`, `TokenShowcase`, plus `ThemeProvider`, `cn` and the localized-router helpers.
+Exported from `src/index.ts`: `Accordion`, `ActionButton` (a `Button` that runs an async `onAction`: pending state, `onDone`/`onError`, optional `confirm` dialog, or an external `pending` for submit buttons; props only, no toast or Query), `Badge`, `Button`, `Card`, `Input`, `Separator`, `Sheet`, `Sidebar` (provider, content, groups, menu, trigger, inset, `useSidebar`), `Skeleton`, `ThemeToggle`, `Tooltip`, `TokenShowcase`, plus `ThemeProvider`, `cn` and the localized-router helpers.
 
 Add components with the shadcn CLI, always pointed at this package: `pnpm dlx shadcn@latest add <name> -c ui-libs/design-system`. Answer `n` when it asks to overwrite an existing component.
+
+Tests: `pnpm nx run design-system:test` (Vitest + jsdom, specs beside the components).
 
 ## Storybook
 

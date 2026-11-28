@@ -2,7 +2,7 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { Button } from "./button";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle, SheetTrigger } from "./sheet";
 
-const meta = { component: Sheet, title: "Sheet" } satisfies Meta<typeof Sheet>;
+const meta = { component: Sheet, title: "Overlays/Sheet" } satisfies Meta<typeof Sheet>;
 
 export default meta;
 
