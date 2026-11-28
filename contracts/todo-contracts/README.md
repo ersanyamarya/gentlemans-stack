@@ -6,7 +6,7 @@ oRPC contract for **todo**: the typed request/response surface `todo-service` im
 
 - `todoContract`: the oRPC contract for todo procedures.
 - `createTodoInputSchema`, `deleteTodoResultSchema`: request and result schemas.
-- Type: `TodoContractMeta`.
+- Type: `TodoContractMeta` (cache tags, rate limit, and `intent`, the `WorkspaceIntent` a caller's role must allow).
 
 ## What's in here
 
@@ -14,12 +14,12 @@ oRPC contract for **todo**: the typed request/response surface `todo-service` im
 | --- | --- |
 | todo.contract.ts | todoContract, createTodoInputSchema, deleteTodoResultSchema |
 
-`todoContract` has four procedures over the portable `Todo` model (`id`, `title`, `done`, `createdAt`):
+`todoContract` has four procedures over the portable `Todo` model (`id`, `title`, `done`, `createdAt`, `ownerId`, `workspaceId`). Every input carries `workspaceId`, and every procedure declares the intent its `intent` meta names (checked by `createRequireIntent` in `todo-service`):
 
-- `list` — `GET /` — no input, returns every todo.
-- `create` — `POST /` — `{ title }` in, the created todo out.
-- `complete` — `POST /{id}/complete` — marks a todo done.
-- `delete` — `DELETE /{id}` — removes a todo.
+- `list` — `GET /` — `{ workspaceId }` in, the workspace's todos out. Intent `todo:read`.
+- `create` — `POST /` — `{ title, workspaceId }` in, the created todo out. Intent `todo:create`.
+- `complete` — `POST /{id}/complete` — marks a todo done. Intent `todo:complete`.
+- `delete` — `DELETE /{id}` — removes a todo. Intent `todo:delete`; a `member` may delete only their own todos (the handler enforces that).
 
 `create` declares `rateLimitContractError` (429) and a per-IP `rateLimit` rule of 30 calls per minute. `complete` and `delete` also declare `resourceNotFoundContractError` for the missing-id case. This is the worked example referenced from `CLAUDE.md`'s "adding an endpoint" recipe.
 

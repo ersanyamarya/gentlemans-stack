@@ -14,6 +14,12 @@ once the code or another doc states it or it stops being true.
 
 ---
 
+## 2026-11-28 — Todos moved into workspaces
+
+- Todos created before workspaces have no `workspaceId` (or `ownerId`). Every query now filters by `workspaceId`, so they are no longer listed, and `toTodo` would fail to parse them. Delete or migrate them by hand (`db.todos.deleteMany({ workspaceId: { $exists: false } })`); there is no migration.
+- The todo cache tag stays `todo` (a contract's `meta` is static, so it cannot carry a workspace id). The key already includes the input and so the workspace; a write only over-invalidates other workspaces' lists.
+- The cache middleware must come after authenticate and the intent guard, otherwise a cached list is returned before any check.
+
 ## 2026-11-28 — Workspace guard typing and in-process sign-up cookies
 
 - `auth.api.signUpEmail({ returnHeaders: true })` sends each of `session_token` and `session_data` twice, and only the last

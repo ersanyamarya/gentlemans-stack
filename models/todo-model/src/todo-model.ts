@@ -1,3 +1,4 @@
+import { workspaceIdSchema } from "@gentlemans-stack/workspace-model";
 import { z } from "zod";
 
 export const todoIdSchema = z
@@ -10,7 +11,9 @@ export const todoSchema = z
 		createdAt: z.iso.datetime(),
 		done: z.boolean(),
 		id: todoIdSchema,
+		ownerId: z.string(),
 		title: z.string(),
+		workspaceId: workspaceIdSchema,
 	})
 	.meta({ id: "Todo" });
 

@@ -1,8 +1,25 @@
 import { getPackageJsonContent, loadConfigFromEnv, numberTransformSchema } from "@gentlemans-stack/configuration";
 import { z } from "zod";
 
+// Exact origins only: a `*` would let any site send credentialed requests.
+const trustedOriginsSchema = z
+	.string()
+	.default("http://localhost:4200")
+	.transform((value) =>
+		value
+			.split(",")
+			.map((origin) => origin.trim())
+			.filter(Boolean)
+	)
+	.refine((origins) => origins.every((origin) => !origin.includes("*")), "Trusted origins must be exact, without wildcards");
+
 const configSchema = z.object({
 	cacheTtlMs: numberTransformSchema.default(30_000).describe("TODO_SERVICE_CACHE_TTL_MS"),
+	iam: z.object({
+		sessionCacheTtlMs: numberTransformSchema.default(60_000).describe("TODO_SERVICE_IAM_SESSION_CACHE_TTL_MS"),
+		timeoutMs: numberTransformSchema.default(3000).describe("TODO_SERVICE_IAM_TIMEOUT_MS"),
+		url: z.string().default("http://localhost:3001").describe("TODO_SERVICE_IAM_URL"),
+	}),
 	logLevel: z.enum(["error", "warn", "info", "debug"]).default("info").describe("LOG_LEVEL"),
 	mongoUri: z.string().describe("MONGO_URI"),
 	nodeEnv: z.enum(["development", "production", "test"]).default("development").describe("NODE_ENV"),
@@ -12,6 +29,7 @@ const configSchema = z.object({
 		host: z.string().default("0.0.0.0").describe("TODO_SERVICE_API_HOST"),
 		port: numberTransformSchema.default(3000).describe("TODO_SERVICE_API_PORT"),
 	}),
+	trustedOrigins: trustedOriginsSchema.describe("TODO_SERVICE_TRUSTED_ORIGINS"),
 });
 
 type TodoServiceConfig = z.infer<typeof configSchema> & {

@@ -2,7 +2,7 @@
 
 Hono/oRPC service implementing `todoContract` against `todo-domain`. This is the boilerplate's worked example: contract → domain → service → (`todo-ui`) wired end to end.
 
-It includes health, Scalar docs, OpenAPI, RPC, and REST transports, a `DevAuthProvider`-backed authenticate middleware, and the todo domain repository.
+It includes health, Scalar docs, OpenAPI, RPC, and REST transports, workspace-scoped authorization, and the todo domain repository.
 
 ## API
 
@@ -12,9 +12,11 @@ It includes health, Scalar docs, OpenAPI, RPC, and REST transports, a `DevAuthPr
 
 ## Endpoints
 
-`list` is open (no bearer token required); `create`, `complete`, and `delete` go through `createAuthenticateMiddleware` + `requireRole()` (authentication required, no specific role) — see `src/lib/create-app.ts`.
+Every procedure takes `workspaceId` and goes through `createAuthenticateMiddleware` and then `createRequireIntent` (`isRoleAllowed` from `workspace-model`), in `src/lib/create-app.ts`. No credential is a 401; a user who is not a member is a 403 `not_a_member`; a role without the procedure's intent (`todo:read`, `todo:create`, `todo:complete`, `todo:delete`) is a 403 `insufficient_role`. `delete` loads the todo first: an id that is not in the workspace is `RESOURCE_NOT_FOUND`, and a `member` deleting another member's todo is `USER_UNAUTHORIZED` `insufficient_role`; admins and owners delete any.
 
-`list` is cached (`.meta({ cache: ["todo"] })`); `create`, `complete`, and `delete` invalidate that cache (`.meta({ invalidatesCache: ["todo"] })`) after a successful write — see `@gentlemans-stack/cache`'s `createCacheMiddleware`, attached once in `src/lib/create-app.ts`.
+`createTodoServiceApp` takes `authProvider` and `resolveRole` as parameters. `main.ts` passes `createIamSessionAuthProvider` (forwards the caller's session cookie or bearer token to IAM `GET /api/auth/get-session`, with an `AbortSignal` timeout) and a `resolveRole` backed by `createWorkspaceDomainRepository(...).findMemberRole` on the shared Mongo connection (read-only). The browser cookie reaches todo-service only when todo-ui, IAM and todo-service are on one site (localhost ports count), and `corsOrigins` (credentialed CORS for `/rpc` and `/api`) lists the todo-ui origins. A test passes `createDevAuthProvider` and a fake `resolveRole`, so no IAM is needed.
+
+`list` is cached (`.meta({ cache: ["todo"] })`); `create`, `complete`, and `delete` invalidate that cache (`.meta({ invalidatesCache: ["todo"] })`) after a successful write — see `@gentlemans-stack/cache`'s `createCacheMiddleware`, attached in `src/lib/create-app.ts` after the intent guard, so a cached list is never served to a caller who may not read it. The cache key includes the input (so `workspaceId`); the tag is shared, so a write in one workspace drops every workspace's cached list (correct, a little eager).
 
 `create` is rate limited per client IP (`.meta({ rateLimit: { rules: [{ by: "ip", limit: 30, windowMs: 60_000 }] } })`). A refused call returns `429 RATE_LIMIT_EXCEEDED` with a `Retry-After` header. The client address is the last `x-forwarded-for` entry (`TRUSTED_PROXY_HOPS` in `src/lib/rate-limit.ts`). The limiter is `@gentlemans-stack/rate-limit` backed by Redis, in its own namespace so cache invalidation never clears rate-limit windows.
 
@@ -28,13 +30,16 @@ Add these values to the repository root `.env`:
 - `TODO_SERVICE_API_ADDRESS` — externally advertised service address.
 - `TODO_SERVICE_API_HOST` — listener host; defaults to `0.0.0.0`.
 - `TODO_SERVICE_API_PORT` — listener port; defaults to `3000`.
+- `TODO_SERVICE_IAM_URL` — IAM base URL used to verify sessions; defaults to `http://localhost:3001`.
+- `TODO_SERVICE_IAM_SESSION_CACHE_TTL_MS` — how long a verified session is trusted without asking IAM (capped at 300000); defaults to `60000`.
+- `TODO_SERVICE_IAM_TIMEOUT_MS` — timeout of the IAM session call; defaults to `3000`.
+- `TODO_SERVICE_TRUSTED_ORIGINS` — comma-separated exact todo-ui origins allowed to call with cookies, no wildcards; defaults to `http://localhost:4200`.
 - `LOG_LEVEL` and `NODE_ENV` — shared logging/runtime configuration.
 
 ## Extend this example
 
-1. Swap `createDevAuthProvider()` for `createJwtAuthProvider(...)` in `src/lib/create-app.ts` once real authentication is needed.
-2. Add roles to `requireRole(...)` once a real RBAC policy exists — `requireRole()` with no arguments only checks authentication.
-3. Register any additional shared OpenAPI schemas in `src/lib/openapi-schemas.ts`.
+1. Add a procedure: give its contract an `intent` and a `workspaceId` input, then implement it on the guarded implementer in `src/lib/create-app.ts`.
+2. Register any additional shared OpenAPI schemas in `src/lib/openapi-schemas.ts`.
 
 ## Commands
 

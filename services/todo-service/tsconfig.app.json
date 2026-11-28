@@ -47,6 +47,12 @@
     },
     {
       "path": "../../libs/rate-limit/tsconfig.lib.json"
+    },
+    {
+      "path": "../../models/workspace-model/tsconfig.lib.json"
+    },
+    {
+      "path": "../../domains/workspace-domain/tsconfig.lib.json"
     }
   ]
 }

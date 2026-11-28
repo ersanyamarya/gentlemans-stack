@@ -1,27 +1,65 @@
+import { createDevAuthProvider } from "@gentlemans-stack/auth";
 import { createCacheStore } from "@gentlemans-stack/cache/cache-store";
 import { createMemoryCacheProvider } from "@gentlemans-stack/cache/memory-cache-provider";
 import { createMemoryRateLimitProvider } from "@gentlemans-stack/rate-limit/memory-rate-limit-provider";
 import { createRateLimiter } from "@gentlemans-stack/rate-limit/rate-limiter";
 import { createDependencyDouble } from "@gentlemans-stack/test-support";
 import type { TodoDomainRepository } from "@gentlemans-stack/todo-domain";
+import type { WorkspaceRole } from "@gentlemans-stack/workspace-model";
 import { MongoServerError } from "mongodb";
 import { describe, expect, it } from "vitest";
 import { createTodoServiceApp, type TodoServiceDomains } from "../src/lib/create-app";
 
 const TODO_ID = "507f1f77bcf86cd799439011";
-const todoFixture = (overrides: Partial<{ done: boolean; title: string }> = {}) => ({
+const WORKSPACE_ID = "507f1f77bcf86cd799439022";
+const OTHER_WORKSPACE_ID = "507f1f77bcf86cd799439033";
+const ORIGIN = "http://localhost:4200";
+
+const todoFixture = (overrides: Partial<{ done: boolean; ownerId: string; title: string; workspaceId: string }> = {}) => ({
 	createdAt: "2026-09-15T10:30:00.000Z",
 	done: false,
 	id: TODO_ID,
+	ownerId: "member-1",
 	title: "Write plan",
+	workspaceId: WORKSPACE_ID,
 	...overrides,
 });
 
-const authedPost = (body: string) =>
+/** The dev provider trusts the bearer token as the caller's id, so a test picks its caller by token. */
+const asUser = (userId: string) => ({ authorization: `Bearer ${userId}` });
+
+const ROLES: Record<string, WorkspaceRole> = {
+	[`admin-1:${WORKSPACE_ID}`]: "admin",
+	[`member-1:${WORKSPACE_ID}`]: "member",
+	[`member-2:${WORKSPACE_ID}`]: "member",
+	[`owner-1:${WORKSPACE_ID}`]: "owner",
+	[`viewer-1:${WORKSPACE_ID}`]: "viewer",
+};
+
+const authedPost = (body: string, userId = "member-1") =>
 	new Request("http://localhost/api/", {
 		body,
-		headers: { authorization: "Bearer dev-token", "content-type": "application/json" },
+		headers: { ...asUser(userId), "content-type": "application/json" },
 		method: "POST",
+	});
+
+const createBody = (title = "Write plan") => JSON.stringify({ title, workspaceId: WORKSPACE_ID });
+
+const list = (userId?: string, workspaceId = WORKSPACE_ID) =>
+	new Request(`http://localhost/api/?workspaceId=${workspaceId}`, { headers: userId ? asUser(userId) : {} });
+
+const complete = (userId: string) =>
+	new Request(`http://localhost/api/${TODO_ID}/complete`, {
+		body: JSON.stringify({ workspaceId: WORKSPACE_ID }),
+		headers: { ...asUser(userId), "content-type": "application/json" },
+		method: "POST",
+	});
+
+const remove = (userId: string, workspaceId = WORKSPACE_ID) =>
+	new Request(`http://localhost/api/${TODO_ID}`, {
+		body: JSON.stringify({ workspaceId }),
+		headers: { ...asUser(userId), "content-type": "application/json" },
+		method: "DELETE",
 	});
 
 const INTERNAL_SERVICE_ERROR_BODY = {
@@ -32,17 +70,22 @@ const INTERNAL_SERVICE_ERROR_BODY = {
 	status: 500,
 };
 
-const createTodoDouble = () => createDependencyDouble<TodoDomainRepository>(["list", "create", "complete", "delete"]);
+const createTodoDouble = () => createDependencyDouble<TodoDomainRepository>(["list", "create", "complete", "delete", "findById"]);
 
 const createApp = (todo: ReturnType<typeof createTodoDouble> = createTodoDouble()) =>
 	createTodoServiceApp({
+		authProvider: createDevAuthProvider({ roles: [] }),
 		cache: createCacheStore(createMemoryCacheProvider()),
+		corsOrigins: [ORIGIN],
 		domains: { todo } as unknown as TodoServiceDomains,
 		getHealthData: undefined,
 		rateLimiter: createRateLimiter(createMemoryRateLimitProvider()),
+		resolveRole: async ({ userId, workspaceId }) => ROLES[`${userId}:${workspaceId}`],
 		serviceName: "todo-service",
 		serviceVersion: "0.0.1",
 	});
+
+const errorCode = async (response: Response) => (await response.json()) as { code: string; data: { cause?: string } };
 
 describe("todo-service HTTP service", () => {
 	it("serves service metadata from the health route", async () => {
@@ -65,137 +108,280 @@ describe("todo-service HTTP service", () => {
 		expect(Object.keys(spec.paths ?? {}).sort()).toEqual(["/", "/{id}", "/{id}/complete"]);
 	});
 
-	it("lists todos without authentication", async () => {
-		const todo = createTodoDouble();
-		todo.list.mockResolvedValue([]);
-		const app = createApp(todo);
-
-		const response = await app.fetch(new Request("http://localhost/api/"));
-
-		expect(response.status).toBe(200);
-		expect(await response.json()).toEqual([]);
-	});
-
-	it("rejects creating a todo without a bearer token", async () => {
+	it("answers a credentialed preflight from a trusted origin only", async () => {
 		const app = createApp();
-
-		const response = await app.fetch(
-			new Request("http://localhost/api/", {
-				body: JSON.stringify({ title: "Write plan" }),
-				headers: { "content-type": "application/json" },
-				method: "POST",
-			})
-		);
-
-		expect(response.status).toBe(401);
-	});
-
-	it("serves a cached list on a second call without hitting the domain again", async () => {
-		const todo = createTodoDouble();
-		todo.list.mockResolvedValue([]);
-		const app = createApp(todo);
-
-		await app.fetch(new Request("http://localhost/api/"));
-		const response = await app.fetch(new Request("http://localhost/api/"));
-
-		expect(response.status).toBe(200);
-		expect(await response.json()).toEqual([]);
-		expect(todo.list).toHaveBeenCalledTimes(1);
-	});
-
-	it("invalidates the cached list after creating a todo", async () => {
-		const todo = createTodoDouble();
-		todo.list.mockResolvedValue([]);
-		todo.create.mockResolvedValue(todoFixture());
-		const app = createApp(todo);
-
-		await app.fetch(new Request("http://localhost/api/"));
-		await app.fetch(
-			new Request("http://localhost/api/", {
-				body: JSON.stringify({ title: "Write plan" }),
-				headers: { authorization: "Bearer dev-token", "content-type": "application/json" },
-				method: "POST",
-			})
-		);
-		await app.fetch(new Request("http://localhost/api/"));
-
-		expect(todo.list).toHaveBeenCalledTimes(2);
-	});
-
-	it("creates a todo for an authenticated caller", async () => {
-		const todo = createTodoDouble();
-		todo.create.mockResolvedValue(todoFixture());
-		const app = createApp(todo);
-
-		const response = await app.fetch(
-			new Request("http://localhost/api/", {
-				body: JSON.stringify({ title: "Write plan" }),
-				headers: { authorization: "Bearer dev-token", "content-type": "application/json" },
-				method: "POST",
-			})
-		);
-
-		expect(response.status).toBe(200);
-		expect(todo.create).toHaveBeenCalledWith("Write plan");
-		expect(await response.json()).toMatchObject({ title: "Write plan" });
-	});
-
-	it("refuses creates over the per-IP limit with a 429 and a retry-after header", async () => {
-		const todo = createTodoDouble();
-		todo.create.mockResolvedValue(todoFixture());
-		const app = createApp(todo);
-		const createTodo = () =>
+		const preflight = (origin: string) =>
 			app.fetch(
 				new Request("http://localhost/api/", {
-					body: JSON.stringify({ title: "Write plan" }),
-					headers: {
-						authorization: "Bearer dev-token",
-						"content-type": "application/json",
-						"x-forwarded-for": "203.0.113.7",
-					},
+					headers: { "access-control-request-method": "GET", origin },
+					method: "OPTIONS",
+				})
+			);
+
+		const trusted = await preflight(ORIGIN);
+		const untrusted = await preflight("http://evil.example");
+
+		expect(trusted.headers.get("access-control-allow-origin")).toBe(ORIGIN);
+		expect(trusted.headers.get("access-control-allow-credentials")).toBe("true");
+		expect(untrusted.headers.get("access-control-allow-origin")).not.toBe("http://evil.example");
+	});
+
+	describe("list", () => {
+		it("rejects a caller without a credential", async () => {
+			const todo = createTodoDouble();
+			const app = createApp(todo);
+
+			const response = await app.fetch(list());
+
+			expect(response.status).toBe(401);
+			expect(todo.list).not.toHaveBeenCalled();
+		});
+
+		it("rejects a user who is not a member of the workspace", async () => {
+			const todo = createTodoDouble();
+			const app = createApp(todo);
+
+			const response = await app.fetch(list("stranger-1"));
+
+			expect(response.status).toBe(403);
+			expect(await errorCode(response)).toMatchObject({ code: "USER_UNAUTHORIZED", data: { cause: "not_a_member" } });
+			expect(todo.list).not.toHaveBeenCalled();
+		});
+
+		it("lets a viewer read the workspace's todos", async () => {
+			const todo = createTodoDouble();
+			todo.list.mockResolvedValue([todoFixture()]);
+			const app = createApp(todo);
+
+			const response = await app.fetch(list("viewer-1"));
+
+			expect(response.status).toBe(200);
+			expect(await response.json()).toEqual([todoFixture()]);
+			expect(todo.list).toHaveBeenCalledWith(WORKSPACE_ID);
+		});
+
+		it("serves a cached list on a second call without hitting the domain again", async () => {
+			const todo = createTodoDouble();
+			todo.list.mockResolvedValue([]);
+			const app = createApp(todo);
+
+			await app.fetch(list("viewer-1"));
+			const response = await app.fetch(list("viewer-1"));
+
+			expect(response.status).toBe(200);
+			expect(await response.json()).toEqual([]);
+			expect(todo.list).toHaveBeenCalledTimes(1);
+		});
+
+		it("never serves a cached list to a caller who may not read it", async () => {
+			const todo = createTodoDouble();
+			todo.list.mockResolvedValue([todoFixture()]);
+			const app = createApp(todo);
+			await app.fetch(list("viewer-1"));
+
+			const anonymous = await app.fetch(list());
+			const stranger = await app.fetch(list("stranger-1"));
+
+			expect(anonymous.status).toBe(401);
+			expect(stranger.status).toBe(403);
+		});
+
+		it("keeps one workspace's cached list apart from another's", async () => {
+			const todo = createTodoDouble();
+			todo.list.mockResolvedValue([]);
+			const app = createApp(todo);
+			ROLES[`viewer-1:${OTHER_WORKSPACE_ID}`] = "viewer";
+
+			await app.fetch(list("viewer-1", WORKSPACE_ID));
+			await app.fetch(list("viewer-1", OTHER_WORKSPACE_ID));
+
+			expect(todo.list.mock.calls).toEqual([[WORKSPACE_ID], [OTHER_WORKSPACE_ID]]);
+			delete ROLES[`viewer-1:${OTHER_WORKSPACE_ID}`];
+		});
+	});
+
+	describe("create", () => {
+		it("rejects creating a todo without a credential", async () => {
+			const app = createApp();
+
+			const response = await app.fetch(
+				new Request("http://localhost/api/", {
+					body: createBody(),
+					headers: { "content-type": "application/json" },
 					method: "POST",
 				})
 			);
 
-		const allowed = await Promise.all(Array.from({ length: 30 }, () => createTodo()));
-		expect(allowed.map(({ status }) => status)).toEqual(Array.from({ length: 30 }, () => 200));
-		const refused = await createTodo();
+			expect(response.status).toBe(401);
+		});
 
-		expect(refused.status).toBe(429);
-		expect(Number(refused.headers.get("retry-after"))).toBeGreaterThanOrEqual(1);
-		expect(todo.create).toHaveBeenCalledTimes(30);
+		it("refuses a viewer", async () => {
+			const todo = createTodoDouble();
+			const app = createApp(todo);
+
+			const response = await app.fetch(authedPost(createBody(), "viewer-1"));
+
+			expect(response.status).toBe(403);
+			expect(await errorCode(response)).toMatchObject({ code: "USER_UNAUTHORIZED", data: { cause: "insufficient_role" } });
+			expect(todo.create).not.toHaveBeenCalled();
+		});
+
+		it("creates a todo owned by the caller in the workspace", async () => {
+			const todo = createTodoDouble();
+			todo.create.mockResolvedValue(todoFixture());
+			const app = createApp(todo);
+
+			const response = await app.fetch(authedPost(createBody()));
+
+			expect(response.status).toBe(200);
+			expect(todo.create).toHaveBeenCalledWith({ ownerId: "member-1", title: "Write plan", workspaceId: WORKSPACE_ID });
+			expect(await response.json()).toMatchObject({ ownerId: "member-1", title: "Write plan", workspaceId: WORKSPACE_ID });
+		});
+
+		it("invalidates the cached list after creating a todo", async () => {
+			const todo = createTodoDouble();
+			todo.list.mockResolvedValue([]);
+			todo.create.mockResolvedValue(todoFixture());
+			const app = createApp(todo);
+
+			await app.fetch(list("viewer-1"));
+			await app.fetch(authedPost(createBody()));
+			await app.fetch(list("viewer-1"));
+
+			expect(todo.list).toHaveBeenCalledTimes(2);
+		});
+
+		it("refuses creates over the per-IP limit with a 429 and a retry-after header", async () => {
+			const todo = createTodoDouble();
+			todo.create.mockResolvedValue(todoFixture());
+			const app = createApp(todo);
+			const createTodo = () =>
+				app.fetch(
+					new Request("http://localhost/api/", {
+						body: createBody(),
+						headers: { ...asUser("member-1"), "content-type": "application/json", "x-forwarded-for": "203.0.113.7" },
+						method: "POST",
+					})
+				);
+
+			const allowed = await Promise.all(Array.from({ length: 30 }, () => createTodo()));
+			expect(allowed.map(({ status }) => status)).toEqual(Array.from({ length: 30 }, () => 200));
+			const refused = await createTodo();
+
+			expect(refused.status).toBe(429);
+			expect(Number(refused.headers.get("retry-after"))).toBeGreaterThanOrEqual(1);
+			expect(todo.create).toHaveBeenCalledTimes(30);
+		});
 	});
 
-	it("completes a todo for an authenticated caller", async () => {
-		const todo = createTodoDouble();
-		todo.complete.mockResolvedValue(todoFixture({ done: true }));
-		const app = createApp(todo);
+	describe("complete", () => {
+		it("refuses a viewer", async () => {
+			const todo = createTodoDouble();
+			const app = createApp(todo);
 
-		const response = await app.fetch(
-			new Request(`http://localhost/api/${TODO_ID}/complete`, {
-				headers: { authorization: "Bearer dev-token" },
-				method: "POST",
-			})
-		);
+			const response = await app.fetch(complete("viewer-1"));
 
-		expect(response.status).toBe(200);
-		expect(todo.complete).toHaveBeenCalledWith(TODO_ID);
+			expect(response.status).toBe(403);
+			expect(todo.complete).not.toHaveBeenCalled();
+		});
+
+		it("completes a todo for a member", async () => {
+			const todo = createTodoDouble();
+			todo.complete.mockResolvedValue(todoFixture({ done: true }));
+			const app = createApp(todo);
+
+			const response = await app.fetch(complete("member-1"));
+
+			expect(response.status).toBe(200);
+			expect(todo.complete).toHaveBeenCalledWith({ id: TODO_ID, workspaceId: WORKSPACE_ID });
+		});
 	});
 
-	it("deletes a todo for an authenticated caller", async () => {
-		const todo = createTodoDouble();
-		todo.delete.mockResolvedValue(todoFixture());
-		const app = createApp(todo);
+	describe("delete", () => {
+		it("refuses a caller without a credential", async () => {
+			const app = createApp();
 
-		const response = await app.fetch(
-			new Request(`http://localhost/api/${TODO_ID}`, {
-				headers: { authorization: "Bearer dev-token" },
-				method: "DELETE",
-			})
-		);
+			const response = await app.fetch(
+				new Request(`http://localhost/api/${TODO_ID}`, {
+					body: JSON.stringify({ workspaceId: WORKSPACE_ID }),
+					headers: { "content-type": "application/json" },
+					method: "DELETE",
+				})
+			);
 
-		expect(response.status).toBe(200);
-		expect(todo.delete).toHaveBeenCalledWith(TODO_ID);
+			expect(response.status).toBe(401);
+		});
+
+		it("refuses a viewer", async () => {
+			const todo = createTodoDouble();
+			const app = createApp(todo);
+
+			const response = await app.fetch(remove("viewer-1"));
+
+			expect(response.status).toBe(403);
+			expect(todo.delete).not.toHaveBeenCalled();
+		});
+
+		it("lets a member delete their own todo", async () => {
+			const todo = createTodoDouble();
+			todo.findById.mockResolvedValue(todoFixture({ ownerId: "member-1" }));
+			todo.delete.mockResolvedValue(todoFixture());
+			const app = createApp(todo);
+
+			const response = await app.fetch(remove("member-1"));
+
+			expect(response.status).toBe(200);
+			expect(await response.json()).toEqual({ id: TODO_ID });
+			expect(todo.delete).toHaveBeenCalledWith({ id: TODO_ID, workspaceId: WORKSPACE_ID });
+		});
+
+		it("refuses a member deleting another member's todo", async () => {
+			const todo = createTodoDouble();
+			todo.findById.mockResolvedValue(todoFixture({ ownerId: "member-2" }));
+			const app = createApp(todo);
+
+			const response = await app.fetch(remove("member-1"));
+
+			expect(response.status).toBe(403);
+			expect(await errorCode(response)).toMatchObject({ code: "USER_UNAUTHORIZED", data: { cause: "insufficient_role" } });
+			expect(todo.delete).not.toHaveBeenCalled();
+		});
+
+		it.each(["admin-1", "owner-1"])("lets %s delete any member's todo", async (userId) => {
+			const todo = createTodoDouble();
+			todo.findById.mockResolvedValue(todoFixture({ ownerId: "member-2" }));
+			todo.delete.mockResolvedValue(todoFixture());
+			const app = createApp(todo);
+
+			const response = await app.fetch(remove(userId));
+
+			expect(response.status).toBe(200);
+			expect(todo.delete).toHaveBeenCalledTimes(1);
+		});
+
+		it("answers RESOURCE_NOT_FOUND for a todo id that is not in the workspace", async () => {
+			const todo = createTodoDouble();
+			todo.findById.mockResolvedValue(undefined);
+			const app = createApp(todo);
+
+			const response = await app.fetch(remove("admin-1"));
+
+			expect(response.status).toBe(404);
+			expect(await errorCode(response)).toMatchObject({ code: "RESOURCE_NOT_FOUND" });
+			expect(todo.findById).toHaveBeenCalledWith({ id: TODO_ID, workspaceId: WORKSPACE_ID });
+			expect(todo.delete).not.toHaveBeenCalled();
+		});
+
+		it("refuses an admin of one workspace deleting through another workspace id", async () => {
+			const todo = createTodoDouble();
+			const app = createApp(todo);
+
+			const response = await app.fetch(remove("admin-1", OTHER_WORKSPACE_ID));
+
+			expect(response.status).toBe(403);
+			expect(await errorCode(response)).toMatchObject({ data: { cause: "not_a_member" } });
+			expect(todo.findById).not.toHaveBeenCalled();
+		});
 	});
 
 	it("answers a body that is not JSON with the contract's SYNTAX_ERROR", async () => {
@@ -212,7 +398,7 @@ describe("todo-service HTTP service", () => {
 	it("answers invalid input with INPUT_VALIDATION_ERROR and its issues", async () => {
 		const app = createApp();
 
-		const response = await app.fetch(authedPost(JSON.stringify({ title: 5 })));
+		const response = await app.fetch(authedPost(JSON.stringify({ title: 5, workspaceId: WORKSPACE_ID })));
 
 		expect(response.status).toBe(400);
 		expect(await response.json()).toMatchObject({
@@ -230,7 +416,7 @@ describe("todo-service HTTP service", () => {
 		todo.create.mockRejectedValue(error);
 		const app = createApp(todo);
 
-		const response = await app.fetch(authedPost(JSON.stringify({ title: "Write plan" })));
+		const response = await app.fetch(authedPost(createBody()));
 
 		expect(response.status).toBe(500);
 		expect(await response.json()).toEqual(INTERNAL_SERVICE_ERROR_BODY);
@@ -241,7 +427,7 @@ describe("todo-service HTTP service", () => {
 		todo.create.mockResolvedValue({ id: "secret" } as never);
 		const app = createApp(todo);
 
-		const response = await app.fetch(authedPost(JSON.stringify({ title: "Write plan" })));
+		const response = await app.fetch(authedPost(createBody()));
 
 		expect(response.status).toBe(500);
 		expect(await response.json()).toEqual(INTERNAL_SERVICE_ERROR_BODY);

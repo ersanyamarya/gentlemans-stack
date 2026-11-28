@@ -49,7 +49,12 @@ vi.mock("../lib/iam-orpc", () => ({
 			create: { mutationOptions: () => ({}) },
 			listMine: {
 				key: () => ["workspaces", "mine"],
-				queryOptions: () => ({ queryFn: async () => [], queryKey: ["workspaces", "mine"] }),
+				queryOptions: () => ({
+					queryFn: async () => [
+						{ createdAt: "2026-09-15T10:30:00.000Z", id: "507f1f77bcf86cd799439022", members: [], name: "Home" },
+					],
+					queryKey: ["workspaces", "mine"],
+				}),
 			},
 		},
 	},

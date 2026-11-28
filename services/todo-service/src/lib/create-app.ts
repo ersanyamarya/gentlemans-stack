@@ -1,4 +1,5 @@
-import { createAuthenticateMiddleware, createDevAuthProvider, requireRole } from "@gentlemans-stack/auth";
+import { AppError } from "@gentlemans-stack/app-errors";
+import { type AuthProvider, createAuthenticateMiddleware, createRequireIntent, type Principal } from "@gentlemans-stack/auth";
 import { createCacheMiddleware } from "@gentlemans-stack/cache/cache.middleware";
 import type { CacheStore } from "@gentlemans-stack/cache/cache-store";
 import type { RateLimiter } from "@gentlemans-stack/rate-limit/rate-limit-provider";
@@ -6,6 +7,7 @@ import type { RequestContext } from "@gentlemans-stack/server-setup/context";
 import { type GetHealthData, serviceServerApp } from "@gentlemans-stack/server-setup/service-server";
 import { todoContract } from "@gentlemans-stack/todo-contracts";
 import type { TodoDomainRepository } from "@gentlemans-stack/todo-domain";
+import { isRoleAllowed, type WorkspaceIntent, type WorkspaceRole } from "@gentlemans-stack/workspace-model";
 import { implement } from "@orpc/server";
 import { serviceOpenApiSchemas } from "./openapi-schemas";
 import { createTodoRateLimitMiddleware } from "./rate-limit";
@@ -14,42 +16,89 @@ export type TodoServiceDomains = {
 	todo: TodoDomainRepository;
 };
 
+/** The context after authentication: `principal` is always set, so the intent guard and the handlers can rely on it. */
+type AuthenticatedContext = RequestContext & { principal: Principal<unknown> };
+
+/** The caller's role in a workspace, or `undefined` when they are not a member. */
+export type ResolveRole = (params: { userId: string; workspaceId: string }) => Promise<WorkspaceRole | undefined>;
+
 type CreateTodoServiceAppParams = {
+	/** Verifies the caller's credential (the IAM session provider in production). */
+	authProvider: AuthProvider<RequestContext, unknown>;
 	cache: CacheStore;
+	/** Browser origins allowed to call `/rpc` and `/api` with cookies. */
+	corsOrigins: readonly string[];
 	domains: TodoServiceDomains;
 	getHealthData: GetHealthData | undefined;
 	rateLimiter: RateLimiter;
+	resolveRole: ResolveRole;
 	serviceName: string;
 	serviceVersion: string;
 };
 
 export const createTodoServiceApp = ({
+	authProvider,
 	cache,
+	corsOrigins,
 	domains,
 	getHealthData,
 	rateLimiter,
+	resolveRole,
 	serviceName,
 	serviceVersion,
 }: CreateTodoServiceAppParams) => {
-	const authenticate = createAuthenticateMiddleware<RequestContext>(createDevAuthProvider());
+	const authenticate = createAuthenticateMiddleware<RequestContext, unknown>(authProvider);
+	const requireIntent = createRequireIntent<AuthenticatedContext, WorkspaceIntent, WorkspaceRole>({
+		isIntentAllowed: isRoleAllowed,
+		resolveRole: ({ userId, workspaceId }) => resolveRole({ userId, workspaceId }),
+	});
 	const cacheMiddleware = createCacheMiddleware<RequestContext>();
 	const rateLimitMiddleware = createTodoRateLimitMiddleware();
-	// Rate limiting runs first so refused and cached calls both count. Cache/invalidation apply repo-wide from each procedure's metadata.
-	const publicImplementer = implement(todoContract).$context<RequestContext>().use(rateLimitMiddleware).use(cacheMiddleware);
-	// list stays open (no auth); create/complete/delete require an authenticated caller.
-	const protectedImplementer = publicImplementer.use(authenticate).use(requireRole());
+	// Rate limiting runs first so refused calls count. Every procedure is authenticated and intent-checked before the cache
+	// is read, so a cached list is never served to a caller who may not read it. The cache key carries the input, which
+	// includes `workspaceId`, so workspaces never share an entry.
+	const guarded = implement(todoContract)
+		.$context<RequestContext>()
+		.use(rateLimitMiddleware)
+		.use(authenticate)
+		.use(requireIntent)
+		.use(cacheMiddleware);
 
-	const router = publicImplementer.router({
-		complete: protectedImplementer.complete.handler(({ input }) => domains.todo.complete(input.id)),
-		create: protectedImplementer.create.handler(({ input }) => domains.todo.create(input.title)),
-		delete: protectedImplementer.delete.handler(({ input }) => domains.todo.delete(input.id)),
-		list: publicImplementer.list.handler(() => domains.todo.list()),
-	});
+	const callerId = (context: { principal?: Principal<unknown> }): string => {
+		if (!context.principal) {
+			throw new AppError("USER_UNAUTHENTICATED", { cause: "missing_token" });
+		}
+		return context.principal.id;
+	};
+
+	const router = implement(todoContract)
+		.$context<RequestContext>()
+		.router({
+			complete: guarded.complete.handler(({ input }) => domains.todo.complete({ id: input.id, workspaceId: input.workspaceId })),
+			create: guarded.create.handler(({ context, input }) =>
+				domains.todo.create({ ownerId: callerId(context), title: input.title, workspaceId: input.workspaceId })
+			),
+			delete: guarded.delete.handler(async ({ context, input }) => {
+				const { id, workspaceId } = input;
+				const todo = await domains.todo.findById({ id, workspaceId });
+				if (!todo) {
+					throw new AppError("RESOURCE_NOT_FOUND", { resource: "todo" });
+				}
+				// Members delete only their own todos; admins and owners delete any.
+				if (context.membership.role === "member" && todo.ownerId !== callerId(context)) {
+					throw new AppError("USER_UNAUTHORIZED", { cause: "insufficient_role" }, { intent: "todo:delete" });
+				}
+				await domains.todo.delete({ id, workspaceId });
+				return { id };
+			}),
+			list: guarded.list.handler(({ input }) => domains.todo.list(input.workspaceId)),
+		});
 
 	return {
 		...serviceServerApp(router, {
 			cache,
 			commonSchemas: serviceOpenApiSchemas,
+			corsOrigins,
 			getHealthData,
 			includeBearerAuth: true,
 			rateLimiter,

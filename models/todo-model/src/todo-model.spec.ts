@@ -5,7 +5,9 @@ const todo = {
 	createdAt: "2026-09-15T10:30:00.000Z",
 	done: false,
 	id: "507f1f77bcf86cd799439011",
+	ownerId: "user-1",
 	title: "Ship the refactor",
+	workspaceId: "507f1f77bcf86cd799439022",
 };
 
 describe("todoIdSchema", () => {
@@ -26,5 +28,14 @@ describe("todoSchema", () => {
 
 	it("rejects native Date values", () => {
 		expect(todoSchema.safeParse({ ...todo, createdAt: new Date(todo.createdAt) }).success).toBe(false);
+	});
+
+	it("requires an owner and a workspace", () => {
+		const { ownerId: _ownerId, ...withoutOwner } = todo;
+		const { workspaceId: _workspaceId, ...withoutWorkspace } = todo;
+
+		expect(todoSchema.safeParse(withoutOwner).success).toBe(false);
+		expect(todoSchema.safeParse(withoutWorkspace).success).toBe(false);
+		expect(todoSchema.safeParse({ ...todo, workspaceId: "not-an-id" }).success).toBe(false);
 	});
 });

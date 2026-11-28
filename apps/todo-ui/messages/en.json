@@ -136,6 +136,7 @@
   "todo_empty": "No todos yet.",
   "todo_intro": "Contract → domain → service → UI, wired end to end with the generated boilerplate.",
   "todo_loading": "Loading todos…",
+  "todo_no_workspace": "Create or select a workspace to see its todos.",
   "todo_open": "Open",
   "todo_placeholder": "What needs doing?",
   "todo_service_error": "Could not reach todo-service.",

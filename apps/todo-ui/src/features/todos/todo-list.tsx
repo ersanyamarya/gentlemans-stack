@@ -1,14 +1,18 @@
 import { Badge, Button } from "@gentlemans-stack/design-system";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { skipToken, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useCallback, useState } from "react";
 import { orpc } from "../../lib/orpc";
 import { m } from "../../paraglide/messages.js";
+import { useActiveWorkspace } from "../workspaces/active-workspace";
 
 export const TodoList = () => {
 	const queryClient = useQueryClient();
 	const [title, setTitle] = useState("");
 
-	const todosQuery = useQuery(orpc.list.queryOptions());
+	const { active, isLoading: workspaceLoading } = useActiveWorkspace();
+	const workspaceId = active?.id;
+
+	const todosQuery = useQuery(orpc.list.queryOptions({ input: workspaceId ? { workspaceId } : skipToken }));
 	const invalidateTodos = () => queryClient.invalidateQueries({ queryKey: orpc.list.key() });
 
 	const createTodo = useMutation(orpc.create.mutationOptions({ onSuccess: invalidateTodos }));
@@ -20,33 +24,37 @@ export const TodoList = () => {
 	const handleSubmit = useCallback(
 		(event: React.FormEvent<HTMLFormElement>) => {
 			event.preventDefault();
-			if (!title.trim()) {
+			if (!(workspaceId && title.trim())) {
 				return;
 			}
-			createTodo.mutate({ title: title.trim() });
+			createTodo.mutate({ title: title.trim(), workspaceId });
 			setTitle("");
 		},
-		[createTodo, title]
+		[createTodo, title, workspaceId]
 	);
 
 	const handleCompleteClick = useCallback(
 		(event: React.MouseEvent<HTMLButtonElement>) => {
 			const { id } = event.currentTarget.dataset;
-			if (id) {
-				completeTodo.mutate({ id });
+			if (id && workspaceId) {
+				completeTodo.mutate({ id, workspaceId });
 			}
 		},
-		[completeTodo]
+		[completeTodo, workspaceId]
 	);
 	const handleDeleteClick = useCallback(
 		(event: React.MouseEvent<HTMLButtonElement>) => {
 			const { id } = event.currentTarget.dataset;
-			if (id) {
-				deleteTodo.mutate({ id });
+			if (id && workspaceId) {
+				deleteTodo.mutate({ id, workspaceId });
 			}
 		},
-		[deleteTodo]
+		[deleteTodo, workspaceId]
 	);
+
+	if (!active) {
+		return <p className="text-muted-foreground text-sm">{workspaceLoading ? m.todo_loading() : m.todo_no_workspace()}</p>;
+	}
 
 	return (
 		<div className="flex flex-col gap-4">

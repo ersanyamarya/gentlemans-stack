@@ -136,6 +136,7 @@
   "todo_empty": "Noch keine Aufgaben.",
   "todo_intro": "Contract → Domain → Service → UI, durchgängig mit dem generierten Boilerplate verdrahtet.",
   "todo_loading": "Aufgaben werden geladen…",
+  "todo_no_workspace": "Erstelle oder wähle einen Arbeitsbereich, um seine Aufgaben zu sehen.",
   "todo_open": "Offen",
   "todo_placeholder": "Was ist zu tun?",
   "todo_service_error": "todo-service ist nicht erreichbar.",

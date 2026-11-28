@@ -17,7 +17,9 @@ export type TodoMongooseModel = Model<TodoPersistence>;
 
 const todoSchemaDefinition = {
 	done: { default: false, type: Boolean },
+	ownerId: { required: true, type: String },
 	title: { required: true, type: String },
+	workspaceId: { required: true, type: String },
 } satisfies TodoSchemaDefinition;
 
 const todoSchema = new Schema<TodoPersistence, TodoMongooseModel>(todoSchemaDefinition, {
@@ -26,6 +28,10 @@ const todoSchema = new Schema<TodoPersistence, TodoMongooseModel>(todoSchemaDefi
 	collection: "todos",
 	timestamps: true,
 });
+
+// Every query is scoped to one workspace and listed oldest first. Key order is the index order, so it is not sorted alphabetically.
+// biome-ignore assist/source/useSortedKeys: workspaceId must lead the compound index
+todoSchema.index({ workspaceId: 1, createdAt: 1 });
 
 export const getTodoModel = (mongooseConnection: mongoose.Connection): TodoMongooseModel =>
 	(mongooseConnection.models.Todo as TodoMongooseModel) ||

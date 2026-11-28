@@ -1,3 +1,4 @@
+import { createIamSessionAuthProvider } from "@gentlemans-stack/auth";
 import { createCacheStore } from "@gentlemans-stack/cache/cache-store";
 import { createRedisCacheProvider } from "@gentlemans-stack/cache/redis-cache-provider";
 import { createMongoDBConnector } from "@gentlemans-stack/mongodb-connector";
@@ -7,6 +8,7 @@ import { createRedisConnector } from "@gentlemans-stack/redis-connector";
 import { exceptions } from "@gentlemans-stack/server-setup/exceptions";
 import { gracefulShutdown } from "@gentlemans-stack/server-setup/graceful-shutdown";
 import { createTodoDomainRepository } from "@gentlemans-stack/todo-domain";
+import { createWorkspaceDomainRepository } from "@gentlemans-stack/workspace-domain";
 import { serve } from "@hono/node-server";
 import { initLogger, log as topLogger } from "evlog";
 import { loadTodoServiceConfig } from "./lib/config";
@@ -35,6 +37,8 @@ const startTodoService = async () => {
 	const domains = {
 		todo: createTodoDomainRepository(mongodbConnector.getConnection(), topLogger),
 	};
+	// Read-only use of IAM's workspace collection on the shared connection: it answers "what is this user's role here".
+	const workspaces = createWorkspaceDomainRepository(mongodbConnector.getConnection(), topLogger);
 
 	const redisConnector = createRedisConnector(topLogger, {
 		name: "todo-service-redis",
@@ -51,11 +55,21 @@ const startTodoService = async () => {
 		createRedisRateLimitProvider(redisConnector.getConnection(), { namespace: "todo-service-rate-limit", now: undefined })
 	);
 
+	// Caller identity comes from IAM's session endpoint. A slow IAM must not hang a request, so the call is time-limited.
+	const authProvider = createIamSessionAuthProvider({
+		cacheTtlMs: config.iam.sessionCacheTtlMs,
+		fetch: (url, init) => fetch(url, { ...init, signal: AbortSignal.timeout(config.iam.timeoutMs) }),
+		getSessionUrl: () => `${config.iam.url}/api/auth/get-session`,
+	});
+
 	const { fetch: appFetch, mainRoutes } = createTodoServiceApp({
+		authProvider,
 		cache,
+		corsOrigins: config.trustedOrigins,
 		domains,
 		getHealthData: () => ({ [mongoDbName]: healthCheck(), [redisName]: redisHealthCheck() }),
 		rateLimiter,
+		resolveRole: ({ userId, workspaceId }) => workspaces.findMemberRole({ userId, workspaceId }),
 		serviceName: config.service.name,
 		serviceVersion: config.service.version,
 	});

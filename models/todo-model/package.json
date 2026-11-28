@@ -13,6 +13,7 @@
   "main": "./src/index.ts",
   "types": "./src/index.ts",
   "dependencies": {
+    "@gentlemans-stack/workspace-model": "workspace:*",
     "zod": "catalog:"
   },
   "devDependencies": {

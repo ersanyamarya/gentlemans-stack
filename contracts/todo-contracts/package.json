@@ -15,6 +15,7 @@
   "dependencies": {
     "@gentlemans-stack/contract-kit": "workspace:*",
     "@gentlemans-stack/todo-model": "workspace:*",
+    "@gentlemans-stack/workspace-model": "workspace:*",
     "@orpc/contract": "catalog:",
     "zod": "catalog:"
   },
