@@ -7,6 +7,7 @@ import { deLocalizeUrl, localizeUrl, overwriteGetLocale } from "../paraglide/run
 import { routeTree } from "../routeTree.gen";
 
 const auth = vi.hoisted(() => ({
+	listUsers: vi.fn().mockResolvedValue({ data: { total: 0, users: [] }, error: null }),
 	session: null as { user: { name: string; role?: string } } | null,
 	signIn: vi.fn(),
 	signOut: vi.fn(),
@@ -15,7 +16,7 @@ const auth = vi.hoisted(() => ({
 
 vi.mock("../lib/auth-client", () => ({
 	authClient: {
-		admin: {},
+		admin: { listUsers: auth.listUsers },
 		changePassword: vi.fn(),
 		listSessions: vi.fn(),
 		revokeOtherSessions: vi.fn(),
@@ -223,5 +224,33 @@ describe("login page", () => {
 		await renderAt("/login");
 
 		await waitFor(() => expect(screen.getByRole("button", { name: "Anmelden" })).toBeTruthy());
+	});
+});
+
+describe("admin page", () => {
+	it("hides the Admin entry from a user and redirects the URL to the dashboard", async () => {
+		auth.session = { user: { name: "Sam", role: "user" } };
+		const router = await renderAt("/dashboard/admin");
+
+		await waitFor(() => expect(router.state.location.pathname).toBe("/dashboard/todos"));
+		expect(screen.queryByRole("link", { name: "Admin" })).toBeNull();
+		expect(screen.getByRole("link", { name: "Account" })).toBeTruthy();
+	});
+
+	it("shows the Admin entry and the users table to an admin", async () => {
+		auth.session = { user: { name: "Sam", role: "admin" } };
+		const router = await renderAt("/dashboard/admin");
+
+		await waitFor(() => expect(screen.getByRole("heading", { name: "Admin" })).toBeTruthy());
+		expect(router.state.location.pathname).toBe("/dashboard/admin");
+		expect(screen.getByRole("link", { name: "Admin" })).toBeTruthy();
+	});
+
+	it("labels the entry in German", async () => {
+		overwriteGetLocale(() => "de");
+		auth.session = { user: { name: "Sam", role: "admin" } };
+		await renderAt("/de/dashboard/admin");
+
+		await waitFor(() => expect(screen.getByRole("link", { name: "Konto" })).toBeTruthy());
 	});
 });

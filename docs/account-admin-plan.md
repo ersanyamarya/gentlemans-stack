@@ -93,9 +93,9 @@ and `/dashboard/admin` redirects to `/dashboard`.
 
 | Done | Task | Model |
 |---|---|---|
-| [ ] | Route `apps/todo-ui/src/routes/dashboard/admin.tsx`: `beforeLoad` redirects to `/dashboard` unless `context.user.role === "admin"`, and `staticData.nav` has `Shield` icon, `m.nav_admin`, order 90 and `roles: ["admin"]`. Add en and de messages. Spec for the redirect. | Sonnet 5.5 |
-| [ ] | `features/admin/users-table.tsx`: `authClient.admin.listUsers` through `useQuery` keyed on its arguments. Debounced search on email or name, role and banned filters (`Select`), sortable name, email and created columns, `Pagination` using `limit`, `offset` and the returned `total`. Columns: name, email, role badge, banned badge, created. Empty and error states. Spec. | Sonnet 5.5 |
-| [ ] | `features/admin/create-user-dialog.tsx`: `Dialog` with name, email, password and role (`user` or `admin`) calling `authClient.admin.createUser`, then invalidating the users query. The password field is cleared on close and never logged. Spec. | Sonnet 5.5 |
+| [x] | Route `apps/todo-ui/src/routes/dashboard/admin.tsx`: `beforeLoad` redirects to `/dashboard` unless `context.user.role === "admin"`, and `staticData.nav` has `Shield` icon, `m.nav_admin`, order 90 and `roles: ["admin"]`. Add en and de messages. Spec for the redirect. | Sonnet 5.5 |
+| [x] | `features/admin/users-table.tsx`: `authClient.admin.listUsers` through `useQuery` keyed on its arguments. Debounced search on email or name, role and banned filters (`Select`), sortable name, email and created columns, `Pagination` using `limit`, `offset` and the returned `total`. Columns: name, email, role badge, banned badge, created. Empty and error states. Spec. | Sonnet 5.5 |
+| [x] | `features/admin/create-user-dialog.tsx`: `Dialog` with name, email, password and role (`user` or `admin`) calling `authClient.admin.createUser`, then invalidating the users query. The password field is cleared on close and never logged. Spec. | Sonnet 5.5 |
 
 ## Phase 4: Admin per-user actions
 
@@ -150,3 +150,4 @@ cookie cache expires; that is the known gap, not a bug.
 | 2026-11-28 | Self-action findings (Phase 1): Better Auth already refuses self-ban and self-remove (400 `YOU_CANNOT_BAN_YOURSELF`, `YOU_CANNOT_REMOVE_YOURSELF`). It allows changing your own role, so a `hooks.before` guard returns 400 `CANNOT_CHANGE_OWN_ROLE` on `set-role` and `update-user`. The guard resolves the session through `auth.api.getSession` so bearer clients are covered. |
 | 2026-11-28 | The Phase 1 sidebar spec for an admin-only entry lands in Phase 3, because the admin route is the first entry that uses `roles`. |
 | 2026-11-28 | shadcn quirks this time: the CLI wrote a `cn` package import (repointed to `lib/utils`) and `next-themes` in `sonner.tsx` (switched to the design system's `useTheme`). `sonner` is in the pnpm catalog. `dialog.tsx` and `pagination.tsx` join the biome override for generated files. |
+| 2026-11-28 | Role and banned filters share one select, because Better Auth's `list-users` takes a single filter per query. Selects are native `<select>` (`components/native-select.tsx`), not Radix, so they are accessible and testable in jsdom; the unused shadcn `select` and `pagination` files were removed and paging uses Previous and Next buttons. The users query keeps the previous page while the next loads. |

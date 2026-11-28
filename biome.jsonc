@@ -21,13 +21,11 @@
       // shadcn-generated sidebar sources; regenerate with the shadcn CLI instead of reshaping them for these rules
       "includes": [
         "ui-libs/design-system/src/components/ui/dialog.tsx",
-        "ui-libs/design-system/src/components/ui/pagination.tsx",
         "ui-libs/design-system/src/components/ui/sidebar.tsx",
         "ui-libs/design-system/src/hooks/use-mobile.ts"
       ],
       "linter": {
         "rules": {
-          "a11y": { "noRedundantRoles": "off" },
           "correctness": { "useExhaustiveDependencies": "off" },
           "performance": {
             "noJsxPropsBind": "off",
