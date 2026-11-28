@@ -1,0 +1,19 @@
+{
+  "compilerOptions": {
+    "emitDeclarationOnly": true,
+    "outDir": "dist",
+    "rootDir": "src",
+    "tsBuildInfoFile": "dist/tsconfig.lib.tsbuildinfo"
+  },
+  "exclude": ["src/**/*.test.ts", "src/**/*.spec.ts"],
+  "extends": "../../tsconfig.base.json",
+  "include": ["src/**/*.ts"],
+  "references": [
+    {
+      "path": "../../libs/contract-kit/tsconfig.lib.json"
+    },
+    {
+      "path": "../../models/workspace-model/tsconfig.lib.json"
+    }
+  ]
+}

@@ -1,17 +1,21 @@
-import { createAuthenticateMiddleware, createDevAuthProvider } from "@gentlemans-stack/auth";
 import type { CacheStore } from "@gentlemans-stack/cache/cache-store";
 import type { RateLimiter } from "@gentlemans-stack/rate-limit/rate-limit-provider";
-import type { RequestContext } from "@gentlemans-stack/server-setup/context";
 import { type GetHealthData, serviceServerApp } from "@gentlemans-stack/server-setup/service-server";
-import { implement } from "@orpc/server";
+import type { WorkspaceDomainRepository } from "@gentlemans-stack/workspace-domain";
 import type { IamAuth } from "./auth";
+import { createWorkspaceRouter } from "./handlers";
 import { serviceOpenApiSchemas } from "./openapi-schemas";
+
+export type IamServiceDomains = {
+	workspace: WorkspaceDomainRepository;
+};
 
 type CreateIamServiceAppParams = {
 	auth: IamAuth;
 	cache: CacheStore;
 	/** Browser origins allowed to call the auth endpoints with cookies. */
 	corsOrigins: string[];
+	domains: IamServiceDomains;
 	getHealthData: GetHealthData | undefined;
 	rateLimiter: RateLimiter;
 	serviceName: string;
@@ -22,13 +26,14 @@ export const createIamServiceApp = ({
 	auth,
 	cache,
 	corsOrigins,
+	domains,
 	getHealthData,
 	rateLimiter,
 	serviceName,
 	serviceVersion,
 }: CreateIamServiceAppParams) => {
-	const authenticate = createAuthenticateMiddleware<RequestContext>(createDevAuthProvider());
-	const router = implement({}).$context<RequestContext>().use(authenticate).router({});
+	// Each workspace procedure is authenticated against Better Auth in process; most also check an intent (see handlers).
+	const router = createWorkspaceRouter({ auth, workspaceRepository: domains.workspace });
 
 	return {
 		...serviceServerApp(router, {
@@ -50,5 +55,6 @@ export const createIamServiceApp = ({
 			serviceName,
 			serviceVersion,
 		}),
+		domains,
 	};
 };

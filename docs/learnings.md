@@ -14,6 +14,15 @@ once the code or another doc states it or it stops being true.
 
 ---
 
+## 2026-11-28 — Workspace guard typing and in-process sign-up cookies
+
+- `auth.api.signUpEmail({ returnHeaders: true })` sends each of `session_token` and `session_data` twice, and only the last
+  token is a real session row. A test that joins every `Set-Cookie` into one `cookie` header works while the cookie cache is
+  on and fails once `disableCookieCache` is set. Keep the last value per cookie name, as a browser does.
+- `createRequireIntent` returns `{ ...context, membership }`. A service whose `RequestContext` has `principal?` optional must
+  instantiate it with `RequestContext & { principal: Principal<...> }`, or oRPC rejects `.use()` after the session
+  middleware (the merged context requires a defined `principal`). See `services/iam-service/src/lib/handlers/implementers.ts`.
+
 ## 2026-11-28 — IAM and Better Auth gotchas
 
 Checked against better-auth 1.7.28, Mongoose 9.9.5 and a local single-node Mongo replica set.

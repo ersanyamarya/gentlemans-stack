@@ -90,6 +90,7 @@ export const serviceServerApp = <T extends { [k: string]: ContractRouter<Record<
 	const {
 		cache,
 		commonSchemas,
+		corsOrigins,
 		getHealthData,
 		healthRoute = "/",
 		includeBearerAuth,
@@ -105,10 +106,10 @@ export const serviceServerApp = <T extends { [k: string]: ContractRouter<Record<
 	app.use(honoEvlog(logExclude ? { exclude: logExclude } : undefined));
 	app.use(compress());
 	// Registered before `/api/*` (Hono runs the first matching handler), so `/api/auth/...` never reaches oRPC's 404.
-	for (const { corsOrigins, handler, path } of resolvedMounts) {
+	for (const { corsOrigins: mountOrigins, handler, path } of resolvedMounts) {
 		for (const route of [path, `${path}/*`]) {
-			if (corsOrigins?.length) {
-				app.use(route, cors({ allowHeaders: ["content-type", "authorization"], credentials: true, origin: [...corsOrigins] }));
+			if (mountOrigins?.length) {
+				app.use(route, cors({ allowHeaders: ["content-type", "authorization"], credentials: true, origin: [...mountOrigins] }));
 			}
 			app.all(route, async (c) => {
 				const response = await handler(c.req.raw);
@@ -131,6 +132,7 @@ export const serviceServerApp = <T extends { [k: string]: ContractRouter<Record<
 	const { openAPIHandler, openApiSpec, rpcHandler } = createOrpcServer(router, {
 		apiUrl: "/api",
 		commonSchemas,
+		corsOrigins,
 		includeBearerAuth,
 		openApiNormalizer,
 		serviceName,

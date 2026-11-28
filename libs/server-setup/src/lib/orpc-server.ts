@@ -13,6 +13,8 @@ type OpenApiGeneratorOptions = NonNullable<Parameters<OpenAPIGenerator["generate
 export type OrpcServerOptions = {
 	apiUrl: string;
 	commonSchemas: NonNullable<OpenApiGeneratorOptions["commonSchemas"]>;
+	/** Browser origins allowed to call `/rpc` and `/api` with credentials. Exact origins only, never `*`. Omit to keep oRPC's default CORS. */
+	corsOrigins?: readonly string[];
 	includeBearerAuth?: boolean;
 	openApiNormalizer?: OpenApiNormalizerOptions;
 	serviceName: string;
@@ -56,7 +58,7 @@ export const createOrpcServer = <T extends { [k: string]: ContractRouter<Record<
 	router: Router<T, RequestContext>,
 	options: OrpcServerOptions
 ) => {
-	const { apiUrl, commonSchemas, includeBearerAuth = true, openApiNormalizer, serviceName, serviceVersion } = options;
+	const { apiUrl, commonSchemas, corsOrigins, includeBearerAuth = true, openApiNormalizer, serviceName, serviceVersion } = options;
 	const openAPIGenerator = new OpenAPIGenerator({
 		schemaConverters: [new ZodToJsonSchemaConverter()], // Integrates zod4
 	});
@@ -100,15 +102,18 @@ export const createOrpcServer = <T extends { [k: string]: ContractRouter<Record<
 		}),
 	];
 
+	// Request headers are echoed on a preflight (oRPC's default), and only the listed origins get `access-control-allow-origin`.
+	const createCorsPlugin = () => new CORSPlugin(corsOrigins ? { credentials: true, origin: [...corsOrigins] } : undefined);
+
 	const openAPIHandler = new OpenAPIHandler(router, {
 		clientInterceptors: createClientInterceptors(),
 		interceptors: createInterceptors(),
-		plugins: [new CORSPlugin()],
+		plugins: [createCorsPlugin()],
 	});
 	const rpcHandler = new RPCHandler(router, {
 		clientInterceptors: createClientInterceptors(),
 		interceptors: createInterceptors(),
-		plugins: [new CORSPlugin()],
+		plugins: [createCorsPlugin()],
 	});
 
 	return {

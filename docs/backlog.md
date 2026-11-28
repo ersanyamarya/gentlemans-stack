@@ -117,7 +117,6 @@ under `apps/todo-ui/src/routes/dashboard/`.
 ### Known gaps from the IAM security review
 
 - The shared Mongo user can read Better Auth's collections: give iam-service its own user or database in production.
-- `createDevAuthProvider` still sits in iam-service's empty oRPC router; gate it on `NODE_ENV` or remove it before the router gets procedures.
 - The cookie cache delays bans and revocations by up to 300 seconds on cookie requests (bearer requests are immediate).
 - Local infra publishes Mongo, Redis and the admin UIs on all interfaces; bind them to `127.0.0.1`.
 

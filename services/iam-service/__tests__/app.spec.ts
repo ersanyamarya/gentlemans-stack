@@ -2,8 +2,10 @@ import { createCacheStore } from "@gentlemans-stack/cache/cache-store";
 import { createMemoryCacheProvider } from "@gentlemans-stack/cache/memory-cache-provider";
 import { createMemoryRateLimitProvider } from "@gentlemans-stack/rate-limit/memory-rate-limit-provider";
 import { createRateLimiter } from "@gentlemans-stack/rate-limit/rate-limiter";
+import { createWorkspaceDomainRepository } from "@gentlemans-stack/workspace-domain";
 import { MongoClient } from "mongodb";
 import { MongoMemoryReplSet } from "mongodb-memory-server";
+import { type Connection, createConnection } from "mongoose";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { createIamAuth } from "../src/lib/auth";
 import { createIamServiceApp } from "../src/lib/create-app";
@@ -19,12 +21,14 @@ const SECRET_PATTERN = /token|http/i;
 
 let mongod: MongoMemoryReplSet;
 let client: MongoClient;
+let connection: Connection;
 let app: ReturnType<typeof createIamServiceApp>;
 
 beforeAll(async () => {
 	mongod = await MongoMemoryReplSet.create({ replSet: { count: 1 } });
 	client = new MongoClient(mongod.getUri());
 	await client.connect();
+	connection = await createConnection(mongod.getUri(), { dbName: "gentlemans-stack-test" }).asPromise();
 	const auth = createIamAuth({
 		appName: APP_NAME,
 		baseURL: BASE_URL,
@@ -40,6 +44,7 @@ beforeAll(async () => {
 		auth,
 		cache: createCacheStore(createMemoryCacheProvider()),
 		corsOrigins: [ORIGIN],
+		domains: { workspace: createWorkspaceDomainRepository(connection, { info: () => undefined } as never) },
 		getHealthData: undefined,
 		rateLimiter: createRateLimiter(createMemoryRateLimitProvider()),
 		serviceName: "iam-service",
@@ -48,6 +53,7 @@ beforeAll(async () => {
 });
 
 afterAll(async () => {
+	await connection.close();
 	await client.close();
 	await mongod.stop();
 });

@@ -77,6 +77,12 @@
     },
     {
       "path": "./models/workspace-model"
+    },
+    {
+      "path": "./domains/workspace-domain"
+    },
+    {
+      "path": "./contracts/workspace-contracts"
     }
   ],
   "compilerOptions": {

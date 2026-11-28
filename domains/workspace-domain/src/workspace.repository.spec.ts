@@ -1,0 +1,269 @@
+import { isAppError } from "@gentlemans-stack/app-errors";
+import { workspaceSchema } from "@gentlemans-stack/workspace-model";
+import { MongoMemoryServer } from "mongodb-memory-server";
+import { type Connection, createConnection, Types } from "mongoose";
+import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
+import { createWorkspaceDomainRepository } from "./workspace.repository";
+import { getWorkspaceModel } from "./workspace.schema";
+
+const objectIdPattern = /^[0-9a-f]{24}$/;
+
+describe("createWorkspaceDomainRepository", () => {
+	let connection: Connection;
+	let mongoServer: MongoMemoryServer;
+
+	const initializationLogger = { info: vi.fn() } as unknown as Parameters<typeof createWorkspaceDomainRepository>[1];
+
+	beforeAll(async () => {
+		mongoServer = await MongoMemoryServer.create();
+		connection = await createConnection(mongoServer.getUri(), { dbName: `workspace-domain-${process.pid}` }).asPromise();
+		await getWorkspaceModel(connection).init();
+	}, 60_000);
+
+	afterEach(async () => {
+		await Promise.all(Object.values(connection.collections).map((collection) => collection.deleteMany({})));
+		vi.clearAllMocks();
+	});
+
+	afterAll(async () => {
+		await connection?.close();
+		await mongoServer?.stop();
+	});
+
+	const createRepository = () => createWorkspaceDomainRepository(connection, initializationLogger);
+
+	/** A workspace owned by `owner` with an admin, a member and a viewer. */
+	const seed = async () => {
+		const repository = createRepository();
+		const workspace = await repository.create({ name: "Home", ownerId: "owner" });
+		const model = getWorkspaceModel(connection);
+		await model.updateOne(
+			{ _id: workspace.id },
+			{
+				$push: {
+					members: {
+						$each: [
+							{ role: "admin", userId: "admin" },
+							{ role: "member", userId: "member" },
+							{ role: "viewer", userId: "viewer" },
+						],
+					},
+				},
+			}
+		);
+		return { repository, workspaceId: workspace.id };
+	};
+
+	const roleOf = async (repository: ReturnType<typeof createRepository>, workspaceId: string, userId: string) =>
+		repository.findMemberRole({ userId, workspaceId });
+
+	it("initializes an idempotent model and a multikey index on members.userId", async () => {
+		const model = getWorkspaceModel(connection);
+		createRepository();
+
+		expect(getWorkspaceModel(connection)).toBe(model);
+		expect(initializationLogger.info).toHaveBeenCalledWith({ message: "Initializing Workspace Domain Repository" });
+		const indexes = await model.collection.indexes();
+		expect(indexes.some((index) => "members.userId" in index.key)).toBe(true);
+	});
+
+	describe("create, find and list", () => {
+		it("makes the creator the only owner and returns the serialized portable shape", async () => {
+			const created = await createRepository().create({ name: "Home", ownerId: "user-1" });
+
+			expect(created.id).toMatch(objectIdPattern);
+			expect(created.members).toEqual([{ role: "owner", userId: "user-1" }]);
+			expect(workspaceSchema.safeParse(created).success).toBe(true);
+		});
+
+		it("lists only the workspaces a user belongs to, oldest first", async () => {
+			const repository = createRepository();
+			const first = await repository.create({ name: "One", ownerId: "user-1" });
+			await repository.create({ name: "Other", ownerId: "user-2" });
+			const third = await repository.create({ name: "Three", ownerId: "user-1" });
+
+			const mine = await repository.listForUser("user-1");
+
+			expect(mine.map(({ id }) => id)).toEqual([first.id, third.id]);
+			expect(await repository.listForUser("nobody")).toEqual([]);
+		});
+
+		it("uses the members.userId index for the lookup", async () => {
+			const repository = createRepository();
+			await repository.create({ name: "One", ownerId: "user-1" });
+
+			const plan = await getWorkspaceModel(connection).find({ "members.userId": "user-1" }).explain("queryPlanner");
+
+			expect(JSON.stringify(plan)).toContain("IXSCAN");
+		});
+
+		it("finds by id, and returns undefined for an unknown id", async () => {
+			const repository = createRepository();
+			const created = await repository.create({ name: "Home", ownerId: "user-1" });
+
+			expect(await repository.findById(created.id)).toEqual(created);
+			expect(await repository.findById(new Types.ObjectId().toHexString())).toBeUndefined();
+		});
+
+		it("returns the role of a member, and undefined for a non-member or another workspace", async () => {
+			const { repository, workspaceId } = await seed();
+
+			expect(await roleOf(repository, workspaceId, "owner")).toBe("owner");
+			expect(await roleOf(repository, workspaceId, "viewer")).toBe("viewer");
+			expect(await roleOf(repository, workspaceId, "stranger")).toBeUndefined();
+			expect(await roleOf(repository, new Types.ObjectId().toHexString(), "owner")).toBeUndefined();
+		});
+	});
+
+	describe("rename and delete", () => {
+		it("renames, and refuses an unknown workspace with RESOURCE_NOT_FOUND", async () => {
+			const repository = createRepository();
+			const created = await repository.create({ name: "Home", ownerId: "user-1" });
+
+			expect((await repository.rename({ id: created.id, name: "Office" })).name).toBe("Office");
+			await expect(repository.rename({ id: new Types.ObjectId().toHexString(), name: "x" })).rejects.toSatisfy(
+				(error) => isAppError(error) && error.code === "RESOURCE_NOT_FOUND"
+			);
+		});
+
+		it("deletes, and refuses an unknown workspace with RESOURCE_NOT_FOUND", async () => {
+			const repository = createRepository();
+			const created = await repository.create({ name: "Home", ownerId: "user-1" });
+
+			expect((await repository.delete(created.id)).id).toBe(created.id);
+			expect(await repository.findById(created.id)).toBeUndefined();
+			await expect(repository.delete(created.id)).rejects.toSatisfy(
+				(error) => isAppError(error) && error.code === "RESOURCE_NOT_FOUND"
+			);
+		});
+	});
+
+	describe("setMemberRole", () => {
+		it("changes a member's role and leaves the others alone", async () => {
+			const { repository, workspaceId } = await seed();
+
+			expect(await repository.setMemberRole({ role: "admin", userId: "member", workspaceId })).toEqual({ status: "updated" });
+
+			expect(await roleOf(repository, workspaceId, "member")).toBe("admin");
+			expect(await roleOf(repository, workspaceId, "viewer")).toBe("viewer");
+			expect(await roleOf(repository, workspaceId, "owner")).toBe("owner");
+		});
+
+		it("reports an unknown member and an unknown workspace", async () => {
+			const { repository, workspaceId } = await seed();
+
+			expect(await repository.setMemberRole({ role: "viewer", userId: "stranger", workspaceId })).toEqual({
+				status: "member_not_found",
+			});
+			expect(
+				await repository.setMemberRole({ role: "viewer", userId: "member", workspaceId: new Types.ObjectId().toHexString() })
+			).toEqual({ status: "not_found" });
+		});
+
+		it("refuses to demote the last owner, and leaves the workspace unchanged", async () => {
+			const { repository, workspaceId } = await seed();
+
+			expect(await repository.setMemberRole({ role: "admin", userId: "owner", workspaceId })).toEqual({ status: "last_owner" });
+
+			expect(await roleOf(repository, workspaceId, "owner")).toBe("owner");
+		});
+
+		it("allows demoting an owner while another owner exists, then refuses for the one left", async () => {
+			const { repository, workspaceId } = await seed();
+			await getWorkspaceModel(connection).updateOne(
+				{ _id: workspaceId, "members.userId": "admin" },
+				{ $set: { "members.$.role": "owner" } }
+			);
+
+			expect(await repository.setMemberRole({ role: "member", userId: "owner", workspaceId })).toEqual({ status: "updated" });
+			expect(await repository.setMemberRole({ role: "member", userId: "admin", workspaceId })).toEqual({ status: "last_owner" });
+			expect(await roleOf(repository, workspaceId, "admin")).toBe("owner");
+		});
+
+		it("never leaves a workspace without an owner when two owners demote each other at once", async () => {
+			const { repository, workspaceId } = await seed();
+			await getWorkspaceModel(connection).updateOne(
+				{ _id: workspaceId, "members.userId": "admin" },
+				{ $set: { "members.$.role": "owner" } }
+			);
+
+			const results = await Promise.all([
+				repository.setMemberRole({ role: "viewer", userId: "owner", workspaceId }),
+				repository.setMemberRole({ role: "viewer", userId: "admin", workspaceId }),
+			]);
+
+			expect(results.filter(({ status }) => status === "updated")).toHaveLength(1);
+			expect(results.filter(({ status }) => status === "last_owner")).toHaveLength(1);
+			const roles = await Promise.all([roleOf(repository, workspaceId, "owner"), roleOf(repository, workspaceId, "admin")]);
+			expect(roles.filter((role) => role === "owner")).toHaveLength(1);
+		});
+	});
+
+	describe("removeMember", () => {
+		it("removes a member and keeps the rest", async () => {
+			const { repository, workspaceId } = await seed();
+
+			expect(await repository.removeMember({ userId: "viewer", workspaceId })).toEqual({ status: "updated" });
+
+			expect(await roleOf(repository, workspaceId, "viewer")).toBeUndefined();
+			expect(await roleOf(repository, workspaceId, "member")).toBe("member");
+		});
+
+		it("refuses to remove the last owner", async () => {
+			const { repository, workspaceId } = await seed();
+
+			expect(await repository.removeMember({ userId: "owner", workspaceId })).toEqual({ status: "last_owner" });
+
+			expect(await roleOf(repository, workspaceId, "owner")).toBe("owner");
+		});
+
+		it("reports an unknown member and an unknown workspace", async () => {
+			const { repository, workspaceId } = await seed();
+
+			expect(await repository.removeMember({ userId: "stranger", workspaceId })).toEqual({ status: "member_not_found" });
+			expect(await repository.removeMember({ userId: "member", workspaceId: new Types.ObjectId().toHexString() })).toEqual({
+				status: "not_found",
+			});
+		});
+	});
+
+	describe("transferOwnership", () => {
+		it("makes the target the owner and the caller an admin in one update", async () => {
+			const { repository, workspaceId } = await seed();
+
+			expect(await repository.transferOwnership({ fromUserId: "owner", toUserId: "member", workspaceId })).toEqual({
+				status: "updated",
+			});
+
+			expect(await roleOf(repository, workspaceId, "member")).toBe("owner");
+			expect(await roleOf(repository, workspaceId, "owner")).toBe("admin");
+			const workspace = await repository.findById(workspaceId);
+			expect(workspace?.members.filter(({ role }) => role === "owner")).toHaveLength(1);
+		});
+
+		it("refuses when the caller is not an owner", async () => {
+			const { repository, workspaceId } = await seed();
+
+			expect(await repository.transferOwnership({ fromUserId: "admin", toUserId: "member", workspaceId })).toEqual({
+				status: "not_owner",
+			});
+			expect(await roleOf(repository, workspaceId, "owner")).toBe("owner");
+		});
+
+		it("refuses a target who is not a member, and an unknown workspace", async () => {
+			const { repository, workspaceId } = await seed();
+
+			expect(await repository.transferOwnership({ fromUserId: "owner", toUserId: "stranger", workspaceId })).toEqual({
+				status: "member_not_found",
+			});
+			expect(
+				await repository.transferOwnership({
+					fromUserId: "owner",
+					toUserId: "member",
+					workspaceId: new Types.ObjectId().toHexString(),
+				})
+			).toEqual({ status: "not_found" });
+			expect(await roleOf(repository, workspaceId, "owner")).toBe("owner");
+		});
+	});
+});

@@ -5,7 +5,9 @@ export const workspaceIdSchema = z
 	.regex(/^[0-9a-fA-F]{24}$/)
 	.meta({ id: "WorkspaceId" });
 
-export const workspaceRoleSchema = z.enum(["admin", "member", "owner", "viewer"]).meta({ id: "WorkspaceRole" });
+export const WORKSPACE_ROLES = ["admin", "member", "owner", "viewer"] as const;
+
+export const workspaceRoleSchema = z.enum(WORKSPACE_ROLES).meta({ id: "WorkspaceRole" });
 
 export const workspaceIntentSchema = z
 	.enum([

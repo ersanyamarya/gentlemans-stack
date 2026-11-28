@@ -10,28 +10,37 @@
   "exclude": [],
   "references": [
     {
-      "path": "../../libs/app-errors/tsconfig.lib.json"
+      "path": "../../models/workspace-model/tsconfig.lib.json"
     },
     {
-      "path": "../../libs/auth/tsconfig.lib.json"
+      "path": "../../domains/workspace-domain/tsconfig.lib.json"
     },
     {
-      "path": "../../libs/cache/tsconfig.lib.json"
+      "path": "../../contracts/workspace-contracts/tsconfig.lib.json"
     },
     {
-      "path": "../../libs/configuration/tsconfig.lib.json"
-    },
-    {
-      "path": "../../libs/contract-kit/tsconfig.lib.json"
-    },
-    {
-      "path": "../../libs/rate-limit/tsconfig.lib.json"
+      "path": "../../libs/server-setup/tsconfig.lib.json"
     },
     {
       "path": "../../connectors/mongodb-connector/tsconfig.lib.json"
     },
     {
-      "path": "../../libs/server-setup/tsconfig.lib.json"
+      "path": "../../libs/contract-kit/tsconfig.lib.json"
+    },
+    {
+      "path": "../../libs/configuration/tsconfig.lib.json"
+    },
+    {
+      "path": "../../libs/auth/tsconfig.lib.json"
+    },
+    {
+      "path": "../../libs/app-errors/tsconfig.lib.json"
+    },
+    {
+      "path": "../../libs/rate-limit/tsconfig.lib.json"
+    },
+    {
+      "path": "../../libs/cache/tsconfig.lib.json"
     }
   ]
 }

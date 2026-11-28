@@ -1,6 +1,7 @@
 export {
 	isRoleAllowed,
 	ROLE_INTENTS,
+	WORKSPACE_ROLES,
 	type Workspace,
 	type WorkspaceId,
 	type WorkspaceIntent,

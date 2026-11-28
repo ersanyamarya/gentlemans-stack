@@ -1,6 +1,6 @@
 # @gentlemans-stack/iam-service
 
-Generated Hono/oRPC service shell. It includes health, Scalar docs, OpenAPI, RPC, and REST transports, a `DevAuthProvider`-backed authenticate middleware, and no product procedures yet.
+Generated Hono/oRPC service shell. It includes health, Scalar docs, OpenAPI, RPC, and REST transports, an in-process session middleware (Better Auth `getSession`, cookie or bearer), and the workspace procedures (workspaces, members, roles).
 
 ## Configuration
 
@@ -65,12 +65,33 @@ pnpm nx run iam-service:test
 | `/rpc/*` | oRPC endpoints for typed TypeScript clients. |
 | `/api/auth/*` | Better Auth endpoints. |
 
+### Workspace procedures
+
+Served at `/api/...` (REST) and `/rpc/...` (oRPC). Every call needs a session: cookie or `Authorization: Bearer`. The
+session is read from the database on each call, so a ban or revocation applies immediately (the cookie cache is bypassed).
+`workspaceId` is part of every workspace-scoped input; the intent guard looks up the caller's role in it.
+
+| Procedure | REST | Intent |
+| --- | --- | --- |
+| `workspaces.create` | `POST /workspaces` | sign-in only |
+| `workspaces.listMine` | `GET /workspaces` | sign-in only |
+| `workspaces.get` | `GET /workspaces/{workspaceId}` | `member:list` |
+| `workspaces.update` | `PATCH /workspaces/{workspaceId}` | `workspace:update` |
+| `workspaces.delete` | `DELETE /workspaces/{workspaceId}` | `workspace:delete` |
+| `workspaces.transferOwner` | `POST /workspaces/{workspaceId}/transfer-owner` | `workspace:transferOwner` |
+| `members.list` | `GET /workspaces/{workspaceId}/members` | `member:list` |
+| `members.setRole` | `PATCH /workspaces/{workspaceId}/members/{userId}` | `member:setRole` |
+| `members.remove` | `DELETE /workspaces/{workspaceId}/members/{userId}` | `member:remove` |
+
+Rules enforced on the server: the creator is the only owner; `setRole` never grants `owner` (use `transferOwner`); an
+admin cannot change or remove an owner; the last owner cannot be demoted or removed (409 `last_owner`, checked in the same
+database update); a non-member gets 403 `not_a_member`, the same for a workspace that does not exist.
+
 ## Complete the service
 
 1. Generate a contract under `contracts/<name>-contracts`, add it with the generator's `--contracts` option, and implement its procedures in `src/lib/create-app.ts` and, if needed, generate a domain in `domains/<name>-domain`.
-2. Replace the empty router in `src/lib/create-app.ts` with the contract's typed handlers, using `requireRole(...)` from `@gentlemans-stack/auth` where a procedure needs authorization.
+2. Add the contract's router in `src/lib/create-app.ts` next to `createWorkspaceRouter` (see `src/lib/handlers/`): the session middleware authenticates, `createRequireIntent` checks the procedure's declared intent.
 3. Register only this service's shared OpenAPI schemas in `src/lib/openapi-schemas.ts`.
-4. Swap `createDevAuthProvider()` for `createJwtAuthProvider(...)` in `src/lib/create-app.ts` once real authentication is needed.
 
 ## Commands
 

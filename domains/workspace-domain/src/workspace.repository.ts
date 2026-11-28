@@ -1,0 +1,149 @@
+import { AppError } from "@gentlemans-stack/app-errors";
+import { type Workspace, type WorkspaceRole, workspaceSchema } from "@gentlemans-stack/workspace-model";
+import type { Log } from "evlog";
+import type { Connection } from "mongoose";
+import { getWorkspaceModel, type WorkspaceDocument } from "./workspace.schema";
+
+const toWorkspace = (document: WorkspaceDocument): Workspace =>
+	workspaceSchema.parse({
+		createdAt: document.createdAt.toISOString(),
+		id: document._id.toHexString(),
+		members: document.members.map(({ role, userId }) => ({ role, userId })),
+		name: document.name,
+	});
+
+/** What a member change did. Only `updated` changed anything; the others say why nothing did. */
+export type MemberChangeResult = { status: "last_owner" | "member_not_found" | "not_found" | "updated" };
+export type TransferOwnershipResult = { status: "member_not_found" | "not_found" | "not_owner" | "updated" };
+/** Owner is never set through `setMemberRole`: ownership moves only through `transferOwnership`. */
+export type AssignableRole = Exclude<WorkspaceRole, "owner">;
+
+/**
+ * Matches a workspace where changing `userId` cannot leave it without an owner: either that member is not an owner, or
+ * a different member is. This is part of the update filter, so the check and the write are one atomic operation.
+ */
+const keepsAnOwner = (userId: string) => ({
+	$or: [
+		{ members: { $elemMatch: { role: { $ne: "owner" }, userId } } },
+		{ members: { $elemMatch: { role: "owner", userId: { $ne: userId } } } },
+	],
+});
+
+export const createWorkspaceDomainRepository = (mongooseConnection: Connection, logger: Log) => {
+	logger.info({ message: "Initializing Workspace Domain Repository" });
+	const WorkspaceModel = getWorkspaceModel(mongooseConnection);
+
+	const explainMemberMiss = async (workspaceId: string, userId: string): Promise<MemberChangeResult> => {
+		const document = await WorkspaceModel.findById(workspaceId);
+		if (!document) {
+			return { status: "not_found" };
+		}
+		return { status: document.members.some((member) => member.userId === userId) ? "last_owner" : "member_not_found" };
+	};
+
+	return {
+		create: async ({ name, ownerId }: { name: string; ownerId: string }): Promise<Workspace> =>
+			toWorkspace(await WorkspaceModel.create({ members: [{ role: "owner", userId: ownerId }], name })),
+
+		delete: async (id: string): Promise<Workspace> => {
+			const document = await WorkspaceModel.findByIdAndDelete(id);
+			if (!document) {
+				throw new AppError("RESOURCE_NOT_FOUND", { resource: "workspace" });
+			}
+			return toWorkspace(document);
+		},
+
+		findById: async (id: string): Promise<Workspace | undefined> => {
+			const document = await WorkspaceModel.findById(id);
+			return document ? toWorkspace(document) : undefined;
+		},
+
+		/** The caller's role in one workspace, or `undefined` when they are not a member (or it does not exist). */
+		findMemberRole: async ({
+			userId,
+			workspaceId,
+		}: {
+			userId: string;
+			workspaceId: string;
+		}): Promise<WorkspaceRole | undefined> => {
+			const document = await WorkspaceModel.findOne(
+				{ _id: workspaceId, "members.userId": userId },
+				{ members: { $elemMatch: { userId } } }
+			);
+			return document?.members[0]?.role;
+		},
+
+		listForUser: async (userId: string): Promise<Workspace[]> => {
+			const documents = await WorkspaceModel.find({ "members.userId": userId }).sort({ createdAt: 1 });
+			return documents.map(toWorkspace);
+		},
+
+		removeMember: async ({ userId, workspaceId }: { userId: string; workspaceId: string }): Promise<MemberChangeResult> => {
+			const result = await WorkspaceModel.updateOne(
+				{ _id: workspaceId, "members.userId": userId, ...keepsAnOwner(userId) },
+				{ $pull: { members: { userId } } }
+			);
+			return result.modifiedCount === 1 ? { status: "updated" } : explainMemberMiss(workspaceId, userId);
+		},
+
+		rename: async ({ id, name }: { id: string; name: string }): Promise<Workspace> => {
+			const document = await WorkspaceModel.findByIdAndUpdate(id, { name }, { returnDocument: "after" });
+			if (!document) {
+				throw new AppError("RESOURCE_NOT_FOUND", { resource: "workspace" });
+			}
+			return toWorkspace(document);
+		},
+
+		setMemberRole: async ({
+			role,
+			userId,
+			workspaceId,
+		}: {
+			role: AssignableRole;
+			userId: string;
+			workspaceId: string;
+		}): Promise<MemberChangeResult> => {
+			const result = await WorkspaceModel.updateOne(
+				{ _id: workspaceId, "members.userId": userId, ...keepsAnOwner(userId) },
+				{ $set: { "members.$[member].role": role } },
+				{ arrayFilters: [{ "member.userId": userId }] }
+			);
+			return result.modifiedCount === 1 || result.matchedCount === 1
+				? { status: "updated" }
+				: explainMemberMiss(workspaceId, userId);
+		},
+
+		/** Makes `toUserId` the owner and `fromUserId` an admin in one update; `fromUserId` must currently be an owner. */
+		transferOwnership: async ({
+			fromUserId,
+			toUserId,
+			workspaceId,
+		}: {
+			fromUserId: string;
+			toUserId: string;
+			workspaceId: string;
+		}): Promise<TransferOwnershipResult> => {
+			const result = await WorkspaceModel.updateOne(
+				{
+					_id: workspaceId,
+					members: {
+						$all: [{ $elemMatch: { role: "owner", userId: fromUserId } }, { $elemMatch: { userId: toUserId } }],
+					},
+				},
+				{ $set: { "members.$[from].role": "admin", "members.$[to].role": "owner" } },
+				{ arrayFilters: [{ "from.userId": fromUserId }, { "to.userId": toUserId }] }
+			);
+			if (result.matchedCount === 1) {
+				return { status: "updated" };
+			}
+			const document = await WorkspaceModel.findById(workspaceId);
+			if (!document) {
+				return { status: "not_found" };
+			}
+			const isOwner = document.members.some((member) => member.userId === fromUserId && member.role === "owner");
+			return { status: isOwner ? "member_not_found" : "not_owner" };
+		},
+	};
+};
+
+export type WorkspaceDomainRepository = ReturnType<typeof createWorkspaceDomainRepository>;

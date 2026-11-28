@@ -4,7 +4,7 @@ Hono transport for an oRPC router: `serviceServerApp` mounts the OpenAPI handler
 
 ## API
 
-- `createOrpcServer`, `serviceServerApp`: build the HTTP server for a service. `serviceServerApp` also takes `mounts` (see Mounts).
+- `createOrpcServer`, `serviceServerApp`: build the HTTP server for a service. `serviceServerApp` also takes `mounts` (see Mounts) and `corsOrigins` (see CORS).
 - `createOpenApiNormalizer`: normalizes the generated OpenAPI document (config: `OpenApiNormalizerOptions`).
 - `findFreePort`, `gracefulShutdown`, `handleUncaughtException`, `handleUnhandledRejection`: process helpers.
 - `exceptions`, `./context`: error and request-context helpers.
@@ -72,5 +72,19 @@ Type: `mounts?: readonly { handler: (request: Request) => Response | Promise<Res
   - the document's top-level `security` is moved onto its own operations;
   - new tags are appended; `info`, `servers` and `openapi` are dropped;
   - a clash on a path, component or operationId throws, and `/openapi.json` answers 500.
-- Mounted handlers sit outside oRPC's `CORSPlugin`, so a cross-origin UI needs `cors()` on the mount.
+- Mounted handlers sit outside oRPC's `CORSPlugin`, so a cross-origin UI needs `cors()` on the mount: set `corsOrigins` on the mount (credentialed `cors()` for that mount only, exact origins).
 - Callers that pass no `mounts` are unchanged.
+
+## CORS
+
+`corsOrigins?: readonly string[]` (on `createOrpcServer` and `serviceServerApp`) lists the browser origins allowed to call `/rpc` and `/api` with credentials, for a UI on another origin that sends cookies.
+
+```ts
+serviceServerApp(router, { ...options, corsOrigins: ["http://localhost:4200"] });
+```
+
+- Each listed origin gets `access-control-allow-origin: <origin>` and `access-control-allow-credentials: true`, on a preflight and on the real request. Any other origin gets no `access-control-allow-origin`, so the browser blocks it. `Vary: Origin` is set.
+- A preflight echoes the requested headers, so `Authorization` and `Content-Type` pass.
+- Use exact origins, never `*` (browsers reject it with credentials).
+- Omitted: oRPC's default `CORSPlugin` applies unchanged (any origin reflected, no credentials).
+- It does not reach `mounts`; each mount has its own `corsOrigins`.

@@ -1,0 +1,40 @@
+# @gentlemans-stack/workspace-domain
+
+Mongoose persistence boundary for **workspace**.
+
+## What's in here
+
+| File | Exports |
+| --- | --- |
+| workspace.schema.ts | getWorkspaceModel(connection), WorkspaceDocument, WorkspaceMongooseModel |
+| workspace.repository.ts | createWorkspaceDomainRepository(connection, logger), WorkspaceDomainRepository |
+
+A workspace embeds its members: `{ members: [{ role, userId }], name }`, one entry per user, with a multikey index on
+`members.userId` for "my workspaces". The model is idempotent: it reuses connection.models.Workspace if registered.
+
+## API
+
+| Method | What it does |
+| --- | --- |
+| `create({ name, ownerId })` | New workspace with the creator as its only owner. |
+| `listForUser(userId)` | The workspaces the user is a member of, oldest first (uses the members index). |
+| `findById(id)` | The workspace, or `undefined`. |
+| `findMemberRole({ userId, workspaceId })` | The user's role, or `undefined` for a non-member or unknown workspace. This is what the intent guard calls. |
+| `rename({ id, name })`, `delete(id)` | Throw `RESOURCE_NOT_FOUND` when the workspace does not exist. |
+| `setMemberRole({ role, userId, workspaceId })` | `role` is never `owner`. Returns `{ status }`: `updated`, `last_owner`, `member_not_found` or `not_found`. |
+| `removeMember({ userId, workspaceId })` | Same result type as `setMemberRole`. |
+| `transferOwnership({ fromUserId, toUserId, workspaceId })` | Target becomes owner and the caller an admin in one update. Returns `updated`, `not_owner`, `member_not_found` or `not_found`. |
+
+The last-owner rule is atomic: `setMemberRole` and `removeMember` put "another owner exists (or this member is not an
+owner)" into the update filter, so two owners demoting each other at once cannot leave the workspace without one.
+
+## Complete the domain
+
+1. Generate a portable model in `models/workspace-model` when multiple layers share the resource representation.
+2. Derive the persistence type from that portable model, replacing only serialized IDs/dates with native types, then map its fields, defaults, indexes, and references in workspace.schema.ts.
+3. Add repository methods and integration tests using the suite in workspace.repository.spec.ts.
+4. Wire a consuming service only when it actually uses this domain: add the workspace dependency and TypeScript reference, then construct the repository in its composition root.
+
+## Tests
+
+The source-adjacent Vitest suite starts one MongoMemoryServer, uses a dedicated Mongoose connection, clears collections after each test, and closes the connection before stopping the server.

@@ -1,0 +1,161 @@
+import {
+	commonContractErrors,
+	rateLimitContractError,
+	resourceConflictContractError,
+	resourceNotFoundContractError,
+} from "@gentlemans-stack/contract-kit/errors";
+import {
+	type WorkspaceIntent,
+	workspaceIdSchema,
+	workspaceMemberSchema,
+	workspaceRoleSchema,
+	workspaceSchema,
+} from "@gentlemans-stack/workspace-model";
+import { oc } from "@orpc/contract";
+import { z } from "zod";
+
+export type WorkspaceContractMeta = Readonly<{
+	/** What the caller must be allowed to do in the workspace named by `input.workspaceId`; read by `createRequireIntent`. */
+	intent?: WorkspaceIntent;
+	/** Same shape `createRateLimitMiddleware` reads from `@gentlemans-stack/rate-limit`. Every rule is checked. */
+	rateLimit?: Readonly<{
+		onStoreFailure?: "closed" | "open";
+		rules: readonly { by: string; limit: number; windowMs: number }[];
+	}>;
+}>;
+
+const base = oc.$meta<WorkspaceContractMeta>({}).errors(commonContractErrors);
+const withNotFound = base.errors(resourceNotFoundContractError);
+const withMemberErrors = withNotFound.errors(resourceConflictContractError);
+const withRateLimit = base.errors(rateLimitContractError);
+
+/** Roles that can be assigned to someone else. Ownership moves only through `workspaces.transferOwner`. */
+export const assignableRoleSchema = workspaceRoleSchema.exclude(["owner"]).meta({ id: "AssignableWorkspaceRole" });
+
+const workspaceInput = z.object({ workspaceId: workspaceIdSchema });
+
+export const createWorkspaceInputSchema = z
+	.object({ name: z.string().trim().min(1).max(100) })
+	.meta({ id: "CreateWorkspaceInput" });
+export const updateWorkspaceInputSchema = workspaceInput
+	.extend({ name: z.string().trim().min(1).max(100) })
+	.meta({ id: "UpdateWorkspaceInput" });
+export const deleteWorkspaceResultSchema = z.object({ id: workspaceIdSchema }).meta({ id: "DeleteWorkspaceResult" });
+export const setMemberRoleInputSchema = workspaceInput
+	.extend({ role: assignableRoleSchema, userId: z.string().min(1) })
+	.meta({ id: "SetMemberRoleInput" });
+export const removeMemberInputSchema = workspaceInput.extend({ userId: z.string().min(1) }).meta({ id: "RemoveMemberInput" });
+export const transferOwnerInputSchema = workspaceInput.extend({ userId: z.string().min(1) }).meta({ id: "TransferOwnerInput" });
+
+const create = withRateLimit
+	.route({
+		description: "Create a workspace. The caller becomes its only owner.",
+		method: "POST",
+		path: "/workspaces",
+		summary: "Create workspace",
+	})
+	.meta({ rateLimit: { rules: [{ by: "ip", limit: 30, windowMs: 60_000 }] } })
+	.input(createWorkspaceInputSchema)
+	.output(workspaceSchema);
+
+const listMine = base
+	.route({
+		description: "List the workspaces the caller belongs to.",
+		method: "GET",
+		path: "/workspaces",
+		summary: "List my workspaces",
+	})
+	.output(z.array(workspaceSchema));
+
+const get = withNotFound
+	.route({
+		description: "Get a workspace the caller belongs to.",
+		method: "GET",
+		path: "/workspaces/{workspaceId}",
+		summary: "Get workspace",
+	})
+	.meta({ intent: "member:list" })
+	.input(workspaceInput)
+	.output(workspaceSchema);
+
+const update = withNotFound
+	.route({
+		description: "Rename a workspace.",
+		method: "PATCH",
+		path: "/workspaces/{workspaceId}",
+		summary: "Update workspace",
+	})
+	.meta({ intent: "workspace:update" })
+	.input(updateWorkspaceInputSchema)
+	.output(workspaceSchema);
+
+const del = withNotFound
+	.route({
+		description: "Delete a workspace.",
+		method: "DELETE",
+		path: "/workspaces/{workspaceId}",
+		summary: "Delete workspace",
+	})
+	.meta({ intent: "workspace:delete" })
+	.input(workspaceInput)
+	.output(deleteWorkspaceResultSchema);
+
+const transferOwner = withMemberErrors
+	.route({
+		description: "Make another member the owner. The caller becomes an admin.",
+		method: "POST",
+		path: "/workspaces/{workspaceId}/transfer-owner",
+		summary: "Transfer ownership",
+	})
+	.meta({ intent: "workspace:transferOwner" })
+	.input(transferOwnerInputSchema)
+	.output(workspaceSchema);
+
+const listMembers = withNotFound
+	.route({
+		description: "List the members of a workspace with their roles.",
+		method: "GET",
+		path: "/workspaces/{workspaceId}/members",
+		summary: "List members",
+	})
+	.meta({ intent: "member:list" })
+	.input(workspaceInput)
+	.output(z.array(workspaceMemberSchema));
+
+const setMemberRole = withMemberErrors
+	.route({
+		description: "Change a member's role. Never grants owner, and never changes an owner.",
+		method: "PATCH",
+		path: "/workspaces/{workspaceId}/members/{userId}",
+		summary: "Set member role",
+	})
+	.meta({ intent: "member:setRole" })
+	.input(setMemberRoleInputSchema)
+	.output(workspaceSchema);
+
+const removeMember = withMemberErrors
+	.route({
+		description: "Remove a member. The last owner cannot be removed.",
+		method: "DELETE",
+		path: "/workspaces/{workspaceId}/members/{userId}",
+		summary: "Remove member",
+	})
+	.meta({ intent: "member:remove" })
+	.input(removeMemberInputSchema)
+	.output(workspaceSchema);
+
+export const workspaceContract = {
+	members: {
+		list: listMembers,
+		remove: removeMember,
+		setRole: setMemberRole,
+	},
+	workspaces: {
+		create,
+		delete: del,
+		get,
+		listMine,
+		transferOwner,
+		update,
+	},
+};

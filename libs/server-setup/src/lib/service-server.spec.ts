@@ -214,3 +214,42 @@ describe("serviceServerApp with a mounted OpenAPI document", () => {
 		expect(document).toHaveBeenCalledTimes(1);
 	});
 });
+
+describe("serviceServerApp corsOrigins", () => {
+	const allowed = "http://localhost:4200";
+	const createCorsApp = (corsOrigins?: string[]) => serviceServerApp(router, { ...serviceOptions, corsOrigins });
+	const METHODS: Record<string, string> = { "/api/ping": "GET", "/rpc/ping": "POST" };
+	const call = (app: ReturnType<typeof createCorsApp>, path: string, origin: string, preflight: boolean) =>
+		app.fetch(
+			new Request(`http://localhost${path}`, {
+				headers: preflight
+					? { "access-control-request-headers": "authorization,content-type", "access-control-request-method": "POST", origin }
+					: { origin },
+				method: preflight ? "OPTIONS" : METHODS[path],
+			})
+		);
+
+	for (const path of ["/api/ping", "/rpc/ping"]) {
+		for (const preflight of [true, false]) {
+			it(`${preflight ? "preflights" : "answers"} ${path} credentialed for a listed origin only`, async () => {
+				const app = createCorsApp([allowed]);
+				const ok = await call(app, path, allowed, preflight);
+				const denied = await call(app, path, "http://evil.example", preflight);
+
+				expect(ok.headers.get("access-control-allow-origin")).toBe(allowed);
+				expect(ok.headers.get("access-control-allow-credentials")).toBe("true");
+				if (preflight) {
+					expect(ok.headers.get("access-control-allow-headers")).toBe("authorization,content-type");
+				}
+				expect(denied.headers.get("access-control-allow-origin")).toBeNull();
+			});
+		}
+	}
+
+	it("keeps oRPC's default CORS when the option is omitted", async () => {
+		const response = await call(createCorsApp(), "/api/ping", "http://other.example", false);
+
+		expect(response.headers.get("access-control-allow-origin")).toBe("http://other.example");
+		expect(response.headers.get("access-control-allow-credentials")).toBeNull();
+	});
+});

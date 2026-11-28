@@ -1,0 +1,236 @@
+import { createCacheStore } from "@gentlemans-stack/cache/cache-store";
+import { createMemoryCacheProvider } from "@gentlemans-stack/cache/memory-cache-provider";
+import { createMemoryRateLimitProvider } from "@gentlemans-stack/rate-limit/memory-rate-limit-provider";
+import { createRateLimiter } from "@gentlemans-stack/rate-limit/rate-limiter";
+import { createWorkspaceDomainRepository, getWorkspaceModel } from "@gentlemans-stack/workspace-domain";
+import { MongoClient } from "mongodb";
+import { MongoMemoryReplSet } from "mongodb-memory-server";
+import { type Connection, createConnection, Types } from "mongoose";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { createIamAuth, type IamAuth } from "../src/lib/auth";
+import { createIamServiceApp } from "../src/lib/create-app";
+
+const BASE_URL = "http://localhost:3001";
+const DB_NAME = "workspaces-test";
+const PASSWORD = "a-test-password-12345";
+
+let mongod: MongoMemoryReplSet;
+let client: MongoClient;
+let connection: Connection;
+let auth: IamAuth;
+let app: ReturnType<typeof createIamServiceApp>;
+
+beforeAll(async () => {
+	mongod = await MongoMemoryReplSet.create({ replSet: { count: 1 } });
+	client = new MongoClient(mongod.getUri());
+	await client.connect();
+	connection = await createConnection(mongod.getUri(), { dbName: DB_NAME }).asPromise();
+	auth = createIamAuth({
+		appName: "test-app",
+		baseURL: BASE_URL,
+		client,
+		cookieCacheSeconds: 60,
+		db: client.db(DB_NAME),
+		logger: { info: () => undefined },
+		secret: "test-secret-test-secret-test-secret-1234",
+		sessionExpiresDays: 7,
+		trustedOrigins: ["http://localhost:4200"],
+	});
+	app = createIamServiceApp({
+		auth,
+		cache: createCacheStore(createMemoryCacheProvider()),
+		corsOrigins: ["http://localhost:4200"],
+		domains: { workspace: createWorkspaceDomainRepository(connection, { info: () => undefined } as never) },
+		getHealthData: undefined,
+		rateLimiter: createRateLimiter(createMemoryRateLimitProvider()),
+		serviceName: "iam-service",
+		serviceVersion: "0.0.1",
+	});
+}, 60_000);
+
+afterAll(async () => {
+	await connection.close();
+	await client.close();
+	await mongod.stop();
+});
+
+type Person = { cookie: string; id: string; token: string };
+
+/** Signs a user up in process and returns their id, cookie header and bearer token. */
+const signUp = async (name: string): Promise<Person> => {
+	const { headers, response } = await auth.api.signUpEmail({
+		body: { email: `${name}-${Date.now()}@example.com`, name, password: PASSWORD },
+		returnHeaders: true,
+	});
+	const pairs = headers.getSetCookie().map((value) => value.split(";")[0] ?? "");
+	const cookie = [...new Map(pairs.map((pair) => [pair.split("=")[0], pair])).values()].join("; ");
+	return { cookie, id: response.user.id, token: response.token ?? "" };
+};
+
+const request = (person: Person | undefined, method: string, path: string, body?: unknown) =>
+	app.fetch(
+		new Request(`${BASE_URL}/api${path}`, {
+			body: body === undefined ? undefined : JSON.stringify(body),
+			headers: { "content-type": "application/json", ...(person ? { cookie: person.cookie } : {}) },
+			method,
+		})
+	);
+
+const json = async (response: Response) => (await response.json()) as Record<string, unknown>;
+
+/** Creates a workspace owned by `owner` and adds the others with the given roles directly in the database. */
+const seed = async (owner: Person, others: [Person, "admin" | "member" | "viewer"][] = []) => {
+	const created = await json(await request(owner, "POST", "/workspaces", { name: "Home" }));
+	const workspaceId = created.id as string;
+	await getWorkspaceModel(connection).updateOne(
+		{ _id: workspaceId },
+		{ $push: { members: { $each: others.map(([person, role]) => ({ role, userId: person.id })) } } }
+	);
+	return workspaceId;
+};
+
+describe("authentication", () => {
+	it("refuses a request with no session as 401", async () => {
+		const response = await request(undefined, "GET", "/workspaces");
+
+		expect(response.status).toBe(401);
+	});
+
+	it("accepts a bearer session as well as a cookie", async () => {
+		const person = await signUp("bearer");
+
+		const response = await app.fetch(
+			new Request(`${BASE_URL}/api/workspaces`, { headers: { authorization: `Bearer ${person.token}` } })
+		);
+
+		expect(response.status).toBe(200);
+		expect(await response.json()).toEqual([]);
+	});
+});
+
+describe("workspaces", () => {
+	it("makes the creator the only owner and lists it under 'mine' for them alone", async () => {
+		const [creator, other] = [await signUp("creator"), await signUp("other")];
+
+		const created = await json(await request(creator, "POST", "/workspaces", { name: "Home" }));
+
+		expect(created.members).toEqual([{ role: "owner", userId: creator.id }]);
+		expect(await (await request(creator, "GET", "/workspaces")).json()).toHaveLength(1);
+		expect(await (await request(other, "GET", "/workspaces")).json()).toEqual([]);
+	});
+
+	it("rejects an empty name as 400", async () => {
+		const creator = await signUp("empty");
+
+		expect((await request(creator, "POST", "/workspaces", { name: "   " })).status).toBe(400);
+	});
+
+	it("lets an admin rename but refuses a viewer", async () => {
+		const [owner, admin, viewer] = [await signUp("o1"), await signUp("a1"), await signUp("v1")];
+		const workspaceId = await seed(owner, [
+			[admin, "admin"],
+			[viewer, "viewer"],
+		]);
+
+		expect((await request(viewer, "PATCH", `/workspaces/${workspaceId}`, { name: "Nope" })).status).toBe(403);
+		const renamed = await request(admin, "PATCH", `/workspaces/${workspaceId}`, { name: "Office" });
+		expect(renamed.status).toBe(200);
+		expect((await json(renamed)).name).toBe("Office");
+	});
+
+	it("refuses a non-member as 403 and an unknown workspace as 403 too (no existence leak)", async () => {
+		const [owner, stranger] = [await signUp("o2"), await signUp("s2")];
+		const workspaceId = await seed(owner);
+
+		expect((await request(stranger, "GET", `/workspaces/${workspaceId}`)).status).toBe(403);
+		expect((await request(stranger, "GET", `/workspaces/${new Types.ObjectId().toHexString()}`)).status).toBe(403);
+	});
+
+	it("lets only the owner delete", async () => {
+		const [owner, admin] = [await signUp("o3"), await signUp("a3")];
+		const workspaceId = await seed(owner, [[admin, "admin"]]);
+
+		expect((await request(admin, "DELETE", `/workspaces/${workspaceId}`)).status).toBe(403);
+		expect((await request(owner, "DELETE", `/workspaces/${workspaceId}`)).status).toBe(200);
+		expect((await request(owner, "GET", `/workspaces/${workspaceId}`)).status).toBe(403);
+	});
+
+	it("transfers ownership: the target becomes owner and the caller an admin", async () => {
+		const [owner, member] = [await signUp("o4"), await signUp("m4")];
+		const workspaceId = await seed(owner, [[member, "member"]]);
+
+		const response = await request(owner, "POST", `/workspaces/${workspaceId}/transfer-owner`, { userId: member.id });
+
+		expect(response.status).toBe(200);
+		expect((await json(response)).members).toEqual([
+			{ role: "admin", userId: owner.id },
+			{ role: "owner", userId: member.id },
+		]);
+		expect((await request(owner, "POST", `/workspaces/${workspaceId}/transfer-owner`, { userId: member.id })).status).toBe(403);
+	});
+
+	it("refuses transferring to yourself or to a non-member", async () => {
+		const [owner, stranger] = [await signUp("o5"), await signUp("s5")];
+		const workspaceId = await seed(owner);
+
+		expect((await request(owner, "POST", `/workspaces/${workspaceId}/transfer-owner`, { userId: owner.id })).status).toBe(409);
+		expect((await request(owner, "POST", `/workspaces/${workspaceId}/transfer-owner`, { userId: stranger.id })).status).toBe(404);
+	});
+});
+
+describe("members", () => {
+	it("lets every role list members", async () => {
+		const [owner, viewer] = [await signUp("o6"), await signUp("v6")];
+		const workspaceId = await seed(owner, [[viewer, "viewer"]]);
+
+		const response = await request(viewer, "GET", `/workspaces/${workspaceId}/members`);
+
+		expect(response.status).toBe(200);
+		expect(await response.json()).toHaveLength(2);
+	});
+
+	it("lets an admin change a member's role but never grant owner", async () => {
+		const [owner, admin, member] = [await signUp("o7"), await signUp("a7"), await signUp("m7")];
+		const workspaceId = await seed(owner, [
+			[admin, "admin"],
+			[member, "member"],
+		]);
+		const path = `/workspaces/${workspaceId}/members/${member.id}`;
+
+		expect((await request(admin, "PATCH", path, { role: "viewer" })).status).toBe(200);
+		expect((await request(admin, "PATCH", path, { role: "owner" })).status).toBe(400);
+		expect((await request(member, "PATCH", path, { role: "admin" })).status).toBe(403);
+	});
+
+	it("refuses an admin changing or removing an owner, and lets an owner demote another owner only while one remains", async () => {
+		const [owner, admin] = [await signUp("o8"), await signUp("a8")];
+		const workspaceId = await seed(owner, [[admin, "admin"]]);
+		const ownerPath = `/workspaces/${workspaceId}/members/${owner.id}`;
+
+		expect((await request(admin, "PATCH", ownerPath, { role: "viewer" })).status).toBe(403);
+		expect((await request(admin, "DELETE", ownerPath)).status).toBe(403);
+		expect((await request(owner, "PATCH", ownerPath, { role: "admin" })).status).toBe(409);
+		expect((await request(owner, "DELETE", ownerPath)).status).toBe(409);
+	});
+
+	it("removes a member, and a viewer cannot remove anyone", async () => {
+		const [owner, member, viewer] = [await signUp("o9"), await signUp("m9"), await signUp("v9")];
+		const workspaceId = await seed(owner, [
+			[member, "member"],
+			[viewer, "viewer"],
+		]);
+
+		expect((await request(viewer, "DELETE", `/workspaces/${workspaceId}/members/${member.id}`)).status).toBe(403);
+		const removed = await request(owner, "DELETE", `/workspaces/${workspaceId}/members/${member.id}`);
+		expect(removed.status).toBe(200);
+		expect(((await json(removed)).members as unknown[]).length).toBe(2);
+		expect((await request(member, "GET", `/workspaces/${workspaceId}`)).status).toBe(403);
+	});
+
+	it("reports an unknown member as 404", async () => {
+		const owner = await signUp("o10");
+		const workspaceId = await seed(owner);
+
+		expect((await request(owner, "PATCH", `/workspaces/${workspaceId}/members/nobody`, { role: "viewer" })).status).toBe(404);
+	});
+});
