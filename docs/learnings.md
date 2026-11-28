@@ -13,6 +13,15 @@ the top. Keep each entry short: what was learned/decided, and why it matters.
 
 ---
 
+## 2026-11-28 — IAM security review: what Better Auth does not do for you
+
+- Better Auth's rate limiter keys on the client IP it reads from `x-forwarded-for` by default. Any client can set that header, so a different value per request bypasses the limit, while requests with no or a multi-hop header share one `no-trusted-ip` bucket per path (five bad sign-ins from anyone lock everyone out). Name a header your proxy overwrites with `advanced.ipAddress.ipAddressHeaders` and list `trustedProxies`.
+- An env-driven "first admin" hook is a hole while email is unverified: whoever signs up first with that address becomes admin. Seed the admin as an operator instead.
+- A password-reset link carries its token in the path (`/api/auth/reset-password/<token>`), and evlog logs request paths: exclude that route from the request log (`logExclude`).
+- A server-to-server `get-session` call without the client's IP puts every user in one rate-limit bucket; forward `x-forwarded-for` and give `/get-session` its own rule.
+- URL parsers strip tab and newline, so `/\t/evil.example` passes a naive "starts with `/`, not `//`" redirect check and resolves to another origin. Reject control characters and backslashes, then confirm the parsed origin.
+- Not fixed, logged: the shared Mongo user can read auth collections; `createDevAuthProvider` sits in IAM's empty oRPC router; cookie cache delays bans and revocations by up to 300 s on cookie requests.
+
 ## 2026-11-28 — Protecting TanStack Start routes with a server-function session check
 
 - `createServerFn` from `@tanstack/react-start` plus `getRequestHeader("cookie")` from `@tanstack/react-start/server` (react-start 1.168) reads the browser's cookie on the server. The same function works from a route's `beforeLoad` on SSR and on client navigation (the client calls it over HTTP, and the browser sends its cookies to the app's own origin).

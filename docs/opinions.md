@@ -87,6 +87,16 @@ per-project override.
   Swapping to `JwtAuthProvider` is a one-line change once a project is ready for real auth; the
   generator never forces that decision up front.
 
+## Identity: one IAM service on Better Auth sessions
+
+- Identity and access live in one place, `services/iam-service`: Better Auth with database-backed cookie sessions (httpOnly, prefixed),
+  the `admin` plugin for the application-wide role, and the `bearer` plugin for non-browser clients. Opaque sessions revoke at once;
+  JWT and a JWKS-verifying todo-service are a later, optional step, not the default.
+- Better Auth's collections (`user`, `session`, `account`, `verification`) get no model or Mongoose schema; only IAM writes them.
+  Tenants, memberships and per-tenant roles will be this app's own data, not Better Auth's organization plugin.
+- Services share one MongoDB database (`gentlemans-stack`, one `MONGO_URI`); each domain owns its own collections.
+- `todo-service` still uses `DevAuthProvider` until tenants arrive; the todo-ui `/dashboard` guard is UX only.
+
 ## No cloud provider in the core
 
 This is the least negotiable opinion in the stack: **the core assumes no cloud host.** `models/`, `libs/`,

@@ -28,7 +28,6 @@ beforeAll(async () => {
 	const auth = createIamAuth({
 		appName: APP_NAME,
 		baseURL: BASE_URL,
-		bootstrapAdminEmail: ADMIN_EMAIL,
 		client,
 		cookieCacheSeconds: 60,
 		db: client.db("gentlemans-stack-test"),
@@ -121,6 +120,11 @@ describe("iam-service HTTP service", () => {
 
 	it("lets an admin change another user's role, and only an admin", async () => {
 		await post("/api/auth/sign-up/email", { email: ADMIN_EMAIL, name: "Boss", password: PASSWORD });
+		// Sign-up never grants a role; the first admin is seeded by an operator, here straight in the database.
+		await client
+			.db("gentlemans-stack-test")
+			.collection("user")
+			.updateOne({ email: ADMIN_EMAIL }, { $set: { role: "admin" } });
 		const adminToken = (await post("/api/auth/sign-in/email", { email: ADMIN_EMAIL, password: PASSWORD })).headers.get(
 			"set-auth-token"
 		);
@@ -175,6 +179,35 @@ describe("iam-service HTTP service", () => {
 		expect(trusted.headers.get("access-control-allow-origin")).toBe(ORIGIN);
 		expect(trusted.headers.get("access-control-allow-credentials")).toBe("true");
 		expect(untrusted.headers.get("access-control-allow-origin")).toBeNull();
+	});
+
+	it("logs verification requests without the token or URL", async () => {
+		logged.length = 0;
+		await post("/api/auth/send-verification-email", { callbackURL: `${ORIGIN}/`, email: EMAIL });
+
+		await vi.waitFor(() => expect(logged.length).toBeGreaterThan(0));
+		expect(JSON.stringify(logged)).toContain("email-verification-requested");
+		expect(JSON.stringify(logged)).not.toMatch(SECRET_PATTERN);
+	});
+
+	it("scopes cookies to a parent domain and reads the client IP from the configured header when told to", () => {
+		const scoped = createIamAuth({
+			appName: APP_NAME,
+			baseURL: BASE_URL,
+			client,
+			clientIpHeader: "cf-connecting-ip",
+			cookieCacheSeconds: 60,
+			cookieDomain: "example.com",
+			db: client.db("gentlemans-stack-test"),
+			logger: { info: () => undefined },
+			secret: "test-secret-test-secret-test-secret-1234",
+			sessionExpiresDays: 7,
+			trustedOrigins: [ORIGIN],
+			trustedProxies: ["10.0.0.0/8"],
+		});
+
+		expect(scoped.options.advanced?.crossSubDomainCookies).toEqual({ domain: "example.com", enabled: true });
+		expect(scoped.options.advanced?.ipAddress).toEqual({ ipAddressHeaders: ["cf-connecting-ip"], trustedProxies: ["10.0.0.0/8"] });
 	});
 
 	it("rejects a wrong password", async () => {

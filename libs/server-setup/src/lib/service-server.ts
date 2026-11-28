@@ -29,6 +29,8 @@ export type ServiceServerOptions = Omit<OrpcServerOptions, "apiUrl"> & {
 	getHealthData?: GetHealthData;
 	/** Where the health/metadata document is served. Defaults to `/`; set it when `/` belongs to a UI. */
 	healthRoute?: string;
+	/** Route globs the request logger skips, for paths that carry credentials, such as `/api/auth/reset-password/**`. */
+	logExclude?: string[];
 	mounts?: readonly ServiceMount[];
 	rateLimiter: RateLimiter;
 };
@@ -91,6 +93,7 @@ export const serviceServerApp = <T extends { [k: string]: ContractRouter<Record<
 		getHealthData,
 		healthRoute = "/",
 		includeBearerAuth,
+		logExclude,
 		mounts = [],
 		openApiNormalizer,
 		rateLimiter,
@@ -99,7 +102,7 @@ export const serviceServerApp = <T extends { [k: string]: ContractRouter<Record<
 	} = options;
 	const resolvedMounts = mounts.map((mount) => ({ ...mount, path: resolveMountPath(mount) }));
 	const app = new Hono<HonoContext>();
-	app.use(honoEvlog());
+	app.use(honoEvlog(logExclude ? { exclude: logExclude } : undefined));
 	app.use(compress());
 	// Registered before `/api/*` (Hono runs the first matching handler), so `/api/auth/...` never reaches oRPC's 404.
 	for (const { corsOrigins, handler, path } of resolvedMounts) {

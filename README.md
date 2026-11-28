@@ -57,6 +57,7 @@ Then run the service and the UI:
 
 ```bash
 pnpm nx serve todo-service
+pnpm nx serve iam-service   # sign-in for todo-ui (http://localhost:3001/docs); set IAM_SERVICE_AUTH_SECRET in .env
 pnpm nx dev todo-ui   # VITE_TODO_SERVICE_URL defaults to http://localhost:3000, VITE_IAM_SERVICE_URL to http://localhost:3001
 ```
 
@@ -122,7 +123,7 @@ ui-libs/design-system  shadcn/ui components + Tailwind v4 theme (tokens.css is g
 domains/todo-domain  Mongoose schema + repository for the Todo example — reusable by any service
 services/todo-service  Composition root: config + connectors + server-setup + auth + todo-contracts
                      + todo-domain
-services/iam-service  Better Auth mounted at /api/auth beside a generated service shell (no product procedures yet)
+services/iam-service  Identity: Better Auth (cookie sessions, admin + bearer) mounted at /api/auth beside a generated service shell; todo-ui signs in against it
 apps/todo-ui         TanStack Start app consuming todo-contracts via @orpc/tanstack-query
 apps/todo-mobile     Flutter app themed from design-tokens (shell + Design tokens screen)
 apps/email-templates React Email authoring/preview workspace (welcome/notification examples)

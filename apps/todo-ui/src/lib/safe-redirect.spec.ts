@@ -6,10 +6,18 @@ describe("toSafeRedirect", () => {
 		expect(toSafeRedirect(value)).toBe(value);
 	});
 
-	it.each([undefined, "", "dashboard", "https://evil.example", "//evil.example", "/\\evil", "javascript:alert(1)"])(
-		"falls back to /dashboard for %j",
-		(value) => {
-			expect(toSafeRedirect(value)).toBe("/dashboard");
-		}
-	);
+	it.each([
+		undefined,
+		"",
+		"dashboard",
+		"https://evil.example",
+		"//evil.example",
+		"/\\evil",
+		"javascript:alert(1)",
+		"/\t/evil.example",
+		"/\n/evil.example",
+		"/\r\n/evil.example",
+	])("falls back to /dashboard for %j", (value) => {
+		expect(toSafeRedirect(value)).toBe("/dashboard");
+	});
 });

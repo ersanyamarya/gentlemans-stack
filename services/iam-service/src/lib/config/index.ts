@@ -1,26 +1,34 @@
 import { getPackageJsonContent, loadConfigFromEnv, numberTransformSchema } from "@gentlemans-stack/configuration";
 import { z } from "zod";
 
+const splitList = (value: string) =>
+	value
+		.split(",")
+		.map((item) => item.trim())
+		.filter(Boolean);
+
+const listSchema = z.string().transform(splitList);
+
+// Exact origins only: a `*` would let any site send credentialed requests.
 const trustedOriginsSchema = z
 	.string()
 	.default("http://localhost:4200")
-	.transform((value) =>
-		value
-			.split(",")
-			.map((origin) => origin.trim())
-			.filter(Boolean)
-	);
+	.transform(splitList)
+	.refine((origins) => origins.every((origin) => !origin.includes("*")), "Trusted origins must be exact, without wildcards");
+
+const PLACEHOLDER_SECRET = "change-me-to-a-random-string-of-at-least-32-chars";
 
 const configSchema = z.object({
 	auth: z.object({
 		appName: z.string().default("gentlemans-stack-iam-service").describe("IAM_SERVICE_APP_NAME"),
 		baseUrl: z.string().default("http://localhost:3001").describe("IAM_SERVICE_BASE_URL"),
-		bootstrapAdminEmail: z.string().email().optional().describe("IAM_SERVICE_BOOTSTRAP_ADMIN_EMAIL"),
+		clientIpHeader: z.string().optional().describe("IAM_SERVICE_CLIENT_IP_HEADER"),
 		cookieCacheSeconds: numberTransformSchema.default(300).describe("IAM_SERVICE_SESSION_COOKIE_CACHE_SECONDS"),
 		cookieDomain: z.string().optional().describe("IAM_SERVICE_COOKIE_DOMAIN"),
 		secret: z.string().min(32).describe("IAM_SERVICE_AUTH_SECRET"),
 		sessionExpiresDays: numberTransformSchema.default(7).describe("IAM_SERVICE_SESSION_EXPIRES_DAYS"),
 		trustedOrigins: trustedOriginsSchema.describe("IAM_SERVICE_TRUSTED_ORIGINS"),
+		trustedProxies: listSchema.optional().describe("IAM_SERVICE_TRUSTED_PROXIES"),
 	}),
 	logLevel: z.enum(["error", "warn", "info", "debug"]).default("info").describe("LOG_LEVEL"),
 	mongoUri: z.string().describe("MONGO_URI"),
@@ -41,6 +49,16 @@ export const loadIamServiceConfig = (): IamServiceConfig => {
 	// biome-ignore lint/correctness/noGlobalDirnameFilename: the CommonJS service locates package metadata relative to its bundle
 	const service = getPackageJsonContent(__dirname);
 	const envConfig = loadConfigFromEnv(configSchema);
+
+	if (envConfig.nodeEnv === "production") {
+		// A missed env var must not ship insecure cookies or the example secret.
+		if (!envConfig.auth.baseUrl.startsWith("https://")) {
+			throw new Error("IAM_SERVICE_BASE_URL must be an https URL in production");
+		}
+		if (envConfig.auth.secret === PLACEHOLDER_SECRET) {
+			throw new Error("IAM_SERVICE_AUTH_SECRET must not be the example value in production");
+		}
+	}
 
 	return {
 		...envConfig,

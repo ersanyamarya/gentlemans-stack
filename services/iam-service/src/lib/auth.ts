@@ -12,12 +12,12 @@ export type CreateIamAuthParams = {
 	appName: string;
 	/** Public URL of the auth endpoints' origin, for example `http://localhost:3001`. */
 	baseURL: string;
-	/** The user who signs up with this email becomes `admin`. Only affects sign-ups after it is set. */
-	bootstrapAdminEmail?: string;
 	/** The client behind `db`. Passing it turns on transactions, so the MongoDB deployment must be a replica set. */
 	client: NonNullable<AdapterOptions["client"]>;
 	/** Seconds a browser request trusts the signed session cookie before re-reading the database. */
 	cookieCacheSeconds: number;
+	/** Header the client IP is read from for rate limiting. Only name one your edge overwrites; clients can set any other. */
+	clientIpHeader?: string;
 	/** Scope cookies to this parent domain so sibling subdomains share the session. Leave unset for a single host. */
 	cookieDomain?: string;
 	/** The database Better Auth owns. */
@@ -26,6 +26,8 @@ export type CreateIamAuthParams = {
 	/** Signing secret for session cookies. Env only, never logged. */
 	secret: string;
 	sessionExpiresDays: number;
+	/** Proxy IPs or CIDRs that may append to a multi-hop `clientIpHeader`. */
+	trustedProxies?: string[];
 	/** Browser origins allowed to call the auth endpoints, for example the todo-ui origin. */
 	trustedOrigins: string[];
 };
@@ -41,8 +43,8 @@ const SECONDS_PER_DAY = 86_400;
 export const createIamAuth = ({
 	appName,
 	baseURL,
-	bootstrapAdminEmail,
 	client,
+	clientIpHeader,
 	cookieCacheSeconds,
 	cookieDomain,
 	db,
@@ -50,28 +52,17 @@ export const createIamAuth = ({
 	secret,
 	sessionExpiresDays,
 	trustedOrigins,
+	trustedProxies,
 }: CreateIamAuthParams) =>
 	betterAuth({
 		advanced: {
 			cookiePrefix: appName,
+			...(clientIpHeader ? { ipAddress: { ipAddressHeaders: [clientIpHeader], trustedProxies } } : {}),
 			...(cookieDomain ? { crossSubDomainCookies: { domain: cookieDomain, enabled: true } } : {}),
 		},
 		appName,
 		baseURL,
 		database: mongodbAdapter(db, { client }),
-		databaseHooks: {
-			user: {
-				create: {
-					before: (user) =>
-						Promise.resolve({
-							data:
-								bootstrapAdminEmail && user.email.toLowerCase() === bootstrapAdminEmail.toLowerCase()
-									? { ...user, role: "admin" }
-									: user,
-						}),
-				},
-			},
-		},
 		emailAndPassword: {
 			enabled: true,
 			sendResetPassword: ({ user }) => {
@@ -88,7 +79,8 @@ export const createIamAuth = ({
 		plugins: [admin({ adminRoles: ["admin"], defaultRole: "user" }), bearer(), openAPI({ disableDefaultReference: true })],
 		rateLimit: {
 			customRules: {
-				"/forget-password": { max: 3, window: 60 },
+				"/get-session": { max: 300, window: 60 },
+				"/request-password-reset": { max: 3, window: 60 },
 				"/reset-password": { max: 3, window: 60 },
 				"/sign-in/email": { max: 5, window: 60 },
 				"/sign-up/email": { max: 5, window: 60 },

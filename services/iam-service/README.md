@@ -16,7 +16,8 @@ Add these values to the repository root `.env`:
 | `IAM_SERVICE_SESSION_COOKIE_CACHE_SECONDS` | `300` | How long a browser request trusts the signed session cookie before the database is read again. |
 | `IAM_SERVICE_SESSION_EXPIRES_DAYS` | `7` | Session lifetime. |
 | `IAM_SERVICE_COOKIE_DOMAIN` | unset | Parent domain (for example `example.com`) that makes sibling subdomains share the session. Unset for a single host. |
-| `IAM_SERVICE_BOOTSTRAP_ADMIN_EMAIL` | unset | The user who signs up with this email gets the `admin` role. It does not promote an existing user. |
+| `IAM_SERVICE_CLIENT_IP_HEADER` | unset (`x-forwarded-for`) | Header the client IP is read from for rate limits. Name only a header your proxy overwrites; behind none, clients can spoof it and dodge the limits. |
+| `IAM_SERVICE_TRUSTED_PROXIES` | unset | Comma-separated proxy IPs or CIDRs allowed to append to a multi-hop `IAM_SERVICE_CLIENT_IP_HEADER`. |
 | `IAM_SERVICE_API_ADDRESS` | required | Externally advertised service address. |
 | `IAM_SERVICE_API_HOST` | `0.0.0.0` | Listener host. |
 | `IAM_SERVICE_API_PORT` | `3001` | Listener port. |
@@ -33,7 +34,9 @@ Better Auth 1.7.x is mounted at `/api/auth/*` through the `mounts` option of `se
 - Sessions and revocation: with the cookie cache on, a browser request stays valid for up to `IAM_SERVICE_SESSION_COOKIE_CACHE_SECONDS` after the session is revoked; a bearer request is checked against the database every time and is rejected at once.
 - Same-site: the browser sends the session cookie only to hosts on the same site as the IAM service (same registrable domain, or one reverse proxy; `localhost` ports count as one site).
 - Rate limits (Better Auth's own, stored in the database, per client IP): sign-in and sign-up 5 per minute, password reset 3 per minute. oRPC procedures use `libs/rate-limit`.
-- Roles: `admin` plugin, default role `user`, admin role `admin` (application-wide; per-tenant roles come later).
+- Roles: `admin` plugin, default role `user`, admin role `admin` (application-wide; per-tenant roles come later). Sign-up never grants a role. Seed the first admin as an operator (for example `auth.api.createUser({ body: { role: "admin", ... } })` from a one-off script, or set `role` on the user document); there is no env-based promotion, because an unverified sign-up with a known address could claim it.
+- Production guards: startup fails when `NODE_ENV=production` and `IAM_SERVICE_BASE_URL` is not https or the secret is the example value; trusted origins must be exact (no `*`). The request log skips `/api/auth/reset-password/**`, whose URL carries the reset token.
+- The shared `gentlemans_stack` database user can read Better Auth's collections. In production give iam-service its own user or database.
 - Password-reset and verification mails are only logged (event and user id). The token and URL are never logged.
 - Better Auth writes its collections (`user`, `session`, `account` and `verification`) into the shared `gentlemans-stack` database, next to the service's own. Only this service writes them.
 - The adapter receives both `client` and `db` (`mongodbAdapter(db, { client })`), so Better Auth's multi-document writes run in transactions. This requires a replica set in every environment: local infra runs one (see [LOCAL_INFRA](../../LOCAL_INFRA/README.md#replica-set)), and production must be a replica set or Atlas.

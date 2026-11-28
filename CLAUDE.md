@@ -30,6 +30,11 @@ and reasoning live in [docs/opinions.md](docs/opinions.md). `models/todo-model` 
 `apps/todo-ui` is the live worked example: point a generator at it, diff against it, don't
 hand-copy a real product's code.
 
+`services/iam-service` is the identity service: Better Auth, mounted at `/api/auth` through the `mounts` seam of
+`libs/server-setup` (which also merges Better Auth's OpenAPI into `/docs`). It owns the `user`, `session`, `account` and
+`verification` collections; every service shares one `gentlemans-stack` MongoDB database and one `MONGO_URI`, so a domain
+owns collections, not a database. Local Mongo is a single-node replica set because Better Auth uses transactions.
+
 ### Adding an endpoint (using Todo as the reference)
 
 1. Add portable resource fields to `models/<x>-model`, keeping IDs and dates serialized.

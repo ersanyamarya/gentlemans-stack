@@ -44,8 +44,8 @@ const startIamService = async () => {
 	const auth = createIamAuth({
 		appName: config.auth.appName,
 		baseURL: config.auth.baseUrl,
-		bootstrapAdminEmail: config.auth.bootstrapAdminEmail,
 		client,
+		clientIpHeader: config.auth.clientIpHeader,
 		cookieCacheSeconds: config.auth.cookieCacheSeconds,
 		cookieDomain: config.auth.cookieDomain,
 		db: client.db(connection.name),
@@ -53,6 +53,7 @@ const startIamService = async () => {
 		secret: config.auth.secret,
 		sessionExpiresDays: config.auth.sessionExpiresDays,
 		trustedOrigins: config.auth.trustedOrigins,
+		trustedProxies: config.auth.trustedProxies,
 	});
 
 	const { fetch: appFetch, mainRoutes } = createIamServiceApp({

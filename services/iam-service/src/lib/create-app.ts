@@ -36,6 +36,8 @@ export const createIamServiceApp = ({
 			commonSchemas: serviceOpenApiSchemas,
 			getHealthData,
 			includeBearerAuth: true,
+			// The password-reset link carries its token in the path; keep it out of the request log.
+			logExclude: ["/api/auth/reset-password/**"],
 			mounts: [
 				{
 					corsOrigins,
