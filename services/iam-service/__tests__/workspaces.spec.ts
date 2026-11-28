@@ -61,6 +61,8 @@ afterAll(async () => {
 	await mongod.stop();
 });
 
+const OWNER_EMAIL = /^o8-\d+@example\.com$/;
+
 type Person = { cookie: string; id: string; token: string };
 
 /** Signs a user up in process and returns their id, cookie header and bearer token. */
@@ -215,6 +217,18 @@ describe("members", () => {
 
 		expect(response.status).toBe(200);
 		expect(await response.json()).toHaveLength(2);
+	});
+
+	it("lists members with their name and email", async () => {
+		const [owner, viewer] = [await signUp("o8"), await signUp("v8")];
+		const workspaceId = await seed(owner, [[viewer, "viewer"]]);
+
+		const response = await request(viewer, "GET", `/workspaces/${workspaceId}/members`);
+		const members = (await response.json()) as { email: string; name: string; role: string; userId: string }[];
+
+		expect(response.status).toBe(200);
+		expect(members.find((member) => member.userId === owner.id)).toMatchObject({ name: "o8", role: "owner" });
+		expect(members.find((member) => member.userId === owner.id)?.email).toMatch(OWNER_EMAIL);
 	});
 
 	it("lets an admin change a member's role but never grant owner", async () => {

@@ -174,10 +174,10 @@ email, open the copied link signed out, log in, land back on the accept page, jo
 
 | Done | Task | Model |
 |---|---|---|
-| [ ] | Add `apps/todo-ui/src/routes/dashboard/workspace.tsx` (one route file) with feature components under `src/features/workspace-settings/`: name form (`workspaces.update`), members table with role select and remove (`members.*`), transfer ownership and delete (owner only, through the existing `components/confirm-dialog.tsx`). Add the nav entry in `features/dashboard/dashboard-nav.ts`. | Sonnet 5.5 |
-| [ ] | Add the invites section on the same page: create form (email, role among admin, member, viewer), a copy-to-clipboard field with the link `${origin}/dashboard/invite/<token>` shown once, and a pending list with revoke. | Sonnet 5.5 |
-| [ ] | Add `apps/todo-ui/src/routes/dashboard/invite.$token.tsx`: calls `invitations.accept`, then sets the joined workspace active and navigates to todos; maps each refusal cause to a message. The dashboard guard already redirects signed-out users to login and back. | Sonnet 5.5 |
-| [ ] | Add every new string to `apps/todo-ui/messages/en.json` and `de.json` and write the specs in `src/features/workspace-settings/*.spec.tsx` following `features/admin/*.spec.tsx`. | Sonnet 5.5 |
+| [x] | Add `apps/todo-ui/src/routes/dashboard/workspace.tsx` (one route file) with feature components under `src/features/workspace-settings/`: name form (`workspaces.update`), members table with role select and remove (`members.*`), transfer ownership and delete (owner only, through the existing `components/confirm-dialog.tsx`). Add the nav entry in `features/dashboard/dashboard-nav.ts`. | Sonnet 5.5 |
+| [x] | Add the invites section on the same page: create form (email, role among admin, member, viewer), a copy-to-clipboard field with the link `${origin}/dashboard/invite/<token>` shown once, and a pending list with revoke. | Sonnet 5.5 |
+| [x] | Add `apps/todo-ui/src/routes/dashboard/invite.$token.tsx`: calls `invitations.accept`, then sets the joined workspace active and navigates to todos; maps each refusal cause to a message. The dashboard guard already redirects signed-out users to login and back. | Sonnet 5.5 |
+| [x] | Add every new string to `apps/todo-ui/messages/en.json` and `de.json` and write the specs in `src/features/workspace-settings/*.spec.tsx` following `features/admin/*.spec.tsx`. | Sonnet 5.5 |
 
 ## Phase 6: Docs and cleanup
 

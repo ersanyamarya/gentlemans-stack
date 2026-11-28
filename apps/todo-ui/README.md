@@ -16,6 +16,8 @@ Generated TanStack Start SSR application with Paraglide URL localization, Tailwi
 | `/dashboard/todos` | The todo list (`src/features/todos/todo-list.tsx`). |
 | `/dashboard/account` | Any signed-in user: edit name and image, change password (optionally signing out other sessions), and list and revoke active sessions (`src/features/account/`). |
 | `/dashboard/admin` | Admins only: a users table (search by email, role or banned filter, sort, paging) with create user and a per-row menu for role, ban or unban, a user's sessions, set password and remove (`src/features/admin/`). Not offered for your own row: ban, remove and role change. |
+| `/dashboard/workspace` | The active workspace (profile menu, Workspace management): General (rename, transfer ownership, delete), Members (role and remove) and Invites (create a copy-paste link, shown once, and revoke), each control shown by the caller's role through `isRoleAllowed` (`src/features/workspace-settings/`). Not in the sidebar. |
+| `/dashboard/invite/$token` | Accepts a workspace invite: a Join button calls `invitations.accept`, then makes that workspace active. A signed-out visitor is sent to login and back by the dashboard guard. |
 
 Every path also exists under `/de/`.
 

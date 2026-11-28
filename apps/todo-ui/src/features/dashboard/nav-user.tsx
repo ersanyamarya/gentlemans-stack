@@ -21,7 +21,7 @@ import {
 	useTheme,
 } from "@gentlemans-stack/design-system";
 import { Link, useNavigate } from "@tanstack/react-router";
-import { ChevronsUpDown, Languages, LogOut, Palette, User } from "lucide-react";
+import { ChevronsUpDown, Languages, LogOut, Palette, Settings2, User } from "lucide-react";
 import { useCallback, useState } from "react";
 import { authClient } from "../../lib/auth-client";
 import { m } from "../../paraglide/messages.js";
@@ -91,6 +91,12 @@ export const NavUser = () => {
 							</Link>
 						</DropdownMenuItem>
 						<WorkspaceMenuItems onCreate={openCreate} />
+						<DropdownMenuItem asChild>
+							<Link to="/dashboard/workspace">
+								<Settings2 />
+								{m.menu_workspace_management()}
+							</Link>
+						</DropdownMenuItem>
 						<DropdownMenuSub>
 							<DropdownMenuSubTrigger>
 								<Languages />

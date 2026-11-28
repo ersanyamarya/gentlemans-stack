@@ -1,8 +1,10 @@
 import { AppError } from "@gentlemans-stack/app-errors";
 import type { MemberChangeResult, WorkspaceDomainRepository } from "@gentlemans-stack/workspace-domain";
+import type { IamAuth } from "../auth";
 import type { Implementers } from "./implementers";
 
 type MemberHandlersParams = {
+	auth: IamAuth;
 	implementers: Implementers;
 	workspaceRepository: WorkspaceDomainRepository;
 };
@@ -35,7 +37,7 @@ const assertMayChange = async (
 	}
 };
 
-export const createMemberHandlers = ({ implementers: { guarded }, workspaceRepository }: MemberHandlersParams) => {
+export const createMemberHandlers = ({ auth, implementers: { guarded }, workspaceRepository }: MemberHandlersParams) => {
 	const reload = async (workspaceId: string) => {
 		const workspace = await workspaceRepository.findById(workspaceId);
 		if (!workspace) {
@@ -45,7 +47,17 @@ export const createMemberHandlers = ({ implementers: { guarded }, workspaceRepos
 	};
 
 	return {
-		list: guarded.members.list.handler(async ({ input }) => (await reload(input.workspaceId)).members),
+		list: guarded.members.list.handler(async ({ input }) => {
+			const { members } = await reload(input.workspaceId);
+			// Better Auth's own lookup, not its collection (see the backlog rule about reading it directly).
+			const { internalAdapter } = await auth.$context;
+			return Promise.all(
+				members.map(async (member) => {
+					const user = await internalAdapter.findUserById(member.userId);
+					return { ...member, email: user?.email ?? "", name: user?.name ?? "" };
+				})
+			);
+		}),
 
 		remove: guarded.members.remove.handler(async ({ context, input }) => {
 			await assertMayChange(workspaceRepository, {

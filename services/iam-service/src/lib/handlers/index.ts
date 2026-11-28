@@ -18,7 +18,7 @@ export const createWorkspaceRouter = ({ auth, invitationRepository, workspaceRep
 
 	return open.router({
 		invitations: createInvitationHandlers({ implementers, invitationRepository, workspaceRepository }),
-		members: createMemberHandlers({ implementers, workspaceRepository }),
+		members: createMemberHandlers({ auth, implementers, workspaceRepository }),
 		workspaces: createWorkspaceHandlers({ implementers, workspaceRepository }),
 	});
 };

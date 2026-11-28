@@ -79,7 +79,7 @@ session is read from the database on each call, so a ban or revocation applies i
 | `workspaces.update` | `PATCH /workspaces/{workspaceId}` | `workspace:update` |
 | `workspaces.delete` | `DELETE /workspaces/{workspaceId}` | `workspace:delete` |
 | `workspaces.transferOwner` | `POST /workspaces/{workspaceId}/transfer-owner` | `workspace:transferOwner` |
-| `members.list` | `GET /workspaces/{workspaceId}/members` | `member:list` |
+| `members.list` | `GET /workspaces/{workspaceId}/members` | `member:list`; each member carries `name` and `email`, looked up through Better Auth's internal adapter |
 | `members.setRole` | `PATCH /workspaces/{workspaceId}/members/{userId}` | `member:setRole` |
 | `members.remove` | `DELETE /workspaces/{workspaceId}/members/{userId}` | `member:remove` |
 | `invitations.create` | `POST /workspaces/{workspaceId}/invitations` | `member:invite` |

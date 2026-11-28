@@ -38,6 +38,11 @@ export const assignableRoleSchema = workspaceRoleSchema.exclude(["owner"]).meta(
 
 const workspaceInput = z.object({ workspaceId: workspaceIdSchema });
 
+/** A member with the profile fields a members screen shows. Empty strings when the user no longer exists. */
+export const workspaceMemberProfileSchema = workspaceMemberSchema
+	.extend({ email: z.string(), name: z.string() })
+	.meta({ id: "WorkspaceMemberProfile" });
+
 export const createWorkspaceInputSchema = z
 	.object({ name: z.string().trim().min(1).max(100) })
 	.meta({ id: "CreateWorkspaceInput" });
@@ -140,7 +145,7 @@ const listMembers = withNotFound
 	})
 	.meta({ intent: "member:list" })
 	.input(workspaceInput)
-	.output(z.array(workspaceMemberSchema));
+	.output(z.array(workspaceMemberProfileSchema));
 
 const setMemberRole = withMemberErrors
 	.route({

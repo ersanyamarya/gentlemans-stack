@@ -7,6 +7,7 @@ import { deLocalizeUrl, localizeUrl, overwriteGetLocale } from "../paraglide/run
 import { routeTree } from "../routeTree.gen";
 
 const auth = vi.hoisted(() => ({
+	accept: vi.fn(),
 	listUsers: vi.fn().mockResolvedValue({ data: { total: 0, users: [] }, error: null }),
 	session: null as { user: { name: string; role?: string } } | null,
 	signIn: vi.fn(),
@@ -45,6 +46,8 @@ vi.mock("../lib/orpc", () => ({
 
 vi.mock("../lib/iam-orpc", () => ({
 	iamOrpc: {
+		invitations: { accept: { mutationOptions: (options: object) => ({ ...options, mutationFn: auth.accept }) } },
+		key: () => ["iam"],
 		workspaces: {
 			create: { mutationOptions: () => ({}) },
 			listMine: {
@@ -256,5 +259,40 @@ describe("admin page", () => {
 		await renderAt("/de/dashboard/admin");
 
 		await waitFor(() => expect(screen.getByRole("link", { name: "Aufgaben" })).toBeTruthy());
+	});
+});
+
+describe("invite page", () => {
+	const TOKEN = "t".repeat(43);
+
+	it("joins the workspace and lands on the todos", async () => {
+		auth.session = { user: { name: "Sam" } };
+		auth.accept.mockResolvedValue({ id: "507f1f77bcf86cd799439022", members: [], name: "Home" });
+		const router = await renderAt(`/dashboard/invite/${TOKEN}`);
+
+		fireEvent.click(await screen.findByRole("button", { name: "Join workspace" }));
+
+		await waitFor(() => expect(auth.accept).toHaveBeenCalledWith({ token: TOKEN }, expect.anything()));
+		await waitFor(() => expect(router.state.location.pathname).toBe("/dashboard/todos"));
+	});
+
+	it("says when the invite is for another account", async () => {
+		auth.session = { user: { name: "Sam" } };
+		auth.accept.mockRejectedValue({ data: { cause: "email_mismatch" } });
+		await renderAt(`/dashboard/invite/${TOKEN}`);
+
+		fireEvent.click(await screen.findByRole("button", { name: "Join workspace" }));
+
+		expect(await screen.findByText("This invite is for another account")).toBeTruthy();
+	});
+
+	it("says when the invite expired or was used", async () => {
+		auth.session = { user: { name: "Sam" } };
+		auth.accept.mockRejectedValue({ data: { cause: "invite_expired" } });
+		await renderAt(`/dashboard/invite/${TOKEN}`);
+
+		fireEvent.click(await screen.findByRole("button", { name: "Join workspace" }));
+
+		expect(await screen.findByText("This invite is no longer valid")).toBeTruthy();
 	});
 });
