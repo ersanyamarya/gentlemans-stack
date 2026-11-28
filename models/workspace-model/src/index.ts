@@ -1,4 +1,11 @@
 export {
+	INVITABLE_ROLES,
+	type InvitableRole,
+	type Invitation,
+	type InvitationId,
+	invitableRoleSchema,
+	invitationIdSchema,
+	invitationSchema,
 	isRoleAllowed,
 	ROLE_INTENTS,
 	WORKSPACE_ROLES,

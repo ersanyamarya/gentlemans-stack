@@ -1,5 +1,7 @@
 import { describe, expect, expectTypeOf, it } from "vitest";
 import {
+	invitableRoleSchema,
+	invitationSchema,
 	isRoleAllowed,
 	ROLE_INTENTS,
 	type Workspace,
@@ -92,5 +94,33 @@ describe("isRoleAllowed", () => {
 
 	it("is frozen", () => {
 		expect(Object.isFrozen(ROLE_INTENTS)).toBe(true);
+	});
+});
+
+describe("invitationSchema", () => {
+	const invitation = {
+		createdAt: "2026-11-28T10:30:00.000Z",
+		email: "invitee@example.com",
+		expiresAt: "2026-12-05T10:30:00.000Z",
+		id: "507f1f77bcf86cd799439012",
+		invitedBy: "user-1",
+		role: "member",
+		workspaceId: "507f1f77bcf86cd799439011",
+	};
+
+	it("accepts a serialized invitation and strips a token or its hash", () => {
+		expect(invitationSchema.parse({ ...invitation, token: "secret", tokenHash: "hash" })).toEqual(invitation);
+	});
+
+	it("rejects an owner role, a bad email and a non-hex id", () => {
+		expect(invitationSchema.safeParse({ ...invitation, role: "owner" }).success).toBe(false);
+		expect(invitationSchema.safeParse({ ...invitation, email: "not-an-email" }).success).toBe(false);
+		expect(invitationSchema.safeParse({ ...invitation, id: "abc" }).success).toBe(false);
+	});
+});
+
+describe("invitableRoleSchema", () => {
+	it("offers every role except owner", () => {
+		expect(invitableRoleSchema.options).toEqual(["admin", "member", "viewer"]);
 	});
 });

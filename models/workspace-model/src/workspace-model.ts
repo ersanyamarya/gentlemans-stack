@@ -42,6 +42,32 @@ export const workspaceSchema = z
 	})
 	.meta({ id: "Workspace" });
 
+export const invitationIdSchema = z
+	.string()
+	.regex(/^[0-9a-fA-F]{24}$/)
+	.meta({ id: "InvitationId" });
+
+/** Roles an invite can grant. Never `owner`: ownership moves only through a transfer. */
+export const INVITABLE_ROLES = ["admin", "member", "viewer"] as const satisfies readonly WorkspaceRole[];
+
+export const invitableRoleSchema = z.enum(INVITABLE_ROLES).meta({ id: "InvitableWorkspaceRole" });
+
+/** A workspace invitation as clients see it. The token is never part of it: only its hash is stored. */
+export const invitationSchema = z
+	.object({
+		createdAt: z.iso.datetime(),
+		email: z.email(),
+		expiresAt: z.iso.datetime(),
+		id: invitationIdSchema,
+		invitedBy: z.string().min(1),
+		role: invitableRoleSchema,
+		workspaceId: workspaceIdSchema,
+	})
+	.meta({ id: "WorkspaceInvitation" });
+
+export type InvitableRole = z.infer<typeof invitableRoleSchema>;
+export type Invitation = z.infer<typeof invitationSchema>;
+export type InvitationId = z.infer<typeof invitationIdSchema>;
 export type Workspace = z.infer<typeof workspaceSchema>;
 export type WorkspaceId = z.infer<typeof workspaceIdSchema>;
 export type WorkspaceIntent = z.infer<typeof workspaceIntentSchema>;

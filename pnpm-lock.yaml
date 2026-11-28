@@ -665,6 +665,9 @@ importers:
       '@gentlemans-stack/todo-model':
         specifier: workspace:*
         version: link:../../models/todo-model
+      '@gentlemans-stack/workspace-model':
+        specifier: workspace:*
+        version: link:../../models/workspace-model
       '@orpc/contract':
         specifier: 'catalog:'
         version: 1.15.0(@opentelemetry/api@1.9.1)
@@ -714,6 +717,9 @@ importers:
       '@gentlemans-stack/app-errors':
         specifier: workspace:*
         version: link:../../libs/app-errors
+      '@gentlemans-stack/mongodb-connector':
+        specifier: workspace:*
+        version: link:../../connectors/mongodb-connector
       '@gentlemans-stack/workspace-model':
         specifier: workspace:*
         version: link:../../models/workspace-model
@@ -936,6 +942,9 @@ importers:
 
   models/todo-model:
     dependencies:
+      '@gentlemans-stack/workspace-model':
+        specifier: workspace:*
+        version: link:../workspace-model
       zod:
         specifier: 'catalog:'
         version: 4.5.4
@@ -1092,6 +1101,12 @@ importers:
       '@gentlemans-stack/todo-model':
         specifier: workspace:*
         version: link:../../models/todo-model
+      '@gentlemans-stack/workspace-domain':
+        specifier: workspace:*
+        version: link:../../domains/workspace-domain
+      '@gentlemans-stack/workspace-model':
+        specifier: workspace:*
+        version: link:../../models/workspace-model
       '@hono/node-server':
         specifier: 'catalog:'
         version: 2.1.1(hono@4.13.7)

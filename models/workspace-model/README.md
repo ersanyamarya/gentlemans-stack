@@ -13,6 +13,9 @@ This package may be shared by contracts, domains, services, and clients. Keep pe
 | `workspaceRoleSchema`, `WorkspaceRole` | `owner`, `admin`, `member`, `viewer`. Separate from the platform roles (`admin`, `user`) that Better Auth manages. |
 | `workspaceIntentSchema`, `WorkspaceIntent` | What a procedure needs: `todo:read`, `todo:create`, `todo:update`, `todo:complete`, `todo:delete`, `member:list`, `member:invite`, `member:setRole`, `member:remove`, `workspace:update`, `workspace:delete`, `workspace:transferOwner`. |
 | `ROLE_INTENTS`, `isRoleAllowed(intent, role)` | The policy table, frozen. |
+| `invitationSchema`, `Invitation` | `{ createdAt, email, expiresAt, id, invitedBy, role, workspaceId }`. Public: never the token or its hash. |
+| `invitationIdSchema` | A serialized MongoDB ObjectId (24 hex characters). |
+| `invitableRoleSchema`, `INVITABLE_ROLES`, `InvitableRole` | `admin`, `member`, `viewer`: what an invite can grant, never `owner`. |
 
 ## Role and intent table
 

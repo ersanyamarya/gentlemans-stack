@@ -5,6 +5,9 @@ import {
 	resourceNotFoundContractError,
 } from "@gentlemans-stack/contract-kit/errors";
 import {
+	invitableRoleSchema,
+	invitationIdSchema,
+	invitationSchema,
 	type WorkspaceIntent,
 	workspaceIdSchema,
 	workspaceMemberSchema,
@@ -28,6 +31,7 @@ const base = oc.$meta<WorkspaceContractMeta>({}).errors(commonContractErrors);
 const withNotFound = base.errors(resourceNotFoundContractError);
 const withMemberErrors = withNotFound.errors(resourceConflictContractError);
 const withRateLimit = base.errors(rateLimitContractError);
+const withAcceptErrors = withMemberErrors.errors(rateLimitContractError);
 
 /** Roles that can be assigned to someone else. Ownership moves only through `workspaces.transferOwner`. */
 export const assignableRoleSchema = workspaceRoleSchema.exclude(["owner"]).meta({ id: "AssignableWorkspaceRole" });
@@ -46,6 +50,22 @@ export const setMemberRoleInputSchema = workspaceInput
 	.meta({ id: "SetMemberRoleInput" });
 export const removeMemberInputSchema = workspaceInput.extend({ userId: z.string().min(1) }).meta({ id: "RemoveMemberInput" });
 export const transferOwnerInputSchema = workspaceInput.extend({ userId: z.string().min(1) }).meta({ id: "TransferOwnerInput" });
+
+/** An invite token: 32 random bytes, base64url without padding. */
+export const invitationTokenSchema = z
+	.string()
+	.regex(/^[A-Za-z0-9_-]{43}$/)
+	.meta({ id: "InvitationToken" });
+export const createInvitationInputSchema = workspaceInput
+	.extend({ email: z.email().max(254), role: invitableRoleSchema })
+	.meta({ id: "CreateInvitationInput" });
+export const createdInvitationSchema = invitationSchema
+	.extend({ token: invitationTokenSchema })
+	.meta({ id: "CreatedWorkspaceInvitation" });
+export const revokeInvitationInputSchema = workspaceInput
+	.extend({ invitationId: invitationIdSchema })
+	.meta({ id: "RevokeInvitationInput" });
+export const acceptInvitationInputSchema = z.object({ token: invitationTokenSchema }).meta({ id: "AcceptInvitationInput" });
 
 const create = withRateLimit
 	.route({
@@ -144,7 +164,59 @@ const removeMember = withMemberErrors
 	.input(removeMemberInputSchema)
 	.output(workspaceSchema);
 
+const createInvitation = withRateLimit
+	.route({
+		description:
+			"Invite an email address to the workspace as admin, member or viewer. The token is returned only here, once; it expires after 7 days.",
+		method: "POST",
+		path: "/workspaces/{workspaceId}/invitations",
+		summary: "Create invitation",
+	})
+	.meta({ intent: "member:invite", rateLimit: { rules: [{ by: "ip", limit: 30, windowMs: 60_000 }] } })
+	.input(createInvitationInputSchema)
+	.output(createdInvitationSchema);
+
+const listInvitations = base
+	.route({
+		description: "List the workspace's pending invitations: not used, not revoked, not expired.",
+		method: "GET",
+		path: "/workspaces/{workspaceId}/invitations",
+		summary: "List invitations",
+	})
+	.meta({ intent: "member:invite" })
+	.input(workspaceInput)
+	.output(z.array(invitationSchema));
+
+const revokeInvitation = withNotFound
+	.route({
+		description: "Revoke a pending invitation so its link no longer works.",
+		method: "DELETE",
+		path: "/workspaces/{workspaceId}/invitations/{invitationId}",
+		summary: "Revoke invitation",
+	})
+	.meta({ intent: "member:invite" })
+	.input(revokeInvitationInputSchema)
+	.output(invitationSchema);
+
+const acceptInvitation = withAcceptErrors
+	.route({
+		description:
+			"Join a workspace with an invite token. The signed-in user's email must match the invite's; each invite works once.",
+		method: "POST",
+		path: "/invitations/accept",
+		summary: "Accept invitation",
+	})
+	.meta({ rateLimit: { rules: [{ by: "ip", limit: 30, windowMs: 60_000 }] } })
+	.input(acceptInvitationInputSchema)
+	.output(workspaceSchema);
+
 export const workspaceContract = {
+	invitations: {
+		accept: acceptInvitation,
+		create: createInvitation,
+		list: listInvitations,
+		revoke: revokeInvitation,
+	},
 	members: {
 		list: listMembers,
 		remove: removeMember,

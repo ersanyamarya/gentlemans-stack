@@ -24,13 +24,16 @@
   "include": ["src/**/*.ts"],
   "references": [
     {
-      "path": "../../libs/test-support/tsconfig.lib.json"
+      "path": "../../models/workspace-model/tsconfig.lib.json"
+    },
+    {
+      "path": "../../connectors/mongodb-connector/tsconfig.lib.json"
     },
     {
       "path": "../../libs/app-errors/tsconfig.lib.json"
     },
     {
-      "path": "../../models/workspace-model/tsconfig.lib.json"
+      "path": "../../libs/test-support/tsconfig.lib.json"
     }
   ]
 }

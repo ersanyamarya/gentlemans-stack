@@ -8,7 +8,7 @@ import {
 import { createRateLimiter } from "@gentlemans-stack/rate-limit/rate-limiter";
 import { exceptions } from "@gentlemans-stack/server-setup/exceptions";
 import { gracefulShutdown } from "@gentlemans-stack/server-setup/graceful-shutdown";
-import { createWorkspaceDomainRepository } from "@gentlemans-stack/workspace-domain";
+import { createInvitationDomainRepository, createWorkspaceDomainRepository } from "@gentlemans-stack/workspace-domain";
 import { serve } from "@hono/node-server";
 import { initLogger, log as topLogger } from "evlog";
 import { createIamAuth } from "./lib/auth";
@@ -61,7 +61,10 @@ const startIamService = async () => {
 		auth,
 		cache,
 		corsOrigins: config.auth.trustedOrigins,
-		domains: { workspace: createWorkspaceDomainRepository(connection, topLogger) },
+		domains: {
+			invitation: createInvitationDomainRepository(connection, topLogger),
+			workspace: createWorkspaceDomainRepository(connection, topLogger),
+		},
 		getHealthData: () => ({ [mongoDbName]: healthCheck() }),
 		rateLimiter,
 		serviceName: config.service.name,

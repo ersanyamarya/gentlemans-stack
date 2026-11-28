@@ -2,7 +2,11 @@ import { createCacheStore } from "@gentlemans-stack/cache/cache-store";
 import { createMemoryCacheProvider } from "@gentlemans-stack/cache/memory-cache-provider";
 import { createMemoryRateLimitProvider } from "@gentlemans-stack/rate-limit/memory-rate-limit-provider";
 import { createRateLimiter } from "@gentlemans-stack/rate-limit/rate-limiter";
-import { createWorkspaceDomainRepository, getWorkspaceModel } from "@gentlemans-stack/workspace-domain";
+import {
+	createInvitationDomainRepository,
+	createWorkspaceDomainRepository,
+	getWorkspaceModel,
+} from "@gentlemans-stack/workspace-domain";
 import { MongoClient } from "mongodb";
 import { MongoMemoryReplSet } from "mongodb-memory-server";
 import { type Connection, createConnection, Types } from "mongoose";
@@ -40,7 +44,10 @@ beforeAll(async () => {
 		auth,
 		cache: createCacheStore(createMemoryCacheProvider()),
 		corsOrigins: ["http://localhost:4200"],
-		domains: { workspace: createWorkspaceDomainRepository(connection, { info: () => undefined } as never) },
+		domains: {
+			invitation: createInvitationDomainRepository(connection, { info: () => undefined } as never),
+			workspace: createWorkspaceDomainRepository(connection, { info: () => undefined } as never),
+		},
 		getHealthData: undefined,
 		rateLimiter: createRateLimiter(createMemoryRateLimitProvider()),
 		serviceName: "iam-service",

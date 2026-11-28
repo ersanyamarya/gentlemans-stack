@@ -4,6 +4,7 @@ import {
 	internalServiceErrorMetadataSchema,
 	rateLimitExceededErrorMetadataSchema,
 	resourceConflictErrorMetadataSchema,
+	resourceConflictReasonSchema,
 	unauthenticatedReasonSchema,
 	unauthorizedReasonSchema,
 	validationErrorMetadataSchema,
@@ -51,6 +52,17 @@ describe("public error metadata schemas", () => {
 	it("requires a cause on rate limit errors", () => {
 		expect(rateLimitExceededErrorMetadataSchema.safeParse({}).success).toBe(false);
 		expect(rateLimitExceededErrorMetadataSchema.parse({ cause: "too_many_requests" })).toEqual({ cause: "too_many_requests" });
+	});
+
+	it("names the workspace and invitation conflict causes and rejects unknown ones", () => {
+		expect(resourceConflictReasonSchema.options).toEqual([
+			"already_member",
+			"already_owner",
+			"invite_expired",
+			"invite_used",
+			"last_owner",
+		]);
+		expect(resourceConflictReasonSchema.safeParse("database_unavailable").success).toBe(false);
 	});
 
 	it("requires a cause and a resource on conflict errors", () => {

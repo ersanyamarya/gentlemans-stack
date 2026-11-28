@@ -14,6 +14,7 @@
   "types": "./src/index.ts",
   "dependencies": {
     "@gentlemans-stack/app-errors": "workspace:*",
+    "@gentlemans-stack/mongodb-connector": "workspace:*",
     "@gentlemans-stack/workspace-model": "workspace:*",
     "evlog": "catalog:",
     "mongoose": "catalog:"

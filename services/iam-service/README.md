@@ -1,6 +1,6 @@
 # @gentlemans-stack/iam-service
 
-Generated Hono/oRPC service shell. It includes health, Scalar docs, OpenAPI, RPC, and REST transports, an in-process session middleware (Better Auth `getSession`, cookie or bearer), and the workspace procedures (workspaces, members, roles).
+Generated Hono/oRPC service shell. It includes health, Scalar docs, OpenAPI, RPC, and REST transports, an in-process session middleware (Better Auth `getSession`, cookie or bearer), and the workspace procedures (workspaces, members, roles, invitations).
 
 ## Configuration
 
@@ -82,10 +82,22 @@ session is read from the database on each call, so a ban or revocation applies i
 | `members.list` | `GET /workspaces/{workspaceId}/members` | `member:list` |
 | `members.setRole` | `PATCH /workspaces/{workspaceId}/members/{userId}` | `member:setRole` |
 | `members.remove` | `DELETE /workspaces/{workspaceId}/members/{userId}` | `member:remove` |
+| `invitations.create` | `POST /workspaces/{workspaceId}/invitations` | `member:invite` |
+| `invitations.list` | `GET /workspaces/{workspaceId}/invitations` | `member:invite` |
+| `invitations.revoke` | `DELETE /workspaces/{workspaceId}/invitations/{invitationId}` | `member:invite` |
+| `invitations.accept` | `POST /invitations/accept` | sign-in only |
 
 Rules enforced on the server: the creator is the only owner; `setRole` never grants `owner` (use `transferOwner`); an
 admin cannot change or remove an owner; the last owner cannot be demoted or removed (409 `last_owner`, checked in the same
 database update); a non-member gets 403 `not_a_member`, the same for a workspace that does not exist.
+
+Invitations (`src/lib/handlers/invitations.ts`): `create` makes a token of 32 random bytes (`node:crypto`, base64url),
+stores only its SHA-256 hash with `expiresAt` 7 days ahead, and returns the token once; nothing logs it. `accept` takes the
+token in the body (never the path, which reaches the request log), hashes it and passes the session user's id and email to
+`acceptInvitation`, which joins the workspace and marks the invite used in one transaction. Refusals: unknown token 404,
+another email 403 `email_mismatch`, 409 `invite_expired`, `invite_used` (used or revoked) or `already_member`. The
+`rateLimit` metas on `workspaces.create`, `invitations.create` and `invitations.accept` are declared in the contract but not
+yet enforced: this router does not apply the `libs/rate-limit` middleware.
 
 ## Complete the service
 
