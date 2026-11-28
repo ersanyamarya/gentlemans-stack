@@ -74,6 +74,9 @@
     },
     {
       "path": "./services/iam-service"
+    },
+    {
+      "path": "./models/workspace-model"
     }
   ],
   "compilerOptions": {

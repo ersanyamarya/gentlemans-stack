@@ -4,12 +4,17 @@ import type { AuthProvider, Principal } from "./provider";
 
 const BEARER_PREFIX_REGEX = /Bearer\s+/gi;
 
-const extractBearerToken = (authHeader: string | undefined): string => {
-	const token = authHeader?.replace(BEARER_PREFIX_REGEX, "");
-	if (!token) {
+/**
+ * The credential a request carries: the bearer token when there is one, otherwise the whole `cookie` header (a browser
+ * sends its session cookie, never an `Authorization` header). A provider that handles cookies reads the header from the
+ * request context; every other provider sees a value it does not recognise and passes or rejects it as usual.
+ */
+const extractCredential = (headers: Record<string, string | undefined>): string => {
+	const credential = headers.authorization?.replace(BEARER_PREFIX_REGEX, "") || headers.cookie;
+	if (!credential) {
 		throw new AppError("USER_UNAUTHENTICATED", { cause: "missing_token" });
 	}
-	return token;
+	return credential;
 };
 
 /**
@@ -38,7 +43,7 @@ export type AuthenticateRequestParams<TContext extends AuthenticateRequestContex
 };
 
 /**
- * Verifies the request's bearer token with `authProvider` and returns the caller's `Principal`. A service whose middleware
+ * Verifies the request's credential (bearer token, else session cookie) with `authProvider` and returns the caller's `Principal`. A service whose middleware
  * needs more than this step (an intent-based RBAC check after authentication, say) calls it from its own middleware.
  *
  * An `AppError` a provider throws passes through unchanged, since the provider chose it (a refused scope, a rate limit).
@@ -49,7 +54,7 @@ export const authenticateRequest = async <TContext extends AuthenticateRequestCo
 	context,
 	procedure,
 }: AuthenticateRequestParams<TContext, TClaims>): Promise<Principal<TClaims>> => {
-	const token = extractBearerToken(context.headers.authorization);
+	const token = extractCredential(context.headers);
 
 	let principal: Principal<TClaims> | undefined;
 	try {

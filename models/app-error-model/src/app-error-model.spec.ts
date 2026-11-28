@@ -5,6 +5,7 @@ import {
 	rateLimitExceededErrorMetadataSchema,
 	resourceConflictErrorMetadataSchema,
 	unauthenticatedReasonSchema,
+	unauthorizedReasonSchema,
 	validationErrorMetadataSchema,
 } from "./app-error-model";
 
@@ -34,6 +35,13 @@ describe("public error metadata schemas", () => {
 
 	it("rejects unknown authentication causes", () => {
 		expect(unauthenticatedReasonSchema.safeParse("database_unavailable").success).toBe(false);
+	});
+
+	it("accepts the workspace authorization causes and rejects unknown ones", () => {
+		for (const cause of ["email_mismatch", "insufficient_role", "not_a_member"]) {
+			expect(unauthorizedReasonSchema.safeParse(cause).success).toBe(true);
+		}
+		expect(unauthorizedReasonSchema.safeParse("database_unavailable").success).toBe(false);
 	});
 
 	it("strips diagnostic properties from internal service metadata", () => {

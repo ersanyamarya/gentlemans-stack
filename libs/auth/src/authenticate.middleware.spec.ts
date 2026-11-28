@@ -14,8 +14,8 @@ type TestContext = AccessTokenRequestContext & {
 	principal?: Principal<unknown>;
 };
 
-const createContext = (authorization?: string): TestContext => ({
-	headers: { authorization },
+const createContext = (authorization?: string, cookie?: string): TestContext => ({
+	headers: { authorization, cookie },
 	logger: { error: vi.fn(), set: vi.fn(), setUser: vi.fn(), warn: vi.fn() },
 	rateLimiter: { check: vi.fn(async () => ({ allowed: true, retryAfterMs: 0 })) },
 	responseHeaders: new Headers(),
@@ -44,6 +44,28 @@ describe("authenticateRequest", () => {
 			metadata: { cause: "missing_token" },
 		});
 		expect(authProvider.verifyToken).not.toHaveBeenCalled();
+	});
+
+	it("passes the cookie header as the credential when there is no bearer token", async () => {
+		const authProvider = providerReturning({ claims: {}, id: "user-1", roles: [] });
+		const context = createContext(undefined, "better-auth.session_token=abc");
+
+		await expect(authenticateRequest({ authProvider, context, procedure: {} })).resolves.toMatchObject({ id: "user-1" });
+		expect(authProvider.verifyToken).toHaveBeenCalledWith("better-auth.session_token=abc", { context, procedure: {} });
+	});
+
+	it("prefers the bearer token when both a bearer token and a cookie are present", async () => {
+		const authProvider = providerReturning({ claims: {}, id: "user-1", roles: [] });
+
+		await authenticateRequest({ authProvider, context: createContext("Bearer abc", "session=xyz"), procedure: {} });
+
+		expect(authProvider.verifyToken).toHaveBeenCalledWith("abc", expect.anything());
+	});
+
+	it("rejects a request with neither a bearer token nor a cookie as missing_token", async () => {
+		await expect(
+			authenticateRequest({ authProvider: providerReturning(undefined), context: createContext(undefined, ""), procedure: {} })
+		).rejects.toMatchObject({ code: "USER_UNAUTHENTICATED", metadata: { cause: "missing_token" } });
 	});
 
 	it("rejects a token no provider claims as invalid_token", async () => {

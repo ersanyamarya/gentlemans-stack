@@ -3,7 +3,7 @@ import { z } from "zod";
 const UNAUTHENTICATED_CAUSES = ["expired_token", "invalid_token", "missing_token"] as const;
 export const unauthenticatedReasonSchema = z.enum(UNAUTHENTICATED_CAUSES).meta({ id: "UnauthenticatedReason" });
 
-const UNAUTHORIZED_CAUSES = ["insufficient_role"] as const;
+const UNAUTHORIZED_CAUSES = ["email_mismatch", "insufficient_role", "not_a_member"] as const;
 export const unauthorizedReasonSchema = z.enum(UNAUTHORIZED_CAUSES).meta({ id: "UnauthorizedReason" });
 
 export const validationIssueSchema = z
