@@ -125,6 +125,7 @@
   "menu_theme_dark": "Dark",
   "menu_theme_light": "Light",
   "menu_theme_system": "System",
+  "menu_workspace": "Workspace",
   "nav_admin": "Admin",
   "nav_todos": "Todos",
   "session_sign_out": "Sign out",
@@ -138,5 +139,10 @@
   "todo_open": "Open",
   "todo_placeholder": "What needs doing?",
   "todo_service_error": "Could not reach todo-service.",
-  "todo_title": "Todo"
+  "todo_title": "Todo",
+  "workspace_create_description": "A workspace holds your todos and members. You become its owner.",
+  "workspace_create_error": "Could not create the workspace.",
+  "workspace_create_submit": "Create",
+  "workspace_create_title": "Create workspace",
+  "workspace_name_label": "Name"
 }

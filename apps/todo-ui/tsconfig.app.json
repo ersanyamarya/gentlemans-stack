@@ -21,6 +21,12 @@
   "include": ["src/**/*.ts", "src/**/*.tsx"],
   "references": [
     {
+      "path": "../../models/workspace-model/tsconfig.lib.json"
+    },
+    {
+      "path": "../../contracts/workspace-contracts/tsconfig.lib.json"
+    },
+    {
       "path": "../../contracts/todo-contracts/tsconfig.lib.json"
     },
     {

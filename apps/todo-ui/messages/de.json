@@ -125,6 +125,7 @@
   "menu_theme_dark": "Dunkel",
   "menu_theme_light": "Hell",
   "menu_theme_system": "System",
+  "menu_workspace": "Arbeitsbereich",
   "nav_admin": "Admin",
   "nav_todos": "Aufgaben",
   "session_sign_out": "Abmelden",
@@ -138,5 +139,10 @@
   "todo_open": "Offen",
   "todo_placeholder": "Was ist zu tun?",
   "todo_service_error": "todo-service ist nicht erreichbar.",
-  "todo_title": "Aufgaben"
+  "todo_title": "Aufgaben",
+  "workspace_create_description": "Ein Arbeitsbereich enthält deine Aufgaben und Mitglieder. Du wirst sein Eigentümer.",
+  "workspace_create_error": "Der Arbeitsbereich konnte nicht erstellt werden.",
+  "workspace_create_submit": "Erstellen",
+  "workspace_create_title": "Arbeitsbereich erstellen",
+  "workspace_name_label": "Name"
 }

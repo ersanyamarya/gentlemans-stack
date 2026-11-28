@@ -16,7 +16,7 @@ export const ImpersonationBanner = () => {
 	});
 	const handleStop = useCallback(() => stop.mutate(), [stop]);
 
-	if (!data?.session.impersonatedBy) {
+	if (!data?.session?.impersonatedBy) {
 		return null;
 	}
 

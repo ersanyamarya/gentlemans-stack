@@ -18,6 +18,7 @@ import { ListTodo } from "lucide-react";
 import { useDashboardNav } from "../features/dashboard/dashboard-nav";
 import { ImpersonationBanner } from "../features/dashboard/impersonation-banner";
 import { NavUser } from "../features/dashboard/nav-user";
+import { ActiveWorkspaceProvider } from "../features/workspaces/active-workspace";
 import { getSession } from "../lib/session";
 import { m } from "../paraglide/messages.js";
 
@@ -81,19 +82,21 @@ const Breadcrumb = () => {
 };
 
 export const DashboardLayout = () => (
-	<SidebarProvider>
-		<DashboardSidebar />
-		<SidebarInset>
-			<ImpersonationBanner />
-			<header className="flex items-center gap-2 border-b p-3">
-				<SidebarTrigger />
-				<Breadcrumb />
-			</header>
-			<main className="flex w-full flex-col gap-5 px-12 py-10">
-				<Outlet />
-			</main>
-		</SidebarInset>
-	</SidebarProvider>
+	<ActiveWorkspaceProvider>
+		<SidebarProvider>
+			<DashboardSidebar />
+			<SidebarInset>
+				<ImpersonationBanner />
+				<header className="flex items-center gap-2 border-b p-3">
+					<SidebarTrigger />
+					<Breadcrumb />
+				</header>
+				<main className="flex w-full flex-col gap-5 px-12 py-10">
+					<Outlet />
+				</main>
+			</SidebarInset>
+		</SidebarProvider>
+	</ActiveWorkspaceProvider>
 );
 
 // The guard runs for this layout and every sub-route, on SSR and on client navigation. It is UX only: IAM checks the

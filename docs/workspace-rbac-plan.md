@@ -3,7 +3,7 @@
 A signed-in user can belong to many workspaces, with one fixed role in each (owner, admin, member, viewer). Every
 workspace-scoped procedure declares an intent in its contract meta, and one guard in `libs/auth` checks the caller's role
 in the request's `workspaceId` against a single `ROLE_INTENTS` map. When every phase is done, todo-ui has a workspace
-switcher in the dashboard sidebar, todos belong to the active workspace, and a workspace settings page manages the name,
+switcher in the profile menu (bottom of the sidebar), todos belong to the active workspace, and a workspace settings page manages the name,
 members, roles and copy-paste invite links.
 
 ## How to use this plan
@@ -112,9 +112,9 @@ missing one gets 401. `pnpm verify` passes, and `http://localhost:3001/docs` lis
 | [x] | Write `services/iam-service/src/lib/handlers/workspaces.ts` and `members.ts`, wired through `implement(workspaceContract).$context<RequestContext>()`: sign-in-only procedures use the session middleware alone; the rest add `createRequireIntent` with a `resolveRole` backed by `findMemberRole`. Handlers refuse `setRole` to `owner` (use transfer) and refuse an admin changing or removing an owner. Wire the repository in `services/iam-service/src/main.ts` from the existing Mongoose connection. Tests per skill `service-handler-tests` with a fake repository. | Sonnet 5.5 |
 | [x] | Docs: `domains/workspace-domain/README.md`, `contracts/workspace-contracts/README.md`, `services/iam-service/README.md` (new procedures, session middleware), `libs/server-setup` README for `corsOrigins`; delete the iam known-gap line about `createDevAuthProvider` in `docs/backlog.md`. Run `node scripts/docs-lint.mjs`. | Haiku 5.5 |
 
-## Phase 2: Workspace switcher in todo-ui
+## Phase 2: Workspace switcher in the profile menu
 
-**Value:** In the dashboard a user sees their workspaces in a sidebar switcher, creates one when they have none, and the
+**Value:** In the dashboard a user sees their workspaces in a Workspace submenu of the profile menu, creates one when they have none, and the
 UI keeps the active `workspaceId` across reloads.
 **Done when:** `pnpm nx test todo-ui` passes with specs for the switcher (lists, switches, falls back to the first
 workspace when the stored id is gone, shows a create prompt when the list is empty); `pnpm verify` passes; manual check
@@ -122,9 +122,9 @@ on the running stack: sign in, create a workspace, switch, reload, the choice st
 
 | Done | Task | Model |
 |---|---|---|
-| [ ] | Add an IAM oRPC client in `apps/todo-ui/src/lib/iam-orpc.ts` (`ContractRouterClient<typeof workspaceContract>` over `RPCLink` to `VITE_IAM_SERVICE_URL` `/rpc`, `fetch` with `credentials: "include"`) and TanStack Query utils, mirroring `src/lib/orpc.ts`. | Sonnet 5.5 |
-| [ ] | Add `apps/todo-ui/src/features/workspaces/active-workspace.tsx`: a React context holding the active `workspaceId`, stored in `localStorage` (wrapped in try/catch), validated against `workspaces.listMine`, exposed through a hook. Mount it in `DashboardLayout` (`src/routes/dashboard.tsx`). | Sonnet 5.5 |
-| [ ] | Add `features/workspaces/workspace-switcher.tsx` in the sidebar (`SidebarHeader` or a `SidebarGroup`) with a create-workspace dialog (reuse design-system components via the `shadcn` skill, `-c ui-libs/design-system`) and en/de strings in `apps/todo-ui/messages/en.json` and `de.json`. Specs in `features/workspaces/*.spec.tsx`. | Sonnet 5.5 |
+| [x] | Add an IAM oRPC client in `apps/todo-ui/src/lib/iam-orpc.ts` (`ContractRouterClient<typeof workspaceContract>` over `RPCLink` to `VITE_IAM_SERVICE_URL` `/rpc`, `fetch` with `credentials: "include"`) and TanStack Query utils, mirroring `src/lib/orpc.ts`. | Sonnet 5.5 |
+| [x] | Add `apps/todo-ui/src/features/workspaces/active-workspace.tsx`: a React context holding the active `workspaceId`, stored in `localStorage` (wrapped in try/catch), validated against `workspaces.listMine`, exposed through a hook. Mount it in `DashboardLayout` (`src/routes/dashboard.tsx`). | Sonnet 5.5 |
+| [x] | Add `features/workspaces/workspace-menu-items.tsx` and render it in `NavUser` (`features/dashboard/nav-user.tsx`): a Workspace submenu (a radio list of the user's workspaces plus Create workspace, which opens a dialog) and a Workspace management item that links to `/dashboard/workspace`. Workspaces are not a daily task, so nothing goes in the sidebar body or header. Build the dialog (reuse design-system components via the `shadcn` skill, `-c ui-libs/design-system`) and en/de strings in `apps/todo-ui/messages/en.json` and `de.json`. Specs in `features/workspaces/*.spec.tsx`. | Sonnet 5.5 |
 
 ## Phase 3: Workspace-scoped todos
 
@@ -170,7 +170,7 @@ signs in if needed, and joins.
 **Done when:** `pnpm nx test todo-ui` passes with specs for the settings page (controls hidden or disabled by role using
 `isRoleAllowed`, server errors such as `last_owner` shown as messages) and the accept page (success, expired, wrong
 email); en and de messages exist for every new string; `pnpm verify` passes. Manual check: invite a second account by
-email, open the copied link signed out, log in, land back on the accept page, join, and see the workspace in the switcher.
+email, open the copied link signed out, log in, land back on the accept page, join, and see the workspace in the profile menu's Workspace submenu.
 
 | Done | Task | Model |
 |---|---|---|

@@ -5,6 +5,8 @@
   "dependencies": {
     "@gentlemans-stack/design-system": "workspace:*",
     "@gentlemans-stack/todo-contracts": "workspace:*",
+    "@gentlemans-stack/workspace-contracts": "workspace:*",
+    "@gentlemans-stack/workspace-model": "workspace:*",
     "@orpc/client": "catalog:",
     "@orpc/contract": "catalog:",
     "@orpc/tanstack-query": "catalog:",

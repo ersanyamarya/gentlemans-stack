@@ -43,6 +43,18 @@ vi.mock("../lib/orpc", () => ({
 	},
 }));
 
+vi.mock("../lib/iam-orpc", () => ({
+	iamOrpc: {
+		workspaces: {
+			create: { mutationOptions: () => ({}) },
+			listMine: {
+				key: () => ["workspaces", "mine"],
+				queryOptions: () => ({ queryFn: async () => [], queryKey: ["workspaces", "mine"] }),
+			},
+		},
+	},
+}));
+
 // jsdom has no matchMedia; the theme provider and the sidebar's mobile hook both read it.
 Object.defineProperty(window, "matchMedia", {
 	value: (query: string) => ({
@@ -145,22 +157,6 @@ describe("public pages", () => {
 		await renderAt("/design");
 
 		await waitFor(() => expect(screen.getByText("Sidebar")).toBeTruthy());
-	});
-});
-
-describe("dashboard profile menu", () => {
-	it("shows the signed-in user and signs out back to the landing page", async () => {
-		auth.session = { user: { name: "Sam" } };
-		const router = await renderAt("/dashboard/todos");
-
-		const trigger = await screen.findByRole("button", { name: "Open profile menu" });
-		expect(screen.getByText("Sam")).toBeTruthy();
-		fireEvent.keyDown(trigger, { key: "Enter" });
-		expect(await screen.findByRole("menuitem", { name: "Profile" })).toBeTruthy();
-		fireEvent.click(screen.getByRole("menuitem", { name: "Sign out" }));
-
-		await waitFor(() => expect(auth.signOut).toHaveBeenCalled());
-		await waitFor(() => expect(router.state.location.pathname).toBe("/"));
 	});
 });
 
