@@ -8,6 +8,12 @@ Exported from `src/index.ts`: `Accordion`, `Badge`, `Button`, `Card`, `Input`, `
 
 Add components with the shadcn CLI, always pointed at this package: `pnpm dlx shadcn@latest add <name> -c ui-libs/design-system`. Answer `n` when it asks to overwrite an existing component.
 
+## Storybook
+
+`pnpm nx run design-system:storybook` serves every component at http://localhost:6006 with the real tokens, light and dark. `pnpm nx run design-system:build-storybook` builds it to `dist/storybook/design-system`. Telemetry is off.
+
+Each component has a `*.stories.tsx` beside it; add one in the same change as any new component. Stories take props only: no i18n, oRPC or TanStack Query. Docs pages come from the `autodocs` tag in `.storybook/preview.tsx`.
+
 ## Sidebar tokens
 
 The sidebar's `--sidebar-*` variables live in `src/styles/globals.css` and alias existing tokens (`--card`, `--accent`, `--border`, `--primary`, `--ring`), so light and dark follow the generated `tokens.css`. Never add them to `tokens.css`; it is generated from `ui-libs/design-tokens`.

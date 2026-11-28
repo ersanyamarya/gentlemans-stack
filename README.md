@@ -119,7 +119,7 @@ connectors/         Isolated infrastructure adapters plus the shared connector-f
 platforms/gcp/auth-firebase  Firebase AuthProvider (firebase-admin or JWKS); core never imports platforms/
 platforms/gcp/cloud-run  Bash deploy/cleanup scripts for Cloud Run and Artifact Registry (not an Nx project)
 ui-libs/design-tokens  tokens.json: single source for the web theme and every Flutter app's theme
-ui-libs/design-system  shadcn/ui components + Tailwind v4 theme (tokens.css is generated), source-only like libs/*
+ui-libs/design-system  shadcn/ui components + Tailwind v4 theme (tokens.css is generated), source-only like libs/*; `pnpm nx run design-system:storybook` shows them
 domains/todo-domain  Mongoose schema + repository for the Todo example — reusable by any service
 services/todo-service  Composition root: config + connectors + server-setup + auth + todo-contracts
                      + todo-domain

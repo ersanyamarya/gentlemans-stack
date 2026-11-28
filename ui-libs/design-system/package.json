@@ -27,13 +27,34 @@
     "tw-animate-css": "catalog:"
   },
   "devDependencies": {
+    "@storybook/addon-docs": "catalog:",
+    "@storybook/react-vite": "catalog:",
     "@tailwindcss/vite": "catalog:",
     "@types/node": "catalog:",
     "@types/react": "catalog:",
     "@types/react-dom": "catalog:",
+    "storybook": "catalog:",
     "tailwindcss": "catalog:"
   },
   "nx": {
-    "name": "design-system"
+    "name": "design-system",
+    "targets": {
+      "build-storybook": {
+        "cache": true,
+        "command": "storybook build --output-dir ../../dist/storybook/design-system",
+        "options": {
+          "cwd": "{projectRoot}"
+        },
+        "outputs": [
+          "{workspaceRoot}/dist/storybook/design-system"
+        ]
+      },
+      "storybook": {
+        "command": "storybook dev --port 6006 --no-open",
+        "options": {
+          "cwd": "{projectRoot}"
+        }
+      }
+    }
   }
 }

@@ -71,3 +71,4 @@ Thumbs.db
 # slop-auditor (audit toolkit output, not part of this codebase)
 slop-auditor/
 context-mode/
+debug-storybook.log
