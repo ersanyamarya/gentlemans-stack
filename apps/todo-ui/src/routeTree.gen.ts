@@ -14,6 +14,7 @@ import { Route as DashboardRouteImport } from './routes/dashboard'
 import { Route as DesignRouteImport } from './routes/design'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as DashboardIndexRouteImport } from './routes/dashboard/index'
+import { Route as DashboardAccountRouteImport } from './routes/dashboard/account'
 import { Route as DashboardTodosRouteImport } from './routes/dashboard/todos'
 
 const IndexRoute = IndexRouteImport.update({
@@ -41,6 +42,11 @@ const DashboardIndexRoute = DashboardIndexRouteImport.update({
   path: '/',
   getParentRoute: () => DashboardRoute,
 } as any)
+const DashboardAccountRoute = DashboardAccountRouteImport.update({
+  id: '/account',
+  path: '/account',
+  getParentRoute: () => DashboardRoute,
+} as any)
 const DashboardTodosRoute = DashboardTodosRouteImport.update({
   id: '/todos',
   path: '/todos',
@@ -52,6 +58,7 @@ export interface FileRoutesByFullPath {
   '/dashboard': typeof DashboardRouteWithChildren
   '/design': typeof DesignRoute
   '/login': typeof LoginRoute
+  '/dashboard/account': typeof DashboardAccountRoute
   '/dashboard/todos': typeof DashboardTodosRoute
   '/dashboard/': typeof DashboardIndexRoute
 }
@@ -59,6 +66,7 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/design': typeof DesignRoute
   '/login': typeof LoginRoute
+  '/dashboard/account': typeof DashboardAccountRoute
   '/dashboard/todos': typeof DashboardTodosRoute
   '/dashboard': typeof DashboardIndexRoute
 }
@@ -68,6 +76,7 @@ export interface FileRoutesById {
   '/dashboard': typeof DashboardRouteWithChildren
   '/design': typeof DesignRoute
   '/login': typeof LoginRoute
+  '/dashboard/account': typeof DashboardAccountRoute
   '/dashboard/todos': typeof DashboardTodosRoute
   '/dashboard/': typeof DashboardIndexRoute
 }
@@ -78,16 +87,24 @@ export interface FileRouteTypes {
     | '/dashboard'
     | '/design'
     | '/login'
+    | '/dashboard/account'
     | '/dashboard/todos'
     | '/dashboard/'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/design' | '/login' | '/dashboard/todos' | '/dashboard'
+  to:
+    | '/'
+    | '/design'
+    | '/login'
+    | '/dashboard/account'
+    | '/dashboard/todos'
+    | '/dashboard'
   id:
     | '__root__'
     | '/'
     | '/dashboard'
     | '/design'
     | '/login'
+    | '/dashboard/account'
     | '/dashboard/todos'
     | '/dashboard/'
   fileRoutesById: FileRoutesById
@@ -136,6 +153,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DashboardIndexRouteImport
       parentRoute: typeof DashboardRoute
     }
+    '/dashboard/account': {
+      id: '/dashboard/account'
+      path: '/account'
+      fullPath: '/dashboard/account'
+      preLoaderRoute: typeof DashboardAccountRouteImport
+      parentRoute: typeof DashboardRoute
+    }
     '/dashboard/todos': {
       id: '/dashboard/todos'
       path: '/todos'
@@ -147,11 +171,13 @@ declare module '@tanstack/react-router' {
 }
 
 interface DashboardRouteChildren {
+  DashboardAccountRoute: typeof DashboardAccountRoute
   DashboardTodosRoute: typeof DashboardTodosRoute
   DashboardIndexRoute: typeof DashboardIndexRoute
 }
 
 const DashboardRouteChildren: DashboardRouteChildren = {
+  DashboardAccountRoute: DashboardAccountRoute,
   DashboardTodosRoute: DashboardTodosRoute,
   DashboardIndexRoute: DashboardIndexRoute,
 }

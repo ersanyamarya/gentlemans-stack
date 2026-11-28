@@ -84,6 +84,7 @@
     "react-email": "catalog:",
     "rimraf": "catalog:",
     "sharp": "catalog:",
+    "sonner": "catalog:",
     "tailwind-merge": "catalog:",
     "tailwindcss": "catalog:",
     "tslib": "catalog:",

@@ -1,4 +1,4 @@
-import { type AnyRoute, useRouter, useRouterState } from "@tanstack/react-router";
+import { type AnyRoute, useRouteContext, useRouter, useRouterState } from "@tanstack/react-router";
 import type { LucideIcon } from "lucide-react";
 
 export type DashboardNav = {
@@ -6,6 +6,8 @@ export type DashboardNav = {
 	/** A message function, so the label follows the active locale. */
 	label: () => string;
 	order: number;
+	/** Show the entry only to these roles. Leave unset to show it to everyone signed in. UX only: the server enforces access. */
+	roles?: string[];
 };
 
 declare module "@tanstack/react-router" {
@@ -21,6 +23,7 @@ const DASHBOARD_PREFIX = "/dashboard/";
 export const useDashboardNav = () => {
 	const router = useRouter();
 	const pathname = useRouterState({ select: (state) => state.location.pathname });
+	const { user } = useRouteContext({ from: "/dashboard" });
 
 	return (Object.values(router.routesByPath) as AnyRoute[])
 		.filter((route) => route.fullPath.startsWith(DASHBOARD_PREFIX) && route.options.staticData?.nav)
@@ -29,5 +32,6 @@ export const useDashboardNav = () => {
 			nav: route.options.staticData?.nav as DashboardNav,
 			to: route.fullPath,
 		}))
+		.filter(({ nav }) => !nav.roles || nav.roles.includes(user.role))
 		.sort((a, b) => a.nav.order - b.nav.order);
 };

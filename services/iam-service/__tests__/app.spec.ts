@@ -118,30 +118,87 @@ describe("iam-service HTTP service", () => {
 		expect(signIn.headers.getSetCookie().some((value) => value.startsWith(`${APP_NAME}.session_token=`))).toBe(true);
 	});
 
-	it("lets an admin change another user's role, and only an admin", async () => {
-		await post("/api/auth/sign-up/email", { email: ADMIN_EMAIL, name: "Boss", password: PASSWORD });
-		// Sign-up never grants a role; the first admin is seeded by an operator, here straight in the database.
-		await client
-			.db("gentlemans-stack-test")
-			.collection("user")
-			.updateOne({ email: ADMIN_EMAIL }, { $set: { role: "admin" } });
-		const adminToken = (await post("/api/auth/sign-in/email", { email: ADMIN_EMAIL, password: PASSWORD })).headers.get(
-			"set-auth-token"
-		);
-		const userToken = (await post("/api/auth/sign-in/email", { email: EMAIL, password: PASSWORD })).headers.get("set-auth-token");
-		const userId = (
-			(await (
-				await app.fetch(new Request(`${BASE_URL}/api/auth/get-session`, { headers: { authorization: `Bearer ${userToken}` } }))
-			).json()) as {
-				user: { id: string };
-			}
-		).user.id;
+	describe("admin endpoints", () => {
+		let adminToken: string;
+		let adminId: string;
+		let userToken: string;
+		let userId: string;
+		const ip = { "x-forwarded-for": "203.0.113.30" };
+		const as = (token: string) => ({ ...ip, authorization: `Bearer ${token}` });
+		const signInAs = async (email: string) => {
+			const token = (await post("/api/auth/sign-in/email", { email, password: PASSWORD }, ip)).headers.get("set-auth-token") ?? "";
+			const session = await app.fetch(new Request(`${BASE_URL}/api/auth/get-session`, { headers: as(token) }));
+			return { id: ((await session.json()) as { user: { id: string } }).user.id, token };
+		};
 
-		const asUser = await post("/api/auth/admin/set-role", { role: "admin", userId }, { authorization: `Bearer ${userToken}` });
-		const asAdmin = await post("/api/auth/admin/set-role", { role: "admin", userId }, { authorization: `Bearer ${adminToken}` });
+		beforeAll(async () => {
+			await post("/api/auth/sign-up/email", { email: ADMIN_EMAIL, name: "Boss", password: PASSWORD }, ip);
+			// Sign-up never grants a role; the first admin is seeded by an operator, here straight in the database.
+			await client
+				.db("gentlemans-stack-test")
+				.collection("user")
+				.updateOne({ email: ADMIN_EMAIL }, { $set: { role: "admin" } });
+			({ id: adminId, token: adminToken } = await signInAs(ADMIN_EMAIL));
+			({ id: userId, token: userToken } = await signInAs(EMAIL));
+		});
 
-		expect(asUser.status).toBeGreaterThanOrEqual(400);
-		expect(asAdmin.status).toBe(200);
+		it.each([
+			["GET", "/admin/list-users", undefined],
+			["POST", "/admin/create-user", { email: "new@example.com", name: "New", password: PASSWORD }],
+			["POST", "/admin/set-role", { role: "admin", userId: "admin" }],
+			["POST", "/admin/ban-user", { userId: "admin" }],
+			["POST", "/admin/set-user-password", { newPassword: PASSWORD, userId: "admin" }],
+			["POST", "/admin/remove-user", { userId: "admin" }],
+			["POST", "/admin/list-user-sessions", { userId: "admin" }],
+			["POST", "/admin/revoke-user-sessions", { userId: "admin" }],
+		])("refuses %s %s to a non-admin with 403", async (method, path, body) => {
+			// "admin" stands for the admin's id, known only once beforeAll ran.
+			const resolved = body && "userId" in body ? { ...body, userId: adminId } : body;
+			const response = await app.fetch(
+				new Request(`${BASE_URL}/api/auth${path}`, {
+					body: resolved ? JSON.stringify(resolved) : undefined,
+					headers: { "content-type": "application/json", origin: ORIGIN, ...as(userToken) },
+					method,
+				})
+			);
+
+			expect(response.status).toBe(403);
+		});
+
+		it("lets an admin change another user's role", async () => {
+			const response = await post("/api/auth/admin/set-role", { role: "user", userId }, as(adminToken));
+
+			expect(response.status).toBe(200);
+		});
+
+		it.each([
+			["/admin/ban-user", {}, "YOU_CANNOT_BAN_YOURSELF"],
+			["/admin/remove-user", {}, "YOU_CANNOT_REMOVE_YOURSELF"],
+			["/admin/set-role", { role: "user" }, "CANNOT_CHANGE_OWN_ROLE"],
+			["/admin/update-user", { data: { role: "user" } }, "CANNOT_CHANGE_OWN_ROLE"],
+		])("refuses an admin calling %s on themselves with 400", async (path, body, code) => {
+			const response = await post(`/api/auth${path}`, { ...body, userId: adminId }, as(adminToken));
+
+			expect(response.status).toBe(400);
+			expect(((await response.json()) as { code?: string }).code).toBe(code);
+		});
+	});
+
+	it.each([
+		["/change-password", 5, "203.0.113.40"],
+		["/admin/set-user-password", 5, "203.0.113.41"],
+		["/admin/ban-user", 10, "203.0.113.42"],
+		["/admin/remove-user", 10, "203.0.113.43"],
+		["/admin/create-user", 10, "203.0.113.44"],
+	])("rate limits %s per client after %i attempts in the window", async (path, max, address) => {
+		const statuses: number[] = [];
+		for (let attempt = 0; attempt <= max; attempt += 1) {
+			// biome-ignore lint/performance/noAwaitInLoops: the attempts must be sequential so the limiter counts them in order
+			statuses.push((await post(`/api/auth${path}`, {}, { "x-forwarded-for": address })).status);
+		}
+
+		expect(statuses.slice(0, max).every((status) => status !== 429)).toBe(true);
+		expect(statuses[max]).toBe(429);
 	});
 
 	it("rate limits sign-in per client after five attempts in the window", async () => {

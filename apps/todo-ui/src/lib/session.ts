@@ -4,7 +4,7 @@ import { getRequestHeader } from "@tanstack/react-start/server";
 const IAM_SERVICE_URL = process.env.IAM_SERVICE_URL ?? "http://localhost:3001";
 const SESSION_TIMEOUT_MS = 3000;
 
-export type SessionUser = { email: string; id: string; name: string };
+export type SessionUser = { email: string; id: string; name: string; role: string };
 
 /**
  * Asks iam-service whether the request's cookie holds a live session. Runs on the server (also for client-side
@@ -26,8 +26,10 @@ export const getSession = createServerFn({ method: "GET" }).handler(async (): Pr
 		if (!response.ok) {
 			return null;
 		}
-		const body = (await response.json()) as { user?: SessionUser } | null;
-		return body?.user ? { user: { email: body.user.email, id: body.user.id, name: body.user.name } } : null;
+		const body = (await response.json()) as { user?: Omit<SessionUser, "role"> & { role?: string | null } } | null;
+		return body?.user
+			? { user: { email: body.user.email, id: body.user.id, name: body.user.name, role: body.user.role ?? "user" } }
+			: null;
 	} catch {
 		return null;
 	}

@@ -1,5 +1,6 @@
 import { betterAuth } from "better-auth";
 import { mongodbAdapter } from "better-auth/adapters/mongodb";
+import { APIError, createAuthMiddleware } from "better-auth/api";
 import { admin, bearer, openAPI } from "better-auth/plugins";
 
 type AdapterOptions = NonNullable<Parameters<typeof mongodbAdapter>[1]>;
@@ -53,8 +54,11 @@ export const createIamAuth = ({
 	sessionExpiresDays,
 	trustedOrigins,
 	trustedProxies,
-}: CreateIamAuthParams) =>
-	betterAuth({
+}: CreateIamAuthParams) => {
+	// Late-bound so the hook can resolve a bearer token too: user hooks run before the bearer plugin rewrites it to a cookie.
+	const sessionUserId = async (headers: Headers | undefined): Promise<string | undefined> =>
+		headers ? (await auth.api.getSession({ headers }))?.user.id : undefined;
+	const auth = betterAuth({
 		advanced: {
 			cookiePrefix: appName,
 			...(clientIpHeader ? { ipAddress: { ipAddressHeaders: [clientIpHeader], trustedProxies } } : {}),
@@ -76,9 +80,28 @@ export const createIamAuth = ({
 				return Promise.resolve();
 			},
 		},
+		hooks: {
+			// Better Auth already refuses an admin banning or removing themselves; changing their own role it allows.
+			before: createAuthMiddleware(async (ctx) => {
+				const changesRole =
+					ctx.path === "/admin/set-role" || (ctx.path === "/admin/update-user" && ctx.body?.data?.role !== undefined);
+				if (!changesRole) {
+					return;
+				}
+				const userId = await sessionUserId(ctx.headers);
+				if (userId && userId === ctx.body?.userId) {
+					throw new APIError("BAD_REQUEST", { code: "CANNOT_CHANGE_OWN_ROLE", message: "You cannot change your own role" });
+				}
+			}),
+		},
 		plugins: [admin({ adminRoles: ["admin"], defaultRole: "user" }), bearer(), openAPI({ disableDefaultReference: true })],
 		rateLimit: {
 			customRules: {
+				"/admin/ban-user": { max: 10, window: 60 },
+				"/admin/create-user": { max: 10, window: 60 },
+				"/admin/remove-user": { max: 10, window: 60 },
+				"/admin/set-user-password": { max: 5, window: 60 },
+				"/change-password": { max: 5, window: 60 },
 				"/get-session": { max: 300, window: 60 },
 				"/request-password-reset": { max: 3, window: 60 },
 				"/reset-password": { max: 3, window: 60 },
@@ -95,5 +118,7 @@ export const createIamAuth = ({
 		},
 		trustedOrigins,
 	});
+	return auth;
+};
 
 export type IamAuth = ReturnType<typeof createIamAuth>;

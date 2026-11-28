@@ -7,7 +7,7 @@ import { deLocalizeUrl, localizeUrl, overwriteGetLocale } from "../paraglide/run
 import { routeTree } from "../routeTree.gen";
 
 const auth = vi.hoisted(() => ({
-	session: null as { user: { name: string } } | null,
+	session: null as { user: { name: string; role?: string } } | null,
 	signIn: vi.fn(),
 	signOut: vi.fn(),
 	signUp: vi.fn(),
@@ -15,15 +15,22 @@ const auth = vi.hoisted(() => ({
 
 vi.mock("../lib/auth-client", () => ({
 	authClient: {
+		admin: {},
+		changePassword: vi.fn(),
+		listSessions: vi.fn(),
+		revokeOtherSessions: vi.fn(),
+		revokeSession: vi.fn(),
 		signIn: { email: auth.signIn },
 		signOut: auth.signOut,
 		signUp: { email: auth.signUp },
+		updateUser: vi.fn(),
 		useSession: () => ({ data: auth.session }),
 	},
 }));
 
 vi.mock("../lib/session", () => ({
-	getSession: async () => (auth.session ? { user: { email: "sam@example.com", id: "1", ...auth.session.user } } : null),
+	getSession: async () =>
+		auth.session ? { user: { email: "sam@example.com", id: "1", role: "user", ...auth.session.user } } : null,
 }));
 
 vi.mock("../lib/orpc", () => ({
