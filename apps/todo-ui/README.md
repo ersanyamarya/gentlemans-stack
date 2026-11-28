@@ -14,6 +14,8 @@ Generated TanStack Start SSR application with Paraglide URL localization, Tailwi
 | `/design` | Design tokens and a Sidebar sample. |
 | `/dashboard` | Protected layout route (signed-out visitors go to `/login?redirect=…`, in the same locale): shadcn Sidebar, header with the theme toggle, and an `<Outlet />`. Its index redirects to `/dashboard/todos`. |
 | `/dashboard/todos` | The todo list (`src/features/todos/todo-list.tsx`). |
+| `/dashboard/account` | Any signed-in user: edit name and image, change password (optionally signing out other sessions), and list and revoke active sessions (`src/features/account/`). |
+| `/dashboard/admin` | Admins only: a users table (search by email, role or banned filter, sort, paging) with create user and a per-row menu for role, ban or unban, a user's sessions, set password and remove (`src/features/admin/`). Not offered for your own row: ban, remove and role change. |
 
 Every path also exists under `/de/`.
 
@@ -28,6 +30,8 @@ The browser talks to iam-service through Better Auth's client (`src/lib/auth-cli
 The cookie reaches IAM only when both are on the same site (same registrable domain, or one reverse proxy; `localhost` ports count as one site). IAM must list this app's origin in `IAM_SERVICE_TRUSTED_ORIGINS`, which also drives its CORS allow-list. Todo calls still send the dev bearer until tenants arrive.
 
 **The guard** is `beforeLoad` on `src/routes/dashboard.tsx`: it calls the `getSession` server function (`src/lib/session.ts`), which forwards the request's `Cookie` header to iam-service's `GET /api/auth/get-session` and treats any error as signed out. Every sub-route inherits it, on SSR and on client navigation. It is UX only; it protects nothing on the server. `IAM_SERVICE_URL` (server-side, default `http://localhost:3001`) sets where `getSession` asks.
+
+**Admin-only pages:** set `roles: ["admin"]` in `staticData.nav` to hide the sidebar entry from other roles, and add a `beforeLoad` that redirects when `context.user.role !== "admin"` (see `src/routes/dashboard/admin.tsx`). Both are UX only: iam-service's admin endpoints refuse a non-admin, and refuse self-ban, self-remove and changing your own role (`services/iam-service/README.md`). A ban, a revoked session or a role change reaches a browser that still holds its cookie only after `IAM_SERVICE_SESSION_COOKIE_CACHE_SECONDS`.
 
 **Add a dashboard page:** create one route file `src/routes/dashboard/<name>.tsx` with `staticData: { nav: { icon, label: () => m.<key>(), order } }`. The sidebar builds its menu from the routes that carry `staticData.nav` (see `src/features/dashboard/dashboard-nav.ts`), so nothing else changes. Add the label to `messages/en.json` and `messages/de.json`.
 

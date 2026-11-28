@@ -123,8 +123,8 @@ cookie cache expires; that is the known gap, not a bug.
 
 | Done | Task | Model |
 |---|---|---|
-| [ ] | Review the branch diff with `/code-review` and `/security-review` (logging of secrets, token rendering, confirmation dialogs, self-action guards, rate-limit keys), then fix what they find. | Sonnet 5.5 |
-| [ ] | Docs: document the Account and Admin pages, the `roles` nav field and the admin redirect in `apps/todo-ui/README.md`. Update the root `README.md` only if commands or layout changed. In `docs/backlog.md` "Not planned", delete "An admin UI", reword "Dashboard pages beyond Todos (tenants, settings, profile)" to drop profile, and reword the shadcn components line. Add tool quirks found on the way to `docs/learnings.md` (newest first). Run `node scripts/docs-lint.mjs`. | Haiku 5.5 |
+| [x] | Review the branch diff with `/code-review` and `/security-review` (logging of secrets, token rendering, confirmation dialogs, self-action guards, rate-limit keys), then fix what they find. | Sonnet 5.5 |
+| [x] | Docs: document the Account and Admin pages, the `roles` nav field and the admin redirect in `apps/todo-ui/README.md`. Update the root `README.md` only if commands or layout changed. In `docs/backlog.md` "Not planned", delete "An admin UI", reword "Dashboard pages beyond Todos (tenants, settings, profile)" to drop profile, and reword the shadcn components line. Add tool quirks found on the way to `docs/learnings.md` (newest first). Run `node scripts/docs-lint.mjs`. | Haiku 5.5 |
 
 ## Out of scope
 
@@ -151,3 +151,4 @@ cookie cache expires; that is the known gap, not a bug.
 | 2026-11-28 | The Phase 1 sidebar spec for an admin-only entry lands in Phase 3, because the admin route is the first entry that uses `roles`. |
 | 2026-11-28 | shadcn quirks this time: the CLI wrote a `cn` package import (repointed to `lib/utils`) and `next-themes` in `sonner.tsx` (switched to the design system's `useTheme`). `sonner` is in the pnpm catalog. `dialog.tsx` and `pagination.tsx` join the biome override for generated files. |
 | 2026-11-28 | Role and banned filters share one select, because Better Auth's `list-users` takes a single filter per query. Selects are native `<select>` (`components/native-select.tsx`), not Radix, so they are accessible and testable in jsdom; the unused shadcn `select` and `pagination` files were removed and paging uses Previous and Next buttons. The users query keeps the previous page while the next loads. |
+| 2026-11-28 | Phase 5 review (secrets, tokens, dialogs, guards, rate limits) found nothing to fix: no password, session token or cookie is logged or rendered (a token is only compared and passed to the revoke call), every destructive action confirms, and the manual API check against the rebuilt IAM showed create, ban (sign-in refused as `BANNED_USER`), unban, set password, remove, and the self-ban and self-role refusals. |

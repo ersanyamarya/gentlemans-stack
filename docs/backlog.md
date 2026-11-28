@@ -96,12 +96,12 @@ under `apps/todo-ui/src/routes/dashboard/`.
 
 - A same-site proxy or an in-memory bearer in todo-ui for todo-service calls (removed; the user will write their own
   middleware).
-- Dashboard pages beyond Todos (tenants, settings, profile); the layout only makes them one-file additions.
-- Restyling the landing page beyond a short hero, and shadcn components other than the Sidebar and what it pulls in.
+- Dashboard pages beyond Todos, Account and Admin (tenants, settings); the layout only makes them one-file additions.
+- Restyling the landing page beyond a short hero.
 - Better Auth's organization plugin (ruled out), and models or Mongoose schemas for Better Auth's collections.
 - Real email delivery through `libs/email` and `apps/email-templates`; callbacks only log for now.
 - Social login, passkeys, two-factor, magic links and SSO providers.
-- An admin UI, and a Cloud Run deploy config for iam-service.
+- Impersonation, deleting your own account, changing email, email verification and resend, custom roles and permissions, and a Cloud Run deploy config for iam-service.
 - Swapping Better Auth's limiter to `libs/rate-limit` storage.
 
 
