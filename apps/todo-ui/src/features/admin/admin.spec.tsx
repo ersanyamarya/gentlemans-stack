@@ -7,7 +7,10 @@ import { UsersTable } from "./users-table";
 const auth = vi.hoisted(() => ({ createUser: vi.fn(), listUsers: vi.fn() }));
 
 vi.mock("../../lib/auth-client", () => ({
-	authClient: { admin: { createUser: auth.createUser, listUsers: auth.listUsers } },
+	authClient: {
+		admin: { createUser: auth.createUser, listUsers: auth.listUsers },
+		useSession: () => ({ data: { user: { id: "me" } } }),
+	},
 }));
 
 const EMAIL_HEADER = /^Email/;

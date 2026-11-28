@@ -110,10 +110,10 @@ cookie cache expires; that is the known gap, not a bug.
 
 | Done | Task | Model |
 |---|---|---|
-| [ ] | `features/admin/user-actions-menu.tsx`: a `DropdownMenu` per row that opens the dialogs below. Ban, remove and role change are disabled on the signed-in admin's own row, matching the server guard from Phase 1. | Sonnet 5.5 |
-| [ ] | `features/admin/role-dialog.tsx` (`admin.setRole` with a `Select`) and `features/admin/ban-dialog.tsx` (`admin.banUser` with reason and an optional expiry in days converted to `banExpiresIn`, or `admin.unbanUser` for a banned user). Both use a confirmation step, invalidate the users query and show a toast. Specs. | Sonnet 5.5 |
-| [ ] | `features/admin/user-sessions-dialog.tsx`: `admin.listUserSessions` in a `Table`, revoke one with `admin.revokeUserSession` and all with `admin.revokeUserSessions`, each behind an `AlertDialog`. Tokens are never rendered. Spec. | Sonnet 5.5 |
-| [ ] | `features/admin/set-password-dialog.tsx` (`admin.setUserPassword`, new and confirm fields, cleared on close) and `features/admin/remove-user-dialog.tsx` (`admin.removeUser`, the user's email must be typed to confirm). Specs. | Sonnet 5.5 |
+| [x] | `features/admin/user-actions-menu.tsx`: a `DropdownMenu` per row that opens the dialogs below. Ban, remove and role change are disabled on the signed-in admin's own row, matching the server guard from Phase 1. | Sonnet 5.5 |
+| [x] | `features/admin/role-dialog.tsx` (`admin.setRole` with a `Select`) and `features/admin/ban-dialog.tsx` (`admin.banUser` with reason and an optional expiry in days converted to `banExpiresIn`, or `admin.unbanUser` for a banned user). Both use a confirmation step, invalidate the users query and show a toast. Specs. | Sonnet 5.5 |
+| [x] | `features/admin/user-sessions-dialog.tsx`: `admin.listUserSessions` in a `Table`, revoke one with `admin.revokeUserSession` and all with `admin.revokeUserSessions`, each behind an `AlertDialog`. Tokens are never rendered. Spec. | Sonnet 5.5 |
+| [x] | `features/admin/set-password-dialog.tsx` (`admin.setUserPassword`, new and confirm fields, cleared on close) and `features/admin/remove-user-dialog.tsx` (`admin.removeUser`, the user's email must be typed to confirm). Specs. | Sonnet 5.5 |
 
 ## Phase 5: Review and docs
 

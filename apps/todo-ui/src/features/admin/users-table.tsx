@@ -18,8 +18,9 @@ import { useDebouncedValue } from "../../lib/use-debounced-value";
 import { m } from "../../paraglide/messages.js";
 import { getLocale } from "../../paraglide/runtime.js";
 import { CreateUserDialog } from "./create-user-dialog";
+import { USERS_KEY } from "./use-admin-action";
+import { UserActionsMenu } from "./user-actions-menu";
 
-export const USERS_KEY = ["admin", "users"];
 export const PAGE_SIZE = 10;
 
 type SortField = "createdAt" | "email" | "name";
@@ -124,6 +125,7 @@ export const UsersTable = () => {
 								<TableHead>
 									<SortButton field="createdAt" label={`${m.admin_users_created()}${arrow("createdAt")}`} onSort={handleSort} />
 								</TableHead>
+								<TableHead />
 							</TableRow>
 						</TableHeader>
 						<TableBody>
@@ -136,6 +138,9 @@ export const UsersTable = () => {
 									</TableCell>
 									<TableCell>{user.banned ? <Badge variant="destructive">{m.admin_users_banned()}</Badge> : null}</TableCell>
 									<TableCell>{new Date(user.createdAt).toLocaleDateString(getLocale())}</TableCell>
+									<TableCell>
+										<UserActionsMenu user={user} />
+									</TableCell>
 								</TableRow>
 							))}
 						</TableBody>

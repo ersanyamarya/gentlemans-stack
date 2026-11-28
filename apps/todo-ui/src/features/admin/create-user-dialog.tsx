@@ -16,8 +16,7 @@ import { NativeSelect } from "../../components/native-select";
 import { authClient } from "../../lib/auth-client";
 import { unwrap } from "../../lib/auth-result";
 import { m } from "../../paraglide/messages.js";
-
-const USERS_KEY = ["admin", "users"];
+import { USERS_KEY } from "./use-admin-action";
 
 export const CreateUserDialog = () => {
 	const queryClient = useQueryClient();
