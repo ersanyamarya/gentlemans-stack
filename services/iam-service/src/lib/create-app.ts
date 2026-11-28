@@ -10,6 +10,8 @@ import { serviceOpenApiSchemas } from "./openapi-schemas";
 type CreateIamServiceAppParams = {
 	auth: IamAuth;
 	cache: CacheStore;
+	/** Browser origins allowed to call the auth endpoints with cookies. */
+	corsOrigins: string[];
 	getHealthData: GetHealthData | undefined;
 	rateLimiter: RateLimiter;
 	serviceName: string;
@@ -19,6 +21,7 @@ type CreateIamServiceAppParams = {
 export const createIamServiceApp = ({
 	auth,
 	cache,
+	corsOrigins,
 	getHealthData,
 	rateLimiter,
 	serviceName,
@@ -35,6 +38,7 @@ export const createIamServiceApp = ({
 			includeBearerAuth: true,
 			mounts: [
 				{
+					corsOrigins,
 					handler: auth.handler,
 					openApi: { document: () => auth.api.generateOpenAPISchema(), namespace: "Auth" },
 					path: "/api/auth",

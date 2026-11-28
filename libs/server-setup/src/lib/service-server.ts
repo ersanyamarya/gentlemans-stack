@@ -6,6 +6,7 @@ import type { ContractRouter, Router } from "@orpc/server";
 import { type EvlogVariables, evlog as honoEvlog } from "evlog/hono";
 import { Hono } from "hono";
 import { compress } from "hono/compress";
+import { cors } from "hono/cors";
 import type { RequestContext } from "./context";
 import { createOpenApiSpecLoader, type ExtraOpenApiDocument } from "./openapi-document-merge";
 import { createOrpcServer, type OrpcServerOptions } from "./orpc-server";
@@ -13,6 +14,8 @@ export type GetHealthData = () => Record<string, unknown> | Promise<Record<strin
 
 /** A plain Fetch-API handler mounted beside the oRPC routes, for example Better Auth's `auth.handler` at `/api/auth`. */
 export type ServiceMount = {
+	/** Browser origins allowed to call the mount with credentials (cookies). Exact origins only, never `*`. Omit for no CORS. */
+	corsOrigins?: readonly string[];
 	/** Receives the raw request (full URL, body unread); its response is passed through, compressed like any other. */
 	handler: (request: Request) => Response | Promise<Response>;
 	/** Merges the handler's own OpenAPI document, whose paths are relative to `path`, into `/openapi.json`. */
@@ -99,8 +102,11 @@ export const serviceServerApp = <T extends { [k: string]: ContractRouter<Record<
 	app.use(honoEvlog());
 	app.use(compress());
 	// Registered before `/api/*` (Hono runs the first matching handler), so `/api/auth/...` never reaches oRPC's 404.
-	for (const { handler, path } of resolvedMounts) {
+	for (const { corsOrigins, handler, path } of resolvedMounts) {
 		for (const route of [path, `${path}/*`]) {
+			if (corsOrigins?.length) {
+				app.use(route, cors({ allowHeaders: ["content-type", "authorization"], credentials: true, origin: [...corsOrigins] }));
+			}
 			app.all(route, async (c) => {
 				const response = await handler(c.req.raw);
 				// A copy with mutable headers, since middleware (compress's Vary) may set headers on a handler's immutable response.

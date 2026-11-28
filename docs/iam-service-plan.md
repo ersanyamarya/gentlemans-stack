@@ -216,13 +216,13 @@ still use the dev bearer.
 
 | Done | Task | Model |
 |---|---|---|
-| [ ] | Add `better-auth` to `apps/todo-ui/package.json` as `catalog:`. Create `apps/todo-ui/src/lib/auth-client.ts` with `createAuthClient` from `better-auth/react`, base URL from `VITE_IAM_SERVICE_URL` (default `http://localhost:3001`), credentials included. | Haiku 5.5 |
-| [ ] | Allow the todo-ui origin (`http://localhost:4200`) in `IAM_SERVICE_TRUSTED_ORIGINS`, and add CORS with `credentials: true` and an exact origin list on the Better Auth mount in `services/iam-service/src/lib/create-app.ts`. Add a transport test for the preflight. | Sonnet 5.5 |
-| [ ] | Add `apps/todo-ui/src/lib/safe-redirect.ts` with `toSafeRedirect(value)`. It accepts only a same-origin relative path: it must start with `/`, must not start with `//` or `/\`, and must have no scheme. Anything else becomes `/dashboard`. It is stored de-localized (`deLocalizeHref`). Unit-test it with `https://evil.example`, `//evil.example` and `/\evil`. | Sonnet 5.5 |
-| [ ] | Add `apps/todo-ui/src/routes/login.tsx`: sign-in and sign-up modes with design-system components, plus error and pending states. On success it navigates to `toSafeRedirect(search.redirect)`. Every new string goes in both message files. | Sonnet 5.5 |
-| [ ] | Put the session state (`useSession`: user name and a sign-out button) in the dashboard header slot. Make the landing call to action point to `/dashboard` when signed in. Sign-out returns to `/`. Strings go in both message files. | Sonnet 5.5 |
-| [ ] | Tests: `routes/login.spec.tsx` with a mocked auth client, plus header and landing call-to-action tests signed in and signed out, each in `en` and `de`. | Sonnet 5.5 |
-| [ ] | Docs: `apps/todo-ui/README.md` (login, `VITE_IAM_SERVICE_URL`, the same-site requirement) and README.md. Run `node scripts/docs-lint.mjs`. | Haiku 5.5 |
+| [x] | Add `better-auth` to `apps/todo-ui/package.json` as `catalog:`. Create `apps/todo-ui/src/lib/auth-client.ts` with `createAuthClient` from `better-auth/react`, base URL from `VITE_IAM_SERVICE_URL` (default `http://localhost:3001`), credentials included. | Haiku 5.5 |
+| [x] | Allow the todo-ui origin (`http://localhost:4200`) in `IAM_SERVICE_TRUSTED_ORIGINS`, and add CORS with `credentials: true` and an exact origin list on the Better Auth mount in `services/iam-service/src/lib/create-app.ts`. Add a transport test for the preflight. | Sonnet 5.5 |
+| [x] | Add `apps/todo-ui/src/lib/safe-redirect.ts` with `toSafeRedirect(value)`. It accepts only a same-origin relative path: it must start with `/`, must not start with `//` or `/\`, and must have no scheme. Anything else becomes `/dashboard`. It is stored de-localized (`deLocalizeHref`). Unit-test it with `https://evil.example`, `//evil.example` and `/\evil`. | Sonnet 5.5 |
+| [x] | Add `apps/todo-ui/src/routes/login.tsx`: sign-in and sign-up modes with design-system components, plus error and pending states. On success it navigates to `toSafeRedirect(search.redirect)`. Every new string goes in both message files. | Sonnet 5.5 |
+| [x] | Put the session state (`useSession`: user name and a sign-out button) in the dashboard header slot. Make the landing call to action point to `/dashboard` when signed in. Sign-out returns to `/`. Strings go in both message files. | Sonnet 5.5 |
+| [x] | Tests: `routes/login.spec.tsx` with a mocked auth client, plus header and landing call-to-action tests signed in and signed out, each in `en` and `de`. | Sonnet 5.5 |
+| [x] | Docs: `apps/todo-ui/README.md` (login, `VITE_IAM_SERVICE_URL`, the same-site requirement) and README.md. Run `node scripts/docs-lint.mjs`. | Haiku 5.5 |
 
 ## Phase 6: Protected dashboard
 
@@ -380,3 +380,4 @@ under `apps/todo-ui/src/routes/dashboard/`.
 | 2026-11-28 | One shared `gentlemans-stack` database for every service; Better Auth and each domain own separate collections in it. |
 | 2026-11-28 | Phase 2: the first admin comes from a `databaseHooks.user.create.before` hook on `IAM_SERVICE_BOOTSTRAP_ADMIN_EMAIL` (sign-ups only), not a startup promotion. Better Auth's limiter buckets requests with no client IP into one shared bucket, so tests send `x-forwarded-for`. Without `rateLimit.enabled` it is off outside production. |
 | 2026-11-28 | Phase 4: `useDashboardNav` reads `router.routesByPath` (`flatRoutes` is undefined at runtime). jsdom has no `matchMedia`, so route specs stub it. The design-system's `@/` alias must also be set in `vitest.config.mts`, not only `vite.config.mts`. |
+| 2026-11-28 | Phase 5: CORS is a `corsOrigins` option on `ServiceMount` (hono/cors, credentials, exact origins), fed from `IAM_SERVICE_TRUSTED_ORIGINS`. The route specs live in `apps/todo-ui/src/routes/app.spec.tsx` with the auth client mocked. Manual sign-up, dashboard, sign-out and landing links verified in the browser. |

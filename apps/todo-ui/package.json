@@ -12,6 +12,7 @@
     "@tanstack/react-router": "catalog:",
     "@tanstack/react-router-with-query": "catalog:",
     "@tanstack/react-start": "catalog:",
+    "better-auth": "catalog:",
     "lucide-react": "catalog:",
     "react": "catalog:",
     "react-dom": "catalog:"

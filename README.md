@@ -57,7 +57,7 @@ Then run the service and the UI:
 
 ```bash
 pnpm nx serve todo-service
-pnpm nx dev todo-ui   # VITE_TODO_SERVICE_URL defaults to http://localhost:3000
+pnpm nx dev todo-ui   # VITE_TODO_SERVICE_URL defaults to http://localhost:3000, VITE_IAM_SERVICE_URL to http://localhost:3001
 ```
 
 | Route           | Description                                        |

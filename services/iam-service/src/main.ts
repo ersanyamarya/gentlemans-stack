@@ -58,6 +58,7 @@ const startIamService = async () => {
 	const { fetch: appFetch, mainRoutes } = createIamServiceApp({
 		auth,
 		cache,
+		corsOrigins: config.auth.trustedOrigins,
 		getHealthData: () => ({ [mongoDbName]: healthCheck() }),
 		rateLimiter,
 		serviceName: config.service.name,

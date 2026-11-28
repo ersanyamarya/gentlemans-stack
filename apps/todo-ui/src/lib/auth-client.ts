@@ -1,0 +1,9 @@
+import { createAuthClient } from "better-auth/react";
+
+const IAM_SERVICE_URL = import.meta.env.VITE_IAM_SERVICE_URL ?? "http://localhost:3001";
+
+/** Talks to iam-service. The session cookie is httpOnly and set by IAM; `credentials: "include"` sends it cross-origin. */
+export const authClient = createAuthClient({
+	baseURL: IAM_SERVICE_URL,
+	fetchOptions: { credentials: "include" },
+});

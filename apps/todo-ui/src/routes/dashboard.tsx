@@ -16,6 +16,7 @@ import {
 import { createFileRoute, Link, Outlet } from "@tanstack/react-router";
 import { useDashboardNav } from "../features/dashboard/dashboard-nav";
 import { LocaleSwitcher } from "../features/dashboard/locale-switcher";
+import { SessionMenu } from "../features/dashboard/session-menu";
 import { m } from "../paraglide/messages.js";
 
 const DashboardSidebar = () => {
@@ -55,7 +56,10 @@ export const DashboardLayout = () => (
 		<SidebarInset>
 			<header className="flex items-center justify-between gap-2 border-b p-3">
 				<SidebarTrigger />
-				<ThemeToggle />
+				<div className="flex items-center gap-3">
+					<SessionMenu />
+					<ThemeToggle />
+				</div>
 			</header>
 			<main className="mx-auto flex w-full max-w-3xl flex-col gap-6 px-6 py-10">
 				<Outlet />

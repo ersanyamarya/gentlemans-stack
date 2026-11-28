@@ -40,6 +40,7 @@ beforeAll(async () => {
 	app = createIamServiceApp({
 		auth,
 		cache: createCacheStore(createMemoryCacheProvider()),
+		corsOrigins: [ORIGIN],
 		getHealthData: undefined,
 		rateLimiter: createRateLimiter(createMemoryRateLimitProvider()),
 		serviceName: "iam-service",
@@ -158,6 +159,22 @@ describe("iam-service HTTP service", () => {
 		const line = JSON.stringify(logged);
 		expect(line).toContain("password-reset-requested");
 		expect(line).not.toMatch(SECRET_PATTERN);
+	});
+
+	it("answers the browser preflight for a trusted origin with credentials, and refuses others", async () => {
+		const preflight = (origin: string) =>
+			app.fetch(
+				new Request(`${BASE_URL}/api/auth/sign-in/email`, {
+					headers: { "access-control-request-headers": "content-type", "access-control-request-method": "POST", origin },
+					method: "OPTIONS",
+				})
+			);
+		const trusted = await preflight(ORIGIN);
+		const untrusted = await preflight("https://evil.example");
+
+		expect(trusted.headers.get("access-control-allow-origin")).toBe(ORIGIN);
+		expect(trusted.headers.get("access-control-allow-credentials")).toBe("true");
+		expect(untrusted.headers.get("access-control-allow-origin")).toBeNull();
 	});
 
 	it("rejects a wrong password", async () => {
