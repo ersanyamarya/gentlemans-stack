@@ -1,9 +1,9 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { TodoList } from "./index";
+import { TodoList } from "./todo-list";
 
-vi.mock("../lib/orpc", () => {
+vi.mock("../../lib/orpc", () => {
 	const noopMutation = () => ({
 		mutationFn: async (input: unknown) => input,
 	});

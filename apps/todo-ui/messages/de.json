@@ -1,5 +1,12 @@
 {
+  "dashboard_title": "Dashboard",
+  "landing_eyebrow": "Gentleman's Stack",
+  "landing_intro": "Vertragsbasierte Dienste, ein Designsystem und Anmeldung, durchgängig verdrahtet.",
+  "landing_sign_in": "Anmelden",
+  "landing_sign_up": "Konto erstellen",
+  "landing_title": "Erst die langweiligen Teile fertigstellen.",
   "locale_navigation": "Sprache auswählen",
+  "nav_todos": "Aufgaben",
   "todo_add": "Hinzufügen",
   "todo_complete": "Erledigen",
   "todo_delete": "Löschen",

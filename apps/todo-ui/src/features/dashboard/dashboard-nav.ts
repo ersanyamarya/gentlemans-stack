@@ -1,0 +1,33 @@
+import { type AnyRoute, useRouter, useRouterState } from "@tanstack/react-router";
+import type { LucideIcon } from "lucide-react";
+
+export type DashboardNav = {
+	icon: LucideIcon;
+	/** A message function, so the label follows the active locale. */
+	label: () => string;
+	order: number;
+};
+
+declare module "@tanstack/react-router" {
+	// biome-ignore lint/style/useConsistentTypeDefinitions: declaration merging requires an interface
+	interface StaticDataRouteOption {
+		/** Put a route under `/dashboard` and set this to show it in the sidebar. A new page is one route file. */
+		nav?: DashboardNav;
+	}
+}
+
+const DASHBOARD_PREFIX = "/dashboard/";
+
+export const useDashboardNav = () => {
+	const router = useRouter();
+	const pathname = useRouterState({ select: (state) => state.location.pathname });
+
+	return (Object.values(router.routesByPath) as AnyRoute[])
+		.filter((route) => route.fullPath.startsWith(DASHBOARD_PREFIX) && route.options.staticData?.nav)
+		.map((route) => ({
+			active: pathname.startsWith(route.fullPath),
+			nav: route.options.staticData?.nav as DashboardNav,
+			to: route.fullPath,
+		}))
+		.sort((a, b) => a.nav.order - b.nav.order);
+};

@@ -1,5 +1,12 @@
 {
+  "dashboard_title": "Dashboard",
+  "landing_eyebrow": "Gentleman's stack",
+  "landing_intro": "Contract-first services, a design system and sign-in, wired end to end.",
+  "landing_sign_in": "Sign in",
+  "landing_sign_up": "Create an account",
+  "landing_title": "Ship the boring parts first.",
   "locale_navigation": "Choose language",
+  "nav_todos": "Todos",
   "todo_add": "Add",
   "todo_complete": "Complete",
   "todo_delete": "Delete",

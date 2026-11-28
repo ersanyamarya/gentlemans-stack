@@ -5,6 +5,19 @@ Generated TanStack Start SSR application with Paraglide URL localization, Tailwi
 - Locales: en, de (base: en)
 - Design system: @gentlemans-stack/design-system
 
+## Routes
+
+| Path | Page |
+| --- | --- |
+| `/` | Public landing page with sign-in and sign-up calls to action (they go to `/dashboard` until login exists). |
+| `/design` | Design tokens and a Sidebar sample. |
+| `/dashboard` | Layout route: shadcn Sidebar, header with the theme toggle, and an `<Outlet />`. Its index redirects to `/dashboard/todos`. |
+| `/dashboard/todos` | The todo list (`src/features/todos/todo-list.tsx`). |
+
+Every path also exists under `/de/`.
+
+**Add a dashboard page:** create one route file `src/routes/dashboard/<name>.tsx` with `staticData: { nav: { icon, label: () => m.<key>(), order } }`. The sidebar builds its menu from the routes that carry `staticData.nav` (see `src/features/dashboard/dashboard-nav.ts`), so nothing else changes. Add the label to `messages/en.json` and `messages/de.json`.
+
 ## Commands
 
 - `pnpm nx dev todo-ui` — run locally.
