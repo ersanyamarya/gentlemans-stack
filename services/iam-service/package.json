@@ -21,6 +21,7 @@
     "evlog": "catalog:",
     "hono": "catalog:",
     "http-status-codes": "catalog:",
+    "jose": "catalog:",
     "mongodb": "catalog:",
     "mongoose": "catalog:",
     "zod": "catalog:"

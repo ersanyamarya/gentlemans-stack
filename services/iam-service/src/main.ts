@@ -42,10 +42,16 @@ const startIamService = async () => {
 	const connection = mongodbConnector.getConnection();
 	const client = connection.getClient();
 	const auth = createIamAuth({
+		appName: config.auth.appName,
 		baseURL: config.auth.baseUrl,
+		bootstrapAdminEmail: config.auth.bootstrapAdminEmail,
 		client,
+		cookieCacheSeconds: config.auth.cookieCacheSeconds,
+		cookieDomain: config.auth.cookieDomain,
 		db: client.db(connection.name),
+		logger: topLogger,
 		secret: config.auth.secret,
+		sessionExpiresDays: config.auth.sessionExpiresDays,
 		trustedOrigins: config.auth.trustedOrigins,
 	});
 

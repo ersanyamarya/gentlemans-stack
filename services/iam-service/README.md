@@ -12,6 +12,11 @@ Add these values to the repository root `.env`:
 | `IAM_SERVICE_AUTH_SECRET` | required, at least 32 characters | Signing secret for session cookies. Env only; never logged. |
 | `IAM_SERVICE_BASE_URL` | `http://localhost:3001` | Public origin of the auth endpoints. |
 | `IAM_SERVICE_TRUSTED_ORIGINS` | `http://localhost:4200` | Comma-separated browser origins allowed to call the auth endpoints. |
+| `IAM_SERVICE_APP_NAME` | `gentlemans-stack` | Prefix of every auth cookie, for example `gentlemans-stack.session_token`. |
+| `IAM_SERVICE_SESSION_COOKIE_CACHE_SECONDS` | `300` | How long a browser request trusts the signed session cookie before the database is read again. |
+| `IAM_SERVICE_SESSION_EXPIRES_DAYS` | `7` | Session lifetime. |
+| `IAM_SERVICE_COOKIE_DOMAIN` | unset | Parent domain (for example `example.com`) that makes sibling subdomains share the session. Unset for a single host. |
+| `IAM_SERVICE_BOOTSTRAP_ADMIN_EMAIL` | unset | The user who signs up with this email gets the `admin` role. It does not promote an existing user. |
 | `IAM_SERVICE_API_ADDRESS` | required | Externally advertised service address. |
 | `IAM_SERVICE_API_HOST` | `0.0.0.0` | Listener host. |
 | `IAM_SERVICE_API_PORT` | `3001` | Listener port. |
@@ -25,6 +30,11 @@ Better Auth 1.7.x is mounted at `/api/auth/*` through the `mounts` option of `se
 - Plugins: `admin`, `bearer` and `openAPI`. The `openAPI` plugin's own reference page is disabled; its endpoints appear on `/docs` under `/auth/...`.
 - Sign-up and sign-in with email and password are enabled.
 - Sessions are Better Auth's database sessions, carried by the session cookie. The `bearer` plugin returns a `set-auth-token` header, so non-browser clients can send `Authorization: Bearer`.
+- Sessions and revocation: with the cookie cache on, a browser request stays valid for up to `IAM_SERVICE_SESSION_COOKIE_CACHE_SECONDS` after the session is revoked; a bearer request is checked against the database every time and is rejected at once.
+- Same-site: the browser sends the session cookie only to hosts on the same site as the IAM service (same registrable domain, or one reverse proxy; `localhost` ports count as one site).
+- Rate limits (Better Auth's own, stored in the database, per client IP): sign-in and sign-up 5 per minute, password reset 3 per minute. oRPC procedures use `libs/rate-limit`.
+- Roles: `admin` plugin, default role `user`, admin role `admin` (application-wide; per-tenant roles come later).
+- Password-reset and verification mails are only logged (event and user id). The token and URL are never logged.
 - Better Auth writes its collections (`user`, `session`, `account` and `verification`) into the shared `gentlemans-stack` database, next to the service's own. Only this service writes them.
 - The adapter receives both `client` and `db` (`mongodbAdapter(db, { client })`), so Better Auth's multi-document writes run in transactions. This requires a replica set in every environment: local infra runs one (see [LOCAL_INFRA](../../LOCAL_INFRA/README.md#replica-set)), and production must be a replica set or Atlas.
 

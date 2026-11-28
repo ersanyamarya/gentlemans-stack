@@ -967,6 +967,9 @@ importers:
       http-status-codes:
         specifier: 'catalog:'
         version: 2.3.0
+      jose:
+        specifier: 'catalog:'
+        version: 6.2.12
       mongodb:
         specifier: 'catalog:'
         version: 7.5.0

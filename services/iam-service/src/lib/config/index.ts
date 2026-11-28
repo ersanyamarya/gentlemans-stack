@@ -13,8 +13,13 @@ const trustedOriginsSchema = z
 
 const configSchema = z.object({
 	auth: z.object({
+		appName: z.string().default("gentlemans-stack").describe("IAM_SERVICE_APP_NAME"),
 		baseUrl: z.string().default("http://localhost:3001").describe("IAM_SERVICE_BASE_URL"),
+		bootstrapAdminEmail: z.string().email().optional().describe("IAM_SERVICE_BOOTSTRAP_ADMIN_EMAIL"),
+		cookieCacheSeconds: numberTransformSchema.default(300).describe("IAM_SERVICE_SESSION_COOKIE_CACHE_SECONDS"),
+		cookieDomain: z.string().optional().describe("IAM_SERVICE_COOKIE_DOMAIN"),
 		secret: z.string().min(32).describe("IAM_SERVICE_AUTH_SECRET"),
+		sessionExpiresDays: numberTransformSchema.default(7).describe("IAM_SERVICE_SESSION_EXPIRES_DAYS"),
 		trustedOrigins: trustedOriginsSchema.describe("IAM_SERVICE_TRUSTED_ORIGINS"),
 	}),
 	logLevel: z.enum(["error", "warn", "info", "debug"]).default("info").describe("LOG_LEVEL"),

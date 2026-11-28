@@ -4,7 +4,7 @@ import { createMemoryRateLimitProvider } from "@gentlemans-stack/rate-limit/memo
 import { createRateLimiter } from "@gentlemans-stack/rate-limit/rate-limiter";
 import { MongoClient } from "mongodb";
 import { MongoMemoryReplSet } from "mongodb-memory-server";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { createIamAuth } from "../src/lib/auth";
 import { createIamServiceApp } from "../src/lib/create-app";
 
@@ -12,6 +12,10 @@ const BASE_URL = "http://localhost:3001";
 const ORIGIN = "http://localhost:4200";
 const EMAIL = "person@example.com";
 const PASSWORD = "a-test-password-12345";
+const ADMIN_EMAIL = "boss@example.com";
+const APP_NAME = "test-app";
+const logged: unknown[] = [];
+const SECRET_PATTERN = /token|http/i;
 
 let mongod: MongoMemoryReplSet;
 let client: MongoClient;
@@ -22,10 +26,15 @@ beforeAll(async () => {
 	client = new MongoClient(mongod.getUri());
 	await client.connect();
 	const auth = createIamAuth({
+		appName: APP_NAME,
 		baseURL: BASE_URL,
+		bootstrapAdminEmail: ADMIN_EMAIL,
 		client,
+		cookieCacheSeconds: 60,
 		db: client.db("gentlemans-stack-test"),
+		logger: { info: (event) => logged.push(event) },
 		secret: "test-secret-test-secret-test-secret-1234",
+		sessionExpiresDays: 7,
 		trustedOrigins: [ORIGIN],
 	});
 	app = createIamServiceApp({
@@ -103,8 +112,60 @@ describe("iam-service HTTP service", () => {
 		expect(body.user?.email).toBe(EMAIL);
 	});
 
+	it("prefixes the session cookie with the app name", async () => {
+		const signIn = await post("/api/auth/sign-in/email", { email: EMAIL, password: PASSWORD });
+
+		expect(signIn.headers.getSetCookie().some((value) => value.startsWith(`${APP_NAME}.session_token=`))).toBe(true);
+	});
+
+	it("lets an admin change another user's role, and only an admin", async () => {
+		await post("/api/auth/sign-up/email", { email: ADMIN_EMAIL, name: "Boss", password: PASSWORD });
+		const adminToken = (await post("/api/auth/sign-in/email", { email: ADMIN_EMAIL, password: PASSWORD })).headers.get(
+			"set-auth-token"
+		);
+		const userToken = (await post("/api/auth/sign-in/email", { email: EMAIL, password: PASSWORD })).headers.get("set-auth-token");
+		const userId = (
+			(await (
+				await app.fetch(new Request(`${BASE_URL}/api/auth/get-session`, { headers: { authorization: `Bearer ${userToken}` } }))
+			).json()) as {
+				user: { id: string };
+			}
+		).user.id;
+
+		const asUser = await post("/api/auth/admin/set-role", { role: "admin", userId }, { authorization: `Bearer ${userToken}` });
+		const asAdmin = await post("/api/auth/admin/set-role", { role: "admin", userId }, { authorization: `Bearer ${adminToken}` });
+
+		expect(asUser.status).toBeGreaterThanOrEqual(400);
+		expect(asAdmin.status).toBe(200);
+	});
+
+	it("rate limits sign-in per client after five attempts in the window", async () => {
+		const headers = { "x-forwarded-for": "203.0.113.9" };
+		const statuses: number[] = [];
+		for (let attempt = 0; attempt < 6; attempt += 1) {
+			// biome-ignore lint/performance/noAwaitInLoops: the attempts must be sequential so the limiter counts them in order
+			statuses.push((await post("/api/auth/sign-in/email", { email: EMAIL, password: "not-the-password-1" }, headers)).status);
+		}
+
+		expect(statuses.slice(0, 5).every((status) => status === 401)).toBe(true);
+		expect(statuses[5]).toBe(429);
+	});
+
+	it("logs password-reset requests without the token or URL", async () => {
+		await post("/api/auth/request-password-reset", { email: EMAIL, redirectTo: `${ORIGIN}/reset` });
+
+		await vi.waitFor(() => expect(logged.length).toBeGreaterThan(0));
+		const line = JSON.stringify(logged);
+		expect(line).toContain("password-reset-requested");
+		expect(line).not.toMatch(SECRET_PATTERN);
+	});
+
 	it("rejects a wrong password", async () => {
-		const response = await post("/api/auth/sign-in/email", { email: EMAIL, password: "not-the-password-1" });
+		const response = await post(
+			"/api/auth/sign-in/email",
+			{ email: EMAIL, password: "not-the-password-1" },
+			{ "x-forwarded-for": "203.0.113.20" }
+		);
 
 		expect(response.status).toBe(401);
 	});

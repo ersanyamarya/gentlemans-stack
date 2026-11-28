@@ -4,30 +4,103 @@ import { admin, bearer, openAPI } from "better-auth/plugins";
 
 type AdapterOptions = NonNullable<Parameters<typeof mongodbAdapter>[1]>;
 
+/** The slice of the evlog logger the auth callbacks use. */
+export type AuthLogger = { info: (event: { message: string; [key: string]: unknown }) => void };
+
 export type CreateIamAuthParams = {
+	/** Cookie name prefix, so this app's cookies never clash with another app on the same domain. */
+	appName: string;
 	/** Public URL of the auth endpoints' origin, for example `http://localhost:3001`. */
 	baseURL: string;
+	/** The user who signs up with this email becomes `admin`. Only affects sign-ups after it is set. */
+	bootstrapAdminEmail?: string;
 	/** The client behind `db`. Passing it turns on transactions, so the MongoDB deployment must be a replica set. */
 	client: NonNullable<AdapterOptions["client"]>;
-	/** The database Better Auth owns. Never the database the service's own Mongoose models use. */
+	/** Seconds a browser request trusts the signed session cookie before re-reading the database. */
+	cookieCacheSeconds: number;
+	/** Scope cookies to this parent domain so sibling subdomains share the session. Leave unset for a single host. */
+	cookieDomain?: string;
+	/** The database Better Auth owns. */
 	db: Parameters<typeof mongodbAdapter>[0];
+	logger: AuthLogger;
 	/** Signing secret for session cookies. Env only, never logged. */
 	secret: string;
+	sessionExpiresDays: number;
 	/** Browser origins allowed to call the auth endpoints, for example the todo-ui origin. */
 	trustedOrigins: string[];
 };
 
+const SECONDS_PER_DAY = 86_400;
+
 /**
  * Builds the Better Auth instance. The adapter gets `client` as well as `db`, so its multi-document writes run in
  * transactions. That needs a replica set: the local infra runs a single-node one (`rs0`), and production must too.
+ *
+ * Mail callbacks only log the event and the user id: the token and URL are credentials and never reach a log line.
  */
-export const createIamAuth = ({ baseURL, client, db, secret, trustedOrigins }: CreateIamAuthParams) =>
+export const createIamAuth = ({
+	appName,
+	baseURL,
+	bootstrapAdminEmail,
+	client,
+	cookieCacheSeconds,
+	cookieDomain,
+	db,
+	logger,
+	secret,
+	sessionExpiresDays,
+	trustedOrigins,
+}: CreateIamAuthParams) =>
 	betterAuth({
+		advanced: {
+			cookiePrefix: appName,
+			...(cookieDomain ? { crossSubDomainCookies: { domain: cookieDomain, enabled: true } } : {}),
+		},
+		appName,
 		baseURL,
 		database: mongodbAdapter(db, { client }),
-		emailAndPassword: { enabled: true },
-		plugins: [admin(), bearer(), openAPI({ disableDefaultReference: true })],
+		databaseHooks: {
+			user: {
+				create: {
+					before: (user) =>
+						Promise.resolve({
+							data:
+								bootstrapAdminEmail && user.email.toLowerCase() === bootstrapAdminEmail.toLowerCase()
+									? { ...user, role: "admin" }
+									: user,
+						}),
+				},
+			},
+		},
+		emailAndPassword: {
+			enabled: true,
+			sendResetPassword: ({ user }) => {
+				logger.info({ event: "password-reset-requested", message: "Password reset email would be sent.", userId: user.id });
+				return Promise.resolve();
+			},
+		},
+		emailVerification: {
+			sendVerificationEmail: ({ user }) => {
+				logger.info({ event: "email-verification-requested", message: "Verification email would be sent.", userId: user.id });
+				return Promise.resolve();
+			},
+		},
+		plugins: [admin({ adminRoles: ["admin"], defaultRole: "user" }), bearer(), openAPI({ disableDefaultReference: true })],
+		rateLimit: {
+			customRules: {
+				"/forget-password": { max: 3, window: 60 },
+				"/reset-password": { max: 3, window: 60 },
+				"/sign-in/email": { max: 5, window: 60 },
+				"/sign-up/email": { max: 5, window: 60 },
+			},
+			enabled: true,
+			storage: "database",
+		},
 		secret,
+		session: {
+			cookieCache: { enabled: true, maxAge: cookieCacheSeconds },
+			expiresIn: sessionExpiresDays * SECONDS_PER_DAY,
+		},
 		trustedOrigins,
 	});
 
