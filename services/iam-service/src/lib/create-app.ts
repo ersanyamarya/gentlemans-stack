@@ -39,6 +39,8 @@ export const createIamServiceApp = ({
 		...serviceServerApp(router, {
 			cache,
 			commonSchemas: serviceOpenApiSchemas,
+			// Credentialed CORS for /rpc and /api too: a browser sends the session cookie to them from these origins only.
+			corsOrigins,
 			getHealthData,
 			includeBearerAuth: true,
 			// The password-reset link carries its token in the path; keep it out of the request log.

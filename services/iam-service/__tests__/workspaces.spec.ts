@@ -89,6 +89,27 @@ const seed = async (owner: Person, others: [Person, "admin" | "member" | "viewer
 	return workspaceId;
 };
 
+describe("CORS", () => {
+	const preflight = (origin: string) =>
+		app.fetch(
+			new Request(`${BASE_URL}/api/workspaces`, {
+				headers: { "access-control-request-headers": "content-type", "access-control-request-method": "POST", origin },
+				method: "OPTIONS",
+			})
+		);
+
+	it("lets the trusted origin send credentials to the workspace routes", async () => {
+		const response = await preflight("http://localhost:4200");
+
+		expect(response.headers.get("access-control-allow-origin")).toBe("http://localhost:4200");
+		expect(response.headers.get("access-control-allow-credentials")).toBe("true");
+	});
+
+	it("gives another origin no allow-origin header", async () => {
+		expect((await preflight("http://evil.example")).headers.get("access-control-allow-origin")).toBeNull();
+	});
+});
+
 describe("authentication", () => {
 	it("refuses a request with no session as 401", async () => {
 		const response = await request(undefined, "GET", "/workspaces");
