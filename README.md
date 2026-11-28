@@ -129,7 +129,7 @@ apps/todo-mobile     Flutter app themed from design-tokens (shell + Design token
 apps/email-templates React Email authoring/preview workspace (welcome/notification examples)
 tools/nx-plugin      Generators: connector, model, contract, domain, deployable-service, deployable-web-app, mobile-app
 tools/image-gen-tools Store screenshots, icons and website images rendered from HTML (Playwright + sharp)
-docs/               Stack opinions, learnings, design tokens and the convergence plan
+docs/               Stack opinions, learnings, backlog, design tokens and Flutter targets
 scripts/             Node (.mjs) scripts: Docker build/run, dependency sync, version bump, kit sync into projects, docs lint,
                      scripts/flutter/ device and release builds
 ```

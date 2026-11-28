@@ -131,7 +131,8 @@ Documentation is part of the change, not a follow-up:
 | `CLAUDE.md` (this file)       | A layer's responsibility shifts, a convention is established/abandoned, or the endpoint recipe changes |
 | `README.md`                   | Setup steps, required env vars, commands, or the project layout changes           |
 | `docs/opinions.md`            | A stack-level choice (library, layering rule) is made or reversed                 |
-| `docs/learnings.md`           | **Any time** you learn something non-obvious, make a decision, or form an opinion while working here — a tool quirk, a false positive and why, a root cause, why one approach beat another. Append, newest entry first; don't wait to be asked. |
+| `docs/backlog.md`             | Planned work is started, finished (delete its entry) or newly agreed |
+| `docs/learnings.md`           | You hit a tool quirk, a false positive or a root cause that a future developer would trip on again. Newest first, short. Decisions and why one approach beat another go to trail instead (`trail note`, saved in `.trail/learnings/`), not here. |
 | `<package>/README.md`         | A repository method or public API in that package is added, removed, or changes signature |
 
 State only what you have verified in the repo — no invented version floors or commands. A stale

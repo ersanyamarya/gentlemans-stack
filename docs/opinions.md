@@ -86,6 +86,7 @@ per-project override.
 - `DevAuthProvider` is the generated default for new services — permissive, local/test-friendly.
   Swapping to `JwtAuthProvider` is a one-line change once a project is ready for real auth; the
   generator never forces that decision up front.
+  The IAM cookie sessions in the next section are not an `AuthProvider` yet; services still verify tokens through this contract.
 
 ## Identity: one IAM service on Better Auth sessions
 
@@ -142,13 +143,12 @@ retains what it imports.
 
 - **`tools/image-gen-tools` is the only implementation** of screen capture, store cards (App Store iPhone, iPad, Mac;
   Play phone, tablet), the Play feature graphic, the store listing icons and the website images (shots, favicons, share
-  card). Mqtizer's version is the base; the stack, wemove and `flutter-store-assets` copies are replaced by it. It reaches
-  products through `sync-from-stack` like any kit path, so the tool folder holds no app data.
+  card). It reaches products through `sync-from-stack` like any kit path, so the tool folder holds no app data.
 - **Everything app-specific is in `apps/<app>/image-gen.config.json`** (schema below): screens, copy, card order, store
   targets, capture defines, website output. Colours and the font are design-token *names* read from
   `ui-libs/design-tokens/src/tokens.json` or the product's brand file named by `brand.tokens`; the font loads from the
   token's bundled files, not Google Fonts. No app name,
-  colour, route or copy lives in tool code (mqtizer's `theme.ts` and `lib/cards.ts` go).
+  colour, route or copy lives in tool code.
 - **Colours and font come from the product's own `ui-libs/design-tokens/src/tokens.json`.** The stack keeps only its
   default palette there; a product's brand values live in that product's repo, never in the stack. `brand.tokens` can
   name another file in the product, and defaults to `tokens.json`. No tool file holds a palette.
@@ -158,13 +158,13 @@ retains what it imports.
   writes Dart only for a screen a route cannot reach (open a sheet, focus a field), as a named action in
   `integration_test/capture_actions.dart`. One path covers iPhone, iPad and Mac (the tool grabs the Mac window on the
   test's `CAPTURE_SHOT` marker), shoots Flutter's own surface (no status bar), and can set state and demo data.
-- **Demo data is app code** behind the `capture.dartDefines` flag (mqtizer: `DEMO=true`), never in the tool.
+- **Demo data is app code** behind the `capture.dartDefines` flag (`DEMO=true` in the example config), never in the tool.
 - **Layouts are a fixed set** in `lib/store-design.ts`: `variant` `left`/`center`/`right`, plus `cover` (brand lockup,
   two devices), `pair` (both themes) and `callout` (a crop of the capture in front of a phone), with phone, tablet and
   Mac window frames. A new layout is a tool change for every app, never a per-app template.
 - **iPad, Mac and Play tablet are optional `store.targets`** in the same schema. Play phone cards show the iPhone
   captures, Play tablet the iPad ones. Android video (`record-android.ts`: adb, scrcpy, a local broker, one product's
-  foreground-service flow) is out of scope and stays in mqtizer.
+  foreground-service flow) is out of scope for the tool.
 - **Store output keeps subfolders**: `dist/<app>/store/store-assets/<target>/`, `feature-graphic/` and `store-icons/`.
 - **Naming, the same in every project.** Captures: `dist/<app>/captures/<device>/[dark/]<screen>.png`, with devices
   `iphone`, `ipad` and `macos`. Store output: `dist/<app>/store/store-assets/<target>/`, `dist/<app>/store/feature-graphic/`
@@ -173,14 +173,13 @@ retains what it imports.
   the site deploys from them.
 - **Capture gets its output folder in the `CAPTURE_DIR` environment variable**, and `CAPTURE_DESKTOP=true` for Mac. The tool
   picks the app with `--app=<name>`, or the only `apps/*/image-gen.config.json`.
-- **`mobile-app` always generates the three targets** (`generate-assets`, `capture`, `store-assets`); the `--generateAssets`
-  flag is removed.
+- **`mobile-app` always generates the three targets** (`generate-assets`, `capture`, `store-assets`).
 - **The harness switches theme with `platformBrightnessTestValue`**, because generated apps use `ThemeMode.system`.
 
 Rejected: **`simctl` deep links** as default or opt-in (iOS only, a URL scheme per app just for screenshots, todo-mobile
-registers none, cannot set state; two capture paths drift). **A tool copy per app or per skill** (three copies today,
-colours copied by hand). **Brand icons and splash in the tool** (`flutter-brand-icons` owns them with their YAML;
-mqtizer's `generate-brand-icons.ts` is deleted). **Per-app HTML templates** (the tool becomes app-specific again).
+registers none, cannot set state; two capture paths drift). **A tool copy per app or per skill** (colours copied by hand).
+**Brand icons and splash in the tool** (`flutter-brand-icons` owns them with their YAML). **Per-app HTML templates** (the
+tool becomes app-specific again).
 
 | Concern | Stack | Skill (agentry-labs) | App |
 | --- | --- | --- | --- |
