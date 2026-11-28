@@ -44,6 +44,15 @@ under `apps/todo-ui/src/routes/dashboard/`.
   instead of calling `createDevAuthProvider()`, so tests never need a running IAM. Then drop the dev bearer from
   `apps/todo-ui/src/lib/orpc.ts`.
 
+### Don't read Better Auth's session collection directly
+
+- Rule for every service: ask IAM who the caller is (`createIamSessionAuthProvider` calls get-session); never read the
+  `session`, `user` or `account` collections from another service, even though the shared Mongo database allows it.
+- Why: it ties a service to Better Auth's internal schema, skips its cookie signing, ban and expiry checks, and spreads
+  read access to password hashes (see "Known gaps": the shared Mongo user can read them).
+- Do: give iam-service its own Mongo user or database in production so other services cannot read those collections at all.
+  Until then, add a lint or review check that no service imports `mongoose` models for them.
+
 ### Tenant roles in libs/auth
 
 - `libs/auth/src/require-tenant-role.middleware.ts`: `createRequireTenantRole({ getTenantId, resolveMembership })`
