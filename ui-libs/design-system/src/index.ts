@@ -1,4 +1,5 @@
 export { toast } from "sonner";
+export { ArrayField, type ArrayFieldProps } from "./components/fields/array-field";
 export { DateField, type DateFieldProps } from "./components/fields/date-field";
 export { DateTimeField, type DateTimeFieldProps } from "./components/fields/date-time-field";
 export type { FieldBaseProps } from "./components/fields/field-props";

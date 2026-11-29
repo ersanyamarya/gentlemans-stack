@@ -10,7 +10,7 @@ const MULTILINE_ABOVE = 200;
 export type TextFieldProps = FieldBaseProps<string> & {
 	autoComplete?: string;
 	maxLength?: number;
-	/** Forces a Textarea (true) or an Input (false); by default `maxLength` above 200 picks the Textarea. */
+	/** Forces a Textarea (true) or an Input (false); by default `maxLength` above 200 picks the Textarea, but only for `type="text"` (an email or URL is always one line). */
 	multiline?: boolean;
 	placeholder?: string;
 	required?: boolean;
@@ -37,7 +37,7 @@ export const TextField = ({
 	type = "text",
 	value,
 }: TextFieldProps) => {
-	const isMultiline = multiline ?? (maxLength !== undefined && maxLength > MULTILINE_ABOVE);
+	const isMultiline = multiline ?? (type === "text" && maxLength !== undefined && maxLength > MULTILINE_ABOVE);
 	const handleInput = useCallback((event: ChangeEvent<HTMLInputElement>) => onChange(event.target.value), [onChange]);
 	const handleTextarea = useCallback((event: ChangeEvent<HTMLTextAreaElement>) => onChange(event.target.value), [onChange]);
 

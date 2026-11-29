@@ -1,5 +1,6 @@
 import { createFormHook } from "@tanstack/react-form";
 import {
+	BoundArrayField,
 	BoundDateField,
 	BoundDateTimeField,
 	BoundNumberField,
@@ -12,11 +13,12 @@ import { fieldContext, formContext } from "./contexts";
 import { FormDialogBound, FormElement, SubmitButton } from "./form-components";
 
 /**
- * `useAppForm` is TanStack Form's `useForm` plus the design-system fields (`field.Text`, `field.Password`, `field.Number`,
+ * `useAppForm` is TanStack Form's `useForm` plus the design-system fields (`field.Array` (add, remove and reorder rows), `field.Text`, `field.Password`, `field.Number`,
  * `field.Select`, `field.Toggle`, `field.Date`, `field.DateTime`) and the form parts `form.Form`, `form.SubmitButton` and `form.Dialog` (a `FormDialog` wired to the form).
  */
 export const { useAppForm, withForm } = createFormHook({
 	fieldComponents: {
+		Array: BoundArrayField,
 		Date: BoundDateField,
 		DateTime: BoundDateTimeField,
 		Number: BoundNumberField,

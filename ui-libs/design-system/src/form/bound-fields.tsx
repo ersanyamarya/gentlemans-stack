@@ -1,3 +1,5 @@
+import { useCallback } from "react";
+import { ArrayField, type ArrayFieldProps } from "../components/fields/array-field";
 import { DateField, type DateFieldProps } from "../components/fields/date-field";
 import { DateTimeField, type DateTimeFieldProps } from "../components/fields/date-time-field";
 import { NumberField, type NumberFieldProps } from "../components/fields/number-field";
@@ -119,6 +121,33 @@ export const BoundDateTimeField = (props: Bound<DateTimeFieldProps>) => {
 			onBlur={field.handleBlur}
 			onChange={field.handleChange}
 			value={field.state.value}
+		/>
+	);
+};
+
+type BoundArrayProps<T> = Omit<ArrayFieldProps, "count" | "error" | "onAdd" | "onMove" | "onRemove"> & {
+	/** The value a new row starts with; copied on every add, so object rows are never shared. */
+	newItem: T;
+};
+
+/** Use inside `<form.AppField name="items" mode="array">`; rows render their own `form.AppField name={`items[${index}]`}`. */
+export const BoundArrayField = <T,>({ newItem, ...props }: BoundArrayProps<T>) => {
+	const field = useFieldContext<T[]>();
+	const error = useFieldError();
+	const { pushValue, moveValue, removeValue } = field;
+
+	const handleAdd = useCallback(() => pushValue(structuredClone(newItem)), [newItem, pushValue]);
+	const handleMove = useCallback((from: number, to: number) => moveValue(from, to), [moveValue]);
+	const handleRemove = useCallback((index: number) => removeValue(index), [removeValue]);
+
+	return (
+		<ArrayField
+			{...props}
+			count={field.state.value.length}
+			error={error}
+			onAdd={handleAdd}
+			onMove={handleMove}
+			onRemove={handleRemove}
 		/>
 	);
 };

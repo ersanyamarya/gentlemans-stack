@@ -33,6 +33,11 @@ describe("TextField", () => {
 		expect(screen.getByLabelText("Long").tagName).toBe("TEXTAREA");
 	});
 
+	it("keeps an email single-line even above maxLength 200", () => {
+		render(<TextField label="Email" maxLength={254} onChange={vi.fn()} type="email" value="" />);
+		expect(screen.getByLabelText("Email").tagName).toBe("INPUT");
+	});
+
 	it("lets multiline force either control", () => {
 		render(<TextField label="Forced" multiline onChange={vi.fn()} value="" />);
 		render(<TextField label="Single" maxLength={500} multiline={false} onChange={vi.fn()} value="" />);
