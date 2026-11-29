@@ -14,6 +14,13 @@ once the code or another doc states it or it stops being true.
 
 ---
 
+## 2026-11-29 — `shadcn add` writes `import { cn } from "cn"` for some items
+
+The registry's `field` and `textarea` items list `cn` as a dependency and import it from the npm package `cn`, which is
+unrelated to shadcn's helper. The CLI also adds `"cn"` to `ui-libs/design-system/package.json`. Point those imports at
+`../../lib/utils`, delete the dependency and run `pnpm install`. The generated files also fail our Biome rules
+(`useSemanticElements`, `noDoubleEquals`, `noLeakedRender`, `noArrayIndexKey`), so run `pnpm exec biome check` on them.
+
 ## 2026-11-28 — Todos moved into workspaces
 
 - Todos created before workspaces have no `workspaceId` (or `ownerId`). Every query now filters by `workspaceId`, so they are no longer listed, and `toTodo` would fail to parse them. Delete or migrate them by hand (`db.todos.deleteMany({ workspaceId: { $exists: false } })`); there is no migration.
