@@ -1,9 +1,8 @@
-import { ActionButton, Avatar, AvatarFallback, toast } from "@gentlemans-stack/design-system";
+import { ActionButton, Avatar, AvatarFallback, SelectField, toast } from "@gentlemans-stack/design-system";
 import type { Workspace, WorkspaceRole } from "@gentlemans-stack/workspace-model";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Trash2 } from "lucide-react";
 import { useCallback } from "react";
-import { NativeSelect } from "../../components/native-select";
 import { iamOrpc } from "../../lib/iam-orpc";
 import { m } from "../../paraglide/messages.js";
 import { roleLabel } from "./role-label";
@@ -11,6 +10,8 @@ import { useWorkspaceAccess } from "./use-workspace-access";
 import { showWorkspaceError } from "./workspace-error";
 
 const ASSIGNABLE = ["admin", "member", "viewer"] as const;
+
+const roleOptions = () => ASSIGNABLE.map((value) => ({ label: roleLabel(value), value }));
 
 type Member = { email: string; name: string; role: WorkspaceRole; userId: string };
 
@@ -47,8 +48,7 @@ const MemberRow = ({ member, workspaceId }: { member: Member; workspaceId: strin
 	// An admin cannot touch an owner; the server refuses it too, so this only avoids offering a control that cannot work.
 	const locked = member.role === "owner" && role !== "owner";
 	const handleRole = useCallback(
-		(event: React.ChangeEvent<HTMLSelectElement>) =>
-			setRole.mutate({ role: event.target.value as (typeof ASSIGNABLE)[number], userId: member.userId, workspaceId }),
+		(value: string) => setRole.mutate({ role: value as (typeof ASSIGNABLE)[number], userId: member.userId, workspaceId }),
 		[member.userId, setRole, workspaceId]
 	);
 	const handleRemove = useCallback(
@@ -71,19 +71,17 @@ const MemberRow = ({ member, workspaceId }: { member: Member; workspaceId: strin
 			{member.role === "owner" || !can("member:setRole") || isSelf || locked ? (
 				<span className="w-32 text-sm">{roleLabel(member.role)}</span>
 			) : (
-				<NativeSelect
-					aria-label={m.ws_members_role_of({ name: label })}
-					className="w-32"
-					disabled={setRole.isPending}
-					onChange={handleRole}
-					value={member.role}
-				>
-					{ASSIGNABLE.map((value) => (
-						<option key={value} value={value}>
-							{roleLabel(value)}
-						</option>
-					))}
-				</NativeSelect>
+				<div className="w-32">
+					<SelectField
+						disabled={setRole.isPending}
+						hideLabel
+						label={m.ws_members_role_of({ name: label })}
+						onChange={handleRole}
+						options={roleOptions()}
+						value={member.role}
+						variant="select"
+					/>
+				</div>
 			)}
 			{can("member:remove") && !isSelf && !locked && member.role !== "owner" ? (
 				<ActionButton

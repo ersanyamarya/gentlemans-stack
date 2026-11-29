@@ -9,12 +9,12 @@ import {
 	DialogTitle,
 	Input,
 	Label,
+	SelectField,
 	toast,
 } from "@gentlemans-stack/design-system";
 import type { Workspace } from "@gentlemans-stack/workspace-model";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useCallback, useState } from "react";
-import { NativeSelect } from "../../components/native-select";
 import { iamOrpc } from "../../lib/iam-orpc";
 import { m } from "../../paraglide/messages.js";
 import { useWorkspaceAccess } from "./use-workspace-access";
@@ -83,7 +83,6 @@ const TransferCard = ({ workspace }: { workspace: Workspace }) => {
 	);
 	const candidates = (members.data ?? []).filter((member) => member.userId !== userId);
 	const chosen = candidates.find((member) => member.userId === target);
-	const handleChange = useCallback((event: React.ChangeEvent<HTMLSelectElement>) => setTarget(event.target.value), []);
 	const handleConfirm = useCallback(
 		() => transfer.mutateAsync({ userId: target, workspaceId: workspace.id }),
 		[target, transfer, workspace.id]
@@ -96,14 +95,17 @@ const TransferCard = ({ workspace }: { workspace: Workspace }) => {
 				<p className="text-muted-foreground text-sm">{m.ws_transfer_description()}</p>
 			</div>
 			<div className="flex gap-2">
-				<NativeSelect aria-label={m.ws_transfer_title()} className="flex-1" onChange={handleChange} value={target}>
-					<option value="">{m.ws_transfer_placeholder()}</option>
-					{candidates.map((member) => (
-						<option key={member.userId} value={member.userId}>
-							{member.name || member.email}
-						</option>
-					))}
-				</NativeSelect>
+				<div className="flex-1">
+					<SelectField
+						hideLabel
+						label={m.ws_transfer_title()}
+						onChange={setTarget}
+						options={candidates.map((member) => ({ label: member.name || member.email, value: member.userId }))}
+						placeholder={m.ws_transfer_placeholder()}
+						value={target}
+						variant="select"
+					/>
+				</div>
 				<ActionButton
 					confirm={{
 						cancelLabel: m.common_cancel(),

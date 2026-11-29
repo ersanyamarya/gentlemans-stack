@@ -124,6 +124,7 @@ retains what it imports.
 - **shadcn/ui** + **radix-ui** + **class-variance-authority** is the only component
   primitive/variant system. Components are generated via the shadcn CLI/skill into
   `ui-libs/design-system`, not hand-copied from elsewhere.
+- **TanStack Form** + **Zod 4** (through Standard Schema, no resolver) + the shadcn `Field` components is the only form stack. `ui-libs/design-system/form` binds the design-system fields to `createFormHook`, so a form is a schema plus `<form.AppField>` blocks; one schema library for the contracts and the forms, typed field names and values, and inline errors without per-form state.
 - **`@inlang/paraglide-js`** is the only i18n/locale-routing mechanism.
 
 ## Mobile: Flutter, themed from the same tokens as the web

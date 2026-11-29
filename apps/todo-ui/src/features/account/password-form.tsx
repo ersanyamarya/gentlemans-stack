@@ -1,66 +1,92 @@
-import { ActionButton, Input, Label, Switch, toast } from "@gentlemans-stack/design-system";
+import { toast } from "@gentlemans-stack/design-system";
+import { useAppForm } from "@gentlemans-stack/design-system/form";
 import { useMutation } from "@tanstack/react-query";
-import { useCallback, useState } from "react";
+import { z } from "zod";
 import { authClient } from "../../lib/auth-client";
 import { unwrap } from "../../lib/auth-result";
+import { passwordVisibilityLabels } from "../../lib/form-labels";
+import { password, requiredText } from "../../lib/form-schemas";
 import { m } from "../../paraglide/messages.js";
 
-export const PasswordForm = () => {
-	const [revokeOtherSessions, setRevokeOtherSessions] = useState(true);
-	const [mismatch, setMismatch] = useState(false);
-	const change = useMutation({
-		mutationFn: (values: { currentPassword: string; newPassword: string }) =>
-			unwrap(authClient.changePassword({ ...values, revokeOtherSessions })),
-		onSuccess: () => toast.success(m.account_password_saved()),
+const PASSWORD_MIN_LENGTH = 8;
+
+const passwordSchema = z
+	.object({
+		confirmPassword: z.string(),
+		currentPassword: requiredText(),
+		newPassword: password({ min: PASSWORD_MIN_LENGTH }),
+		revokeOtherSessions: z.boolean(),
+	})
+	.refine((values) => values.newPassword === values.confirmPassword, {
+		error: () => m.account_password_mismatch(),
+		path: ["confirmPassword"],
 	});
 
-	const handleSubmit = useCallback(
-		(event: React.FormEvent<HTMLFormElement>) => {
-			event.preventDefault();
-			const target = event.currentTarget;
-			const form = new FormData(target);
-			const newPassword = String(form.get("newPassword"));
-			if (newPassword !== String(form.get("confirmPassword"))) {
-				setMismatch(true);
-				return;
+const defaultValues = { confirmPassword: "", currentPassword: "", newPassword: "", revokeOtherSessions: true };
+
+export const PasswordForm = () => {
+	const change = useMutation({
+		mutationFn: (values: { currentPassword: string; newPassword: string; revokeOtherSessions: boolean }) =>
+			unwrap(authClient.changePassword(values)),
+		onSuccess: () => toast.success(m.account_password_saved()),
+	});
+	const form = useAppForm({
+		defaultValues,
+		onSubmit: async ({ formApi, value }) => {
+			try {
+				await change.mutateAsync({
+					currentPassword: value.currentPassword,
+					newPassword: value.newPassword,
+					revokeOtherSessions: value.revokeOtherSessions,
+				});
+				formApi.reset();
+			} catch {
+				// The failure shows as the inline alert below (`change.isError`); the typed values stay for a retry.
 			}
-			setMismatch(false);
-			change.mutate({ currentPassword: String(form.get("currentPassword")), newPassword }, { onSuccess: () => target.reset() });
 		},
-		[change]
-	);
+		validators: { onChange: passwordSchema },
+	});
 
 	return (
-		<form className="flex flex-col gap-4" onSubmit={handleSubmit}>
-			<div className="flex flex-col gap-2">
-				<Label htmlFor="password-current">{m.account_password_current()}</Label>
-				<Input autoComplete="current-password" id="password-current" name="currentPassword" required type="password" />
-			</div>
-			<div className="flex flex-col gap-2">
-				<Label htmlFor="password-new">{m.account_password_new()}</Label>
-				<Input autoComplete="new-password" id="password-new" minLength={8} name="newPassword" required type="password" />
-			</div>
-			<div className="flex flex-col gap-2">
-				<Label htmlFor="password-confirm">{m.account_password_confirm()}</Label>
-				<Input autoComplete="new-password" id="password-confirm" minLength={8} name="confirmPassword" required type="password" />
-			</div>
-			<div className="flex items-center gap-2">
-				<Switch checked={revokeOtherSessions} id="password-revoke" onCheckedChange={setRevokeOtherSessions} />
-				<Label htmlFor="password-revoke">{m.account_password_revoke_others()}</Label>
-			</div>
-			{mismatch ? (
-				<p className="text-destructive text-sm" role="alert">
-					{m.account_password_mismatch()}
-				</p>
-			) : null}
-			{change.isError ? (
-				<p className="text-destructive text-sm" role="alert">
-					{m.account_password_error()}
-				</p>
-			) : null}
-			<ActionButton pending={change.isPending} type="submit">
-				{m.account_password_submit()}
-			</ActionButton>
-		</form>
+		<form.AppForm>
+			<form.Form className="flex flex-col gap-4">
+				<form.AppField name="currentPassword">
+					{(field) => (
+						<field.Password
+							autoComplete="current-password"
+							label={m.account_password_current()}
+							visibilityLabels={passwordVisibilityLabels()}
+						/>
+					)}
+				</form.AppField>
+				<form.AppField name="newPassword">
+					{(field) => (
+						<field.Password
+							autoComplete="new-password"
+							label={m.account_password_new()}
+							visibilityLabels={passwordVisibilityLabels()}
+						/>
+					)}
+				</form.AppField>
+				<form.AppField name="confirmPassword">
+					{(field) => (
+						<field.Password
+							autoComplete="new-password"
+							label={m.account_password_confirm()}
+							visibilityLabels={passwordVisibilityLabels()}
+						/>
+					)}
+				</form.AppField>
+				<form.AppField name="revokeOtherSessions">
+					{(field) => <field.Toggle control="switch" label={m.account_password_revoke_others()} />}
+				</form.AppField>
+				{change.isError ? (
+					<p className="text-destructive text-sm" role="alert">
+						{m.account_password_error()}
+					</p>
+				) : null}
+				<form.SubmitButton>{m.account_password_submit()}</form.SubmitButton>
+			</form.Form>
+		</form.AppForm>
 	);
 };

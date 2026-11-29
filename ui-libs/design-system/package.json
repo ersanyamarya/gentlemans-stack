@@ -8,6 +8,11 @@
       "import": "./src/index.ts",
       "default": "./src/index.ts"
     },
+    "./form": {
+      "types": "./src/form/index.ts",
+      "import": "./src/form/index.ts",
+      "default": "./src/form/index.ts"
+    },
     "./package.json": "./package.json",
     "./styles.css": "./src/styles/globals.css"
   },
@@ -15,12 +20,16 @@
   "types": "./src/index.ts",
   "dependencies": {
     "@gentlemans-stack/design-tokens": "workspace:*",
+    "@tanstack/react-form": "catalog:",
     "@tanstack/react-router": "catalog:",
     "class-variance-authority": "catalog:",
     "clsx": "catalog:",
+    "cmdk": "catalog:",
+    "date-fns": "catalog:",
     "lucide-react": "catalog:",
     "radix-ui": "catalog:",
     "react": "catalog:",
+    "react-day-picker": "catalog:",
     "react-dom": "catalog:",
     "sonner": "catalog:",
     "tailwind-merge": "catalog:",
@@ -39,7 +48,8 @@
     "jsdom": "catalog:",
     "storybook": "catalog:",
     "tailwindcss": "catalog:",
-    "vitest": "catalog:"
+    "vitest": "catalog:",
+    "zod": "catalog:"
   },
   "nx": {
     "name": "design-system",

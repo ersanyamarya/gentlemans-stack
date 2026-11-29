@@ -1,5 +1,6 @@
 export {
 	INVITABLE_ROLES,
+	INVITE_EMAIL_MAX_LENGTH,
 	type InvitableRole,
 	type Invitation,
 	type InvitationId,
@@ -8,6 +9,7 @@ export {
 	invitationSchema,
 	isRoleAllowed,
 	ROLE_INTENTS,
+	WORKSPACE_NAME_MAX_LENGTH,
 	WORKSPACE_ROLES,
 	type Workspace,
 	type WorkspaceId,

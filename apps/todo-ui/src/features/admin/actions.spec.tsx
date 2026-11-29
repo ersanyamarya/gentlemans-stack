@@ -56,7 +56,7 @@ describe("RoleDialog", () => {
 		admin.setRole.mockResolvedValue(ok);
 		renderWithQuery(<RoleDialog onOpenChange={onOpenChange} open user={target} />);
 
-		fireEvent.change(screen.getByLabelText("Role"), { target: { value: "admin" } });
+		fireEvent.click(screen.getByRole("radio", { name: "admin" }));
 		fireEvent.click(screen.getByRole("button", { name: "Save role" }));
 
 		await waitFor(() => expect(admin.setRole).toHaveBeenCalledWith({ role: "admin", userId: "u1" }));

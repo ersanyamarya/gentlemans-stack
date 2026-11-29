@@ -1,78 +1,70 @@
-import {
-	ActionButton,
-	Dialog,
-	DialogContent,
-	DialogFooter,
-	DialogHeader,
-	DialogTitle,
-	Input,
-	Label,
-} from "@gentlemans-stack/design-system";
-import { useCallback, useState } from "react";
+import { useAppForm } from "@gentlemans-stack/design-system/form";
+import { useCallback } from "react";
+import { z } from "zod";
 import { authClient } from "../../lib/auth-client";
 import { unwrap } from "../../lib/auth-result";
+import { passwordVisibilityLabels } from "../../lib/form-labels";
+import { password } from "../../lib/form-schemas";
 import { m } from "../../paraglide/messages.js";
 import type { UserDialogProps } from "./admin-user";
 import { useAdminAction } from "./use-admin-action";
 
+const PASSWORD_MIN_LENGTH = 8;
+
+const setPasswordSchema = z
+	.object({ confirmPassword: z.string(), newPassword: password({ min: PASSWORD_MIN_LENGTH }) })
+	.refine((values) => values.newPassword === values.confirmPassword, {
+		error: () => m.account_password_mismatch(),
+		path: ["confirmPassword"],
+	});
+
 /** The fields unmount with the dialog, so the password never outlives it. It is never logged. */
 export const SetPasswordDialog = ({ onOpenChange, open, user }: UserDialogProps) => {
-	const [mismatch, setMismatch] = useState(false);
 	const close = useCallback(() => onOpenChange(false), [onOpenChange]);
 	const setPassword = useAdminAction({
 		mutationFn: (newPassword: string) => unwrap(authClient.admin.setUserPassword({ newPassword, userId: user.id })),
 		onDone: close,
 		success: m.admin_password_done(),
 	});
-	const handleSubmit = useCallback(
-		(event: React.FormEvent<HTMLFormElement>) => {
-			event.preventDefault();
-			const form = new FormData(event.currentTarget);
-			const newPassword = String(form.get("newPassword"));
-			if (newPassword !== String(form.get("confirmPassword"))) {
-				setMismatch(true);
-				return;
+	const form = useAppForm({
+		defaultValues: { confirmPassword: "", newPassword: "" },
+		onSubmit: async ({ value }) => {
+			try {
+				await setPassword.mutateAsync(value.newPassword);
+			} catch {
+				// `useAdminAction` already toasted the failure; the dialog stays open so the admin can retry.
 			}
-			setMismatch(false);
-			setPassword.mutate(newPassword);
 		},
-		[setPassword]
-	);
+		validators: { onChange: setPasswordSchema },
+	});
 
 	return (
-		<Dialog onOpenChange={onOpenChange} open={open}>
-			<DialogContent>
-				<DialogHeader>
-					<DialogTitle>{m.admin_password_title({ email: user.email })}</DialogTitle>
-				</DialogHeader>
-				<form className="flex flex-col gap-4" onSubmit={handleSubmit}>
-					<div className="flex flex-col gap-2">
-						<Label htmlFor="admin-password-new">{m.account_password_new()}</Label>
-						<Input autoComplete="new-password" id="admin-password-new" minLength={8} name="newPassword" required type="password" />
-					</div>
-					<div className="flex flex-col gap-2">
-						<Label htmlFor="admin-password-confirm">{m.account_password_confirm()}</Label>
-						<Input
+		<form.AppForm>
+			<form.Dialog
+				onOpenChange={onOpenChange}
+				open={open}
+				submitLabel={m.admin_password_submit()}
+				title={m.admin_password_title({ email: user.email })}
+			>
+				<form.AppField name="newPassword">
+					{(field) => (
+						<field.Password
 							autoComplete="new-password"
-							id="admin-password-confirm"
-							minLength={8}
-							name="confirmPassword"
-							required
-							type="password"
+							label={m.account_password_new()}
+							visibilityLabels={passwordVisibilityLabels()}
 						/>
-					</div>
-					{mismatch ? (
-						<p className="text-destructive text-sm" role="alert">
-							{m.account_password_mismatch()}
-						</p>
-					) : null}
-					<DialogFooter>
-						<ActionButton pending={setPassword.isPending} type="submit">
-							{m.admin_password_submit()}
-						</ActionButton>
-					</DialogFooter>
-				</form>
-			</DialogContent>
-		</Dialog>
+					)}
+				</form.AppField>
+				<form.AppField name="confirmPassword">
+					{(field) => (
+						<field.Password
+							autoComplete="new-password"
+							label={m.account_password_confirm()}
+							visibilityLabels={passwordVisibilityLabels()}
+						/>
+					)}
+				</form.AppField>
+			</form.Dialog>
+		</form.AppForm>
 	);
 };

@@ -128,7 +128,7 @@ describe("CreateUserDialog", () => {
 		fireEvent.change(await screen.findByLabelText("Name"), { target: { value: "New Person" } });
 		fireEvent.change(screen.getByLabelText("Email"), { target: { value: "new@example.com" } });
 		fireEvent.change(screen.getByLabelText("Password"), { target: { value: "long-enough-1" } });
-		fireEvent.change(screen.getByLabelText("Role"), { target: { value: "admin" } });
+		fireEvent.click(screen.getByRole("radio", { name: "admin" }));
 		fireEvent.click(screen.getByRole("button", { name: "Create" }));
 
 		await waitFor(() =>

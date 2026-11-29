@@ -10,5 +10,5 @@ export default defineConfig({
 		alias: { "@": fileURLToPath(new URL("../../ui-libs/design-system/src", import.meta.url)) },
 	},
 	root: import.meta.dirname,
-	test: { environment: "jsdom", include: ["src/**/*.spec.ts", "src/**/*.spec.tsx"] },
+	test: { environment: "jsdom", include: ["src/**/*.spec.ts", "src/**/*.spec.tsx"], setupFiles: ["./src/test-setup.ts"] },
 });

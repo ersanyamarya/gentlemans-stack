@@ -6,12 +6,13 @@ import {
 	DialogFooter,
 	DialogHeader,
 	DialogTitle,
-	Input,
-	Label,
 } from "@gentlemans-stack/design-system";
+import { useAppForm } from "@gentlemans-stack/design-system/form";
 import { useCallback } from "react";
+import { z } from "zod";
 import { authClient } from "../../lib/auth-client";
 import { unwrap } from "../../lib/auth-result";
+import { optionalNumber } from "../../lib/form-schemas";
 import { m } from "../../paraglide/messages.js";
 import type { UserDialogProps } from "./admin-user";
 import { useAdminAction } from "./use-admin-action";
@@ -19,6 +20,8 @@ import { useAdminAction } from "./use-admin-action";
 const SECONDS_PER_DAY = 86_400;
 
 type BanValues = { days: number | undefined; reason: string };
+
+const banSchema = z.object({ days: optionalNumber({ min: 1 }), reason: z.string() });
 
 /** Bans a user (reason and optional length in days) or, for a banned user, lifts the ban. A ban also ends their sessions. */
 export const BanDialog = ({ onOpenChange, open, user }: UserDialogProps) => {
@@ -40,54 +43,48 @@ export const BanDialog = ({ onOpenChange, open, user }: UserDialogProps) => {
 		onDone: close,
 		success: m.admin_unban_done(),
 	});
-	const handleBan = useCallback(
-		(event: React.FormEvent<HTMLFormElement>) => {
-			event.preventDefault();
-			const form = new FormData(event.currentTarget);
-			const days = Number(form.get("days"));
-			ban.mutate({ days: days > 0 ? days : undefined, reason: String(form.get("reason")).trim() });
+	const form = useAppForm({
+		defaultValues: { reason: "" } as { days?: number; reason: string },
+		onSubmit: async ({ value }) => {
+			try {
+				await ban.mutateAsync({ days: value.days, reason: value.reason.trim() });
+			} catch {
+				// `useAdminAction` already toasted the failure; the dialog stays open so the admin can retry.
+			}
 		},
-		[ban]
-	);
+		validators: { onChange: banSchema },
+	});
 	const handleUnban = useCallback(() => unban.mutateAsync(undefined), [unban]);
 
+	if (user.banned) {
+		return (
+			<Dialog onOpenChange={onOpenChange} open={open}>
+				<DialogContent>
+					<DialogHeader>
+						<DialogTitle>{m.admin_unban_title({ email: user.email })}</DialogTitle>
+						<DialogDescription>{m.admin_unban_description()}</DialogDescription>
+					</DialogHeader>
+					<DialogFooter>
+						<ActionButton onAction={handleUnban}>{m.admin_unban_submit()}</ActionButton>
+					</DialogFooter>
+				</DialogContent>
+			</Dialog>
+		);
+	}
+
 	return (
-		<Dialog onOpenChange={onOpenChange} open={open}>
-			<DialogContent>
-				{user.banned ? (
-					<>
-						<DialogHeader>
-							<DialogTitle>{m.admin_unban_title({ email: user.email })}</DialogTitle>
-							<DialogDescription>{m.admin_unban_description()}</DialogDescription>
-						</DialogHeader>
-						<DialogFooter>
-							<ActionButton onAction={handleUnban}>{m.admin_unban_submit()}</ActionButton>
-						</DialogFooter>
-					</>
-				) : (
-					<>
-						<DialogHeader>
-							<DialogTitle>{m.admin_ban_title({ email: user.email })}</DialogTitle>
-							<DialogDescription>{m.admin_ban_description()}</DialogDescription>
-						</DialogHeader>
-						<form className="flex flex-col gap-4" onSubmit={handleBan}>
-							<div className="flex flex-col gap-2">
-								<Label htmlFor="ban-reason">{m.admin_ban_reason()}</Label>
-								<Input id="ban-reason" name="reason" />
-							</div>
-							<div className="flex flex-col gap-2">
-								<Label htmlFor="ban-days">{m.admin_ban_days()}</Label>
-								<Input id="ban-days" min={1} name="days" type="number" />
-							</div>
-							<DialogFooter>
-								<ActionButton pending={ban.isPending} type="submit" variant="destructive">
-									{m.admin_ban_submit()}
-								</ActionButton>
-							</DialogFooter>
-						</form>
-					</>
-				)}
-			</DialogContent>
-		</Dialog>
+		<form.AppForm>
+			<form.Dialog
+				description={m.admin_ban_description()}
+				onOpenChange={onOpenChange}
+				open={open}
+				submitLabel={m.admin_ban_submit()}
+				submitVariant="destructive"
+				title={m.admin_ban_title({ email: user.email })}
+			>
+				<form.AppField name="reason">{(field) => <field.Text label={m.admin_ban_reason()} />}</form.AppField>
+				<form.AppField name="days">{(field) => <field.Number label={m.admin_ban_days()} min={1} />}</form.AppField>
+			</form.Dialog>
+		</form.AppForm>
 	);
 };

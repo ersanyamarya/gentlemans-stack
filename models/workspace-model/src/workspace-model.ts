@@ -5,6 +5,10 @@ export const workspaceIdSchema = z
 	.regex(/^[0-9a-fA-F]{24}$/)
 	.meta({ id: "WorkspaceId" });
 
+/** Longest workspace name and invitation email the API accepts; the UI forms read the same numbers. */
+export const WORKSPACE_NAME_MAX_LENGTH = 100;
+export const INVITE_EMAIL_MAX_LENGTH = 254;
+
 export const WORKSPACE_ROLES = ["admin", "member", "owner", "viewer"] as const;
 
 export const workspaceRoleSchema = z.enum(WORKSPACE_ROLES).meta({ id: "WorkspaceRole" });

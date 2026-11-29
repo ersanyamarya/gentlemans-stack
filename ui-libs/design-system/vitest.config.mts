@@ -7,5 +7,5 @@ export default defineConfig({
 	plugins: [viteReact()],
 	resolve: { alias: { "@": fileURLToPath(new URL("./src", import.meta.url)) } },
 	root: import.meta.dirname,
-	test: { environment: "jsdom", include: ["src/**/*.spec.ts", "src/**/*.spec.tsx"] },
+	test: { environment: "jsdom", include: ["src/**/*.spec.ts", "src/**/*.spec.tsx"], setupFiles: ["./src/test-setup.ts"] },
 });

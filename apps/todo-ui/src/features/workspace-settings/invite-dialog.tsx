@@ -1,5 +1,4 @@
 import {
-	ActionButton,
 	Button,
 	Dialog,
 	DialogContent,
@@ -8,21 +7,24 @@ import {
 	DialogHeader,
 	DialogTitle,
 	Input,
-	Label,
 	toast,
 } from "@gentlemans-stack/design-system";
-import type { InvitableRole } from "@gentlemans-stack/workspace-model";
+import { useAppForm } from "@gentlemans-stack/design-system/form";
+import { INVITABLE_ROLES, INVITE_EMAIL_MAX_LENGTH, type InvitableRole } from "@gentlemans-stack/workspace-model";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Check, Copy } from "lucide-react";
 import { useCallback, useState } from "react";
-import { NativeSelect } from "../../components/native-select";
+import { z } from "zod";
+import { email } from "../../lib/form-schemas";
 import { iamOrpc } from "../../lib/iam-orpc";
 import { m } from "../../paraglide/messages.js";
 import { localizeHref } from "../../paraglide/runtime.js";
 import { roleLabel } from "./role-label";
 import { showWorkspaceError } from "./workspace-error";
 
-const ROLES: InvitableRole[] = ["admin", "member", "viewer"];
+const inviteSchema = z.object({ email: email({ max: INVITE_EMAIL_MAX_LENGTH }), role: z.enum(INVITABLE_ROLES) });
+
+const roleOptions = () => INVITABLE_ROLES.map((role) => ({ label: roleLabel(role), value: role }));
 
 type Created = { email: string; link: string; role: InvitableRole };
 
@@ -49,18 +51,17 @@ export const InviteDialog = ({
 			},
 		})
 	);
-	const handleSubmit = useCallback(
-		(event: React.FormEvent<HTMLFormElement>) => {
-			event.preventDefault();
-			const form = new FormData(event.currentTarget);
-			create.mutate({
-				email: String(form.get("email") ?? "").trim(),
-				role: String(form.get("role")) as InvitableRole,
-				workspaceId,
-			});
+	const form = useAppForm({
+		defaultValues: { email: "", role: "member" },
+		onSubmit: async ({ value }) => {
+			try {
+				await create.mutateAsync({ email: value.email.trim(), role: value.role as InvitableRole, workspaceId });
+			} catch {
+				// `showWorkspaceError` already toasted the failure; the form keeps the typed values for a retry.
+			}
 		},
-		[create, workspaceId]
-	);
+		validators: { onChange: inviteSchema },
+	});
 	const handleCopy = useCallback(async () => {
 		if (created) {
 			await navigator.clipboard.writeText(created.link);
@@ -108,31 +109,30 @@ export const InviteDialog = ({
 						</DialogFooter>
 					</div>
 				) : (
-					<form className="flex flex-col gap-4" onSubmit={handleSubmit}>
-						<DialogHeader>
-							<DialogTitle>{m.ws_invite_form_title()}</DialogTitle>
-							<DialogDescription>{m.ws_invite_form_description()}</DialogDescription>
-						</DialogHeader>
-						<div className="flex flex-col gap-2">
-							<Label htmlFor="invite-email">{m.ws_invite_email_label()}</Label>
-							<Input autoComplete="off" id="invite-email" name="email" required type="email" />
-						</div>
-						<div className="flex flex-col gap-2">
-							<Label htmlFor="invite-role">{m.ws_invite_role_label()}</Label>
-							<NativeSelect defaultValue="member" id="invite-role" name="role">
-								{ROLES.map((role) => (
-									<option key={role} value={role}>
-										{roleLabel(role)}
-									</option>
-								))}
-							</NativeSelect>
-						</div>
-						<DialogFooter>
-							<ActionButton pending={create.isPending} type="submit">
-								{m.ws_invite_create()}
-							</ActionButton>
-						</DialogFooter>
-					</form>
+					<form.AppForm>
+						<form.Form className="flex flex-col gap-4">
+							<DialogHeader>
+								<DialogTitle>{m.ws_invite_form_title()}</DialogTitle>
+								<DialogDescription>{m.ws_invite_form_description()}</DialogDescription>
+							</DialogHeader>
+							<form.AppField name="email">
+								{(field) => (
+									<field.Text
+										autoComplete="off"
+										label={m.ws_invite_email_label()}
+										maxLength={INVITE_EMAIL_MAX_LENGTH}
+										type="email"
+									/>
+								)}
+							</form.AppField>
+							<form.AppField name="role">
+								{(field) => <field.Select label={m.ws_invite_role_label()} options={roleOptions()} />}
+							</form.AppField>
+							<DialogFooter>
+								<form.SubmitButton>{m.ws_invite_create()}</form.SubmitButton>
+							</DialogFooter>
+						</form.Form>
+					</form.AppForm>
 				)}
 			</DialogContent>
 		</Dialog>

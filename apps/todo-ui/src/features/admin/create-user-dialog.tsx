@@ -1,23 +1,29 @@
-import {
-	ActionButton,
-	Button,
-	Dialog,
-	DialogContent,
-	DialogFooter,
-	DialogHeader,
-	DialogTitle,
-	DialogTrigger,
-	Input,
-	Label,
-	toast,
-} from "@gentlemans-stack/design-system";
+import { Button, toast } from "@gentlemans-stack/design-system";
+import { useAppForm } from "@gentlemans-stack/design-system/form";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useCallback, useState } from "react";
-import { NativeSelect } from "../../components/native-select";
+import { z } from "zod";
 import { authClient } from "../../lib/auth-client";
 import { unwrap } from "../../lib/auth-result";
+import { passwordVisibilityLabels } from "../../lib/form-labels";
+import { email, password, requiredText } from "../../lib/form-schemas";
 import { m } from "../../paraglide/messages.js";
 import { USERS_KEY } from "./use-admin-action";
+
+const NAME_MAX_LENGTH = 100;
+const PASSWORD_MIN_LENGTH = 8;
+
+const createUserSchema = z.object({
+	email: email(),
+	name: requiredText({ max: NAME_MAX_LENGTH }),
+	password: password({ min: PASSWORD_MIN_LENGTH }),
+	role: z.enum(["admin", "user"]),
+});
+
+const ROLE_OPTIONS = [
+	{ label: "user", value: "user" },
+	{ label: "admin", value: "admin" },
+];
 
 export const CreateUserDialog = () => {
 	const queryClient = useQueryClient();
@@ -31,70 +37,62 @@ export const CreateUserDialog = () => {
 			await queryClient.invalidateQueries({ queryKey: USERS_KEY });
 		},
 	});
+	const form = useAppForm({
+		defaultValues: { email: "", name: "", password: "", role: "user" },
+		onSubmit: async ({ value }) => {
+			try {
+				await create.mutateAsync({
+					email: value.email.trim(),
+					name: value.name.trim(),
+					password: value.password,
+					role: value.role === "admin" ? "admin" : "user",
+				});
+			} catch {
+				// The failure shows as the inline alert below (`create.isError`); the typed values stay for a retry.
+			}
+		},
+		validators: { onChange: createUserSchema },
+	});
 
-	// Closing unmounts the form, which clears the password field; the failed attempt is dropped too.
+	// Closing clears the password and drops a failed attempt, as unmounting the old form did.
 	const handleOpenChange = useCallback(
 		(next: boolean) => {
 			setOpen(next);
 			create.reset();
+			form.reset();
 		},
-		[create]
-	);
-	const handleSubmit = useCallback(
-		(event: React.FormEvent<HTMLFormElement>) => {
-			event.preventDefault();
-			const form = new FormData(event.currentTarget);
-			create.mutate({
-				email: String(form.get("email")),
-				name: String(form.get("name")),
-				password: String(form.get("password")),
-				role: form.get("role") === "admin" ? "admin" : "user",
-			});
-		},
-		[create]
+		[create, form]
 	);
 
 	return (
-		<Dialog onOpenChange={handleOpenChange} open={open}>
-			<DialogTrigger asChild>
-				<Button>{m.admin_create_open()}</Button>
-			</DialogTrigger>
-			<DialogContent>
-				<DialogHeader>
-					<DialogTitle>{m.admin_create_title()}</DialogTitle>
-				</DialogHeader>
-				<form className="flex flex-col gap-4" onSubmit={handleSubmit}>
-					<div className="flex flex-col gap-2">
-						<Label htmlFor="create-name">{m.admin_users_name()}</Label>
-						<Input id="create-name" name="name" required />
-					</div>
-					<div className="flex flex-col gap-2">
-						<Label htmlFor="create-email">{m.admin_users_email()}</Label>
-						<Input id="create-email" name="email" required type="email" />
-					</div>
-					<div className="flex flex-col gap-2">
-						<Label htmlFor="create-password">{m.admin_create_password()}</Label>
-						<Input autoComplete="new-password" id="create-password" minLength={8} name="password" required type="password" />
-					</div>
-					<div className="flex flex-col gap-2">
-						<Label htmlFor="create-role">{m.admin_users_role()}</Label>
-						<NativeSelect defaultValue="user" id="create-role" name="role">
-							<option value="user">user</option>
-							<option value="admin">admin</option>
-						</NativeSelect>
-					</div>
-					{create.isError ? (
-						<p className="text-destructive text-sm" role="alert">
-							{m.admin_create_error()}
-						</p>
-					) : null}
-					<DialogFooter>
-						<ActionButton pending={create.isPending} type="submit">
-							{m.admin_create_submit()}
-						</ActionButton>
-					</DialogFooter>
-				</form>
-			</DialogContent>
-		</Dialog>
+		<form.AppForm>
+			<form.Dialog
+				onOpenChange={handleOpenChange}
+				open={open}
+				submitLabel={m.admin_create_submit()}
+				title={m.admin_create_title()}
+				trigger={<Button>{m.admin_create_open()}</Button>}
+			>
+				<form.AppField name="name">
+					{(field) => <field.Text label={m.admin_users_name()} maxLength={NAME_MAX_LENGTH} />}
+				</form.AppField>
+				<form.AppField name="email">{(field) => <field.Text label={m.admin_users_email()} type="email" />}</form.AppField>
+				<form.AppField name="password">
+					{(field) => (
+						<field.Password
+							autoComplete="new-password"
+							label={m.admin_create_password()}
+							visibilityLabels={passwordVisibilityLabels()}
+						/>
+					)}
+				</form.AppField>
+				<form.AppField name="role">{(field) => <field.Select label={m.admin_users_role()} options={ROLE_OPTIONS} />}</form.AppField>
+				{create.isError ? (
+					<p className="text-destructive text-sm" role="alert">
+						{m.admin_create_error()}
+					</p>
+				) : null}
+			</form.Dialog>
+		</form.AppForm>
 	);
 };

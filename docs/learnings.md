@@ -14,6 +14,15 @@ once the code or another doc states it or it stops being true.
 
 ---
 
+## 2026-11-29 — A closed Radix `Select` can hang a long jsdom test sequence
+
+`SelectField`'s 4-to-5-option control first used the Radix `Select`. In `apps/todo-ui/src/routes/app.spec.tsx` (20 tests) the
+admin route rendered one, and the later `fireEvent.click` of the invite test then spun at 100% CPU inside React's event
+dispatch (no failure, no timeout, because the loop is synchronous). Each test passed alone and in short sequences; raw
+`RadioGroup`, `Combobox` and `Field` did not trigger it. The control is now shadcn's `native-select`, which also suits phones.
+Debugging that worked: start vitest with `--inspect=127.0.0.1:9239 --no-file-parallelism`, connect with a small WebSocket
+client and send `Debugger.pause` (a worker's stdout is blocked while it spins, so the reporter shows the wrong test).
+
 ## 2026-11-29 — `shadcn add` writes `import { cn } from "cn"` for some items
 
 The registry's `field` and `textarea` items list `cn` as a dependency and import it from the npm package `cn`, which is

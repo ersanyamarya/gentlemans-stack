@@ -5,9 +5,11 @@ import {
 	resourceNotFoundContractError,
 } from "@gentlemans-stack/contract-kit/errors";
 import {
+	INVITE_EMAIL_MAX_LENGTH,
 	invitableRoleSchema,
 	invitationIdSchema,
 	invitationSchema,
+	WORKSPACE_NAME_MAX_LENGTH,
 	type WorkspaceIntent,
 	workspaceIdSchema,
 	workspaceMemberSchema,
@@ -44,10 +46,10 @@ export const workspaceMemberProfileSchema = workspaceMemberSchema
 	.meta({ id: "WorkspaceMemberProfile" });
 
 export const createWorkspaceInputSchema = z
-	.object({ name: z.string().trim().min(1).max(100) })
+	.object({ name: z.string().trim().min(1).max(WORKSPACE_NAME_MAX_LENGTH) })
 	.meta({ id: "CreateWorkspaceInput" });
 export const updateWorkspaceInputSchema = workspaceInput
-	.extend({ name: z.string().trim().min(1).max(100) })
+	.extend({ name: z.string().trim().min(1).max(WORKSPACE_NAME_MAX_LENGTH) })
 	.meta({ id: "UpdateWorkspaceInput" });
 export const deleteWorkspaceResultSchema = z.object({ id: workspaceIdSchema }).meta({ id: "DeleteWorkspaceResult" });
 export const setMemberRoleInputSchema = workspaceInput
@@ -62,7 +64,7 @@ export const invitationTokenSchema = z
 	.regex(/^[A-Za-z0-9_-]{43}$/)
 	.meta({ id: "InvitationToken" });
 export const createInvitationInputSchema = workspaceInput
-	.extend({ email: z.email().max(254), role: invitableRoleSchema })
+	.extend({ email: z.email().max(INVITE_EMAIL_MAX_LENGTH), role: invitableRoleSchema })
 	.meta({ id: "CreateInvitationInput" });
 export const createdInvitationSchema = invitationSchema
 	.extend({ token: invitationTokenSchema })

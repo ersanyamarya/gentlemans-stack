@@ -2,6 +2,7 @@ import {
 	Badge,
 	Button,
 	Input,
+	SelectField,
 	Table,
 	TableBody,
 	TableCell,
@@ -11,7 +12,6 @@ import {
 } from "@gentlemans-stack/design-system";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { useCallback, useState } from "react";
-import { NativeSelect } from "../../components/native-select";
 import { authClient } from "../../lib/auth-client";
 import { unwrap } from "../../lib/auth-result";
 import { useDebouncedValue } from "../../lib/use-debounced-value";
@@ -25,6 +25,13 @@ export const PAGE_SIZE = 10;
 
 type SortField = "createdAt" | "email" | "name";
 type Filter = "admin" | "all" | "banned" | "user";
+
+const filterOptions = () => [
+	{ label: m.admin_users_filter_all(), value: "all" },
+	{ label: m.admin_users_filter_admin(), value: "admin" },
+	{ label: m.admin_users_filter_user(), value: "user" },
+	{ label: m.admin_users_filter_banned(), value: "banned" },
+];
 
 // Better Auth takes one filter per query, so role and banned share a single select.
 const filterQuery = (filter: Filter) => {
@@ -63,8 +70,8 @@ export const UsersTable = () => {
 		setSearch(event.target.value);
 		setPage(0);
 	}, []);
-	const handleFilter = useCallback((event: React.ChangeEvent<HTMLSelectElement>) => {
-		setFilter(event.target.value as Filter);
+	const handleFilter = useCallback((value: string) => {
+		setFilter(value as Filter);
 		setPage(0);
 	}, []);
 	const handleSort = useCallback(
@@ -97,12 +104,9 @@ export const UsersTable = () => {
 					placeholder={m.admin_users_search()}
 					value={search}
 				/>
-				<NativeSelect aria-label={m.admin_users_filter()} onChange={handleFilter} value={filter}>
-					<option value="all">{m.admin_users_filter_all()}</option>
-					<option value="admin">{m.admin_users_filter_admin()}</option>
-					<option value="user">{m.admin_users_filter_user()}</option>
-					<option value="banned">{m.admin_users_filter_banned()}</option>
-				</NativeSelect>
+				<div className="w-44">
+					<SelectField hideLabel label={m.admin_users_filter()} onChange={handleFilter} options={filterOptions()} value={filter} />
+				</div>
 				<div className="ml-auto">
 					<CreateUserDialog />
 				</div>
