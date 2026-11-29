@@ -22,6 +22,7 @@
   },
   "devDependencies": {
     "@inlang/paraglide-js": "catalog:",
+    "@playwright/test": "catalog:",
     "@tailwindcss/vite": "catalog:",
     "@testing-library/dom": "catalog:",
     "@testing-library/react": "catalog:",
@@ -61,6 +62,14 @@
           "cwd": "apps/todo-ui"
         }
       },
+      "e2e": {
+        "cache": false,
+        "executor": "nx:run-commands",
+        "options": {
+          "command": "playwright test",
+          "cwd": "apps/todo-ui"
+        }
+      },
       "generate-i18n": {
         "cache": true,
         "executor": "nx:run-commands",
@@ -96,7 +105,7 @@
           "^typecheck"
         ],
         "options": {
-          "command": "tsc --build tsconfig.app.json --emitDeclarationOnly",
+          "command": "tsc --build tsconfig.app.json --emitDeclarationOnly && tsc -p e2e/tsconfig.json",
           "cwd": "apps/todo-ui"
         }
       }

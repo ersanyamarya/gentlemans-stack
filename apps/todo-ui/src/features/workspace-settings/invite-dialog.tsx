@@ -14,8 +14,7 @@ import { INVITABLE_ROLES, INVITE_EMAIL_MAX_LENGTH, type InvitableRole } from "@g
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Check, Copy } from "lucide-react";
 import { useCallback, useState } from "react";
-import { z } from "zod";
-import { email } from "../../lib/form-schemas";
+import { inviteRowsSchema } from "../../lib/form-schemas";
 import { iamOrpc } from "../../lib/iam-orpc";
 import { m } from "../../paraglide/messages.js";
 import { localizeHref } from "../../paraglide/runtime.js";
@@ -25,23 +24,7 @@ import { showWorkspaceError } from "./workspace-error";
 /** The API creates one invitation per call, so a batch is one call per row. */
 export const MAX_INVITES = 10;
 
-const inviteSchema = z
-	.object({
-		invites: z
-			.array(z.object({ email: email({ max: INVITE_EMAIL_MAX_LENGTH }), role: z.enum(INVITABLE_ROLES) }))
-			.min(1)
-			.max(MAX_INVITES),
-	})
-	.superRefine(({ invites }, ctx) => {
-		const seen = new Set<string>();
-		invites.forEach((invite, index) => {
-			const key = invite.email.trim().toLowerCase();
-			if (seen.has(key)) {
-				ctx.addIssue({ code: "custom", message: m.ws_invite_duplicate(), path: ["invites", index, "email"] });
-			}
-			seen.add(key);
-		});
-	});
+const inviteSchema = inviteRowsSchema({ max: MAX_INVITES });
 
 const roleOptions = () => INVITABLE_ROLES.map((role) => ({ label: roleLabel(role), value: role }));
 
@@ -167,6 +150,7 @@ export const InviteDialog = ({
 								{(field) => (
 									<field.Array
 										addLabel={m.ws_invite_add()}
+										dragLabel={m.ws_invite_drag()}
 										hideLabel
 										label={m.ws_invite_list_label()}
 										max={MAX_INVITES}

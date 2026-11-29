@@ -5,6 +5,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { z } from "zod";
 import { workspaceNameSchema } from "../../lib/form-schemas";
 import { iamOrpc } from "../../lib/iam-orpc";
+import { useFormDialog } from "../../lib/use-form-dialog";
 import { m } from "../../paraglide/messages.js";
 import { useActiveWorkspace } from "./active-workspace";
 
@@ -23,18 +24,8 @@ export const CreateWorkspaceDialog = ({ onOpenChange, open }: { onOpenChange: (o
 			},
 		})
 	);
-	const form = useAppForm({
-		defaultValues: { name: "" },
-		onSubmit: async ({ formApi, value }) => {
-			try {
-				await create.mutateAsync({ name: value.name.trim() });
-				formApi.reset();
-			} catch {
-				// `onError` above already toasted the failure; the form stays filled so the user can retry.
-			}
-		},
-		validators: { onChange: createWorkspaceSchema },
-	});
+	const onSubmit = useFormDialog({ submit: (value: { name: string }) => create.mutateAsync({ name: value.name.trim() }) });
+	const form = useAppForm({ defaultValues: { name: "" }, onSubmit, validators: { onChange: createWorkspaceSchema } });
 
 	return (
 		<form.AppForm>

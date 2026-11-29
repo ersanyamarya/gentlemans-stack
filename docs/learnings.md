@@ -14,6 +14,21 @@ once the code or another doc states it or it stops being true.
 
 ---
 
+## 2026-11-29 — Playwright e2e: IAM rate limits, the Origin header and recorded passwords
+
+- IAM allows 5 sign-ups and 5 sign-ins per minute per IP, stored in Mongo, so a restart does not reset it. A todo-ui e2e
+  run uses 2 of each, and `retries` stays at 0. Back-to-back runs within a minute get HTTP 429. Global-setup says so.
+- Better Auth checks the Origin of any request that carries a cookie. Node-side Playwright requests send no
+  `Sec-Fetch-*` headers, so `e2e/env.ts` sends `origin: http://localhost:4200`, a trusted origin, on sign-up.
+- Sign-up already signs the user in and sets the session cookie, so global-setup saves `storageState` with no separate
+  sign-in.
+- Playwright traces and the HTML report record the values passed to `fill`, including passwords. The config keeps trace,
+  video and the HTML report off, and `apps/todo-ui/test-results/` and `playwright-report/` are gitignored in case
+  someone turns them on.
+- `playwright test --list` does not run global-setup, so listing works without `E2E_PASSWORD`.
+- A `package.json` `nx.targets` entry with only `options.command` and nothing that infers it is dropped from the project
+  graph without a warning. Give it `"executor": "nx:run-commands"`, or a top-level `command`.
+
 ## 2026-11-29 — A closed Radix `Select` can hang a long jsdom test sequence
 
 `SelectField`'s 4-to-5-option control first used the Radix `Select`. In `apps/todo-ui/src/routes/app.spec.tsx` (20 tests) the

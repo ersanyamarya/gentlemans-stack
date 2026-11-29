@@ -51,7 +51,9 @@ cp .env.example .env
 The template connects `todo-service` to the local infrastructure defaults and documents optional
 UI and Docker overrides. Adjust the values when using a different MongoDB instance or public API
 address. The `# IAM service` block configures `iam-service` (variables listed in
-[services/iam-service/README.md](services/iam-service/README.md#configuration)).
+[services/iam-service/README.md](services/iam-service/README.md#configuration)). `E2E_PASSWORD` (at least 8
+characters, never committed) is the password the `todo-ui:e2e` Playwright run gives the throwaway users it signs up. The
+e2e target runs locally only (there is no CI pipeline); see [apps/todo-ui/README.md](apps/todo-ui/README.md#testing).
 
 Then run the service and the UI:
 
@@ -82,6 +84,8 @@ pnpm infra:down                                               # stop them
 pnpm nx serve <project>                                       # run a service/app
 pnpm typecheck                                                # typecheck every project in parallel
 pnpm nx test <project>                                        # run a project's Vitest suite
+pnpm exec playwright install chromium                         # once per machine, for the e2e target
+pnpm nx run todo-ui:e2e                                       # Playwright e2e, local only (needs Mongo, iam-service, todo-ui, E2E_PASSWORD)
 pnpm nx build <project>                                       # build a service/app
 pnpm nx docker:build <service>                                # build the container image
 pnpm nx docker:run <service>                                  # run it locally (reads root .env)
@@ -119,7 +123,7 @@ connectors/         Isolated infrastructure adapters plus the shared connector-f
 platforms/gcp/auth-firebase  Firebase AuthProvider (firebase-admin or JWKS); core never imports platforms/
 platforms/gcp/cloud-run  Bash deploy/cleanup scripts for Cloud Run and Artifact Registry (not an Nx project)
 ui-libs/design-tokens  tokens.json: single source for the web theme and every Flutter app's theme
-ui-libs/design-system  shadcn/ui components + Tailwind v4 theme (tokens.css is generated), source-only like libs/*; `pnpm nx run design-system:storybook` shows them; the `form` subpath adds the TanStack Form field registry
+ui-libs/design-system  shadcn/ui components + Tailwind v4 theme (tokens.css is generated), source-only like libs/*; `pnpm nx run design-system:storybook` shows them; the `data-table` subpath adds TanStack Table (`DataTable`) and the `form` subpath adds the TanStack Form field registry
 domains/todo-domain  Mongoose schema + repository for the Todo example — reusable by any service
 services/todo-service  Composition root: config + connectors + server-setup + auth + todo-contracts
                      + todo-domain

@@ -5,6 +5,7 @@ import { authClient } from "../../lib/auth-client";
 import { unwrap } from "../../lib/auth-result";
 import { passwordVisibilityLabels } from "../../lib/form-labels";
 import { password } from "../../lib/form-schemas";
+import { useFormDialog } from "../../lib/use-form-dialog";
 import { m } from "../../paraglide/messages.js";
 import type { UserDialogProps } from "./admin-user";
 import { useAdminAction } from "./use-admin-action";
@@ -26,15 +27,13 @@ export const SetPasswordDialog = ({ onOpenChange, open, user }: UserDialogProps)
 		onDone: close,
 		success: m.admin_password_done(),
 	});
+	const onSubmit = useFormDialog({
+		reset: false,
+		submit: (value: { confirmPassword: string; newPassword: string }) => setPassword.mutateAsync(value.newPassword),
+	});
 	const form = useAppForm({
 		defaultValues: { confirmPassword: "", newPassword: "" },
-		onSubmit: async ({ value }) => {
-			try {
-				await setPassword.mutateAsync(value.newPassword);
-			} catch {
-				// `useAdminAction` already toasted the failure; the dialog stays open so the admin can retry.
-			}
-		},
+		onSubmit,
 		validators: { onChange: setPasswordSchema },
 	});
 

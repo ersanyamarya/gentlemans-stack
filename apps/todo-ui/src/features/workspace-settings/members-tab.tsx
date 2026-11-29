@@ -1,8 +1,9 @@
 import { ActionButton, Avatar, AvatarFallback, SelectField, toast } from "@gentlemans-stack/design-system";
+import { type ColumnDef, DataTable } from "@gentlemans-stack/design-system/data-table";
 import type { Workspace, WorkspaceRole } from "@gentlemans-stack/workspace-model";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Trash2 } from "lucide-react";
-import { useCallback } from "react";
+import { useCallback, useMemo } from "react";
 import { iamOrpc } from "../../lib/iam-orpc";
 import { m } from "../../paraglide/messages.js";
 import { roleLabel } from "./role-label";
@@ -22,24 +23,39 @@ const initialsOf = (member: Member) =>
 		.map((part) => part[0]?.toUpperCase())
 		.join("");
 
-const MemberRow = ({ member, workspaceId }: { member: Member; workspaceId: string }) => {
+const useMemberRefresh = () => {
 	const queryClient = useQueryClient();
+	return useCallback(() => queryClient.invalidateQueries({ queryKey: iamOrpc.key() }), [queryClient]);
+};
+
+const MemberCell = ({ member }: { member: Member }) => {
+	const { userId } = useWorkspaceAccess();
+	const isSelf = member.userId === userId;
+	const label = member.name || member.email;
+
+	return (
+		<div className="flex items-center gap-3">
+			<Avatar className="size-9 rounded-lg">
+				<AvatarFallback className="rounded-lg">{initialsOf(member)}</AvatarFallback>
+			</Avatar>
+			<div className="flex min-w-0 flex-col leading-tight">
+				<span className="truncate font-medium text-sm">
+					{label} {isSelf ? <span className="font-normal text-muted-foreground text-xs">{m.ws_members_you()}</span> : null}
+				</span>
+				<span className="truncate text-muted-foreground text-xs">{member.email}</span>
+			</div>
+		</div>
+	);
+};
+
+const RoleCell = ({ member, workspaceId }: { member: Member; workspaceId: string }) => {
 	const { can, role, userId } = useWorkspaceAccess();
-	const refresh = useCallback(() => queryClient.invalidateQueries({ queryKey: iamOrpc.key() }), [queryClient]);
+	const refresh = useMemberRefresh();
 	const setRole = useMutation(
 		iamOrpc.members.setRole.mutationOptions({
 			onError: showWorkspaceError,
 			onSuccess: async () => {
 				toast.success(m.ws_members_role_changed());
-				await refresh();
-			},
-		})
-	);
-	const remove = useMutation(
-		iamOrpc.members.remove.mutationOptions({
-			onError: showWorkspaceError,
-			onSuccess: async () => {
-				toast.success(m.ws_members_removed());
 				await refresh();
 			},
 		})
@@ -51,70 +67,98 @@ const MemberRow = ({ member, workspaceId }: { member: Member; workspaceId: strin
 		(value: string) => setRole.mutate({ role: value as (typeof ASSIGNABLE)[number], userId: member.userId, workspaceId }),
 		[member.userId, setRole, workspaceId]
 	);
+
+	if (member.role === "owner" || !can("member:setRole") || isSelf || locked) {
+		return <span className="text-sm">{roleLabel(member.role)}</span>;
+	}
+
+	return (
+		<div className="w-32">
+			<SelectField
+				disabled={setRole.isPending}
+				hideLabel
+				label={m.ws_members_role_of({ name: member.name || member.email })}
+				onChange={handleRole}
+				options={roleOptions()}
+				value={member.role}
+				variant="select"
+			/>
+		</div>
+	);
+};
+
+const RemoveCell = ({ member, workspaceId }: { member: Member; workspaceId: string }) => {
+	const { can, role, userId } = useWorkspaceAccess();
+	const refresh = useMemberRefresh();
+	const remove = useMutation(
+		iamOrpc.members.remove.mutationOptions({
+			onError: showWorkspaceError,
+			onSuccess: async () => {
+				toast.success(m.ws_members_removed());
+				await refresh();
+			},
+		})
+	);
 	const handleRemove = useCallback(
 		() => remove.mutateAsync({ userId: member.userId, workspaceId }),
 		[member.userId, remove, workspaceId]
 	);
 	const label = member.name || member.email;
+	const locked = member.role === "owner" && role !== "owner";
+
+	if (!can("member:remove") || member.userId === userId || locked || member.role === "owner") {
+		return null;
+	}
 
 	return (
-		<li className="flex items-center gap-4 px-4 py-3">
-			<Avatar className="size-9 rounded-lg">
-				<AvatarFallback className="rounded-lg">{initialsOf(member)}</AvatarFallback>
-			</Avatar>
-			<div className="flex min-w-0 flex-1 flex-col leading-tight">
-				<span className="truncate font-medium text-sm">
-					{label} {isSelf ? <span className="font-normal text-muted-foreground text-xs">{m.ws_members_you()}</span> : null}
-				</span>
-				<span className="truncate text-muted-foreground text-xs">{member.email}</span>
-			</div>
-			{member.role === "owner" || !can("member:setRole") || isSelf || locked ? (
-				<span className="w-32 text-sm">{roleLabel(member.role)}</span>
-			) : (
-				<div className="w-32">
-					<SelectField
-						disabled={setRole.isPending}
-						hideLabel
-						label={m.ws_members_role_of({ name: label })}
-						onChange={handleRole}
-						options={roleOptions()}
-						value={member.role}
-						variant="select"
-					/>
-				</div>
-			)}
-			{can("member:remove") && !isSelf && !locked && member.role !== "owner" ? (
-				<ActionButton
-					aria-label={m.ws_members_remove_label({ name: label })}
-					confirm={{
-						cancelLabel: m.common_cancel(),
-						confirmLabel: m.ws_members_remove_submit(),
-						description: m.ws_members_remove_description(),
-						title: m.ws_members_remove_title({ name: label }),
-					}}
-					onAction={handleRemove}
-					size="icon"
-					variant="ghost"
-				>
-					<Trash2 />
-				</ActionButton>
-			) : (
-				<span className="size-9" />
-			)}
-		</li>
+		<ActionButton
+			aria-label={m.ws_members_remove_label({ name: label })}
+			confirm={{
+				cancelLabel: m.common_cancel(),
+				confirmLabel: m.ws_members_remove_submit(),
+				description: m.ws_members_remove_description(),
+				title: m.ws_members_remove_title({ name: label }),
+			}}
+			onAction={handleRemove}
+			size="icon"
+			variant="ghost"
+		>
+			<Trash2 />
+		</ActionButton>
 	);
 };
 
+const columnsFor = (workspaceId: string): ColumnDef<Member>[] => [
+	{
+		accessorFn: (member) => `${member.name} ${member.email}`.trim(),
+		cell: ({ row }) => <MemberCell member={row.original} />,
+		header: () => m.ws_col_member(),
+		id: "member",
+	},
+	{
+		accessorFn: (member) => roleLabel(member.role),
+		cell: ({ row }) => <RoleCell member={row.original} workspaceId={workspaceId} />,
+		header: () => m.ws_col_role(),
+		id: "role",
+	},
+	{
+		cell: ({ row }) => <RemoveCell member={row.original} workspaceId={workspaceId} />,
+		enableSorting: false,
+		header: () => null,
+		id: "actions",
+	},
+];
+
+const memberId = (member: Member) => member.userId;
+
 export const MembersTab = ({ workspace }: { workspace: Workspace }) => {
 	const members = useQuery(iamOrpc.members.list.queryOptions({ input: { workspaceId: workspace.id } }));
+	const columns = useMemo(() => columnsFor(workspace.id), [workspace.id]);
+	const filter = { label: m.ws_filter_members() };
 
 	return (
 		<div className="flex flex-col gap-3">
-			<ul className="flex flex-col divide-y rounded-lg border">
-				{members.data?.map((member) => (
-					<MemberRow key={member.userId} member={member} workspaceId={workspace.id} />
-				))}
-			</ul>
+			<DataTable columns={columns} data={members.data ?? []} filter={filter} getRowId={memberId} />
 			<p className="text-muted-foreground text-sm">{m.ws_members_note()}</p>
 		</div>
 	);

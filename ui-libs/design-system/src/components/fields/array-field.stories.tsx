@@ -65,6 +65,7 @@ const render = (args: ArrayFieldProps) => <Controlled {...args} />;
 
 export const Default: Story = { render };
 export const MinMax: Story = { args: { max: 3, min: 1 }, render };
+export const Draggable: Story = { args: { dragLabel: "Drag to reorder" }, render };
 export const NotReorderable: Story = { args: { reorderable: false }, render };
 export const Invalid: Story = { args: { error: "Add at least one email." }, render };
 export const Disabled: Story = { args: { disabled: true }, render };

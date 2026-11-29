@@ -70,6 +70,7 @@ catalog:
   zod: ^4.5.4
   mongoose: ^9.9.5
   playwright-core: ^1.62.1
+  "@playwright/test": ^1.62.1
   sharp: ^0.35.3
   wawoff2: ^2.0.1
   # Exact: Mongoose 9.9.5 pins mongodb 7.5.0; keep the two equal so their Db/MongoClient types match.
@@ -91,6 +92,7 @@ catalog:
 
   # TanStack family
   "@tanstack/react-router": ^1.170.33
+  "@tanstack/react-table": ^8.21.3
   "@tanstack/react-start": ^1.168.50
   "@tanstack/react-router-with-query": ^1.130.17
   "@tanstack/react-form": ^1.33.6

@@ -8,6 +8,11 @@
       "import": "./src/index.ts",
       "default": "./src/index.ts"
     },
+    "./data-table": {
+      "types": "./src/data-table/index.ts",
+      "import": "./src/data-table/index.ts",
+      "default": "./src/data-table/index.ts"
+    },
     "./form": {
       "types": "./src/form/index.ts",
       "import": "./src/form/index.ts",
@@ -22,6 +27,7 @@
     "@gentlemans-stack/design-tokens": "workspace:*",
     "@tanstack/react-form": "catalog:",
     "@tanstack/react-router": "catalog:",
+    "@tanstack/react-table": "catalog:",
     "class-variance-authority": "catalog:",
     "clsx": "catalog:",
     "cmdk": "catalog:",

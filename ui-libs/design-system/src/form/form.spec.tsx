@@ -1,6 +1,7 @@
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { z } from "zod";
+import type { ShowErrors } from "./field-error";
 import { useAppForm } from "./use-app-form";
 
 afterEach(cleanup);
@@ -106,6 +107,85 @@ describe("useAppForm", () => {
 	});
 });
 
+describe("showErrors", () => {
+	const emailSchema = z.object({ email: z.email("Enter a valid email") });
+	const fieldValidators = { onBlur: z.email("Field says invalid") };
+
+	const EmailForm = ({ fieldLevel = false, showErrors }: { fieldLevel?: boolean; showErrors?: ShowErrors }) => {
+		const form = useAppForm({
+			defaultValues: { email: "" },
+			validators: fieldLevel ? undefined : { onChange: emailSchema },
+		});
+
+		return (
+			<form.AppForm>
+				<form.Form>
+					<form.AppField name="email" validators={fieldLevel ? fieldValidators : undefined}>
+						{(field) => <field.Text label="Email" showErrors={showErrors} />}
+					</form.AppField>
+					<form.SubmitButton>Save</form.SubmitButton>
+				</form.Form>
+			</form.AppForm>
+		);
+	};
+
+	const typeInvalid = () => {
+		fireEvent.change(screen.getByLabelText("Email"), { target: { value: "nope" } });
+	};
+	const submit = () => {
+		fireEvent.click(screen.getByRole("button", { name: "Save" }));
+	};
+
+	it("keeps the default without a mode: shown once changed, and on submit of an untouched form", async () => {
+		const { unmount } = render(<EmailForm />);
+		typeInvalid();
+		expect(await screen.findByText("Enter a valid email")).toBeTruthy();
+		unmount();
+		render(<EmailForm />);
+		submit();
+		expect(await screen.findByText("Enter a valid email")).toBeTruthy();
+	});
+
+	it("blur: no error while typing, the error after blur", async () => {
+		render(<EmailForm showErrors="blur" />);
+		typeInvalid();
+		await waitFor(() => expect(screen.getByLabelText("Email").getAttribute("aria-invalid")).not.toBe("true"));
+		expect(screen.queryByRole("alert")).toBeNull();
+		fireEvent.blur(screen.getByLabelText("Email"));
+		expect(await screen.findByText("Enter a valid email")).toBeTruthy();
+	});
+
+	it("blur: an untouched form still shows the error on submit", async () => {
+		render(<EmailForm showErrors="blur" />);
+		submit();
+		expect(await screen.findByText("Enter a valid email")).toBeTruthy();
+	});
+
+	it("change: the error shows while typing, before any blur", async () => {
+		render(<EmailForm showErrors="change" />);
+		typeInvalid();
+		expect(await screen.findByText("Enter a valid email")).toBeTruthy();
+	});
+
+	it("submit: no error after typing and blur, the error once submit was attempted", async () => {
+		render(<EmailForm showErrors="submit" />);
+		typeInvalid();
+		fireEvent.blur(screen.getByLabelText("Email"));
+		await waitFor(() => expect(screen.getByLabelText("Email").getAttribute("aria-invalid")).not.toBe("true"));
+		expect(screen.queryByRole("alert")).toBeNull();
+		submit();
+		expect(await screen.findByText("Enter a valid email")).toBeTruthy();
+	});
+
+	it("pairs with a field-level onBlur validator", async () => {
+		render(<EmailForm fieldLevel showErrors="blur" />);
+		typeInvalid();
+		expect(screen.queryByRole("alert")).toBeNull();
+		fireEvent.blur(screen.getByLabelText("Email"));
+		expect(await screen.findByText("Field says invalid")).toBeTruthy();
+	});
+});
+
 describe("field.Array", () => {
 	const inviteSchema = z.object({
 		invites: z
@@ -194,5 +274,59 @@ describe("field.Array", () => {
 		fireEvent.click(screen.getByRole("button", { name: "Remove 1" }));
 		expect(screen.queryByLabelText("Email 2")).toBeNull();
 		expect((screen.getByLabelText("Email 1") as HTMLInputElement).value).toBe("");
+	});
+});
+
+describe("field.MultiSelect and field.Tags", () => {
+	const listSchema = z.object({
+		labels: z.array(z.string()).min(1, "Add a label"),
+		roles: z.array(z.string()).min(1, "Pick a role"),
+	});
+	const lists = { labels: [] as string[], roles: [] as string[] };
+
+	const Lists = ({ onSubmit }: { onSubmit: (values: typeof lists) => void }) => {
+		const form = useAppForm({
+			defaultValues: lists,
+			onSubmit: ({ value }) => onSubmit(value),
+			validators: { onChange: listSchema },
+		});
+
+		return (
+			<form.AppForm>
+				<form.Form>
+					<form.AppField name="roles">
+						{(field) => (
+							<field.MultiSelect
+								emptyLabel="None"
+								label="Roles"
+								options={roles}
+								placeholder="Choose roles"
+								removeLabel="Remove"
+								searchPlaceholder="Search roles"
+							/>
+						)}
+					</form.AppField>
+					<form.AppField name="labels">{(field) => <field.Tags label="Labels" removeLabel="Remove tag" />}</form.AppField>
+					<form.SubmitButton>Save</form.SubmitButton>
+				</form.Form>
+			</form.AppForm>
+		);
+	};
+
+	it("shows both fields' errors on submit, then submits the chosen values", async () => {
+		const onSubmit = vi.fn();
+		render(<Lists onSubmit={onSubmit} />);
+		fireEvent.click(screen.getByRole("button", { name: "Save" }));
+		expect(await screen.findByText("Pick a role")).toBeTruthy();
+		expect(screen.getByText("Add a label")).toBeTruthy();
+
+		fireEvent.click(screen.getByRole("combobox"));
+		fireEvent.click(await screen.findByText("Admin"));
+		const labels = screen.getByLabelText("Labels");
+		fireEvent.change(labels, { target: { value: "bug" } });
+		fireEvent.keyDown(labels, { key: "Enter" });
+		fireEvent.keyDown(document.body, { key: "Escape" });
+		fireEvent.click(screen.getByRole("button", { name: "Save" }));
+		await waitFor(() => expect(onSubmit).toHaveBeenCalledWith({ labels: ["bug"], roles: ["admin"] }));
 	});
 });

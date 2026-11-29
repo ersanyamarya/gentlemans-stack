@@ -6,6 +6,7 @@ import { authClient } from "../../lib/auth-client";
 import { unwrap } from "../../lib/auth-result";
 import { passwordVisibilityLabels } from "../../lib/form-labels";
 import { password, requiredText } from "../../lib/form-schemas";
+import { useFormDialog } from "../../lib/use-form-dialog";
 import { m } from "../../paraglide/messages.js";
 
 const PASSWORD_MIN_LENGTH = 8;
@@ -30,22 +31,16 @@ export const PasswordForm = () => {
 			unwrap(authClient.changePassword(values)),
 		onSuccess: () => toast.success(m.account_password_saved()),
 	});
-	const form = useAppForm({
-		defaultValues,
-		onSubmit: async ({ formApi, value }) => {
-			try {
-				await change.mutateAsync({
-					currentPassword: value.currentPassword,
-					newPassword: value.newPassword,
-					revokeOtherSessions: value.revokeOtherSessions,
-				});
-				formApi.reset();
-			} catch {
-				// The failure shows as the inline alert below (`change.isError`); the typed values stay for a retry.
-			}
-		},
-		validators: { onChange: passwordSchema },
+	// The failure shows as the inline alert below (`change.isError`); the typed values stay for a retry.
+	const onSubmit = useFormDialog({
+		submit: (value: typeof defaultValues) =>
+			change.mutateAsync({
+				currentPassword: value.currentPassword,
+				newPassword: value.newPassword,
+				revokeOtherSessions: value.revokeOtherSessions,
+			}),
 	});
+	const form = useAppForm({ defaultValues, onSubmit, validators: { onChange: passwordSchema } });
 
 	return (
 		<form.AppForm>

@@ -41,6 +41,24 @@ The cookie reaches IAM only when both are on the same site (same registrable dom
 
 - `pnpm nx dev todo-ui` — run locally.
 - `pnpm nx test todo-ui` — run tests.
-- `pnpm nx typecheck todo-ui` — type-check the app.
+- `pnpm nx run todo-ui:e2e` — run the Playwright end-to-end tests (see Testing).
+- `pnpm nx typecheck todo-ui` — type-check the app and the e2e specs.
 - `pnpm nx build todo-ui` — build the Nitro output.
 - `pnpm nx docker:build todo-ui` — build the runtime image.
+
+## Testing
+
+`pnpm nx test todo-ui` runs the Vitest suite under `src/` (jsdom, no services).
+
+`pnpm nx run todo-ui:e2e` runs the Playwright specs in `e2e/` (chromium only) against real services. It runs locally
+only: the repo has no CI pipeline. It is not cached and is not part of `test` or `pnpm verify`.
+
+1. Once per machine: `pnpm exec playwright install chromium`.
+2. Set `E2E_PASSWORD` (at least 8 characters) in the root `.env` (gitignored) or the shell. Never commit it.
+3. Start Mongo with `pnpm infra:up`. Running `iam-service` (port 3001) and `todo-ui` (port 4200) servers are reused; missing
+   ones are started by Playwright.
+
+`e2e/global-setup.ts` signs up a throwaway `e2e-<timestamp>@example.com` user through IAM's `/api/auth/sign-up/email` and
+saves its session cookies to `e2e/.auth/` (gitignored). The account password spec signs up its own user, so no shared
+login is ever changed. Traces, videos and the HTML report are off because they record typed password values. IAM allows
+5 sign-ups and 5 sign-ins per minute per IP and a run uses 2 of each, so wait a minute between back-to-back runs.

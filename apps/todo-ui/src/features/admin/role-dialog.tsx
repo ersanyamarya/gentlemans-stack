@@ -3,6 +3,7 @@ import { useCallback } from "react";
 import { z } from "zod";
 import { authClient } from "../../lib/auth-client";
 import { unwrap } from "../../lib/auth-result";
+import { useFormDialog } from "../../lib/use-form-dialog";
 import { m } from "../../paraglide/messages.js";
 import type { UserDialogProps } from "./admin-user";
 import { useAdminAction } from "./use-admin-action";
@@ -21,15 +22,13 @@ export const RoleDialog = ({ onOpenChange, open, user }: UserDialogProps) => {
 		onDone: close,
 		success: m.admin_role_done(),
 	});
+	const onSubmit = useFormDialog({
+		reset: false,
+		submit: (value: { role: string }) => setRole.mutateAsync(value.role === "admin" ? "admin" : "user"),
+	});
 	const form = useAppForm({
 		defaultValues: { role: user.role === "admin" ? "admin" : "user" },
-		onSubmit: async ({ value }) => {
-			try {
-				await setRole.mutateAsync(value.role === "admin" ? "admin" : "user");
-			} catch {
-				// `useAdminAction` already toasted the failure; the dialog stays open so the admin can retry.
-			}
-		},
+		onSubmit,
 		validators: { onChange: roleSchema },
 	});
 

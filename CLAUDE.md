@@ -76,7 +76,7 @@ twin of the tokens screen: `/design` in `apps/todo-ui`.
 
 ## Conventions
 
-- **Forms** use `useAppForm` from `@gentlemans-stack/design-system/form` with an app-side Zod 4 schema (`apps/todo-ui/src/lib/form-schemas.ts`: messages are `error` functions so they follow the locale); fields are `field.Text|Password|Number|Select|Toggle|Date|DateTime|Array` (`Array` for lists: add, remove, reorder), dialogs `form.Dialog`. Single-field forms stay on `useState`.
+- **Forms** use `useAppForm` from `@gentlemans-stack/design-system/form` with an app-side Zod 4 schema (`apps/todo-ui/src/lib/form-schemas.ts`: messages are `error` functions so they follow the locale); fields are `field.Text|Password|Number|Select|Toggle|Date|DateTime|MultiSelect|Tags|Array` (`Array` for lists: add, remove, reorder), multi-step forms `form.Wizard`, dialogs `form.Dialog`, whose `onSubmit` comes from `useFormDialog` (`apps/todo-ui/src/lib/use-form-dialog.ts`: awaits the mutation, resets, swallows the failure so the form stays filled). `showErrors="blur|change|submit"` on a field picks when its error shows. Tables use `DataTable` from `@gentlemans-stack/design-system/data-table`. Single-field forms stay on `useState`.
 - **Factory functions, never classes** — `createX(deps) => ({ …methods })`, dependencies as a
   single named-params object.
 - **Object keys sorted alphabetically** throughout (Zod shapes, Mongoose fields, log payloads) —

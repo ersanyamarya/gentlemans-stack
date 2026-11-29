@@ -3,9 +3,11 @@ export { ArrayField, type ArrayFieldProps } from "./components/fields/array-fiel
 export { DateField, type DateFieldProps } from "./components/fields/date-field";
 export { DateTimeField, type DateTimeFieldProps } from "./components/fields/date-time-field";
 export type { FieldBaseProps } from "./components/fields/field-props";
+export { MultiSelectField, type MultiSelectFieldProps, type MultiSelectOption } from "./components/fields/multi-select-field";
 export { NumberField, type NumberFieldProps } from "./components/fields/number-field";
 export { PasswordField, type PasswordFieldProps } from "./components/fields/password-field";
 export { SelectField, type SelectFieldProps, type SelectOption, type SelectVariant } from "./components/fields/select-field";
+export { TagsField, type TagsFieldProps } from "./components/fields/tags-field";
 export { TextField, type TextFieldProps } from "./components/fields/text-field";
 export { ToggleField, type ToggleFieldProps } from "./components/fields/toggle-field";
 export { TokenShowcase } from "./components/token-showcase";
@@ -40,6 +42,7 @@ export {
 	CommandSeparator,
 	CommandShortcut,
 } from "./components/ui/command";
+export { ConfirmDialog, type ConfirmDialogProps } from "./components/ui/confirm-dialog";
 export {
 	Dialog,
 	DialogClose,
@@ -63,6 +66,7 @@ export {
 	DropdownMenuSubTrigger,
 	DropdownMenuTrigger,
 } from "./components/ui/dropdown-menu";
+export { EmptyState, type EmptyStateProps } from "./components/ui/empty-state";
 export {
 	Field,
 	FieldContent,

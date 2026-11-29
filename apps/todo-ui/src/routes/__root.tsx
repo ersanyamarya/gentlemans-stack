@@ -1,6 +1,6 @@
 /// <reference types="vite/client" />
 import "@gentlemans-stack/design-system/styles.css";
-import { createThemeInitScript, ThemeProvider } from "@gentlemans-stack/design-system";
+import { createThemeInitScript, ThemeProvider, Toaster } from "@gentlemans-stack/design-system";
 import type { QueryClient } from "@tanstack/react-query";
 import { createRootRouteWithContext, HeadContent, Outlet, Scripts } from "@tanstack/react-router";
 import { getLocale } from "../paraglide/runtime.js";
@@ -22,6 +22,7 @@ const RootComponent = () => (
 		<body>
 			<ThemeProvider storageKey={THEME_STORAGE_KEY}>
 				<Outlet />
+				<Toaster />
 			</ThemeProvider>
 			<Scripts />
 		</body>

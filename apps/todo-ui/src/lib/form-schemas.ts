@@ -1,4 +1,4 @@
-import { WORKSPACE_NAME_MAX_LENGTH } from "@gentlemans-stack/workspace-model";
+import { INVITABLE_ROLES, INVITE_EMAIL_MAX_LENGTH, WORKSPACE_NAME_MAX_LENGTH } from "@gentlemans-stack/workspace-model";
 import { z } from "zod";
 import { m } from "../paraglide/messages.js";
 
@@ -10,6 +10,7 @@ import { m } from "../paraglide/messages.js";
  *   would be evaluated at load time and stay in the startup language after a language switch.
  * - Reuse the shared limits from `@gentlemans-stack/workspace-model` (for example `WORKSPACE_NAME_MAX_LENGTH`) so the form
  *   and the contract agree on one number.
+ * - Domain pieces that more than one form needs live here too (`inviteEmail`, `invitableRole`, `inviteRowsSchema`).
  * - Compose a form schema with `z.object({ ... })` from these builders and pass it as `validators: { onChange: schema }`.
  */
 
@@ -49,3 +50,29 @@ export const optionalNumber = ({ min }: { min: number }) =>
 		.optional();
 
 export const workspaceNameSchema = requiredText({ max: WORKSPACE_NAME_MAX_LENGTH });
+
+/** An invitee address: a trimmed email within the length the invitations API accepts. */
+export const inviteEmail = () => email({ max: INVITE_EMAIL_MAX_LENGTH });
+
+/** A role an invitation can grant (an owner is never invited). */
+export const invitableRole = () => z.enum(INVITABLE_ROLES);
+
+/** The rows of a bulk invite: 1 to `max` of them, and no address twice (compared trimmed and lower-cased). */
+export const inviteRowsSchema = ({ max }: { max: number }) =>
+	z
+		.object({
+			invites: z
+				.array(z.object({ email: inviteEmail(), role: invitableRole() }))
+				.min(1)
+				.max(max),
+		})
+		.superRefine(({ invites }, ctx) => {
+			const seen = new Set<string>();
+			invites.forEach((invite, index) => {
+				const key = invite.email.trim().toLowerCase();
+				if (seen.has(key)) {
+					ctx.addIssue({ code: "custom", message: m.ws_invite_duplicate(), path: ["invites", index, "email"] });
+				}
+				seen.add(key);
+			});
+		});

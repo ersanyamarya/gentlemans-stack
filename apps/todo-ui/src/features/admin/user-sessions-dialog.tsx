@@ -4,6 +4,7 @@ import {
 	DialogContent,
 	DialogHeader,
 	DialogTitle,
+	EmptyState,
 	Table,
 	TableBody,
 	TableCell,
@@ -91,7 +92,7 @@ export const UserSessionsDialog = ({ onOpenChange, open, user }: UserDialogProps
 				</DialogHeader>
 				{sessions.isPending ? <p className="text-muted-foreground">{m.account_sessions_loading()}</p> : null}
 				{sessions.isError ? <p className="text-destructive">{m.account_sessions_error()}</p> : null}
-				{sessions.data && rows.length === 0 ? <p className="text-muted-foreground">{m.account_sessions_empty()}</p> : null}
+				{sessions.data && rows.length === 0 ? <EmptyState title={m.account_sessions_empty()} /> : null}
 				{rows.length > 0 ? (
 					<>
 						<Table>

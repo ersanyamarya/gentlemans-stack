@@ -1,17 +1,4 @@
-import {
-	ActionButton,
-	Button,
-	Dialog,
-	DialogContent,
-	DialogDescription,
-	DialogFooter,
-	DialogHeader,
-	DialogTitle,
-	Input,
-	Label,
-	SelectField,
-	toast,
-} from "@gentlemans-stack/design-system";
+import { ActionButton, Button, ConfirmDialog, Input, SelectField, toast } from "@gentlemans-stack/design-system";
 import type { Workspace } from "@gentlemans-stack/workspace-model";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useCallback, useState } from "react";
@@ -134,7 +121,6 @@ const DeleteDialog = ({
 	workspace: Workspace;
 }) => {
 	const refresh = useRefresh();
-	const [typed, setTyped] = useState("");
 	const remove = useMutation(
 		iamOrpc.workspaces.delete.mutationOptions({
 			onError: showWorkspaceError,
@@ -145,27 +131,19 @@ const DeleteDialog = ({
 			},
 		})
 	);
-	const handleChange = useCallback((event: React.ChangeEvent<HTMLInputElement>) => setTyped(event.target.value), []);
 	const handleDelete = useCallback(() => remove.mutateAsync({ workspaceId: workspace.id }), [remove, workspace.id]);
+	const typeToConfirm = { label: m.ws_delete_confirm_label(), value: workspace.name };
 
 	return (
-		<Dialog onOpenChange={onOpenChange} open={open}>
-			<DialogContent>
-				<DialogHeader>
-					<DialogTitle>{m.ws_delete_dialog_title({ name: workspace.name })}</DialogTitle>
-					<DialogDescription>{m.ws_delete_dialog_description()}</DialogDescription>
-				</DialogHeader>
-				<div className="flex flex-col gap-2">
-					<Label htmlFor="workspace-delete-confirm">{m.ws_delete_confirm_label()}</Label>
-					<Input id="workspace-delete-confirm" onChange={handleChange} value={typed} />
-				</div>
-				<DialogFooter>
-					<ActionButton disabled={typed !== workspace.name} onAction={handleDelete} variant="destructive">
-						{m.ws_delete_submit()}
-					</ActionButton>
-				</DialogFooter>
-			</DialogContent>
-		</Dialog>
+		<ConfirmDialog
+			confirmLabel={m.ws_delete_submit()}
+			description={m.ws_delete_dialog_description()}
+			onConfirm={handleDelete}
+			onOpenChange={onOpenChange}
+			open={open}
+			title={m.ws_delete_dialog_title({ name: workspace.name })}
+			typeToConfirm={typeToConfirm}
+		/>
 	);
 };
 

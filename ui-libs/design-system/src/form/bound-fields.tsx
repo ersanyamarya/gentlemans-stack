@@ -2,20 +2,25 @@ import { useCallback } from "react";
 import { ArrayField, type ArrayFieldProps } from "../components/fields/array-field";
 import { DateField, type DateFieldProps } from "../components/fields/date-field";
 import { DateTimeField, type DateTimeFieldProps } from "../components/fields/date-time-field";
+import { MultiSelectField, type MultiSelectFieldProps } from "../components/fields/multi-select-field";
 import { NumberField, type NumberFieldProps } from "../components/fields/number-field";
 import { PasswordField, type PasswordFieldProps } from "../components/fields/password-field";
 import { SelectField, type SelectFieldProps } from "../components/fields/select-field";
+import { TagsField, type TagsFieldProps } from "../components/fields/tags-field";
 import { TextField, type TextFieldProps } from "../components/fields/text-field";
 import { ToggleField, type ToggleFieldProps } from "../components/fields/toggle-field";
 import { useFieldContext } from "./contexts";
-import { useFieldError } from "./field-error";
+import { type ShowErrors, useFieldError } from "./field-error";
+
+/** When the field shows its error; see `ShowErrors`. Unset keeps the default: once touched or after a submit attempt. */
+type ErrorMode = { showErrors?: ShowErrors };
 
 /** What the form supplies to a field: the value, its change and blur handlers, the name and the error. */
-type Bound<P> = Omit<P, "error" | "name" | "onBlur" | "onChange" | "value">;
+type Bound<P> = Omit<P, "error" | "name" | "onBlur" | "onChange" | "value"> & ErrorMode;
 
-export const BoundTextField = (props: Bound<TextFieldProps>) => {
+export const BoundTextField = ({ showErrors, ...props }: Bound<TextFieldProps>) => {
 	const field = useFieldContext<string>();
-	const error = useFieldError();
+	const error = useFieldError(showErrors);
 
 	return (
 		<TextField
@@ -29,9 +34,9 @@ export const BoundTextField = (props: Bound<TextFieldProps>) => {
 	);
 };
 
-export const BoundPasswordField = (props: Bound<PasswordFieldProps>) => {
+export const BoundPasswordField = ({ showErrors, ...props }: Bound<PasswordFieldProps>) => {
 	const field = useFieldContext<string>();
-	const error = useFieldError();
+	const error = useFieldError(showErrors);
 
 	return (
 		<PasswordField
@@ -45,9 +50,9 @@ export const BoundPasswordField = (props: Bound<PasswordFieldProps>) => {
 	);
 };
 
-export const BoundNumberField = (props: Bound<NumberFieldProps>) => {
+export const BoundNumberField = ({ showErrors, ...props }: Bound<NumberFieldProps>) => {
 	const field = useFieldContext<number | undefined>();
-	const error = useFieldError();
+	const error = useFieldError(showErrors);
 
 	return (
 		<NumberField
@@ -61,9 +66,9 @@ export const BoundNumberField = (props: Bound<NumberFieldProps>) => {
 	);
 };
 
-export const BoundSelectField = (props: Bound<SelectFieldProps>) => {
+export const BoundSelectField = ({ showErrors, ...props }: Bound<SelectFieldProps>) => {
 	const field = useFieldContext<string>();
-	const error = useFieldError();
+	const error = useFieldError(showErrors);
 
 	return (
 		<SelectField
@@ -77,9 +82,9 @@ export const BoundSelectField = (props: Bound<SelectFieldProps>) => {
 	);
 };
 
-export const BoundToggleField = (props: Bound<ToggleFieldProps>) => {
+export const BoundToggleField = ({ showErrors, ...props }: Bound<ToggleFieldProps>) => {
 	const field = useFieldContext<boolean>();
-	const error = useFieldError();
+	const error = useFieldError(showErrors);
 
 	return (
 		<ToggleField
@@ -93,9 +98,9 @@ export const BoundToggleField = (props: Bound<ToggleFieldProps>) => {
 	);
 };
 
-export const BoundDateField = (props: Bound<DateFieldProps>) => {
+export const BoundDateField = ({ showErrors, ...props }: Bound<DateFieldProps>) => {
 	const field = useFieldContext<Date | undefined>();
-	const error = useFieldError();
+	const error = useFieldError(showErrors);
 
 	return (
 		<DateField
@@ -109,9 +114,9 @@ export const BoundDateField = (props: Bound<DateFieldProps>) => {
 	);
 };
 
-export const BoundDateTimeField = (props: Bound<DateTimeFieldProps>) => {
+export const BoundDateTimeField = ({ showErrors, ...props }: Bound<DateTimeFieldProps>) => {
 	const field = useFieldContext<Date | undefined>();
-	const error = useFieldError();
+	const error = useFieldError(showErrors);
 
 	return (
 		<DateTimeField
@@ -125,15 +130,16 @@ export const BoundDateTimeField = (props: Bound<DateTimeFieldProps>) => {
 	);
 };
 
-type BoundArrayProps<T> = Omit<ArrayFieldProps, "count" | "error" | "onAdd" | "onMove" | "onRemove"> & {
-	/** The value a new row starts with; copied on every add, so object rows are never shared. */
-	newItem: T;
-};
+type BoundArrayProps<T> = Omit<ArrayFieldProps, "count" | "error" | "onAdd" | "onMove" | "onRemove"> &
+	ErrorMode & {
+		/** The value a new row starts with; copied on every add, so object rows are never shared. */
+		newItem: T;
+	};
 
 /** Use inside `<form.AppField name="items" mode="array">`; rows render their own `form.AppField name={`items[${index}]`}`. */
-export const BoundArrayField = <T,>({ newItem, ...props }: BoundArrayProps<T>) => {
+export const BoundArrayField = <T,>({ newItem, showErrors, ...props }: BoundArrayProps<T>) => {
 	const field = useFieldContext<T[]>();
-	const error = useFieldError();
+	const error = useFieldError(showErrors);
 	const { pushValue, moveValue, removeValue } = field;
 
 	const handleAdd = useCallback(() => pushValue(structuredClone(newItem)), [newItem, pushValue]);
@@ -148,6 +154,38 @@ export const BoundArrayField = <T,>({ newItem, ...props }: BoundArrayProps<T>) =
 			onAdd={handleAdd}
 			onMove={handleMove}
 			onRemove={handleRemove}
+		/>
+	);
+};
+
+export const BoundMultiSelectField = ({ showErrors, ...props }: Bound<MultiSelectFieldProps>) => {
+	const field = useFieldContext<string[]>();
+	const error = useFieldError(showErrors);
+
+	return (
+		<MultiSelectField
+			{...props}
+			error={error}
+			name={field.name}
+			onBlur={field.handleBlur}
+			onChange={field.handleChange}
+			value={field.state.value}
+		/>
+	);
+};
+
+export const BoundTagsField = ({ showErrors, ...props }: Bound<TagsFieldProps>) => {
+	const field = useFieldContext<string[]>();
+	const error = useFieldError(showErrors);
+
+	return (
+		<TagsField
+			{...props}
+			error={error}
+			name={field.name}
+			onBlur={field.handleBlur}
+			onChange={field.handleChange}
+			value={field.state.value}
 		/>
 	);
 };

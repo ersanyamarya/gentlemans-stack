@@ -1,0 +1,35 @@
+import { randomUUID } from "node:crypto";
+import { signUp, throwawayEmail } from "./env";
+import { expect, signedOut, signIn, test } from "./fixtures";
+
+// This spec changes a password, so it signs up its own user instead of the shared run user.
+test.use({ storageState: signedOut });
+
+test("a mismatched confirm shows the error, a valid change succeeds and the new password signs in", async ({ page, password }) => {
+	const email = throwawayEmail();
+	// Random per run and held in memory only; it never relates to E2E_PASSWORD.
+	const newPassword = randomUUID();
+	await signUp({ api: page.context().request, email, password });
+
+	await page.goto("/dashboard/account");
+	await page.waitForLoadState("networkidle");
+	await page.getByRole("tab", { name: "Password" }).click();
+	const current = page.getByLabel("Current password", { exact: true });
+	const next = page.getByLabel("New password", { exact: true });
+	const confirm = page.getByLabel("Confirm new password", { exact: true });
+
+	await current.fill(password);
+	await next.fill(newPassword);
+	await confirm.fill(`${newPassword}-different`);
+	await expect(page.getByRole("alert")).toHaveText("The new passwords do not match.");
+	await expect(confirm).toHaveAttribute("aria-invalid", "true");
+
+	await confirm.fill(newPassword);
+	await expect(page.getByRole("alert")).toHaveCount(0);
+	await page.getByRole("button", { name: "Change password" }).click();
+	// The success toast (sonner) has no stable role, so its text is the signal.
+	await expect(page.getByText("Password changed.")).toBeVisible();
+
+	await page.context().clearCookies();
+	await signIn({ email, page, password: newPassword });
+});

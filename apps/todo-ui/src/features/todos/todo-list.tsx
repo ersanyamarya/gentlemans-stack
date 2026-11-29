@@ -1,4 +1,4 @@
-import { ActionButton, Badge, Button } from "@gentlemans-stack/design-system";
+import { ActionButton, Badge, Button, EmptyState } from "@gentlemans-stack/design-system";
 import { skipToken, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useCallback, useState } from "react";
 import { orpc } from "../../lib/orpc";
@@ -72,7 +72,7 @@ export const TodoList = () => {
 
 			{todosQuery.isLoading ? <p className="text-muted-foreground text-sm">{m.todo_loading()}</p> : null}
 			{todosQuery.isError ? <p className="text-destructive text-sm">{m.todo_service_error()}</p> : null}
-			{todosQuery.data?.length === 0 ? <p className="text-muted-foreground text-sm">{m.todo_empty()}</p> : null}
+			{todosQuery.data?.length === 0 ? <EmptyState title={m.todo_empty()} /> : null}
 
 			{todosQuery.data?.length ? (
 				<ul className="flex flex-col divide-y rounded-lg border">

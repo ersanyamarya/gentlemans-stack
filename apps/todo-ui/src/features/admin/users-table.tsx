@@ -1,15 +1,5 @@
-import {
-	Badge,
-	Button,
-	Input,
-	SelectField,
-	Table,
-	TableBody,
-	TableCell,
-	TableHead,
-	TableHeader,
-	TableRow,
-} from "@gentlemans-stack/design-system";
+import { Badge, EmptyState, Input, SelectField } from "@gentlemans-stack/design-system";
+import { type ColumnDef, DataTable, type SortingState } from "@gentlemans-stack/design-system/data-table";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { useCallback, useState } from "react";
 import { authClient } from "../../lib/auth-client";
@@ -17,6 +7,7 @@ import { unwrap } from "../../lib/auth-result";
 import { useDebouncedValue } from "../../lib/use-debounced-value";
 import { m } from "../../paraglide/messages.js";
 import { getLocale } from "../../paraglide/runtime.js";
+import type { AdminUser } from "./admin-user";
 import { CreateUserDialog } from "./create-user-dialog";
 import { USERS_KEY } from "./use-admin-action";
 import { UserActionsMenu } from "./user-actions-menu";
@@ -24,6 +15,7 @@ import { UserActionsMenu } from "./user-actions-menu";
 export const PAGE_SIZE = 10;
 
 type SortField = "createdAt" | "email" | "name";
+type User = AdminUser & { createdAt: Date | string };
 type Filter = "admin" | "all" | "banned" | "user";
 
 const filterOptions = () => [
@@ -44,20 +36,56 @@ const filterQuery = (filter: Filter) => {
 	return { filterField: "role", filterValue: filter };
 };
 
+const paginationLabels = () => ({
+	next: m.admin_users_next(),
+	page: (page: number, pages: number, total: number) => m.admin_users_page({ page, pages, total }),
+	previous: m.admin_users_previous(),
+});
+
+const SORTABLE: readonly string[] = ["createdAt", "email", "name"];
+
+const columns: ColumnDef<User>[] = [
+	{ accessorKey: "name", header: () => m.admin_users_name() },
+	{ accessorKey: "email", header: () => m.admin_users_email() },
+	{
+		cell: ({ row }) => (
+			<Badge variant={row.original.role === "admin" ? "default" : "secondary"}>{row.original.role ?? "user"}</Badge>
+		),
+		enableSorting: false,
+		header: () => m.admin_users_role(),
+		id: "role",
+	},
+	{
+		cell: ({ row }) => (row.original.banned ? <Badge variant="destructive">{m.admin_users_banned()}</Badge> : null),
+		enableSorting: false,
+		header: () => m.admin_users_status(),
+		id: "status",
+	},
+	{
+		accessorKey: "createdAt",
+		cell: ({ row }) => new Date(row.original.createdAt).toLocaleDateString(getLocale()),
+		header: () => m.admin_users_created(),
+	},
+	{ cell: ({ row }) => <UserActionsMenu user={row.original} />, enableSorting: false, header: () => null, id: "actions" },
+];
+
+const userId = (user: User) => user.id;
+
 export const UsersTable = () => {
 	const [search, setSearch] = useState("");
 	const [filter, setFilter] = useState<Filter>("all");
-	const [sortBy, setSortBy] = useState<SortField>("createdAt");
-	const [sortDirection, setSortDirection] = useState<"asc" | "desc">("desc");
+	const [sorting, setSorting] = useState<SortingState>([{ desc: true, id: "createdAt" }]);
 	const [page, setPage] = useState(0);
 	const searchValue = useDebouncedValue(search.trim(), 250);
 
+	const [sort] = sorting;
+	const sortBy = (SORTABLE.includes(sort?.id ?? "") ? sort?.id : "createdAt") as SortField;
 	const query = {
 		...filterQuery(filter),
 		limit: PAGE_SIZE,
 		offset: page * PAGE_SIZE,
 		sortBy,
-		sortDirection,
+		sortDirection: sort?.desc ? ("desc" as const) : ("asc" as const),
 		...(searchValue ? { searchField: "email" as const, searchOperator: "contains" as const, searchValue } : {}),
 	};
 	const users = useQuery({
@@ -74,25 +102,14 @@ export const UsersTable = () => {
 		setFilter(value as Filter);
 		setPage(0);
 	}, []);
-	const handleSort = useCallback(
-		(field: SortField) => {
-			setPage(0);
-			if (field === sortBy) {
-				setSortDirection((current) => (current === "asc" ? "desc" : "asc"));
-				return;
-			}
-			setSortBy(field);
-			setSortDirection("asc");
-		},
-		[sortBy]
-	);
-	const handlePrevious = useCallback(() => setPage((current) => Math.max(0, current - 1)), []);
-	const handleNext = useCallback(() => setPage((current) => current + 1), []);
+	const handleSorting = useCallback((next: SortingState) => {
+		setSorting(next);
+		setPage(0);
+	}, []);
 
 	const total = users.data?.total ?? 0;
-	const lastPage = Math.max(0, Math.ceil(total / PAGE_SIZE) - 1);
-	const directionArrow = sortDirection === "asc" ? " ↑" : " ↓";
-	const arrow = (field: SortField) => (field === sortBy ? directionArrow : "");
+	const pagination = { labels: paginationLabels(), pageSize: PAGE_SIZE };
+	const manual = { onPageChange: setPage, onSortingChange: handleSorting, pageIndex: page, sorting, total };
 
 	return (
 		<div className="flex flex-col gap-4">
@@ -114,66 +131,15 @@ export const UsersTable = () => {
 			{users.isPending ? <p className="text-muted-foreground">{m.admin_users_loading()}</p> : null}
 			{users.isError ? <p className="text-destructive">{m.admin_users_error()}</p> : null}
 			{users.data ? (
-				<>
-					<Table>
-						<TableHeader>
-							<TableRow>
-								<TableHead>
-									<SortButton field="name" label={`${m.admin_users_name()}${arrow("name")}`} onSort={handleSort} />
-								</TableHead>
-								<TableHead>
-									<SortButton field="email" label={`${m.admin_users_email()}${arrow("email")}`} onSort={handleSort} />
-								</TableHead>
-								<TableHead>{m.admin_users_role()}</TableHead>
-								<TableHead>{m.admin_users_status()}</TableHead>
-								<TableHead>
-									<SortButton field="createdAt" label={`${m.admin_users_created()}${arrow("createdAt")}`} onSort={handleSort} />
-								</TableHead>
-								<TableHead />
-							</TableRow>
-						</TableHeader>
-						<TableBody>
-							{users.data.users.map((user) => (
-								<TableRow key={user.id}>
-									<TableCell>{user.name}</TableCell>
-									<TableCell>{user.email}</TableCell>
-									<TableCell>
-										<Badge variant={user.role === "admin" ? "default" : "secondary"}>{user.role ?? "user"}</Badge>
-									</TableCell>
-									<TableCell>{user.banned ? <Badge variant="destructive">{m.admin_users_banned()}</Badge> : null}</TableCell>
-									<TableCell>{new Date(user.createdAt).toLocaleDateString(getLocale())}</TableCell>
-									<TableCell>
-										<UserActionsMenu user={user} />
-									</TableCell>
-								</TableRow>
-							))}
-						</TableBody>
-					</Table>
-					{users.data.users.length === 0 ? <p className="text-muted-foreground">{m.admin_users_empty()}</p> : null}
-					<div className="flex items-center justify-between">
-						<span className="text-muted-foreground text-sm">
-							{m.admin_users_page({ page: page + 1, pages: lastPage + 1, total })}
-						</span>
-						<div className="flex gap-2">
-							<Button disabled={page === 0} onClick={handlePrevious} size="sm" variant="outline">
-								{m.admin_users_previous()}
-							</Button>
-							<Button disabled={page >= lastPage} onClick={handleNext} size="sm" variant="outline">
-								{m.admin_users_next()}
-							</Button>
-						</div>
-					</div>
-				</>
+				<DataTable
+					columns={columns}
+					data={users.data.users}
+					emptyState={<EmptyState title={m.admin_users_empty()} />}
+					getRowId={userId}
+					manual={manual}
+					pagination={pagination}
+				/>
 			) : null}
 		</div>
-	);
-};
-
-const SortButton = ({ field, label, onSort }: { field: SortField; label: string; onSort: (field: SortField) => void }) => {
-	const handleClick = useCallback(() => onSort(field), [field, onSort]);
-	return (
-		<button className="font-medium" onClick={handleClick} type="button">
-			{label}
-		</button>
 	);
 };

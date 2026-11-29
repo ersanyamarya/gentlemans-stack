@@ -5,6 +5,7 @@ import { z } from "zod";
 import { authClient } from "../../lib/auth-client";
 import { unwrap } from "../../lib/auth-result";
 import { optionalUrl, requiredText } from "../../lib/form-schemas";
+import { useFormDialog } from "../../lib/use-form-dialog";
 import { m } from "../../paraglide/messages.js";
 
 const NAME_MAX_LENGTH = 100;
@@ -18,17 +19,11 @@ const ProfileFields = ({ image, name }: { image: string; name: string }) => {
 		onError: () => toast.error(m.account_profile_error()),
 		onSuccess: () => toast.success(m.account_profile_saved()),
 	});
-	const form = useAppForm({
-		defaultValues: { image, name },
-		onSubmit: async ({ value }) => {
-			try {
-				await save.mutateAsync({ image: value.image.trim(), name: value.name.trim() });
-			} catch {
-				// `onError` above already toasted the failure; the form keeps the typed values.
-			}
-		},
-		validators: { onChange: profileSchema },
+	const onSubmit = useFormDialog({
+		reset: false,
+		submit: (value: { image: string; name: string }) => save.mutateAsync({ image: value.image.trim(), name: value.name.trim() }),
 	});
+	const form = useAppForm({ defaultValues: { image, name }, onSubmit, validators: { onChange: profileSchema } });
 
 	return (
 		<form.AppForm>

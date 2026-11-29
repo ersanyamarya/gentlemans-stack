@@ -16,7 +16,8 @@ export const FormElement = (props: Omit<ComponentProps<"form">, "onSubmit">) => 
 		[form]
 	);
 
-	return <form noValidate {...props} onSubmit={handleSubmit} />;
+	// `method="post"`: a submit before hydration must never put field values (a password) in the URL.
+	return <form method="post" noValidate {...props} onSubmit={handleSubmit} />;
 };
 
 /** A submit `ActionButton` that is pending while the form submits. */

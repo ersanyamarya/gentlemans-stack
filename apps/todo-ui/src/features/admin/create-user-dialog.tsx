@@ -7,6 +7,7 @@ import { authClient } from "../../lib/auth-client";
 import { unwrap } from "../../lib/auth-result";
 import { passwordVisibilityLabels } from "../../lib/form-labels";
 import { email, password, requiredText } from "../../lib/form-schemas";
+import { useFormDialog } from "../../lib/use-form-dialog";
 import { m } from "../../paraglide/messages.js";
 import { USERS_KEY } from "./use-admin-action";
 
@@ -37,20 +38,19 @@ export const CreateUserDialog = () => {
 			await queryClient.invalidateQueries({ queryKey: USERS_KEY });
 		},
 	});
+	// The failure shows as the inline alert below (`create.isError`); the typed values stay for a retry.
+	const onSubmit = useFormDialog({
+		submit: (value: { email: string; name: string; password: string; role: string }) =>
+			create.mutateAsync({
+				email: value.email.trim(),
+				name: value.name.trim(),
+				password: value.password,
+				role: value.role === "admin" ? "admin" : "user",
+			}),
+	});
 	const form = useAppForm({
 		defaultValues: { email: "", name: "", password: "", role: "user" },
-		onSubmit: async ({ value }) => {
-			try {
-				await create.mutateAsync({
-					email: value.email.trim(),
-					name: value.name.trim(),
-					password: value.password,
-					role: value.role === "admin" ? "admin" : "user",
-				});
-			} catch {
-				// The failure shows as the inline alert below (`create.isError`); the typed values stay for a retry.
-			}
-		},
+		onSubmit,
 		validators: { onChange: createUserSchema },
 	});
 

@@ -13,6 +13,7 @@ import { z } from "zod";
 import { authClient } from "../../lib/auth-client";
 import { unwrap } from "../../lib/auth-result";
 import { optionalNumber } from "../../lib/form-schemas";
+import { useFormDialog } from "../../lib/use-form-dialog";
 import { m } from "../../paraglide/messages.js";
 import type { UserDialogProps } from "./admin-user";
 import { useAdminAction } from "./use-admin-action";
@@ -43,15 +44,13 @@ export const BanDialog = ({ onOpenChange, open, user }: UserDialogProps) => {
 		onDone: close,
 		success: m.admin_unban_done(),
 	});
+	const onSubmit = useFormDialog({
+		reset: false,
+		submit: (value: { days?: number; reason: string }) => ban.mutateAsync({ days: value.days, reason: value.reason.trim() }),
+	});
 	const form = useAppForm({
 		defaultValues: { reason: "" } as { days?: number; reason: string },
-		onSubmit: async ({ value }) => {
-			try {
-				await ban.mutateAsync({ days: value.days, reason: value.reason.trim() });
-			} catch {
-				// `useAdminAction` already toasted the failure; the dialog stays open so the admin can retry.
-			}
-		},
+		onSubmit,
 		validators: { onChange: banSchema },
 	});
 	const handleUnban = useCallback(() => unban.mutateAsync(undefined), [unban]);

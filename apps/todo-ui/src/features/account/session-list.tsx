@@ -1,6 +1,7 @@
 import {
 	ActionButton,
 	Badge,
+	EmptyState,
 	Table,
 	TableBody,
 	TableCell,
@@ -87,7 +88,7 @@ export const SessionList = () => {
 		return <p className="text-destructive">{m.account_sessions_error()}</p>;
 	}
 	if (sessions.data.length === 0) {
-		return <p className="text-muted-foreground">{m.account_sessions_empty()}</p>;
+		return <EmptyState title={m.account_sessions_empty()} />;
 	}
 
 	return (

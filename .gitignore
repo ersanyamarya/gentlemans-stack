@@ -44,6 +44,11 @@ Thumbs.db
 .env.local
 .env.*.local
 
+# Playwright e2e: .auth holds live session cookies; reports and traces can hold typed form values
+apps/todo-ui/e2e/.auth/
+apps/todo-ui/test-results/
+apps/todo-ui/playwright-report/
+
 .nx/cache
 .nx/workspace-data
 .nx/migrate-runs

@@ -39,7 +39,7 @@ export const LoginPage = () => {
 		<main className="mx-auto flex min-h-screen max-w-md flex-col justify-center gap-6 px-6 py-16">
 			<h1 className="font-bold text-3xl tracking-tight">{isSignUp ? m.login_sign_up_title() : m.login_sign_in_title()}</h1>
 			<Card className="p-6">
-				<form className="flex flex-col gap-4" onSubmit={handleSubmit}>
+				<form className="flex flex-col gap-4" method="post" onSubmit={handleSubmit}>
 					{isSignUp ? <Input aria-label={m.login_name()} name="name" placeholder={m.login_name()} required /> : null}
 					<Input aria-label={m.login_email()} name="email" placeholder={m.login_email()} required type="email" />
 					<Input

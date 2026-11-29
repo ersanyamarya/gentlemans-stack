@@ -91,4 +91,34 @@ describe("ArrayField", () => {
 		fireEvent.click(screen.getByRole("button", { name: "Add item" }));
 		expect(onAdd).toHaveBeenCalledTimes(1);
 	});
+
+	describe("drag handle", () => {
+		const handles = () => screen.getAllByRole("button", { name: "Drag to reorder" });
+		const drag = (from: number, to: number) => {
+			const dataTransfer = { effectAllowed: "", setDragImage: vi.fn() };
+			fireEvent.dragStart(handles()[from] as HTMLElement, { dataTransfer });
+			const row = document.querySelectorAll("[data-slot=array-field-row]")[to] as HTMLElement;
+			fireEvent.dragOver(row, { dataTransfer });
+			fireEvent.drop(row, { dataTransfer });
+		};
+
+		it("moves a row to where it is dropped, and the buttons still work", () => {
+			render(<List dragLabel="Drag to reorder" />);
+			drag(0, 2);
+			expect(values()).toEqual(["b", "c", "a"]);
+			fireEvent.click(screen.getByRole("button", { name: "Move up 3" }));
+			expect(values()).toEqual(["b", "a", "c"]);
+		});
+
+		it("shows no handle without dragLabel, when not reorderable or with one row", () => {
+			render(<List />);
+			expect(screen.queryAllByRole("button", { name: "Drag to reorder" })).toHaveLength(0);
+			cleanup();
+			render(<List dragLabel="Drag to reorder" reorderable={false} />);
+			expect(screen.queryAllByRole("button", { name: "Drag to reorder" })).toHaveLength(0);
+			cleanup();
+			render(<List dragLabel="Drag to reorder" initial={["a"]} />);
+			expect(screen.queryAllByRole("button", { name: "Drag to reorder" })).toHaveLength(0);
+		});
+	});
 });
