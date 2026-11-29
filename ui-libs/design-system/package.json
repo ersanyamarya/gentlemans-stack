@@ -57,6 +57,9 @@
     "vitest": "catalog:",
     "zod": "catalog:"
   },
+  "peerDependencies": {
+    "zod": "catalog:"
+  },
   "nx": {
     "name": "design-system",
     "targets": {

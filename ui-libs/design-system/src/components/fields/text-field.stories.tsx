@@ -29,3 +29,4 @@ export const WithDescription: Story = { args: { description: "Shown to other mem
 export const Invalid: Story = { args: { error: "Name is required." }, render };
 export const Disabled: Story = { args: { disabled: true, value: "Ada Lovelace" }, render };
 export const Multiline: Story = { args: { label: "Bio", maxLength: 500 }, render };
+export const WithCounter: Story = { args: { counter: true, label: "Bio", maxLength: 280, value: "Backend engineer." }, render };

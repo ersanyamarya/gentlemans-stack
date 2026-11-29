@@ -66,9 +66,19 @@ export const BoundNumberField = ({ showErrors, ...props }: Bound<NumberFieldProp
 	);
 };
 
-export const BoundSelectField = ({ showErrors, ...props }: Bound<SelectFieldProps>) => {
-	const field = useFieldContext<string>();
+type BoundSelectProps = Bound<SelectFieldProps> & {
+	/** For an optional enum: choosing the empty option stores `undefined` (the field is empty), not `""`. */
+	emptyAsUndefined?: boolean;
+};
+
+export const BoundSelectField = ({ emptyAsUndefined, showErrors, ...props }: BoundSelectProps) => {
+	const field = useFieldContext<string | undefined>();
 	const error = useFieldError(showErrors);
+	const { handleChange } = field;
+	const handleSelect = useCallback(
+		(value: string) => handleChange(emptyAsUndefined && value === "" ? undefined : value),
+		[emptyAsUndefined, handleChange]
+	);
 
 	return (
 		<SelectField
@@ -76,8 +86,8 @@ export const BoundSelectField = ({ showErrors, ...props }: Bound<SelectFieldProp
 			error={error}
 			name={field.name}
 			onBlur={field.handleBlur}
-			onChange={field.handleChange}
-			value={field.state.value}
+			onChange={handleSelect}
+			value={field.state.value ?? ""}
 		/>
 	);
 };

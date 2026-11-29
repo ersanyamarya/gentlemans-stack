@@ -9,6 +9,21 @@ another doc states it or it stops being true.
 
 ---
 
+## 2026-11-29 — Zod 4 `.meta()` in the form builder
+
+Pinned by `ui-libs/design-system/src/form/zod-meta-facts.spec.ts` (Zod 4.5.4):
+
+- `.meta(x)` returns a new schema; the original keeps its meta. It copies Zod's `description` to the clone but not `id`,
+  and spreading a meta that holds an `id` back into `.meta()` does not throw.
+- `.meta(x).optional()`, `.default()` and `.nullable()` leave the outer schema without meta (it stays on the inner one);
+  `.meta(x).min(n)` keeps it. So `ui.*` goes outermost and the walker (`describe-schema.ts`) merges meta from every layer.
+- Our meta key for help text is `hint`, not `description`: Zod types `description` as a string, so a locale function there
+  does not compile (and would break `z.toJSONSchema`).
+- Specs are excluded from `tsc` (`tsconfig.lib.json`), so a `// @ts-expect-error` in a spec is only proven by a manual
+  `tsc` over `src/form/**` with a temporary tsconfig that drops the exclude.
+- A `SelectField` with 7 options is a searchable combobox, and while its popover is open Radix hides the other
+  comboboxes: a spec cannot open a second popover after picking in the first without it being closed again.
+
 ## 2026-11-29 — Form system: decisions the code does not show
 
 The forms plans were deleted once finished (git history has them); what is not obvious from the code:

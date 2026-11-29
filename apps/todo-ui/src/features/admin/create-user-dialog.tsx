@@ -1,28 +1,35 @@
 import { Button, toast } from "@gentlemans-stack/design-system";
-import { useAppForm } from "@gentlemans-stack/design-system/form";
+import { defineLayout, SchemaFields, ui, useAppForm } from "@gentlemans-stack/design-system/form";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useCallback, useState } from "react";
 import { z } from "zod";
 import { authClient } from "../../lib/auth-client";
 import { unwrap } from "../../lib/auth-result";
-import { passwordVisibilityLabels } from "../../lib/form-labels";
+import { schemaFieldsLabels } from "../../lib/form-labels";
 import { email, password, requiredText } from "../../lib/form-schemas";
 import { useFormDialog } from "../../lib/use-form-dialog";
 import { m } from "../../paraglide/messages.js";
 import { USERS_KEY } from "./use-admin-action";
 
 const NAME_MAX_LENGTH = 100;
+
 const createUserSchema = z.object({
-	email: email(),
-	name: requiredText({ max: NAME_MAX_LENGTH }),
-	password: password(),
-	role: z.enum(["admin", "user"]),
+	email: ui.text(email(), { label: () => m.admin_users_email() }),
+	name: ui.text(requiredText({ max: NAME_MAX_LENGTH }), { label: () => m.admin_users_name() }),
+	password: ui.password(password(), { autoComplete: "new-password", label: () => m.admin_create_password() }),
+	role: ui.select(z.enum(["admin", "user"]).default("user"), {
+		label: () => m.admin_users_role(),
+		options: [
+			{ label: () => "user", value: "user" },
+			{ label: () => "admin", value: "admin" },
+		],
+	}),
 });
 
-const ROLE_OPTIONS = [
-	{ label: "user", value: "user" },
-	{ label: "admin", value: "admin" },
-];
+type CreateUserInput = z.input<typeof createUserSchema>;
+
+// The keys are sorted alphabetically; the rows keep the order the dialog always had.
+const createUserLayout = defineLayout(createUserSchema, { rows: ["name", "email", "password", "role"] });
 
 export const CreateUserDialog = () => {
 	const queryClient = useQueryClient();
@@ -38,7 +45,7 @@ export const CreateUserDialog = () => {
 	});
 	// The failure shows as the inline alert below (`create.isError`); the typed values stay for a retry.
 	const onSubmit = useFormDialog({
-		submit: (value: { email: string; name: string; password: string; role: string }) =>
+		submit: (value: CreateUserInput) =>
 			create.mutateAsync({
 				email: value.email.trim(),
 				name: value.name.trim(),
@@ -46,11 +53,7 @@ export const CreateUserDialog = () => {
 				role: value.role === "admin" ? "admin" : "user",
 			}),
 	});
-	const form = useAppForm({
-		defaultValues: { email: "", name: "", password: "", role: "user" },
-		onSubmit,
-		validators: { onChange: createUserSchema },
-	});
+	const form = useAppForm({ onSubmit, schema: createUserSchema });
 
 	// Closing clears the password and drops a failed attempt, as unmounting the old form did.
 	const handleOpenChange = useCallback(
@@ -71,20 +74,7 @@ export const CreateUserDialog = () => {
 				title={m.admin_create_title()}
 				trigger={<Button>{m.admin_create_open()}</Button>}
 			>
-				<form.AppField name="name">
-					{(field) => <field.Text label={m.admin_users_name()} maxLength={NAME_MAX_LENGTH} />}
-				</form.AppField>
-				<form.AppField name="email">{(field) => <field.Text label={m.admin_users_email()} type="email" />}</form.AppField>
-				<form.AppField name="password">
-					{(field) => (
-						<field.Password
-							autoComplete="new-password"
-							label={m.admin_create_password()}
-							visibilityLabels={passwordVisibilityLabels()}
-						/>
-					)}
-				</form.AppField>
-				<form.AppField name="role">{(field) => <field.Select label={m.admin_users_role()} options={ROLE_OPTIONS} />}</form.AppField>
+				<SchemaFields labels={schemaFieldsLabels()} layout={createUserLayout} />
 				{create.isError ? (
 					<p className="text-destructive text-sm" role="alert">
 						{m.admin_create_error()}

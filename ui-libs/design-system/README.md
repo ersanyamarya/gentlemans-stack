@@ -34,6 +34,37 @@ const form = useAppForm({ defaultValues, onSubmit: async ({ value }) => save(val
 - **Dialogs:** `form.Dialog` is a `FormDialog` wired to the form (submit and pending), so a form dialog is `<form.AppForm><form.Dialog ...>fields</form.Dialog></form.AppForm>`.
 - **Native select:** the 4-to-5-option control is shadcn's `native-select`, not the Radix `Select`: it works on phones and in jsdom (the Radix one hung a long jsdom test sequence, see `docs/learnings.md`).
 
+### Schema-driven forms
+
+Give `useAppForm` a Zod 4 object and `<SchemaFields />` renders the whole form: `zod` is a peer dependency, and every `ui.*` helper only attaches typed meta with `.meta()`, so the schema still validates, parses and infers like any other.
+
+```tsx
+const schema = z.object({
+	email: ui.text(email(), { label: () => m.email() }), // z.email() gives type="email", .max() gives maxLength
+	name: ui.text(requiredText({ max: 100 }), { autoComplete: "name", label: () => m.name() }),
+	role: ui.select(z.enum(["admin", "user"]).default("user"), { label: () => m.role() }), // options come from the enum
+});
+const layout = defineLayout(schema, { rows: [["name", "email"], "role"] });
+
+const form = useAppForm({ onSubmit, schema }); // derives defaultValues and validators: { onChange: schema }
+
+<form.AppForm>
+	<form.Form>
+		<SchemaFields labels={schemaFieldsLabels()} layout={layout} />
+		<form.SubmitButton>Save</form.SubmitButton>
+	</form.Form>
+</form.AppForm>;
+```
+
+- **`ui.*`:** `text`, `password`, `textarea` (a `field.Text multiline`, `counter` shows the length), `number`, `select`, `switch`, `date`, `datetime`, `tags`, `multiSelect`, `array` (an array of objects: add, remove, drag to reorder) and `group` (a nested object as a titled fieldset, names `address.city`). Each accepts only the schemas that suit it (`ui.number(z.string())` does not compile) and the meta keys `label` (required), `hint`, `placeholder`, `autoComplete`, `showErrors`, plus the ones of its widget (`options`, `suggestions`, `addLabel`, `counter`, `step`). Text meta are functions (`() => m.key()`) so they follow the locale; `hint` is not named `description` because Zod's own `description` is a string. Without a `ui.*` the widget is inferred from the type (string text, number, boolean switch, date, enum select, array of string tags, array of enum multi-select, array of object array, object group) and the label is the key.
+- **Put `ui.*` outermost:** `.meta(x).optional()` loses the meta on the outer schema (Zod keeps it on the inner one); `ui.text(z.string().optional(), ...)` keeps it where the builder looks. `.meta(x).min(3)` keeps it. A clone made with `.meta()` never inherits an `id`.
+- **From the schema:** `maxLength`, `min`, `max` (a number's range, an array's size), `step`, `type="email"` or `url` (from the format, also through a `.pipe(z.email())`), enum options, a `.default()` (the field's start value; others start `""`, `false`, `[]` or empty). An optional enum or number stores `undefined` when emptied.
+- **`labels`:** the words the meta does not carry (array, date, multi-select, password, tags, wizard chrome). The app builds them once, `schemaFieldsLabels()` in `apps/todo-ui/src/lib/form-labels.ts`. Per-field meta (`placeholder`, `addLabel`) overrides them.
+- **`defineLayout(schema, layout)`:** typed against the schema. `fields: { path: { visibleWhen: (values) => boolean } }` shows a field only while true; hidden, it unmounts and resets to its default, so a "required if" rule stays a `.superRefine` on the schema and the field `.optional()`. `rows: [["name", "age"], "bio"]` puts fields side by side (dotted paths such as `"address.city"` work inside a group); the others follow in schema order. `steps: [{ fields, id, title, description? }]` renders the whole wizard (`<form>` and `labels.wizard` included) and Next validates a group through its leaf paths.
+- **Unions:** `z.discriminatedUnion("kind", [...])` under a `ui.group` renders a select for the discriminator and only the active branch's other fields; switching resets them to the new branch's defaults.
+- **Models stay portable:** never put `ui.*` in `models/*`. A form wraps a model rule, `ui.text(someModel.shape.name, { label })`, which returns a new schema and leaves the model untouched.
+- **Limits:** `SchemaFields` reads the form from context (`<form.AppForm>`) and the schema from `useAppForm({ schema })`, or from a `schema` prop. It throws for a type with no widget. A field inside an array row cannot have `visibleWhen`. `useAppForm({ schema })` takes `schema`, `defaultValues` and `onSubmit` only; use the classic call for listeners and async validators.
+
 ## Storybook
 
 `pnpm nx run design-system:storybook` serves every component at http://localhost:6006 with the real tokens, light and dark. `pnpm nx run design-system:build-storybook` builds it to `dist/storybook/design-system`. Telemetry is off.

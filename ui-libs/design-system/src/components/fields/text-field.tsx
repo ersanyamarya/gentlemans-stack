@@ -9,6 +9,8 @@ const MULTILINE_ABOVE = 200;
 
 export type TextFieldProps = FieldBaseProps<string> & {
 	autoComplete?: string;
+	/** With `maxLength`, shows the typed length out of the maximum under the field. */
+	counter?: boolean;
 	maxLength?: number;
 	/** Forces a Textarea (true) or an Input (false); by default `maxLength` above 200 picks the Textarea, but only for `type="text"` (an email or URL is always one line). */
 	multiline?: boolean;
@@ -20,6 +22,7 @@ export type TextFieldProps = FieldBaseProps<string> & {
 
 export const TextField = ({
 	autoComplete,
+	counter,
 	description,
 	disabled,
 	error,
@@ -43,8 +46,12 @@ export const TextField = ({
 
 	return (
 		<FieldShell description={description} disabled={disabled} error={error} hideLabel={hideLabel} id={id} label={label}>
-			{(control) =>
-				isMultiline ? (
+			{(shellControl) => {
+				const counterId = counter && maxLength !== undefined ? `${shellControl.id}-counter` : undefined;
+				const control = counterId
+					? { ...shellControl, "aria-describedby": [shellControl["aria-describedby"], counterId].filter(Boolean).join(" ") }
+					: shellControl;
+				const input = isMultiline ? (
 					<Textarea
 						{...control}
 						autoComplete={autoComplete}
@@ -72,8 +79,19 @@ export const TextField = ({
 						type={type}
 						value={value}
 					/>
-				)
-			}
+				);
+
+				return (
+					<>
+						{input}
+						{counterId ? (
+							<p className="text-end text-muted-foreground text-xs tabular-nums" id={counterId}>
+								{value.length} / {maxLength}
+							</p>
+						) : null}
+					</>
+				);
+			}}
 		</FieldShell>
 	);
 };

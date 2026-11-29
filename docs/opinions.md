@@ -118,6 +118,9 @@ SDKs.
 - **TanStack Form** + **Zod 4** (through Standard Schema, no resolver) + the shadcn `Field` components is the only form
   stack: one schema library for the contracts and the forms, typed field names and values, and inline errors without
   per-form state. How to write a form is in CLAUDE.md's Conventions.
+- **Form UI meta lives in the form's own Zod schema** (`ui.*` over Zod 4 `.meta()`, one `*-form.tsx` per form), never in
+  `models/*`: models stay portable to the server and Flutter, and a form is rarely the API payload. A form wraps a model
+  rule instead of sharing the schema.
 - **`@inlang/paraglide-js`** is the only i18n/locale-routing mechanism.
 
 ## Mobile: Flutter, themed from the same tokens as the web

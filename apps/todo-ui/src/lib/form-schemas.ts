@@ -3,7 +3,8 @@ import { z } from "zod";
 import { m } from "../paraglide/messages.js";
 
 /*
- * Form schema pattern (copy it for every form that uses `useAppForm`).
+ * The rules several forms share (`requiredText`, `email`, `password`, ...), as Zod builders. A form itself is one
+ * `*-form.tsx` that wraps them with `ui.*` meta (see CLAUDE.md, Forms).
  *
  * - A schema is built once, at module load, but its messages are not: every message is a Zod 4 `error` function, so it
  *   runs when an issue is produced and reads the current locale then. A plain string (`.min(1, m.form_required())`)
@@ -11,7 +12,6 @@ import { m } from "../paraglide/messages.js";
  * - Reuse the shared limits from `@gentlemans-stack/workspace-model` (for example `WORKSPACE_NAME_MAX_LENGTH`) so the form
  *   and the contract agree on one number.
  * - Domain pieces that more than one form needs live here too (`inviteEmail`, `invitableRole`, `inviteRowsSchema`).
- * - Compose a form schema with `z.object({ ... })` from these builders and pass it as `validators: { onChange: schema }`.
  */
 
 const required = { error: () => m.form_required() };

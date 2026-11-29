@@ -4,6 +4,8 @@ import { TextField } from "./text-field";
 
 afterEach(cleanup);
 
+const COUNTER_PATTERN = / \/ /;
+
 describe("TextField", () => {
 	it("labels the input and reports typed text", () => {
 		const onChange = vi.fn();
@@ -52,5 +54,17 @@ describe("TextField", () => {
 		expect(input.disabled).toBe(true);
 		fireEvent.blur(input);
 		expect(onBlur).toHaveBeenCalledTimes(1);
+	});
+
+	it("shows the length out of maxLength and links it to the input", () => {
+		render(<TextField counter label="Bio" maxLength={280} onChange={vi.fn()} value="hello" />);
+		const counter = screen.getByText("5 / 280");
+		expect(screen.getByLabelText("Bio").getAttribute("aria-describedby")).toContain(counter.id);
+	});
+
+	it("shows no counter without the prop or without maxLength", () => {
+		render(<TextField label="A" maxLength={10} onChange={vi.fn()} value="x" />);
+		render(<TextField counter label="B" onChange={vi.fn()} value="x" />);
+		expect(screen.queryByText(COUNTER_PATTERN)).toBeNull();
 	});
 });

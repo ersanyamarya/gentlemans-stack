@@ -2,6 +2,8 @@ import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/re
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { z } from "zod";
 import type { ShowErrors } from "./field-error";
+import { ui } from "./form-meta";
+import { SchemaFields } from "./schema-fields";
 import { useAppForm } from "./use-app-form";
 
 afterEach(cleanup);
@@ -328,5 +330,53 @@ describe("field.MultiSelect and field.Tags", () => {
 		fireEvent.keyDown(document.body, { key: "Escape" });
 		fireEvent.click(screen.getByRole("button", { name: "Save" }));
 		await waitFor(() => expect(onSubmit).toHaveBeenCalledWith({ labels: ["bug"], roles: ["admin"] }));
+	});
+});
+
+const schemaFirst = z.object({
+	email: ui.text(z.email("Enter a valid email"), { label: () => "Email" }),
+	role: ui.text(z.string().min(1, "Role is required"), { label: () => "Role" }),
+});
+
+const schemaLabels = {
+	array: { add: "Add", drag: "Drag", moveDown: "Down", moveUp: "Up", remove: "Remove" },
+	date: { placeholder: "Pick", time: "Time" },
+	multiSelect: { empty: "None", placeholder: "Pick", remove: "Remove", search: "Search" },
+	password: { hide: "Hide", show: "Show" },
+	tags: { remove: "Remove" },
+};
+
+const SchemaFirst = ({ onSubmit }: { onSubmit: (value: { email: string; role: string }) => void }) => {
+	const form = useAppForm({
+		defaultValues: { role: "member" },
+		onSubmit: ({ value }) => onSubmit(value),
+		schema: schemaFirst,
+	});
+
+	return (
+		<form.AppForm>
+			<form.Form>
+				<SchemaFields labels={schemaLabels} />
+				<form.SubmitButton>Save</form.SubmitButton>
+			</form.Form>
+		</form.AppForm>
+	);
+};
+
+describe("useAppForm({ schema })", () => {
+	it("derives the defaults, lets defaultValues override them, and renders SchemaFields without a schema prop", () => {
+		render(<SchemaFirst onSubmit={vi.fn()} />);
+		expect((screen.getByLabelText("Email") as HTMLInputElement).value).toBe("");
+		expect((screen.getByLabelText("Role") as HTMLInputElement).value).toBe("member");
+	});
+
+	it("validates with the schema and submits the typed value", async () => {
+		const onSubmit = vi.fn();
+		render(<SchemaFirst onSubmit={onSubmit} />);
+		fireEvent.change(screen.getByLabelText("Email"), { target: { value: "nope" } });
+		expect(await screen.findByText("Enter a valid email")).toBeTruthy();
+		fireEvent.change(screen.getByLabelText("Email"), { target: { value: "ada@example.com" } });
+		fireEvent.click(screen.getByRole("button", { name: "Save" }));
+		await waitFor(() => expect(onSubmit).toHaveBeenCalledWith({ email: "ada@example.com", role: "member" }));
 	});
 });
