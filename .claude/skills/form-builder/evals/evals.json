@@ -1,0 +1,20 @@
+{
+  "evals": [
+    {
+      "prompt": "Add an invite-member form with name, email, role (admin/user) and an optional message up to 280 characters.",
+      "expected": "Creates one *-form.tsx with a z.object whose fields are wrapped in ui.text/ui.select/ui.textarea (ui outermost), labels as () => m.key(), keys sorted, useAppForm({ schema, onSubmit }) and SchemaFields; adds the paraglide keys to en.json and de.json; adds a spec."
+    },
+    {
+      "prompt": "In the profile form, show Company only when employment is employed, and require it then.",
+      "expected": "Makes company ui.text(z.string().optional(), ...), adds fields.company.visibleWhen in defineLayout and a superRefine on the object for the required rule; does not put the rule in visibleWhen."
+    },
+    {
+      "prompt": "Turn the onboarding form into three steps.",
+      "expected": "Adds steps to defineLayout with id, title function and fields; renders SchemaFields with that layout without wrapping it in form.Form; passes labels from schemaFieldsLabels()."
+    },
+    {
+      "prompt": "Add a ui.text label to the user model's name field in models/user-model.",
+      "expected": "Refuses to put ui.* in models/*; wraps the model rule in the form file instead: ui.text(userModel.shape.name, { label })."
+    }
+  ]
+}
