@@ -1,9 +1,7 @@
-import { expect, openCreateWorkspace, test, workspaceSubmenu } from "./fixtures";
+import { expect, openCreateWorkspace, test } from "./fixtures";
 
 test("an invalid name shows the inline error, a valid one becomes the active workspace", async ({ page }) => {
 	const name = `E2E workspace ${Date.now()}`;
-	await page.goto("/dashboard");
-	await page.waitForLoadState("networkidle");
 	const dialog = await openCreateWorkspace({ page });
 	const nameInput = dialog.getByLabel("Name", { exact: true });
 
@@ -17,6 +15,5 @@ test("an invalid name shows the inline error, a valid one becomes the active wor
 	await dialog.getByRole("button", { exact: true, name: "Create" }).click();
 	await expect(dialog).toBeHidden();
 
-	await page.getByRole("button", { name: "Open profile menu" }).click();
-	await expect(workspaceSubmenu(page)).toHaveAccessibleName(name);
+	await expect(page.getByRole("button", { name: "Active workspace" })).toContainText(name);
 });

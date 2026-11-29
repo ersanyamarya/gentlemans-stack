@@ -10,6 +10,7 @@ const TODO = {
 	id: "507f1f77bcf86cd799439011",
 	ownerId: "u1",
 	title: "Write plan",
+	workspaceId: "507f1f77bcf86cd799439022",
 };
 
 const mocks = vi.hoisted(() => ({
@@ -23,6 +24,24 @@ const mocks = vi.hoisted(() => ({
 
 vi.mock("../workspaces/active-workspace", () => ({
 	useActiveWorkspace: () => ({ active: mocks.active.current, isLoading: false, setActiveId: vi.fn(), workspaces: [] }),
+}));
+
+vi.mock("../../lib/auth-client", () => ({ authClient: { useSession: () => ({ data: { user: { id: "u2" } } }) } }));
+
+vi.mock("../../lib/iam-orpc", () => ({
+	iamOrpc: {
+		members: {
+			list: {
+				queryOptions: () => ({
+					queryFn: async () => [
+						{ email: "a@example.com", name: "Ada Admin", role: "admin", userId: "u1" },
+						{ email: "m@example.com", name: "Me Member", role: "member", userId: "u2" },
+					],
+					queryKey: ["members"],
+				}),
+			},
+		},
+	},
 }));
 
 vi.mock("../../lib/orpc", () => ({
@@ -100,5 +119,18 @@ describe("TodoList", () => {
 
 		expect(screen.getByText("Create or select a workspace to see its todos.")).toBeTruthy();
 		expect(screen.queryByPlaceholderText("What needs doing?")).toBeNull();
+	});
+
+	it("shows who added each todo: a member's name, you, or a former member", async () => {
+		mocks.todos.current = [
+			TODO,
+			{ ...TODO, id: "507f1f77bcf86cd799439012", ownerId: "u2", title: "Mine" },
+			{ ...TODO, id: "507f1f77bcf86cd799439013", ownerId: "gone", title: "Orphan" },
+		];
+		renderTodoList();
+
+		expect(await screen.findByText("Added by Ada Admin")).toBeTruthy();
+		expect(screen.getByText("Added by you")).toBeTruthy();
+		expect(screen.getByText("Added by a former member")).toBeTruthy();
 	});
 });

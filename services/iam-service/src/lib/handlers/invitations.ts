@@ -17,18 +17,15 @@ const hashToken = (token: string) => createHash("sha256").update(token).digest("
 
 const notFound = (resource: string) => new AppError("RESOURCE_NOT_FOUND", { resource });
 
+type AcceptResult = Awaited<ReturnType<InvitationDomainRepository["acceptInvitation"]>>;
+
 export const createInvitationHandlers = ({
 	implementers: { guarded, open },
 	invitationRepository,
 	workspaceRepository,
-}: InvitationHandlersParams) => ({
-	accept: open.invitations.accept.handler(async ({ context, input }) => {
-		const result = await invitationRepository.acceptInvitation({
-			email: context.principal.claims.email,
-			now: new Date(),
-			tokenHash: hashToken(input.token),
-			userId: callerId(context),
-		});
+}: InvitationHandlersParams) => {
+	/** Turns the repository's accept result into the joined workspace, or the error the contract declares. */
+	const joinedWorkspace = async (result: AcceptResult) => {
 		switch (result.status) {
 			case "accepted": {
 				const workspace = await workspaceRepository.findById(result.workspaceId);
@@ -51,34 +48,73 @@ export const createInvitationHandlers = ({
 			default:
 				throw new AppError("INTERNAL_SERVICE_ERROR", {}, { cause: "unknown_accept_status" });
 		}
-	}),
+	};
 
-	create: guarded.invitations.create.handler(async ({ context, input }) => {
-		const token = randomBytes(32).toString("base64url");
-		const invitation = await invitationRepository.create({
-			email: input.email,
-			expiresAt: new Date(Date.now() + INVITE_TTL_MS),
-			invitedBy: callerId(context),
-			role: input.role,
-			tokenHash: hashToken(token),
-			workspaceId: input.workspaceId,
-		});
-		return { ...invitation, token };
-	}),
+	return {
+		accept: open.invitations.accept.handler(async ({ context, input }) =>
+			joinedWorkspace(
+				await invitationRepository.acceptInvitation({
+					email: context.principal.claims.email,
+					now: new Date(),
+					tokenHash: hashToken(input.token),
+					userId: callerId(context),
+				})
+			)
+		),
 
-	list: guarded.invitations.list.handler(({ input }) =>
-		invitationRepository.listPending({ now: new Date(), workspaceId: input.workspaceId })
-	),
+		acceptMine: open.invitations.acceptMine.handler(async ({ context, input }) =>
+			joinedWorkspace(
+				await invitationRepository.acceptInvitation({
+					email: context.principal.claims.email,
+					invitationId: input.invitationId,
+					now: new Date(),
+					userId: callerId(context),
+				})
+			)
+		),
 
-	revoke: guarded.invitations.revoke.handler(async ({ input }) => {
-		const invitation = await invitationRepository.revoke({
-			id: input.invitationId,
-			now: new Date(),
-			workspaceId: input.workspaceId,
-		});
-		if (!invitation) {
-			throw notFound("invitation");
-		}
-		return invitation;
-	}),
-});
+		create: guarded.invitations.create.handler(async ({ context, input }) => {
+			const token = randomBytes(32).toString("base64url");
+			const invitation = await invitationRepository.create({
+				email: input.email,
+				expiresAt: new Date(Date.now() + INVITE_TTL_MS),
+				invitedBy: callerId(context),
+				role: input.role,
+				tokenHash: hashToken(token),
+				workspaceId: input.workspaceId,
+			});
+			return { ...invitation, token };
+		}),
+
+		list: guarded.invitations.list.handler(({ input }) =>
+			invitationRepository.listPending({ now: new Date(), workspaceId: input.workspaceId })
+		),
+
+		listMine: open.invitations.listMine.handler(async ({ context }) => {
+			const invitations = await invitationRepository.listForEmail({
+				email: context.principal.claims.email,
+				now: new Date(),
+			});
+			const named = await Promise.all(
+				invitations.map(async (invitation) => ({
+					...invitation,
+					workspaceName: (await workspaceRepository.findById(invitation.workspaceId))?.name ?? "",
+				}))
+			);
+			// A workspace deleted after the invite was sent has no name; there is nothing to join.
+			return named.filter((invitation) => invitation.workspaceName !== "");
+		}),
+
+		revoke: guarded.invitations.revoke.handler(async ({ input }) => {
+			const invitation = await invitationRepository.revoke({
+				id: input.invitationId,
+				now: new Date(),
+				workspaceId: input.workspaceId,
+			});
+			if (!invitation) {
+				throw notFound("invitation");
+			}
+			return invitation;
+		}),
+	};
+};

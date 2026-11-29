@@ -16,9 +16,13 @@ import { Route as LoginRouteImport } from './routes/login'
 import { Route as DashboardIndexRouteImport } from './routes/dashboard/index'
 import { Route as DashboardAccountRouteImport } from './routes/dashboard/account'
 import { Route as DashboardAdminRouteImport } from './routes/dashboard/admin'
+import { Route as DashboardSettingsRouteImport } from './routes/dashboard/settings'
 import { Route as DashboardTodosRouteImport } from './routes/dashboard/todos'
 import { Route as DashboardWorkspaceRouteImport } from './routes/dashboard/workspace'
 import { Route as DashboardInviteTokenRouteImport } from './routes/dashboard/invite.$token'
+import { Route as DashboardSettingsIndexRouteImport } from './routes/dashboard/settings.index'
+import { Route as DashboardSettingsAccountRouteImport } from './routes/dashboard/settings.account'
+import { Route as DashboardSettingsWorkspaceRouteImport } from './routes/dashboard/settings.workspace'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -55,6 +59,11 @@ const DashboardAdminRoute = DashboardAdminRouteImport.update({
   path: '/admin',
   getParentRoute: () => DashboardRoute,
 } as any)
+const DashboardSettingsRoute = DashboardSettingsRouteImport.update({
+  id: '/settings',
+  path: '/settings',
+  getParentRoute: () => DashboardRoute,
+} as any)
 const DashboardTodosRoute = DashboardTodosRouteImport.update({
   id: '/todos',
   path: '/todos',
@@ -70,6 +79,23 @@ const DashboardInviteTokenRoute = DashboardInviteTokenRouteImport.update({
   path: '/invite/$token',
   getParentRoute: () => DashboardRoute,
 } as any)
+const DashboardSettingsIndexRoute = DashboardSettingsIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => DashboardSettingsRoute,
+} as any)
+const DashboardSettingsAccountRoute =
+  DashboardSettingsAccountRouteImport.update({
+    id: '/account',
+    path: '/account',
+    getParentRoute: () => DashboardSettingsRoute,
+  } as any)
+const DashboardSettingsWorkspaceRoute =
+  DashboardSettingsWorkspaceRouteImport.update({
+    id: '/workspace',
+    path: '/workspace',
+    getParentRoute: () => DashboardSettingsRoute,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -78,10 +104,14 @@ export interface FileRoutesByFullPath {
   '/login': typeof LoginRoute
   '/dashboard/account': typeof DashboardAccountRoute
   '/dashboard/admin': typeof DashboardAdminRoute
+  '/dashboard/settings': typeof DashboardSettingsRouteWithChildren
   '/dashboard/todos': typeof DashboardTodosRoute
   '/dashboard/workspace': typeof DashboardWorkspaceRoute
   '/dashboard/': typeof DashboardIndexRoute
   '/dashboard/invite/$token': typeof DashboardInviteTokenRoute
+  '/dashboard/settings/account': typeof DashboardSettingsAccountRoute
+  '/dashboard/settings/workspace': typeof DashboardSettingsWorkspaceRoute
+  '/dashboard/settings/': typeof DashboardSettingsIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -93,6 +123,9 @@ export interface FileRoutesByTo {
   '/dashboard/workspace': typeof DashboardWorkspaceRoute
   '/dashboard': typeof DashboardIndexRoute
   '/dashboard/invite/$token': typeof DashboardInviteTokenRoute
+  '/dashboard/settings/account': typeof DashboardSettingsAccountRoute
+  '/dashboard/settings/workspace': typeof DashboardSettingsWorkspaceRoute
+  '/dashboard/settings': typeof DashboardSettingsIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -102,10 +135,14 @@ export interface FileRoutesById {
   '/login': typeof LoginRoute
   '/dashboard/account': typeof DashboardAccountRoute
   '/dashboard/admin': typeof DashboardAdminRoute
+  '/dashboard/settings': typeof DashboardSettingsRouteWithChildren
   '/dashboard/todos': typeof DashboardTodosRoute
   '/dashboard/workspace': typeof DashboardWorkspaceRoute
   '/dashboard/': typeof DashboardIndexRoute
   '/dashboard/invite/$token': typeof DashboardInviteTokenRoute
+  '/dashboard/settings/account': typeof DashboardSettingsAccountRoute
+  '/dashboard/settings/workspace': typeof DashboardSettingsWorkspaceRoute
+  '/dashboard/settings/': typeof DashboardSettingsIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -116,10 +153,14 @@ export interface FileRouteTypes {
     | '/login'
     | '/dashboard/account'
     | '/dashboard/admin'
+    | '/dashboard/settings'
     | '/dashboard/todos'
     | '/dashboard/workspace'
     | '/dashboard/'
     | '/dashboard/invite/$token'
+    | '/dashboard/settings/account'
+    | '/dashboard/settings/workspace'
+    | '/dashboard/settings/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -131,6 +172,9 @@ export interface FileRouteTypes {
     | '/dashboard/workspace'
     | '/dashboard'
     | '/dashboard/invite/$token'
+    | '/dashboard/settings/account'
+    | '/dashboard/settings/workspace'
+    | '/dashboard/settings'
   id:
     | '__root__'
     | '/'
@@ -139,10 +183,14 @@ export interface FileRouteTypes {
     | '/login'
     | '/dashboard/account'
     | '/dashboard/admin'
+    | '/dashboard/settings'
     | '/dashboard/todos'
     | '/dashboard/workspace'
     | '/dashboard/'
     | '/dashboard/invite/$token'
+    | '/dashboard/settings/account'
+    | '/dashboard/settings/workspace'
+    | '/dashboard/settings/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -203,6 +251,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DashboardAdminRouteImport
       parentRoute: typeof DashboardRoute
     }
+    '/dashboard/settings': {
+      id: '/dashboard/settings'
+      path: '/settings'
+      fullPath: '/dashboard/settings'
+      preLoaderRoute: typeof DashboardSettingsRouteImport
+      parentRoute: typeof DashboardRoute
+    }
     '/dashboard/todos': {
       id: '/dashboard/todos'
       path: '/todos'
@@ -224,12 +279,49 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DashboardInviteTokenRouteImport
       parentRoute: typeof DashboardRoute
     }
+    '/dashboard/settings/': {
+      id: '/dashboard/settings/'
+      path: '/'
+      fullPath: '/dashboard/settings/'
+      preLoaderRoute: typeof DashboardSettingsIndexRouteImport
+      parentRoute: typeof DashboardSettingsRoute
+    }
+    '/dashboard/settings/account': {
+      id: '/dashboard/settings/account'
+      path: '/account'
+      fullPath: '/dashboard/settings/account'
+      preLoaderRoute: typeof DashboardSettingsAccountRouteImport
+      parentRoute: typeof DashboardSettingsRoute
+    }
+    '/dashboard/settings/workspace': {
+      id: '/dashboard/settings/workspace'
+      path: '/workspace'
+      fullPath: '/dashboard/settings/workspace'
+      preLoaderRoute: typeof DashboardSettingsWorkspaceRouteImport
+      parentRoute: typeof DashboardSettingsRoute
+    }
   }
 }
+
+interface DashboardSettingsRouteChildren {
+  DashboardSettingsAccountRoute: typeof DashboardSettingsAccountRoute
+  DashboardSettingsWorkspaceRoute: typeof DashboardSettingsWorkspaceRoute
+  DashboardSettingsIndexRoute: typeof DashboardSettingsIndexRoute
+}
+
+const DashboardSettingsRouteChildren: DashboardSettingsRouteChildren = {
+  DashboardSettingsAccountRoute: DashboardSettingsAccountRoute,
+  DashboardSettingsWorkspaceRoute: DashboardSettingsWorkspaceRoute,
+  DashboardSettingsIndexRoute: DashboardSettingsIndexRoute,
+}
+
+const DashboardSettingsRouteWithChildren =
+  DashboardSettingsRoute._addFileChildren(DashboardSettingsRouteChildren)
 
 interface DashboardRouteChildren {
   DashboardAccountRoute: typeof DashboardAccountRoute
   DashboardAdminRoute: typeof DashboardAdminRoute
+  DashboardSettingsRoute: typeof DashboardSettingsRouteWithChildren
   DashboardTodosRoute: typeof DashboardTodosRoute
   DashboardWorkspaceRoute: typeof DashboardWorkspaceRoute
   DashboardIndexRoute: typeof DashboardIndexRoute
@@ -239,6 +331,7 @@ interface DashboardRouteChildren {
 const DashboardRouteChildren: DashboardRouteChildren = {
   DashboardAccountRoute: DashboardAccountRoute,
   DashboardAdminRoute: DashboardAdminRoute,
+  DashboardSettingsRoute: DashboardSettingsRouteWithChildren,
   DashboardTodosRoute: DashboardTodosRoute,
   DashboardWorkspaceRoute: DashboardWorkspaceRoute,
   DashboardIndexRoute: DashboardIndexRoute,

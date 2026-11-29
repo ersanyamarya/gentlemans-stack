@@ -21,13 +21,11 @@ import {
 	useTheme,
 } from "@gentlemans-stack/design-system";
 import { Link, useNavigate } from "@tanstack/react-router";
-import { ChevronsUpDown, Languages, LogOut, Palette, Settings2, User } from "lucide-react";
-import { useCallback, useState } from "react";
+import { ChevronsUpDown, Languages, LogOut, Palette, Settings2 } from "lucide-react";
+import { useCallback } from "react";
 import { authClient } from "../../lib/auth-client";
 import { m } from "../../paraglide/messages.js";
 import { getLocale, type Locale, locales, setLocale } from "../../paraglide/runtime.js";
-import { CreateWorkspaceDialog } from "../workspaces/create-workspace-dialog";
-import { WorkspaceMenuItems } from "../workspaces/workspace-menu-items";
 
 // Each language is named in itself, so it stays readable whichever language is active.
 const LANGUAGE_NAMES: Record<Locale, string> = { de: "Deutsch", en: "English" };
@@ -47,8 +45,6 @@ export const NavUser = () => {
 	const navigate = useNavigate();
 	const { isMobile } = useSidebar();
 	const { setTheme, theme } = useTheme();
-	const [createOpen, setCreateOpen] = useState(false);
-	const openCreate = useCallback(() => setCreateOpen(true), []);
 	const handleSignOut = useCallback(async () => {
 		await authClient.signOut();
 		await navigate({ to: "/" });
@@ -85,16 +81,9 @@ export const NavUser = () => {
 						</DropdownMenuLabel>
 						<DropdownMenuSeparator />
 						<DropdownMenuItem asChild>
-							<Link to="/dashboard/account">
-								<User />
-								{m.menu_profile()}
-							</Link>
-						</DropdownMenuItem>
-						<WorkspaceMenuItems onCreate={openCreate} />
-						<DropdownMenuItem asChild>
-							<Link to="/dashboard/workspace">
+							<Link to="/dashboard/settings">
 								<Settings2 />
-								{m.menu_workspace_management()}
+								{m.menu_settings()}
 							</Link>
 						</DropdownMenuItem>
 						<DropdownMenuSub>
@@ -133,7 +122,6 @@ export const NavUser = () => {
 					</DropdownMenuContent>
 				</DropdownMenu>
 			</SidebarMenuItem>
-			<CreateWorkspaceDialog onOpenChange={setCreateOpen} open={createOpen} />
 		</SidebarMenu>
 	);
 };

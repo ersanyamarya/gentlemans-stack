@@ -9,9 +9,8 @@ test("three invite rows create three links in the ready view", async ({ page }) 
 	await page.waitForLoadState("networkidle");
 	await createWorkspace({ name: `E2E invites ${stamp}`, page });
 
-	await page.goto("/dashboard/workspace");
+	await page.goto("/dashboard/settings/workspace?section=invites");
 	await page.waitForLoadState("networkidle");
-	await page.getByRole("tab", { name: "Invites" }).click();
 	await page.getByRole("button", { name: "Invite member" }).click();
 	const dialog = page.getByRole("dialog", { name: "Invite members" });
 	await dialog.getByRole("button", { name: "Add another" }).click();

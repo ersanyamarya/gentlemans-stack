@@ -378,3 +378,46 @@ describe("invitations.accept", () => {
 		});
 	});
 });
+
+describe("invitations.listMine and acceptMine", () => {
+	it("lists the invites addressed to the caller with the workspace name, and nothing for anyone else", async () => {
+		const { id, invitee, owner, workspaceId } = await seedInvite("admin");
+
+		const mine = (await (await request(invitee, "GET", "/invitations/mine")).json()) as Record<string, unknown>[];
+
+		expect(mine).toHaveLength(1);
+		expect(mine[0]).toMatchObject({ id, role: "admin", workspaceId, workspaceName: "Home" });
+		expect(mine[0]?.token).toBeUndefined();
+		expect(await (await request(owner, "GET", "/invitations/mine")).json()).toEqual([]);
+		expect((await request(undefined, "GET", "/invitations/mine")).status).toBe(401);
+	});
+
+	it("joins through the invitation id, then drops it from the list", async () => {
+		const { id, invitee, workspaceId } = await seedInvite("viewer");
+
+		const response = await request(invitee, "POST", `/invitations/${id}/accept`);
+
+		expect(response.status).toBe(200);
+		expect(await memberIds(workspaceId)).toContain(invitee.id);
+		expect(await (await request(invitee, "GET", "/invitations/mine")).json()).toEqual([]);
+	});
+
+	it("refuses to accept someone else's invitation as 403 email_mismatch", async () => {
+		const { id, workspaceId } = await seedInvite();
+		const intruder = await signUp("intruder");
+
+		expect(await errorOf(await request(intruder, "POST", `/invitations/${id}/accept`))).toEqual({
+			code: "USER_UNAUTHORIZED",
+			data: { cause: "email_mismatch" },
+			status: 403,
+		});
+		expect(await memberIds(workspaceId)).not.toContain(intruder.id);
+	});
+
+	it("hides an invite whose workspace was deleted", async () => {
+		const { invitee, owner, workspaceId } = await seedInvite();
+		await request(owner, "DELETE", `/workspaces/${workspaceId}`);
+
+		expect(await (await request(invitee, "GET", "/invitations/mine")).json()).toEqual([]);
+	});
+});

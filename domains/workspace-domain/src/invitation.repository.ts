@@ -23,6 +23,9 @@ export type AcceptInvitationResult =
 	| { status: "accepted"; workspaceId: string }
 	| { status: "already_member" | "email_mismatch" | "invite_expired" | "invite_used" | "not_found" | "workspace_not_found" };
 
+/** An invite is found by the hash of its link token, or by its id when the invitee accepts from their own list. */
+type AcceptTarget = { invitationId?: never; tokenHash: string } | { invitationId: string; tokenHash?: never };
+
 type AcceptRefusal = Exclude<AcceptInvitationResult, { status: "accepted" }>["status"];
 
 // Marks an error thrown only to roll the accept transaction back, carrying the refusal to report.
@@ -64,6 +67,7 @@ export const createInvitationDomainRepository = (mongooseConnection: Connection,
 		 */
 		acceptInvitation: async ({
 			email,
+			invitationId,
 			now,
 			tokenHash,
 			userId,
@@ -71,12 +75,13 @@ export const createInvitationDomainRepository = (mongooseConnection: Connection,
 			/** The signed-in user's email; `undefined` never matches. */
 			email: string | undefined;
 			now: Date;
-			tokenHash: string;
 			userId: string;
-		}): Promise<AcceptInvitationResult> => {
+		} & AcceptTarget): Promise<AcceptInvitationResult> => {
 			try {
 				return await runInTransaction(async (dbSession): Promise<AcceptInvitationResult> => {
-					const invitation = await InvitationModel.findOne({ tokenHash }).session(dbSession);
+					const invitation = await InvitationModel.findOne(tokenHash === undefined ? { _id: invitationId } : { tokenHash }).session(
+						dbSession
+					);
 					if (!invitation) {
 						return { status: "not_found" };
 					}
@@ -131,6 +136,20 @@ export const createInvitationDomainRepository = (mongooseConnection: Connection,
 			toInvitation(
 				await InvitationModel.create({ email: normalizeEmail(email), expiresAt, invitedBy, role, tokenHash, workspaceId })
 			),
+
+		/** Invites addressed to `email` that can still be accepted at `now`. Newest first. */
+		listForEmail: async ({ email, now }: { email: string | undefined; now: Date }): Promise<Invitation[]> => {
+			if (email === undefined) {
+				return [];
+			}
+			const documents = await InvitationModel.find({
+				email: normalizeEmail(email),
+				expiresAt: { $gt: now },
+				revokedAt: null,
+				usedAt: null,
+			}).sort({ createdAt: -1 });
+			return documents.map(toInvitation);
+		},
 
 		/** Invites of one workspace that can still be accepted at `now`: not used, not revoked, not expired. Oldest first. */
 		listPending: async ({ now, workspaceId }: { now: Date; workspaceId: string }): Promise<Invitation[]> => {

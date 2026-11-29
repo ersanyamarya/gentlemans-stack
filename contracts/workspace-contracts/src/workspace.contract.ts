@@ -72,6 +72,9 @@ export const createdInvitationSchema = invitationSchema
 export const revokeInvitationInputSchema = workspaceInput
 	.extend({ invitationId: invitationIdSchema })
 	.meta({ id: "RevokeInvitationInput" });
+export const acceptMyInvitationInputSchema = z.object({ invitationId: invitationIdSchema }).meta({ id: "AcceptMyInvitationInput" });
+/** An invitation addressed to the caller, with the workspace's name: the invitee is not a member yet, so cannot read it. */
+export const myInvitationSchema = invitationSchema.extend({ workspaceName: z.string() }).meta({ id: "MyWorkspaceInvitation" });
 export const acceptInvitationInputSchema = z.object({ token: invitationTokenSchema }).meta({ id: "AcceptInvitationInput" });
 
 const create = withRateLimit
@@ -217,11 +220,33 @@ const acceptInvitation = withAcceptErrors
 	.input(acceptInvitationInputSchema)
 	.output(workspaceSchema);
 
+const listMyInvitations = base
+	.route({
+		description: "List the pending invitations addressed to the caller's email, with the workspace names.",
+		method: "GET",
+		path: "/invitations/mine",
+		summary: "List my invitations",
+	})
+	.output(z.array(myInvitationSchema));
+
+const acceptMyInvitation = withAcceptErrors
+	.route({
+		description: "Join a workspace through an invitation addressed to the caller's email, without its link.",
+		method: "POST",
+		path: "/invitations/{invitationId}/accept",
+		summary: "Accept my invitation",
+	})
+	.meta({ rateLimit: { rules: [{ by: "ip", limit: 30, windowMs: 60_000 }] } })
+	.input(acceptMyInvitationInputSchema)
+	.output(workspaceSchema);
+
 export const workspaceContract = {
 	invitations: {
 		accept: acceptInvitation,
+		acceptMine: acceptMyInvitation,
 		create: createInvitation,
 		list: listInvitations,
+		listMine: listMyInvitations,
 		revoke: revokeInvitation,
 	},
 	members: {

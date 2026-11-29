@@ -10,7 +10,7 @@ oRPC contract for **workspace**: the typed request/response surface a service im
 
 ## API
 
-`workspaceContract = { invitations: { accept, create, list, revoke }, members: { list, remove, setRole }, workspaces: { create,
+`workspaceContract = { invitations: { accept, acceptMine, create, list, listMine, revoke }, members: { list, remove, setRole }, workspaces: { create,
 delete, get, listMine, transferOwner, update } }`.
 Every workspace-scoped procedure takes `workspaceId` and declares an `intent` in its meta (`WorkspaceContractMeta`), which
 `createRequireIntent` in `libs/auth` checks against `ROLE_INTENTS` in `workspace-model`. `create` and `listMine` have no
@@ -25,6 +25,8 @@ intent: signing in is enough. `setRole` accepts `admin`, `member` or `viewer` on
 | `invitations.list` | `GET /workspaces/{workspaceId}/invitations` | `member:invite` | `{ workspaceId }` | pending `WorkspaceInvitation[]` (unused, unrevoked, unexpired), oldest first |
 | `invitations.revoke` | `DELETE /workspaces/{workspaceId}/invitations/{invitationId}` | `member:invite` | `{ invitationId, workspaceId }` | the revoked `WorkspaceInvitation`; 404 when it is not pending in that workspace |
 | `invitations.accept` | `POST /invitations/accept` | none (sign-in only) | `{ token }` in the body, never the path | the joined `Workspace` |
+| `invitations.listMine` | `GET /invitations/mine` | none (sign-in only) | none | the pending `MyWorkspaceInvitation`s addressed to the caller's email, each with `workspaceName` |
+| `invitations.acceptMine` | `POST /invitations/{invitationId}/accept` | none (sign-in only) | `{ invitationId }` | the joined `Workspace`; the caller's email must match the invite's (`USER_UNAUTHORIZED` / `email_mismatch` otherwise) |
 
 `create` and `accept` carry a `rateLimit` meta. The token (`InvitationToken`) is 43 base64url characters. Accept
 refusals: an unknown token or a deleted workspace is `RESOURCE_NOT_FOUND` (`resource: "invitation"` or `"workspace"`);

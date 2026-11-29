@@ -48,8 +48,13 @@ vi.mock("../lib/orpc", () => ({
 
 vi.mock("../lib/iam-orpc", () => ({
 	iamOrpc: {
-		invitations: { accept: { mutationOptions: (options: object) => ({ ...options, mutationFn: auth.accept }) } },
+		invitations: {
+			accept: { mutationOptions: (options: object) => ({ ...options, mutationFn: auth.accept }) },
+			acceptMine: { mutationOptions: () => ({}) },
+			listMine: { queryOptions: () => ({ queryFn: async () => [], queryKey: ["invitations", "mine"] }) },
+		},
 		key: () => ["iam"],
+		members: { list: { queryOptions: () => ({ queryFn: async () => [], queryKey: ["members"] }) } },
 		workspaces: {
 			create: { mutationOptions: () => ({}) },
 			listMine: {

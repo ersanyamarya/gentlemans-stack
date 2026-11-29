@@ -19,6 +19,8 @@ import { useDashboardNav } from "../features/dashboard/dashboard-nav";
 import { ImpersonationBanner } from "../features/dashboard/impersonation-banner";
 import { NavUser } from "../features/dashboard/nav-user";
 import { ActiveWorkspaceProvider } from "../features/workspaces/active-workspace";
+import { PendingInvitations } from "../features/workspaces/pending-invitations";
+import { SidebarWorkspaceSwitcher } from "../features/workspaces/sidebar-workspace-switcher";
 import { getSession } from "../lib/session";
 import { m } from "../paraglide/messages.js";
 
@@ -31,13 +33,14 @@ const DashboardSidebar = () => {
 				<SidebarMenu>
 					<SidebarMenuItem>
 						<SidebarMenuButton asChild size="lg">
-							<Link to="/dashboard">
+							<Link to="/">
 								<ListTodo />
 								<span className="font-semibold group-data-[collapsible=icon]:hidden">{m.app_name()}</span>
 							</Link>
 						</SidebarMenuButton>
 					</SidebarMenuItem>
 				</SidebarMenu>
+				<SidebarWorkspaceSwitcher />
 			</SidebarHeader>
 			<SidebarContent>
 				<SidebarGroup>
@@ -92,6 +95,7 @@ const DashboardLayout = () => (
 					<Breadcrumb />
 				</header>
 				<main className="flex w-full flex-col gap-5 px-12 py-10">
+					<PendingInvitations />
 					<Outlet />
 				</main>
 			</SidebarInset>

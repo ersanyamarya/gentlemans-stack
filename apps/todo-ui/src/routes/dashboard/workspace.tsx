@@ -1,9 +1,8 @@
-import { createFileRoute } from "@tanstack/react-router";
-import { WorkspaceSettings } from "../../features/workspace-settings/workspace-settings";
-import { m } from "../../paraglide/messages.js";
+import { createFileRoute, redirect } from "@tanstack/react-router";
 
-// Reached from the profile menu, so it has a breadcrumb title but no sidebar entry.
+// Moved into Settings > Workspace; this keeps old links and bookmarks working.
 export const Route = createFileRoute("/dashboard/workspace")({
-	component: WorkspaceSettings,
-	staticData: { title: () => m.ws_title() },
+	beforeLoad: () => {
+		throw redirect({ replace: true, to: "/dashboard/settings/workspace" });
+	},
 });

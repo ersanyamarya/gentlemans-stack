@@ -1,6 +1,8 @@
 import { ActionButton, Badge, Button, EmptyState } from "@gentlemans-stack/design-system";
 import { skipToken, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useCallback, useState } from "react";
+import { authClient } from "../../lib/auth-client";
+import { iamOrpc } from "../../lib/iam-orpc";
 import { orpc } from "../../lib/orpc";
 import { m } from "../../paraglide/messages.js";
 import { useActiveWorkspace } from "../workspaces/active-workspace";
@@ -13,6 +15,15 @@ export const TodoList = () => {
 	const workspaceId = active?.id;
 
 	const todosQuery = useQuery(orpc.list.queryOptions({ input: workspaceId ? { workspaceId } : skipToken }));
+	const membersQuery = useQuery(iamOrpc.members.list.queryOptions({ input: workspaceId ? { workspaceId } : skipToken }));
+	const { data: session } = authClient.useSession();
+	// A todo keeps its owner's id; the name comes from the workspace members, and a removed member has none.
+	const ownerName = (ownerId: string) => {
+		if (ownerId === session?.user.id) {
+			return m.todo_owner_you();
+		}
+		return membersQuery.data?.find((member) => member.userId === ownerId)?.name || m.todo_owner_former();
+	};
 	const invalidateTodos = () => queryClient.invalidateQueries({ queryKey: orpc.list.key() });
 
 	const createTodo = useMutation(orpc.create.mutationOptions({ onSuccess: invalidateTodos }));
@@ -82,7 +93,10 @@ export const TodoList = () => {
 							<li className="flex items-center justify-between gap-4 px-4 py-3" key={id}>
 								<div className="flex items-center gap-3">
 									<Badge variant={todo.done ? "secondary" : "default"}>{todo.done ? m.todo_done() : m.todo_open()}</Badge>
-									<span className={todo.done ? "text-muted-foreground line-through" : undefined}>{todo.title}</span>
+									<div className="flex min-w-0 flex-col">
+										<span className={todo.done ? "text-muted-foreground line-through" : undefined}>{todo.title}</span>
+										<span className="text-muted-foreground text-xs">{m.todo_owner({ name: ownerName(todo.ownerId) })}</span>
+									</div>
 								</div>
 								<div className="flex gap-2">
 									{todo.done ? null : (

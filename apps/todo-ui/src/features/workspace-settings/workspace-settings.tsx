@@ -1,45 +1,39 @@
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@gentlemans-stack/design-system";
+import { Button } from "@gentlemans-stack/design-system";
+import { Plus } from "lucide-react";
 import { m } from "../../paraglide/messages.js";
-import { PageHeader } from "../dashboard/page-header";
 import { useActiveWorkspace } from "../workspaces/active-workspace";
 import { GeneralTab } from "./general-tab";
 import { InvitesTab } from "./invites-tab";
 import { MembersTab } from "./members-tab";
-import { roleLabel } from "./role-label";
 import { useWorkspaceAccess } from "./use-workspace-access";
 
-export const WorkspaceSettings = () => {
-	const { active, can, role } = useWorkspaceAccess();
+export const WORKSPACE_SECTIONS = ["general", "members", "invites"] as const;
+export type WorkspaceSection = (typeof WORKSPACE_SECTIONS)[number];
+
+/** The panel for one Workspace section of the settings page, scoped to the active workspace. */
+export const WorkspaceSettings = ({ onCreate, section }: { onCreate: () => void; section: WorkspaceSection }) => {
+	const { active, can } = useWorkspaceAccess();
 	const { isLoading } = useActiveWorkspace();
 
 	if (isLoading) {
 		return null;
 	}
-	if (!(active && role)) {
-		return <PageHeader description={m.ws_no_workspace()} title={m.ws_title()} />;
+	if (!active) {
+		return (
+			<div className="flex flex-col items-start gap-3">
+				<p className="text-muted-foreground text-sm">{m.ws_no_workspace()}</p>
+				<Button onClick={onCreate}>
+					<Plus />
+					{m.workspace_create_title()}
+				</Button>
+			</div>
+		);
 	}
-
-	return (
-		<>
-			<PageHeader description={m.ws_description({ name: active.name, role: roleLabel(role) })} title={m.ws_title()} />
-			<Tabs defaultValue="members">
-				<TabsList>
-					<TabsTrigger value="general">{m.ws_tab_general()}</TabsTrigger>
-					<TabsTrigger value="members">{m.ws_tab_members()}</TabsTrigger>
-					{can("member:invite") ? <TabsTrigger value="invites">{m.ws_tab_invites()}</TabsTrigger> : null}
-				</TabsList>
-				<TabsContent className="pt-4" value="general">
-					<GeneralTab workspace={active} />
-				</TabsContent>
-				<TabsContent className="pt-4" value="members">
-					<MembersTab workspace={active} />
-				</TabsContent>
-				{can("member:invite") ? (
-					<TabsContent className="pt-4" value="invites">
-						<InvitesTab workspace={active} />
-					</TabsContent>
-				) : null}
-			</Tabs>
-		</>
-	);
+	if (section === "general") {
+		return <GeneralTab workspace={active} />;
+	}
+	if (section === "invites" && can("member:invite")) {
+		return <InvitesTab workspace={active} />;
+	}
+	return <MembersTab workspace={active} />;
 };

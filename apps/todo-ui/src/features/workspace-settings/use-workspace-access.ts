@@ -12,6 +12,7 @@ export const useWorkspaceAccess = () => {
 	return {
 		active,
 		can: (intent: WorkspaceIntent) => (role ? isRoleAllowed(intent, role) : false),
+		canManage: role === "owner" || role === "admin",
 		role,
 		userId,
 	};

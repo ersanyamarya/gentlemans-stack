@@ -89,6 +89,8 @@ session is read from the database on each call, so a ban or revocation applies i
 | `invitations.list` | `GET /workspaces/{workspaceId}/invitations` | `member:invite` |
 | `invitations.revoke` | `DELETE /workspaces/{workspaceId}/invitations/{invitationId}` | `member:invite` |
 | `invitations.accept` | `POST /invitations/accept` | sign-in only |
+| `invitations.listMine` | `GET /invitations/mine` | sign-in only |
+| `invitations.acceptMine` | `POST /invitations/{invitationId}/accept` | sign-in only |
 
 Rules enforced on the server: the creator is the only owner; `setRole` never grants `owner` (use `transferOwner`); an
 admin cannot change or remove an owner; the last owner cannot be demoted or removed (409 `last_owner`, checked in the same

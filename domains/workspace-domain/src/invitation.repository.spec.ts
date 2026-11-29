@@ -283,4 +283,30 @@ describe("createInvitationDomainRepository", () => {
 			expect(await membersOf(workspaceId)).toHaveLength(2);
 		});
 	});
+
+	describe("invitations addressed to an email", () => {
+		it("lists the pending invites for the email, ignoring case, used, revoked and expired ones", async () => {
+			const { invitation } = await seed();
+			await seed({ expiresAt: new Date(NOW.getTime() - DAY_MS) });
+			const revoked = await seed();
+			await invitations().revoke({ id: revoked.invitation.id, now: NOW, workspaceId: revoked.workspaceId });
+
+			const mine = await invitations().listForEmail({ email: "INVITEE@example.com", now: NOW });
+
+			expect(mine.map(({ id }) => id)).toEqual([invitation.id]);
+			expect(await invitations().listForEmail({ email: "other@example.com", now: NOW })).toEqual([]);
+			expect(await invitations().listForEmail({ email: undefined, now: NOW })).toEqual([]);
+		});
+
+		it("accepts by invitation id for the matching email only", async () => {
+			const { invitation, workspaceId } = await seed({ role: "admin" });
+			const byId = (email: string, userId: string) =>
+				invitations().acceptInvitation({ email, invitationId: invitation.id, now: NOW, userId });
+
+			expect(await byId("someone@example.com", "x")).toEqual({ status: "email_mismatch" });
+			expect(await byId("invitee@example.com", "invitee")).toEqual({ status: "accepted", workspaceId });
+			expect(await membersOf(workspaceId)).toContainEqual({ role: "admin", userId: "invitee" });
+			expect(await byId("invitee@example.com", "invitee")).toEqual({ status: "invite_used" });
+		});
+	});
 });

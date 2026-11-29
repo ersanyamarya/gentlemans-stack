@@ -41,17 +41,11 @@ export const signIn = async ({ email, page, password }: { email: string; page: P
 	await expect(page).toHaveURL(DASHBOARD_URL);
 };
 
-/**
- * The profile menu's workspace submenu trigger. Its label is the active workspace's name (or "Workspace" with none), so
- * it is found as the first submenu trigger (the only menu items with `aria-expanded`), above Language and Theme.
- */
-export const workspaceSubmenu = (page: Page) => page.getByRole("menuitem", { expanded: false }).first();
-
-/** Opens Profile menu > (workspace submenu) > Create workspace and returns the dialog. */
+/** Opens the Workspace page and the Create workspace dialog (the button on the page) and returns the dialog. */
 export const openCreateWorkspace = async ({ page }: { page: Page }) => {
-	await page.getByRole("button", { name: "Open profile menu" }).click();
-	await workspaceSubmenu(page).click();
-	await page.getByRole("menuitem", { name: "Create workspace" }).click();
+	await page.goto("/dashboard/settings/workspace");
+	await page.waitForLoadState("networkidle");
+	await page.getByRole("button", { name: "Create workspace" }).first().click();
 	return page.getByRole("dialog", { name: "Create workspace" });
 };
 

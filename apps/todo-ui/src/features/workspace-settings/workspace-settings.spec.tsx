@@ -2,7 +2,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { ActiveWorkspaceProvider } from "../workspaces/active-workspace";
-import { WorkspaceSettings } from "./workspace-settings";
+import { type WorkspaceSection, WorkspaceSettings } from "./workspace-settings";
 
 const { WORKSPACE_ID, mutation, profiles, query, state } = vi.hoisted(() => ({
 	mutation: () => ({ mutationOptions: () => ({ mutationFn: async () => ({}) }) }),
@@ -23,30 +23,47 @@ vi.mock("../../lib/auth-client", () => ({
 	authClient: { useSession: () => ({ data: { user: { id: state.callerId } } }) },
 }));
 
-vi.mock("../../lib/iam-orpc", () => ({
-	iamOrpc: {
-		invitations: { create: mutation(), key: () => ["invitations"], list: query("invitations", () => []), revoke: mutation() },
-		key: () => [],
-		members: { list: query("members", () => profiles), remove: mutation(), setRole: mutation() },
-		workspaces: {
-			create: mutation(),
-			delete: mutation(),
-			listMine: query("mine", () => [
-				{ createdAt: "2026-01-01T00:00:00.000Z", id: WORKSPACE_ID, members: state.members, name: "Home" },
-			]),
-			transferOwner: mutation(),
-			update: mutation(),
+vi.mock("../../lib/iam-orpc", async () => {
+	const { skipToken } = await import("@tanstack/react-query");
+	return {
+		iamOrpc: {
+			invitations: {
+				create: mutation(),
+				key: () => ["invitations"],
+				list: {
+					key: () => ["invitations"],
+					queryOptions: ({ input }: { input: unknown }) => ({
+						queryFn:
+							input === skipToken
+								? skipToken
+								: async () => [{ email: "new@example.com", expiresAt: "2099-01-01T00:00:00.000Z", id: "i1", role: "member" }],
+						queryKey: ["invitations", input === skipToken ? "skipped" : input],
+					}),
+				},
+				revoke: mutation(),
+			},
+			key: () => [],
+			members: { list: query("members", () => profiles), remove: mutation(), setRole: mutation() },
+			workspaces: {
+				create: mutation(),
+				delete: mutation(),
+				listMine: query("mine", () => [
+					{ createdAt: "2026-01-01T00:00:00.000Z", id: WORKSPACE_ID, members: state.members, name: "Home" },
+				]),
+				transferOwner: mutation(),
+				update: mutation(),
+			},
 		},
-	},
-}));
+	};
+});
 
-const renderPage = (callerId: string) => {
+const renderPage = (callerId: string, section: WorkspaceSection) => {
 	state.callerId = callerId;
 	state.members = profiles.map(({ role, userId }) => ({ role, userId }));
 	render(
 		<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
 			<ActiveWorkspaceProvider>
-				<WorkspaceSettings />
+				<WorkspaceSettings onCreate={vi.fn()} section={section} />
 			</ActiveWorkspaceProvider>
 		</QueryClientProvider>
 	);
@@ -58,32 +75,43 @@ afterEach(() => {
 });
 
 describe("WorkspaceSettings", () => {
-	it("gives an owner every tab and role controls for the others", async () => {
-		renderPage("u-owner");
+	it("gives an owner role controls for the other members", async () => {
+		renderPage("u-owner", "members");
 
-		await waitFor(() => expect(screen.getByRole("tab", { name: "Invites" })).toBeTruthy());
-		expect(screen.getByRole("tab", { name: "General" })).toBeTruthy();
 		expect(await screen.findByText("Mia Member")).toBeTruthy();
 		expect(screen.getByLabelText("Role of Mia Member")).toBeTruthy();
 		expect(screen.getByRole("button", { name: "Remove Mia Member" })).toBeTruthy();
 	});
 
-	it("shows an admin the invites tab but no controls on an owner", async () => {
-		renderPage("u-admin");
+	it("shows an admin the invites section but no controls on an owner", async () => {
+		renderPage("u-admin", "invites");
 
-		await waitFor(() => expect(screen.getByRole("tab", { name: "Invites" })).toBeTruthy());
+		await waitFor(() => expect(screen.getByRole("button", { name: "Invite member" })).toBeTruthy());
+		cleanup();
+		renderPage("u-admin", "members");
 		expect(await screen.findByText("Olga Owner")).toBeTruthy();
 		expect(screen.queryByLabelText("Role of Olga Owner")).toBeNull();
 		expect(screen.queryByRole("button", { name: "Remove Olga Owner" })).toBeNull();
 		expect(screen.getByLabelText("Role of Mia Member")).toBeTruthy();
 	});
 
-	it("shows a member the list read-only and no invites tab", async () => {
-		renderPage("u-member");
+	it("shows a member the read-only list even when asked for invites", async () => {
+		renderPage("u-member", "invites");
 
 		expect(await screen.findByText("Adam Admin")).toBeTruthy();
-		expect(screen.queryByRole("tab", { name: "Invites" })).toBeNull();
+		expect(screen.queryByRole("button", { name: "Invite member" })).toBeNull();
 		expect(screen.queryByLabelText("Role of Adam Admin")).toBeNull();
 		expect(screen.queryByRole("button", { name: "Remove Adam Admin" })).toBeNull();
+	});
+
+	it("lists an invited email in the members as Pending for people who can invite, and hides it from a member", async () => {
+		renderPage("u-admin", "members");
+		expect(await screen.findByText("new@example.com")).toBeTruthy();
+		expect(screen.getByText("Pending")).toBeTruthy();
+		cleanup();
+
+		renderPage("u-member", "members");
+		expect(await screen.findByText("Adam Admin")).toBeTruthy();
+		expect(screen.queryByText("new@example.com")).toBeNull();
 	});
 });

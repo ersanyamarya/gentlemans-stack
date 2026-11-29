@@ -45,6 +45,11 @@ vi.mock("../lib/orpc", () => ({
 
 vi.mock("../lib/iam-orpc", () => ({
 	iamOrpc: {
+		invitations: {
+			acceptMine: { mutationOptions: () => ({}) },
+			listMine: { queryOptions: () => ({ queryFn: async () => [], queryKey: ["invitations", "mine"] }) },
+		},
+		members: { list: { queryOptions: () => ({ queryFn: async () => [], queryKey: ["members"] }) } },
 		workspaces: {
 			create: { mutationOptions: () => ({}) },
 			listMine: {
@@ -99,7 +104,7 @@ describe("dashboard profile menu", () => {
 		const trigger = await screen.findByRole("button", { name: "Open profile menu" });
 		expect(screen.getByText("Sam")).toBeTruthy();
 		fireEvent.keyDown(trigger, { key: "Enter" });
-		expect(await screen.findByRole("menuitem", { name: "Profile" })).toBeTruthy();
+		expect(await screen.findByRole("menuitem", { name: "Settings" })).toBeTruthy();
 		fireEvent.click(screen.getByRole("menuitem", { name: "Sign out" }));
 
 		await waitFor(() => expect(auth.signOut).toHaveBeenCalled());

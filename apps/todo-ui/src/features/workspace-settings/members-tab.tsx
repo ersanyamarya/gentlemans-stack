@@ -1,7 +1,7 @@
-import { ActionButton, Avatar, AvatarFallback, SelectField, toast } from "@gentlemans-stack/design-system";
+import { ActionButton, Avatar, AvatarFallback, Badge, SelectField, toast } from "@gentlemans-stack/design-system";
 import { type ColumnDef, DataTable } from "@gentlemans-stack/design-system/data-table";
 import type { Workspace, WorkspaceRole } from "@gentlemans-stack/workspace-model";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { skipToken, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Trash2 } from "lucide-react";
 import { useCallback, useMemo } from "react";
 import { iamOrpc } from "../../lib/iam-orpc";
@@ -14,7 +14,8 @@ const ASSIGNABLE = ["admin", "member", "viewer"] as const;
 
 const roleOptions = () => ASSIGNABLE.map((value) => ({ label: roleLabel(value), value }));
 
-type Member = { email: string; name: string; role: WorkspaceRole; userId: string };
+/** A member, or an invited email that has not joined yet (`pending`; `role` is then the role they were invited with). */
+type Member = { email: string; name: string; pending?: true; role: WorkspaceRole; userId: string };
 
 const initialsOf = (member: Member) =>
 	(member.name || member.email)
@@ -42,7 +43,7 @@ const MemberCell = ({ member }: { member: Member }) => {
 				<span className="truncate font-medium text-sm">
 					{label} {isSelf ? <span className="font-normal text-muted-foreground text-xs">{m.ws_members_you()}</span> : null}
 				</span>
-				<span className="truncate text-muted-foreground text-xs">{member.email}</span>
+				{member.name ? <span className="truncate text-muted-foreground text-xs">{member.email}</span> : null}
 			</div>
 		</div>
 	);
@@ -68,6 +69,14 @@ const RoleCell = ({ member, workspaceId }: { member: Member; workspaceId: string
 		[member.userId, setRole, workspaceId]
 	);
 
+	if (member.pending) {
+		return (
+			<div className="flex items-center gap-2">
+				<Badge variant="secondary">{m.ws_members_pending()}</Badge>
+				<span className="text-muted-foreground text-xs">{roleLabel(member.role)}</span>
+			</div>
+		);
+	}
 	if (member.role === "owner" || !can("member:setRole") || isSelf || locked) {
 		return <span className="text-sm">{roleLabel(member.role)}</span>;
 	}
@@ -106,7 +115,7 @@ const RemoveCell = ({ member, workspaceId }: { member: Member; workspaceId: stri
 	const label = member.name || member.email;
 	const locked = member.role === "owner" && role !== "owner";
 
-	if (!can("member:remove") || member.userId === userId || locked || member.role === "owner") {
+	if (member.pending || !can("member:remove") || member.userId === userId || locked || member.role === "owner") {
 		return null;
 	}
 
@@ -136,7 +145,7 @@ const columnsFor = (workspaceId: string): ColumnDef<Member>[] => [
 		id: "member",
 	},
 	{
-		accessorFn: (member) => roleLabel(member.role),
+		accessorFn: (member) => (member.pending ? m.ws_members_pending() : roleLabel(member.role)),
 		cell: ({ row }) => <RoleCell member={row.original} workspaceId={workspaceId} />,
 		header: () => m.ws_col_role(),
 		id: "role",
@@ -152,13 +161,33 @@ const columnsFor = (workspaceId: string): ColumnDef<Member>[] => [
 const memberId = (member: Member) => member.userId;
 
 export const MembersTab = ({ workspace }: { workspace: Workspace }) => {
+	const { can } = useWorkspaceAccess();
 	const members = useQuery(iamOrpc.members.list.queryOptions({ input: { workspaceId: workspace.id } }));
+	// Only people who may invite can list invitations; everyone else sees the joined members only.
+	const invitations = useQuery(
+		iamOrpc.invitations.list.queryOptions({ input: can("member:invite") ? { workspaceId: workspace.id } : skipToken })
+	);
+	const rows = useMemo<Member[]>(
+		() => [
+			...(members.data ?? []),
+			...(invitations.data ?? []).map(
+				(invitation): Member => ({
+					email: invitation.email,
+					name: "",
+					pending: true,
+					role: invitation.role,
+					userId: `invite:${invitation.id}`,
+				})
+			),
+		],
+		[invitations.data, members.data]
+	);
 	const columns = useMemo(() => columnsFor(workspace.id), [workspace.id]);
 	const filter = { label: m.ws_filter_members() };
 
 	return (
 		<div className="flex flex-col gap-3">
-			<DataTable columns={columns} data={members.data ?? []} filter={filter} getRowId={memberId} />
+			<DataTable columns={columns} data={rows} filter={filter} getRowId={memberId} />
 			<p className="text-muted-foreground text-sm">{m.ws_members_note()}</p>
 		</div>
 	);
