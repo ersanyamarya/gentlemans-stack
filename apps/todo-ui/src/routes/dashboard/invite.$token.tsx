@@ -1,4 +1,4 @@
-import { Button } from "@gentlemans-stack/design-system";
+import { ActionButton, Button } from "@gentlemans-stack/design-system";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useCallback } from "react";
@@ -36,9 +36,9 @@ const RefusalCard = ({ refusal }: { refusal: Refusal }) => {
 		<section className="flex flex-col gap-4 rounded-lg border p-6">
 			<PageHeader description={copy[1]} title={copy[0]} />
 			{refusal === "email_mismatch" ? (
-				<Button onClick={handleSignOut} variant="outline">
+				<ActionButton onAction={handleSignOut} variant="outline">
 					{m.session_sign_out()}
-				</Button>
+				</ActionButton>
 			) : (
 				<Button asChild variant="outline">
 					<Link to="/dashboard/todos">{m.invite_go_dashboard()}</Link>
@@ -62,7 +62,7 @@ const AcceptInvite = () => {
 			},
 		})
 	);
-	const handleJoin = useCallback(() => accept.mutate({ token }), [accept, token]);
+	const handleJoin = useCallback(() => accept.mutateAsync({ token }), [accept, token]);
 
 	if (accept.isError) {
 		return <RefusalCard refusal={causeOf(accept.error)} />;
@@ -71,9 +71,7 @@ const AcceptInvite = () => {
 	return (
 		<section className="flex flex-col gap-4 rounded-lg border p-6">
 			<PageHeader description={m.invite_ready_description()} title={m.invite_ready_title()} />
-			<Button disabled={accept.isPending} onClick={handleJoin}>
-				{m.invite_join()}
-			</Button>
+			<ActionButton onAction={handleJoin}>{m.invite_join()}</ActionButton>
 		</section>
 	);
 };

@@ -1,5 +1,5 @@
 import {
-	Button,
+	ActionButton,
 	Dialog,
 	DialogContent,
 	DialogHeader,
@@ -14,7 +14,6 @@ import {
 } from "@gentlemans-stack/design-system";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useCallback } from "react";
-import { ConfirmDialog } from "../../components/confirm-dialog";
 import { authClient } from "../../lib/auth-client";
 import { unwrap } from "../../lib/auth-result";
 import { describeDevice } from "../../lib/device";
@@ -33,7 +32,7 @@ type UserSession = {
 
 const formatDate = (value: Date | string) => new Date(value).toLocaleString(getLocale());
 
-const SessionRow = ({ onRevoke, session }: { onRevoke: (token: string) => void; session: UserSession }) => {
+const SessionRow = ({ onRevoke, session }: { onRevoke: (token: string) => Promise<unknown>; session: UserSession }) => {
 	// The token only identifies the session to revoke it; it is never rendered.
 	const handleConfirm = useCallback(() => onRevoke(session.token), [onRevoke, session.token]);
 	return (
@@ -43,16 +42,19 @@ const SessionRow = ({ onRevoke, session }: { onRevoke: (token: string) => void; 
 			<TableCell>{formatDate(session.createdAt)}</TableCell>
 			<TableCell>{formatDate(session.expiresAt)}</TableCell>
 			<TableCell>
-				<ConfirmDialog
-					confirmLabel={m.account_sessions_revoke()}
-					description={m.account_sessions_revoke_description()}
-					onConfirm={handleConfirm}
-					title={m.account_sessions_revoke_title()}
+				<ActionButton
+					confirm={{
+						cancelLabel: m.common_cancel(),
+						confirmLabel: m.account_sessions_revoke(),
+						description: m.account_sessions_revoke_description(),
+						title: m.account_sessions_revoke_title(),
+					}}
+					onAction={handleConfirm}
+					size="sm"
+					variant="outline"
 				>
-					<Button size="sm" variant="outline">
-						{m.account_sessions_revoke()}
-					</Button>
-				</ConfirmDialog>
+					{m.account_sessions_revoke()}
+				</ActionButton>
 			</TableCell>
 		</TableRow>
 	);
@@ -78,7 +80,7 @@ export const UserSessionsDialog = ({ onOpenChange, open, user }: UserDialogProps
 		mutationFn: () => unwrap(authClient.admin.revokeUserSessions({ userId: user.id })),
 		onSuccess,
 	});
-	const handleRevokeAll = useCallback(() => revokeAll.mutate(), [revokeAll]);
+	const handleRevokeAll = useCallback(() => revokeAll.mutateAsync(), [revokeAll]);
 	const rows = sessions.data?.sessions ?? [];
 
 	return (
@@ -104,19 +106,23 @@ export const UserSessionsDialog = ({ onOpenChange, open, user }: UserDialogProps
 							</TableHeader>
 							<TableBody>
 								{rows.map((session) => (
-									<SessionRow key={session.id} onRevoke={revokeOne.mutate} session={session} />
+									<SessionRow key={session.id} onRevoke={revokeOne.mutateAsync} session={session} />
 								))}
 							</TableBody>
 						</Table>
 						<div>
-							<ConfirmDialog
-								confirmLabel={m.admin_sessions_revoke_all()}
-								description={m.admin_sessions_revoke_all_description()}
-								onConfirm={handleRevokeAll}
-								title={m.admin_sessions_revoke_all_title()}
+							<ActionButton
+								confirm={{
+									cancelLabel: m.common_cancel(),
+									confirmLabel: m.admin_sessions_revoke_all(),
+									description: m.admin_sessions_revoke_all_description(),
+									title: m.admin_sessions_revoke_all_title(),
+								}}
+								onAction={handleRevokeAll}
+								variant="destructive"
 							>
-								<Button variant="destructive">{m.admin_sessions_revoke_all()}</Button>
-							</ConfirmDialog>
+								{m.admin_sessions_revoke_all()}
+							</ActionButton>
 						</div>
 					</>
 				) : null}

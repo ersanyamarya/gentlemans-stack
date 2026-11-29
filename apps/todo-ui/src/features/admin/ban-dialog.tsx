@@ -1,5 +1,5 @@
 import {
-	Button,
+	ActionButton,
 	Dialog,
 	DialogContent,
 	DialogDescription,
@@ -49,7 +49,7 @@ export const BanDialog = ({ onOpenChange, open, user }: UserDialogProps) => {
 		},
 		[ban]
 	);
-	const handleUnban = useCallback(() => unban.mutate(undefined), [unban]);
+	const handleUnban = useCallback(() => unban.mutateAsync(undefined), [unban]);
 
 	return (
 		<Dialog onOpenChange={onOpenChange} open={open}>
@@ -61,9 +61,7 @@ export const BanDialog = ({ onOpenChange, open, user }: UserDialogProps) => {
 							<DialogDescription>{m.admin_unban_description()}</DialogDescription>
 						</DialogHeader>
 						<DialogFooter>
-							<Button disabled={unban.isPending} onClick={handleUnban}>
-								{m.admin_unban_submit()}
-							</Button>
+							<ActionButton onAction={handleUnban}>{m.admin_unban_submit()}</ActionButton>
 						</DialogFooter>
 					</>
 				) : (
@@ -82,9 +80,9 @@ export const BanDialog = ({ onOpenChange, open, user }: UserDialogProps) => {
 								<Input id="ban-days" min={1} name="days" type="number" />
 							</div>
 							<DialogFooter>
-								<Button disabled={ban.isPending} type="submit" variant="destructive">
+								<ActionButton pending={ban.isPending} type="submit" variant="destructive">
 									{m.admin_ban_submit()}
-								</Button>
+								</ActionButton>
 							</DialogFooter>
 						</form>
 					</>

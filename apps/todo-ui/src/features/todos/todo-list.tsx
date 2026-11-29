@@ -1,4 +1,4 @@
-import { Badge, Button } from "@gentlemans-stack/design-system";
+import { ActionButton, Badge, Button } from "@gentlemans-stack/design-system";
 import { skipToken, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useCallback, useState } from "react";
 import { orpc } from "../../lib/orpc";
@@ -65,9 +65,9 @@ export const TodoList = () => {
 					placeholder={m.todo_placeholder()}
 					value={title}
 				/>
-				<Button disabled={createTodo.isPending} type="submit">
+				<ActionButton pending={createTodo.isPending} type="submit">
 					{m.todo_add()}
-				</Button>
+				</ActionButton>
 			</form>
 
 			{todosQuery.isLoading ? <p className="text-muted-foreground text-sm">{m.todo_loading()}</p> : null}

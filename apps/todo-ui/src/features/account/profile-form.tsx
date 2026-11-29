@@ -1,4 +1,4 @@
-import { Button, Input, Label, toast } from "@gentlemans-stack/design-system";
+import { ActionButton, Input, Label, toast } from "@gentlemans-stack/design-system";
 import { useMutation } from "@tanstack/react-query";
 import { useCallback } from "react";
 import { authClient } from "../../lib/auth-client";
@@ -37,9 +37,9 @@ export const ProfileForm = () => {
 				<Label htmlFor="profile-image">{m.account_profile_image()}</Label>
 				<Input defaultValue={data.user.image ?? ""} id="profile-image" name="image" type="url" />
 			</div>
-			<Button disabled={save.isPending} type="submit">
+			<ActionButton pending={save.isPending} type="submit">
 				{m.account_profile_save()}
-			</Button>
+			</ActionButton>
 		</form>
 	);
 };

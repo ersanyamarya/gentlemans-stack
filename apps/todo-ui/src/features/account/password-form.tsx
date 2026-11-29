@@ -1,4 +1,4 @@
-import { Button, Input, Label, Switch, toast } from "@gentlemans-stack/design-system";
+import { ActionButton, Input, Label, Switch, toast } from "@gentlemans-stack/design-system";
 import { useMutation } from "@tanstack/react-query";
 import { useCallback, useState } from "react";
 import { authClient } from "../../lib/auth-client";
@@ -58,9 +58,9 @@ export const PasswordForm = () => {
 					{m.account_password_error()}
 				</p>
 			) : null}
-			<Button disabled={change.isPending} type="submit">
+			<ActionButton pending={change.isPending} type="submit">
 				{m.account_password_submit()}
-			</Button>
+			</ActionButton>
 		</form>
 	);
 };

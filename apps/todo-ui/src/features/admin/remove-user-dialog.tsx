@@ -1,5 +1,5 @@
 import {
-	Button,
+	ActionButton,
 	Dialog,
 	DialogContent,
 	DialogDescription,
@@ -26,7 +26,7 @@ export const RemoveUserDialog = ({ onOpenChange, open, user }: UserDialogProps) 
 		success: m.admin_remove_done(),
 	});
 	const handleChange = useCallback((event: React.ChangeEvent<HTMLInputElement>) => setTyped(event.target.value), []);
-	const handleRemove = useCallback(() => remove.mutate(undefined), [remove]);
+	const handleRemove = useCallback(() => remove.mutateAsync(undefined), [remove]);
 
 	return (
 		<Dialog onOpenChange={onOpenChange} open={open}>
@@ -40,9 +40,9 @@ export const RemoveUserDialog = ({ onOpenChange, open, user }: UserDialogProps) 
 					<Input id="remove-confirm" onChange={handleChange} value={typed} />
 				</div>
 				<DialogFooter>
-					<Button disabled={typed !== user.email || remove.isPending} onClick={handleRemove} variant="destructive">
+					<ActionButton disabled={typed !== user.email} onAction={handleRemove} variant="destructive">
 						{m.admin_remove_submit()}
-					</Button>
+					</ActionButton>
 				</DialogFooter>
 			</DialogContent>
 		</Dialog>

@@ -1,4 +1,4 @@
-import { Button, toast } from "@gentlemans-stack/design-system";
+import { ActionButton, Button, toast } from "@gentlemans-stack/design-system";
 import type { Workspace } from "@gentlemans-stack/workspace-model";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Plus } from "lucide-react";
@@ -29,7 +29,7 @@ const InviteRow = ({
 		})
 	);
 	const handleRevoke = useCallback(
-		() => revoke.mutate({ invitationId: invitation.id, workspaceId }),
+		() => revoke.mutateAsync({ invitationId: invitation.id, workspaceId }),
 		[invitation.id, revoke, workspaceId]
 	);
 	const days = Math.max(1, Math.ceil((new Date(invitation.expiresAt).getTime() - Date.now()) / MS_PER_DAY));
@@ -39,9 +39,9 @@ const InviteRow = ({
 			<span className="min-w-0 flex-1 truncate font-medium text-sm">{invitation.email}</span>
 			<span className="w-24 text-sm">{roleLabel(invitation.role)}</span>
 			<span className="w-44 text-muted-foreground text-sm">{m.ws_invites_pending({ days })}</span>
-			<Button disabled={revoke.isPending} onClick={handleRevoke} size="sm" variant="outline">
+			<ActionButton onAction={handleRevoke} size="sm" variant="outline">
 				{m.ws_invites_revoke()}
-			</Button>
+			</ActionButton>
 		</li>
 	);
 };

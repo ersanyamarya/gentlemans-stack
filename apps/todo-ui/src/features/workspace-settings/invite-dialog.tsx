@@ -1,4 +1,5 @@
 import {
+	ActionButton,
 	Button,
 	Dialog,
 	DialogContent,
@@ -127,9 +128,9 @@ export const InviteDialog = ({
 							</NativeSelect>
 						</div>
 						<DialogFooter>
-							<Button disabled={create.isPending} type="submit">
+							<ActionButton pending={create.isPending} type="submit">
 								{m.ws_invite_create()}
-							</Button>
+							</ActionButton>
 						</DialogFooter>
 					</form>
 				)}

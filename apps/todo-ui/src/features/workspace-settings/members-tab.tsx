@@ -1,9 +1,8 @@
-import { Avatar, AvatarFallback, Button, toast } from "@gentlemans-stack/design-system";
+import { ActionButton, Avatar, AvatarFallback, toast } from "@gentlemans-stack/design-system";
 import type { Workspace, WorkspaceRole } from "@gentlemans-stack/workspace-model";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Trash2 } from "lucide-react";
 import { useCallback } from "react";
-import { ConfirmDialog } from "../../components/confirm-dialog";
 import { NativeSelect } from "../../components/native-select";
 import { iamOrpc } from "../../lib/iam-orpc";
 import { m } from "../../paraglide/messages.js";
@@ -53,7 +52,7 @@ const MemberRow = ({ member, workspaceId }: { member: Member; workspaceId: strin
 		[member.userId, setRole, workspaceId]
 	);
 	const handleRemove = useCallback(
-		() => remove.mutate({ userId: member.userId, workspaceId }),
+		() => remove.mutateAsync({ userId: member.userId, workspaceId }),
 		[member.userId, remove, workspaceId]
 	);
 	const label = member.name || member.email;
@@ -87,16 +86,20 @@ const MemberRow = ({ member, workspaceId }: { member: Member; workspaceId: strin
 				</NativeSelect>
 			)}
 			{can("member:remove") && !isSelf && !locked && member.role !== "owner" ? (
-				<ConfirmDialog
-					confirmLabel={m.ws_members_remove_submit()}
-					description={m.ws_members_remove_description()}
-					onConfirm={handleRemove}
-					title={m.ws_members_remove_title({ name: label })}
+				<ActionButton
+					aria-label={m.ws_members_remove_label({ name: label })}
+					confirm={{
+						cancelLabel: m.common_cancel(),
+						confirmLabel: m.ws_members_remove_submit(),
+						description: m.ws_members_remove_description(),
+						title: m.ws_members_remove_title({ name: label }),
+					}}
+					onAction={handleRemove}
+					size="icon"
+					variant="ghost"
 				>
-					<Button aria-label={m.ws_members_remove_label({ name: label })} size="icon" variant="ghost">
-						<Trash2 />
-					</Button>
-				</ConfirmDialog>
+					<Trash2 />
+				</ActionButton>
 			) : (
 				<span className="size-9" />
 			)}

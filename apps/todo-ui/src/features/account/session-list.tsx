@@ -1,6 +1,6 @@
 import {
+	ActionButton,
 	Badge,
-	Button,
 	Table,
 	TableBody,
 	TableCell,
@@ -11,7 +11,6 @@ import {
 } from "@gentlemans-stack/design-system";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useCallback } from "react";
-import { ConfirmDialog } from "../../components/confirm-dialog";
 import { authClient } from "../../lib/auth-client";
 import { unwrap } from "../../lib/auth-result";
 import { describeDevice } from "../../lib/device";
@@ -24,7 +23,7 @@ const formatDate = (value: Date | string) => new Date(value).toLocaleString(getL
 
 type SessionRowProps = {
 	isCurrent: boolean;
-	onRevoke: (token: string) => void;
+	onRevoke: (token: string) => Promise<unknown>;
 	session: {
 		createdAt: Date | string;
 		expiresAt: Date | string;
@@ -49,16 +48,19 @@ const SessionRow = ({ isCurrent, onRevoke, session }: SessionRowProps) => {
 			<TableCell>{formatDate(session.expiresAt)}</TableCell>
 			<TableCell>
 				{isCurrent ? null : (
-					<ConfirmDialog
-						confirmLabel={m.account_sessions_revoke()}
-						description={m.account_sessions_revoke_description()}
-						onConfirm={handleConfirm}
-						title={m.account_sessions_revoke_title()}
+					<ActionButton
+						confirm={{
+							cancelLabel: m.common_cancel(),
+							confirmLabel: m.account_sessions_revoke(),
+							description: m.account_sessions_revoke_description(),
+							title: m.account_sessions_revoke_title(),
+						}}
+						onAction={handleConfirm}
+						size="sm"
+						variant="outline"
 					>
-						<Button size="sm" variant="outline">
-							{m.account_sessions_revoke()}
-						</Button>
-					</ConfirmDialog>
+						{m.account_sessions_revoke()}
+					</ActionButton>
 				)}
 			</TableCell>
 		</TableRow>
@@ -76,7 +78,7 @@ export const SessionList = () => {
 	const revokeOne = useMutation({ mutationFn: (token: string) => unwrap(authClient.revokeSession({ token })), onSuccess });
 	const revokeOthers = useMutation({ mutationFn: () => unwrap(authClient.revokeOtherSessions()), onSuccess });
 
-	const handleRevokeOthers = useCallback(() => revokeOthers.mutate(), [revokeOthers]);
+	const handleRevokeOthers = useCallback(() => revokeOthers.mutateAsync(), [revokeOthers]);
 
 	if (sessions.isPending) {
 		return <p className="text-muted-foreground">{m.account_sessions_loading()}</p>;
@@ -106,21 +108,25 @@ export const SessionList = () => {
 						<SessionRow
 							isCurrent={session.token === current?.session.token}
 							key={session.id}
-							onRevoke={revokeOne.mutate}
+							onRevoke={revokeOne.mutateAsync}
 							session={session}
 						/>
 					))}
 				</TableBody>
 			</Table>
 			<div>
-				<ConfirmDialog
-					confirmLabel={m.account_sessions_revoke_others()}
-					description={m.account_sessions_revoke_others_description()}
-					onConfirm={handleRevokeOthers}
-					title={m.account_sessions_revoke_others_title()}
+				<ActionButton
+					confirm={{
+						cancelLabel: m.common_cancel(),
+						confirmLabel: m.account_sessions_revoke_others(),
+						description: m.account_sessions_revoke_others_description(),
+						title: m.account_sessions_revoke_others_title(),
+					}}
+					onAction={handleRevokeOthers}
+					variant="destructive"
 				>
-					<Button variant="destructive">{m.account_sessions_revoke_others()}</Button>
-				</ConfirmDialog>
+					{m.account_sessions_revoke_others()}
+				</ActionButton>
 			</div>
 		</div>
 	);

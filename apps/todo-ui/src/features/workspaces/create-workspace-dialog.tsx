@@ -1,5 +1,5 @@
 import {
-	Button,
+	ActionButton,
 	Dialog,
 	DialogContent,
 	DialogDescription,
@@ -55,9 +55,9 @@ export const CreateWorkspaceDialog = ({ onOpenChange, open }: { onOpenChange: (o
 						<Input id="workspace-name" maxLength={100} onChange={handleChange} value={name} />
 					</div>
 					<DialogFooter>
-						<Button disabled={!name.trim() || create.isPending} type="submit">
+						<ActionButton disabled={!name.trim()} pending={create.isPending} type="submit">
 							{m.workspace_create_submit()}
-						</Button>
+						</ActionButton>
 					</DialogFooter>
 				</form>
 			</DialogContent>

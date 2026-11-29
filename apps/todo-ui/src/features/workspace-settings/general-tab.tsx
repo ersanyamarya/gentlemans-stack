@@ -1,4 +1,5 @@
 import {
+	ActionButton,
 	Button,
 	Dialog,
 	DialogContent,
@@ -13,7 +14,6 @@ import {
 import type { Workspace } from "@gentlemans-stack/workspace-model";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useCallback, useState } from "react";
-import { ConfirmDialog } from "../../components/confirm-dialog";
 import { NativeSelect } from "../../components/native-select";
 import { iamOrpc } from "../../lib/iam-orpc";
 import { m } from "../../paraglide/messages.js";
@@ -57,9 +57,9 @@ const NameCard = ({ workspace }: { workspace: Workspace }) => {
 			<form className="flex gap-2" onSubmit={handleSubmit}>
 				<Input aria-label={m.ws_name_title()} disabled={!editable} maxLength={100} onChange={handleChange} value={name} />
 				{editable ? (
-					<Button disabled={!name.trim() || name.trim() === workspace.name || rename.isPending} type="submit">
+					<ActionButton disabled={!name.trim() || name.trim() === workspace.name} pending={rename.isPending} type="submit">
 						{m.ws_name_save()}
-					</Button>
+					</ActionButton>
 				) : null}
 			</form>
 		</section>
@@ -85,7 +85,7 @@ const TransferCard = ({ workspace }: { workspace: Workspace }) => {
 	const chosen = candidates.find((member) => member.userId === target);
 	const handleChange = useCallback((event: React.ChangeEvent<HTMLSelectElement>) => setTarget(event.target.value), []);
 	const handleConfirm = useCallback(
-		() => transfer.mutate({ userId: target, workspaceId: workspace.id }),
+		() => transfer.mutateAsync({ userId: target, workspaceId: workspace.id }),
 		[target, transfer, workspace.id]
 	);
 
@@ -104,16 +104,19 @@ const TransferCard = ({ workspace }: { workspace: Workspace }) => {
 						</option>
 					))}
 				</NativeSelect>
-				<ConfirmDialog
-					confirmLabel={m.ws_transfer_submit()}
-					description={m.ws_transfer_confirm_description()}
-					onConfirm={handleConfirm}
-					title={m.ws_transfer_confirm_title({ name: chosen?.name || chosen?.email || "" })}
+				<ActionButton
+					confirm={{
+						cancelLabel: m.common_cancel(),
+						confirmLabel: m.ws_transfer_submit(),
+						description: m.ws_transfer_confirm_description(),
+						title: m.ws_transfer_confirm_title({ name: chosen?.name || chosen?.email || "" }),
+					}}
+					disabled={!target}
+					onAction={handleConfirm}
+					variant="outline"
 				>
-					<Button disabled={!target || transfer.isPending} variant="outline">
-						{m.ws_transfer_submit()}
-					</Button>
-				</ConfirmDialog>
+					{m.ws_transfer_submit()}
+				</ActionButton>
 			</div>
 		</section>
 	);
@@ -141,7 +144,7 @@ const DeleteDialog = ({
 		})
 	);
 	const handleChange = useCallback((event: React.ChangeEvent<HTMLInputElement>) => setTyped(event.target.value), []);
-	const handleDelete = useCallback(() => remove.mutate({ workspaceId: workspace.id }), [remove, workspace.id]);
+	const handleDelete = useCallback(() => remove.mutateAsync({ workspaceId: workspace.id }), [remove, workspace.id]);
 
 	return (
 		<Dialog onOpenChange={onOpenChange} open={open}>
@@ -155,9 +158,9 @@ const DeleteDialog = ({
 					<Input id="workspace-delete-confirm" onChange={handleChange} value={typed} />
 				</div>
 				<DialogFooter>
-					<Button disabled={typed !== workspace.name || remove.isPending} onClick={handleDelete} variant="destructive">
+					<ActionButton disabled={typed !== workspace.name} onAction={handleDelete} variant="destructive">
 						{m.ws_delete_submit()}
-					</Button>
+					</ActionButton>
 				</DialogFooter>
 			</DialogContent>
 		</Dialog>

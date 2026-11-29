@@ -1,4 +1,4 @@
-import { Button, Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@gentlemans-stack/design-system";
+import { ActionButton, Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@gentlemans-stack/design-system";
 import { useCallback } from "react";
 import { NativeSelect } from "../../components/native-select";
 import { authClient } from "../../lib/auth-client";
@@ -34,9 +34,9 @@ export const RoleDialog = ({ onOpenChange, open, user }: UserDialogProps) => {
 						<option value="admin">admin</option>
 					</NativeSelect>
 					<DialogFooter>
-						<Button disabled={setRole.isPending} type="submit">
+						<ActionButton pending={setRole.isPending} type="submit">
 							{m.admin_role_submit()}
-						</Button>
+						</ActionButton>
 					</DialogFooter>
 				</form>
 			</DialogContent>

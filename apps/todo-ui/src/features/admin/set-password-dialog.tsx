@@ -1,5 +1,5 @@
 import {
-	Button,
+	ActionButton,
 	Dialog,
 	DialogContent,
 	DialogFooter,
@@ -67,9 +67,9 @@ export const SetPasswordDialog = ({ onOpenChange, open, user }: UserDialogProps)
 						</p>
 					) : null}
 					<DialogFooter>
-						<Button disabled={setPassword.isPending} type="submit">
+						<ActionButton pending={setPassword.isPending} type="submit">
 							{m.admin_password_submit()}
-						</Button>
+						</ActionButton>
 					</DialogFooter>
 				</form>
 			</DialogContent>

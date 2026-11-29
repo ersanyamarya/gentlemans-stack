@@ -1,5 +1,5 @@
 import {
-	Button,
+	ActionButton,
 	Dialog,
 	DialogContent,
 	DialogDescription,
@@ -23,7 +23,7 @@ export const ImpersonateDialog = ({ onOpenChange, open, user }: UserDialogProps)
 		onError: () => toast.error(m.admin_action_error()),
 		onSuccess: () => window.location.assign(localizeHref("/dashboard")),
 	});
-	const handleImpersonate = useCallback(() => impersonate.mutate(), [impersonate]);
+	const handleImpersonate = useCallback(() => impersonate.mutateAsync(), [impersonate]);
 
 	return (
 		<Dialog onOpenChange={onOpenChange} open={open}>
@@ -33,9 +33,7 @@ export const ImpersonateDialog = ({ onOpenChange, open, user }: UserDialogProps)
 					<DialogDescription>{m.admin_impersonate_description()}</DialogDescription>
 				</DialogHeader>
 				<DialogFooter>
-					<Button disabled={impersonate.isPending} onClick={handleImpersonate}>
-						{m.admin_impersonate_submit()}
-					</Button>
+					<ActionButton onAction={handleImpersonate}>{m.admin_impersonate_submit()}</ActionButton>
 				</DialogFooter>
 			</DialogContent>
 		</Dialog>

@@ -1,4 +1,5 @@
 import {
+	ActionButton,
 	Button,
 	Dialog,
 	DialogContent,
@@ -88,9 +89,9 @@ export const CreateUserDialog = () => {
 						</p>
 					) : null}
 					<DialogFooter>
-						<Button disabled={create.isPending} type="submit">
+						<ActionButton pending={create.isPending} type="submit">
 							{m.admin_create_submit()}
-						</Button>
+						</ActionButton>
 					</DialogFooter>
 				</form>
 			</DialogContent>
