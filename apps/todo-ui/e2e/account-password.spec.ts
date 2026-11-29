@@ -11,9 +11,8 @@ test("a mismatched confirm shows the error, a valid change succeeds and the new 
 	const newPassword = randomUUID();
 	await signUp({ api: page.context().request, email, password });
 
-	await page.goto("/dashboard/account");
+	await page.goto("/dashboard/account?section=security");
 	await page.waitForLoadState("networkidle");
-	await page.getByRole("tab", { name: "Password" }).click();
 	const current = page.getByLabel("Current password", { exact: true });
 	const next = page.getByLabel("New password", { exact: true });
 	const confirm = page.getByLabel("Confirm new password", { exact: true });

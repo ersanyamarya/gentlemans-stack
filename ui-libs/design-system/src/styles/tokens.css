@@ -25,12 +25,12 @@
 }
 
 :root {
-	--accent: #F5F5F5;
-	--accent-foreground: #0A0A0A;
-	--background: #FFFFFF;
-	--border: #E5E5E5;
-	--card: #FFFFFF;
-	--card-foreground: #0A0A0A;
+	--accent: #E6E3DD;
+	--accent-foreground: #1B1A18;
+	--background: #EFEDE8;
+	--border: #D8D4CC;
+	--card: #FAF9F6;
+	--card-foreground: #1B1A18;
 	--destructive: #E7000B;
 	--destructive-foreground: #FAFAFA;
 	--destructive-container: #FEE2E2;
@@ -47,32 +47,32 @@
 	--warning-foreground: #FAFAFA;
 	--warning-container: #FEF3C7;
 	--warning-container-foreground: #92400E;
-	--foreground: #0A0A0A;
-	--input: #E5E5E5;
-	--muted: #F5F5F5;
-	--muted-foreground: #737373;
-	--popover: #FFFFFF;
-	--popover-foreground: #0A0A0A;
-	--primary: #171717;
-	--primary-foreground: #FAFAFA;
-	--ring: #A3A3A3;
-	--secondary: #F5F5F5;
-	--secondary-foreground: #0A0A0A;
+	--foreground: #1B1A18;
+	--input: #CFCAC0;
+	--muted: #E6E3DD;
+	--muted-foreground: #66625A;
+	--popover: #FAF9F6;
+	--popover-foreground: #1B1A18;
+	--primary: #C2410C;
+	--primary-foreground: #FFFFFF;
+	--ring: #C2410C;
+	--secondary: #E6E3DD;
+	--secondary-foreground: #1B1A18;
 	--duration-standard: 150ms;
 	--ease-standard: cubic-bezier(0.2, 0, 0, 1);
 	--font-sans: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
-	--radius: 10px;
-	--radius-card: 14px;
+	--radius: 8px;
+	--radius-card: 12px;
 	color-scheme: light;
 }
 
 .dark {
-	--accent: #262626;
-	--accent-foreground: #FAFAFA;
-	--background: #0A0A0A;
-	--border: #FFFFFF1A;
-	--card: #171717;
-	--card-foreground: #FAFAFA;
+	--accent: #2A2825;
+	--accent-foreground: #F3F1EC;
+	--background: #141311;
+	--border: #F3F1EC1F;
+	--card: #1D1C1A;
+	--card-foreground: #F3F1EC;
 	--destructive: #FF6467;
 	--destructive-foreground: #0A0A0A;
 	--destructive-container: #450A0A;
@@ -89,17 +89,17 @@
 	--warning-foreground: #451A03;
 	--warning-container: #451A03;
 	--warning-container-foreground: #FCD34D;
-	--foreground: #FAFAFA;
-	--input: #FFFFFF26;
-	--muted: #262626;
-	--muted-foreground: #A3A3A3;
-	--popover: #171717;
-	--popover-foreground: #FAFAFA;
-	--primary: #E5E5E5;
-	--primary-foreground: #171717;
-	--ring: #737373;
-	--secondary: #262626;
-	--secondary-foreground: #FAFAFA;
+	--foreground: #F3F1EC;
+	--input: #F3F1EC2E;
+	--muted: #2A2825;
+	--muted-foreground: #A39F95;
+	--popover: #1D1C1A;
+	--popover-foreground: #F3F1EC;
+	--primary: #FF7A33;
+	--primary-foreground: #1A0D05;
+	--ring: #FF7A33;
+	--secondary: #2A2825;
+	--secondary-foreground: #F3F1EC;
 	color-scheme: dark;
 }
 

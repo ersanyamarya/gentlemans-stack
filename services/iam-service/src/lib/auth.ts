@@ -1,12 +1,15 @@
+import { passkey } from "@better-auth/passkey";
 import { betterAuth } from "better-auth";
 import { mongodbAdapter } from "better-auth/adapters/mongodb";
 import { APIError, createAuthMiddleware } from "better-auth/api";
-import { admin, bearer, openAPI } from "better-auth/plugins";
+import { admin, bearer, openAPI, twoFactor } from "better-auth/plugins";
 
 type AdapterOptions = NonNullable<Parameters<typeof mongodbAdapter>[1]>;
 
 /** The slice of the evlog logger the auth callbacks use. */
 export type AuthLogger = { info: (event: { message: string; [key: string]: unknown }) => void };
+
+type SocialProviderCredentials = { clientId: string; clientSecret: string };
 
 export type CreateIamAuthParams = {
 	/** Cookie name prefix, so this app's cookies never clash with another app on the same domain. */
@@ -24,9 +27,13 @@ export type CreateIamAuthParams = {
 	/** The database Better Auth owns. */
 	db: Parameters<typeof mongodbAdapter>[0];
 	logger: AuthLogger;
+	/** Relying-party ID for passkeys: the registrable domain the web app runs on. Defaults to the auth host name. */
+	passkeyRpId?: string;
 	/** Signing secret for session cookies. Env only, never logged. */
 	secret: string;
 	sessionExpiresDays: number;
+	/** OAuth apps users can link in their account. A provider without credentials stays off. */
+	socialProviders?: { discord?: SocialProviderCredentials; github?: SocialProviderCredentials };
 	/** Proxy IPs or CIDRs that may append to a multi-hop `clientIpHeader`. */
 	trustedProxies?: string[];
 	/** Browser origins allowed to call the auth endpoints, for example the todo-ui origin. */
@@ -50,8 +57,10 @@ export const createIamAuth = ({
 	cookieDomain,
 	db,
 	logger,
+	passkeyRpId,
 	secret,
 	sessionExpiresDays,
+	socialProviders,
 	trustedOrigins,
 	trustedProxies,
 }: CreateIamAuthParams) => {
@@ -59,6 +68,7 @@ export const createIamAuth = ({
 	const sessionUserId = async (headers: Headers | undefined): Promise<string | undefined> =>
 		headers ? (await auth.api.getSession({ headers }))?.user.id : undefined;
 	const auth = betterAuth({
+		account: { accountLinking: { enabled: true } },
 		advanced: {
 			cookiePrefix: appName,
 			...(clientIpHeader ? { ipAddress: { ipAddressHeaders: [clientIpHeader], trustedProxies } } : {}),
@@ -104,6 +114,8 @@ export const createIamAuth = ({
 			}),
 			bearer(),
 			openAPI({ disableDefaultReference: true }),
+			passkey({ rpID: passkeyRpId ?? new URL(baseURL).hostname, rpName: appName }),
+			twoFactor({ issuer: appName }),
 		],
 		rateLimit: {
 			customRules: {
@@ -113,11 +125,13 @@ export const createIamAuth = ({
 				"/admin/remove-user": { max: 10, window: 60 },
 				"/admin/set-user-password": { max: 5, window: 60 },
 				"/change-password": { max: 5, window: 60 },
+				"/delete-user": { max: 3, window: 60 },
 				"/get-session": { max: 300, window: 60 },
 				"/request-password-reset": { max: 3, window: 60 },
 				"/reset-password": { max: 3, window: 60 },
 				"/sign-in/email": { max: 5, window: 60 },
 				"/sign-up/email": { max: 5, window: 60 },
+				"/two-factor/verify-totp": { max: 5, window: 60 },
 			},
 			enabled: true,
 			storage: "database",
@@ -127,7 +141,12 @@ export const createIamAuth = ({
 			cookieCache: { enabled: true, maxAge: cookieCacheSeconds },
 			expiresIn: sessionExpiresDays * SECONDS_PER_DAY,
 		},
+		socialProviders: {
+			...(socialProviders?.discord ? { discord: socialProviders.discord } : {}),
+			...(socialProviders?.github ? { github: socialProviders.github } : {}),
+		},
 		trustedOrigins,
+		user: { changeEmail: { enabled: true }, deleteUser: { enabled: true } },
 	});
 	return auth;
 };

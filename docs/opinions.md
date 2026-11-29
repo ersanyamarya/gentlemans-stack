@@ -83,7 +83,7 @@ per-project override. The layer map and the conventions that follow from these c
 ## Identity: one IAM service on Better Auth sessions
 
 - Identity and access live in one place, `services/iam-service`: Better Auth with database-backed cookie sessions (httpOnly, prefixed),
-  the `admin` plugin for the application-wide role, and the `bearer` plugin for non-browser clients. Opaque sessions can be
+  the `admin` plugin for the application-wide role, the `bearer` plugin for non-browser clients, and `twoFactor` (TOTP), `@better-auth/passkey`, account linking (GitHub and Discord, on only when their OAuth credentials are set) and `deleteUser` for the account page. Opaque sessions can be
   revoked (bearer requests at once, cookie requests after the cookie cache; see the
   [iam-service README](../services/iam-service/README.md)); JWT and a JWKS-verifying todo-service are a later, optional step, not the default.
 - Better Auth's collections get no model or Mongoose schema; only IAM writes them.

@@ -36,6 +36,18 @@
 	--radius-md: calc(var(--radius) - 2px);
 	--radius-lg: var(--radius);
 	--radius-xl: calc(var(--radius) + 4px);
+
+	/* Matte depth: a top highlight, a tight contact shadow and a soft drop, tinted warm so surfaces sit on the ground. */
+	--shadow-xs: inset 0 1px 0 var(--shine), 0 1px 1px var(--shade-1);
+	--shadow-sm:
+		inset 0 1px 0 var(--shine), 0 1px 2px var(--shade-2),
+		0 3px 10px -6px var(--shade-3);
+	--shadow-md:
+		inset 0 1px 0 var(--shine), 0 2px 4px var(--shade-2),
+		0 10px 24px -12px var(--shade-3);
+	--shadow-lg:
+		inset 0 1px 0 var(--shine), 0 4px 8px var(--shade-2),
+		0 24px 48px -20px var(--shade-3);
 	--color-sidebar-ring: var(--sidebar-ring);
 	--color-sidebar-border: var(--sidebar-border);
 	--color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
@@ -52,8 +64,40 @@
 	}
 	body {
 		font-family: var(--font-sans);
-		@apply bg-background text-foreground;
+		font-feature-settings: "cv11", "ss03";
+		@apply bg-background text-foreground antialiased;
 	}
+	/* Browser surfaces carry the palette too: selection, scrollbars and numerals in tables. */
+	::selection {
+		background: color-mix(in oklab, var(--primary) 28%, transparent);
+	}
+	* {
+		scrollbar-color: color-mix(
+				in oklab,
+				var(--muted-foreground) 45%,
+				transparent
+			)
+			transparent;
+		scrollbar-width: thin;
+	}
+	table {
+		font-variant-numeric: tabular-nums;
+	}
+}
+
+/* Shadow tints. Light mode lifts with a white highlight; dark mode drops the highlight and deepens the shade. */
+:root {
+	--shade-1: rgb(27 26 24 / 0.07);
+	--shade-2: rgb(27 26 24 / 0.08);
+	--shade-3: rgb(27 26 24 / 0.16);
+	--shine: rgb(255 255 255 / 0.7);
+}
+
+.dark {
+	--shade-1: rgb(0 0 0 / 0.4);
+	--shade-2: rgb(0 0 0 / 0.4);
+	--shade-3: rgb(0 0 0 / 0.55);
+	--shine: rgb(255 255 255 / 0.05);
 }
 
 /* Sidebar roles alias existing tokens, so light and dark follow tokens.css (generated, never hand-edited). */

@@ -58,8 +58,10 @@ catalog:
   "@types/node": ^26.5.0
 
   # Backend runtime
+  "@better-auth/passkey": ^1.7.29
   better-auth: ^1.7.28
   hono: ^4.13.7
+  qrcode.react: ^4.2.0
   "@hono/node-server": ^2.1.1
   "@orpc/client": ^1.15.0
   "@orpc/contract": ^1.15.0
@@ -129,3 +131,6 @@ catalog:
   typescript: ~6.0.3
   lefthook: ^2.1.12
   ioredis: ^6.0.0
+minimumReleaseAgeExclude:
+  - '@better-auth/core@1.7.29'
+  - '@better-auth/passkey@1.7.29'

@@ -42,6 +42,7 @@ const startIamService = async () => {
 
 	const connection = mongodbConnector.getConnection();
 	const client = connection.getClient();
+	const { discordClientId, discordClientSecret, githubClientId, githubClientSecret } = config.auth;
 	const auth = createIamAuth({
 		appName: config.auth.appName,
 		baseURL: config.auth.baseUrl,
@@ -51,8 +52,14 @@ const startIamService = async () => {
 		cookieDomain: config.auth.cookieDomain,
 		db: client.db(connection.name),
 		logger: topLogger,
+		passkeyRpId: config.auth.passkeyRpId,
 		secret: config.auth.secret,
 		sessionExpiresDays: config.auth.sessionExpiresDays,
+		socialProviders: {
+			discord:
+				discordClientId && discordClientSecret ? { clientId: discordClientId, clientSecret: discordClientSecret } : undefined,
+			github: githubClientId && githubClientSecret ? { clientId: githubClientId, clientSecret: githubClientSecret } : undefined,
+		},
 		trustedOrigins: config.auth.trustedOrigins,
 		trustedProxies: config.auth.trustedProxies,
 	});

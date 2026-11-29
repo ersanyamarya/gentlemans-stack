@@ -3,6 +3,7 @@
   "version": "0.0.1",
   "private": true,
   "dependencies": {
+    "@better-auth/passkey": "catalog:",
     "@gentlemans-stack/design-system": "workspace:*",
     "@gentlemans-stack/todo-contracts": "workspace:*",
     "@gentlemans-stack/workspace-contracts": "workspace:*",
@@ -16,6 +17,7 @@
     "@tanstack/react-start": "catalog:",
     "better-auth": "catalog:",
     "lucide-react": "catalog:",
+    "qrcode.react": "catalog:",
     "react": "catalog:",
     "react-dom": "catalog:",
     "zod": "catalog:"

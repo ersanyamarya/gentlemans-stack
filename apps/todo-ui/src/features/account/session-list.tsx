@@ -1,4 +1,4 @@
-import { ActionButton, EmptyState, toast } from "@gentlemans-stack/design-system";
+import { ActionButton, Button, EmptyState, toast } from "@gentlemans-stack/design-system";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useCallback } from "react";
 import { authClient } from "../../lib/auth-client";
@@ -7,11 +7,13 @@ import { m } from "../../paraglide/messages.js";
 import { SessionsTable } from "../sessions/sessions-table";
 
 const SESSIONS_KEY = ["account", "sessions"];
+const NOT_FRESH = /not fresh/i;
 
-export const SessionList = () => {
+/** `onReauth` runs after sign-out when the session is too old to list devices; the page sends the user to the login. */
+export const SessionList = ({ onReauth }: { onReauth: () => Promise<unknown> }) => {
 	const queryClient = useQueryClient();
 	const { data: current } = authClient.useSession();
-	const sessions = useQuery({ queryFn: () => unwrap(authClient.listSessions()), queryKey: SESSIONS_KEY });
+	const sessions = useQuery({ queryFn: () => unwrap(authClient.listSessions()), queryKey: SESSIONS_KEY, retry: false });
 	const onSuccess = async () => {
 		toast.success(m.account_sessions_revoked());
 		await queryClient.invalidateQueries({ queryKey: SESSIONS_KEY });
@@ -20,11 +22,26 @@ export const SessionList = () => {
 	const revokeOthers = useMutation({ mutationFn: () => unwrap(authClient.revokeOtherSessions()), onSuccess });
 
 	const handleRevokeOthers = useCallback(() => revokeOthers.mutateAsync(), [revokeOthers]);
+	const handleReauth = useCallback(async () => {
+		await authClient.signOut();
+		await onReauth();
+	}, [onReauth]);
 
 	if (sessions.isPending) {
 		return <p className="text-muted-foreground">{m.account_sessions_loading()}</p>;
 	}
 	if (sessions.isError) {
+		// Better Auth lists devices only for a session younger than a day ("Session is not fresh").
+		if (NOT_FRESH.test(sessions.error.message)) {
+			return (
+				<div className="flex flex-col items-start gap-3">
+					<p className="max-w-prose text-pretty text-sm">{m.account_sessions_stale()}</p>
+					<Button onClick={handleReauth} variant="outline">
+						{m.account_sessions_reauth()}
+					</Button>
+				</div>
+			);
+		}
 		return <p className="text-destructive">{m.account_sessions_error()}</p>;
 	}
 	if (sessions.data.length === 0) {

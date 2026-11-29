@@ -13,6 +13,7 @@ const auth = vi.hoisted(() => ({
 	signIn: vi.fn(),
 	signOut: vi.fn(),
 	signUp: vi.fn(),
+	verifyTotp: vi.fn(),
 }));
 
 vi.mock("../lib/auth-client", () => ({
@@ -25,6 +26,7 @@ vi.mock("../lib/auth-client", () => ({
 		signIn: { email: auth.signIn },
 		signOut: auth.signOut,
 		signUp: { email: auth.signUp },
+		twoFactor: { verifyTotp: auth.verifyTotp },
 		updateUser: vi.fn(),
 		useSession: () => ({ data: auth.session }),
 	},
@@ -125,7 +127,22 @@ describe("landing page", () => {
 		overwriteGetLocale(() => "de");
 		await renderAt("/");
 
-		await waitFor(() => expect(screen.getByRole("link", { name: "Anmelden" })).toBeTruthy());
+		await waitFor(() => expect(screen.getAllByRole("link", { name: "Anmelden" }).length).toBe(2));
+	});
+
+	it("shows a Login button top right that goes to /login when signed out", async () => {
+		await renderAt("/");
+
+		await waitFor(() => expect(screen.getByRole("link", { name: "Login" }).getAttribute("href")).toBe("/login"));
+		expect(screen.queryByRole("link", { name: "App" })).toBeNull();
+	});
+
+	it("shows an App button top right that goes to /dashboard when signed in", async () => {
+		auth.session = { user: { name: "Sam" } };
+		await renderAt("/");
+
+		await waitFor(() => expect(screen.getByRole("link", { name: "App" }).getAttribute("href")).toBe("/dashboard"));
+		expect(screen.queryByRole("link", { name: "Login" })).toBeNull();
 	});
 });
 
@@ -210,6 +227,26 @@ describe("login page", () => {
 
 		await waitFor(() => expect(screen.getByRole("alert").textContent).toBe("Email or password is wrong."));
 		expect(router.state.location.pathname).toBe("/login");
+	});
+
+	it("asks for the authenticator code when the account has two-factor on", async () => {
+		auth.signIn.mockResolvedValue({ data: { twoFactorRedirect: true }, error: null });
+		auth.verifyTotp.mockImplementation(() => {
+			auth.session = { user: { name: "Sam" } };
+			return Promise.resolve({ data: {}, error: null });
+		});
+		const router = await renderAt("/login");
+
+		fill("Email", "sam@example.com");
+		fill("Password", "a-long-password");
+		fireEvent.click(screen.getByRole("button", { name: "Sign in" }));
+
+		await waitFor(() => expect(screen.getByLabelText("6-digit code")).toBeTruthy());
+		fill("6-digit code", "123456");
+		fireEvent.click(screen.getByRole("button", { name: "Verify" }));
+
+		await waitFor(() => expect(auth.verifyTotp).toHaveBeenCalledWith({ code: "123456" }));
+		await waitFor(() => expect(router.state.location.pathname).toBe("/dashboard/todos"));
 	});
 
 	it("creates an account in sign-up mode", async () => {

@@ -208,15 +208,15 @@ extension AppStatusColorsContext on BuildContext {
 
 abstract final class AppTokens {
   static const light = AppPalette(
-    accent: Color(0xFF171717),
-    background: Color(0xFFFFFFFF),
-    border: Color(0xFFE5E5E5),
+    accent: Color(0xFFC2410C),
+    background: Color(0xFFEFEDE8),
+    border: Color(0xFFD8D4CC),
     danger: Color(0xFFE7000B),
     dangerContainer: Color(0xFFFEE2E2),
     info: Color(0xFF0369A1),
     infoContainer: Color(0xFFE0F2FE),
-    input: Color(0xFFE5E5E5),
-    onAccent: Color(0xFFFAFAFA),
+    input: Color(0xFFCFCAC0),
+    onAccent: Color(0xFFFFFFFF),
     onDanger: Color(0xFFFAFAFA),
     onDangerContainer: Color(0xFF991B1B),
     onInfo: Color(0xFFFAFAFA),
@@ -225,27 +225,27 @@ abstract final class AppTokens {
     onSuccessContainer: Color(0xFF166534),
     onWarning: Color(0xFFFAFAFA),
     onWarningContainer: Color(0xFF92400E),
-    raised: Color(0xFFFFFFFF),
-    ring: Color(0xFFA3A3A3),
+    raised: Color(0xFFFAF9F6),
+    ring: Color(0xFFC2410C),
     success: Color(0xFF15803D),
     successContainer: Color(0xFFDCFCE7),
-    surface: Color(0xFFF5F5F5),
-    text: Color(0xFF0A0A0A),
-    textSecondary: Color(0xFF737373),
+    surface: Color(0xFFE6E3DD),
+    text: Color(0xFF1B1A18),
+    textSecondary: Color(0xFF66625A),
     warning: Color(0xFFB45309),
     warningContainer: Color(0xFFFEF3C7),
   );
 
   static const dark = AppPalette(
-    accent: Color(0xFFE5E5E5),
-    background: Color(0xFF0A0A0A),
-    border: Color(0x1AFFFFFF),
+    accent: Color(0xFFFF7A33),
+    background: Color(0xFF141311),
+    border: Color(0x1FF3F1EC),
     danger: Color(0xFFFF6467),
     dangerContainer: Color(0xFF450A0A),
     info: Color(0xFF38BDF8),
     infoContainer: Color(0xFF082F49),
-    input: Color(0x26FFFFFF),
-    onAccent: Color(0xFF171717),
+    input: Color(0x2EF3F1EC),
+    onAccent: Color(0xFF1A0D05),
     onDanger: Color(0xFF0A0A0A),
     onDangerContainer: Color(0xFFFCA5A5),
     onInfo: Color(0xFF082F49),
@@ -254,26 +254,26 @@ abstract final class AppTokens {
     onSuccessContainer: Color(0xFF86EFAC),
     onWarning: Color(0xFF451A03),
     onWarningContainer: Color(0xFFFCD34D),
-    raised: Color(0xFF171717),
-    ring: Color(0xFF737373),
+    raised: Color(0xFF1D1C1A),
+    ring: Color(0xFFFF7A33),
     success: Color(0xFF4ADE80),
     successContainer: Color(0xFF052E16),
-    surface: Color(0xFF262626),
-    text: Color(0xFFFAFAFA),
-    textSecondary: Color(0xFFA3A3A3),
+    surface: Color(0xFF2A2825),
+    text: Color(0xFFF3F1EC),
+    textSecondary: Color(0xFFA39F95),
     warning: Color(0xFFFBBF24),
     warningContainer: Color(0xFF451A03),
   );
 
-  static const Color lightAccent = Color(0xFF171717);
-  static const Color lightBackground = Color(0xFFFFFFFF);
-  static const Color lightBorder = Color(0xFFE5E5E5);
+  static const Color lightAccent = Color(0xFFC2410C);
+  static const Color lightBackground = Color(0xFFEFEDE8);
+  static const Color lightBorder = Color(0xFFD8D4CC);
   static const Color lightDanger = Color(0xFFE7000B);
   static const Color lightDangerContainer = Color(0xFFFEE2E2);
   static const Color lightInfo = Color(0xFF0369A1);
   static const Color lightInfoContainer = Color(0xFFE0F2FE);
-  static const Color lightInput = Color(0xFFE5E5E5);
-  static const Color lightOnAccent = Color(0xFFFAFAFA);
+  static const Color lightInput = Color(0xFFCFCAC0);
+  static const Color lightOnAccent = Color(0xFFFFFFFF);
   static const Color lightOnDanger = Color(0xFFFAFAFA);
   static const Color lightOnDangerContainer = Color(0xFF991B1B);
   static const Color lightOnInfo = Color(0xFFFAFAFA);
@@ -282,25 +282,25 @@ abstract final class AppTokens {
   static const Color lightOnSuccessContainer = Color(0xFF166534);
   static const Color lightOnWarning = Color(0xFFFAFAFA);
   static const Color lightOnWarningContainer = Color(0xFF92400E);
-  static const Color lightRaised = Color(0xFFFFFFFF);
-  static const Color lightRing = Color(0xFFA3A3A3);
+  static const Color lightRaised = Color(0xFFFAF9F6);
+  static const Color lightRing = Color(0xFFC2410C);
   static const Color lightSuccess = Color(0xFF15803D);
   static const Color lightSuccessContainer = Color(0xFFDCFCE7);
-  static const Color lightSurface = Color(0xFFF5F5F5);
-  static const Color lightText = Color(0xFF0A0A0A);
-  static const Color lightTextSecondary = Color(0xFF737373);
+  static const Color lightSurface = Color(0xFFE6E3DD);
+  static const Color lightText = Color(0xFF1B1A18);
+  static const Color lightTextSecondary = Color(0xFF66625A);
   static const Color lightWarning = Color(0xFFB45309);
   static const Color lightWarningContainer = Color(0xFFFEF3C7);
 
-  static const Color darkAccent = Color(0xFFE5E5E5);
-  static const Color darkBackground = Color(0xFF0A0A0A);
-  static const Color darkBorder = Color(0x1AFFFFFF);
+  static const Color darkAccent = Color(0xFFFF7A33);
+  static const Color darkBackground = Color(0xFF141311);
+  static const Color darkBorder = Color(0x1FF3F1EC);
   static const Color darkDanger = Color(0xFFFF6467);
   static const Color darkDangerContainer = Color(0xFF450A0A);
   static const Color darkInfo = Color(0xFF38BDF8);
   static const Color darkInfoContainer = Color(0xFF082F49);
-  static const Color darkInput = Color(0x26FFFFFF);
-  static const Color darkOnAccent = Color(0xFF171717);
+  static const Color darkInput = Color(0x2EF3F1EC);
+  static const Color darkOnAccent = Color(0xFF1A0D05);
   static const Color darkOnDanger = Color(0xFF0A0A0A);
   static const Color darkOnDangerContainer = Color(0xFFFCA5A5);
   static const Color darkOnInfo = Color(0xFF082F49);
@@ -309,19 +309,19 @@ abstract final class AppTokens {
   static const Color darkOnSuccessContainer = Color(0xFF86EFAC);
   static const Color darkOnWarning = Color(0xFF451A03);
   static const Color darkOnWarningContainer = Color(0xFFFCD34D);
-  static const Color darkRaised = Color(0xFF171717);
-  static const Color darkRing = Color(0xFF737373);
+  static const Color darkRaised = Color(0xFF1D1C1A);
+  static const Color darkRing = Color(0xFFFF7A33);
   static const Color darkSuccess = Color(0xFF4ADE80);
   static const Color darkSuccessContainer = Color(0xFF052E16);
-  static const Color darkSurface = Color(0xFF262626);
-  static const Color darkText = Color(0xFFFAFAFA);
-  static const Color darkTextSecondary = Color(0xFFA3A3A3);
+  static const Color darkSurface = Color(0xFF2A2825);
+  static const Color darkText = Color(0xFFF3F1EC);
+  static const Color darkTextSecondary = Color(0xFFA39F95);
   static const Color darkWarning = Color(0xFFFBBF24);
   static const Color darkWarningContainer = Color(0xFF451A03);
 
   static const fontFamily = 'Inter';
-  static const controlRadius = 10.0;
-  static const cardRadius = 14.0;
+  static const controlRadius = 8.0;
+  static const cardRadius = 12.0;
   static const borderWidth = 1.0;
   static const motionDuration = Duration(milliseconds: 150);
   static const motionCurve = Cubic(0.2, 0, 0, 1);

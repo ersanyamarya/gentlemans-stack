@@ -62,7 +62,9 @@ export const PasswordForm = () => {
 						{m.account_password_error()}
 					</p>
 				) : null}
-				<form.SubmitButton>{m.account_password_submit()}</form.SubmitButton>
+				<div>
+					<form.SubmitButton>{m.account_password_submit()}</form.SubmitButton>
+				</div>
 			</form.Form>
 		</form.AppForm>
 	);

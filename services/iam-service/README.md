@@ -18,6 +18,9 @@ Add these values to the repository root `.env`:
 | `IAM_SERVICE_COOKIE_DOMAIN` | unset | Parent domain (for example `example.com`) that makes sibling subdomains share the session. Unset for a single host. |
 | `IAM_SERVICE_CLIENT_IP_HEADER` | unset (`x-forwarded-for`) | Header the client IP is read from for rate limits. Name only a header your proxy overwrites; behind none, clients can spoof it and dodge the limits. |
 | `IAM_SERVICE_TRUSTED_PROXIES` | unset | Comma-separated proxy IPs or CIDRs allowed to append to a multi-hop `IAM_SERVICE_CLIENT_IP_HEADER`. |
+| `IAM_SERVICE_PASSKEY_RP_ID` | unset (the host of `IAM_SERVICE_BASE_URL`) | Relying-party ID for passkeys: the registrable domain the web app runs on (`example.com`). It cannot change later without invalidating passkeys. |
+| `IAM_SERVICE_GITHUB_CLIENT_ID`, `IAM_SERVICE_GITHUB_CLIENT_SECRET` | unset | A GitHub OAuth app, so users can link it in their account. Both or neither; unset keeps GitHub off. |
+| `IAM_SERVICE_DISCORD_CLIENT_ID`, `IAM_SERVICE_DISCORD_CLIENT_SECRET` | unset | A Discord OAuth app, same rule. |
 | `IAM_SERVICE_API_ADDRESS` | required | Externally advertised service address. |
 | `IAM_SERVICE_API_HOST` | `0.0.0.0` | Listener host. |
 | `IAM_SERVICE_API_PORT` | `3001` | Listener port. |

@@ -92,6 +92,7 @@ export {
 	PopoverTrigger,
 } from "./components/ui/popover";
 export { RadioGroup, RadioGroupItem } from "./components/ui/radio-group";
+export { SectionNav, type SectionNavItem } from "./components/ui/section-nav";
 export {
 	Select,
 	SelectContent,

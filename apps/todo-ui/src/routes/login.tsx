@@ -13,6 +13,7 @@ const LoginPage = () => {
 	const isSignUp = mode === "sign-up";
 	const [error, setError] = useState<string | null>(null);
 	const [pending, setPending] = useState(false);
+	const [needsCode, setNeedsCode] = useState(false);
 
 	const handleSubmit = useCallback(
 		async (event: React.FormEvent<HTMLFormElement>) => {
@@ -30,35 +31,93 @@ const LoginPage = () => {
 				setError(isSignUp ? m.login_sign_up_error() : m.login_sign_in_error());
 				return;
 			}
+			if (result.data && "twoFactorRedirect" in result.data && result.data.twoFactorRedirect) {
+				setNeedsCode(true);
+				return;
+			}
 			await navigate({ to: toSafeRedirect(redirect) });
 		},
 		[isSignUp, navigate, redirect]
 	);
 
+	const handleCode = useCallback(
+		async (event: React.FormEvent<HTMLFormElement>) => {
+			event.preventDefault();
+			setPending(true);
+			setError(null);
+			const result = await authClient.twoFactor.verifyTotp({ code: String(new FormData(event.currentTarget).get("code")) });
+			setPending(false);
+			if (result.error) {
+				setError(m.login_code_error());
+				return;
+			}
+			await navigate({ to: toSafeRedirect(redirect) });
+		},
+		[navigate, redirect]
+	);
+
+	const handlePasskey = useCallback(async () => {
+		setError(null);
+		const result = await authClient.signIn.passkey();
+		if (result?.error) {
+			setError(m.login_passkey_error());
+			return;
+		}
+		await navigate({ to: toSafeRedirect(redirect) });
+	}, [navigate, redirect]);
+
 	return (
 		<main className="mx-auto flex min-h-screen max-w-md flex-col justify-center gap-6 px-6 py-16">
 			<h1 className="font-bold text-3xl tracking-tight">{isSignUp ? m.login_sign_up_title() : m.login_sign_in_title()}</h1>
 			<Card className="p-6">
-				<form className="flex flex-col gap-4" method="post" onSubmit={handleSubmit}>
-					{isSignUp ? <Input aria-label={m.login_name()} name="name" placeholder={m.login_name()} required /> : null}
-					<Input aria-label={m.login_email()} name="email" placeholder={m.login_email()} required type="email" />
-					<Input
-						aria-label={m.login_password()}
-						minLength={8}
-						name="password"
-						placeholder={m.login_password()}
-						required
-						type="password"
-					/>
-					{error ? (
-						<p className="text-destructive text-sm" role="alert">
-							{error}
-						</p>
-					) : null}
-					<Button disabled={pending} type="submit">
-						{isSignUp ? m.login_sign_up_submit() : m.login_sign_in_submit()}
-					</Button>
-				</form>
+				{needsCode ? (
+					<form className="flex flex-col gap-4" method="post" onSubmit={handleCode}>
+						<p className="text-muted-foreground text-sm">{m.login_code_intro()}</p>
+						<Input
+							aria-label={m.login_code()}
+							autoComplete="one-time-code"
+							inputMode="numeric"
+							maxLength={6}
+							name="code"
+							placeholder={m.login_code()}
+							required
+						/>
+						{error ? (
+							<p className="text-destructive text-sm" role="alert">
+								{error}
+							</p>
+						) : null}
+						<Button disabled={pending} type="submit">
+							{m.login_code_submit()}
+						</Button>
+					</form>
+				) : (
+					<form className="flex flex-col gap-4" method="post" onSubmit={handleSubmit}>
+						{isSignUp ? <Input aria-label={m.login_name()} name="name" placeholder={m.login_name()} required /> : null}
+						<Input aria-label={m.login_email()} name="email" placeholder={m.login_email()} required type="email" />
+						<Input
+							aria-label={m.login_password()}
+							minLength={8}
+							name="password"
+							placeholder={m.login_password()}
+							required
+							type="password"
+						/>
+						{error ? (
+							<p className="text-destructive text-sm" role="alert">
+								{error}
+							</p>
+						) : null}
+						<Button disabled={pending} type="submit">
+							{isSignUp ? m.login_sign_up_submit() : m.login_sign_in_submit()}
+						</Button>
+						{isSignUp ? null : (
+							<Button onClick={handlePasskey} type="button" variant="outline">
+								{m.login_passkey()}
+							</Button>
+						)}
+					</form>
+				)}
 			</Card>
 			<Link
 				className="text-muted-foreground text-sm underline"

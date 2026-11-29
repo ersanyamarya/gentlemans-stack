@@ -1,4 +1,5 @@
-import { adminClient } from "better-auth/client/plugins";
+import { passkeyClient } from "@better-auth/passkey/client";
+import { adminClient, twoFactorClient } from "better-auth/client/plugins";
 import { createAuthClient } from "better-auth/react";
 
 const IAM_SERVICE_URL = import.meta.env.VITE_IAM_SERVICE_URL ?? "http://localhost:3001";
@@ -7,5 +8,5 @@ const IAM_SERVICE_URL = import.meta.env.VITE_IAM_SERVICE_URL ?? "http://localhos
 export const authClient = createAuthClient({
 	baseURL: IAM_SERVICE_URL,
 	fetchOptions: { credentials: "include" },
-	plugins: [adminClient()],
+	plugins: [adminClient(), passkeyClient(), twoFactorClient()],
 });

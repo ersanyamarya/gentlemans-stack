@@ -11,6 +11,7 @@ const auth = vi.hoisted(() => ({
 	listSessions: vi.fn(),
 	revokeOtherSessions: vi.fn(),
 	revokeSession: vi.fn(),
+	signOut: vi.fn(),
 	updateUser: vi.fn(),
 }));
 
@@ -20,9 +21,10 @@ vi.mock("../../lib/auth-client", () => ({
 		listSessions: auth.listSessions,
 		revokeOtherSessions: auth.revokeOtherSessions,
 		revokeSession: auth.revokeSession,
+		signOut: auth.signOut,
 		updateUser: auth.updateUser,
 		useSession: () => ({
-			data: { session: { token: "current-token" }, user: { id: "1", image: null, name: "Sam" } },
+			data: { session: { token: "current-token" }, user: { email: "sam@example.com", id: "1", image: null, name: "Sam" } },
 		}),
 	},
 }));
@@ -157,7 +159,7 @@ describe("PasswordForm", () => {
 describe("SessionList", () => {
 	it("lists sessions, marks this device and never renders a token", async () => {
 		auth.listSessions.mockResolvedValue({ data: sessionRows, error: null });
-		const { container } = renderWithQuery(<SessionList />);
+		const { container } = renderWithQuery(<SessionList onReauth={vi.fn()} />);
 
 		await screen.findByText("This device");
 		expect(screen.getByText("Chrome · macOS")).toBeTruthy();
@@ -166,10 +168,22 @@ describe("SessionList", () => {
 		expect(screen.getAllByRole("button", { name: "Sign out" })).toHaveLength(1);
 	});
 
+	it("asks to sign in again when the session is too old to list devices", async () => {
+		auth.listSessions.mockResolvedValue({ data: null, error: { message: "Session is not fresh" } });
+		const onReauth = vi.fn().mockResolvedValue(undefined);
+		auth.signOut.mockResolvedValue({ data: {}, error: null });
+		renderWithQuery(<SessionList onReauth={onReauth} />);
+
+		fireEvent.click(await screen.findByRole("button", { name: "Sign in again" }));
+
+		await waitFor(() => expect(onReauth).toHaveBeenCalled());
+		expect(auth.signOut).toHaveBeenCalled();
+	});
+
 	it("revokes one session only after confirmation", async () => {
 		auth.listSessions.mockResolvedValue({ data: sessionRows, error: null });
 		auth.revokeSession.mockResolvedValue(ok);
-		renderWithQuery(<SessionList />);
+		renderWithQuery(<SessionList onReauth={vi.fn()} />);
 
 		fireEvent.click(await screen.findByRole("button", { name: "Sign out" }));
 		expect(auth.revokeSession).not.toHaveBeenCalled();
@@ -185,7 +199,7 @@ describe("SessionList", () => {
 	it("revokes all other sessions after confirmation", async () => {
 		auth.listSessions.mockResolvedValue({ data: sessionRows, error: null });
 		auth.revokeOtherSessions.mockResolvedValue(ok);
-		renderWithQuery(<SessionList />);
+		renderWithQuery(<SessionList onReauth={vi.fn()} />);
 
 		fireEvent.click(await screen.findByRole("button", { name: "Sign out all other sessions" }));
 		expect(auth.revokeOtherSessions).not.toHaveBeenCalled();
@@ -197,7 +211,7 @@ describe("SessionList", () => {
 	it("renders in German", async () => {
 		overwriteGetLocale(() => "de");
 		auth.listSessions.mockResolvedValue({ data: sessionRows, error: null });
-		renderWithQuery(<SessionList />);
+		renderWithQuery(<SessionList onReauth={vi.fn()} />);
 
 		await screen.findByText("Dieses Gerät");
 	});

@@ -3,6 +3,7 @@
   "version": "0.0.1",
   "private": true,
   "dependencies": {
+    "@better-auth/passkey": "catalog:",
     "@gentlemans-stack/app-errors": "workspace:*",
     "@gentlemans-stack/auth": "workspace:*",
     "@gentlemans-stack/cache": "workspace:*",

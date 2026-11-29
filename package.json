@@ -19,6 +19,7 @@
   "devDependencies": {
     "@babel/core": "catalog:",
     "@babel/preset-react": "catalog:",
+    "@better-auth/passkey": "catalog:",
     "@biomejs/biome": "catalog:",
     "@hono/node-server": "catalog:",
     "@inlang/paraglide-js": "catalog:",
@@ -85,6 +86,7 @@
     "nx": "catalog:",
     "openapi-types": "catalog:",
     "playwright-core": "catalog:",
+    "qrcode.react": "catalog:",
     "radix-ui": "catalog:",
     "react": "catalog:",
     "react-day-picker": "catalog:",

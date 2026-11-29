@@ -71,6 +71,14 @@ const form = useAppForm({ onSubmit, schema }); // derives defaultValues and vali
 
 Each component has a `*.stories.tsx` beside it; add one in the same change as any new component. Stories take props only: no i18n, oRPC or TanStack Query. Docs pages come from the `autodocs` tag in `.storybook/preview.tsx`.
 
+## In-page navigation
+
+`SectionNav` switches between the sections of one screen (account, settings). Use it inside the content area, never in the app sidebar: it is text only and marks the current section as a raised plate, so it reads as a different level than the sidebar. It is vertical from `lg` and a scrolling row below. Keep the current section in the URL (`?section=`).
+
+## Look
+
+The visual direction (warm matte ground, one signal orange, matte shadows) is described in [DESIGN.md](../../DESIGN.md). Change colors, radii and the font in `ui-libs/design-tokens/src/tokens.json` and run `pnpm nx run design-tokens:generate`; the shadow tints (`--shade-*`, `--shine`) live in `src/styles/globals.css`.
+
 ## Sidebar tokens
 
 The sidebar's `--sidebar-*` variables live in `src/styles/globals.css` and alias existing tokens (`--card`, `--accent`, `--border`, `--primary`, `--ring`), so light and dark follow the generated `tokens.css`. Never add them to `tokens.css`; it is generated from `ui-libs/design-tokens`.
