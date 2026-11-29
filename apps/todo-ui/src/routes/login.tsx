@@ -7,7 +7,7 @@ import { m } from "../paraglide/messages.js";
 
 type LoginSearch = { mode?: "sign-up"; redirect?: string };
 
-export const LoginPage = () => {
+const LoginPage = () => {
 	const { mode, redirect } = Route.useSearch();
 	const navigate = useNavigate();
 	const isSignUp = mode === "sign-up";

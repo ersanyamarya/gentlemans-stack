@@ -12,6 +12,6 @@ const link = new RPCLink({
 	url: `${TODO_SERVICE_URL}/rpc`,
 });
 
-export const todoClient: ContractRouterClient<typeof todoContract> = createORPCClient(link);
+const todoClient: ContractRouterClient<typeof todoContract> = createORPCClient(link);
 
 export const orpc = createTanstackQueryUtils(todoClient);

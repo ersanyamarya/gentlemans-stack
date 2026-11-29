@@ -6,14 +6,14 @@ import {
 	getPaginationRowModel,
 	getSortedRowModel,
 	type SortingState,
-	type Updater,
 	useReactTable,
 } from "@tanstack/react-table";
 import { ArrowDownIcon, ArrowUpIcon } from "lucide-react";
-import { type ReactNode, useCallback, useState } from "react";
+import { type ReactNode, useCallback } from "react";
 import { Button } from "../components/ui/button";
 import { Input } from "../components/ui/input";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "../components/ui/table";
+import { useTableState } from "./use-table-state";
 
 export type DataTableFilter = { label: string; placeholder?: string };
 
@@ -58,41 +58,15 @@ const SortIcon = ({ direction }: { direction: false | "asc" | "desc" }) => {
  * Columns opt out of sorting with `enableSorting: false`.
  */
 export const DataTable = <T,>({ columns, data, emptyState, filter, getRowId, manual, pagination }: DataTableProps<T>) => {
-	const [sorting, setSorting] = useState<SortingState>([]);
-	const [globalFilter, setGlobalFilter] = useState("");
-	const [pageIndex, setPageIndex] = useState(0);
-
 	const pageSize = pagination?.pageSize ?? Number.MAX_SAFE_INTEGER;
-	const currentSorting = manual ? manual.sorting : sorting;
-	const currentPage = manual ? manual.pageIndex : pageIndex;
-
-	const handleSortingChange = useCallback(
-		(updater: Updater<SortingState>) => {
-			const next = typeof updater === "function" ? updater(currentSorting) : updater;
-			if (manual) {
-				manual.onSortingChange(next);
-			} else {
-				setSorting(next);
-				setPageIndex(0);
-			}
-		},
-		[currentSorting, manual]
+	const { currentPage, globalFilter, onFilterChange, onPaginationChange, onSortingChange, sorting } = useTableState({
+		manual,
+		pageSize,
+	});
+	const handleFilter = useCallback(
+		(event: React.ChangeEvent<HTMLInputElement>) => onFilterChange(event.target.value),
+		[onFilterChange]
 	);
-	const handlePaginationChange = useCallback(
-		(updater: Updater<{ pageIndex: number; pageSize: number }>) => {
-			const next = typeof updater === "function" ? updater({ pageIndex: currentPage, pageSize }) : updater;
-			if (manual) {
-				manual.onPageChange(next.pageIndex);
-			} else {
-				setPageIndex(next.pageIndex);
-			}
-		},
-		[currentPage, manual, pageSize]
-	);
-	const handleFilter = useCallback((event: React.ChangeEvent<HTMLInputElement>) => {
-		setGlobalFilter(event.target.value);
-		setPageIndex(0);
-	}, []);
 
 	const table = useReactTable({
 		columns,
@@ -106,12 +80,12 @@ export const DataTable = <T,>({ columns, data, emptyState, filter, getRowId, man
 		manualFiltering: Boolean(manual),
 		manualPagination: Boolean(manual),
 		manualSorting: Boolean(manual),
-		onGlobalFilterChange: setGlobalFilter,
-		onPaginationChange: handlePaginationChange,
-		onSortingChange: handleSortingChange,
+		onGlobalFilterChange: onFilterChange,
+		onPaginationChange,
+		onSortingChange,
 		rowCount: manual?.total,
 		sortDescFirst: false,
-		state: { globalFilter, pagination: { pageIndex: currentPage, pageSize }, sorting: currentSorting },
+		state: { globalFilter, pagination: { pageIndex: currentPage, pageSize }, sorting },
 	});
 
 	const { rows } = table.getRowModel();

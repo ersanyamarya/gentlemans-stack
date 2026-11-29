@@ -6,7 +6,7 @@ import { SessionList } from "../../features/account/session-list";
 import { PageHeader } from "../../features/dashboard/page-header";
 import { m } from "../../paraglide/messages.js";
 
-export const AccountPage = () => (
+const AccountPage = () => (
 	<>
 		<PageHeader description={m.account_intro()} title={m.account_title()} />
 		<Tabs defaultValue="profile">

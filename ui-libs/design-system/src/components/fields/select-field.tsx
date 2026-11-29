@@ -10,8 +10,8 @@ export type SelectOption = { label: string; value: string };
 export type SelectVariant = "combobox" | "radio" | "select";
 
 /** Up to this many options render as radios; up to `SELECT_MAX_OPTIONS` as a select; more as a searchable combobox. */
-export const RADIO_MAX_OPTIONS = 3;
-export const SELECT_MAX_OPTIONS = 5;
+const RADIO_MAX_OPTIONS = 3;
+const SELECT_MAX_OPTIONS = 5;
 
 export type SelectFieldProps = FieldBaseProps<string> & {
 	emptyText?: string;

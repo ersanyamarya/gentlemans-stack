@@ -4,7 +4,7 @@ import { UsersTable } from "../../features/admin/users-table";
 import { PageHeader } from "../../features/dashboard/page-header";
 import { m } from "../../paraglide/messages.js";
 
-export const AdminPage = () => (
+const AdminPage = () => (
 	<>
 		<PageHeader description={m.admin_intro()} title={m.admin_title()} />
 		<UsersTable />

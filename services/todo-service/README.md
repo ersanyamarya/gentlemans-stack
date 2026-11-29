@@ -7,7 +7,7 @@ It includes health, Scalar docs, OpenAPI, RPC, and REST transports, workspace-sc
 ## API
 
 - `createTodoServiceApp`: builds the service app; `loadTodoServiceConfig`: reads its config.
-- `createTodoRateLimitMiddleware`, `resolveClientIp`: rate limiting and client IP helpers.
+- `createTodoRateLimitMiddleware`: rate limiting (it resolves the client IP from the proxy headers).
 - `serviceOpenApiSchemas`: schemas merged into the OpenAPI document; type `TodoServiceDomains`.
 
 ## Endpoints

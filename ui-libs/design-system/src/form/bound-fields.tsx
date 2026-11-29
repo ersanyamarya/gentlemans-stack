@@ -16,7 +16,7 @@ import { type ShowErrors, useFieldError } from "./field-error";
 type ErrorMode = { showErrors?: ShowErrors };
 
 /** What the form supplies to a field: the value, its change and blur handlers, the name and the error. */
-type Bound<P> = Omit<P, "error" | "name" | "onBlur" | "onChange" | "value"> & ErrorMode;
+export type Bound<P> = Omit<P, "error" | "name" | "onBlur" | "onChange" | "value"> & ErrorMode;
 
 export const BoundTextField = ({ showErrors, ...props }: Bound<TextFieldProps>) => {
 	const field = useFieldContext<string>();

@@ -12,7 +12,7 @@ import { CreateUserDialog } from "./create-user-dialog";
 import { USERS_KEY } from "./use-admin-action";
 import { UserActionsMenu } from "./user-actions-menu";
 
-export const PAGE_SIZE = 10;
+const PAGE_SIZE = 10;
 
 type SortField = "createdAt" | "email" | "name";
 type User = AdminUser & { createdAt: Date | string };

@@ -16,7 +16,7 @@ import type { Context } from "./context.ts";
 import { deviceFrame } from "./device-frame.ts";
 
 /** iPad and the Play tablet sets share a layout: both show the iPad captures in a tablet frame. */
-export const isTablet = (target: StoreTarget): boolean => target === "ipad" || target === "android-tablet";
+const isTablet = (target: StoreTarget): boolean => target === "ipad" || target === "android-tablet";
 
 type Canvas = { readonly h: number; readonly scale: number; readonly w: number };
 

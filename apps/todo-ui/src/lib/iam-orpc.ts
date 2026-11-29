@@ -12,6 +12,6 @@ const link = new RPCLink({
 	url: `${IAM_SERVICE_URL}/rpc`,
 });
 
-export const iamClient: ContractRouterClient<typeof workspaceContract> = createORPCClient(link);
+const iamClient: ContractRouterClient<typeof workspaceContract> = createORPCClient(link);
 
 export const iamOrpc = createTanstackQueryUtils(iamClient);

@@ -8,7 +8,7 @@ import { getLocale } from "../paraglide/runtime.js";
 const THEME_STORAGE_KEY = "todo-ui-theme";
 const THEME_INIT_SCRIPT = createThemeInitScript(THEME_STORAGE_KEY);
 
-export type RouterContext = {
+type RouterContext = {
 	queryClient: QueryClient;
 };
 

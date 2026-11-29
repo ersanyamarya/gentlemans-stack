@@ -3,17 +3,15 @@ import { useCallback } from "react";
 import { z } from "zod";
 import { authClient } from "../../lib/auth-client";
 import { unwrap } from "../../lib/auth-result";
-import { passwordVisibilityLabels } from "../../lib/form-labels";
 import { password } from "../../lib/form-schemas";
+import { NEW_PASSWORD_FIELDS, NewPasswordFields } from "../../lib/new-password-fields";
 import { useFormDialog } from "../../lib/use-form-dialog";
 import { m } from "../../paraglide/messages.js";
 import type { UserDialogProps } from "./admin-user";
 import { useAdminAction } from "./use-admin-action";
 
-const PASSWORD_MIN_LENGTH = 8;
-
 const setPasswordSchema = z
-	.object({ confirmPassword: z.string(), newPassword: password({ min: PASSWORD_MIN_LENGTH }) })
+	.object({ confirmPassword: z.string(), newPassword: password() })
 	.refine((values) => values.newPassword === values.confirmPassword, {
 		error: () => m.account_password_mismatch(),
 		path: ["confirmPassword"],
@@ -45,24 +43,7 @@ export const SetPasswordDialog = ({ onOpenChange, open, user }: UserDialogProps)
 				submitLabel={m.admin_password_submit()}
 				title={m.admin_password_title({ email: user.email })}
 			>
-				<form.AppField name="newPassword">
-					{(field) => (
-						<field.Password
-							autoComplete="new-password"
-							label={m.account_password_new()}
-							visibilityLabels={passwordVisibilityLabels()}
-						/>
-					)}
-				</form.AppField>
-				<form.AppField name="confirmPassword">
-					{(field) => (
-						<field.Password
-							autoComplete="new-password"
-							label={m.account_password_confirm()}
-							visibilityLabels={passwordVisibilityLabels()}
-						/>
-					)}
-				</form.AppField>
+				<NewPasswordFields fields={NEW_PASSWORD_FIELDS} form={form} />
 			</form.Dialog>
 		</form.AppForm>
 	);

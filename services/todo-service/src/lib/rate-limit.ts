@@ -12,7 +12,7 @@ const TRUSTED_PROXY_HOPS = 1;
  * The caller's address. Each trusted proxy appends the address it received, so the entry `trustedProxyHops` places from the
  * right is the one a trusted proxy wrote. Entries further left come from the caller and can be forged.
  */
-export const resolveClientIp = (headers: Record<string, string | undefined>, trustedProxyHops = TRUSTED_PROXY_HOPS): string => {
+const resolveClientIp = (headers: Record<string, string | undefined>, trustedProxyHops = TRUSTED_PROXY_HOPS): string => {
 	const hops = (headers[FORWARDED_FOR_HEADER] ?? "")
 		.split(",")
 		.map((hop) => hop.trim())

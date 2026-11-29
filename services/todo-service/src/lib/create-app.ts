@@ -20,7 +20,7 @@ export type TodoServiceDomains = {
 type AuthenticatedContext = RequestContext & { principal: Principal<unknown> };
 
 /** The caller's role in a workspace, or `undefined` when they are not a member. */
-export type ResolveRole = (params: { userId: string; workspaceId: string }) => Promise<WorkspaceRole | undefined>;
+type ResolveRole = (params: { userId: string; workspaceId: string }) => Promise<WorkspaceRole | undefined>;
 
 type CreateTodoServiceAppParams = {
 	/** Verifies the caller's credential (the IAM session provider in production). */

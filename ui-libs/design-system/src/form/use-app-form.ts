@@ -24,7 +24,7 @@ import { FormWizard } from "./form-wizard";
  * the field validates, for example `<form.AppField name="email" validators={{ onBlur: z.email() }}>` with
  * `<field.Text showErrors="blur" />`: validated and shown on blur. Every mode also shows errors after a submit attempt.
  */
-export const { useAppForm, withForm } = createFormHook({
+export const { useAppForm, withFieldGroup, withForm } = createFormHook({
 	fieldComponents: {
 		Array: BoundArrayField,
 		Date: BoundDateField,

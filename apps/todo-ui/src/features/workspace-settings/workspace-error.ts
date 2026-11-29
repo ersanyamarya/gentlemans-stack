@@ -4,7 +4,7 @@ import { m } from "../../paraglide/messages.js";
 /** The `cause` an IAM refusal carries (`RESOURCE_CONFLICT`, `USER_UNAUTHORIZED`), when there is one. */
 const causeOf = (error: unknown) => (error as { data?: { cause?: unknown } } | null)?.data?.cause;
 
-export const workspaceErrorMessage = (error: unknown) => {
+const workspaceErrorMessage = (error: unknown) => {
 	const cause = causeOf(error);
 	if (cause === "last_owner") {
 		return m.ws_error_last_owner();

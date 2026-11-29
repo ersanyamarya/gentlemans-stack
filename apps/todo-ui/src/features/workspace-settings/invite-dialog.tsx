@@ -22,7 +22,7 @@ import { roleLabel } from "./role-label";
 import { showWorkspaceError } from "./workspace-error";
 
 /** The API creates one invitation per call, so a batch is one call per row. */
-export const MAX_INVITES = 10;
+const MAX_INVITES = 10;
 
 const inviteSchema = inviteRowsSchema({ max: MAX_INVITES });
 

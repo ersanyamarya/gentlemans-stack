@@ -1,7 +1,7 @@
 import { type AnyRoute, useRouteContext, useRouter, useRouterState } from "@tanstack/react-router";
 import type { LucideIcon } from "lucide-react";
 
-export type DashboardNav = {
+type DashboardNav = {
 	icon: LucideIcon;
 	/** A message function, so the label follows the active locale. */
 	label: () => string;

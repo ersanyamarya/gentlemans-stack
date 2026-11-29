@@ -1,6 +1,11 @@
 {
   "$schema": "https://raw.githubusercontent.com/fallow-rs/fallow/main/schema.json",
-  "entry": ["src/index.{ts,tsx,js,jsx}", "src/main.{ts,tsx,js,jsx}"],
+  "entry": [
+    "src/index.{ts,tsx,js,jsx}",
+    "src/main.{ts,tsx,js,jsx}",
+    "scripts/**/*.mjs",
+    "LOCAL_INFRA/mongo/init/*.js"
+  ],
   "ignorePatterns": [
     ".claude/**",
     "scripts/build-docker-image.mjs",
@@ -10,13 +15,43 @@
     "platforms/gcp/cloud-run"
   ],
   "ignoreDependencies": [
+    "@babel/preset-react",
+    "@gentlemans-stack/test-support",
+    "@hono/node-server",
+    "@nx/devkit",
     "@orpc/contract",
     "@orpc/openapi",
+    "@orpc/tanstack-query",
     "@orpc/zod",
+    "@react-email/components",
+    "@react-email/render",
+    "@react-email/ui",
+    "@tanstack/react-form",
+    "@tanstack/react-router-with-query",
+    "@tanstack/react-table",
+    "better-auth",
     "bson",
+    "class-variance-authority",
+    "clsx",
+    "cmdk",
+    "date-fns",
+    "evlog",
+    "firebase-admin",
     "http-status-codes",
+    "ioredis",
     "jose",
-    "mongodb"
+    "lucide-react",
+    "mongodb",
+    "mongoose",
+    "nodemailer",
+    "openapi-types",
+    "radix-ui",
+    "react-day-picker",
+    "sonner",
+    "tailwind-merge",
+    "tailwindcss",
+    "tslib",
+    "wawoff2"
   ],
   "workspaces": {
     "patterns": [
@@ -166,5 +201,35 @@
         ]
       }
     ]
-  }
+  },
+  "ignoreExports": [
+    {
+      "file": "ui-libs/design-system/src/components/ui/alert-dialog.tsx",
+      "exports": ["*"]
+    },
+    {
+      "file": "ui-libs/design-system/src/components/ui/dialog.tsx",
+      "exports": ["*"]
+    },
+    {
+      "file": "ui-libs/design-system/src/components/ui/dropdown-menu.tsx",
+      "exports": ["*"]
+    },
+    {
+      "file": "ui-libs/design-system/src/components/ui/native-select.tsx",
+      "exports": ["*"]
+    },
+    {
+      "file": "ui-libs/design-system/src/components/ui/sidebar.tsx",
+      "exports": ["*"]
+    },
+    {
+      "file": "ui-libs/design-system/src/components/ui/table.tsx",
+      "exports": ["*"]
+    },
+    {
+      "file": "ui-libs/design-system/src/components/ui/tabs.tsx",
+      "exports": ["*"]
+    }
+  ]
 }

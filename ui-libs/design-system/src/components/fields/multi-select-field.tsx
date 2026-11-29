@@ -1,12 +1,12 @@
-import { CheckIcon, ChevronsUpDownIcon, XIcon } from "lucide-react";
+import { CheckIcon, ChevronsUpDownIcon } from "lucide-react";
 import { useCallback, useState } from "react";
 import { cn } from "../../lib/utils";
-import { Badge } from "../ui/badge";
 import { Button } from "../ui/button";
 import { Command, CommandEmpty, CommandInput, CommandItem, CommandList } from "../ui/command";
 import { Popover, PopoverContent, PopoverTrigger } from "../ui/popover";
 import type { FieldBaseProps } from "./field-props";
 import { FieldShell } from "./field-shell";
+import { RemovableBadge } from "./removable-badge";
 
 export type MultiSelectOption = { label: string; value: string };
 
@@ -19,27 +19,6 @@ export type MultiSelectFieldProps = FieldBaseProps<string[]> & {
 	/** `aria-label` prefix of each chip's remove button, followed by the option label. */
 	removeLabel: string;
 	searchPlaceholder: string;
-};
-
-type ChipProps = { label: string; onRemove: (value: string) => void; removeLabel: string; value: string; disabled?: boolean };
-
-const Chip = ({ disabled, label, onRemove, removeLabel, value }: ChipProps) => {
-	const handleRemove = useCallback(() => onRemove(value), [onRemove, value]);
-
-	return (
-		<Badge className="gap-1 pr-1" variant="secondary">
-			{label}
-			<button
-				aria-label={`${removeLabel} ${label}`}
-				className="rounded-full p-0.5 hover:bg-muted disabled:pointer-events-none"
-				disabled={disabled}
-				onClick={handleRemove}
-				type="button"
-			>
-				<XIcon className="size-3" />
-			</button>
-		</Badge>
-	);
 };
 
 /** Pick several options from a searchable list (Popover + Command). The chosen ones show as removable chips. */
@@ -124,7 +103,7 @@ export const MultiSelectField = ({
 					{value.length > 0 ? (
 						<div className="flex flex-wrap gap-1.5">
 							{value.map((selected) => (
-								<Chip
+								<RemovableBadge
 									disabled={disabled}
 									key={selected}
 									label={options.find((option) => option.value === selected)?.label ?? selected}

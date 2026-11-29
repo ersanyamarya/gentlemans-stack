@@ -7,7 +7,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { z } from "zod";
 
-export const TONES = ["dark", "light"] as const;
+const TONES = ["dark", "light"] as const;
 export type Tone = (typeof TONES)[number];
 
 export const DEVICES = ["iphone", "ipad", "duo", "duo-closed", "macos"] as const;
@@ -63,7 +63,7 @@ const screenSchema = z.strictObject({
 });
 
 /** The design-token file brand colours and the font are read from, unless `brand.tokens` names a brand file. */
-export const DEFAULT_TOKENS_FILE = "ui-libs/design-tokens/src/tokens.json";
+const DEFAULT_TOKENS_FILE = "ui-libs/design-tokens/src/tokens.json";
 
 const colorsSchema = z.strictObject({
 	accent: z.string().min(1),
@@ -175,10 +175,9 @@ const configSchema = z
 
 export type Config = z.infer<typeof configSchema>;
 export type Card = Config["store"]["cards"][number];
-export type Screen = Config["capture"]["screens"][number];
 export type Variant = Card["variant"];
 
-export const CONFIG_FILE = "image-gen.config.json";
+const CONFIG_FILE = "image-gen.config.json";
 
 /** Reads and validates `<appRoot>/image-gen.config.json`, failing with every problem listed at once. */
 export const loadConfig = (appRoot: string): Config => {

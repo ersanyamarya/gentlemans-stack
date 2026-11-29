@@ -1,9 +1,8 @@
-import { XIcon } from "lucide-react";
 import { useCallback, useId, useState } from "react";
-import { Badge } from "../ui/badge";
 import { Input } from "../ui/input";
 import type { FieldBaseProps } from "./field-props";
 import { FieldShell } from "./field-shell";
+import { RemovableBadge } from "./removable-badge";
 
 export type TagsFieldProps = FieldBaseProps<string[]> & {
 	/** Longest tag, in characters. */
@@ -15,27 +14,6 @@ export type TagsFieldProps = FieldBaseProps<string[]> & {
 	removeLabel: string;
 	/** Offered while typing, through the browser's own `<datalist>`. */
 	suggestions?: readonly string[];
-};
-
-type TagProps = { disabled?: boolean; onRemove: (tag: string) => void; removeLabel: string; tag: string };
-
-const Tag = ({ disabled, onRemove, removeLabel, tag }: TagProps) => {
-	const handleRemove = useCallback(() => onRemove(tag), [onRemove, tag]);
-
-	return (
-		<Badge className="gap-1 pr-1" variant="secondary">
-			{tag}
-			<button
-				aria-label={`${removeLabel} ${tag}`}
-				className="rounded-full p-0.5 hover:bg-muted disabled:pointer-events-none"
-				disabled={disabled}
-				onClick={handleRemove}
-				type="button"
-			>
-				<XIcon className="size-3" />
-			</button>
-		</Badge>
-	);
 };
 
 /** Free-form tags: Enter or a comma adds the typed text, Backspace on an empty input removes the last tag. */
@@ -127,7 +105,7 @@ export const TagsField = ({
 					{value.length > 0 ? (
 						<div className="flex flex-wrap gap-1.5">
 							{value.map((tag) => (
-								<Tag disabled={disabled} key={tag} onRemove={remove} removeLabel={removeLabel} tag={tag} />
+								<RemovableBadge disabled={disabled} key={tag} label={tag} onRemove={remove} removeLabel={removeLabel} value={tag} />
 							))}
 						</div>
 					) : null}

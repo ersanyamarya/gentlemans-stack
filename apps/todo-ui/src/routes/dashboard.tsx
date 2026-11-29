@@ -81,7 +81,7 @@ const Breadcrumb = () => {
 	);
 };
 
-export const DashboardLayout = () => (
+const DashboardLayout = () => (
 	<ActiveWorkspaceProvider>
 		<SidebarProvider>
 			<DashboardSidebar />

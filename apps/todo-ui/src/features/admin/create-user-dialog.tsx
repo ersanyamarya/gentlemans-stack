@@ -12,12 +12,10 @@ import { m } from "../../paraglide/messages.js";
 import { USERS_KEY } from "./use-admin-action";
 
 const NAME_MAX_LENGTH = 100;
-const PASSWORD_MIN_LENGTH = 8;
-
 const createUserSchema = z.object({
 	email: email(),
 	name: requiredText({ max: NAME_MAX_LENGTH }),
-	password: password({ min: PASSWORD_MIN_LENGTH }),
+	password: password(),
 	role: z.enum(["admin", "user"]),
 });
 

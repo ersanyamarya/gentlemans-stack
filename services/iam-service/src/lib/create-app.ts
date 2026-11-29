@@ -6,7 +6,7 @@ import type { IamAuth } from "./auth";
 import { createWorkspaceRouter } from "./handlers";
 import { serviceOpenApiSchemas } from "./openapi-schemas";
 
-export type IamServiceDomains = {
+type IamServiceDomains = {
 	invitation: InvitationDomainRepository;
 	workspace: WorkspaceDomainRepository;
 };

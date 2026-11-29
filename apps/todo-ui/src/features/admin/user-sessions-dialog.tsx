@@ -1,65 +1,11 @@
-import {
-	ActionButton,
-	Dialog,
-	DialogContent,
-	DialogHeader,
-	DialogTitle,
-	EmptyState,
-	Table,
-	TableBody,
-	TableCell,
-	TableHead,
-	TableHeader,
-	TableRow,
-	toast,
-} from "@gentlemans-stack/design-system";
+import { ActionButton, Dialog, DialogContent, DialogHeader, DialogTitle, EmptyState, toast } from "@gentlemans-stack/design-system";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useCallback } from "react";
 import { authClient } from "../../lib/auth-client";
 import { unwrap } from "../../lib/auth-result";
-import { describeDevice } from "../../lib/device";
 import { m } from "../../paraglide/messages.js";
-import { getLocale } from "../../paraglide/runtime.js";
+import { SessionsTable } from "../sessions/sessions-table";
 import type { UserDialogProps } from "./admin-user";
-
-type UserSession = {
-	createdAt: Date | string;
-	expiresAt: Date | string;
-	id: string;
-	ipAddress?: string | null;
-	token: string;
-	userAgent?: string | null;
-};
-
-const formatDate = (value: Date | string) => new Date(value).toLocaleString(getLocale());
-
-const SessionRow = ({ onRevoke, session }: { onRevoke: (token: string) => Promise<unknown>; session: UserSession }) => {
-	// The token only identifies the session to revoke it; it is never rendered.
-	const handleConfirm = useCallback(() => onRevoke(session.token), [onRevoke, session.token]);
-	return (
-		<TableRow>
-			<TableCell>{describeDevice(session.userAgent)}</TableCell>
-			<TableCell>{session.ipAddress ?? "-"}</TableCell>
-			<TableCell>{formatDate(session.createdAt)}</TableCell>
-			<TableCell>{formatDate(session.expiresAt)}</TableCell>
-			<TableCell>
-				<ActionButton
-					confirm={{
-						cancelLabel: m.common_cancel(),
-						confirmLabel: m.account_sessions_revoke(),
-						description: m.account_sessions_revoke_description(),
-						title: m.account_sessions_revoke_title(),
-					}}
-					onAction={handleConfirm}
-					size="sm"
-					variant="outline"
-				>
-					{m.account_sessions_revoke()}
-				</ActionButton>
-			</TableCell>
-		</TableRow>
-	);
-};
 
 export const UserSessionsDialog = ({ onOpenChange, open, user }: UserDialogProps) => {
 	const queryClient = useQueryClient();
@@ -95,22 +41,7 @@ export const UserSessionsDialog = ({ onOpenChange, open, user }: UserDialogProps
 				{sessions.data && rows.length === 0 ? <EmptyState title={m.account_sessions_empty()} /> : null}
 				{rows.length > 0 ? (
 					<>
-						<Table>
-							<TableHeader>
-								<TableRow>
-									<TableHead>{m.account_sessions_device()}</TableHead>
-									<TableHead>{m.account_sessions_ip()}</TableHead>
-									<TableHead>{m.account_sessions_created()}</TableHead>
-									<TableHead>{m.account_sessions_expires()}</TableHead>
-									<TableHead />
-								</TableRow>
-							</TableHeader>
-							<TableBody>
-								{rows.map((session) => (
-									<SessionRow key={session.id} onRevoke={revokeOne.mutateAsync} session={session} />
-								))}
-							</TableBody>
-						</Table>
+						<SessionsTable onRevoke={revokeOne.mutateAsync} sessions={rows} />
 						<div>
 							<ActionButton
 								confirm={{

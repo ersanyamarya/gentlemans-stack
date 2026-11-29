@@ -77,5 +77,3 @@ export const createSessionMiddleware = <TContext extends SessionMiddlewareContex
 
 		return next({ context: { ...context, principal } });
 	});
-
-export type SessionMiddleware = ReturnType<typeof createSessionMiddleware>;
