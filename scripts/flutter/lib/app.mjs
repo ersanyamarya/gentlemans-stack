@@ -1,6 +1,7 @@
 import { existsSync, readFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { isHelpRequested, printHelp } from "../../lib/help.mjs";
 
 export const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..", "..");
 export const DEFAULT_APP = "todo-mobile";
@@ -100,4 +101,14 @@ export const resolveApp = (name = DEFAULT_APP) => {
 		swaggerParser: SWAGGER_PARSER.test(pubspec),
 		web,
 	};
+};
+
+/** Prints `help` and exits on `--help`; otherwise resolves the app named by the first non-flag argument. */
+export const parseApp = (help) => {
+	const args = process.argv.slice(2);
+	if (isHelpRequested(args)) {
+		printHelp(help);
+		process.exit(0);
+	}
+	return resolveApp(args.find((arg) => !arg.startsWith("-")) ?? DEFAULT_APP);
 };

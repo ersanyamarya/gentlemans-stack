@@ -1,22 +1,8 @@
 import { mkdirSync, rmSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
-import { isHelpRequested, printHelp } from "../lib/help.mjs";
-import { DEFAULT_APP, resolveApp } from "./lib/app.mjs";
-import {
-	androidSerials,
-	DRY_RUN,
-	installAndroid,
-	installIos,
-	iosUdids,
-	launchAndroid,
-	launchIos,
-	macosAvailable,
-	planned,
-	quitMacos,
-	run,
-	step,
-} from "./lib/devices.mjs";
+import { DEFAULT_APP, parseApp } from "./lib/app.mjs";
+import { connectedDevices, installAndroid, installIos, launchAndroid, launchIos, quitMacos, run, step } from "./lib/devices.mjs";
 
 const HELP = {
 	description:
@@ -28,20 +14,8 @@ const HELP = {
 	usage: "node scripts/flutter/build-release.mjs [app]",
 };
 
-const args = process.argv.slice(2);
-if (isHelpRequested(args)) {
-	printHelp(HELP);
-	process.exit(0);
-}
-
-const app = resolveApp(args.find((arg) => !arg.startsWith("-")) ?? DEFAULT_APP);
-const androidDevices = app.android ? planned(androidSerials(), "<android-device>") : [];
-const iosDevices = app.ios ? planned(iosUdids(), "<ios-device>") : [];
-const macos = DRY_RUN ? app.macos !== null : macosAvailable(app);
-
-if (androidDevices.length === 0 && iosDevices.length === 0 && !macos) {
-	throw new Error("No devices found (checked adb, xcrun devicectl and this Mac).");
-}
+const app = parseApp(HELP);
+const { android: androidDevices, ios: iosDevices, macos } = connectedDevices(app);
 
 if (androidDevices.length > 0) {
 	step("Building release APK...");

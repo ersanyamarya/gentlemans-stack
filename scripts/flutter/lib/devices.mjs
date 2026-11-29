@@ -154,3 +154,14 @@ export const quitMacos = async (appName) => {
 
 /** macOS builds run only when the app has a macos/ target and this machine is a Mac. */
 export const macosAvailable = (app) => app.macos !== null && process.platform === "darwin";
+
+/** The Android serials, iOS UDIDs and macOS availability for `app`; throws when nothing is connected. */
+export const connectedDevices = (app) => {
+	const android = app.android ? planned(androidSerials(), "<android-device>") : [];
+	const ios = app.ios ? planned(iosUdids(), "<ios-device>") : [];
+	const macos = DRY_RUN ? app.macos !== null : macosAvailable(app);
+	if (android.length === 0 && ios.length === 0 && !macos) {
+		throw new Error("No devices found (checked adb, xcrun devicectl and this Mac).");
+	}
+	return { android, ios, macos };
+};

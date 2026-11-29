@@ -153,34 +153,41 @@ const targetsOf = (project) => {
 
 const isPlaceholder = (text) => PLACEHOLDER.test(text);
 
+const checkRootScript = (file, line, script) => {
+	if (!(isPlaceholder(script) || scripts.has(script))) {
+		fail(file, line, `unknown root script \`pnpm run ${script}\``);
+	}
+};
+
+const checkNxTarget = (file, line, spec) => {
+	if (isPlaceholder(spec)) {
+		return;
+	}
+	const [project, ...targetParts] = spec.split(":");
+	const target = targetParts.join(":");
+	const targets = targetsOf(project);
+	if (targets === null) {
+		fail(file, line, `unknown Nx project \`${project}\``);
+	} else if (target && !targets.has(target)) {
+		fail(file, line, `project \`${project}\` has no target \`${target}\``);
+	}
+};
+
+const checkNodeScript = (file, line, script) => {
+	const skipped = script.startsWith("-") || script.startsWith("../") || isPlaceholder(script);
+	if (!(skipped || existsSync(join(root, script)))) {
+		fail(file, line, `missing script \`${script}\``);
+	}
+};
+
 const checkCommand = (file, { command, line }) => {
-	const tokens = command.split(WHITESPACE);
-	if (tokens[0] === "pnpm" && tokens[1] === "run" && tokens[2] && !isPlaceholder(tokens[2])) {
-		if (!scripts.has(tokens[2])) {
-			fail(file, line, `unknown root script \`pnpm run ${tokens[2]}\``);
-		}
-		return;
-	}
-	if (tokens[0] === "pnpm" && tokens[1] === "nx" && tokens[2] === "run" && tokens[3] && !isPlaceholder(tokens[3])) {
-		const [project, ...targetParts] = tokens[3].split(":");
-		const target = targetParts.join(":");
-		const targets = targetsOf(project);
-		if (targets === null) {
-			fail(file, line, `unknown Nx project \`${project}\``);
-		} else if (target && !targets.has(target)) {
-			fail(file, line, `project \`${project}\` has no target \`${target}\``);
-		}
-		return;
-	}
-	if (
-		tokens[0] === "node" &&
-		tokens[1] &&
-		!tokens[1].startsWith("-") &&
-		!tokens[1].startsWith("../") &&
-		!isPlaceholder(tokens[1]) &&
-		!existsSync(join(root, tokens[1]))
-	) {
-		fail(file, line, `missing script \`${tokens[1]}\``);
+	const [bin, first, second, third] = command.split(WHITESPACE);
+	if (bin === "pnpm" && first === "run" && second) {
+		checkRootScript(file, line, second);
+	} else if (bin === "pnpm" && first === "nx" && second === "run" && third) {
+		checkNxTarget(file, line, third);
+	} else if (bin === "node" && first) {
+		checkNodeScript(file, line, first);
 	}
 };
 

@@ -1,7 +1,6 @@
 import { existsSync } from "node:fs";
 import { join } from "node:path";
-import { isHelpRequested, printHelp } from "../lib/help.mjs";
-import { DEFAULT_APP, resolveApp } from "./lib/app.mjs";
+import { DEFAULT_APP, parseApp } from "./lib/app.mjs";
 import { DRY_RUN, run, step } from "./lib/devices.mjs";
 
 const HELP = {
@@ -15,13 +14,7 @@ const HELP = {
 	usage: "node scripts/flutter/generate-assets.mjs [app] [--dry-run]",
 };
 
-const args = process.argv.slice(2);
-if (isHelpRequested(args)) {
-	printHelp(HELP);
-	process.exit(0);
-}
-
-const app = resolveApp(args.find((arg) => !arg.startsWith("-")) ?? DEFAULT_APP);
+const app = parseApp(HELP);
 const steps = [
 	{
 		args: ["run", "flutter_launcher_icons"],
