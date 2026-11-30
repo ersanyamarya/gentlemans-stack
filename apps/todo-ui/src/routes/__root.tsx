@@ -39,6 +39,11 @@ const RootComponent = () => {
 export const Route = createRootRouteWithContext<RouterContext>()({
 	component: RootComponent,
 	head: () => ({
+		links: [
+			{ href: "/favicon.svg", rel: "icon", type: "image/svg+xml" },
+			{ href: "/favicon.ico", rel: "icon", sizes: "48x48" },
+			{ href: "/apple-touch-icon.png", rel: "apple-touch-icon" },
+		],
 		meta: [
 			{ charSet: "utf-8" },
 			{ content: "width=device-width, initial-scale=1", name: "viewport" },

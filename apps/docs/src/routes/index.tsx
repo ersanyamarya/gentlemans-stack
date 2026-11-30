@@ -1,3 +1,4 @@
+import { LogoMark } from "@gentlemans-stack/design-system";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useRef } from "react";
 import { LayerWalk } from "../components/landing/layer-walk";
@@ -60,7 +61,10 @@ const HomePage = () => {
 	return (
 		<div className="bg-background text-foreground" ref={root}>
 			<header className="mx-auto flex w-full max-w-6xl items-center justify-between px-6 py-5">
-				<span className="font-semibold tracking-tight">gentlemans-stack</span>
+				<span className="flex items-center gap-2 font-semibold tracking-tight">
+					<LogoMark className="size-7" />
+					gentlemans-stack
+				</span>
 				<nav aria-label="Primary" className="flex items-center gap-6 text-sm">
 					<Link className={`rounded-sm hover:underline ${FOCUS}`} params={{ _splat: "architecture" }} to="/docs/$">
 						Docs

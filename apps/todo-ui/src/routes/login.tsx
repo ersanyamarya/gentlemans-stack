@@ -1,4 +1,4 @@
-import { Button, Card, Input } from "@gentlemans-stack/design-system";
+import { Button, Card, Input, LogoMark } from "@gentlemans-stack/design-system";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useCallback, useState } from "react";
 import { authClient } from "../lib/auth-client";
@@ -68,6 +68,7 @@ const LoginPage = () => {
 
 	return (
 		<main className="mx-auto flex min-h-screen max-w-md flex-col justify-center gap-6 px-6 py-16">
+			<LogoMark className="size-10" />
 			<h1 className="font-bold text-3xl tracking-tight">{isSignUp ? m.login_sign_up_title() : m.login_sign_in_title()}</h1>
 			<Card className="p-6">
 				{needsCode ? (

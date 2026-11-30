@@ -25,7 +25,11 @@ const RootComponent = () => (
 export const Route = createRootRoute({
 	component: RootComponent,
 	head: () => ({
-		links: [{ href: `${import.meta.env.BASE_URL}favicon.svg`, rel: "icon", type: "image/svg+xml" }],
+		links: [
+			{ href: `${import.meta.env.BASE_URL}favicon.svg`, rel: "icon", type: "image/svg+xml" },
+			{ href: `${import.meta.env.BASE_URL}favicon.ico`, rel: "icon", sizes: "48x48" },
+			{ href: `${import.meta.env.BASE_URL}apple-touch-icon.png`, rel: "apple-touch-icon" },
+		],
 		meta: [
 			{ charSet: "utf-8" },
 			{ content: "width=device-width, initial-scale=1", name: "viewport" },

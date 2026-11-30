@@ -1,6 +1,5 @@
-import { Badge, Button, Separator, ThemeToggle } from "@gentlemans-stack/design-system";
+import { Badge, Button, LogoMark, Separator, ThemeToggle } from "@gentlemans-stack/design-system";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { ListTodo } from "lucide-react";
 import { LocaleSwitcher } from "../features/dashboard/locale-switcher";
 import { RebrandStage } from "../features/landing/rebrand-stage";
 import { authClient } from "../lib/auth-client";
@@ -23,7 +22,7 @@ const LandingPage = () => {
 			<header className="sticky top-0 z-10 border-b bg-background/85 backdrop-blur">
 				<div className="mx-auto flex h-14 max-w-5xl items-center justify-between px-6">
 					<Link className="flex items-center gap-2 font-semibold" to="/">
-						<ListTodo className="size-5 text-primary" />
+						<LogoMark className="size-7" />
 						{m.app_name()}
 					</Link>
 					<div className="flex items-center gap-2">

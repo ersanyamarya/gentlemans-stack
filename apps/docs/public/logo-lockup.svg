@@ -1,0 +1,40 @@
+<svg aria-labelledby="lockup-title lockup-desc" role="img" viewBox="0 0 380 96" xmlns="http://www.w3.org/2000/svg">
+	<title id="lockup-title">gentlemans-stack</title>
+	<desc id="lockup-desc">A tilted top hat with an orange band, beside the name gentlemans-stack.</desc>
+	<style>
+	.ink {
+		fill: #1b1a18;
+	}
+	.signal {
+		fill: #c2410c;
+	}
+	.wm {
+		font:
+			700 30px Inter,
+			system-ui,
+			sans-serif;
+		letter-spacing: -0.02em;
+		fill: #1b1a18;
+	}
+	@media (prefers-color-scheme: dark) {
+		.ink {
+			fill: #f3f1ec;
+		}
+		.signal {
+			fill: #ff7a33;
+		}
+		.wm {
+			fill: #f3f1ec;
+		}
+	}
+	</style>
+	<g transform="rotate(-18 48 48)">
+		<rect class="ink" height="38" rx="3" width="40" x="28" y="16" />
+		<rect class="signal" height="8" width="40" x="28" y="40" />
+		<rect class="ink" height="9" rx="4.5" width="76" x="10" y="58" />
+	</g>
+	<text class="wm" x="104" y="58">
+		gentlemans-
+		<tspan class="signal">stack</tspan>
+	</text>
+</svg>

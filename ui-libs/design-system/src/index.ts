@@ -10,6 +10,7 @@ export { SelectField, type SelectFieldProps, type SelectOption, type SelectVaria
 export { TagsField, type TagsFieldProps } from "./components/fields/tags-field";
 export { TextField, type TextFieldProps } from "./components/fields/text-field";
 export { ToggleField, type ToggleFieldProps } from "./components/fields/toggle-field";
+export { LogoMark } from "./components/logo-mark";
 export { TokenShowcase } from "./components/token-showcase";
 export { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "./components/ui/accordion";
 export { ActionButton, type ActionButtonConfirm, type ActionButtonProps } from "./components/ui/action-button";

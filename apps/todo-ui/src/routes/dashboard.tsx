@@ -1,4 +1,5 @@
 import {
+	LogoMark,
 	Sidebar,
 	SidebarContent,
 	SidebarFooter,
@@ -14,7 +15,6 @@ import {
 	SidebarTrigger,
 } from "@gentlemans-stack/design-system";
 import { createFileRoute, Link, Outlet, redirect, useMatches } from "@tanstack/react-router";
-import { ListTodo } from "lucide-react";
 import { useDashboardNav } from "../features/dashboard/dashboard-nav";
 import { ImpersonationBanner } from "../features/dashboard/impersonation-banner";
 import { NavUser } from "../features/dashboard/nav-user";
@@ -34,7 +34,7 @@ const DashboardSidebar = () => {
 					<SidebarMenuItem>
 						<SidebarMenuButton asChild size="lg">
 							<Link to="/">
-								<ListTodo />
+								<LogoMark className="size-6" />
 								<span className="font-semibold group-data-[collapsible=icon]:hidden">{m.app_name()}</span>
 							</Link>
 						</SidebarMenuButton>

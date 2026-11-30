@@ -1,3 +1,4 @@
+import { LogoMark } from "@gentlemans-stack/design-system";
 import { createFileRoute, notFound } from "@tanstack/react-router";
 import { createServerFn } from "@tanstack/react-start";
 import { staticFunctionMiddleware } from "@tanstack/start-static-server-functions";
@@ -44,10 +45,17 @@ const clientLoaders = {
 	reference: browserCollections.reference.createClientLoader({ component: PageContent, id: "reference" }),
 };
 
+const NAV_TITLE = (
+	<span className="flex items-center gap-2 font-semibold">
+		<LogoMark className="size-6" />
+		gentlemans-stack
+	</span>
+);
+
 const DocsRoutePage = () => {
 	const { collection, pageTree, path } = useFumadocsLoader(Route.useLoaderData());
 	return (
-		<DocsLayout nav={{ title: "gentlemans-stack" }} tree={pageTree}>
+		<DocsLayout nav={{ title: NAV_TITLE }} tree={pageTree}>
 			{clientLoaders[collection].useContent(path)}
 		</DocsLayout>
 	);

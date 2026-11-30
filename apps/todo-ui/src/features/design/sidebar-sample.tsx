@@ -12,6 +12,7 @@ import {
 	DropdownMenuSubContent,
 	DropdownMenuSubTrigger,
 	DropdownMenuTrigger,
+	LogoMark,
 	Sidebar,
 	SidebarContent,
 	SidebarFooter,
@@ -47,7 +48,7 @@ export const SidebarSample = () => {
 					<SidebarMenu>
 						<SidebarMenuItem>
 							<SidebarMenuButton size="lg">
-								<ListTodo />
+								<LogoMark className="size-6" />
 								<span className="font-semibold">Gentleman's Stack</span>
 							</SidebarMenuButton>
 						</SidebarMenuItem>
