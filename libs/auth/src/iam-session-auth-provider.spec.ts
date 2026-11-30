@@ -9,6 +9,8 @@ import {
 import { createAuthProviderChain } from "./provider-chain";
 
 const URL = "http://iam.test/api/auth/get-session";
+// Services ask for a fresh read: Better Auth's signed cookie cache would delay a ban or revocation.
+const SESSION_URL = `${URL}?disableCookieCache=true`;
 const COOKIE = "better-auth.session_token=cookie-secret-123";
 const BEARER = "bearer-secret-456";
 const USER = { email: "ada@example.com", id: "user-1", image: null, name: "Ada", role: "admin" };
@@ -64,21 +66,21 @@ describe("createIamSessionAuthProvider", () => {
 		const fetch = createFetch();
 		await createProvider(fetch).verifyToken(COOKIE, createRequest({ cookie: COOKIE }));
 
-		expect(fetch).toHaveBeenCalledWith(URL, { headers: { cookie: COOKIE }, method: "GET" });
+		expect(fetch).toHaveBeenCalledWith(SESSION_URL, { headers: { cookie: COOKIE }, method: "GET" });
 	});
 
 	it("forwards a bearer token unchanged as Authorization", async () => {
 		const fetch = createFetch();
 		await createProvider(fetch).verifyToken(BEARER, createRequest({ authorization: `Bearer ${BEARER}` }));
 
-		expect(fetch).toHaveBeenCalledWith(URL, { headers: { authorization: `Bearer ${BEARER}` }, method: "GET" });
+		expect(fetch).toHaveBeenCalledWith(SESSION_URL, { headers: { authorization: `Bearer ${BEARER}` }, method: "GET" });
 	});
 
 	it("forwards only the bearer token when both a bearer token and a cookie are present", async () => {
 		const fetch = createFetch();
 		await createProvider(fetch).verifyToken(BEARER, createRequest({ authorization: `Bearer ${BEARER}`, cookie: COOKIE }));
 
-		expect(fetch).toHaveBeenCalledWith(URL, { headers: { authorization: `Bearer ${BEARER}` }, method: "GET" });
+		expect(fetch).toHaveBeenCalledWith(SESSION_URL, { headers: { authorization: `Bearer ${BEARER}` }, method: "GET" });
 	});
 
 	it("passes when the request carries no credential, without calling IAM", async () => {

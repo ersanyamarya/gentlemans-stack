@@ -56,7 +56,7 @@ const startIamService = async () => {
 		clientIpHeader: config.auth.clientIpHeader,
 		cookieCacheSeconds: config.auth.cookieCacheSeconds,
 		cookieDomain: config.auth.cookieDomain,
-		db: client.db(connection.name),
+		db: client.db(config.auth.authDatabaseName ?? connection.name),
 		logger: topLogger,
 		passkeyRpId: config.auth.passkeyRpId,
 		secret: config.auth.secret,

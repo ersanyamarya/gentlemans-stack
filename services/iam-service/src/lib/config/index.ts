@@ -21,6 +21,7 @@ const PLACEHOLDER_SECRET = "change-me-to-a-random-string-of-at-least-32-chars";
 const configSchema = z.object({
 	auth: z.object({
 		appName: z.string().default("gentlemans-stack-iam-service").describe("IAM_SERVICE_APP_NAME"),
+		authDatabaseName: z.string().optional().describe("IAM_SERVICE_AUTH_DATABASE_NAME"),
 		baseUrl: z.string().default("http://localhost:33001").describe("IAM_SERVICE_BASE_URL"),
 		clientIpHeader: z.string().optional().describe("IAM_SERVICE_CLIENT_IP_HEADER"),
 		cookieCacheSeconds: numberTransformSchema.default(300).describe("IAM_SERVICE_SESSION_COOKIE_CACHE_SECONDS"),

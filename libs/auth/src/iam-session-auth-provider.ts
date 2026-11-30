@@ -56,6 +56,13 @@ type CacheEntry = { expiresAt: number; principal: Principal<IamSessionClaims> };
 
 type IamUser = { email?: unknown; id?: unknown; image?: unknown; name?: unknown; role?: unknown };
 
+/** Better Auth answers a cookie request from its signed cache for minutes; a service must see a ban or revocation at once. */
+const withoutCookieCache = (url: string): string => {
+	const parsed = new URL(url);
+	parsed.searchParams.set("disableCookieCache", "true");
+	return parsed.toString();
+};
+
 const hashCredential = (value: string): string => createHash("sha256").update(value).digest("hex");
 
 /**
@@ -162,7 +169,7 @@ export const createIamSessionAuthProvider = <TContext extends IamSessionRequestC
 			let response: IamSessionResponse;
 			let body: unknown;
 			try {
-				response = await fetch(getSessionUrl(), { headers: credential.headers, method: "GET" });
+				response = await fetch(withoutCookieCache(getSessionUrl()), { headers: credential.headers, method: "GET" });
 				body = response.ok ? await response.json() : undefined;
 			} catch (error) {
 				context.logger.error("IAM get-session request failed", { errorName: (error as Error | undefined)?.name });
