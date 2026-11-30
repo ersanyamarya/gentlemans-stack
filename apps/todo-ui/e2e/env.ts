@@ -47,7 +47,7 @@ export const signUp = async ({ api, email, password }: { api: APIRequestContext;
 		return;
 	}
 	if (response.status() === HTTP_TOO_MANY_REQUESTS) {
-		throw new Error("IAM rate limit hit (5 sign-ups per minute per IP). Wait a minute and run the e2e again.");
+		throw new Error("IAM rate limit hit (IAM_SERVICE_SIGN_UP_RATE_LIMIT). Wait a minute and run the e2e again.");
 	}
 	const body = (await response.json().catch(() => ({}))) as { code?: unknown };
 	throw new Error(`Sign-up failed with HTTP ${response.status()} (${String(body.code ?? "no code")}).`);

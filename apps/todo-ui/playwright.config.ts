@@ -24,7 +24,14 @@ export default defineConfig({
 	testDir: "e2e",
 	use: { baseURL: UI_URL, screenshot: "off", storageState: STORAGE_STATE, trace: "off", video: "off" },
 	webServer: [
-		{ command: "pnpm nx serve iam-service", cwd: "../..", reuseExistingServer: true, timeout: 180_000, url: IAM_URL },
+		{
+			command: "pnpm nx serve iam-service",
+			cwd: "../..",
+			env: { IAM_SERVICE_SIGN_UP_RATE_LIMIT: "1000" },
+			reuseExistingServer: true,
+			timeout: 180_000,
+			url: IAM_URL,
+		},
 		{
 			command: "pnpm nx dev todo-ui",
 			cwd: "../..",
