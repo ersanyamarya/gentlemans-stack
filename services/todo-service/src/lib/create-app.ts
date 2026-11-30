@@ -1,7 +1,9 @@
 import { AppError } from "@gentlemans-stack/app-errors";
+import { type AuditDomainRepository, createAuditMiddleware } from "@gentlemans-stack/audit-domain";
 import { type AuthProvider, createAuthenticateMiddleware, createRequireIntent, type Principal } from "@gentlemans-stack/auth";
 import { createCacheMiddleware } from "@gentlemans-stack/cache/cache.middleware";
 import type { CacheStore } from "@gentlemans-stack/cache/cache-store";
+import { createSpanMiddleware } from "@gentlemans-stack/observability/orpc-middleware";
 import type { RateLimiter } from "@gentlemans-stack/rate-limit/rate-limit-provider";
 import type { RequestContext } from "@gentlemans-stack/server-setup/context";
 import { type GetHealthData, serviceServerApp } from "@gentlemans-stack/server-setup/service-server";
@@ -13,6 +15,7 @@ import { serviceOpenApiSchemas } from "./openapi-schemas";
 import { createTodoRateLimitMiddleware } from "./rate-limit";
 
 export type TodoServiceDomains = {
+	audit: AuditDomainRepository;
 	todo: TodoDomainRepository;
 };
 
@@ -52,6 +55,10 @@ export const createTodoServiceApp = ({
 		isIntentAllowed: isRoleAllowed,
 		resolveRole: ({ userId, workspaceId }) => resolveRole({ userId, workspaceId }),
 	});
+	// Before the intent guard, so a denied attempt is recorded too.
+	const audited = createAuditMiddleware<AuthenticatedContext>({ auditRepository: domains.audit, service: serviceName });
+	// After the intent guard, so the span carries the caller and the workspace.
+	const traced = createSpanMiddleware();
 	const cacheMiddleware = createCacheMiddleware<RequestContext>();
 	const rateLimitMiddleware = createTodoRateLimitMiddleware();
 	// Rate limiting runs first so refused calls count. Every procedure is authenticated and intent-checked before the cache
@@ -61,7 +68,9 @@ export const createTodoServiceApp = ({
 		.$context<RequestContext>()
 		.use(rateLimitMiddleware)
 		.use(authenticate)
+		.use(audited)
 		.use(requireIntent)
+		.use(traced)
 		.use(cacheMiddleware);
 
 	const callerId = (context: { principal?: Principal<unknown> }): string => {

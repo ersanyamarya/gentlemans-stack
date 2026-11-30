@@ -1,17 +1,24 @@
 import { passkey } from "@better-auth/passkey";
+import type { AuditEventInput } from "@gentlemans-stack/audit-model";
 import { betterAuth } from "better-auth";
 import { mongodbAdapter } from "better-auth/adapters/mongodb";
 import { APIError, createAuthMiddleware } from "better-auth/api";
 import { admin, bearer, openAPI, twoFactor } from "better-auth/plugins";
+import { createAccountAuditHook } from "./account-audit";
 
 type AdapterOptions = NonNullable<Parameters<typeof mongodbAdapter>[1]>;
 
 /** The slice of the evlog logger the auth callbacks use. */
-export type AuthLogger = { info: (event: { message: string; [key: string]: unknown }) => void };
+export type AuthLogger = {
+	error?: (event: { message: string; [key: string]: unknown }) => void;
+	info: (event: { message: string; [key: string]: unknown }) => void;
+};
 
 type SocialProviderCredentials = { clientId: string; clientSecret: string };
 
 export type CreateIamAuthParams = {
+	/** Where account events (sign-in, password, two-factor, passkey, sessions, deletion) are recorded. Off when omitted. */
+	auditRepository?: { record: (event: AuditEventInput) => Promise<unknown> };
 	/** Cookie name prefix, so this app's cookies never clash with another app on the same domain. */
 	appName: string;
 	/** Public URL of the auth endpoints' origin, for example `http://localhost:33001`. */
@@ -32,6 +39,8 @@ export type CreateIamAuthParams = {
 	/** Signing secret for session cookies. Env only, never logged. */
 	secret: string;
 	sessionExpiresDays: number;
+	/** Sign-ups per client IP per minute. The default (5) suits production; the e2e run raises it. */
+	signUpRateLimit?: number;
 	/** OAuth apps users can link in their account. A provider without credentials stays off. */
 	socialProviders?: { discord?: SocialProviderCredentials; github?: SocialProviderCredentials };
 	/** Proxy IPs or CIDRs that may append to a multi-hop `clientIpHeader`. */
@@ -50,6 +59,7 @@ const SECONDS_PER_DAY = 86_400;
  */
 export const createIamAuth = ({
 	appName,
+	auditRepository,
 	baseURL,
 	client,
 	clientIpHeader,
@@ -60,6 +70,7 @@ export const createIamAuth = ({
 	passkeyRpId,
 	secret,
 	sessionExpiresDays,
+	signUpRateLimit = 5,
 	socialProviders,
 	trustedOrigins,
 	trustedProxies,
@@ -91,6 +102,9 @@ export const createIamAuth = ({
 			},
 		},
 		hooks: {
+			...(auditRepository
+				? { after: createAccountAuditHook({ auditRepository, logger: { error: (event) => logger.error?.(event) } }) }
+				: {}),
 			// Better Auth already refuses an admin banning or removing themselves; changing their own role it allows.
 			before: createAuthMiddleware(async (ctx) => {
 				const changesRole =
@@ -130,7 +144,7 @@ export const createIamAuth = ({
 				"/request-password-reset": { max: 3, window: 60 },
 				"/reset-password": { max: 3, window: 60 },
 				"/sign-in/email": { max: 5, window: 60 },
-				"/sign-up/email": { max: 5, window: 60 },
+				"/sign-up/email": { max: signUpRateLimit, window: 60 },
 				"/two-factor/verify-totp": { max: 5, window: 60 },
 			},
 			enabled: true,

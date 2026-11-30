@@ -1,7 +1,8 @@
 import { createHash, randomBytes } from "node:crypto";
 import { AppError } from "@gentlemans-stack/app-errors";
+import type { AuditRecordOptions } from "@gentlemans-stack/audit-domain";
 import { createMetrics } from "@gentlemans-stack/observability";
-import type { InvitationDomainRepository, WorkspaceDomainRepository } from "@gentlemans-stack/workspace-domain";
+import type { InvitationDomainRepository, MemberAuditHook, WorkspaceDomainRepository } from "@gentlemans-stack/workspace-domain";
 import { callerId } from "./caller";
 import type { Implementers } from "./implementers";
 
@@ -17,6 +18,17 @@ const INVITE_TTL_MS = 7 * 24 * 60 * 60 * 1000;
 const hashToken = (token: string) => createHash("sha256").update(token).digest("hex");
 
 const notFound = (resource: string) => new AppError("RESOURCE_NOT_FOUND", { resource });
+
+/** The audit hook for an accepted invite: the row joins the accept transaction, so it exists exactly when the member joined. */
+const recordAccepted =
+	(context: { audit: { record: (options: AuditRecordOptions) => Promise<unknown> } }): MemberAuditHook =>
+	({ after, invitationId, session, workspaceId }) =>
+		context.audit.record({
+			changes: { after },
+			session,
+			target: invitationId ? { id: invitationId, type: "invitation" } : undefined,
+			workspaceId,
+		});
 
 type AcceptResult = Awaited<ReturnType<InvitationDomainRepository["acceptInvitation"]>>;
 
@@ -57,6 +69,7 @@ export const createInvitationHandlers = ({
 		accept: open.invitations.accept.handler(async ({ context, input }) =>
 			joinedWorkspace(
 				await invitationRepository.acceptInvitation({
+					audit: recordAccepted(context),
 					email: context.principal.claims.email,
 					now: new Date(),
 					tokenHash: hashToken(input.token),
@@ -68,6 +81,7 @@ export const createInvitationHandlers = ({
 		acceptMine: open.invitations.acceptMine.handler(async ({ context, input }) =>
 			joinedWorkspace(
 				await invitationRepository.acceptInvitation({
+					audit: recordAccepted(context),
 					email: context.principal.claims.email,
 					invitationId: input.invitationId,
 					now: new Date(),

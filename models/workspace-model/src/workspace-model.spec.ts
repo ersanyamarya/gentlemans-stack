@@ -50,6 +50,7 @@ const ALL_ROLES = workspaceRoleSchema.options;
 // Written out literally on purpose: the table in `ROLE_INTENTS` is the policy, and this is the independent check of it.
 const EXPECTED: Record<WorkspaceRole, readonly WorkspaceIntent[]> = {
 	admin: [
+		"audit:read",
 		"member:invite",
 		"member:list",
 		"member:remove",
@@ -63,6 +64,7 @@ const EXPECTED: Record<WorkspaceRole, readonly WorkspaceIntent[]> = {
 	],
 	member: ["member:list", "todo:complete", "todo:create", "todo:delete", "todo:read", "todo:update"],
 	owner: [
+		"audit:read",
 		"member:invite",
 		"member:list",
 		"member:remove",

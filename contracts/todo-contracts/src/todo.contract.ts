@@ -1,3 +1,4 @@
+import type { AuditProcedureMeta } from "@gentlemans-stack/audit-model";
 import { commonContractErrors, rateLimitContractError, resourceNotFoundContractError } from "@gentlemans-stack/contract-kit/errors";
 import { todoIdSchema, todoSchema } from "@gentlemans-stack/todo-model";
 import { type WorkspaceIntent, workspaceIdSchema } from "@gentlemans-stack/workspace-model";
@@ -5,6 +6,8 @@ import { oc } from "@orpc/contract";
 import { z } from "zod";
 
 export type TodoContractMeta = Readonly<{
+	/** What the audit middleware records for this procedure. */
+	audit?: AuditProcedureMeta;
 	cache?: readonly string[];
 	invalidatesCache?: readonly string[];
 	/** The intent the caller's workspace role must allow (`createRequireIntent` reads it). */
@@ -72,7 +75,14 @@ const del = withNotFound
 		path: "/{id}",
 		summary: "Delete todo",
 	})
-	.meta({ intent: "todo:delete", invalidatesCache: ["todo"] })
+	.meta({
+		audit: {
+			action: "todo.deleted",
+			target: ({ input }: { input: { id: string } }) => ({ id: input.id, type: "todo" }),
+		},
+		intent: "todo:delete",
+		invalidatesCache: ["todo"],
+	})
 	.input(workspaceScopeSchema.extend({ id: todoIdSchema }))
 	.output(deleteTodoResultSchema);
 

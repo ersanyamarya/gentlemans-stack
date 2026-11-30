@@ -12,6 +12,7 @@ Browser-safe Zod schemas and inferred types for the **audit log**. Persistence i
 | `AUDIT_ACTIONS`, `auditActionSchema` | The typed union of actions (member, invite, workspace, todo and account events). |
 | `AUDIT_OUTCOMES`, `auditOutcomeSchema` | `success`, `denied` or `failed`. |
 | `AUDIT_CHANGE_FIELDS`, `pickAllowedChanges(action, changes)` | The per-action allow-list of `changes` fields, and the function that drops everything else. |
+| `auditEventViewSchema`, `auditPageViewSchema` | What `audit.list` returns: an event whose `context` has no `ip`, `spanId` or `traceId` (those stay in the database for operators). |
 | `auditListQuerySchema`, `auditPageSchema` | The list input (`workspaceId`, `action?`, `actorId?`, `cursor?`, `limit`) and its `{ items, nextCursor? }` output. |
 
 `actor` is a snapshot (`type`, optional `id`, `name`, `email`), so a row stays readable after the user is renamed or deleted.

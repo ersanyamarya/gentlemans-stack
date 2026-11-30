@@ -1,0 +1,106 @@
+import { randomUUID } from "node:crypto";
+import { resolveAuditClientIp } from "@gentlemans-stack/audit-domain";
+import type { AuditAction, AuditEventInput } from "@gentlemans-stack/audit-model";
+import { getTraceContext } from "@gentlemans-stack/observability";
+import { createAuthMiddleware } from "better-auth/api";
+
+/** Paths that end in a new session for the person signing in (password, social, passkey, or a second factor). */
+const SIGN_IN_PATHS = new Set([
+	"/callback/:id",
+	"/passkey/verify-authentication",
+	"/sign-in/email",
+	"/sign-in/social",
+	"/two-factor/verify-backup-code",
+	"/two-factor/verify-otp",
+	"/two-factor/verify-totp",
+]);
+const SESSION_REVOKE_PATHS = new Set(["/revoke-other-sessions", "/revoke-session", "/revoke-sessions"]);
+const SERVICE = "iam-service";
+const MAX_USER_AGENT_LENGTH = 200;
+
+export type AccountAuditState = {
+	/** The request failed: Better Auth returned an error. Nothing is recorded for a failure. */
+	failed: boolean;
+	/** A session was created by this request. */
+	hasNewSession: boolean;
+	path: string;
+	/** The signed-in user's two-factor flag as it was when the request arrived. */
+	twoFactorWasEnabled: boolean;
+};
+
+/**
+ * Which account event a finished Better Auth request is, if any. Two-factor counts as enabled when a signed-in user without it
+ * verifies a code (that completes the setup); a sign-in verification has no session yet, so it is a sign-in instead.
+ */
+export const resolveAccountAction = ({
+	failed,
+	hasNewSession,
+	path,
+	twoFactorWasEnabled,
+}: AccountAuditState): AuditAction | undefined => {
+	if (failed) {
+		return undefined;
+	}
+	if (path === "/two-factor/verify-totp" && !twoFactorWasEnabled && !hasNewSession) {
+		return "two_factor_enabled";
+	}
+	if (hasNewSession && SIGN_IN_PATHS.has(path)) {
+		return "signed_in";
+	}
+	if (path === "/change-password") {
+		return "password_changed";
+	}
+	if (path === "/passkey/verify-registration") {
+		return "passkey_added";
+	}
+	if (SESSION_REVOKE_PATHS.has(path)) {
+		return "session_revoked";
+	}
+	if (path === "/delete-user") {
+		return "account_deleted";
+	}
+	return undefined;
+};
+
+export type AccountAuditDeps = {
+	auditRepository: { record: (event: AuditEventInput) => Promise<unknown> };
+	logger: { error: (event: { message: string; [key: string]: unknown }) => void };
+};
+
+/**
+ * Better Auth `hooks.after`: records sign-in, password, two-factor, passkey, session and account-deletion events. They belong to
+ * the user, not to a workspace, so there is no `workspaceId`. Best effort: a failed write is logged and the request is unaffected.
+ */
+export const createAccountAuditHook = ({ auditRepository, logger }: AccountAuditDeps) =>
+	createAuthMiddleware(async (ctx) => {
+		const sessionUser = ctx.context.session?.user;
+		const action = resolveAccountAction({
+			failed: ctx.context.returned instanceof Error,
+			hasNewSession: Boolean(ctx.context.newSession),
+			path: ctx.path,
+			twoFactorWasEnabled: Boolean((sessionUser as { twoFactorEnabled?: boolean } | undefined)?.twoFactorEnabled),
+		});
+		const user = ctx.context.newSession?.user ?? sessionUser;
+		if (!(action && user)) {
+			return;
+		}
+		const headers = Object.fromEntries(ctx.request?.headers.entries() ?? []);
+		const ip = resolveAuditClientIp(headers);
+		const userAgent = headers["user-agent"]?.slice(0, MAX_USER_AGENT_LENGTH);
+		try {
+			await auditRepository.record({
+				action,
+				actor: { email: user.email, id: user.id, name: user.name, type: "user" },
+				context: {
+					...(ip ? { ip } : {}),
+					requestId: headers["x-request-id"] ?? randomUUID(),
+					service: SERVICE,
+					...(getTraceContext() ?? {}),
+					...(userAgent ? { userAgent } : {}),
+				},
+				outcome: "success",
+			});
+		} catch (error) {
+			logger.error({ action, error: error instanceof Error ? error.message : String(error), message: "Audit write failed" });
+		}
+	});

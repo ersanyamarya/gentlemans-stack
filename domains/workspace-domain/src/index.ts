@@ -1,3 +1,4 @@
+export * from "./audit-hook";
 export * from "./invitation.repository";
 export * from "./invitation.schema";
 export * from "./workspace.repository";

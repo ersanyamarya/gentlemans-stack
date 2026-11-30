@@ -8,6 +8,7 @@ collections in one transaction).
 | File | Exports |
 | --- | --- |
 | workspace.schema.ts | getWorkspaceModel(connection), WorkspaceDocument, WorkspaceMongooseModel |
+| audit-hook.ts | MemberAuditHook |
 | workspace.repository.ts | createWorkspaceDomainRepository(connection, logger), WorkspaceDomainRepository |
 | invitation.schema.ts | getInvitationModel(connection), InvitationDocument, InvitationMongooseModel |
 | invitation.repository.ts | createInvitationDomainRepository(connection, logger), InvitationDomainRepository, AcceptInvitationResult |
@@ -24,12 +25,23 @@ A workspace embeds its members: `{ members: [{ role, userId }], name }`, one ent
 | `findById(id)` | The workspace, or `undefined`. |
 | `findMemberRole({ userId, workspaceId })` | The user's role, or `undefined` for a non-member or unknown workspace. This is what the intent guard calls. |
 | `rename({ id, name })`, `delete(id)` | Throw `RESOURCE_NOT_FOUND` when the workspace does not exist. |
-| `setMemberRole({ role, userId, workspaceId })` | `role` is never `owner`. Returns `{ status }`: `updated`, `last_owner`, `member_not_found` or `not_found`. |
-| `removeMember({ userId, workspaceId })` | Same result type as `setMemberRole`. |
+| `setMemberRole({ audit?, role, userId, workspaceId })` | `role` is never `owner`. Returns `{ status }`: `updated`, `last_owner`, `member_not_found` or `not_found`. |
+| `removeMember({ audit?, userId, workspaceId })` | Same result type as `setMemberRole`. |
 | `transferOwnership({ fromUserId, toUserId, workspaceId })` | Target becomes owner and the caller an admin in one update. Returns `updated`, `not_owner`, `member_not_found` or `not_found`. |
 
 The last-owner rule is atomic: `setMemberRole` and `removeMember` put "another owner exists (or this member is not an
 owner)" into the update filter, so two owners demoting each other at once cannot leave the workspace without one.
+
+### Audit hook
+
+`setMemberRole`, `removeMember` and `acceptInvitation` take an optional `audit: MemberAuditHook`,
+`({ after?, before?, invitationId?, session, workspaceId? }) => Promise<unknown>` (`invitationId` and `workspaceId` only for `acceptInvitation`), so a caller can write an audit row that commits or aborts with the
+change. Without it nothing changes: one plain update, no transaction. With it the method runs in `createRunInTransaction`
+(a replica set is required): the previous role is read in the session, the guarded update runs in it, and only an applied
+change calls the hook, with `before: { role }` (role change, removal) and `after: { role }` (role change; the joined role
+on accept). A refused change (`last_owner`, `member_not_found`, `not_found`, any accept refusal) never calls it. A throw
+from the hook rolls the change back (an accepted invite stays unused) and propagates. MongoDB may retry the transaction,
+running the hook again, so it must write only through `session`.
 
 ## Invitations
 

@@ -10,7 +10,7 @@ import {
 } from "../src/lib/session.middleware";
 
 const metrics = vi.hoisted(() => ({ authFailures: { add: vi.fn() }, invitesAccepted: { add: vi.fn() } }));
-vi.mock("@gentlemans-stack/observability", () => ({ createMetrics: () => metrics }));
+vi.mock("@gentlemans-stack/observability", () => ({ createMetrics: () => metrics, getTraceContext: () => undefined }));
 
 const DB_NAME = "session-middleware-test";
 const PASSWORD = "a-test-password-12345";

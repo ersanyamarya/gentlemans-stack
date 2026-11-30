@@ -1,3 +1,4 @@
+import { createAuditDomainRepository } from "@gentlemans-stack/audit-domain";
 import { createIamSessionAuthProvider } from "@gentlemans-stack/auth";
 import { createCacheStore } from "@gentlemans-stack/cache/cache-store";
 import { createRedisCacheProvider } from "@gentlemans-stack/cache/redis-cache-provider";
@@ -38,6 +39,7 @@ const startTodoService = async () => {
 	});
 	const { healthCheck, name: mongoDbName } = await mongodbConnector.connect();
 	const domains = {
+		audit: createAuditDomainRepository(mongodbConnector.getConnection(), topLogger),
 		todo: createTodoDomainRepository(mongodbConnector.getConnection(), topLogger),
 	};
 	// Read-only use of IAM's workspace collection on the shared connection: it answers "what is this user's role here".

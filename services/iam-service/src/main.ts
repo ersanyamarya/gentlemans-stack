@@ -1,3 +1,4 @@
+import { createAuditDomainRepository } from "@gentlemans-stack/audit-domain";
 import { createCacheStore } from "@gentlemans-stack/cache/cache-store";
 import { createMemoryCacheProvider } from "@gentlemans-stack/cache/memory-cache-provider";
 import { createMongoDBConnector } from "@gentlemans-stack/mongodb-connector";
@@ -46,8 +47,10 @@ const startIamService = async () => {
 	const connection = mongodbConnector.getConnection();
 	const client = connection.getClient();
 	const { discordClientId, discordClientSecret, githubClientId, githubClientSecret } = config.auth;
+	const auditRepository = createAuditDomainRepository(connection, topLogger);
 	const auth = createIamAuth({
 		appName: config.auth.appName,
+		auditRepository,
 		baseURL: config.auth.baseUrl,
 		client,
 		clientIpHeader: config.auth.clientIpHeader,
@@ -58,6 +61,7 @@ const startIamService = async () => {
 		passkeyRpId: config.auth.passkeyRpId,
 		secret: config.auth.secret,
 		sessionExpiresDays: config.auth.sessionExpiresDays,
+		signUpRateLimit: config.auth.signUpRateLimit,
 		socialProviders: {
 			discord:
 				discordClientId && discordClientSecret ? { clientId: discordClientId, clientSecret: discordClientSecret } : undefined,
@@ -72,6 +76,7 @@ const startIamService = async () => {
 		cache,
 		corsOrigins: config.auth.trustedOrigins,
 		domains: {
+			audit: auditRepository,
 			invitation: createInvitationDomainRepository(connection, topLogger),
 			workspace: createWorkspaceDomainRepository(connection, topLogger),
 		},

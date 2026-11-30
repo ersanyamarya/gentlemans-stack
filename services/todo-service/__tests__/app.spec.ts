@@ -7,7 +7,7 @@ import { createDependencyDouble } from "@gentlemans-stack/test-support";
 import type { TodoDomainRepository } from "@gentlemans-stack/todo-domain";
 import type { WorkspaceRole } from "@gentlemans-stack/workspace-model";
 import { MongoServerError } from "mongodb";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { createTodoServiceApp, type TodoServiceDomains } from "../src/lib/create-app";
 
 const TODO_ID = "507f1f77bcf86cd799439011";
@@ -72,12 +72,14 @@ const INTERNAL_SERVICE_ERROR_BODY = {
 
 const createTodoDouble = () => createDependencyDouble<TodoDomainRepository>(["list", "create", "complete", "delete", "findById"]);
 
-const createApp = (todo: ReturnType<typeof createTodoDouble> = createTodoDouble()) =>
+const createAuditDouble = () => ({ record: vi.fn((event: object) => Promise.resolve(event)) });
+
+const createApp = (todo: ReturnType<typeof createTodoDouble> = createTodoDouble(), audit = createAuditDouble()) =>
 	createTodoServiceApp({
 		authProvider: createDevAuthProvider({ roles: [] }),
 		cache: createCacheStore(createMemoryCacheProvider()),
 		corsOrigins: [ORIGIN],
-		domains: { todo } as unknown as TodoServiceDomains,
+		domains: { audit, todo } as unknown as TodoServiceDomains,
 		getHealthData: undefined,
 		rateLimiter: createRateLimiter(createMemoryRateLimitProvider()),
 		resolveRole: async ({ userId, workspaceId }) => ROLES[`${userId}:${workspaceId}`],
@@ -333,6 +335,37 @@ describe("todo-service HTTP service", () => {
 			expect(response.status).toBe(200);
 			expect(await response.json()).toEqual({ id: TODO_ID });
 			expect(todo.delete).toHaveBeenCalledWith({ id: TODO_ID, workspaceId: WORKSPACE_ID });
+		});
+
+		it("records the deletion as an audit row with the caller, workspace and todo", async () => {
+			const todo = createTodoDouble();
+			todo.findById.mockResolvedValue(todoFixture({ ownerId: "member-1" }));
+			todo.delete.mockResolvedValue(todoFixture());
+			const audit = createAuditDouble();
+
+			await createApp(todo, audit).fetch(remove("member-1"));
+
+			expect(audit.record).toHaveBeenCalledTimes(1);
+			expect(audit.record.mock.calls[0]?.[0]).toMatchObject({
+				action: "todo.deleted",
+				actor: { id: "member-1", type: "user" },
+				context: { service: "todo-service" },
+				outcome: "success",
+				target: { id: TODO_ID, type: "todo" },
+				workspaceId: WORKSPACE_ID,
+			});
+		});
+
+		it("records a denied row for a viewer and a failed row for a missing todo", async () => {
+			const todo = createTodoDouble();
+			todo.findById.mockResolvedValue(undefined);
+			const audit = createAuditDouble();
+			const app = createApp(todo, audit);
+
+			await app.fetch(remove("viewer-1"));
+			await app.fetch(remove("owner-1"));
+
+			expect(audit.record.mock.calls.map(([event]) => (event as { outcome: string }).outcome)).toEqual(["denied", "failed"]);
 		});
 
 		it("refuses a member deleting another member's todo", async () => {

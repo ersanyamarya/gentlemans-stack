@@ -1,4 +1,5 @@
 import { createHash } from "node:crypto";
+import { createAuditDomainRepository } from "@gentlemans-stack/audit-domain";
 import { createCacheStore } from "@gentlemans-stack/cache/cache-store";
 import { createMemoryCacheProvider } from "@gentlemans-stack/cache/memory-cache-provider";
 import { createMemoryRateLimitProvider } from "@gentlemans-stack/rate-limit/memory-rate-limit-provider";
@@ -17,7 +18,7 @@ import { createIamAuth, type IamAuth } from "../src/lib/auth";
 import { createIamServiceApp } from "../src/lib/create-app";
 
 const metrics = vi.hoisted(() => ({ authFailures: { add: vi.fn() }, invitesAccepted: { add: vi.fn() } }));
-vi.mock("@gentlemans-stack/observability", () => ({ createMetrics: () => metrics }));
+vi.mock("@gentlemans-stack/observability", () => ({ createMetrics: () => metrics, getTraceContext: () => undefined }));
 
 const BASE_URL = "http://localhost:33001";
 const DB_NAME = "invitations-test";
@@ -56,6 +57,7 @@ beforeAll(async () => {
 		cache: createCacheStore(createMemoryCacheProvider()),
 		corsOrigins: ["http://localhost:4200"],
 		domains: {
+			audit: createAuditDomainRepository(connection, { info: () => undefined } as never),
 			invitation: createInvitationDomainRepository(connection, { info: () => undefined } as never),
 			workspace: createWorkspaceDomainRepository(connection, { info: () => undefined } as never),
 		},

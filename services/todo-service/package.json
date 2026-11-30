@@ -4,6 +4,8 @@
   "private": true,
   "dependencies": {
     "@gentlemans-stack/app-errors": "workspace:*",
+    "@gentlemans-stack/audit-domain": "workspace:*",
+    "@gentlemans-stack/audit-model": "workspace:*",
     "@gentlemans-stack/auth": "workspace:*",
     "@gentlemans-stack/cache": "workspace:*",
     "@gentlemans-stack/configuration": "workspace:*",

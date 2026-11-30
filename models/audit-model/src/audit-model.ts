@@ -89,6 +89,11 @@ export const auditEventSchema = auditEventInputSchema
 	})
 	.meta({ id: "AuditEvent" });
 
+/** What a workspace admin may read: the request context minus what only an operator needs (`ip`, `spanId`, `traceId`). */
+export const auditEventViewSchema = auditEventSchema
+	.extend({ context: auditContextSchema.omit({ ip: true, spanId: true, traceId: true }) })
+	.meta({ id: "AuditEventView" });
+
 export const AUDIT_LIST_MAX_LIMIT = 100;
 export const AUDIT_LIST_DEFAULT_LIMIT = 50;
 
@@ -101,6 +106,13 @@ export const auditListQuerySchema = z
 		workspaceId: z.string().regex(/^[0-9a-fA-F]{24}$/),
 	})
 	.meta({ id: "AuditListQuery" });
+
+export const auditPageViewSchema = z
+	.object({
+		items: z.array(auditEventViewSchema),
+		nextCursor: z.string().optional(),
+	})
+	.meta({ id: "AuditPageView" });
 
 export const auditPageSchema = z
 	.object({
@@ -144,11 +156,27 @@ export const pickAllowedChanges = (action: AuditAction, changes: AuditChanges | 
 	return before || after ? { ...(after ? { after } : {}), ...(before ? { before } : {}) } : undefined;
 };
 
+/**
+ * What a contract procedure declares in its `.meta({ audit })`: the action, and optional extractors for the target and the
+ * changes. They run for the audit middleware with the procedure's input and, after a success, its output (`undefined` when the
+ * procedure failed or was denied), so they must cope with a missing output. `any` is deliberate: oRPC's `.meta()` merge drops
+ * method bivariance, and a contract needs to type `input` and `output` precisely.
+ */
+// biome-ignore lint/suspicious/noExplicitAny: lets each contract type the extractor's input and output exactly
+type AuditExtractorParams = { input: any; output: any };
+
+export type AuditProcedureMeta = {
+	readonly action: AuditAction;
+	readonly changes?: (params: AuditExtractorParams) => AuditChanges | undefined;
+	readonly target?: (params: AuditExtractorParams) => AuditTarget | undefined;
+};
+
 export type AuditAction = z.infer<typeof auditActionSchema>;
 export type AuditActor = z.infer<typeof auditActorSchema>;
 export type AuditChanges = z.infer<typeof auditChangesSchema>;
 export type AuditContext = z.infer<typeof auditContextSchema>;
 export type AuditEvent = z.infer<typeof auditEventSchema>;
+export type AuditEventView = z.infer<typeof auditEventViewSchema>;
 export type AuditEventInput = z.infer<typeof auditEventInputSchema>;
 export type AuditListQuery = z.input<typeof auditListQuerySchema>;
 export type AuditOutcome = z.infer<typeof auditOutcomeSchema>;

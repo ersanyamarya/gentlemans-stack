@@ -2,6 +2,7 @@ import { createRunInTransaction } from "@gentlemans-stack/mongodb-connector/tran
 import { type InvitableRole, type Invitation, invitationSchema } from "@gentlemans-stack/workspace-model";
 import type { Log } from "evlog";
 import type { Connection } from "mongoose";
+import type { MemberAuditHook } from "./audit-hook";
 import { getInvitationModel, type InvitationDocument } from "./invitation.schema";
 import { getWorkspaceModel } from "./workspace.schema";
 
@@ -63,15 +64,18 @@ export const createInvitationDomainRepository = (mongooseConnection: Connection,
 		 * Joins `userId` to the invite's workspace and marks the invite used, both in one transaction. A refusal before the
 		 * first write returns; one after it (already a member, workspace gone) throws inside the transaction so the used mark
 		 * rolls back and the invite stays usable. The conditional updates, not the first read, decide: a concurrent accept or
-		 * revoke makes MongoDB retry the transaction, which then sees the invite used.
+		 * revoke makes MongoDB retry the transaction, which then sees the invite used. `audit` is called after the join, in the
+		 * same transaction, with the joined role as `after`; a throw from it rolls back the join and the used mark and propagates.
 		 */
 		acceptInvitation: async ({
+			audit,
 			email,
 			invitationId,
 			now,
 			tokenHash,
 			userId,
 		}: {
+			audit?: MemberAuditHook;
 			/** The signed-in user's email; `undefined` never matches. */
 			email: string | undefined;
 			now: Date;
@@ -108,6 +112,12 @@ export const createInvitationDomainRepository = (mongooseConnection: Connection,
 						const workspaceExists = await WorkspaceModel.exists({ _id: invitation.workspaceId }).session(dbSession);
 						throw rollback(workspaceExists ? "already_member" : "workspace_not_found");
 					}
+					await audit?.({
+						after: { role: invitation.role },
+						invitationId: invitation._id.toHexString(),
+						session: dbSession,
+						workspaceId: invitation.workspaceId.toHexString(),
+					});
 					return { status: "accepted", workspaceId: invitation.workspaceId.toHexString() };
 				});
 			} catch (error) {

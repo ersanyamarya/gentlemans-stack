@@ -1,3 +1,4 @@
+import type { AuditDomainRepository } from "@gentlemans-stack/audit-domain";
 import type { CacheStore } from "@gentlemans-stack/cache/cache-store";
 import type { RateLimiter } from "@gentlemans-stack/rate-limit/rate-limit-provider";
 import { type GetHealthData, serviceServerApp } from "@gentlemans-stack/server-setup/service-server";
@@ -7,6 +8,7 @@ import { createWorkspaceRouter } from "./handlers";
 import { serviceOpenApiSchemas } from "./openapi-schemas";
 
 type IamServiceDomains = {
+	audit: AuditDomainRepository;
 	invitation: InvitationDomainRepository;
 	workspace: WorkspaceDomainRepository;
 };
@@ -35,8 +37,10 @@ export const createIamServiceApp = ({
 }: CreateIamServiceAppParams) => {
 	// Each workspace procedure is authenticated against Better Auth in process; most also check an intent (see handlers).
 	const router = createWorkspaceRouter({
+		auditRepository: domains.audit,
 		auth,
 		invitationRepository: domains.invitation,
+		serviceName,
 		workspaceRepository: domains.workspace,
 	});
 

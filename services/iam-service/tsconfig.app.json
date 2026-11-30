@@ -44,6 +44,12 @@
     },
     {
       "path": "../../libs/cache/tsconfig.lib.json"
+    },
+    {
+      "path": "../../domains/audit-domain/tsconfig.lib.json"
+    },
+    {
+      "path": "../../models/audit-model/tsconfig.lib.json"
     }
   ]
 }

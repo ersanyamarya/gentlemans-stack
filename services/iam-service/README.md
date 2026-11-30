@@ -15,6 +15,7 @@ Add these values to the repository root `.env`:
 | `IAM_SERVICE_APP_NAME` | `gentlemans-stack-iam-service` | Prefix of every auth cookie, for example `gentlemans-stack-iam-service.session_token`. |
 | `IAM_SERVICE_SESSION_COOKIE_CACHE_SECONDS` | `300` | How long a browser request trusts the signed session cookie before the database is read again. |
 | `IAM_SERVICE_SESSION_EXPIRES_DAYS` | `7` | Session lifetime. |
+| `IAM_SERVICE_SIGN_UP_RATE_LIMIT` | `5` | Sign-ups per client IP per minute. Only the e2e run raises it (`apps/todo-ui/playwright.config.ts`). |
 | `IAM_SERVICE_COOKIE_DOMAIN` | unset | Parent domain (for example `example.com`) that makes sibling subdomains share the session. Unset for a single host. |
 | `IAM_SERVICE_CLIENT_IP_HEADER` | unset (`x-forwarded-for`) | Header the client IP is read from for rate limits. Name only a header your proxy overwrites; behind none, clients can spoof it and dodge the limits. |
 | `IAM_SERVICE_TRUSTED_PROXIES` | unset | Comma-separated proxy IPs or CIDRs allowed to append to a multi-hop `IAM_SERVICE_CLIENT_IP_HEADER`. |
@@ -82,6 +83,7 @@ session is read from the database on each call, so a ban or revocation applies i
 | `workspaces.update` | `PATCH /workspaces/{workspaceId}` | `workspace:update` |
 | `workspaces.delete` | `DELETE /workspaces/{workspaceId}` | `workspace:delete` |
 | `workspaces.transferOwner` | `POST /workspaces/{workspaceId}/transfer-owner` | `workspace:transferOwner` |
+| `audit.list` | `GET /workspaces/{workspaceId}/audit` | `audit:read` (owner, admin); filters `action`, `actorId`, cursor paging; leaves out `ip`, `spanId` and `traceId`; reads are not audited |
 | `members.list` | `GET /workspaces/{workspaceId}/members` | `member:list`; each member carries `name` and `email`, looked up through Better Auth's internal adapter |
 | `members.setRole` | `PATCH /workspaces/{workspaceId}/members/{userId}` | `member:setRole` |
 | `members.remove` | `DELETE /workspaces/{workspaceId}/members/{userId}` | `member:remove` |
@@ -103,6 +105,16 @@ token in the body (never the path, which reaches the request log), hashes it and
 another email 403 `email_mismatch`, 409 `invite_expired`, `invite_used` (used or revoked) or `already_member`. The
 `rateLimit` metas on `workspaces.create`, `invitations.create` and `invitations.accept` are declared in the contract but not
 yet enforced: this router does not apply the `libs/rate-limit` middleware.
+
+### Audit events
+
+Every procedure with an `audit` meta is recorded by `createAuditMiddleware` (`@gentlemans-stack/audit-domain`), which runs
+before the intent guard so a refused attempt gets a `denied` row and a thrown error a `failed` one. Role changes, removals
+and accepted invites are written inside the change's own transaction (the `audit` hook of `workspace-domain`), so the row
+and the change commit or roll back together. Account events (sign-in, password change, two-factor, passkey, session
+revoke, account delete) come from a Better Auth `hooks.after` in `src/lib/account-audit.ts`; they have no workspace and are
+not in the workspace feed. Not audited: `transferOwner`, workspace delete and password reset. Rows keep `traceId` and
+`spanId` for operators; `audit.list` does not return them.
 
 ## Complete the service
 

@@ -1,8 +1,9 @@
 import { isAppError } from "@gentlemans-stack/app-errors";
 import { workspaceSchema } from "@gentlemans-stack/workspace-model";
-import { MongoMemoryServer } from "mongodb-memory-server";
+import { MongoMemoryReplSet } from "mongodb-memory-server";
 import { type Connection, createConnection, Types } from "mongoose";
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
+import type { MemberAuditHook } from "./audit-hook";
 import { createWorkspaceDomainRepository } from "./workspace.repository";
 import { getWorkspaceModel } from "./workspace.schema";
 
@@ -10,12 +11,13 @@ const objectIdPattern = /^[0-9a-f]{24}$/;
 
 describe("createWorkspaceDomainRepository", () => {
 	let connection: Connection;
-	let mongoServer: MongoMemoryServer;
+	let mongoServer: MongoMemoryReplSet;
 
 	const initializationLogger = { info: vi.fn() } as unknown as Parameters<typeof createWorkspaceDomainRepository>[1];
 
 	beforeAll(async () => {
-		mongoServer = await MongoMemoryServer.create();
+		// The audit hook runs in a transaction, which a standalone mongod refuses.
+		mongoServer = await MongoMemoryReplSet.create({ replSet: { count: 1 } });
 		connection = await createConnection(mongoServer.getUri(), { dbName: `workspace-domain-${process.pid}` }).asPromise();
 		await getWorkspaceModel(connection).init();
 	}, 60_000);
@@ -52,6 +54,27 @@ describe("createWorkspaceDomainRepository", () => {
 			}
 		);
 		return { repository, workspaceId: workspace.id };
+	};
+
+	const probeRows = () =>
+		connection
+			.collection("audit_probe")
+			.find({}, { projection: { _id: 0 } })
+			.toArray();
+
+	/** A hook that records its arguments and writes a probe row through the session, optionally throwing afterwards. */
+	const probeHook = (fail = false) => {
+		const calls: (Parameters<MemberAuditHook>[0] & { inTransaction: boolean })[] = [];
+		const hook: MemberAuditHook = async (change) => {
+			calls.push({ ...change, inTransaction: change.session.inTransaction() });
+			await connection
+				.collection("audit_probe")
+				.insertOne({ after: change.after, before: change.before }, { ignoreUndefined: true, session: change.session });
+			if (fail) {
+				throw new Error("audit write failed");
+			}
+		};
+		return { calls, hook };
 	};
 
 	const roleOf = async (repository: ReturnType<typeof createRepository>, workspaceId: string, userId: string) =>
@@ -197,6 +220,63 @@ describe("createWorkspaceDomainRepository", () => {
 			const roles = await Promise.all([roleOf(repository, workspaceId, "owner"), roleOf(repository, workspaceId, "admin")]);
 			expect(roles.filter((role) => role === "owner")).toHaveLength(1);
 		});
+
+		describe("with an audit hook", () => {
+			it("calls it in the change's transaction with before and after, and commits its write with the change", async () => {
+				const { repository, workspaceId } = await seed();
+				const { calls, hook } = probeHook();
+
+				expect(await repository.setMemberRole({ audit: hook, role: "admin", userId: "member", workspaceId })).toEqual({
+					status: "updated",
+				});
+
+				expect(calls).toHaveLength(1);
+				expect(calls[0]).toEqual({
+					after: { role: "admin" },
+					before: { role: "member" },
+					inTransaction: true,
+					session: expect.anything(),
+				});
+
+				expect(await roleOf(repository, workspaceId, "member")).toBe("admin");
+				expect(await probeRows()).toEqual([{ after: { role: "admin" }, before: { role: "member" } }]);
+			});
+
+			it("rolls the role change and the audit write back when the hook throws, and rethrows", async () => {
+				const { repository, workspaceId } = await seed();
+				const { hook } = probeHook(true);
+
+				await expect(repository.setMemberRole({ audit: hook, role: "admin", userId: "member", workspaceId })).rejects.toThrow(
+					"audit write failed"
+				);
+
+				expect(await roleOf(repository, workspaceId, "member")).toBe("member");
+				expect(await probeRows()).toEqual([]);
+			});
+
+			it("does not call it for a denied change and returns the same statuses as without it", async () => {
+				const { repository, workspaceId } = await seed();
+				const audit = vi.fn<MemberAuditHook>();
+
+				expect(await repository.setMemberRole({ audit, role: "admin", userId: "owner", workspaceId })).toEqual({
+					status: "last_owner",
+				});
+				expect(await repository.setMemberRole({ audit, role: "viewer", userId: "stranger", workspaceId })).toEqual({
+					status: "member_not_found",
+				});
+				expect(
+					await repository.setMemberRole({
+						audit,
+						role: "viewer",
+						userId: "member",
+						workspaceId: new Types.ObjectId().toHexString(),
+					})
+				).toEqual({ status: "not_found" });
+
+				expect(audit).not.toHaveBeenCalled();
+				expect(await roleOf(repository, workspaceId, "owner")).toBe("owner");
+			});
+		});
 	});
 
 	describe("removeMember", () => {
@@ -223,6 +303,46 @@ describe("createWorkspaceDomainRepository", () => {
 			expect(await repository.removeMember({ userId: "stranger", workspaceId })).toEqual({ status: "member_not_found" });
 			expect(await repository.removeMember({ userId: "member", workspaceId: new Types.ObjectId().toHexString() })).toEqual({
 				status: "not_found",
+			});
+		});
+
+		describe("with an audit hook", () => {
+			it("calls it in the change's transaction with the removed role, and commits its write with the removal", async () => {
+				const { repository, workspaceId } = await seed();
+				const { calls, hook } = probeHook();
+
+				expect(await repository.removeMember({ audit: hook, userId: "viewer", workspaceId })).toEqual({ status: "updated" });
+
+				expect(calls).toHaveLength(1);
+				expect(calls[0]).toStrictEqual({ before: { role: "viewer" }, inTransaction: true, session: expect.anything() });
+				expect(await roleOf(repository, workspaceId, "viewer")).toBeUndefined();
+				expect(await probeRows()).toEqual([{ before: { role: "viewer" } }]);
+			});
+
+			it("keeps the member and drops the audit write when the hook throws, and rethrows", async () => {
+				const { repository, workspaceId } = await seed();
+				const { hook } = probeHook(true);
+
+				await expect(repository.removeMember({ audit: hook, userId: "viewer", workspaceId })).rejects.toThrow("audit write failed");
+
+				expect(await roleOf(repository, workspaceId, "viewer")).toBe("viewer");
+				expect(await probeRows()).toEqual([]);
+			});
+
+			it("does not call it for a denied removal and returns the same statuses as without it", async () => {
+				const { repository, workspaceId } = await seed();
+				const audit = vi.fn<MemberAuditHook>();
+
+				expect(await repository.removeMember({ audit, userId: "owner", workspaceId })).toEqual({ status: "last_owner" });
+				expect(await repository.removeMember({ audit, userId: "stranger", workspaceId })).toEqual({
+					status: "member_not_found",
+				});
+				expect(await repository.removeMember({ audit, userId: "member", workspaceId: new Types.ObjectId().toHexString() })).toEqual(
+					{ status: "not_found" }
+				);
+
+				expect(audit).not.toHaveBeenCalled();
+				expect(await roleOf(repository, workspaceId, "owner")).toBe("owner");
 			});
 		});
 	});

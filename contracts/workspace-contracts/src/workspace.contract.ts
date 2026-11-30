@@ -1,4 +1,11 @@
 import {
+	AUDIT_LIST_DEFAULT_LIMIT,
+	AUDIT_LIST_MAX_LIMIT,
+	type AuditProcedureMeta,
+	auditListQuerySchema,
+	auditPageViewSchema,
+} from "@gentlemans-stack/audit-model";
+import {
 	commonContractErrors,
 	rateLimitContractError,
 	resourceConflictContractError,
@@ -20,6 +27,8 @@ import { oc } from "@orpc/contract";
 import { z } from "zod";
 
 export type WorkspaceContractMeta = Readonly<{
+	/** What the audit middleware records for this procedure: the action, and how to name its target and changes. */
+	audit?: AuditProcedureMeta;
 	/** What the caller must be allowed to do in the workspace named by `input.workspaceId`; read by `createRequireIntent`. */
 	intent?: WorkspaceIntent;
 	/** Same shape `createRateLimitMiddleware` reads from `@gentlemans-stack/rate-limit`. Every rule is checked. */
@@ -97,6 +106,22 @@ const listMine = base
 	})
 	.output(z.array(workspaceSchema));
 
+/** `limit` is coerced because the REST form of this GET arrives as a query string. */
+export const listAuditInputSchema = auditListQuerySchema
+	.extend({ limit: z.coerce.number().int().min(1).max(AUDIT_LIST_MAX_LIMIT).default(AUDIT_LIST_DEFAULT_LIMIT) })
+	.meta({ id: "ListAuditInput" });
+
+const listAudit = base
+	.route({
+		description: "A page of the workspace's audit trail, newest first. Owners and admins only; reads are not audited.",
+		method: "GET",
+		path: "/workspaces/{workspaceId}/audit",
+		summary: "List audit events",
+	})
+	.meta({ intent: "audit:read" })
+	.input(listAuditInputSchema)
+	.output(auditPageViewSchema);
+
 const get = withNotFound
 	.route({
 		description: "Get a workspace the caller belongs to.",
@@ -115,7 +140,14 @@ const update = withNotFound
 		path: "/workspaces/{workspaceId}",
 		summary: "Update workspace",
 	})
-	.meta({ intent: "workspace:update" })
+	.meta({
+		audit: {
+			action: "workspace.renamed",
+			changes: ({ input }: { input: z.infer<typeof updateWorkspaceInputSchema> }) => ({ after: { name: input.name } }),
+			target: ({ input }: { input: z.infer<typeof updateWorkspaceInputSchema> }) => ({ id: input.workspaceId, type: "workspace" }),
+		},
+		intent: "workspace:update",
+	})
 	.input(updateWorkspaceInputSchema)
 	.output(workspaceSchema);
 
@@ -159,7 +191,13 @@ const setMemberRole = withMemberErrors
 		path: "/workspaces/{workspaceId}/members/{userId}",
 		summary: "Set member role",
 	})
-	.meta({ intent: "member:setRole" })
+	.meta({
+		audit: {
+			action: "member.role_changed",
+			target: ({ input }: { input: z.infer<typeof setMemberRoleInputSchema> }) => ({ id: input.userId, type: "user" }),
+		},
+		intent: "member:setRole",
+	})
 	.input(setMemberRoleInputSchema)
 	.output(workspaceSchema);
 
@@ -170,7 +208,13 @@ const removeMember = withMemberErrors
 		path: "/workspaces/{workspaceId}/members/{userId}",
 		summary: "Remove member",
 	})
-	.meta({ intent: "member:remove" })
+	.meta({
+		audit: {
+			action: "member.removed",
+			target: ({ input }: { input: z.infer<typeof removeMemberInputSchema> }) => ({ id: input.userId, type: "user" }),
+		},
+		intent: "member:remove",
+	})
 	.input(removeMemberInputSchema)
 	.output(workspaceSchema);
 
@@ -182,7 +226,16 @@ const createInvitation = withRateLimit
 		path: "/workspaces/{workspaceId}/invitations",
 		summary: "Create invitation",
 	})
-	.meta({ intent: "member:invite", rateLimit: { rules: [{ by: "ip", limit: 30, windowMs: 60_000 }] } })
+	.meta({
+		audit: {
+			action: "member.invited",
+			changes: ({ input }: { input: z.infer<typeof createInvitationInputSchema> }) => ({ after: { role: input.role } }),
+			target: ({ input, output }: { input: z.infer<typeof createInvitationInputSchema>; output?: { id: string } }) =>
+				output ? { id: output.id, label: input.email, type: "invitation" } : undefined,
+		},
+		intent: "member:invite",
+		rateLimit: { rules: [{ by: "ip", limit: 30, windowMs: 60_000 }] },
+	})
 	.input(createInvitationInputSchema)
 	.output(createdInvitationSchema);
 
@@ -204,7 +257,16 @@ const revokeInvitation = withNotFound
 		path: "/workspaces/{workspaceId}/invitations/{invitationId}",
 		summary: "Revoke invitation",
 	})
-	.meta({ intent: "member:invite" })
+	.meta({
+		audit: {
+			action: "invite.revoked",
+			target: ({ input }: { input: z.infer<typeof revokeInvitationInputSchema> }) => ({
+				id: input.invitationId,
+				type: "invitation",
+			}),
+		},
+		intent: "member:invite",
+	})
 	.input(revokeInvitationInputSchema)
 	.output(invitationSchema);
 
@@ -216,7 +278,7 @@ const acceptInvitation = withAcceptErrors
 		path: "/invitations/accept",
 		summary: "Accept invitation",
 	})
-	.meta({ rateLimit: { rules: [{ by: "ip", limit: 30, windowMs: 60_000 }] } })
+	.meta({ audit: { action: "invite.accepted" }, rateLimit: { rules: [{ by: "ip", limit: 30, windowMs: 60_000 }] } })
 	.input(acceptInvitationInputSchema)
 	.output(workspaceSchema);
 
@@ -236,11 +298,14 @@ const acceptMyInvitation = withAcceptErrors
 		path: "/invitations/{invitationId}/accept",
 		summary: "Accept my invitation",
 	})
-	.meta({ rateLimit: { rules: [{ by: "ip", limit: 30, windowMs: 60_000 }] } })
+	.meta({ audit: { action: "invite.accepted" }, rateLimit: { rules: [{ by: "ip", limit: 30, windowMs: 60_000 }] } })
 	.input(acceptMyInvitationInputSchema)
 	.output(workspaceSchema);
 
 export const workspaceContract = {
+	audit: {
+		list: listAudit,
+	},
 	invitations: {
 		accept: acceptInvitation,
 		acceptMine: acceptMyInvitation,

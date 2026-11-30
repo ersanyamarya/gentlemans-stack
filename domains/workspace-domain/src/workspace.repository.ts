@@ -1,7 +1,9 @@
 import { AppError } from "@gentlemans-stack/app-errors";
+import { createRunInTransaction } from "@gentlemans-stack/mongodb-connector/transaction";
 import { type Workspace, type WorkspaceRole, workspaceSchema } from "@gentlemans-stack/workspace-model";
 import type { Log } from "evlog";
-import type { Connection } from "mongoose";
+import type { ClientSession, Connection } from "mongoose";
+import type { MemberAuditHook } from "./audit-hook";
 import { getWorkspaceModel, type WorkspaceDocument } from "./workspace.schema";
 
 const toWorkspace = (document: WorkspaceDocument): Workspace =>
@@ -33,12 +35,49 @@ export const createWorkspaceDomainRepository = (mongooseConnection: Connection, 
 	logger.info({ message: "Initializing Workspace Domain Repository" });
 	const WorkspaceModel = getWorkspaceModel(mongooseConnection);
 
-	const explainMemberMiss = async (workspaceId: string, userId: string): Promise<MemberChangeResult> => {
-		const document = await WorkspaceModel.findById(workspaceId);
+	const runInTransaction = createRunInTransaction(mongooseConnection);
+
+	const explainMemberMiss = async (workspaceId: string, userId: string, session?: ClientSession): Promise<MemberChangeResult> => {
+		const document = await WorkspaceModel.findById(workspaceId).session(session ?? null);
 		if (!document) {
 			return { status: "not_found" };
 		}
 		return { status: document.members.some((member) => member.userId === userId) ? "last_owner" : "member_not_found" };
+	};
+
+	/**
+	 * Runs a guarded member update. Without `audit` it is one plain update. With `audit` it runs in a transaction: the
+	 * previous role is read in the session, the update is applied in it, and only an applied update calls the hook, so the
+	 * change and the audit row commit or abort together. A hook throw aborts both and propagates.
+	 */
+	const changeMember = async ({
+		after,
+		apply,
+		audit,
+		userId,
+		workspaceId,
+	}: {
+		after?: { role: WorkspaceRole };
+		apply: (session?: ClientSession) => Promise<boolean>;
+		audit?: MemberAuditHook;
+		userId: string;
+		workspaceId: string;
+	}): Promise<MemberChangeResult> => {
+		if (!audit) {
+			return (await apply()) ? { status: "updated" } : explainMemberMiss(workspaceId, userId);
+		}
+		return runInTransaction(async (session): Promise<MemberChangeResult> => {
+			const current = await WorkspaceModel.findOne(
+				{ _id: workspaceId, "members.userId": userId },
+				{ members: { $elemMatch: { userId } } }
+			).session(session);
+			const role = current?.members[0]?.role;
+			if (role === undefined || !(await apply(session))) {
+				return explainMemberMiss(workspaceId, userId, session);
+			}
+			await audit({ ...(after && { after }), before: { role }, session });
+			return { status: "updated" };
+		});
 	};
 
 	return {
@@ -78,13 +117,29 @@ export const createWorkspaceDomainRepository = (mongooseConnection: Connection, 
 			return documents.map(toWorkspace);
 		},
 
-		removeMember: async ({ userId, workspaceId }: { userId: string; workspaceId: string }): Promise<MemberChangeResult> => {
-			const result = await WorkspaceModel.updateOne(
-				{ _id: workspaceId, "members.userId": userId, ...keepsAnOwner(userId) },
-				{ $pull: { members: { userId } } }
-			);
-			return result.modifiedCount === 1 ? { status: "updated" } : explainMemberMiss(workspaceId, userId);
-		},
+		/** With `audit`, runs in a transaction (needs a replica set) and calls it with the removed member's `before` role. */
+		removeMember: ({
+			audit,
+			userId,
+			workspaceId,
+		}: {
+			audit?: MemberAuditHook;
+			userId: string;
+			workspaceId: string;
+		}): Promise<MemberChangeResult> =>
+			changeMember({
+				apply: async (session) => {
+					const result = await WorkspaceModel.updateOne(
+						{ _id: workspaceId, "members.userId": userId, ...keepsAnOwner(userId) },
+						{ $pull: { members: { userId } } },
+						{ session }
+					);
+					return result.modifiedCount === 1;
+				},
+				audit,
+				userId,
+				workspaceId,
+			}),
 
 		rename: async ({ id, name }: { id: string; name: string }): Promise<Workspace> => {
 			const document = await WorkspaceModel.findByIdAndUpdate(id, { name }, { returnDocument: "after" });
@@ -94,24 +149,32 @@ export const createWorkspaceDomainRepository = (mongooseConnection: Connection, 
 			return toWorkspace(document);
 		},
 
-		setMemberRole: async ({
+		/** With `audit`, runs in a transaction (needs a replica set) and calls it with the `before` and `after` roles. */
+		setMemberRole: ({
+			audit,
 			role,
 			userId,
 			workspaceId,
 		}: {
+			audit?: MemberAuditHook;
 			role: AssignableRole;
 			userId: string;
 			workspaceId: string;
-		}): Promise<MemberChangeResult> => {
-			const result = await WorkspaceModel.updateOne(
-				{ _id: workspaceId, "members.userId": userId, ...keepsAnOwner(userId) },
-				{ $set: { "members.$[member].role": role } },
-				{ arrayFilters: [{ "member.userId": userId }] }
-			);
-			return result.modifiedCount === 1 || result.matchedCount === 1
-				? { status: "updated" }
-				: explainMemberMiss(workspaceId, userId);
-		},
+		}): Promise<MemberChangeResult> =>
+			changeMember({
+				after: { role },
+				apply: async (session) => {
+					const result = await WorkspaceModel.updateOne(
+						{ _id: workspaceId, "members.userId": userId, ...keepsAnOwner(userId) },
+						{ $set: { "members.$[member].role": role } },
+						{ arrayFilters: [{ "member.userId": userId }], session }
+					);
+					return result.modifiedCount === 1 || result.matchedCount === 1;
+				},
+				audit,
+				userId,
+				workspaceId,
+			}),
 
 		/** Makes `toUserId` the owner and `fromUserId` an admin in one update; `fromUserId` must currently be an owner. */
 		transferOwnership: async ({

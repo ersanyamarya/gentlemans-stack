@@ -65,7 +65,14 @@ export const createMemberHandlers = ({ auth, implementers: { guarded }, workspac
 				userId: input.userId,
 				workspaceId: input.workspaceId,
 			});
-			assertUpdated(await workspaceRepository.removeMember({ userId: input.userId, workspaceId: input.workspaceId }));
+			assertUpdated(
+				await workspaceRepository.removeMember({
+					audit: ({ before, session }) =>
+						context.audit.record({ changes: { before }, session, target: { id: input.userId, type: "user" } }),
+					userId: input.userId,
+					workspaceId: input.workspaceId,
+				})
+			);
 			return reload(input.workspaceId);
 		}),
 
@@ -76,7 +83,13 @@ export const createMemberHandlers = ({ auth, implementers: { guarded }, workspac
 				workspaceId: input.workspaceId,
 			});
 			assertUpdated(
-				await workspaceRepository.setMemberRole({ role: input.role, userId: input.userId, workspaceId: input.workspaceId })
+				await workspaceRepository.setMemberRole({
+					audit: ({ after, before, session }) =>
+						context.audit.record({ changes: { after, before }, session, target: { id: input.userId, type: "user" } }),
+					role: input.role,
+					userId: input.userId,
+					workspaceId: input.workspaceId,
+				})
 			);
 			return reload(input.workspaceId);
 		}),

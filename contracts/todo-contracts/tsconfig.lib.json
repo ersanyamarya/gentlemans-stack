@@ -10,6 +10,9 @@
   "include": ["src/**/*.ts"],
   "references": [
     {
+      "path": "../../models/audit-model/tsconfig.lib.json"
+    },
+    {
       "path": "../../libs/contract-kit/tsconfig.lib.json"
     },
     {

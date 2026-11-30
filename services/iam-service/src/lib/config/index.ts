@@ -32,6 +32,7 @@ const configSchema = z.object({
 		passkeyRpId: z.string().optional().describe("IAM_SERVICE_PASSKEY_RP_ID"),
 		secret: z.string().min(32).describe("IAM_SERVICE_AUTH_SECRET"),
 		sessionExpiresDays: numberTransformSchema.default(7).describe("IAM_SERVICE_SESSION_EXPIRES_DAYS"),
+		signUpRateLimit: numberTransformSchema.default(5).describe("IAM_SERVICE_SIGN_UP_RATE_LIMIT"),
 		trustedOrigins: trustedOriginsSchema.describe("IAM_SERVICE_TRUSTED_ORIGINS"),
 		trustedProxies: listSchema.optional().describe("IAM_SERVICE_TRUSTED_PROXIES"),
 	}),

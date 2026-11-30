@@ -3,6 +3,7 @@ import { invitationSchema } from "@gentlemans-stack/workspace-model";
 import { MongoMemoryReplSet } from "mongodb-memory-server";
 import { type Connection, createConnection, Types } from "mongoose";
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
+import type { MemberAuditHook } from "./audit-hook";
 import { createInvitationDomainRepository } from "./invitation.repository";
 import { getInvitationModel } from "./invitation.schema";
 import { createWorkspaceDomainRepository } from "./workspace.repository";
@@ -281,6 +282,88 @@ describe("createInvitationDomainRepository", () => {
 				"invite_used",
 			]);
 			expect(await membersOf(workspaceId)).toHaveLength(2);
+		});
+
+		describe("with an audit hook", () => {
+			const probeRows = () =>
+				connection
+					.collection("audit_probe")
+					.find({}, { projection: { _id: 0 } })
+					.toArray();
+			const writeProbe: MemberAuditHook = (change) =>
+				connection.collection("audit_probe").insertOne({ after: change.after }, { session: change.session });
+
+			it("calls it in the accept transaction with the joined role, and commits its write with the join", async () => {
+				const { invitation, token, workspaceId } = await seed({ role: "viewer" });
+				let inTransaction: boolean | undefined;
+				const audit = vi.fn<MemberAuditHook>((change) => {
+					inTransaction = change.session.inTransaction();
+					return writeProbe(change);
+				});
+
+				expect(
+					await invitations().acceptInvitation({
+						audit,
+						email: "invitee@example.com",
+						now: NOW,
+						tokenHash: hashOf(token),
+						userId: "invitee",
+					})
+				).toEqual({
+					status: "accepted",
+					workspaceId,
+				});
+
+				expect(audit).toHaveBeenCalledOnce();
+				expect(audit.mock.calls[0]?.[0]).toStrictEqual({
+					after: { role: "viewer" },
+					invitationId: invitation.id,
+					session: expect.anything(),
+					workspaceId,
+				});
+				expect(inTransaction).toBe(true);
+				expect(await membersOf(workspaceId)).toContainEqual({ role: "viewer", userId: "invitee" });
+				expect((await rawInvitation(invitation.id))?.usedAt).toEqual(NOW);
+				expect(await probeRows()).toEqual([{ after: { role: "viewer" } }]);
+			});
+
+			it("leaves the invite unused, the member out and no audit write when the hook throws, and rethrows", async () => {
+				const { invitation, token, workspaceId } = await seed();
+				const audit: MemberAuditHook = async (change) => {
+					await writeProbe(change);
+					throw new Error("audit write failed");
+				};
+
+				await expect(
+					invitations().acceptInvitation({
+						audit,
+						email: "invitee@example.com",
+						now: NOW,
+						tokenHash: hashOf(token),
+						userId: "invitee",
+					})
+				).rejects.toThrow("audit write failed");
+
+				expect(await membersOf(workspaceId)).toEqual([{ role: "owner", userId: "owner" }]);
+				const raw = await rawInvitation(invitation.id);
+				expect(raw?.usedAt).toBeNull();
+				expect(raw?.usedBy).toBeNull();
+				expect(await probeRows()).toEqual([]);
+				expect(await accept(token)).toEqual({ status: "accepted", workspaceId });
+			});
+
+			it("does not call it for a refused accept", async () => {
+				const { token } = await seed();
+				const audit = vi.fn<MemberAuditHook>(writeProbe);
+				const acceptWith = (userId: string, email = "invitee@example.com") =>
+					invitations().acceptInvitation({ audit, email, now: NOW, tokenHash: hashOf(token), userId });
+
+				expect(await acceptWith("owner")).toEqual({ status: "already_member" });
+				expect(await acceptWith("invitee", "someone-else@example.com")).toEqual({ status: "email_mismatch" });
+
+				expect(audit).not.toHaveBeenCalled();
+				expect(await probeRows()).toEqual([]);
+			});
 		});
 	});
 

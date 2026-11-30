@@ -1,3 +1,4 @@
+import { type AuditDomainRepository, createAuditMiddleware } from "@gentlemans-stack/audit-domain";
 import { createRequireIntent, type IamSessionClaims, type Principal } from "@gentlemans-stack/auth";
 import { createSpanMiddleware } from "@gentlemans-stack/observability/orpc-middleware";
 import type { RequestContext } from "@gentlemans-stack/server-setup/context";
@@ -12,7 +13,9 @@ import { createSessionMiddleware } from "../session.middleware";
 type AuthenticatedContext = RequestContext & { principal: Principal<IamSessionClaims> };
 
 type CreateImplementersParams = {
+	auditRepository: AuditDomainRepository;
 	auth: IamAuth;
+	serviceName: string;
 	workspaceRepository: WorkspaceDomainRepository;
 };
 
@@ -20,17 +23,26 @@ type CreateImplementersParams = {
  * The two ways a workspace procedure is reached. `open` only needs a signed-in user (create, list mine). `guarded` also
  * checks the procedure's declared intent against the caller's role in `input.workspaceId` and adds `membership` to context.
  */
-export const createImplementers = ({ auth, workspaceRepository }: CreateImplementersParams) => {
+export const createImplementers = ({ auditRepository, auth, serviceName, workspaceRepository }: CreateImplementersParams) => {
 	const authenticate = createSessionMiddleware<RequestContext>({ auth });
 	const requireIntent = createRequireIntent<AuthenticatedContext, WorkspaceIntent, WorkspaceRole>({
 		isIntentAllowed: isRoleAllowed,
 		resolveRole: ({ userId, workspaceId }) => workspaceRepository.findMemberRole({ userId, workspaceId }),
 	});
+	// Before the intent guard, so a denied attempt is recorded too; it reads `workspaceId` from the input itself.
+	const audited = createAuditMiddleware<AuthenticatedContext>({ auditRepository, service: serviceName });
 	// Last, so the span knows the caller and (for a guarded procedure) the workspace.
 	const traced = createSpanMiddleware();
-	const authenticated = implement(workspaceContract).$context<RequestContext>().use(authenticate);
+	const base = implement(workspaceContract).$context<RequestContext>();
+	const authenticated = base.use(authenticate);
 
-	return { guarded: authenticated.use(requireIntent).use(traced), open: authenticated.use(traced) };
+	return {
+		guarded: authenticated.use(audited).use(requireIntent).use(traced),
+		open: authenticated.use(audited).use(traced),
+		// No middleware: every procedure is built from `open` or `guarded`. Routing through either would apply its chain
+		// a second time to every guarded procedure (a second session lookup, audit pass and span).
+		router: base.router,
+	};
 };
 
 export type Implementers = ReturnType<typeof createImplementers>;

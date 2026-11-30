@@ -1,3 +1,4 @@
+import { createAuditDomainRepository } from "@gentlemans-stack/audit-domain";
 import { createCacheStore } from "@gentlemans-stack/cache/cache-store";
 import { createMemoryCacheProvider } from "@gentlemans-stack/cache/memory-cache-provider";
 import { createMemoryRateLimitProvider } from "@gentlemans-stack/rate-limit/memory-rate-limit-provider";
@@ -45,6 +46,7 @@ beforeAll(async () => {
 		cache: createCacheStore(createMemoryCacheProvider()),
 		corsOrigins: ["http://localhost:4200"],
 		domains: {
+			audit: createAuditDomainRepository(connection, { info: () => undefined } as never),
 			invitation: createInvitationDomainRepository(connection, { info: () => undefined } as never),
 			workspace: createWorkspaceDomainRepository(connection, { info: () => undefined } as never),
 		},

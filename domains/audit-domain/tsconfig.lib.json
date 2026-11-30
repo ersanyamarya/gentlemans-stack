@@ -28,6 +28,12 @@
     },
     {
       "path": "../../libs/test-support/tsconfig.lib.json"
+    },
+    {
+      "path": "../../libs/app-errors/tsconfig.lib.json"
+    },
+    {
+      "path": "../../libs/observability/tsconfig.lib.json"
     }
   ]
 }

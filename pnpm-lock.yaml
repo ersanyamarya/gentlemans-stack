@@ -672,6 +672,9 @@ importers:
       '@better-auth/passkey':
         specifier: 'catalog:'
         version: 1.7.29(@better-auth/core@1.7.29(@better-auth/utils@0.5.1)(@better-fetch/fetch@1.3.3)(@opentelemetry/api@1.10.0)(better-call@1.4.6(zod@4.5.4))(jose@6.2.12)(kysely@0.28.17)(nanostores@1.5.5))(@better-auth/utils@0.5.1)(@better-fetch/fetch@1.3.3)(better-auth@1.7.28(@opentelemetry/api@1.10.0)(@tanstack/react-start@1.168.50(crossws@0.4.12(srvx@0.11.22))(esbuild@0.28.2)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)(rolldown@1.2.7)(supports-color@7.2.0)(vite@8.2.2(@types/node@26.5.0)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.0)))(mongodb@7.5.0)(next@16.3.0(@babel/core@7.29.7(supports-color@7.2.0))(@opentelemetry/api@1.10.0)(@playwright/test@1.65.1)(@types/node@26.5.0)(babel-plugin-macros@3.1.0)(react-dom@19.2.8(react@19.2.8))(react@19.2.8))(react-dom@19.2.8(react@19.2.8))(react@19.2.8)(vitest@4.1.11))(better-call@1.4.6(zod@4.5.4))(nanostores@1.5.5)
+      '@gentlemans-stack/audit-model':
+        specifier: workspace:*
+        version: link:../../models/audit-model
       '@gentlemans-stack/design-system':
         specifier: workspace:*
         version: link:../../ui-libs/design-system
@@ -836,6 +839,9 @@ importers:
 
   contracts/todo-contracts:
     dependencies:
+      '@gentlemans-stack/audit-model':
+        specifier: workspace:*
+        version: link:../../models/audit-model
       '@gentlemans-stack/contract-kit':
         specifier: workspace:*
         version: link:../../libs/contract-kit
@@ -854,6 +860,9 @@ importers:
 
   contracts/workspace-contracts:
     dependencies:
+      '@gentlemans-stack/audit-model':
+        specifier: workspace:*
+        version: link:../../models/audit-model
       '@gentlemans-stack/contract-kit':
         specifier: workspace:*
         version: link:../../libs/contract-kit
@@ -869,9 +878,18 @@ importers:
 
   domains/audit-domain:
     dependencies:
+      '@gentlemans-stack/app-errors':
+        specifier: workspace:*
+        version: link:../../libs/app-errors
       '@gentlemans-stack/audit-model':
         specifier: workspace:*
         version: link:../../models/audit-model
+      '@gentlemans-stack/observability':
+        specifier: workspace:*
+        version: link:../../libs/observability
+      '@orpc/server':
+        specifier: 'catalog:'
+        version: 1.15.0(@opentelemetry/api@1.10.0)(crossws@0.4.12(srvx@0.11.22))(ws@8.21.3)
       evlog:
         specifier: 'catalog:'
         version: 2.28.1(@orpc/server@1.15.0(@opentelemetry/api@1.10.0)(crossws@0.4.12(srvx@0.11.22))(ws@8.21.3))(@tanstack/start-client-core@1.170.28)(hono@4.13.7)(next@16.3.0(@babel/core@7.29.7(supports-color@7.2.0))(@opentelemetry/api@1.10.0)(@playwright/test@1.65.1)(@types/node@26.5.0)(babel-plugin-macros@3.1.0)(react-dom@19.2.8(react@19.2.8))(react@19.2.8))(nitro@3.0.260610-beta(chokidar@5.0.0)(dotenv@16.4.7)(ioredis@6.0.0(supports-color@7.2.0))(jiti@2.7.0)(lru-cache@11.5.2)(mongodb@7.5.0)(vite@8.2.2(@types/node@26.5.0)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.0)))(react@19.2.8)(vite@8.2.2(@types/node@26.5.0)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.0))
@@ -1269,6 +1287,12 @@ importers:
       '@gentlemans-stack/app-errors':
         specifier: workspace:*
         version: link:../../libs/app-errors
+      '@gentlemans-stack/audit-domain':
+        specifier: workspace:*
+        version: link:../../domains/audit-domain
+      '@gentlemans-stack/audit-model':
+        specifier: workspace:*
+        version: link:../../models/audit-model
       '@gentlemans-stack/auth':
         specifier: workspace:*
         version: link:../../libs/auth
@@ -1371,6 +1395,12 @@ importers:
       '@gentlemans-stack/app-errors':
         specifier: workspace:*
         version: link:../../libs/app-errors
+      '@gentlemans-stack/audit-domain':
+        specifier: workspace:*
+        version: link:../../domains/audit-domain
+      '@gentlemans-stack/audit-model':
+        specifier: workspace:*
+        version: link:../../models/audit-model
       '@gentlemans-stack/auth':
         specifier: workspace:*
         version: link:../../libs/auth

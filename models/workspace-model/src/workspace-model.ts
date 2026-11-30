@@ -15,6 +15,7 @@ export const workspaceRoleSchema = z.enum(WORKSPACE_ROLES).meta({ id: "Workspace
 
 export const workspaceIntentSchema = z
 	.enum([
+		"audit:read",
 		"member:invite",
 		"member:list",
 		"member:remove",
@@ -92,6 +93,7 @@ const MEMBER_INTENTS = [
 ] as const satisfies readonly WorkspaceIntent[];
 const ADMIN_INTENTS = [
 	...MEMBER_INTENTS,
+	"audit:read",
 	"member:invite",
 	"member:remove",
 	"member:setRole",
