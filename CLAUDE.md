@@ -56,6 +56,8 @@ owns collections, not a database. Local Mongo is a single-node replica set becau
 with `node --require ./instrument.js main.js`; `apps/todo-ui` starts `/web` from the root route. Every API is a no-op when
 `OTEL_SDK_DISABLED=true`, which tests set.
 
+`deployable-service` also takes `--auth=dev|iam` (default `dev`, the placeholder `createDevAuthProvider`; `iam` resolves callers through IAM's session endpoint with `createIamSessionAuthProvider` and adds `<PREFIX>_IAM_URL`, `_IAM_TIMEOUT_MS`, `_IAM_SESSION_CACHE_TTL_MS`). `pnpm check:iam-boundary` fails when code outside `services/iam-service` reads Better Auth's collections.
+
 `deployable-service` and `deployable-web-app` take `--observability=otel|none` (default `otel`: adds the dependency,
 `src/instrument.ts`, the build entry and `serve` flag, the Dockerfile `--require`, the log drain and span middleware; for the app,
 the root-route start-up and `VITE_OTEL_COLLECTOR_URL`). `deployable-service` also takes `--platform=gcp|none` (adds `@gentlemans-stack/auth-firebase` as a dependency and tsconfig

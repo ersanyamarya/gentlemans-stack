@@ -9,34 +9,18 @@ The IAM service, login, sign-up and the protected `/dashboard` are done. These a
 
 ### Known gaps from the IAM security review
 
-- The shared Mongo user can read Better Auth's collections: give iam-service its own user or database in production.
-- The cookie cache delays bans and revocations by up to 300 seconds on cookie requests (bearer requests are immediate).
-- Local infra publishes Mongo, Redis and the admin UIs on all interfaces; bind them to `127.0.0.1`.
+- The shared Mongo user can still read Better Auth's collections until production sets `IAM_SERVICE_AUTH_DATABASE_NAME` and
+  gives the other services a Mongo user with no access to that database. The option and the boundary check
+  (`pnpm check:iam-boundary`) exist; the production users do not.
+- A browser's own `get-session` call can still show a banned or revoked session for up to
+  `IAM_SERVICE_SESSION_COOKIE_CACHE_SECONDS` (300). Every service call is fresh: services ask IAM with
+  `disableCookieCache`, and todo-service then trusts the answer for `TODO_SERVICE_IAM_SESSION_CACHE_TTL_MS` (60 s).
 
 ### Workspaces follow-ups
 
-- Invites: require a verified email on accept once email delivery exists, and clean up invites of deleted workspaces.
-- The rate-limit metas on `workspaces.create` and the invitation procedures are declarations only: the iam-service router
-  does not apply the `libs/rate-limit` middleware yet.
+- Invites: require a verified email on accept once email delivery exists.
 - Cache tags in todo-service are per service (`todo`), because contract meta is static; a write clears every
   workspace's cached list.
-- A bearer caller (mobile) works with the same session provider; todo-mobile has no login yet (see above).
-
-### Don't read Better Auth's session collection directly
-
-- Rule for every service: ask IAM who the caller is (`createIamSessionAuthProvider` calls get-session); never read the
-  `session`, `user` or `account` collections from another service, even though the shared Mongo database allows it.
-- Why: it ties a service to Better Auth's internal schema, skips its cookie signing, ban and expiry checks, and spreads
-  read access to password hashes (see "Known gaps": the shared Mongo user can read them).
-- Do: give iam-service its own Mongo user or database in production so other services cannot read those collections at all.
-  Until then, add a lint or review check that no service imports `mongoose` models for them.
-
-### deployable-service --auth flag
-
-- Add `auth` (`dev` or `iam`, default `dev`) to `tools/nx-plugin/generators/deployable-service/schema.json`.
-- Branch `generator.js` (around lines 232, 351, 465 and 485) so `iam` injects the IAM auth provider the way
-  todo-service will.
-- Keep the default output unchanged, and test both cases in `generator.spec.js`.
 
 ### Login in todo-mobile (was IAM Phase 8, optional)
 
