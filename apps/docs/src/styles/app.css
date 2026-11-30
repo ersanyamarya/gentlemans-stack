@@ -3,3 +3,9 @@
 @import "@gentlemans-stack/design-system/styles.css";
 @import "fumadocs-ui/css/neutral.css";
 @import "fumadocs-ui/css/preset.css";
+
+/* Landing page: the rebrand demo's frames read these two variables, which GSAP tweens on a palette change. */
+[data-frames] {
+	--demo-accent: #c2410c;
+	--demo-ground: #efede8;
+}

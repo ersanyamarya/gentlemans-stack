@@ -14,11 +14,15 @@ The order, from the bottom up, is `models/` (portable schemas), then `libs/` (fo
 `connectors/` (isolated infrastructure adapters), then `contracts/` (public service APIs) and `domains/` (Mongoose
 repositories), then `services/` and `apps/` (composition roots).
 
+![Four layers, from services and apps at the top to models at the bottom, each importing only from the layers below](diagrams/layers.svg)
+
 `ui-libs/design-tokens` (`tokens.json`) feeds both the web `ui-libs/design-system` and every Flutter app under `apps/`.
 Its outputs are generated and never hand-edited; [adding-a-mobile-app.md](adding-a-mobile-app.md) lists them.
 
 `models/todo-model`, `contracts/todo-contracts`, `domains/todo-domain`, `services/todo-service` and `apps/todo-ui` form
-the live worked example. Point a generator at it and diff against it. Do not hand-copy a real product's code.
+the live worked example. Point a generator at it and diff against it. Do not hand-copy a real product's code. A request through it passes the rate limit, authentication and the handler, and keeps one trace id.
+
+![A request from todo-ui through the rate limit, IAM authentication and the handler to Redis and MongoDB](diagrams/request-flow.svg)
 
 ## Platforms
 
@@ -37,6 +41,8 @@ never loads it.
 
 `services/iam-service` is the identity service. It also serves `contracts/workspace-contracts` (workspaces, members and
 invitations), with its data in `domains/workspace-domain`.
+
+![Other services ask IAM for the session; only IAM reads the auth collections in MongoDB](diagrams/iam-boundary.svg)
 
 - Better Auth is mounted at `/api/auth` through the `mounts` seam of `libs/server-setup`, which also merges Better Auth's
   OpenAPI into `/docs`.

@@ -7,6 +7,8 @@ description: The steps from a model to a contract, a repository method and a ser
 
 Todo is the reference: `models/todo-model`, `contracts/todo-contracts`, `domains/todo-domain` and `services/todo-service`.
 
+![The five steps: model, contract, repository method, handler, docs](diagrams/endpoint-recipe.svg)
+
 1. Add portable resource fields to `models/<x>-model`, keeping IDs and dates serialized.
 2. Add or extend the procedure in `contracts/<x>-contracts`, composing model schemas and `libs/contract-kit` conventions.
    New public error codes go in `models/app-error-model`.

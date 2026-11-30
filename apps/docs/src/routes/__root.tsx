@@ -25,6 +25,7 @@ const RootComponent = () => (
 export const Route = createRootRoute({
 	component: RootComponent,
 	head: () => ({
+		links: [{ href: `${import.meta.env.BASE_URL}favicon.svg`, rel: "icon", type: "image/svg+xml" }],
 		meta: [
 			{ charSet: "utf-8" },
 			{ content: "width=device-width, initial-scale=1", name: "viewport" },

@@ -1,0 +1,155 @@
+<svg
+	aria-labelledby="request-flow-title request-flow-desc"
+	height="496"
+	role="img"
+	viewBox="0 0 928 496"
+	width="928"
+	xmlns="http://www.w3.org/2000/svg">
+	<title id="request-flow-title">Request flow through todo-service</title>
+	<desc id="request-flow-desc">
+		A request from todo-ui passes the rate limit, authentication through the IAM service and the handler, which reads Redis and
+		MongoDB. The trace id continues from the browser.
+	</desc>
+	<defs>
+		<marker id="request-flow-ar" markerHeight="6" markerWidth="8" orient="auto" refX="7" refY="3">
+			<polygon class="arr" points="0 0, 8 3, 0 6" />
+		</marker>
+		<marker id="request-flow-aa" markerHeight="6" markerWidth="8" orient="auto" refX="7" refY="3">
+			<polygon class="arra" points="0 0, 8 3, 0 6" />
+		</marker>
+		<style>
+		:root {
+			--paper: #efede8;
+			--raised: #faf9f6;
+			--ink: #1b1a18;
+			--muted: #66625a;
+			--rule: #d8d4cc;
+			--accent: #c2410c;
+			--tint: rgba(194, 65, 12, 0.08);
+		}
+		@media (prefers-color-scheme: dark) {
+			:root {
+				--paper: #141311;
+				--raised: #1d1c1a;
+				--ink: #f3f1ec;
+				--muted: #a39f95;
+				--rule: rgba(243, 241, 236, 0.18);
+				--accent: #ff7a33;
+				--tint: rgba(255, 122, 51, 0.14);
+			}
+		}
+		text {
+			font-family: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+			font-size: 12px;
+			fill: var(--muted);
+		}
+		.bg {
+			fill: var(--paper);
+		}
+		.mask {
+			fill: var(--paper);
+		}
+		.box {
+			fill: var(--raised);
+			stroke: var(--ink);
+			stroke-width: 1;
+		}
+		.store {
+			fill: var(--raised);
+			stroke: var(--muted);
+			stroke-width: 1;
+		}
+		.zone {
+			fill: none;
+			stroke: var(--rule);
+			stroke-width: 1;
+		}
+		.dash {
+			stroke-dasharray: 4 4;
+		}
+		.focal {
+			fill: var(--tint);
+			stroke: var(--accent);
+			stroke-width: 1;
+		}
+		.n {
+			font-size: 16px;
+			font-weight: 600;
+			fill: var(--ink);
+		}
+		.s {
+			font-size: 12px;
+			fill: var(--muted);
+		}
+		.a {
+			fill: var(--accent);
+		}
+		.k {
+			font-size: 12px;
+			font-weight: 600;
+			fill: var(--ink);
+		}
+		.line {
+			fill: none;
+			stroke: var(--muted);
+			stroke-width: 1;
+		}
+		.lacc {
+			fill: none;
+			stroke: var(--accent);
+			stroke-width: 1.2;
+		}
+		.arr {
+			fill: var(--muted);
+		}
+		.arra {
+			fill: var(--accent);
+		}
+		</style>
+	</defs>
+	<rect class="bg" height="100%" width="100%" />
+	<rect class="zone dash" height="208" rx="8" width="480" x="232" y="116" />
+	<text class="k" x="248" y="144">todo-service</text>
+	<line class="lacc" marker-end="url(#request-flow-aa)" x1="144" x2="256" y1="220" y2="220" />
+	<rect class="mask" height="16" width="76" x="162" y="196" />
+	<text class="s" text-anchor="middle" x="200" y="208">traceparent</text>
+	<line class="line" marker-end="url(#request-flow-ar)" x1="384" x2="408" y1="220" y2="220" />
+	<line class="line" marker-end="url(#request-flow-ar)" x1="536" x2="560" y1="220" y2="220" />
+	<line class="line" marker-end="url(#request-flow-ar)" x1="472" x2="472" y1="188" y2="72" />
+	<rect class="mask" height="16" width="76" x="482" y="84" />
+	<text class="s" text-anchor="middle" x="520" y="96">get-session</text>
+	<path class="line" d="M320 252 V348 Q320 356 328 356 H432 Q440 356 440 364 V384" marker-end="url(#request-flow-ar)" />
+	<rect class="mask" height="16" width="56" x="352" y="334" />
+	<text class="s" text-anchor="middle" x="380" y="346">count</text>
+	<path class="line" d="M624 252 V348 Q624 356 616 356 H512 Q504 356 504 364 V384" marker-end="url(#request-flow-ar)" />
+	<rect class="mask" height="16" width="56" x="536" y="334" />
+	<text class="s" text-anchor="middle" x="564" y="346">cache</text>
+	<line class="line" marker-end="url(#request-flow-ar)" x1="688" x2="784" y1="220" y2="220" />
+	<rect class="mask" height="16" width="76" x="698" y="196" />
+	<text class="s" text-anchor="middle" x="736" y="208">read, write</text>
+	<rect class="box" height="64" rx="6" width="120" x="24" y="188" />
+	<text class="n" text-anchor="middle" x="84" y="216">todo-ui</text>
+	<text class="s" text-anchor="middle" x="84" y="236">browser</text>
+	<rect class="box" height="64" rx="6" width="128" x="256" y="188" />
+	<text class="n" text-anchor="middle" x="320" y="216">Rate limit</text>
+	<text class="s" text-anchor="middle" x="320" y="236">by client IP</text>
+	<rect class="box" height="64" rx="6" width="128" x="408" y="188" />
+	<text class="n" text-anchor="middle" x="472" y="216">Authenticate</text>
+	<text class="s" text-anchor="middle" x="472" y="236">via IAM session</text>
+	<rect class="box" height="64" rx="6" width="128" x="560" y="188" />
+	<text class="n" text-anchor="middle" x="624" y="216">Handler</text>
+	<text class="s" text-anchor="middle" x="624" y="236">intent, audit, cache</text>
+	<rect class="box" height="56" rx="6" width="128" x="408" y="16" />
+	<text class="n" text-anchor="middle" x="472" y="48">IAM service</text>
+	<rect class="store" height="48" rx="6" width="128" x="408" y="384" />
+	<text class="n" text-anchor="middle" x="472" y="414">Redis</text>
+	<rect class="store" height="64" rx="6" width="120" x="784" y="188" />
+	<text class="n" text-anchor="middle" x="844" y="226">MongoDB</text>
+	<line class="lacc" x1="24" x2="904" y1="472" y2="472" />
+	<line class="lacc" x1="24" x2="24" y1="464" y2="480" />
+	<line class="lacc" x1="904" x2="904" y1="464" y2="480" />
+	<rect class="mask" height="16" width="440" x="244" y="464" />
+	<text class="s" style="fill:var(--accent)" text-anchor="middle" x="464" y="476">
+		Same trace id on every span, from browser to server
+	</text>
+</svg>

@@ -64,6 +64,21 @@ describe("remarkRepoLinks", () => {
 		});
 	});
 
+	it("sends an image the site serves to its site URL", () => {
+		const tree: Root = {
+			children: [{ children: [{ alt: "a", type: "image", url: "diagrams/a.svg" }], type: "paragraph" }],
+			type: "root",
+		};
+		remarkRepoLinks({
+			githubBlobUrl: GITHUB,
+			githubRawUrl: RAW,
+			imageUrl: (repoPath) => (repoPath === "docs/diagrams/a.svg" ? "/base/diagrams/a.svg" : undefined),
+			repoRoot: REPO_ROOT,
+			siteUrl: () => undefined,
+		})(tree, { path: "/repo/docs/backlog.md" });
+		expect(tree.children[0]).toMatchObject({ children: [{ url: "/base/diagrams/a.svg" }] });
+	});
+
 	it("rewrites reference-style link definitions too", () => {
 		const tree: Root = { children: [{ identifier: "a", label: "a", type: "definition", url: "learnings.md" }], type: "root" };
 		remarkRepoLinks({ githubBlobUrl: GITHUB, githubRawUrl: RAW, repoRoot: REPO_ROOT, siteUrl: () => undefined })(tree, {

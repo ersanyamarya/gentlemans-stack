@@ -1,0 +1,134 @@
+<svg
+	aria-labelledby="endpoint-recipe-title endpoint-recipe-desc"
+	height="424"
+	role="img"
+	viewBox="0 0 560 424"
+	width="560"
+	xmlns="http://www.w3.org/2000/svg">
+	<title id="endpoint-recipe-title">Adding an endpoint</title>
+	<desc id="endpoint-recipe-desc">
+		Five steps to add an endpoint: the model, the contract, the repository method, the handler and the docs.
+	</desc>
+	<defs>
+		<marker id="endpoint-recipe-ar" markerHeight="6" markerWidth="8" orient="auto" refX="7" refY="3">
+			<polygon class="arr" points="0 0, 8 3, 0 6" />
+		</marker>
+		<marker id="endpoint-recipe-aa" markerHeight="6" markerWidth="8" orient="auto" refX="7" refY="3">
+			<polygon class="arra" points="0 0, 8 3, 0 6" />
+		</marker>
+		<style>
+		:root {
+			--paper: #efede8;
+			--raised: #faf9f6;
+			--ink: #1b1a18;
+			--muted: #66625a;
+			--rule: #d8d4cc;
+			--accent: #c2410c;
+			--tint: rgba(194, 65, 12, 0.08);
+		}
+		@media (prefers-color-scheme: dark) {
+			:root {
+				--paper: #141311;
+				--raised: #1d1c1a;
+				--ink: #f3f1ec;
+				--muted: #a39f95;
+				--rule: rgba(243, 241, 236, 0.18);
+				--accent: #ff7a33;
+				--tint: rgba(255, 122, 51, 0.14);
+			}
+		}
+		text {
+			font-family: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+			font-size: 12px;
+			fill: var(--muted);
+		}
+		.bg {
+			fill: var(--paper);
+		}
+		.mask {
+			fill: var(--paper);
+		}
+		.box {
+			fill: var(--raised);
+			stroke: var(--ink);
+			stroke-width: 1;
+		}
+		.store {
+			fill: var(--raised);
+			stroke: var(--muted);
+			stroke-width: 1;
+		}
+		.zone {
+			fill: none;
+			stroke: var(--rule);
+			stroke-width: 1;
+		}
+		.dash {
+			stroke-dasharray: 4 4;
+		}
+		.focal {
+			fill: var(--tint);
+			stroke: var(--accent);
+			stroke-width: 1;
+		}
+		.n {
+			font-size: 16px;
+			font-weight: 600;
+			fill: var(--ink);
+		}
+		.s {
+			font-size: 12px;
+			fill: var(--muted);
+		}
+		.a {
+			fill: var(--accent);
+		}
+		.k {
+			font-size: 12px;
+			font-weight: 600;
+			fill: var(--ink);
+		}
+		.line {
+			fill: none;
+			stroke: var(--muted);
+			stroke-width: 1;
+		}
+		.lacc {
+			fill: none;
+			stroke: var(--accent);
+			stroke-width: 1.2;
+		}
+		.arr {
+			fill: var(--muted);
+		}
+		.arra {
+			fill: var(--accent);
+		}
+		</style>
+	</defs>
+	<rect class="bg" height="100%" width="100%" />
+	<line class="line" marker-end="url(#endpoint-recipe-ar)" x1="280" x2="280" y1="80" y2="104" />
+	<line class="line" marker-end="url(#endpoint-recipe-ar)" x1="280" x2="280" y1="160" y2="184" />
+	<line class="line" marker-end="url(#endpoint-recipe-ar)" x1="280" x2="280" y1="240" y2="264" />
+	<line class="line" marker-end="url(#endpoint-recipe-ar)" x1="280" x2="280" y1="320" y2="344" />
+	<rect class="box" height="56" rx="6" width="512" x="24" y="24" />
+	<text class="s" x="48" y="58">1</text>
+	<text class="n" x="80" y="58">Model</text>
+	<text class="s" text-anchor="end" x="512" y="58">models/&lt;x&gt;-model</text>
+	<rect class="box" height="56" rx="6" width="512" x="24" y="104" />
+	<text class="s" x="48" y="138">2</text>
+	<text class="n" x="80" y="138">Contract</text>
+	<text class="s" text-anchor="end" x="512" y="138">contracts/&lt;x&gt;-contracts</text>
+	<rect class="box" height="56" rx="6" width="512" x="24" y="184" />
+	<text class="s" x="48" y="218">3</text>
+	<text class="n" x="80" y="218">Repository method</text>
+	<text class="s" text-anchor="end" x="512" y="218">domains/&lt;x&gt;-domain</text>
+	<rect class="box" height="56" rx="6" width="512" x="24" y="264" />
+	<text class="s" x="48" y="298">4</text>
+	<text class="n" x="80" y="298">Handler</text>
+	<text class="s" text-anchor="end" x="512" y="298">services/&lt;x&gt;-service</text>
+	<rect class="focal" height="56" rx="6" width="512" x="24" y="344" />
+	<text class="s" x="48" y="378">5</text>
+	<text class="n" x="80" y="378">Docs</text>
+	<text class="s" text-anchor="end" x="512" y="378">in the same change</text>
+</svg>

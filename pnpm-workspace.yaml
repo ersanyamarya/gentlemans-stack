@@ -146,6 +146,7 @@ catalog:
   fumadocs-mdx: 15.6.4
   fumadocs-ui: 16.19.8
   gh-pages: 6.3.0
+  gsap: 3.15.1
   "@types/mdx": ^2.0.14
   "@types/mdast": ^4.0.4
   # pinned to the release whose peer is @tanstack/react-start ^1.168.50 (later ones need ^1.169)

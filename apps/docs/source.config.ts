@@ -70,6 +70,9 @@ export default defineConfig({
 				{
 					githubBlobUrl: "https://github.com/ersanyamarya/gentlemans-stack/blob/main",
 					githubRawUrl: "https://raw.githubusercontent.com/ersanyamarya/gentlemans-stack/main",
+					// docs/diagrams is linked into apps/docs/public/diagrams, so the diagrams load from the site, not from main.
+					imageUrl: (repoPath: string) =>
+						path.posix.dirname(repoPath) === "docs/diagrams" ? `/diagrams/${path.posix.basename(repoPath)}` : undefined,
 					repoRoot: REPO_ROOT,
 					siteUrl,
 				},

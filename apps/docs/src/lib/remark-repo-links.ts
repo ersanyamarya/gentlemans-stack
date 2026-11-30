@@ -6,6 +6,8 @@ export type RepoLinksOptions = {
 	githubBlobUrl: string;
 	/** `https://raw.githubusercontent.com/<owner>/<repo>/<branch>`, the prefix for images, which a blob page cannot serve */
 	githubRawUrl: string;
+	/** the site URL of a repo image served from the site's public folder, or undefined to use the raw GitHub URL */
+	imageUrl?: (repoPath: string) => string | undefined;
 	/** absolute path of the repository root */
 	repoRoot: string;
 	/** the site URL of a repo-relative file, or undefined when the file is not a site page */
@@ -27,6 +29,10 @@ const rewrite = (href: string, fromDir: string, options: RepoLinksOptions, isIma
 		.join("/");
 	if (repoPath.startsWith("..")) {
 		return href;
+	}
+	const imageUrl = isImage ? options.imageUrl?.(repoPath) : undefined;
+	if (imageUrl) {
+		return `${imageUrl}${hash}`;
 	}
 	const fileUrl = isImage ? `${options.githubRawUrl}/${repoPath}` : `${options.githubBlobUrl}/${repoPath}`;
 	return `${options.siteUrl(repoPath) ?? fileUrl}${hash}`;

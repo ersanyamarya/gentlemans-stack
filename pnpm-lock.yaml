@@ -231,6 +231,9 @@ catalogs:
     gh-pages:
       specifier: 6.3.0
       version: 6.3.0
+    gsap:
+      specifier: 3.15.1
+      version: 3.15.1
     hono:
       specifier: ^4.13.7
       version: 4.13.7
@@ -341,7 +344,7 @@ catalogs:
       version: 6.2.3
     zod:
       specifier: ^4.5.4
-      version: 4.5.4
+      version: 4.6.7
 
 patchedDependencies:
   '@tanstack/start-static-server-functions@1.167.33': 023db878f671a8416b122b10c266fdc948301785565d47d24e027a8aec648780
@@ -575,6 +578,9 @@ importers:
       gh-pages:
         specifier: 'catalog:'
         version: 6.3.0
+      gsap:
+        specifier: 'catalog:'
+        version: 3.15.1
       hono:
         specifier: 'catalog:'
         version: 4.13.7
@@ -710,6 +716,9 @@ importers:
       fumadocs-ui:
         specifier: 'catalog:'
         version: 16.19.8(@types/mdx@2.0.14)(@types/react-dom@19.2.7(@types/react@19.2.18))(@types/react@19.2.18)(fumadocs-core@16.19.8(@mdx-js/mdx@3.1.1(supports-color@8.1.1))(@tanstack/react-router@1.170.33(react-dom@19.2.8(react@19.2.8))(react@19.2.8))(@types/estree-jsx@1.0.5)(@types/hast@3.0.5)(@types/mdast@4.0.4)(@types/react@19.2.18)(lucide-react@1.42.0(react@19.2.8))(next@16.3.0(@babel/core@7.29.7(supports-color@7.2.0))(@opentelemetry/api@1.10.0)(@playwright/test@1.65.1)(@types/node@26.5.0)(babel-plugin-macros@3.1.0)(react-dom@19.2.8(react@19.2.8))(react@19.2.8))(react-dom@19.2.8(react@19.2.8))(react@19.2.8)(supports-color@8.1.1)(zod@4.6.7))(next@16.3.0(@babel/core@7.29.7(supports-color@7.2.0))(@opentelemetry/api@1.10.0)(@playwright/test@1.65.1)(@types/node@26.5.0)(babel-plugin-macros@3.1.0)(react-dom@19.2.8(react@19.2.8))(react@19.2.8))(react-dom@19.2.8(react@19.2.8))(react@19.2.8)(tailwindcss@4.3.3)
+      gsap:
+        specifier: 'catalog:'
+        version: 3.15.1
       react:
         specifier: 'catalog:'
         version: 19.2.8
@@ -8275,6 +8284,9 @@ packages:
 
   graceful-fs@4.2.11:
     resolution: {integrity: sha512-RbJ5/jmFcNNCcDV5o9eTnBLJ/HszWV0P73bc+Ff4nS/rJj+YaS6IGyiOL0VoBYX+l1Wrl3k63h/KrH+nhJ0XvQ==}
+
+  gsap@3.15.1:
+    resolution: {integrity: sha512-63yjWRFWj3QRP1UOuD8kcidCcy3nxb1mMRpwHr/xJRvPfm9GtWOXFAYUiL0ro1fgPq2nY53LR+98pAgy9BumBg==}
 
   gtoken@8.0.0:
     resolution: {integrity: sha512-+CqsMbHPiSTdtSO14O51eMNlrp9N79gmeqmXeouJOhfucAedHw9noVe/n5uJk3tbKE6a+6ZCQg3RPhVhHByAIw==}
@@ -19397,6 +19409,8 @@ snapshots:
   gopd@1.2.0: {}
 
   graceful-fs@4.2.11: {}
+
+  gsap@3.15.1: {}
 
   gtoken@8.0.0(supports-color@7.2.0):
     dependencies:
