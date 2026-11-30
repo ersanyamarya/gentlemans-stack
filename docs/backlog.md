@@ -78,7 +78,7 @@ proposal before work starts.
 
 - **Email delivery.** Templates and an SMTP connector exist, but nothing is wired: no verified email, password reset or real
   invites. Other flows depend on it.
-- **Background jobs.** A queue with retries for emails, cleanup and webhooks (Redis is already in the stack).
+- **Background jobs with BullMQ on Redis.** Not built yet, and BullMQ is not a dependency. Redis already serves the cache and the shared rate-limit store. The plan adds a queue connector and a worker entry so emails, cleanup and webhooks run with retries and schedules. It needs a short proposal first: the connector, job contracts, and how a trace continues from the request into the job.
 - **Data migrations and backups.** A versioned migration path beyond Mongoose index creation on boot, and a backup and restore guide.
 - **Idempotency keys and optimistic concurrency** on mutating endpoints, so a retried request cannot double-create.
 - **Billing** (optional add-on). Plans, subscriptions, usage limits and a Stripe webhook receiver.
