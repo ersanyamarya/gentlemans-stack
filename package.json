@@ -6,6 +6,7 @@
   "scripts": {
     "bump": "node scripts/bump-version.mjs",
     "check": "ultracite check",
+    "check:iam-boundary": "node scripts/check-iam-boundary.mjs",
     "clean": "pnpm nx reset && rimraf -g \"{libs,connectors,domains,services,apps,ui-libs,tools}/*/{dist,out-tsc,coverage}\" \"platforms/*/*/{dist,out-tsc,coverage}\"",
     "clean:install": "rimraf node_modules pnpm-lock.yaml && pnpm install",
     "fix": "ultracite fix",
@@ -14,7 +15,7 @@
     "prepare": "lefthook install",
     "sync:deploy-deps": "node scripts/sync-bundle-dependencies.mjs",
     "typecheck": "pnpm nx run-many -t typecheck --parallel --maxParallel=4",
-    "verify": "pnpm typecheck && pnpm check && pnpm nx run-many -t build --all && pnpm nx run-many -t sync-deploy-deps --all"
+    "verify": "pnpm typecheck && pnpm check && pnpm check:iam-boundary && pnpm nx run-many -t build --all && pnpm nx run-many -t sync-deploy-deps --all"
   },
   "devDependencies": {
     "@babel/core": "catalog:",
