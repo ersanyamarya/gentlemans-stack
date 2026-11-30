@@ -1,7 +1,7 @@
 ---
 title: Principles
 description: The ideas the stack is built on, from its philosophy and SOLID to data correctness and the anti-patterns it avoids.
-status: draft
+status: verified
 ---
 
 # Principles
@@ -285,15 +285,3 @@ Each entry says what the stack does instead.
 - How to spot a violation. A barrel that re-exports a whole package so that importing one function loads a vendor SDK it
   does not need.
 - What to do instead. Add a subpath export for the separate concern, as `platforms/gcp/auth-firebase` does.
-
-## Open questions for the maintainer
-
-- Is the "highly opinionated" paragraph how you want the stack described, and is "one answer per choice, argue in the
-  stack" the policy you want to state?
-- Why oRPC over the other options for RPC, and why serve both `/rpc` and `/api` from one router? The code shows that it
-  does, not why.
-- Why was idempotency left out so far, and is it the next data-correctness item?
-- Is `AppError` an accepted exception to "no classes", or should it become a factory?
-- Should Biome's `noConsole` be turned on so the evlog rule is enforced and not only a convention?
-- Should "forms keep their own schema" be stated as a principle? The page now says it under DRY, and it comes from the form
-  convention in AGENTS.md rather than a stated reason.

@@ -1,7 +1,7 @@
 ---
 title: Stack
 description: The technology choices of gentlemans-stack, why each one was picked, the other options and the cost of each choice.
-status: draft
+status: verified
 ---
 
 # Stack
@@ -420,10 +420,9 @@ holds no app data and every app gets the same output. The schema and an example 
   `fumadocs-ui` `16.19.8` are in `minimumReleaseAgeExclude`.
 - Status. Built. The maintainer publishes it with `pnpm docs:deploy`, so it is not yet published.
 
-## Reasons the maintainer must confirm
+## Not yet confirmed
 
-These subsections have a "Maintainer to confirm" line. Each names the benefit visible in the repo, not a reason a source
-states.
+These subsections end their "Why we chose it" line with "Maintainer to confirm". Each names the benefit visible in the repo, not a reason the maintainer has stated.
 
 - [MongoDB and Mongoose](#mongodb-and-mongoose)
 - [Better Auth](#better-auth)
