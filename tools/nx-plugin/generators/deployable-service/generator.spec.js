@@ -3,6 +3,7 @@ const { describe, it } = require("node:test");
 const { createTreeWithEmptyWorkspace } = require("@nx/devkit/testing");
 const { deployableServiceGenerator } = require("./generator");
 
+const RUN_INSTRUMENTATION = /runInstrumentation\(\{ serviceName: ["']notifications-api["'] \}\)/;
 const SERVICE_SERVER_RATE_LIMITER_OPTION = /serviceServerApp\(router, \{[\s\S]*rateLimiter,/;
 
 const createWorkspaceTree = () => {
@@ -74,6 +75,58 @@ describe("deployableServiceGenerator", () => {
 		assert.ok(tree.exists("services/notifications-api/__tests__/app.spec.ts"));
 		assert.ok(!tree.exists("services/notifications-api/cloud-run.config.sh"));
 		assert.ok(tree.read("services/notifications-api/pnpm-workspace.yaml", "utf8").includes("protobufjs: true"));
+	});
+
+	it("instruments the service with OpenTelemetry by default", async () => {
+		const tree = await generateService({ deploy: "cloud-run", platform: "gcp" });
+		const root = "services/notifications-api";
+		const packageJson = readJson(tree, `${root}/package.json`);
+		const appTsConfig = readJson(tree, `${root}/tsconfig.app.json`);
+		const { build, serve } = packageJson.nx.targets;
+		const dockerfile = tree.read(`${root}/Dockerfile`, "utf8");
+
+		assert.match(tree.read(`${root}/src/instrument.ts`, "utf8"), RUN_INSTRUMENTATION);
+		assert.deepEqual(build.options.additionalEntryPoints, [`${root}/src/instrument.ts`]);
+		assert.deepEqual(serve.options.runtimeArgs, ["--require", "./{projectRoot}/dist/instrument.js"]);
+		assert.equal(packageJson.dependencies["@gentlemans-stack/observability"], "workspace:*");
+		for (const name of ["@opentelemetry/api", "@opentelemetry/sdk-node", "@opentelemetry/instrumentation-http", "@orpc/otel"]) {
+			assert.equal(packageJson.dependencies[name], "catalog:", name);
+		}
+		assert.ok(appTsConfig.references.some(({ path }) => path === "../../libs/observability/tsconfig.lib.json"));
+		assert.ok(dockerfile.includes("/app/instrument.js ./instrument.js"));
+		assert.ok(dockerfile.includes('CMD [ "node", "--require", "./instrument.js", "main.js" ]'));
+		assert.ok(tree.read(`${root}/src/main.ts`, "utf8").includes("createObservabilityLogPlugin()"));
+		assert.ok(tree.read(`${root}/src/lib/create-app.ts`, "utf8").includes(".use(createSpanMiddleware())"));
+		assert.ok(tree.read(`${root}/README.md`, "utf8").includes("OTEL_EXPORTER_OTLP_ENDPOINT"));
+		assert.ok(tree.read(`${root}/cloud-run.config.sh`, "utf8").includes("OTEL_EXPORTER_OTLP_ENDPOINT"));
+	});
+
+	it("leaves the service uninstrumented with --observability=none", async () => {
+		const tree = await generateService({ deploy: "cloud-run", observability: "none", platform: "gcp" });
+		const root = "services/notifications-api";
+		const packageJson = readJson(tree, `${root}/package.json`);
+		const appTsConfig = readJson(tree, `${root}/tsconfig.app.json`);
+		const dockerfile = tree.read(`${root}/Dockerfile`, "utf8");
+
+		assert.ok(!tree.exists(`${root}/src/instrument.ts`));
+		assert.equal(packageJson.nx.targets.build.options.additionalEntryPoints, undefined);
+		assert.equal(packageJson.nx.targets.serve.options.runtimeArgs, undefined);
+		assert.equal(packageJson.dependencies["@gentlemans-stack/observability"], undefined);
+		assert.equal(packageJson.dependencies["@opentelemetry/sdk-node"], undefined);
+		assert.equal(packageJson.dependencies["@orpc/otel"], undefined);
+		assert.ok(!appTsConfig.references.some(({ path }) => path.includes("observability")));
+		assert.ok(!dockerfile.includes("instrument"));
+		assert.ok(dockerfile.includes('CMD [ "node", "main.js" ]'));
+		assert.ok(!tree.read(`${root}/src/main.ts`, "utf8").includes("observability"));
+		assert.ok(!tree.read(`${root}/src/lib/create-app.ts`, "utf8").includes("observability"));
+		assert.ok(!tree.read(`${root}/README.md`, "utf8").includes("OTEL_"));
+		assert.ok(!tree.read(`${root}/cloud-run.config.sh`, "utf8").includes("OTEL_"));
+	});
+
+	it("writes a README with the API section docs-lint requires", async () => {
+		const tree = await generateService();
+
+		assert.ok(tree.read("services/notifications-api/README.md", "utf8").includes("\n## API\n"));
 	});
 
 	it("supports a service without MongoDB", async () => {

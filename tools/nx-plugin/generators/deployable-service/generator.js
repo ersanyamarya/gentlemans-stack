@@ -50,7 +50,7 @@ const resolveContracts = (tree, contractNames = []) =>
 		propertyName,
 	}));
 
-const getTargets = (projectName, projectRoot, usesCloudRun) => ({
+const getTargets = (projectName, projectRoot, usesCloudRun, usesOtel) => ({
 	build: {
 		configurations: {
 			development: {},
@@ -59,6 +59,8 @@ const getTargets = (projectName, projectRoot, usesCloudRun) => ({
 		defaultConfiguration: "production",
 		executor: "@nx/esbuild:esbuild",
 		options: {
+			// Second entry (`dist/instrument.js`), loaded with `--require` before any app code so the instrumentations can patch.
+			...(usesOtel ? { additionalEntryPoints: [`${projectRoot}/src/instrument.ts`] } : {}),
 			assets: [`${projectRoot}/pnpm-workspace.yaml`],
 			bundle: true,
 			esbuildOptions: { outExtension: { ".js": ".js" }, sourcemap: true },
@@ -108,7 +110,11 @@ const getTargets = (projectName, projectRoot, usesCloudRun) => ({
 		defaultConfiguration: "development",
 		dependsOn: ["build"],
 		executor: "@nx/js:node",
-		options: { buildTarget: `${projectName}:build`, runBuildTargetDependencies: false },
+		options: {
+			buildTarget: `${projectName}:build`,
+			runBuildTargetDependencies: false,
+			...(usesOtel ? { runtimeArgs: ["--require", "./{projectRoot}/dist/instrument.js"] } : {}),
+		},
 	},
 	"sync-deploy-deps": {
 		command: `node scripts/sync-bundle-dependencies.mjs ${projectName} --check --skip-build`,
@@ -116,7 +122,16 @@ const getTargets = (projectName, projectRoot, usesCloudRun) => ({
 	},
 });
 
-const getDependencies = (usesMongoDb, usesGcp, contracts, domains) => ({
+const OTEL_DEPENDENCIES = {
+	"@opentelemetry/api": "catalog:",
+	"@opentelemetry/instrumentation-http": "catalog:",
+	"@opentelemetry/instrumentation-ioredis": "catalog:",
+	"@opentelemetry/instrumentation-mongodb": "catalog:",
+	"@opentelemetry/instrumentation-undici": "catalog:",
+	"@opentelemetry/sdk-node": "catalog:",
+};
+
+const getDependencies = (usesMongoDb, usesGcp, usesOtel, contracts, domains) => ({
 	"@gentlemans-stack/app-errors": "workspace:*",
 	"@gentlemans-stack/auth": "workspace:*",
 	...(usesGcp ? { "@gentlemans-stack/auth-firebase": "workspace:*" } : {}),
@@ -124,12 +139,16 @@ const getDependencies = (usesMongoDb, usesGcp, contracts, domains) => ({
 	"@gentlemans-stack/configuration": "workspace:*",
 	"@gentlemans-stack/contract-kit": "workspace:*",
 	...(usesMongoDb ? { "@gentlemans-stack/mongodb-connector": "workspace:*" } : {}),
+	...(usesOtel ? { "@gentlemans-stack/observability": "workspace:*" } : {}),
 	"@gentlemans-stack/rate-limit": "workspace:*",
 	...Object.fromEntries(domains.map(({ packageName }) => [packageName, "workspace:*"])),
 	"@gentlemans-stack/server-setup": "workspace:*",
 	"@hono/node-server": "catalog:",
+	// The instrumentations and SDK that `@gentlemans-stack/observability` loads at run time; the bundle keeps them external.
+	...(usesOtel ? OTEL_DEPENDENCIES : {}),
 	"@orpc/contract": "catalog:",
 	"@orpc/openapi": "catalog:",
+	...(usesOtel ? { "@orpc/otel": "catalog:" } : {}),
 	"@orpc/server": "catalog:",
 	"@orpc/zod": "catalog:",
 	...Object.fromEntries(contracts.map(({ packageName }) => [packageName, "workspace:*"])),
@@ -141,13 +160,14 @@ const getDependencies = (usesMongoDb, usesGcp, contracts, domains) => ({
 	zod: "catalog:",
 });
 
-const getTypeScriptReferences = (usesMongoDb, usesGcp, contracts, domains) => [
+const getTypeScriptReferences = (usesMongoDb, usesGcp, usesOtel, contracts, domains) => [
 	{ path: "../../libs/app-errors/tsconfig.lib.json" },
 	{ path: "../../libs/auth/tsconfig.lib.json" },
 	...(usesGcp ? [{ path: "../../platforms/gcp/auth-firebase/tsconfig.lib.json" }] : []),
 	{ path: "../../libs/cache/tsconfig.lib.json" },
 	{ path: "../../libs/configuration/tsconfig.lib.json" },
 	{ path: "../../libs/contract-kit/tsconfig.lib.json" },
+	...(usesOtel ? [{ path: "../../libs/observability/tsconfig.lib.json" }] : []),
 	{ path: "../../libs/rate-limit/tsconfig.lib.json" },
 	...(usesMongoDb ? [{ path: "../../connectors/mongodb-connector/tsconfig.lib.json" }] : []),
 	...contracts.map(({ projectRoot }) => ({ path: `../../${projectRoot}/tsconfig.lib.json` })),
@@ -168,7 +188,7 @@ const configSchema = z.object({
 	server: z.object({
 		address: z.string().describe("${envPrefix}_API_ADDRESS"),
 		host: z.string().default("0.0.0.0").describe("${envPrefix}_API_HOST"),
-		port: numberTransformSchema.default(3000).describe("${envPrefix}_API_PORT"),
+		port: numberTransformSchema.default(33003).describe("${envPrefix}_API_PORT"),
 	}),
 });
 
@@ -190,7 +210,7 @@ export const load${className}Config = (): ${className}Config => {
 };
 `;
 
-const createApp = ({ className, contracts, domains }) => {
+const createApp = ({ className, contracts, domains, usesOtel }) => {
 	const hasDomains = domains.length > 0;
 	const domainImports = domains
 		.map(
@@ -213,7 +233,7 @@ const createApp = ({ className, contracts, domains }) => {
 
 	return `${contractImports}${domainImports}import { createAuthenticateMiddleware, createDevAuthProvider } from "@gentlemans-stack/auth";
 import type { CacheStore } from "@gentlemans-stack/cache/cache-store";
-import type { RateLimiter } from "@gentlemans-stack/rate-limit/rate-limit-provider";
+${usesOtel ? 'import { createSpanMiddleware } from "@gentlemans-stack/observability/orpc-middleware";\n' : ""}import type { RateLimiter } from "@gentlemans-stack/rate-limit/rate-limit-provider";
 import type { RequestContext } from "@gentlemans-stack/server-setup/context";
 import { type GetHealthData, serviceServerApp } from "@gentlemans-stack/server-setup/service-server";
 import { implement } from "@orpc/server";
@@ -229,7 +249,7 @@ type Create${className}AppParams = {
 
 export const create${className}App = ({ cache, ${domainsDestructure}getHealthData, rateLimiter, serviceName, serviceVersion }: Create${className}AppParams) => {
 	const authenticate = createAuthenticateMiddleware<RequestContext>(createDevAuthProvider());
-	const router = implement(${serviceContract}).$context<RequestContext>().use(authenticate).router({});
+	const router = implement(${serviceContract}).$context<RequestContext>().use(authenticate)${usesOtel ? ".use(createSpanMiddleware())" : ""}.router({});
 
 	return {
 		...serviceServerApp(router, {
@@ -246,7 +266,7 @@ export const create${className}App = ({ cache, ${domainsDestructure}getHealthDat
 `;
 };
 
-const createMain = ({ className, databaseName, domains, projectName, usesMongoDb }) => {
+const createMain = ({ className, databaseName, domains, projectName, usesMongoDb, usesOtel }) => {
 	const hasDomains = domains.length > 0;
 	const mongoImport = usesMongoDb ? 'import { createMongoDBConnector } from "@gentlemans-stack/mongodb-connector";\n' : "";
 	const domainImports = domains
@@ -288,10 +308,13 @@ const createMain = ({ className, databaseName, domains, projectName, usesMongoDb
 	const healthData = usesMongoDb ? "() => ({ [mongoDbName]: healthCheck() })" : "undefined";
 	const shutdown = usesMongoDb ? "await mongodbConnector.disconnect();" : "";
 	const domainsArg = hasDomains ? "\n\t\tdomains," : "";
+	const logPlugins = usesOtel
+		? "\n\t\t// Ships logs to the Collector with the active trace id.\n\t\tplugins: [createObservabilityLogPlugin()].filter((plugin) => plugin !== undefined),"
+		: "";
 
 	return `import { createCacheStore } from "@gentlemans-stack/cache/cache-store";
 import { createMemoryCacheProvider } from "@gentlemans-stack/cache/memory-cache-provider";
-${mongoImport}${domainImports}${rateLimitImports}import { exceptions } from "@gentlemans-stack/server-setup/exceptions";
+${mongoImport}${domainImports}${usesOtel ? 'import { createObservabilityLogPlugin } from "@gentlemans-stack/observability/log-drain";\n' : ""}${rateLimitImports}import { exceptions } from "@gentlemans-stack/server-setup/exceptions";
 import { gracefulShutdown } from "@gentlemans-stack/server-setup/graceful-shutdown";
 import { serve } from "@hono/node-server";
 import { initLogger, log as topLogger } from "evlog";
@@ -303,7 +326,7 @@ const start${className} = async () => {
 	exceptions(topLogger, process);
 	initLogger({
 		env: { service: config.service.name, version: config.service.version },
-		minLevel: config.logLevel,
+		minLevel: config.logLevel,${logPlugins}
 		pretty: config.isDevelopment,
 	});${mongoSetup}${domainsSetup}${rateLimitSetup}
 	// Per-instance memory cache; switch to createRedisCacheProvider when instances must share it.
@@ -345,6 +368,7 @@ start${className}().catch((error: unknown) => {
 const createCloudRunConfig = ({
 	envPrefix,
 	usesMongoDb,
+	usesOtel,
 }) => `# Sourced by platforms/gcp/cloud-run/deploy-cloud-run.sh; non-secret values only (see that folder's README).
 SERVICE_PORT=3000
 # The generated app authenticates with createDevAuthProvider(); swap in a real provider before allowing public traffic.
@@ -352,11 +376,23 @@ SERVICE_ALLOW_UNAUTHENTICATED=false
 # Replace ${envPrefix}_API_ADDRESS with the service's public URL once it is known.
 SERVICE_ENV_VARS=("NODE_ENV=production" "LOG_LEVEL=info" "${envPrefix}_API_ADDRESS=https://REPLACE_WITH_SERVICE_URL")
 ${
+	usesOtel
+		? "# Telemetry stays off until a Collector is reachable: add OTEL_EXPORTER_OTLP_ENDPOINT=<collector url> to SERVICE_ENV_VARS.\n"
+		: ""
+}${
 	usesMongoDb
 		? `SERVICE_SECRET_REFS=("MONGO_URI=MONGO_URI:latest")
 SERVICE_ENV_SECRET_VALUES=("MONGO_URI|MONGO_URI")`
 		: "SERVICE_SECRET_REFS=()\nSERVICE_ENV_SECRET_VALUES=()"
 }
+`;
+
+const createInstrument = (
+	projectName
+) => `// Second esbuild entry (\`dist/instrument.js\`): loaded with \`node --require ./instrument.js main.js\`, before any app code.
+import { runInstrumentation } from "@gentlemans-stack/observability/instrument";
+
+runInstrumentation({ serviceName: "${projectName}" });
 `;
 
 const createOpenApiSchemas = () => `import { appErrorOpenApiCommonSchemas } from "@gentlemans-stack/contract-kit/errors";
@@ -437,7 +473,7 @@ export default defineConfig(() => ({
 }));
 `;
 
-const createReadme = ({ contracts, domains, envPrefix, projectName, usesCloudRun, usesGcp, usesMongoDb }) => {
+const createReadme = ({ className, contracts, domains, envPrefix, projectName, usesCloudRun, usesGcp, usesMongoDb, usesOtel }) => {
 	const domainsNote =
 		domains.length > 0
 			? ` the ${domains.map(({ propertyName }) => propertyName).join(", ")} domain repositor${domains.length > 1 ? "ies" : "y"}, but`
@@ -447,15 +483,24 @@ const createReadme = ({ contracts, domains, envPrefix, projectName, usesCloudRun
 
 Generated Hono/oRPC service shell. It includes health, Scalar docs, OpenAPI, RPC, and REST transports, a \`DevAuthProvider\`-backed authenticate middleware, and${domainsNote} no product procedures yet.
 
+## API
+
+- \`create${className}App\`: builds the service app; \`load${className}Config\`: reads its config.
+- \`serviceOpenApiSchemas\`: schemas merged into the OpenAPI document.
+
 ## Configuration
 
 Add these values to the repository root \`.env\`:
 
 ${usesMongoDb ? "- `MONGO_URI` — MongoDB connection URI, shared by every service.\n" : ""}- \`${envPrefix}_API_ADDRESS\` — externally advertised service address.
 - \`${envPrefix}_API_HOST\` — listener host; defaults to \`0.0.0.0\`.
-- \`${envPrefix}_API_PORT\` — listener port; defaults to \`3000\`.
+- \`${envPrefix}_API_PORT\` — listener port; defaults to \`33003\`.
 - \`LOG_LEVEL\` and \`NODE_ENV\` — shared logging/runtime configuration.
-
+${
+	usesOtel
+		? "- `OTEL_EXPORTER_OTLP_ENDPOINT` (optional) — Collector URL, for example `http://localhost:4318`; `OTEL_SDK_DISABLED=true` turns telemetry off (see `libs/observability`).\n"
+		: ""
+}
 ## Complete the service
 
 1. ${contracts.length > 0 ? "Implement the selected contract procedures" : "Generate a contract under `contracts/<name>-contracts`, add it with the generator's `--contracts` option, and implement its procedures"} in \`src/lib/create-app.ts\` and, if needed, generate a domain in \`domains/<name>-domain\`.
@@ -497,6 +542,7 @@ async function deployableServiceGenerator(tree, options) {
 	const contracts = resolveContracts(tree, options.contracts);
 	const domains = resolveDomains(tree, options.domains);
 	const { usesCloudRun, usesGcp } = resolvePlatformOptions(options);
+	const usesOtel = (options.observability ?? "otel") === "otel";
 
 	if (domains.length > 0 && !usesMongoDb) {
 		throw new Error("--domains requires --database=mongodb.");
@@ -518,13 +564,13 @@ async function deployableServiceGenerator(tree, options) {
 
 	updateJson(tree, `${projectRoot}/package.json`, (packageJson) => ({
 		...packageJson,
-		dependencies: getDependencies(usesMongoDb, usesGcp, contracts, domains),
+		dependencies: getDependencies(usesMongoDb, usesGcp, usesOtel, contracts, domains),
 		name: `@gentlemans-stack/${projectName}`,
-		nx: { name: projectName, targets: getTargets(projectName, projectRoot, usesCloudRun) },
+		nx: { name: projectName, targets: getTargets(projectName, projectRoot, usesCloudRun, usesOtel) },
 	}));
 	updateJson(tree, `${projectRoot}/tsconfig.app.json`, (tsConfig) => ({
 		...tsConfig,
-		references: getTypeScriptReferences(usesMongoDb, usesGcp, contracts, domains),
+		references: getTypeScriptReferences(usesMongoDb, usesGcp, usesOtel, contracts, domains),
 	}));
 	updateJson(tree, `${projectRoot}/tsconfig.json`, (tsConfig) => ({
 		...tsConfig,
@@ -535,9 +581,12 @@ async function deployableServiceGenerator(tree, options) {
 	}));
 
 	tree.write(`${projectRoot}/src/lib/config/index.ts`, createConfig({ className, envPrefix, usesMongoDb }));
-	tree.write(`${projectRoot}/src/lib/create-app.ts`, createApp({ className, contracts, domains }));
+	tree.write(`${projectRoot}/src/lib/create-app.ts`, createApp({ className, contracts, domains, usesOtel }));
 	tree.write(`${projectRoot}/src/lib/openapi-schemas.ts`, createOpenApiSchemas());
-	tree.write(`${projectRoot}/src/main.ts`, createMain({ className, databaseName, domains, projectName, usesMongoDb }));
+	if (usesOtel) {
+		tree.write(`${projectRoot}/src/instrument.ts`, createInstrument(projectName));
+	}
+	tree.write(`${projectRoot}/src/main.ts`, createMain({ className, databaseName, domains, projectName, usesMongoDb, usesOtel }));
 	tree.write(`${projectRoot}/__tests__/app.spec.ts`, createAppSpec({ className, domains, projectName }));
 	tree.write(`${projectRoot}/vitest.config.mts`, createVitestConfig(projectName));
 	writeJson(
@@ -569,9 +618,11 @@ async function deployableServiceGenerator(tree, options) {
 		[
 			"# syntax=docker/dockerfile:1",
 			"",
-			"FROM docker.io/node:lts-alpine AS dependencies",
+			"FROM docker.io/node:26-alpine AS dependencies",
 			"",
-			"RUN corepack enable",
+			"# Node 26 no longer ships corepack, so pnpm comes from npm; keep the version in line with the repo's pnpm.",
+			"ARG PNPM_VERSION=12.23.0",
+			"RUN npm install --global pnpm@$PNPM_VERSION",
 			"",
 			"WORKDIR /app",
 			"",
@@ -581,17 +632,18 @@ async function deployableServiceGenerator(tree, options) {
 			"# --prod then skips installing them.",
 			"RUN CI=true pnpm install --frozen-lockfile --prod",
 			"",
-			"FROM docker.io/node:lts-alpine AS runner",
+			"FROM docker.io/node:26-alpine AS runner",
 			"",
 			"WORKDIR /app",
 			"",
 			"COPY --from=dependencies --chown=node:node /app/node_modules ./node_modules",
 			"COPY --from=dependencies --chown=node:node /app/main.js ./main.js",
+			...(usesOtel ? ["COPY --from=dependencies --chown=node:node /app/instrument.js ./instrument.js"] : []),
 			"COPY --from=dependencies --chown=node:node /app/package.json ./package.json",
 			"",
 			"USER node",
 			"",
-			'CMD [ "node", "main.js" ]',
+			usesOtel ? 'CMD [ "node", "--require", "./instrument.js", "main.js" ]' : 'CMD [ "node", "main.js" ]',
 			"",
 		].join("\n")
 	);
@@ -600,11 +652,11 @@ async function deployableServiceGenerator(tree, options) {
 		["packages:", '  - "."', '  - "workspace_modules/@gentlemans-stack/*"', getBuildPolicy(tree)].join("\n")
 	);
 	if (usesCloudRun) {
-		tree.write(`${projectRoot}/cloud-run.config.sh`, createCloudRunConfig({ envPrefix, usesMongoDb }));
+		tree.write(`${projectRoot}/cloud-run.config.sh`, createCloudRunConfig({ envPrefix, usesMongoDb, usesOtel }));
 	}
 	tree.write(
 		`${projectRoot}/README.md`,
-		createReadme({ contracts, domains, envPrefix, projectName, usesCloudRun, usesGcp, usesMongoDb })
+		createReadme({ className, contracts, domains, envPrefix, projectName, usesCloudRun, usesGcp, usesMongoDb, usesOtel })
 	);
 
 	await formatFiles(tree);

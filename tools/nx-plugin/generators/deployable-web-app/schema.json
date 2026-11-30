@@ -49,6 +49,12 @@
       "description": "Create and link a new shadcn-ready design system. Required with --designSystem=create-new in non-interactive runs.",
       "pattern": "^[a-z][a-z0-9-]*$",
       "type": "string"
+    },
+    "observability": {
+      "default": "otel",
+      "description": "Browser OpenTelemetry: traces, web vitals and error spans sent to the Collector. otel adds @gentlemans-stack/observability/web, src/lib/observability.ts and the root-route start-up; none leaves the app uninstrumented.",
+      "enum": ["otel", "none"],
+      "type": "string"
     }
   },
   "required": ["name"]

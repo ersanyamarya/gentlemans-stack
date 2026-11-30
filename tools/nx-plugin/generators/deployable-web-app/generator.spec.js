@@ -3,6 +3,9 @@ const { describe, it } = require("node:test");
 const { createTreeWithEmptyWorkspace } = require("@nx/devkit/testing");
 const { deployableWebAppGenerator } = require("./generator");
 
+const SERVICE_NAME = /serviceName: ["']customer-portal["']/;
+const WEB_IMPORT = /import\(["']@gentlemans-stack\/observability\/web["']\)/;
+
 const createWorkspaceTree = () => {
 	const tree = createTreeWithEmptyWorkspace();
 	tree.write("tsconfig.json", '{"extends":"./tsconfig.base.json","files":[],"references":[]}\n');
@@ -33,6 +36,50 @@ describe("deployableWebAppGenerator", () => {
 		assert.ok(tree.exists("apps/customer-portal/src/styles.css"));
 		assert.ok(tree.exists("apps/customer-portal/messages/de.json"));
 		assert.ok(tree.read("apps/customer-portal/Dockerfile", "utf8").includes('CMD [ "node", "server/index.mjs" ]'));
+	});
+
+	it("starts browser observability from the root route by default", async () => {
+		const tree = createWorkspaceTree();
+		await deployableWebAppGenerator(tree, { name: "customer-portal" });
+		const root = "apps/customer-portal";
+		const rootRoute = tree.read(`${root}/src/routes/__root.tsx`, "utf8");
+		const observability = tree.read(`${root}/src/lib/observability.ts`, "utf8");
+
+		assert.equal(readJson(tree, `${root}/package.json`).dependencies["@gentlemans-stack/observability"], "workspace:*");
+		assert.ok(
+			readJson(tree, `${root}/tsconfig.app.json`).references.some(
+				({ path }) => path === "../../libs/observability/tsconfig.lib.json"
+			)
+		);
+		assert.ok(rootRoute.includes("startBrowserObservability().catch"));
+		assert.ok(rootRoute.includes("useEffect"));
+		assert.ok(observability.includes("VITE_OTEL_COLLECTOR_URL") && observability.includes("VITE_API_ORIGINS"));
+		assert.match(observability, SERVICE_NAME);
+		assert.match(observability, WEB_IMPORT);
+		assert.ok(tree.read(`${root}/README.md`, "utf8").includes("VITE_OTEL_COLLECTOR_URL"));
+	});
+
+	it("leaves the app uninstrumented with --observability=none", async () => {
+		const tree = createWorkspaceTree();
+		await deployableWebAppGenerator(tree, { name: "customer-portal", observability: "none" });
+		const root = "apps/customer-portal";
+		const rootRoute = tree.read(`${root}/src/routes/__root.tsx`, "utf8");
+
+		assert.ok(!tree.exists(`${root}/src/lib/observability.ts`));
+		assert.equal(readJson(tree, `${root}/package.json`).dependencies["@gentlemans-stack/observability"], undefined);
+		assert.ok(!readJson(tree, `${root}/tsconfig.app.json`).references.some(({ path }) => path.includes("observability")));
+		assert.ok(!(rootRoute.includes("observability") || rootRoute.includes("useEffect")));
+		assert.ok(!tree.read(`${root}/README.md`, "utf8").includes("VITE_OTEL"));
+	});
+
+	it("does not fail the test target before any spec exists", async () => {
+		const tree = createWorkspaceTree();
+		await deployableWebAppGenerator(tree, { name: "customer-portal" });
+
+		assert.equal(
+			readJson(tree, "apps/customer-portal/package.json").nx.targets.test.options.command,
+			"vitest run --passWithNoTests"
+		);
 	});
 
 	it("links an existing design system and configures its source alias", async () => {

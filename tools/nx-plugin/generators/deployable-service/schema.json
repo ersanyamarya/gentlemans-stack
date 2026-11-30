@@ -51,6 +51,12 @@
       "pattern": "^[a-z][a-z0-9-]*$",
       "type": "string"
     },
+    "observability": {
+      "default": "otel",
+      "description": "OpenTelemetry tracing, metrics and log shipping. otel adds @gentlemans-stack/observability, src/instrument.ts (a second build entry loaded with --require) and the log drain; none leaves the service uninstrumented.",
+      "enum": ["otel", "none"],
+      "type": "string"
+    },
     "platform": {
       "default": "none",
       "description": "Cloud platform packages to wire in. gcp adds @gentlemans-stack/auth-firebase (platforms/gcp) as a dependency.",

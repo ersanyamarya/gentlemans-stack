@@ -106,6 +106,7 @@ const normalizeOptions = async (tree, options) => {
 		createDesignSystem,
 		existingDesignSystem,
 		locales,
+		observability: options.observability ?? "otel",
 		projectName,
 		projectRoot: joinPathFragments("apps", projectName),
 	};
@@ -316,9 +317,10 @@ ${forDesignSystem ? "\t\tfont-family: var(--font-sans);\n" : ""}		margin: 0;
 }
 `;
 
-const createAppPackage = ({ designSystem, projectName, projectRoot }) => ({
+const createAppPackage = ({ designSystem, projectName, projectRoot, usesOtel }) => ({
 	dependencies: {
 		...(designSystem ? { [designSystem.packageName]: "workspace:*" } : {}),
+		...(usesOtel ? { "@gentlemans-stack/observability": "workspace:*" } : {}),
 		"@tanstack/react-router": "catalog:",
 		"@tanstack/react-start": "catalog:",
 		react: "catalog:",
@@ -368,7 +370,7 @@ const createAppPackage = ({ designSystem, projectName, projectRoot }) => ({
 			},
 			test: {
 				dependsOn: ["generate-i18n"],
-				options: { command: "vitest run", cwd: projectRoot },
+				options: { command: "vitest run --passWithNoTests", cwd: projectRoot },
 			},
 			typecheck: {
 				dependsOn: ["generate-i18n", "^typecheck"],
@@ -426,7 +428,7 @@ export default defineConfig({
 `;
 };
 
-const createRootRoute = (designSystem, shellExports, projectName) => {
+const createRootRoute = (designSystem, shellExports, projectName, usesOtel) => {
 	const hasTheme = shellExports.has("ThemeProvider") && shellExports.has("createThemeInitScript");
 	const themeImport = hasTheme ? `import { createThemeInitScript, ThemeProvider } from "${designSystem.packageName}";\n` : "";
 	const themeConstants = hasTheme
@@ -442,16 +444,16 @@ const createRootRoute = (designSystem, shellExports, projectName) => {
 	return `/// <reference types="vite/client" />
 import "${designSystem ? `${designSystem.packageName}/styles.css` : "../styles.css"}";
 ${themeImport}import { createRootRoute, HeadContent, Outlet, Scripts } from "@tanstack/react-router";
-import { getLocale } from "../paraglide/runtime.js";
+${usesOtel ? 'import { useEffect } from "react";\nimport { startBrowserObservability } from "../lib/observability";\n' : ""}import { getLocale } from "../paraglide/runtime.js";
 ${themeConstants}
-const RootComponent = () => (
+const RootComponent = () ${usesOtel ? "=> {\n\tuseEffect(() => {\n\t\tstartBrowserObservability().catch(() => undefined);\n\t}, []);\n\n\treturn (" : "=> ("}
 	<html lang={getLocale()}${hasTheme ? " suppressHydrationWarning" : ""}>
 		<head>
 			<HeadContent />${themeHead}
 		</head>
 		<body>${bodyChildren}</body>
 	</html>
-);
+${usesOtel ? "\t);\n};" : ");"}
 
 export const Route = createRootRoute({
 	component: RootComponent,
@@ -466,6 +468,32 @@ export const Route = createRootRoute({
 });
 `;
 };
+
+const createObservability = (
+	projectName
+) => `/** The local Collector (\`pnpm infra:up\`). Development uses it unless told otherwise. */
+const DEV_COLLECTOR_URL = "http://localhost:4318";
+
+/** Origins of this app's own APIs, comma separated. Only these get a \`traceparent\` header. */
+const API_ORIGINS = String(import.meta.env.VITE_API_ORIGINS ?? "")
+	.split(",")
+	.map((origin) => origin.trim())
+	.filter(Boolean);
+
+/**
+ * Starts browser tracing, web vitals and error reporting once the page is live. \`VITE_OTEL_COLLECTOR_URL\` sets the Collector
+ * (empty turns it off); when unset, development uses the local Collector and a production build sends nothing.
+ * Loaded on demand so OpenTelemetry stays out of the server render and the first bundle.
+ */
+export const startBrowserObservability = async (): Promise<void> => {
+	const collectorUrl = import.meta.env.VITE_OTEL_COLLECTOR_URL ?? (import.meta.env.DEV ? DEV_COLLECTOR_URL : undefined);
+	if (typeof window === "undefined" || !collectorUrl) {
+		return;
+	}
+	const { initWebObservability } = await import("@gentlemans-stack/observability/web");
+	initWebObservability({ apiOrigins: API_ORIGINS, collectorUrl, dev: import.meta.env.DEV, serviceName: "${projectName}" });
+};
+`;
 
 const createIndexRoute = (locales, designSystem, shellExports) => {
 	const hasLocaleLinks = shellExports.has("getLocaleLinks");
@@ -663,7 +691,7 @@ const localeMessages = (locale) => {
 	return translations[locale] ?? translations.en;
 };
 
-const createTsConfig = (designSystem) => ({
+const createTsConfig = (designSystem, usesOtel) => ({
 	compilerOptions: {
 		jsx: "react-jsx",
 		lib: ["dom"],
@@ -677,16 +705,20 @@ const createTsConfig = (designSystem) => ({
 	exclude: ["dist", "out-tsc", "src/**/*.spec.*", "src/**/*.test.*", "vite.config.mts", "vitest.config.mts"],
 	extends: "../../tsconfig.base.json",
 	include: ["src/**/*.ts", "src/**/*.tsx"],
-	references: designSystem ? [{ path: `../../${designSystem.projectRoot}/tsconfig.lib.json` }] : [],
+	references: [
+		...(designSystem ? [{ path: `../../${designSystem.projectRoot}/tsconfig.lib.json` }] : []),
+		...(usesOtel ? [{ path: "../../libs/observability/tsconfig.lib.json" }] : []),
+	],
 });
 
 const createWebApp = (tree, options, designSystem) => {
-	const { baseLocale, locales, projectName, projectRoot } = options;
+	const { baseLocale, locales, observability, projectName, projectRoot } = options;
+	const usesOtel = observability === "otel";
 	assertProjectRootAvailable(tree, projectRoot);
 
-	writeJson(tree, `${projectRoot}/package.json`, createAppPackage({ designSystem, projectName, projectRoot }));
+	writeJson(tree, `${projectRoot}/package.json`, createAppPackage({ designSystem, projectName, projectRoot, usesOtel }));
 	writeJson(tree, `${projectRoot}/tsconfig.json`, createProjectTsConfig([{ path: "./tsconfig.app.json" }]));
-	writeJson(tree, `${projectRoot}/tsconfig.app.json`, createTsConfig(designSystem));
+	writeJson(tree, `${projectRoot}/tsconfig.app.json`, createTsConfig(designSystem, usesOtel));
 	tree.write(`${projectRoot}/vite.config.mts`, createViteConfig({ baseLocale, designSystem, locales, projectName }));
 	tree.write(
 		`${projectRoot}/vitest.config.mts`,
@@ -699,7 +731,10 @@ const createWebApp = (tree, options, designSystem) => {
 		'import handler from "@tanstack/react-start/server-entry";\nimport { paraglideMiddleware } from "./paraglide/server.js";\n\nexport default { fetch: (request: Request): Promise<Response> => paraglideMiddleware(request, () => handler.fetch(request)) };\n'
 	);
 	tree.write(`${projectRoot}/src/routeTree.gen.ts`, createRouteTree());
-	tree.write(`${projectRoot}/src/routes/__root.tsx`, createRootRoute(designSystem, shellExports, projectName));
+	tree.write(`${projectRoot}/src/routes/__root.tsx`, createRootRoute(designSystem, shellExports, projectName, usesOtel));
+	if (usesOtel) {
+		tree.write(`${projectRoot}/src/lib/observability.ts`, createObservability(projectName));
+	}
 	tree.write(`${projectRoot}/src/routes/index.tsx`, createIndexRoute(locales, designSystem, shellExports));
 	if (!designSystem) {
 		tree.write(`${projectRoot}/src/styles.css`, createStyles(false));
@@ -710,12 +745,12 @@ const createWebApp = (tree, options, designSystem) => {
 	}
 	tree.write(
 		`${projectRoot}/Dockerfile`,
-		'# syntax=docker/dockerfile:1\n\nFROM docker.io/node:lts-alpine AS runner\n\nWORKDIR /app\n\nCOPY --chown=node:node .output .\n\nUSER node\n\nENV NODE_ENV=production\n\nEXPOSE 3000\n\nHEALTHCHECK --interval=30s --timeout=3s CMD wget -qO- http://localhost:3000/ || exit 1\n\nCMD [ "node", "server/index.mjs" ]\n'
+		'# syntax=docker/dockerfile:1\n\nFROM docker.io/node:26-alpine AS runner\n\nWORKDIR /app\n\nCOPY --chown=node:node .output .\n\nUSER node\n\nENV NODE_ENV=production\n\nEXPOSE 3000\n\nHEALTHCHECK --interval=30s --timeout=3s CMD wget -qO- http://localhost:3000/ || exit 1\n\nCMD [ "node", "server/index.mjs" ]\n'
 	);
 	tree.write(`${projectRoot}/.dockerignore`, "dist\nnode_modules\nout-tsc\n");
 	tree.write(
 		`${projectRoot}/README.md`,
-		`# @gentlemans-stack/${projectName}\n\nGenerated TanStack Start SSR application with Paraglide URL localization, Tailwind CSS v4, Vitest, and Nitro's standalone Node server output.\n\n- Locales: ${locales.join(", ")} (base: ${baseLocale})\n- Design system: ${designSystem?.packageName ?? "app-local neutral theme"}\n\n## Commands\n\n- \`pnpm nx dev ${projectName}\` — run locally.\n- \`pnpm nx test ${projectName}\` — run tests.\n- \`pnpm nx typecheck ${projectName}\` — type-check the app.\n- \`pnpm nx build ${projectName}\` — build the Nitro output.\n- \`pnpm nx docker:build ${projectName}\` — build the runtime image.\n`
+		`# @gentlemans-stack/${projectName}\n\nGenerated TanStack Start SSR application with Paraglide URL localization, Tailwind CSS v4, Vitest, and Nitro's standalone Node server output.\n\n- Locales: ${locales.join(", ")} (base: ${baseLocale})\n- Design system: ${designSystem?.packageName ?? "app-local neutral theme"}\n${usesOtel ? "- Telemetry: browser traces, web vitals and error spans go to `VITE_OTEL_COLLECTOR_URL` (development defaults to `http://localhost:4318`; set it empty to turn off). List your API origins in `VITE_API_ORIGINS` (comma separated) so only they get a `traceparent` header.\\n" : ""}\n## Commands\n\n- \`pnpm nx dev ${projectName}\` — run locally.\n- \`pnpm nx test ${projectName}\` — run tests.\n- \`pnpm nx typecheck ${projectName}\` — type-check the app.\n- \`pnpm nx build ${projectName}\` — build the Nitro output.\n- \`pnpm nx docker:build ${projectName}\` — build the runtime image.\n`
 	);
 	addRootTypeScriptReference(tree, projectRoot);
 };
