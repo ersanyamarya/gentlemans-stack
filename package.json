@@ -10,6 +10,7 @@
     "clean": "pnpm nx reset && rimraf -g \"{libs,connectors,domains,services,apps,ui-libs,tools}/*/{dist,out-tsc,coverage}\" \"platforms/*/*/{dist,out-tsc,coverage}\"",
     "clean:install": "rimraf node_modules pnpm-lock.yaml && pnpm install",
     "docs:build": "pnpm nx run docs:build",
+    "docs:check-links": "pnpm docs:build && node scripts/check-built-links.mjs",
     "docs:deploy": "pnpm docs:build && gh-pages --dist apps/docs/dist/client --dotfiles --remove \"{**/*,**/.*,**/.*/**,**/.*/**/.*}\" --nojekyll --no-history --message \"Update docs site\"",
     "docs:deploy:dry": "pnpm docs:build && gh-pages --dist apps/docs/dist/client --dotfiles --remove \"{**/*,**/.*,**/.*/**,**/.*/**/.*}\" --nojekyll --no-history --no-push --message \"Update docs site\"",
     "fix": "ultracite fix",

@@ -6,7 +6,7 @@ import { isHelpRequested, printHelp } from "./lib/help.mjs";
 
 const HELP = {
 	description:
-		"Check the shared doc shape from DOC_TEMPLATE.md: required headings in order, relative links that resolve, and pnpm/node commands that still exist.",
+		"Check the shared doc shape from DOC_TEMPLATE.md: required headings in order, relative links that resolve, and pnpm/node commands that still exist. Pages listed in apps/docs/site-pages.json also need frontmatter with title and description (and a status of draft or verified when present), and every item heading in docs/backlog.md must end in (built), (planned) or (not started).",
 	options: [{ description: "Show this help message.", flag: "--help, -h" }],
 	usage: "node scripts/docs-lint.mjs [root]",
 };
@@ -40,11 +40,20 @@ const SKIP_DIRS = new Set([
 const REQUIRED = {
 	agents: { sections: ["Implementation principles", "Architecture", "Conventions", "Keeping the docs current"] },
 	app: { sections: [] },
+	backlog: { sections: [] },
 	learnings: { h1: "Learnings", sections: [] },
-	opinions: { h1: "Opinions", sections: [] },
 	package: { sections: ["API"] },
+	page: { sections: [] },
+	principles: { sections: [] },
 	readme: { sections: ["Requirements", "Getting started", "Commands", "Project layout"] },
+	stack: { sections: [] },
 };
+
+// The pages of docs/ that go on the site, shared with apps/docs/source.config.ts.
+const SITE_PAGES_FILE = "apps/docs/site-pages.json";
+const STATUSES = new Set(["draft", "verified"]);
+const NOT_PLANNED = "Not planned";
+const BUILT = "Built";
 
 const FENCE = /^\s*(```|~~~)(.*)$/;
 const SHELL_LANG = /^(bash|sh|shell|zsh|)$/;
@@ -57,6 +66,10 @@ const WHITESPACE = /\s+/;
 const PLACEHOLDER = /[<>{}$|]/;
 const EXTERNAL_LINK = /^(https?:|mailto:|#|<)/;
 const LINK_PATH_END = /[#?]/;
+const FRONTMATTER = /^---\r?\n([\s\S]*?)\r?\n---(?:\r?\n|$)/;
+const FRONTMATTER_FIELD = /^([A-Za-z][\w-]*):\s*(.*)$/;
+const QUOTED = /^(["'])(.*)\1$/;
+const STATUS_MARKER = /\s\((built|planned|not started)\)$/;
 const LEARNING_DATE = /^(\d{4}-\d{2}-\d{2}) — \S/;
 
 const walk = (dir, depth = 0, found = []) => {
@@ -80,7 +93,9 @@ const addIfExists = (file, kind) => existsSync(file) && files.set(file, kind);
 
 addIfExists(join(root, "AGENTS.md"), "agents");
 addIfExists(join(root, "README.md"), "readme");
-addIfExists(join(root, "docs/opinions.md"), "opinions");
+addIfExists(join(root, "docs/principles.md"), "principles");
+addIfExists(join(root, "docs/stack.md"), "stack");
+addIfExists(join(root, "docs/backlog.md"), "backlog");
 addIfExists(join(root, "docs/learnings.md"), "learnings");
 
 for (const file of walk(root)) {
@@ -150,6 +165,20 @@ const targetsOf = (project) => {
 	}
 	return projectTargets.get(project);
 };
+
+const sitePagesFile = join(root, SITE_PAGES_FILE);
+const sitePages = new Set();
+for (const name of existsSync(sitePagesFile) ? JSON.parse(readFileSync(sitePagesFile, "utf8")) : []) {
+	const file = join(root, "docs", name);
+	if (existsSync(file)) {
+		sitePages.add(file);
+		if (!files.has(file)) {
+			files.set(file, "page");
+		}
+	} else {
+		fail(sitePagesFile, 0, `listed page \`docs/${name}\` does not exist`);
+	}
+}
 
 const isPlaceholder = (text) => PLACEHOLDER.test(text);
 
@@ -241,10 +270,71 @@ const checkLearnings = (file, headings) => {
 	}
 };
 
+// Single-line `key: value` fields only, which is all the site's pages use.
+const frontmatterOf = (text) => {
+	const block = text.match(FRONTMATTER);
+	if (!block) {
+		return null;
+	}
+	const fields = {};
+	for (const line of block[1].split("\n")) {
+		const field = line.match(FRONTMATTER_FIELD);
+		if (field) {
+			fields[field[1]] = field[2].trim().replace(QUOTED, "$2");
+		}
+	}
+	return fields;
+};
+
+const checkFrontmatter = (file, text) => {
+	const fields = frontmatterOf(text);
+	if (!fields) {
+		fail(file, 1, "missing frontmatter with `title` and `description`");
+		return;
+	}
+	for (const key of ["title", "description"]) {
+		if (!fields[key]) {
+			fail(file, 1, `frontmatter needs \`${key}\``);
+		}
+	}
+	if ("status" in fields && !STATUSES.has(fields.status)) {
+		fail(file, 1, `frontmatter \`status\` must be draft or verified, not \`${fields.status}\``);
+	}
+};
+
+// An item is every `###` heading except "Not planned", and every `##` heading that has no `###` under it. Items under
+// "Built" are `(built)`; no other item is.
+const checkRoadmap = (file, headings) => {
+	const levels = headings.filter((h) => h.level === 2 || h.level === 3);
+	let inBuilt = false;
+	levels.forEach((heading, index) => {
+		if (heading.level === 2) {
+			inBuilt = heading.text === BUILT;
+		}
+		const isItem = heading.level === 3 ? heading.text !== NOT_PLANNED : levels[index + 1]?.level !== 3;
+		if (!isItem) {
+			return;
+		}
+		const marker = heading.text.match(STATUS_MARKER)?.[1];
+		if (!marker) {
+			fail(file, heading.line, "item heading must end in `(built)`, `(planned)` or `(not started)`");
+		} else if (inBuilt !== (marker === "built")) {
+			fail(file, heading.line, `\`(${marker})\` is ${inBuilt ? "not allowed" : "only allowed"} under \`## ${BUILT}\``);
+		}
+	});
+};
+
 // learnings.md is a dated log: its commands described the repo on that date, so they are not checked.
 for (const [file, kind] of files) {
-	const { commands, headings, links } = scan(readFileSync(file, "utf8"));
+	const text = readFileSync(file, "utf8");
+	const { commands, headings, links } = scan(text);
 	checkSections(file, headings, kind);
+	if (sitePages.has(file)) {
+		checkFrontmatter(file, text);
+	}
+	if (kind === "backlog") {
+		checkRoadmap(file, headings);
+	}
 	if (kind === "learnings") {
 		checkLearnings(file, headings);
 	}
