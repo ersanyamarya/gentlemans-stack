@@ -1,4 +1,4 @@
-# @gentlemans-stack/workspace-domain
+# workspace-domain
 
 Mongoose persistence boundary for **workspace** and its **invitations** (one package, so invite accept can write both
 collections in one transaction).

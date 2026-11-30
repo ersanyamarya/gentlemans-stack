@@ -1,4 +1,4 @@
-# @gentlemans-stack/app-errors
+# app-errors
 
 Backend-only error handling: `AppError` for the errors code throws on purpose, and `handleError`, which classifies anything
 thrown during a request. Public codes, statuses and metadata schemas live in `@gentlemans-stack/app-error-model`; this

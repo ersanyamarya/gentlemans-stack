@@ -1,4 +1,4 @@
-# @gentlemans-stack/workspace-contracts
+# workspace-contracts
 
 oRPC contract for **workspace**: the typed request/response surface a service implements and clients call against.
 

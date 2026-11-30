@@ -1,4 +1,4 @@
-# @gentlemans-stack/workspace-model
+# workspace-model
 
 Browser-safe runtime schemas and inferred types for the portable **workspace** representation.
 

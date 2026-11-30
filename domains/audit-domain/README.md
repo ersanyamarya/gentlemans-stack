@@ -1,4 +1,4 @@
-# @gentlemans-stack/audit-domain
+# audit-domain
 
 Mongoose persistence boundary for the append-only **audit log** (`audit_events` collection). The portable schema lives in
 [`models/audit-model`](../../models/audit-model/README.md).

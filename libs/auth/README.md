@@ -1,4 +1,4 @@
-# @gentlemans-stack/auth
+# auth
 
 Bearer-token authentication behind one small contract, plus a role check. No vendor SDK: vendor providers (Firebase and
 others) live in platform packages and implement `AuthProvider`.

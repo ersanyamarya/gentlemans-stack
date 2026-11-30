@@ -1,4 +1,4 @@
-# @gentlemans-stack/contract-kit
+# contract-kit
 
 Browser-safe conventions for authoring concrete service contracts.
 

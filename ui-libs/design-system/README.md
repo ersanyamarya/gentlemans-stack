@@ -1,4 +1,4 @@
-# @gentlemans-stack/design-system
+# design-system
 
 shadcn components, theme provider and generated design tokens shared by every web app (`apps/todo-ui` consumes it as a `workspace:*` dependency).
 

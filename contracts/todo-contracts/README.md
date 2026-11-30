@@ -1,4 +1,4 @@
-# @gentlemans-stack/todo-contracts
+# todo-contracts
 
 oRPC contract for **todo**: the typed request/response surface `todo-service` implements and clients call against.
 

@@ -1,4 +1,4 @@
-# @gentlemans-stack/connector-factory
+# connector-factory
 
 Source-only shared contract for infrastructure connectors.
 

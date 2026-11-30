@@ -1,4 +1,4 @@
-# @gentlemans-stack/mongodb-connector
+# mongodb-connector
 
 Source-only Mongoose connection adapter.
 

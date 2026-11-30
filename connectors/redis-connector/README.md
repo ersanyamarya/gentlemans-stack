@@ -1,4 +1,4 @@
-# @gentlemans-stack/redis-connector
+# redis-connector
 
 Source-only ioredis connection adapter.
 

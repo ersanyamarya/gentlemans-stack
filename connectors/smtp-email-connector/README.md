@@ -1,4 +1,4 @@
-# @gentlemans-stack/smtp-email-connector
+# smtp-email-connector
 
 Source-only Nodemailer SMTP adapter.
 

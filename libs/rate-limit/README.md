@@ -1,4 +1,4 @@
-# @gentlemans-stack/rate-limit
+# rate-limit
 
 Fixed-window rate limiting with pluggable stores and an oRPC middleware driven by procedure metadata.
 

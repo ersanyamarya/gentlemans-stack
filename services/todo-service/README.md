@@ -1,4 +1,4 @@
-# @gentlemans-stack/todo-service
+# todo-service
 
 Hono/oRPC service implementing `todoContract` against `todo-domain`. This is the boilerplate's worked example: contract → domain → service → (`todo-ui`) wired end to end.
 

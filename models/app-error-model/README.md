@@ -1,4 +1,4 @@
-# @gentlemans-stack/app-error-model
+# app-error-model
 
 Browser-safe public application error definitions shared by contracts, clients, and backend error handling.
 

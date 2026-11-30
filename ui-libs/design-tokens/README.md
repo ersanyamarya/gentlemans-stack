@@ -1,4 +1,4 @@
-# @gentlemans-stack/design-tokens
+# design-tokens
 
 `src/tokens.json` is the only definition of the stack's colors (light and dark), radii, border width, font and motion.
 

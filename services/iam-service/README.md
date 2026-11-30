@@ -1,4 +1,4 @@
-# @gentlemans-stack/iam-service
+# iam-service
 
 Generated Hono/oRPC service shell. It includes health, Scalar docs, OpenAPI, RPC, and REST transports, an in-process session middleware (Better Auth `getSession`, cookie or bearer), and the workspace procedures (workspaces, members, roles, invitations).
 

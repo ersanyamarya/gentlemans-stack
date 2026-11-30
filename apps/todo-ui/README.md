@@ -1,4 +1,4 @@
-# @gentlemans-stack/todo-ui
+# todo-ui
 
 Generated TanStack Start SSR application with Paraglide URL localization, Tailwind CSS v4, Vitest, and Nitro's standalone Node server output.
 

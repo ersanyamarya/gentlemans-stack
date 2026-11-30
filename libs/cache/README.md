@@ -1,4 +1,4 @@
-# @gentlemans-stack/cache
+# cache
 
 Provider-agnostic JSON caching with in-memory and Redis adapters.
 

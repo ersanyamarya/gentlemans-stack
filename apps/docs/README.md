@@ -1,4 +1,4 @@
-# @gentlemans-stack/docs
+# docs
 
 The gentlemans-stack documentation site. It is a TanStack Start app with Fumadocs that reads Markdown in place: the
 pages listed from the repo's top-level `docs/` folder, and every package README as the Reference section. Each page

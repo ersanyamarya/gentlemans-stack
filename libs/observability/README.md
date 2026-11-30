@@ -1,4 +1,4 @@
-# @gentlemans-stack/observability
+# observability
 
 OpenTelemetry for the stack: traces and metrics through the Node SDK over OTLP, with a light API that is a no-op until a service starts the SDK.
 

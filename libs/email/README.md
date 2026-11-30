@@ -1,4 +1,4 @@
-# Email
+# email
 
 Transport-agnostic React Email rendering for services.
 

@@ -1,4 +1,4 @@
-# @gentlemans-stack/todo-domain
+# todo-domain
 
 Mongoose persistence boundary for **todo**.
 

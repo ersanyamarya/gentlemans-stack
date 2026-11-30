@@ -1,4 +1,4 @@
-# @gentlemans-stack/audit-model
+# audit-model
 
 Browser-safe Zod schemas and inferred types for the **audit log**. Persistence is in
 [`domains/audit-domain`](../../domains/audit-domain/README.md).
