@@ -9,6 +9,18 @@ another doc states it or it stops being true.
 
 ---
 
+## 2026-11-30 — Static docs site on TanStack Start and GitHub Pages
+
+- **Nitro's static preset breaks the Start build** (the SSR input is an html file), so `apps/docs` has no nitro. It uses Start's own prerender with `crawlLinks`, and the output is `apps/docs/dist/client`.
+- **`"type": "module"` is required in `apps/docs/package.json`.** Without it the SSR bundle is `server.mjs` while the prerender's preview server imports `server.js`, and every prerendered page fails with an unexplained 500. The real error shows only under `vite preview`.
+- **`@tanstack/start-static-server-functions` ignores the Vite base** when it fetches its cache files (checked up to 1.167.44), so client navigation breaks under `/gentlemans-stack/`. `patches/@tanstack__start-static-server-functions@1.167.33.patch` prefixes `import.meta.env.BASE_URL`. The package is pinned to 1.167.33, the last release whose peer accepts react-start ^1.168. Re-check the patch on every upgrade.
+- **Pages needs a 404 the SPA shell can serve.** A prerendered page that returns 404 fails the build, so `404.html` is the prerendered SPA shell and the root `notFoundComponent` shows the message. React logs hydration error #418 once on that page, which still renders. Turning on `spa` also makes the dev server render pages in the browser.
+- **Prerender dedupes by path string.** The SPA shell takes `/`, so the real index comes from the crawled `/gentlemans-stack/` link.
+- **Fumadocs collections.** `files` replaces the default glob and `dir` may point outside the app. The record form of `loader({ source: { a, b } })` does not set `page.data.type`, so the two collections are told apart by virtual path. `defineDocs` needs an explicit `DocsCollection<...>` type to avoid TS2883 under composite. In a route, `loader` must come before `head`, or `loaderData` types as `never`.
+- **`gh-pages` leaks dotfiles on the first publish.** With no `gh-pages` branch on the remote it checks out an orphan that keeps the files of `main`, and its default remove pattern skips dotfiles, so `.claude`, `.trail` and `.vscode` would go public. `docs:deploy` passes a `--remove` glob that includes dotfiles. Check it with `docs:deploy:dry` and `git ls-files` in `node_modules/.cache/gh-pages/*`.
+- **Nx already infers a `serve-static` target,** so the custom one is `serve-pages`. A `package.json` target with only `options.command` becomes `nx:noop`, and a second `nx dev docs` only waits for the first.
+- **pnpm adds `minimumReleaseAgeExclude` entries** for packages newer than the release-age policy, here `fumadocs-core` and `fumadocs-ui`. Review them before committing.
+
 ## 2026-11-30 — OpenTelemetry and audit: where spans, logs and rows silently go missing or double up
 
 **Node side**
