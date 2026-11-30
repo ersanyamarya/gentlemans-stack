@@ -5,6 +5,7 @@ import {
 	createMongoRateLimitProvider,
 	ensureRateLimitIndexes,
 } from "@gentlemans-stack/mongodb-connector/mongo-rate-limit-provider";
+import { createObservabilityLogPlugin } from "@gentlemans-stack/observability/log-drain";
 import { createRateLimiter } from "@gentlemans-stack/rate-limit/rate-limiter";
 import { exceptions } from "@gentlemans-stack/server-setup/exceptions";
 import { gracefulShutdown } from "@gentlemans-stack/server-setup/graceful-shutdown";
@@ -21,6 +22,8 @@ const startIamService = async () => {
 	initLogger({
 		env: { service: config.service.name, version: config.service.version },
 		minLevel: config.logLevel,
+		// Ships logs to the Collector with the active trace id; evlog also applies it to the request logger's wide events.
+		plugins: [createObservabilityLogPlugin()].filter((plugin) => plugin !== undefined),
 		pretty: config.isDevelopment,
 	});
 	const mongodbConnector = createMongoDBConnector(topLogger, {

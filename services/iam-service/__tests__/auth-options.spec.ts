@@ -8,7 +8,7 @@ const client = new MongoClient("mongodb://localhost:27017");
 const build = (extra: Partial<CreateIamAuthParams> = {}) =>
 	createIamAuth({
 		appName: "test-app",
-		baseURL: "http://localhost:3001",
+		baseURL: "http://localhost:33001",
 		client,
 		cookieCacheSeconds: 60,
 		db: client.db("auth-options-test"),

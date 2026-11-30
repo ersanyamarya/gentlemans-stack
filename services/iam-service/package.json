@@ -10,14 +10,22 @@
     "@gentlemans-stack/configuration": "workspace:*",
     "@gentlemans-stack/contract-kit": "workspace:*",
     "@gentlemans-stack/mongodb-connector": "workspace:*",
+    "@gentlemans-stack/observability": "workspace:*",
     "@gentlemans-stack/rate-limit": "workspace:*",
     "@gentlemans-stack/server-setup": "workspace:*",
     "@gentlemans-stack/workspace-contracts": "workspace:*",
     "@gentlemans-stack/workspace-domain": "workspace:*",
     "@gentlemans-stack/workspace-model": "workspace:*",
     "@hono/node-server": "catalog:",
+    "@opentelemetry/api": "catalog:",
+    "@opentelemetry/instrumentation-http": "catalog:",
+    "@opentelemetry/instrumentation-ioredis": "catalog:",
+    "@opentelemetry/instrumentation-mongodb": "catalog:",
+    "@opentelemetry/instrumentation-undici": "catalog:",
+    "@opentelemetry/sdk-node": "catalog:",
     "@orpc/contract": "catalog:",
     "@orpc/openapi": "catalog:",
+    "@orpc/otel": "catalog:",
     "@orpc/server": "catalog:",
     "@orpc/zod": "catalog:",
     "better-auth": "catalog:",
@@ -48,6 +56,9 @@
         "defaultConfiguration": "production",
         "executor": "@nx/esbuild:esbuild",
         "options": {
+          "additionalEntryPoints": [
+            "services/iam-service/src/instrument.ts"
+          ],
           "assets": [
             "services/iam-service/pnpm-workspace.yaml"
           ],
@@ -137,7 +148,11 @@
         "executor": "@nx/js:node",
         "options": {
           "buildTarget": "iam-service:build",
-          "runBuildTargetDependencies": false
+          "runBuildTargetDependencies": false,
+          "runtimeArgs": [
+            "--require",
+            "./{projectRoot}/dist/instrument.js"
+          ]
         }
       },
       "sync-deploy-deps": {

@@ -10,7 +10,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { createIamAuth } from "../src/lib/auth";
 import { createIamServiceApp } from "../src/lib/create-app";
 
-const BASE_URL = "http://localhost:3001";
+const BASE_URL = "http://localhost:33001";
 const ORIGIN = "http://localhost:4200";
 const EMAIL = "person@example.com";
 const PASSWORD = "a-test-password-12345";

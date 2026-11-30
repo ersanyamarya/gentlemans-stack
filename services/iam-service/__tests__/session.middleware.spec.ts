@@ -9,6 +9,9 @@ import {
 	type SessionMiddlewareContext,
 } from "../src/lib/session.middleware";
 
+const metrics = vi.hoisted(() => ({ authFailures: { add: vi.fn() }, invitesAccepted: { add: vi.fn() } }));
+vi.mock("@gentlemans-stack/observability", () => ({ createMetrics: () => metrics }));
+
 const DB_NAME = "session-middleware-test";
 const PASSWORD = "a-test-password-12345";
 
@@ -26,7 +29,7 @@ beforeAll(async () => {
 	await client.connect();
 	auth = createIamAuth({
 		appName: "test-app",
-		baseURL: "http://localhost:3001",
+		baseURL: "http://localhost:33001",
 		client,
 		cookieCacheSeconds: 60,
 		db: client.db(DB_NAME),
@@ -99,6 +102,7 @@ describe("createSessionMiddleware", () => {
 			unauthenticated("missing_token")
 		);
 		expect(getSession).not.toHaveBeenCalled();
+		expect(metrics.authFailures.add).toHaveBeenCalledWith(1, { cause: "missing_token" });
 	});
 
 	it.each([

@@ -1,4 +1,5 @@
 import { createRequireIntent, type IamSessionClaims, type Principal } from "@gentlemans-stack/auth";
+import { createSpanMiddleware } from "@gentlemans-stack/observability/orpc-middleware";
 import type { RequestContext } from "@gentlemans-stack/server-setup/context";
 import { workspaceContract } from "@gentlemans-stack/workspace-contracts";
 import type { WorkspaceDomainRepository } from "@gentlemans-stack/workspace-domain";
@@ -25,9 +26,11 @@ export const createImplementers = ({ auth, workspaceRepository }: CreateImplemen
 		isIntentAllowed: isRoleAllowed,
 		resolveRole: ({ userId, workspaceId }) => workspaceRepository.findMemberRole({ userId, workspaceId }),
 	});
-	const open = implement(workspaceContract).$context<RequestContext>().use(authenticate);
+	// Last, so the span knows the caller and (for a guarded procedure) the workspace.
+	const traced = createSpanMiddleware();
+	const authenticated = implement(workspaceContract).$context<RequestContext>().use(authenticate);
 
-	return { guarded: open.use(requireIntent), open };
+	return { guarded: authenticated.use(requireIntent).use(traced), open: authenticated.use(traced) };
 };
 
 export type Implementers = ReturnType<typeof createImplementers>;

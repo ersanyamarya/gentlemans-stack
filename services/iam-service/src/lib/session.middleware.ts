@@ -1,5 +1,6 @@
 import { AppError } from "@gentlemans-stack/app-errors";
 import type { IamSessionClaims, Principal } from "@gentlemans-stack/auth";
+import { createMetrics } from "@gentlemans-stack/observability";
 import { os } from "@orpc/server";
 import type { IamAuth } from "./auth";
 
@@ -47,11 +48,17 @@ const toCredentialHeaders = (headers: Record<string, string | undefined>): Heade
  * session, a ban or a role change takes effect on the next request. No credentials: `missing_token`. No session, an
  * expired one, a banned user or a Better Auth failure: `invalid_token`. Logs never carry the headers or the error object.
  */
-export const createSessionMiddleware = <TContext extends SessionMiddlewareContext>({ auth }: CreateSessionMiddlewareParams) =>
-	os.$context<TContext>().middleware(async ({ context, next }) => {
+export const createSessionMiddleware = <TContext extends SessionMiddlewareContext>({ auth }: CreateSessionMiddlewareParams) => {
+	const { authFailures } = createMetrics();
+	/** The error to throw for a rejected request; counts it first. */
+	const reject = (cause: "invalid_token" | "missing_token") => {
+		authFailures.add(1, { cause });
+		return new AppError("USER_UNAUTHENTICATED", { cause });
+	};
+	return os.$context<TContext>().middleware(async ({ context, next }) => {
 		const headers = toCredentialHeaders(context.headers);
 		if (!headers) {
-			throw new AppError("USER_UNAUTHENTICATED", { cause: "missing_token" });
+			throw reject("missing_token");
 		}
 
 		let result: Awaited<ReturnType<typeof auth.api.getSession>>;
@@ -59,13 +66,12 @@ export const createSessionMiddleware = <TContext extends SessionMiddlewareContex
 			result = await auth.api.getSession({ headers, query: { disableCookieCache: true } });
 		} catch (error) {
 			context.logger.error("Better Auth getSession failed", { errorName: (error as Error | undefined)?.name });
-			// biome-ignore lint/style/useErrorCause: cause is constrained to a typed enum by AppError's metadata schema
-			throw new AppError("USER_UNAUTHENTICATED", { cause: "invalid_token" });
+			throw reject("invalid_token");
 		}
 
 		const user = result?.user;
 		if (!user || user.banned === true) {
-			throw new AppError("USER_UNAUTHENTICATED", { cause: "invalid_token" });
+			throw reject("invalid_token");
 		}
 
 		const principal: Principal<IamSessionClaims> = {
@@ -77,3 +83,4 @@ export const createSessionMiddleware = <TContext extends SessionMiddlewareContex
 
 		return next({ context: { ...context, principal } });
 	});
+};

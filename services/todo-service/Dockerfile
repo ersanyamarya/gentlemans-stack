@@ -1,8 +1,10 @@
 # syntax=docker/dockerfile:1
 
-FROM docker.io/node:lts-alpine AS dependencies
+FROM docker.io/node:26-alpine AS dependencies
 
-RUN corepack enable
+# Node 26 no longer ships corepack, so pnpm comes from npm; keep the version in line with the repo's pnpm.
+ARG PNPM_VERSION=12.23.0
+RUN npm install --global pnpm@$PNPM_VERSION
 
 WORKDIR /app
 
@@ -12,14 +14,15 @@ COPY dist .
 # --prod then skips installing them.
 RUN CI=true pnpm install --frozen-lockfile --prod
 
-FROM docker.io/node:lts-alpine AS runner
+FROM docker.io/node:26-alpine AS runner
 
 WORKDIR /app
 
 COPY --from=dependencies --chown=node:node /app/node_modules ./node_modules
 COPY --from=dependencies --chown=node:node /app/main.js ./main.js
+COPY --from=dependencies --chown=node:node /app/instrument.js ./instrument.js
 COPY --from=dependencies --chown=node:node /app/package.json ./package.json
 
 USER node
 
-CMD [ "node", "main.js" ]
+CMD [ "node", "--require", "./instrument.js", "main.js" ]

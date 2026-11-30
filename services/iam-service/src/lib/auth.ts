@@ -14,7 +14,7 @@ type SocialProviderCredentials = { clientId: string; clientSecret: string };
 export type CreateIamAuthParams = {
 	/** Cookie name prefix, so this app's cookies never clash with another app on the same domain. */
 	appName: string;
-	/** Public URL of the auth endpoints' origin, for example `http://localhost:3001`. */
+	/** Public URL of the auth endpoints' origin, for example `http://localhost:33001`. */
 	baseURL: string;
 	/** The client behind `db`. Passing it turns on transactions, so the MongoDB deployment must be a replica set. */
 	client: NonNullable<AdapterOptions["client"]>;

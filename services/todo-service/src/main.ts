@@ -2,6 +2,7 @@ import { createIamSessionAuthProvider } from "@gentlemans-stack/auth";
 import { createCacheStore } from "@gentlemans-stack/cache/cache-store";
 import { createRedisCacheProvider } from "@gentlemans-stack/cache/redis-cache-provider";
 import { createMongoDBConnector } from "@gentlemans-stack/mongodb-connector";
+import { createObservabilityLogPlugin } from "@gentlemans-stack/observability/log-drain";
 import { createRateLimiter } from "@gentlemans-stack/rate-limit/rate-limiter";
 import { createRedisRateLimitProvider } from "@gentlemans-stack/rate-limit/redis-rate-limit-provider";
 import { createRedisConnector } from "@gentlemans-stack/redis-connector";
@@ -20,6 +21,8 @@ const startTodoService = async () => {
 	initLogger({
 		env: { service: config.service.name, version: config.service.version },
 		minLevel: config.logLevel,
+		// Ships logs to the Collector with the active trace id; evlog also applies it to the request logger's wide events.
+		plugins: [createObservabilityLogPlugin()].filter((plugin) => plugin !== undefined),
 		pretty: config.isDevelopment,
 	});
 	const mongodbConnector = createMongoDBConnector(topLogger, {

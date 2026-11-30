@@ -9,6 +9,7 @@
     "@gentlemans-stack/configuration": "workspace:*",
     "@gentlemans-stack/contract-kit": "workspace:*",
     "@gentlemans-stack/mongodb-connector": "workspace:*",
+    "@gentlemans-stack/observability": "workspace:*",
     "@gentlemans-stack/rate-limit": "workspace:*",
     "@gentlemans-stack/redis-connector": "workspace:*",
     "@gentlemans-stack/server-setup": "workspace:*",
@@ -18,8 +19,15 @@
     "@gentlemans-stack/workspace-domain": "workspace:*",
     "@gentlemans-stack/workspace-model": "workspace:*",
     "@hono/node-server": "catalog:",
+    "@opentelemetry/api": "catalog:",
+    "@opentelemetry/instrumentation-http": "catalog:",
+    "@opentelemetry/instrumentation-ioredis": "catalog:",
+    "@opentelemetry/instrumentation-mongodb": "catalog:",
+    "@opentelemetry/instrumentation-undici": "catalog:",
+    "@opentelemetry/sdk-node": "catalog:",
     "@orpc/contract": "catalog:",
     "@orpc/openapi": "catalog:",
+    "@orpc/otel": "catalog:",
     "@orpc/server": "catalog:",
     "@orpc/zod": "catalog:",
     "bson": "catalog:",
@@ -53,6 +61,9 @@
         "defaultConfiguration": "production",
         "executor": "@nx/esbuild:esbuild",
         "options": {
+          "additionalEntryPoints": [
+            "services/todo-service/src/instrument.ts"
+          ],
           "assets": [
             "services/todo-service/pnpm-workspace.yaml"
           ],
@@ -148,7 +159,11 @@
         "executor": "@nx/js:node",
         "options": {
           "buildTarget": "todo-service:build",
-          "runBuildTargetDependencies": false
+          "runBuildTargetDependencies": false,
+          "runtimeArgs": [
+            "--require",
+            "./{projectRoot}/dist/instrument.js"
+          ]
         }
       }
     }

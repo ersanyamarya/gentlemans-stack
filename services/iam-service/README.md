@@ -10,7 +10,7 @@ Add these values to the repository root `.env`:
 | --- | --- | --- |
 | `MONGO_URI` | required | The MongoDB URI shared by every service (the `gentlemans-stack` database). The local value is the top of `.env.example`. |
 | `IAM_SERVICE_AUTH_SECRET` | required, at least 32 characters | Signing secret for session cookies. Env only; never logged. |
-| `IAM_SERVICE_BASE_URL` | `http://localhost:3001` | Public origin of the auth endpoints. |
+| `IAM_SERVICE_BASE_URL` | `http://localhost:33001` | Public origin of the auth endpoints. |
 | `IAM_SERVICE_TRUSTED_ORIGINS` | `http://localhost:4200` | Comma-separated browser origins allowed to call the auth endpoints. |
 | `IAM_SERVICE_APP_NAME` | `gentlemans-stack-iam-service` | Prefix of every auth cookie, for example `gentlemans-stack-iam-service.session_token`. |
 | `IAM_SERVICE_SESSION_COOKIE_CACHE_SECONDS` | `300` | How long a browser request trusts the signed session cookie before the database is read again. |
@@ -23,7 +23,7 @@ Add these values to the repository root `.env`:
 | `IAM_SERVICE_DISCORD_CLIENT_ID`, `IAM_SERVICE_DISCORD_CLIENT_SECRET` | unset | A Discord OAuth app, same rule. |
 | `IAM_SERVICE_API_ADDRESS` | required | Externally advertised service address. |
 | `IAM_SERVICE_API_HOST` | `0.0.0.0` | Listener host. |
-| `IAM_SERVICE_API_PORT` | `3001` | Listener port. |
+| `IAM_SERVICE_API_PORT` | `33001` | Listener port. |
 
 `LOG_LEVEL` and `NODE_ENV` are shared logging/runtime configuration.
 

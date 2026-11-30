@@ -18,7 +18,7 @@ const configSchema = z.object({
 	iam: z.object({
 		sessionCacheTtlMs: numberTransformSchema.default(60_000).describe("TODO_SERVICE_IAM_SESSION_CACHE_TTL_MS"),
 		timeoutMs: numberTransformSchema.default(3000).describe("TODO_SERVICE_IAM_TIMEOUT_MS"),
-		url: z.string().default("http://localhost:3001").describe("TODO_SERVICE_IAM_URL"),
+		url: z.string().default("http://localhost:33001").describe("TODO_SERVICE_IAM_URL"),
 	}),
 	logLevel: z.enum(["error", "warn", "info", "debug"]).default("info").describe("LOG_LEVEL"),
 	mongoUri: z.string().describe("MONGO_URI"),
@@ -27,7 +27,7 @@ const configSchema = z.object({
 	server: z.object({
 		address: z.string().describe("TODO_SERVICE_API_ADDRESS"),
 		host: z.string().default("0.0.0.0").describe("TODO_SERVICE_API_HOST"),
-		port: numberTransformSchema.default(3000).describe("TODO_SERVICE_API_PORT"),
+		port: numberTransformSchema.default(33_002).describe("TODO_SERVICE_API_PORT"),
 	}),
 	trustedOrigins: trustedOriginsSchema.describe("TODO_SERVICE_TRUSTED_ORIGINS"),
 });

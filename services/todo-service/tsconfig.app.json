@@ -10,6 +10,9 @@
   "exclude": [],
   "references": [
     {
+      "path": "../../domains/workspace-domain/tsconfig.lib.json"
+    },
+    {
       "path": "../../models/todo-model/tsconfig.lib.json"
     },
     {
@@ -22,6 +25,9 @@
       "path": "../../connectors/redis-connector/tsconfig.lib.json"
     },
     {
+      "path": "../../libs/observability/tsconfig.lib.json"
+    },
+    {
       "path": "../../connectors/mongodb-connector/tsconfig.lib.json"
     },
     {
@@ -31,7 +37,10 @@
       "path": "../../libs/configuration/tsconfig.lib.json"
     },
     {
-      "path": "../../libs/auth/tsconfig.lib.json"
+      "path": "../../libs/app-errors/tsconfig.lib.json"
+    },
+    {
+      "path": "../../models/workspace-model/tsconfig.lib.json"
     },
     {
       "path": "../../domains/todo-domain/tsconfig.lib.json"
@@ -40,19 +49,13 @@
       "path": "../../libs/test-support/tsconfig.lib.json"
     },
     {
-      "path": "../../libs/cache/tsconfig.lib.json"
-    },
-    {
-      "path": "../../libs/app-errors/tsconfig.lib.json"
-    },
-    {
       "path": "../../libs/rate-limit/tsconfig.lib.json"
     },
     {
-      "path": "../../models/workspace-model/tsconfig.lib.json"
+      "path": "../../libs/cache/tsconfig.lib.json"
     },
     {
-      "path": "../../domains/workspace-domain/tsconfig.lib.json"
+      "path": "../../libs/auth/tsconfig.lib.json"
     }
   ]
 }

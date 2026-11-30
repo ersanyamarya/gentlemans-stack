@@ -1,5 +1,6 @@
 import { createHash, randomBytes } from "node:crypto";
 import { AppError } from "@gentlemans-stack/app-errors";
+import { createMetrics } from "@gentlemans-stack/observability";
 import type { InvitationDomainRepository, WorkspaceDomainRepository } from "@gentlemans-stack/workspace-domain";
 import { callerId } from "./caller";
 import type { Implementers } from "./implementers";
@@ -24,6 +25,7 @@ export const createInvitationHandlers = ({
 	invitationRepository,
 	workspaceRepository,
 }: InvitationHandlersParams) => {
+	const { invitesAccepted } = createMetrics();
 	/** Turns the repository's accept result into the joined workspace, or the error the contract declares. */
 	const joinedWorkspace = async (result: AcceptResult) => {
 		switch (result.status) {
@@ -32,6 +34,7 @@ export const createInvitationHandlers = ({
 				if (!workspace) {
 					throw notFound("workspace");
 				}
+				invitesAccepted.add(1);
 				return workspace;
 			}
 			case "already_member":

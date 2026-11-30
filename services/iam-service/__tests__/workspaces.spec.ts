@@ -14,7 +14,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { createIamAuth, type IamAuth } from "../src/lib/auth";
 import { createIamServiceApp } from "../src/lib/create-app";
 
-const BASE_URL = "http://localhost:3001";
+const BASE_URL = "http://localhost:33001";
 const DB_NAME = "workspaces-test";
 const PASSWORD = "a-test-password-12345";
 

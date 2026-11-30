@@ -12,11 +12,14 @@ import {
 import { MongoClient } from "mongodb";
 import { MongoMemoryReplSet } from "mongodb-memory-server";
 import { type Connection, createConnection, Types } from "mongoose";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { createIamAuth, type IamAuth } from "../src/lib/auth";
 import { createIamServiceApp } from "../src/lib/create-app";
 
-const BASE_URL = "http://localhost:3001";
+const metrics = vi.hoisted(() => ({ authFailures: { add: vi.fn() }, invitesAccepted: { add: vi.fn() } }));
+vi.mock("@gentlemans-stack/observability", () => ({ createMetrics: () => metrics }));
+
+const BASE_URL = "http://localhost:33001";
 const DB_NAME = "invitations-test";
 const PASSWORD = "a-test-password-12345";
 const OBJECT_ID = /^[0-9a-f]{24}$/;
@@ -276,6 +279,7 @@ describe("invitations.accept", () => {
 			{ role: "viewer", userId: invitee.id },
 		]);
 		expect(await (await request(owner, "GET", `/workspaces/${workspaceId}/invitations`)).json()).toEqual([]);
+		expect(metrics.invitesAccepted.add).toHaveBeenCalledWith(1);
 	});
 
 	it("refuses a caller with no session as 401 and leaves the invite usable", async () => {

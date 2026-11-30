@@ -29,8 +29,8 @@ Add these values to the repository root `.env`:
 - `TODO_SERVICE_CACHE_TTL_MS` — default cache entry TTL in milliseconds; defaults to `30000`.
 - `TODO_SERVICE_API_ADDRESS` — externally advertised service address.
 - `TODO_SERVICE_API_HOST` — listener host; defaults to `0.0.0.0`.
-- `TODO_SERVICE_API_PORT` — listener port; defaults to `3000`.
-- `TODO_SERVICE_IAM_URL` — IAM base URL used to verify sessions; defaults to `http://localhost:3001`.
+- `TODO_SERVICE_API_PORT` — listener port; defaults to `33002`.
+- `TODO_SERVICE_IAM_URL` — IAM base URL used to verify sessions; defaults to `http://localhost:33001`.
 - `TODO_SERVICE_IAM_SESSION_CACHE_TTL_MS` — how long a verified session is trusted without asking IAM (capped at 300000); defaults to `60000`.
 - `TODO_SERVICE_IAM_TIMEOUT_MS` — timeout of the IAM session call; defaults to `3000`.
 - `TODO_SERVICE_TRUSTED_ORIGINS` — comma-separated exact todo-ui origins allowed to call with cookies, no wildcards; defaults to `http://localhost:4200`.
