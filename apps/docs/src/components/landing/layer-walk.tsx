@@ -7,19 +7,19 @@ const LAYERS = [
 			"Zod schemas for the data that crosses a boundary. They carry no UI hints, so a server, a browser and Flutter can all use them.",
 	},
 	{
-		imports: "Imports models and other foundation packages.",
+		imports: "Imports models and other foundation packages, never a service or an app.",
 		name: "Libs and connectors",
 		packages: ["contract-kit", "rate-limit", "observability", "auth", "mongodb-connector", "redis-connector"],
 		summary: "The machinery every service shares, and one isolated adapter per piece of infrastructure.",
 	},
 	{
-		imports: "Imports models, libs and connectors.",
+		imports: "Contracts import models and contract-kit. Domains import models and foundation libs.",
 		name: "Contracts and domains",
 		packages: ["todo-contracts", "workspace-contracts", "todo-domain", "workspace-domain", "audit-domain"],
 		summary: "A contract is a service's public API. A domain is a Mongoose schema plus a repository, with no knowledge of HTTP.",
 	},
 	{
-		imports: "Imports everything below it. Nothing imports it.",
+		imports: "Wires the layers below it together. Nothing imports it.",
 		name: "Services and apps",
 		packages: ["iam-service", "todo-service", "todo-ui", "todo-mobile"],
 		summary: "The composition roots. They wire contracts, domains and connectors into something that runs.",

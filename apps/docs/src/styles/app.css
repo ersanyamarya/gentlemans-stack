@@ -9,3 +9,24 @@
 	--demo-accent: #c2410c;
 	--demo-ground: #efede8;
 }
+
+/* Browser surfaces: selection, focus and scrollbars carry the signal color instead of browser defaults. */
+::selection {
+	background: color-mix(in oklab, var(--primary) 28%, transparent);
+}
+
+html {
+	scrollbar-color: var(--border) transparent;
+}
+
+:focus-visible {
+	outline: 2px solid var(--ring);
+	outline-offset: 2px;
+}
+
+/* Layer walk: start the rail empty only when motion will run, so the prerendered page and the hydrated page agree. */
+@media (prefers-reduced-motion: no-preference) {
+	[data-layer-rail] {
+		transform: scaleY(0);
+	}
+}

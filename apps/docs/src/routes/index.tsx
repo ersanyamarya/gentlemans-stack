@@ -50,7 +50,7 @@ const PRINCIPLES = [
 	["Generate, don't copy", "New models, services and apps come from Nx generators."],
 	["Build the minimum", "Every change starts with the question: does this need to exist?"],
 	["Boundaries are checked", "Only the IAM service reads the auth collections, and a script fails the build otherwise."],
-	["Factories, not classes", "createX(deps) returns the methods. Dependencies are passed in, never imported."],
+	["Factories, not classes", "createX(deps) returns the methods. Dependencies are passed in as one named object."],
 ] as const;
 
 const HomePage = () => {
@@ -76,11 +76,12 @@ const HomePage = () => {
 
 			<main>
 				<section className="mx-auto w-full max-w-6xl px-6 pt-20 pb-24 md:pt-32">
-					<h1 className="max-w-4xl text-balance font-bold text-4xl leading-[1.05] tracking-tight md:text-7xl">
+					<h1 className="max-w-4xl text-balance font-bold text-4xl leading-[1.05] tracking-tight md:text-6xl lg:text-7xl">
 						A SaaS starting point you can change safely, with or without an AI assistant.
 					</h1>
 					<p className="mt-6 max-w-2xl text-pretty text-lg text-muted-foreground md:text-xl">
-						Web, mobile and APIs in one Nx monorepo. You clone it and build on top. No product code ships.
+						Web, mobile and APIs in one Nx monorepo. You clone it and build on top. Only a small Todo example ships, to generate
+						from and diff against.
 					</p>
 					<div className="mt-10 flex flex-wrap gap-3">
 						<Link
@@ -117,7 +118,7 @@ const HomePage = () => {
 				<LayerWalk />
 				<RebrandDemo />
 
-				<section aria-labelledby="principles-heading" className="mx-auto w-full max-w-6xl px-6 py-24">
+				<section aria-labelledby="principles-heading" className="mx-auto w-full max-w-6xl px-6 py-16">
 					<h2 className="font-bold text-3xl tracking-tight md:text-5xl" id="principles-heading">
 						Opinions, written down
 					</h2>
@@ -154,7 +155,7 @@ const HomePage = () => {
 								page.
 							</p>
 						</div>
-						<pre className="self-center overflow-x-auto rounded-xl border border-border bg-card p-5 font-mono text-sm shadow-sm">
+						<pre className="self-center whitespace-pre-wrap break-words rounded-xl border border-border bg-card p-5 font-mono text-sm shadow-sm">
 							<code>{"pnpm nx g @gentlemans-stack/nx-plugin:<generator> --dry-run\npnpm verify\nnode scripts/docs-lint.mjs"}</code>
 						</pre>
 					</div>
@@ -177,14 +178,42 @@ const HomePage = () => {
 						Read the roadmap
 					</Link>
 				</section>
+
+				<section aria-labelledby="start-heading" className="border-border border-t bg-muted/40">
+					<div className="mx-auto w-full max-w-6xl px-6 py-24">
+						<h2 className="max-w-3xl text-balance font-bold text-3xl tracking-tight md:text-5xl" id="start-heading">
+							Clone it, run it, then change it.
+						</h2>
+						<pre className="mt-8 max-w-3xl whitespace-pre-wrap break-words rounded-xl border border-border bg-card p-5 font-mono text-sm shadow-sm">
+							<code>{`git clone ${GITHUB}.git\ncd gentlemans-stack && pnpm install`}</code>
+						</pre>
+						<div className="mt-8 flex flex-wrap gap-3">
+							<Link
+								className={`${BUTTON} bg-primary text-primary-foreground hover:bg-primary/90`}
+								params={{ _splat: "architecture" }}
+								to="/docs/$"
+							>
+								Read the docs
+							</Link>
+							<a className={`${BUTTON} border border-border bg-card hover:bg-muted`} href={GITHUB}>
+								View on GitHub
+							</a>
+						</div>
+					</div>
+				</section>
 			</main>
 
 			<footer className="border-border border-t">
 				<div className="mx-auto flex w-full max-w-6xl flex-wrap items-center justify-between gap-3 px-6 py-8 text-muted-foreground text-sm">
-					<span>gentlemans-stack</span>
-					<a className={`rounded-sm hover:underline ${FOCUS}`} href={GITHUB}>
-						Source on GitHub
-					</a>
+					<span>gentlemans-stack. License not chosen yet.</span>
+					<nav aria-label="Footer" className="flex gap-6">
+						<Link className={`rounded-sm hover:underline ${FOCUS}`} params={{ _splat: "architecture" }} to="/docs/$">
+							Docs
+						</Link>
+						<a className={`rounded-sm hover:underline ${FOCUS}`} href={GITHUB}>
+							Source on GitHub
+						</a>
+					</nav>
 				</div>
 			</footer>
 		</div>

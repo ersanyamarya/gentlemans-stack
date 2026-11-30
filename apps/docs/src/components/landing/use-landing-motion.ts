@@ -49,6 +49,8 @@ export const useLandingMotion = (root: RefObject<HTMLElement | null>) => {
 			};
 		});
 
+		document.fonts?.ready.then(() => ScrollTrigger.refresh());
+
 		return () => media.revert();
 	}, [root]);
 };
