@@ -11,7 +11,7 @@ This package may be shared by contracts, domains, services, and clients. Keep pe
 | `workspaceSchema`, `Workspace` | `{ createdAt, id, members, name }`; `members` is `[{ role, userId }]`, one entry per user. |
 | `workspaceIdSchema` | A serialized MongoDB ObjectId (24 hex characters). |
 | `workspaceRoleSchema`, `WorkspaceRole` | `owner`, `admin`, `member`, `viewer`. Separate from the platform roles (`admin`, `user`) that Better Auth manages. |
-| `workspaceIntentSchema`, `WorkspaceIntent` | What a procedure needs: `todo:read`, `todo:create`, `todo:update`, `todo:complete`, `todo:delete`, `member:list`, `member:invite`, `member:setRole`, `member:remove`, `workspace:update`, `workspace:delete`, `workspace:transferOwner`. |
+| `workspaceIntentSchema`, `WorkspaceIntent` | What a procedure needs: `todo:read`, `todo:create`, `todo:update`, `todo:complete`, `todo:delete`, `audit:read`, `member:list`, `member:invite`, `member:setRole`, `member:remove`, `workspace:update`, `workspace:delete`, `workspace:transferOwner`. |
 | `ROLE_INTENTS`, `isRoleAllowed(intent, role)` | The policy table, frozen. |
 | `invitationSchema`, `Invitation` | `{ createdAt, email, expiresAt, id, invitedBy, role, workspaceId }`. Public: never the token or its hash. |
 | `invitationIdSchema` | A serialized MongoDB ObjectId (24 hex characters). |
@@ -24,7 +24,7 @@ This package may be shared by contracts, domains, services, and clients. Keep pe
 | `todo:read`, `member:list` | yes | yes | yes | yes |
 | `todo:create`, `todo:update`, `todo:complete` | | yes | yes | yes |
 | `todo:delete` | | own todos only | any | any |
-| `member:invite`, `member:setRole`, `member:remove`, `workspace:update` | | | yes | yes |
+| `member:invite`, `member:setRole`, `member:remove`, `workspace:update`, `audit:read` | | | yes | yes |
 | `workspace:delete`, `workspace:transferOwner` | | | | yes |
 
 `ROLE_INTENTS` lists `todo:delete` for members; the handler narrows it to todos they own (`ownerId`). A procedure

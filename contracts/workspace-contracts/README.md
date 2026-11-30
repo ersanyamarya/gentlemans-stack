@@ -10,12 +10,12 @@ oRPC contract for **workspace**: the typed request/response surface a service im
 
 ## API
 
-`workspaceContract = { invitations: { accept, acceptMine, create, list, listMine, revoke }, members: { list, remove, setRole }, workspaces: { create,
+`workspaceContract = { audit: { list }, invitations: { accept, acceptMine, create, list, listMine, revoke }, members: { list, remove, setRole }, workspaces: { create,
 delete, get, listMine, transferOwner, update } }`.
 Every workspace-scoped procedure takes `workspaceId` and declares an `intent` in its meta (`WorkspaceContractMeta`), which
 `createRequireIntent` in `libs/auth` checks against `ROLE_INTENTS` in `workspace-model`. `create` and `listMine` have no
 intent: signing in is enough. `setRole` accepts `admin`, `member` or `viewer` only; ownership moves through `transferOwner`.
-`create` carries a `rateLimit` meta. The service implementing it is `services/iam-service`.
+`create` carries a `rateLimit` meta. `audit.list` (`GET /workspaces/{workspaceId}/audit`, intent `audit:read`: owner and admin) takes `action?`, `actorId?`, `cursor?` and `limit` and returns a page of events without `context.ip`, `spanId` and `traceId` (`auditPageViewSchema`). A procedure that changes something also declares an `audit` meta beside `intent` (`audit: { action, changes?, target? }`, see `@gentlemans-stack/audit-domain`); the audit middleware reads it. The service implementing it is `services/iam-service`.
 
 ### Invitations
 

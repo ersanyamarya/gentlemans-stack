@@ -46,7 +46,7 @@ owns collections, not a database. Local Mongo is a single-node replica set becau
 4. Implement the handler in `services/<x>-service/src/lib/handlers/`, wired through
    `implement(contract).$context<RequestContext>()`, guarded by `requireRole(...)` from
    `libs/auth` where needed. A workspace-scoped procedure instead declares `intent` in its contract `.meta()` and goes
-   through `createRequireIntent` (intents and `ROLE_INTENTS` live in `models/workspace-model`) — see the `service-handler-tests` and `api-endpoints` skills. Public or
+   through `createRequireIntent` (intents and `ROLE_INTENTS` live in `models/workspace-model`); a procedure that changes something also declares `audit: { action, changes?, target? }` beside `intent`, and the `createAuditMiddleware` from `domains/audit-domain` (placed before the intent guard) records it, with actions in `models/audit-model` — see the `service-handler-tests` and `api-endpoints` skills. Public or
    abuse-prone procedures get a `rateLimit` meta in the contract (`libs/rate-limit`; Todo `create` is the example).
 5. Typecheck/test affected layers, then check the generated spec at `/docs`.
 6. Update docs in the same change — see below.

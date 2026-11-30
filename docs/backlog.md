@@ -26,9 +26,6 @@ shows the signed-in user. It talks only to IAM, like todo-ui.
 
 ### Workspaces follow-ups
 
-- Workspaces and intent-based RBAC are built (`models/workspace-model`, `domains/workspace-domain`,
-  `contracts/workspace-contracts`, served by `services/iam-service`). todo-service uses `createIamSessionAuthProvider`
-  and a `resolveRole` that reads the `workspaces` collection through `workspace-domain` (read only).
 - Invites: require a verified email on accept once email delivery exists, and clean up invites of deleted workspaces.
 - The rate-limit metas on `workspaces.create` and the invitation procedures are declarations only: the iam-service router
   does not apply the `libs/rate-limit` middleware yet.
@@ -68,8 +65,8 @@ shows the signed-in user. It talks only to IAM, like todo-ui.
 - Restyling the landing page beyond a short hero.
 - Better Auth's organization plugin (ruled out), and models or Mongoose schemas for Better Auth's collections.
 - Real email delivery through `libs/email` and `apps/email-templates`; callbacks only log for now.
-- Social login, passkeys, two-factor, magic links and SSO providers.
-- Deleting your own account, changing email, email verification and resend, custom roles and permissions, and a Cloud Run deploy config for iam-service.
+- Magic links and SSO providers.
+- Changing email, email verification and resend, custom roles and permissions, and a Cloud Run deploy config for iam-service.
 - Swapping Better Auth's limiter to `libs/rate-limit` storage.
 
 
