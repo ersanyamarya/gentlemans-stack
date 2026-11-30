@@ -32,6 +32,7 @@ export type WebObservabilityOptions = {
 };
 
 const METRIC_EXPORT_INTERVAL_MS = 15_000;
+const BROWSER_SPAN_FLUSH_MS = 1000;
 
 let started: { shutdown: () => Promise<void> } | undefined;
 
@@ -69,7 +70,12 @@ export const initWebObservability = ({
 		sampler: new ParentBasedSampler({ root: new TraceIdRatioBasedSampler(resolveSampleRatio({ dev, ratio: sampleRatio })) }),
 		spanProcessors: [
 			createRedactingSpanProcessor(),
-			new BatchSpanProcessor({ exporter: new OTLPTraceExporter({ url: collectorSignalUrl(collectorUrl, "traces") }) }),
+			// Flushed every second, not the default five: a tab closed in between loses the buffered spans, and the server spans
+			// they parent are then left without a root.
+			new BatchSpanProcessor({
+				exporter: new OTLPTraceExporter({ url: collectorSignalUrl(collectorUrl, "traces") }),
+				scheduledDelayMillis: BROWSER_SPAN_FLUSH_MS,
+			}),
 		],
 	});
 	trace.setGlobalTracerProvider(tracerProvider);
@@ -87,13 +93,19 @@ export const initWebObservability = ({
 	});
 	metrics.setGlobalMeterProvider(meterProvider);
 	recordWebVitals(meterProvider.getMeter("browser"));
-	// Web vitals often arrive only when the page is hidden; push them before the tab can go away.
+	// Web vitals often arrive only when the page is hidden, and the spans of the last requests are still queued; push both
+	// before the tab can go away, or a server span is left with a parent that never arrives.
+	const flush = () => {
+		meterProvider.forceFlush().catch(() => undefined);
+		tracerProvider.forceFlush().catch(() => undefined);
+	};
 	const flushOnHide = () => {
 		if (document.visibilityState === "hidden") {
-			meterProvider.forceFlush().catch(() => undefined);
+			flush();
 		}
 	};
 	document.addEventListener("visibilitychange", flushOnHide);
+	window.addEventListener("pagehide", flush);
 
 	// They use the global tracer provider and propagator registered above.
 	const instrumentations = [
@@ -117,6 +129,7 @@ export const initWebObservability = ({
 				instrumentation.disable();
 			}
 			document.removeEventListener("visibilitychange", flushOnHide);
+			window.removeEventListener("pagehide", flush);
 			await Promise.all([tracerProvider.shutdown(), meterProvider.shutdown()]);
 			started = undefined;
 		},

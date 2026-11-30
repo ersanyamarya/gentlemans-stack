@@ -16,6 +16,8 @@ Services never import `./instrument` from `main.ts`. Each service has `src/instr
 
 `@orpc/otel` adds oRPC's own spans (route, `find_procedure`, `validate_input`, `handler`). It is pinned to the exact `@orpc/server` version (a second `@orpc/shared` would never see its config) and re-enabled after the SDK starts, because as an ESM package it holds its own copy of `@opentelemetry/api`.
 
+Server spans are named `METHOD /route` with identifiers masked (`PATCH /workspaces/:id`), CORS preflights and the `GET /` health probe are not traced, and the exporters' own requests to the Collector are ignored; fetch spans in the browser get the same names. The browser flushes its spans every second and on `pagehide`, so a server span is not left without its browser parent when a tab closes. A procedure must run each middleware once: build the router from a bare `implement(...)`, not from a chain that already carries `authenticate`/`traced` (iam-service's `implementers.router`), or oRPC applies the chain a second time.
+
 Instrumentations are listed explicitly, not through `auto-instrumentations-node`, because the dependency sync only sees real `require()` calls. Mongo uses the driver instrumentation only: Better Auth and mongoose both end in the driver, so adding mongoose duplicates spans.
 
 ## Browser privacy rules

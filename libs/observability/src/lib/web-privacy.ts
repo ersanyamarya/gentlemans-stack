@@ -1,4 +1,5 @@
 import type { SpanProcessor } from "@opentelemetry/sdk-trace";
+import { normalizeRoute } from "./http-spans";
 
 const QUERY_OR_FRAGMENT = /[?#].*$/;
 const URL_USER_INFO = /^([a-z][a-z0-9+.-]*:\/\/)[^/@]*@/i;
@@ -36,13 +37,19 @@ export const createOriginMatchers = (origins: readonly string[]): RegExp[] =>
 	});
 
 /**
- * Rewrites URL attributes just before a span ends (`onEnding` still has a writable span), so every instrumentation
+ * Names fetch spans after the route and rewrites URL attributes just before a span ends (`onEnding` still has a writable span), so every instrumentation
  * (fetch, document load, resource timing) is covered and nothing with a query string or fragment reaches the exporter.
  */
 export const createRedactingSpanProcessor = (): SpanProcessor => ({
 	forceFlush: () => Promise.resolve(),
 	onEnd: () => undefined,
 	onEnding: (span) => {
+		// Fetch names its span with the bare method (`POST`); the route says which request it was.
+		const method = span.attributes["http.request.method"];
+		const url = span.attributes["url.full"];
+		if (typeof method === "string" && typeof url === "string") {
+			span.updateName(`${method} ${normalizeRoute(URL.canParse(url) ? new URL(url).pathname : url)}`);
+		}
 		for (const key of URL_ATTRIBUTES) {
 			const value = span.attributes[key];
 			if (typeof value === "string") {

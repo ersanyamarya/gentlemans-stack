@@ -72,6 +72,22 @@ describe("createRedactingSpanProcessor", () => {
 	});
 });
 
+describe("createRedactingSpanProcessor naming", () => {
+	it("names a fetch span after its method and masked route", () => {
+		const exporter = new InMemorySpanExporter();
+		const provider = new TracerProvider({
+			spanProcessors: [createRedactingSpanProcessor(), new SimpleSpanProcessor({ exporter })],
+		});
+		provider
+			.getTracer("spec")
+			.startSpan("POST", {
+				attributes: { "http.request.method": "PATCH", "url.full": "http://a.test/workspaces/65f0a1b2c3d4e5f6a7b8c9d0?x=1" },
+			})
+			.end();
+		expect(exporter.getFinishedSpans()[0]?.name).toBe("PATCH /workspaces/:id");
+	});
+});
+
 describe("web config", () => {
 	it("samples everything in development and the clamped ratio elsewhere", () => {
 		expect(resolveSampleRatio({ dev: true, ratio: 0.01 })).toBe(1);
