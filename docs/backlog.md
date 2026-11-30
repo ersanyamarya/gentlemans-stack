@@ -58,6 +58,17 @@ shows the signed-in user. It talks only to IAM, like todo-ui.
 - Changing email, email verification and resend, custom roles and permissions, and a Cloud Run deploy config for iam-service.
 - Swapping Better Auth's limiter to `libs/rate-limit` storage.
 
+## CI, CD and supply chain
+
+Agreed to do later, together with roadmap step 8.6.
+
+- A CI workflow that runs `pnpm verify`, the `todo-ui` e2e, `pnpm check:iam-boundary` and `trail check` on every pull request.
+- Dependabot or Renovate for the pnpm catalog and the GitHub Actions.
+- A secret scan (gitleaks) and a dependency audit in CI.
+- A performance budget in CI (bundle size, Lighthouse on the todo-ui landing page).
+- A deploy guide for one non-GCP target, and a CD workflow for the Cloud Run deploy.
+- Security headers and a nonce-based CSP on the todo-ui server render (API responses already have the basic set).
+
 ## Stack roadmap
 
 Carried over from the finished convergence plan. Each item still needs a written proposal before work starts.
