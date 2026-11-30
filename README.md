@@ -1,21 +1,113 @@
 # GentlemansStack
 
-An opinionated Nx + pnpm monorepo boilerplate: contract-first Hono/oRPC services over MongoDB,
-a TanStack Start frontend, and Nx generators that scaffold new packages consistently. No product
-code ships in this repo — `models/todo-model` → `contracts/todo-contracts` →
-`domains/todo-domain` → `services/todo-service` → `apps/todo-ui` is a worked example to generate
-from and diff against.
+**An opinionated starting point for a SaaS product: web, mobile and APIs in one Nx + pnpm monorepo, built so a human and an AI
+assistant can change it safely and cheaply.**
 
-See [docs/opinions.md](docs/opinions.md) for the reasoning behind every stack choice, and
-[AGENTS.md](AGENTS.md) for the architecture and conventions AI agents (and humans) should follow.
+It is a boilerplate, not a framework and not a product. No product code ships here. The Todo chain
+(`models/todo-model` → `contracts/todo-contracts` → `domains/todo-domain` → `services/todo-service` → `apps/todo-ui`) is a
+worked example to generate from and diff against.
+
+## What you get
+
+| Area | Included |
+| --- | --- |
+| Backend | Contract-first Hono + oRPC services over MongoDB, a generated OpenAPI spec and `/docs`, Redis cache, per-procedure rate limits, security headers |
+| Identity | One IAM service on Better Auth: cookie and bearer sessions, two-factor, passkeys, GitHub and Discord linking, account deletion |
+| Multi-tenancy | Workspaces, members, invitations, intent-based roles, and an audit log with an Activity view |
+| Web | TanStack Start app, shadcn/ui design system, schema-driven forms from one Zod schema, en and de messages |
+| Mobile | Flutter apps themed from the same design tokens as the web |
+| Observability | OpenTelemetry from browser to Mongo, through a Collector into local Grafana (traces, logs, metrics) |
+| Generators | Nx generators for models, contracts, domains, services, web apps and mobile apps, so new code is generated, not copied |
+| AI-native | [AGENTS.md](AGENTS.md) rulebook, repo skills for every recurring task, a docs map, and small packages with one job each |
+
+Every choice, and why it beat the alternatives, is in [docs/opinions.md](docs/opinions.md).
+
+## What it is not
+
+- Not a published package yet: you clone it. Publishing the libs and a CLI are on the [backlog](docs/backlog.md).
+- Not tied to a cloud: the core has no provider. Google Cloud Run is an optional add-on under `platforms/gcp`.
+- Not finished for production: the gaps (email delivery, background jobs, billing and more) are listed in the
+  [backlog](docs/backlog.md#production-readiness-gaps).
 
 ## Requirements
 
 - Node.js 26 (the Docker images use `node:26-alpine`; no `engines` field is pinned and `@types/node` targets v26)
 - pnpm (the Docker images install 12.23.0 with npm, because Node 26 no longer ships corepack; install it with Homebrew, mise or npm)
+- Docker, for the local MongoDB (a replica set, because Better Auth uses transactions), Redis and Grafana
 - Flutter SDK (only for `apps/todo-mobile` and other mobile apps; `flutter` and `dart` on PATH)
-- A MongoDB instance (local or Atlas) to run `todo-service` — `docker compose up -d` in
-  [LOCAL_INFRA](LOCAL_INFRA) starts one, plus a Mongo Express UI
+
+## Getting started
+
+```bash
+pnpm install
+cp .env.example .env     # then set IAM_SERVICE_AUTH_SECRET to a random string of at least 32 characters
+pnpm infra:up            # MongoDB, Redis, OpenTelemetry Collector, Grafana (LOCAL_INFRA)
+```
+
+Run the services and the web app, each in its own terminal:
+
+```bash
+pnpm nx serve iam-service    # sign-in, workspaces, invitations: http://localhost:33001/docs
+pnpm nx serve todo-service   # the example API: http://localhost:33002/docs
+pnpm nx dev todo-ui          # the web app: http://localhost:4200
+```
+
+Open `http://localhost:4200`, sign up, and create a workspace and a todo. `.env.example` documents every variable; the
+IAM variables are listed in [services/iam-service/README.md](services/iam-service/README.md#configuration). `E2E_PASSWORD`
+(at least 8 characters, never committed) is only for the `todo-ui:e2e` Playwright run, which runs locally (there is no CI
+pipeline yet); see [apps/todo-ui/README.md](apps/todo-ui/README.md#testing).
+
+Every service answers on the same routes:
+
+| Route | Description |
+| --- | --- |
+| `/` | Health check: service name, version, Mongo status |
+| `/docs` | Interactive API reference (Scalar) |
+| `/openapi.json` | Generated OpenAPI 3.1 spec |
+| `/api/*` | REST-style endpoints |
+| `/rpc/*` | oRPC endpoints for typed TypeScript clients |
+
+Callers are authenticated through `iam-service` sessions; the todo-service README shows how another provider plugs in
+([services/todo-service/README.md](services/todo-service/README.md)).
+
+### Observability
+
+`pnpm infra:up` also starts the Collector (OTLP on `localhost:4318`) and Grafana on `http://localhost:9300`
+(`admin` / `admin`). Services send traces, metrics and logs to the Collector with no setup; open Grafana, Explore, and pick
+Tempo (traces), Loki (logs) or Prometheus (metrics). A click in todo-ui shows up as one trace from the browser through the
+service into Mongo. Optional env vars: `OTEL_EXPORTER_OTLP_ENDPOINT`, `OTEL_SDK_DISABLED=true` (off) and, for todo-ui,
+`VITE_OTEL_COLLECTOR_URL`. See [libs/observability](libs/observability/README.md) and [LOCAL_INFRA](LOCAL_INFRA/README.md).
+
+## Starting a product
+
+1. Clone this repo (or use it as a template) and follow Getting started above.
+2. Keep the `@gentlemans-stack/*` scope. Shared code reaches a product through `node scripts/sync-from-stack.mjs --check`
+   and the same command without `--check`; renaming the scope would cut that link.
+3. Rebrand the web and Flutter themes in `ui-libs/design-tokens/src/tokens.json`, then `pnpm nx run design-tokens:generate`.
+4. Generate your own packages with `pnpm nx g @gentlemans-stack/nx-plugin:<generator> --dry-run` (model, contract, domain,
+   deployable-service, deployable-web-app, mobile-app). Diff against the Todo chain instead of copying it.
+5. Replace the contact in [SECURITY.md](SECURITY.md).
+
+A `gentlemans-stack` CLI that wraps these steps is on the [backlog](docs/backlog.md).
+
+## How the code is layered
+
+Dependencies point down only. Each layer has one job, so a change touches few files and an AI assistant needs little context.
+
+```
+apps/ and services/   composition roots: wire config, connectors, contracts and domains together
+contracts/ domains/   public service APIs (oRPC) and Mongoose repositories
+libs/ connectors/     foundation (auth, cache, server setup, observability) and isolated infrastructure adapters
+models/               portable Zod schemas shared by browser, server and mobile
+```
+
+Add an endpoint by going up the layers once; the recipe is in [AGENTS.md](AGENTS.md#adding-an-endpoint-using-todo-as-the-reference).
+
+## Working with AI tools
+
+Point Claude Code, Codex, Cursor or Copilot at [AGENTS.md](AGENTS.md): it holds the commands, rules and recipes
+(`CLAUDE.md` imports it and adds the Claude Code specifics). Recurring tasks have skills in `.claude/skills` (endpoint,
+form, repository tests, Flutter page and more), and [docs/README.md](docs/README.md) says which doc answers which question.
 
 ### Agent tooling (installed once per machine)
 
@@ -36,65 +128,6 @@ The `apply-global` script in agentry-labs previews the changes to your global se
 writing them. A repo-level `.mcp.json` is only for servers that belong to that project, and holds no secrets: use
 `${VAR}` expansion or let the server read the project's `.env`.
 
-## Starting a product
-
-1. Clone this repo (or use it as a template), then follow Getting started below.
-2. Keep the `@gentlemans-stack/*` scope. Shared code reaches a product through `node scripts/sync-from-stack.mjs --check`
-   and the same command without `--check`; renaming the scope would cut that link.
-3. Generate your own packages with `pnpm nx g @gentlemans-stack/nx-plugin:<generator> --dry-run` (model, contract, domain,
-   deployable-service, deployable-web-app, mobile-app). Diff against the Todo chain instead of copying it.
-4. Point your AI tool at [AGENTS.md](AGENTS.md); [docs/README.md](docs/README.md) maps every document.
-5. Replace the contact in [SECURITY.md](SECURITY.md).
-
-A `gentlemans-stack` CLI that wraps these steps is on the [backlog](docs/backlog.md).
-
-## Getting started
-
-```bash
-pnpm install
-```
-
-Create the root development environment file:
-
-```bash
-cp .env.example .env
-```
-
-The template connects `todo-service` to the local infrastructure defaults and documents optional
-UI and Docker overrides. Adjust the values when using a different MongoDB instance or public API
-address. The `# IAM service` block configures `iam-service` (variables listed in
-[services/iam-service/README.md](services/iam-service/README.md#configuration)). `E2E_PASSWORD` (at least 8
-characters, never committed) is the password the `todo-ui:e2e` Playwright run gives the throwaway users it signs up. The
-e2e target runs locally only (there is no CI pipeline); see [apps/todo-ui/README.md](apps/todo-ui/README.md#testing).
-
-Then run the service and the UI:
-
-```bash
-pnpm nx serve todo-service
-pnpm nx serve iam-service   # sign-in for todo-ui (http://localhost:33001/docs); set IAM_SERVICE_AUTH_SECRET in .env
-pnpm nx dev todo-ui   # VITE_TODO_SERVICE_URL defaults to http://localhost:33002, VITE_IAM_SERVICE_URL to http://localhost:33001
-```
-
-| Route           | Description                                        |
-| --------------- | --------------------------------------------------- |
-| `/`             | Health check — service name, version, Mongo status  |
-| `/docs`         | Interactive API reference (Scalar)                  |
-| `/openapi.json` | Generated OpenAPI 3.1 spec                          |
-
-### Observability
-
-`pnpm infra:up` also starts an OpenTelemetry Collector (OTLP on `localhost:4318`) and Grafana on `http://localhost:9300`
-(`admin` / `admin`). Services send traces, metrics and logs to the Collector with no setup; open Grafana, Explore, and pick
-Tempo (traces), Loki (logs) or Prometheus (metrics). A click in todo-ui shows up as one trace from the browser through the
-service into Mongo. Optional env vars: `OTEL_EXPORTER_OTLP_ENDPOINT`, `OTEL_SDK_DISABLED=true` (off) and, for todo-ui,
-`VITE_OTEL_COLLECTOR_URL`. See [libs/observability](libs/observability/README.md) and [LOCAL_INFRA](LOCAL_INFRA/README.md).
-| `/api/*`        | REST-style endpoints                                |
-| `/rpc/*`        | oRPC endpoints for typed TypeScript clients          |
-
-`list` is open; `create`/`complete`/`delete` require a bearer token via `todo-service`'s
-`DevAuthProvider` (permissive by default — see [services/todo-service/README.md](services/todo-service/README.md)
-for swapping in `JwtAuthProvider`).
-
 ## Commands
 
 ```bash
@@ -114,6 +147,7 @@ pnpm nx g @gentlemans-stack/nx-plugin:model <name>            # new portable Zod
 pnpm nx g @gentlemans-stack/nx-plugin:contract <name>         # new oRPC service contract package
 pnpm nx g @gentlemans-stack/nx-plugin:domain <name>            # new Mongoose domain package
 pnpm nx g @gentlemans-stack/nx-plugin:deployable-service <name> --contracts=<c> --domains=<d>
+pnpm nx g @gentlemans-stack/nx-plugin:deployable-service <name> --auth=iam  # callers resolved through iam-service sessions (default dev)
 pnpm nx g @gentlemans-stack/nx-plugin:deployable-service <name> --platform=gcp --deploy=cloud-run  # + auth-firebase dep, cloud-run.config.sh, `nx deploy`
 pnpm nx g @gentlemans-stack/nx-plugin:deployable-web-app <name> --design-system
 pnpm nx g @gentlemans-stack/nx-plugin:mobile-app <name>      # new Flutter app themed from ui-libs/design-tokens
@@ -121,12 +155,13 @@ pnpm nx g @gentlemans-stack/nx-plugin:mobile-app-rename <name> --newName=<n> --o
 pnpm nx run design-tokens:generate                            # regenerate web CSS + Flutter theme from tokens.json
 pnpm nx run <mobile-app>:analyze|test|run                      # Flutter tasks run through Nx too
 pnpm sync:deploy-deps <project> [--check]                     # sync bundle-retained deps for a service
+pnpm check:iam-boundary                                       # fail if code outside iam-service reads Better Auth's collections
 node scripts/sync-from-stack.mjs [--check|--dry-run]          # in a project: copy kit paths from the stack (stack-sync.json)
 node scripts/docs-lint.mjs                                    # check doc headings, relative links and pnpm/node commands (template: docs/DOC_TEMPLATE.md)
 pnpm check                                                    # Biome (ultracite) lint/format check
 pnpm fix                                                      # apply lint/format fixes
 pnpm clean                                                    # reset Nx cache + build/output dirs
-pnpm verify                                                   # typecheck + check + build + deploy-dep check
+pnpm verify                                                   # typecheck + check + IAM boundary + build + deploy-dep check
 ```
 
 Formatting runs automatically on commit via a `lefthook` pre-commit hook.
@@ -135,30 +170,27 @@ Formatting runs automatically on commit via a `lefthook` pre-commit hook.
 
 ```
 LOCAL_INFRA/        Docker Compose for local MongoDB, Mongo Express, Redis, RedisInsight, an OpenTelemetry Collector and Grafana (pnpm infra:up)
-models/             Browser-safe runtime schemas and inferred types shared across layers
-contracts/          Concrete public oRPC service APIs consumed by services and clients
-libs/               Foundation packages: configuration, cache, contract-kit, app-errors,
-                     request-logger, test-support, server-setup (transport), auth, email, rate-limit
-connectors/         Isolated infrastructure adapters plus the shared connector-factory contract
+models/             Browser-safe runtime schemas and inferred types: todo, workspace, audit, app-error
+contracts/          Public oRPC service APIs consumed by services and clients: todo, workspace
+libs/               Foundation packages: configuration, cache, contract-kit, app-errors, request-logger, test-support,
+                     server-setup (transport), auth, email, rate-limit, observability
+connectors/         Isolated infrastructure adapters plus the shared connector-factory contract (MongoDB, Redis, SMTP)
+domains/            Mongoose schemas and repositories, reusable by any service: todo, workspace, audit
 platforms/gcp/auth-firebase  Firebase AuthProvider (firebase-admin or JWKS); core never imports platforms/
 platforms/gcp/cloud-run  Bash deploy/cleanup scripts for Cloud Run and Artifact Registry (not an Nx project)
 ui-libs/design-tokens  tokens.json: single source for the web theme and every Flutter app's theme
-ui-libs/design-system  shadcn/ui components + Tailwind v4 theme (tokens.css is generated), source-only like libs/*; `pnpm nx run design-system:storybook` shows them; the `data-table` subpath adds TanStack Table (`DataTable`) and the `form` subpath adds the TanStack Form field registry
-domains/todo-domain  Mongoose schema + repository for the Todo example — reusable by any service
-services/todo-service  Composition root: config + connectors + server-setup + auth + todo-contracts
-                     + todo-domain
-services/iam-service  Identity: Better Auth (cookie sessions, admin + bearer) mounted at /api/auth, plus workspaces, members and invitations (workspace-contracts); todo-ui signs in against it
-apps/todo-ui         TanStack Start app consuming todo-contracts via @orpc/tanstack-query
+ui-libs/design-system  shadcn/ui components + Tailwind v4 theme (tokens.css is generated), source-only like libs/*; `pnpm nx run design-system:storybook` shows them; the `data-table` subpath adds TanStack Table (`DataTable`) and the `form` subpath adds the schema-driven form builder
+services/todo-service  Composition root: config + connectors + server-setup + auth + todo-contracts + todo-domain
+services/iam-service  Identity: Better Auth (cookie sessions, admin + bearer) mounted at /api/auth, plus workspaces, members, invitations and the audit feed (workspace-contracts); todo-ui signs in against it
+apps/todo-ui         TanStack Start app consuming the contracts via @orpc/tanstack-query
 apps/todo-mobile     Flutter app themed from design-tokens (shell + Design tokens screen)
 apps/email-templates React Email authoring/preview workspace (welcome/notification examples)
 tools/nx-plugin      Generators: connector, model, contract, domain, deployable-service, deployable-web-app, mobile-app
 tools/image-gen-tools Store screenshots, icons and website images rendered from HTML (Playwright + sharp)
-docs/               Stack opinions, learnings, backlog, design tokens and Flutter targets
-scripts/             Node (.mjs) scripts: Docker build/run, dependency sync, version bump, kit sync into projects, docs lint,
+docs/               Stack opinions, learnings, backlog, design tokens and Flutter targets (map: docs/README.md)
+scripts/             Node (.mjs) scripts: Docker build/run, dependency sync, IAM boundary check, version bump, kit sync into projects, docs lint,
                      scripts/flutter/ device and release builds
 ```
-
-Each layer's responsibilities and the endpoint-adding recipe are in [AGENTS.md](AGENTS.md).
 
 ## Deployment
 
@@ -171,3 +203,7 @@ service's `sync-deploy-deps` Nx target and `pnpm verify`.
 
 To run on Google Cloud Run, [platforms/gcp/cloud-run](platforms/gcp/cloud-run/README.md) has the registry push, deploy and
 cleanup scripts (all with `--dry-run`); they reuse the `docker:build` target and nothing in the core depends on them.
+
+## More
+
+[docs/README.md](docs/README.md) maps every document. Report vulnerabilities as described in [SECURITY.md](SECURITY.md).
