@@ -1,0 +1,36 @@
+/// <reference types="vite/client" />
+import "../styles/app.css";
+import { createRootRoute, HeadContent, Outlet, Scripts } from "@tanstack/react-router";
+import { RootProvider } from "fumadocs-ui/provider/tanstack";
+import { NotFound } from "../components/not-found";
+
+// The search index is a static file next to the pages, so it lives under the base path too.
+const SEARCH_OPTIONS = { options: { api: `${import.meta.env.BASE_URL}api/search.json`, type: "static" as const } };
+
+// RootProvider owns the theme (it toggles the `.dark` class), so the design system's ThemeProvider is not mounted.
+const RootComponent = () => (
+	<html lang="en" suppressHydrationWarning>
+		<head>
+			<HeadContent />
+		</head>
+		<body className="flex min-h-screen flex-col">
+			<RootProvider search={SEARCH_OPTIONS}>
+				<Outlet />
+			</RootProvider>
+			<Scripts />
+		</body>
+	</html>
+);
+
+export const Route = createRootRoute({
+	component: RootComponent,
+	head: () => ({
+		meta: [
+			{ charSet: "utf-8" },
+			{ content: "width=device-width, initial-scale=1", name: "viewport" },
+			{ content: "Documentation for gentlemans-stack.", name: "description" },
+			{ title: "gentlemans-stack docs" },
+		],
+	}),
+	notFoundComponent: NotFound,
+});

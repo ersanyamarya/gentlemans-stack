@@ -13,6 +13,7 @@
       "!LOCAL_INFRA",
       "!apps/*/ios",
       "!apps/*/android",
+      "!apps/docs/.source",
       "!ui-libs/design-system/src/styles/tokens.css"
     ]
   },

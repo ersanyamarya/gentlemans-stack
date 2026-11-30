@@ -1,0 +1,5 @@
+/* The design system's stylesheet starts with `@import "tailwindcss"`, so importing it here gives one Tailwind build
+   with the repo's tokens. Fumadocs' preset ships precompiled classes, so it needs no @source line. */
+@import "@gentlemans-stack/design-system/styles.css";
+@import "fumadocs-ui/css/neutral.css";
+@import "fumadocs-ui/css/preset.css";

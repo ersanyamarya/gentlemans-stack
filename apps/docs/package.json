@@ -1,0 +1,104 @@
+{
+  "name": "@gentlemans-stack/docs",
+  "version": "0.0.1",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@gentlemans-stack/design-system": "workspace:*",
+    "@tanstack/react-router": "catalog:",
+    "@tanstack/react-start": "catalog:",
+    "@tanstack/start-static-server-functions": "catalog:",
+    "fumadocs-core": "catalog:",
+    "fumadocs-mdx": "catalog:",
+    "fumadocs-ui": "catalog:",
+    "react": "catalog:",
+    "react-dom": "catalog:",
+    "zod": "catalog:"
+  },
+  "devDependencies": {
+    "@tailwindcss/vite": "catalog:",
+    "@types/mdast": "catalog:",
+    "@types/mdx": "catalog:",
+    "@vitejs/plugin-react": "catalog:",
+    "tailwindcss": "catalog:",
+    "typescript": "catalog:",
+    "vite": "catalog:",
+    "vitest": "catalog:"
+  },
+  "nx": {
+    "name": "docs",
+    "targets": {
+      "build": {
+        "dependsOn": [
+          "generate-source",
+          "^build"
+        ],
+        "inputs": [
+          "production",
+          "^production",
+          "{workspaceRoot}/docs/**/*.md",
+          "{workspaceRoot}/*/*/README.md",
+          "{workspaceRoot}/platforms/*/*/README.md",
+          {
+            "externalDependencies": [
+              "vite"
+            ]
+          }
+        ],
+        "options": {
+          "command": "NODE_ENV=production vite build",
+          "cwd": "apps/docs"
+        }
+      },
+      "generate-source": {
+        "cache": true,
+        "executor": "nx:run-commands",
+        "inputs": [
+          "{projectRoot}/source.config.ts",
+          "{workspaceRoot}/docs/**/*.md",
+          "{workspaceRoot}/*/*/README.md",
+          "{workspaceRoot}/platforms/*/*/README.md",
+          {
+            "externalDependencies": [
+              "fumadocs-mdx"
+            ]
+          }
+        ],
+        "options": {
+          "command": "fumadocs-mdx",
+          "cwd": "apps/docs"
+        },
+        "outputs": [
+          "{projectRoot}/.source"
+        ]
+      },
+      "serve-pages": {
+        "continuous": true,
+        "dependsOn": [
+          "build"
+        ],
+        "executor": "nx:run-commands",
+        "options": {
+          "command": "node ../../scripts/serve-static.mjs dist/client gentlemans-stack",
+          "cwd": "apps/docs"
+        }
+      },
+      "test": {
+        "options": {
+          "command": "vitest run --passWithNoTests",
+          "cwd": "apps/docs"
+        }
+      },
+      "typecheck": {
+        "dependsOn": [
+          "generate-source",
+          "^typecheck"
+        ],
+        "options": {
+          "command": "tsc --build tsconfig.app.json --emitDeclarationOnly",
+          "cwd": "apps/docs"
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,71 @@
+import { globSync } from "node:fs";
+import path from "node:path";
+import {
+	type DocCollection,
+	type DocsCollection,
+	defineCollections,
+	defineConfig,
+	defineDocs,
+	frontmatterSchema,
+	type metaSchema,
+} from "fumadocs-mdx/config";
+import { z } from "zod";
+import { referencePath } from "./src/lib/reference-path";
+import { remarkRepoLinks } from "./src/lib/remark-repo-links";
+import { remarkStripTitle } from "./src/lib/remark-strip-title";
+
+// Nx and Vite both run from apps/docs, and Fumadocs resolves `dir` against that working directory too.
+const REPO_ROOT = path.resolve("../..");
+
+// The pages of docs/ that go on the site. The plan, the template and the docs map stay off; every listed page needs a
+// `title` in its frontmatter.
+const DOCS_PAGES = ["backlog.md"];
+
+// Package READMEs, read in place and shown under Reference. Their title comes from the README's own h1.
+const REFERENCE_FILES = [
+	...globSync("{apps,connectors,contracts,domains,libs,models,services,tools,ui-libs}/*/README.md", { cwd: REPO_ROOT }),
+	...globSync("platforms/*/*/README.md", { cwd: REPO_ROOT }),
+].sort();
+
+const pageSchema = frontmatterSchema.extend({ status: z.enum(["draft", "verified"]).optional() });
+
+const H1_LINE = /^# (.+)$/m;
+const MD_EXTENSION = /\.md$/;
+
+const firstHeading = (source: string) => H1_LINE.exec(source)?.[1]?.trim() ?? "Untitled";
+
+const readmeSchema = (source: string) => pageSchema.extend({ title: z.string().default(firstHeading(source)) });
+
+const siteUrl = (repoPath: string) => {
+	if (path.posix.dirname(repoPath) === "docs" && DOCS_PAGES.includes(path.posix.basename(repoPath))) {
+		return `/docs/${path.posix.basename(repoPath, ".md")}`;
+	}
+	return REFERENCE_FILES.includes(repoPath) ? `/docs/${referencePath(repoPath).replace(MD_EXTENSION, "")}` : undefined;
+};
+
+// Annotated so the declaration emit stays portable (TS2883).
+export const docs: DocsCollection<typeof pageSchema, typeof metaSchema> = defineDocs({
+	dir: "../../docs",
+	docs: { files: DOCS_PAGES, schema: pageSchema },
+	meta: { files: ["meta.json"] },
+});
+
+export const reference: DocCollection<ReturnType<typeof readmeSchema>> = defineCollections({
+	dir: "../..",
+	files: REFERENCE_FILES,
+	schema: ({ source }) => readmeSchema(source),
+	type: "doc",
+});
+
+export default defineConfig({
+	mdxOptions: {
+		remarkPlugins: (plugins) => [
+			remarkStripTitle,
+			[
+				remarkRepoLinks,
+				{ githubBlobUrl: "https://github.com/ersanyamarya/gentlemans-stack/blob/main", repoRoot: REPO_ROOT, siteUrl },
+			],
+			...plugins,
+		],
+	},
+});

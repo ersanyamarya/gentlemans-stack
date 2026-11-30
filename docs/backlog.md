@@ -1,3 +1,8 @@
+---
+title: Backlog
+description: Work that is planned but not started.
+---
+
 # Backlog
 
 Work that is planned but not started. When an item ships, delete it here and record only what is non-obvious in

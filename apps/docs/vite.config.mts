@@ -1,0 +1,32 @@
+import { fileURLToPath } from "node:url";
+import tailwindcss from "@tailwindcss/vite";
+import { tanstackStart } from "@tanstack/react-start/plugin/vite";
+import viteReact from "@vitejs/plugin-react";
+import { fumadocsMdx } from "fumadocs-mdx/vite";
+import { defineConfig } from "vite";
+
+export default defineConfig({
+	// GitHub Pages serves the project site under /gentlemans-stack/; Start derives the router basepath from `base`.
+	base: "/gentlemans-stack/",
+	cacheDir: "../../node_modules/.vite/apps/docs",
+	plugins: [
+		fumadocsMdx(),
+		tanstackStart({
+			// Crawling starts at these pages and follows links; the search index is linked from nowhere.
+			pages: [{ path: "/docs/backlog" }, { path: "/api/search.json" }],
+			prerender: { crawlLinks: true, enabled: true },
+			// The SPA shell (the root route with no page) becomes 404.html, which Pages serves for unknown paths; the client
+			// then renders the root's not-found page for whatever URL it was opened at.
+			spa: { prerender: { outputPath: "/404" } },
+		}),
+		viteReact(),
+		tailwindcss(),
+	],
+	resolve: {
+		alias: {
+			"@": fileURLToPath(new URL("../../ui-libs/design-system/src", import.meta.url)),
+		},
+	},
+	root: import.meta.dirname,
+	server: { host: "localhost", port: 4400 },
+});
