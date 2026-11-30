@@ -8,6 +8,9 @@ import type { AuthProvider, Principal } from "./provider";
 import { createAuthProviderChain } from "./provider-chain";
 import { requireRole } from "./require-role.middleware";
 
+const metrics = vi.hoisted(() => ({ authFailures: { add: vi.fn() }, invitesAccepted: { add: vi.fn() } }));
+vi.mock("@gentlemans-stack/observability", () => ({ createMetrics: () => metrics }));
+
 type TestContext = AccessTokenRequestContext & {
 	headers: Record<string, string | undefined>;
 	logger: AccessTokenRequestContext["logger"] & { setUser: Mock<(userId: string, userName?: string) => void> };
@@ -166,5 +169,35 @@ describe("createAuthenticateMiddleware with requireRole", () => {
 		await expect(call(buildProcedure(chain), undefined, { context: createContext("Bearer dev") })).resolves.toMatchObject({
 			id: "dev",
 		});
+	});
+});
+
+describe("createAuthenticateMiddleware metrics", () => {
+	const run = (authProvider: AuthProvider, context: TestContext) =>
+		call(
+			os
+				.$context<TestContext>()
+				.use(createAuthenticateMiddleware<TestContext>(authProvider))
+				.handler(() => "ok"),
+			undefined,
+			{ context }
+		);
+
+	it("counts a rejected request as an auth failure", async () => {
+		metrics.authFailures.add.mockClear();
+
+		await expect(run(providerReturning(undefined), createContext("Bearer abc"))).rejects.toMatchObject({
+			code: "USER_UNAUTHENTICATED",
+		});
+
+		expect(metrics.authFailures.add).toHaveBeenCalledTimes(1);
+	});
+
+	it("does not count an authenticated request", async () => {
+		metrics.authFailures.add.mockClear();
+
+		await run(providerReturning({ claims: {}, id: "user-1", roles: [] }), createContext("Bearer abc"));
+
+		expect(metrics.authFailures.add).not.toHaveBeenCalled();
 	});
 });

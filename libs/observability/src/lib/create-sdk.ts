@@ -1,0 +1,40 @@
+import { HttpInstrumentation } from "@opentelemetry/instrumentation-http";
+import { IORedisInstrumentation } from "@opentelemetry/instrumentation-ioredis";
+import { MongoDBInstrumentation } from "@opentelemetry/instrumentation-mongodb";
+import { UndiciInstrumentation } from "@opentelemetry/instrumentation-undici";
+import { startNodeSdk } from "@opentelemetry/sdk-node";
+import { ORPCInstrumentation } from "@orpc/otel";
+import type { ObservabilityConfig } from "./config";
+
+/**
+ * Starts the Node SDK, or returns `undefined` when disabled. Exporters, sampler and propagators come from the standard
+ * `OTEL_*` variables (OTLP over HTTP by default). Instrumentations are listed explicitly, never through
+ * `auto-instrumentations-node`: the bundle's dependency sync only sees modules that appear as real requires.
+ * oRPC's own spans (route, validation, middleware, handler) come from `@orpc/otel`.
+ * Mongo uses the driver instrumentation only; mongoose and Better Auth both end in the driver, so a mongoose one duplicates spans.
+ */
+export const startObservability = (config: ObservabilityConfig): { shutdown: () => Promise<void> } | undefined => {
+	if (!config.enabled) {
+		return;
+	}
+	process.env.OTEL_EXPORTER_OTLP_ENDPOINT ??= config.otlpEndpoint;
+	const orpc = new ORPCInstrumentation();
+	const sdk = startNodeSdk({
+		instrumentations: [
+			new HttpInstrumentation(),
+			new UndiciInstrumentation(),
+			new MongoDBInstrumentation(),
+			orpc,
+			new IORedisInstrumentation(),
+		],
+		resourceAttributes: {
+			"deployment.environment.name": config.deployEnv,
+			"service.name": config.serviceName,
+			"service.version": config.serviceVersion,
+		},
+	});
+	// `@orpc/otel` is loaded as ESM, so it holds its own copy of `@opentelemetry/api`: a tracer it fetched before the SDK registered
+	// its provider would stay a no-op. Enabling it again now makes it fetch a tracer from the registered provider.
+	orpc.enable();
+	return sdk;
+};

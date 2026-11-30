@@ -83,6 +83,9 @@
     },
     {
       "path": "./contracts/workspace-contracts"
+    },
+    {
+      "path": "./libs/observability"
     }
   ],
   "compilerOptions": {

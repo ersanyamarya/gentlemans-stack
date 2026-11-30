@@ -65,7 +65,7 @@ const authDocument = () => ({
 			},
 		},
 	},
-	servers: [{ url: "http://localhost:3001/api/auth" }],
+	servers: [{ url: "http://localhost:33001/api/auth" }],
 });
 
 const echoHandler = vi.fn(async (request: Request) =>
@@ -89,6 +89,24 @@ describe("serviceServerApp without mounts", () => {
 });
 
 describe("serviceServerApp with a mounted Fetch handler", () => {
+	it("allows the W3C trace headers on a mount's credentialed preflight", async () => {
+		const origin = "http://localhost:4200";
+		const app = createApp([{ corsOrigins: [origin], handler: echoHandler, path: "/api/auth" }]);
+		const response = await app.fetch(
+			new Request("http://localhost/api/auth/sign-in/email", {
+				headers: {
+					"access-control-request-headers": "content-type,traceparent,tracestate",
+					"access-control-request-method": "POST",
+					origin,
+				},
+				method: "OPTIONS",
+			})
+		);
+		const allowed = response.headers.get("access-control-allow-headers")?.split(",") ?? [];
+
+		expect(allowed).toEqual(expect.arrayContaining(["content-type", "traceparent", "tracestate"]));
+	});
+
 	it("routes the mount path and everything under it to the handler, ahead of /api/*", async () => {
 		const app = createApp([{ handler: echoHandler, path: "/api/auth" }]);
 		const signIn = await app.fetch(
@@ -219,11 +237,17 @@ describe("serviceServerApp corsOrigins", () => {
 	const allowed = "http://localhost:4200";
 	const createCorsApp = (corsOrigins?: string[]) => serviceServerApp(router, { ...serviceOptions, corsOrigins });
 	const METHODS: Record<string, string> = { "/api/ping": "GET", "/rpc/ping": "POST" };
-	const call = (app: ReturnType<typeof createCorsApp>, path: string, origin: string, preflight: boolean) =>
+	const call = (
+		app: ReturnType<typeof createCorsApp>,
+		path: string,
+		origin: string,
+		preflight: boolean,
+		requestHeaders = "authorization,content-type"
+	) =>
 		app.fetch(
 			new Request(`http://localhost${path}`, {
 				headers: preflight
-					? { "access-control-request-headers": "authorization,content-type", "access-control-request-method": "POST", origin }
+					? { "access-control-request-headers": requestHeaders, "access-control-request-method": "POST", origin }
 					: { origin },
 				method: preflight ? "OPTIONS" : METHODS[path],
 			})
@@ -245,6 +269,17 @@ describe("serviceServerApp corsOrigins", () => {
 			});
 		}
 	}
+
+	it("lets a browser send the W3C trace headers to oRPC's routes", async () => {
+		const traceHeaders = "content-type,traceparent,tracestate";
+		const responses = await Promise.all(
+			["/api/ping", "/rpc/ping"].map((path) => call(createCorsApp([allowed]), path, allowed, true, traceHeaders))
+		);
+
+		for (const response of responses) {
+			expect(response.headers.get("access-control-allow-headers")).toBe(traceHeaders);
+		}
+	});
 
 	it("keeps oRPC's default CORS when the option is omitted", async () => {
 		const response = await call(createCorsApp(), "/api/ping", "http://other.example", false);

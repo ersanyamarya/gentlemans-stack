@@ -82,7 +82,7 @@ const createAuthDocument = () => ({
 		},
 	},
 	security: [{ apiKeyCookie: [], bearerAuth: [] }],
-	servers: [{ url: "http://localhost:3001/api/auth" }],
+	servers: [{ url: "http://localhost:33001/api/auth" }],
 	tags: [{ description: "Better Auth endpoints", name: "Default" }],
 });
 

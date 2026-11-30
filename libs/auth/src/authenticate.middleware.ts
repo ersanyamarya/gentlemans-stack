@@ -1,4 +1,5 @@
 import { AppError, isAppError } from "@gentlemans-stack/app-errors";
+import { createMetrics } from "@gentlemans-stack/observability";
 import { os } from "@orpc/server";
 import type { AuthProvider, Principal } from "./provider";
 
@@ -80,9 +81,13 @@ export const authenticateRequest = async <TContext extends AuthenticateRequestCo
  */
 export const createAuthenticateMiddleware = <TContext extends AuthenticateContext, TClaims = Record<string, unknown>>(
 	authProvider: AuthProvider<TContext, TClaims>
-) =>
-	os.$context<TContext>().middleware(async ({ context, next, procedure }) => {
-		const principal = await authenticateRequest({ authProvider, context, procedure });
+) => {
+	const { authFailures } = createMetrics();
+	return os.$context<TContext>().middleware(async ({ context, next, procedure }) => {
+		const principal = await authenticateRequest({ authProvider, context, procedure }).catch((error: unknown) => {
+			authFailures.add(1);
+			throw error;
+		});
 		context.logger.setUser(principal.id);
 
 		return next({
@@ -92,5 +97,6 @@ export const createAuthenticateMiddleware = <TContext extends AuthenticateContex
 			},
 		});
 	});
+};
 
 export type AuthenticateMiddleware = ReturnType<typeof createAuthenticateMiddleware>;

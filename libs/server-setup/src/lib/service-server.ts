@@ -83,6 +83,10 @@ const applyContextHeaders = (response: Response, context: RequestContext): Respo
 	return response;
 };
 
+// `traceparent` and `tracestate` let the browser continue its trace into the service (W3C Trace Context); without them
+// the preflight fails and every call from the UI breaks. oRPC's own routes echo the requested headers instead.
+const MOUNT_ALLOW_HEADERS = ["content-type", "authorization", "traceparent", "tracestate"];
+
 export const serviceServerApp = <T extends { [k: string]: ContractRouter<Record<string, unknown>> }>(
 	router: Router<T, RequestContext>,
 	options: ServiceServerOptions
@@ -109,7 +113,7 @@ export const serviceServerApp = <T extends { [k: string]: ContractRouter<Record<
 	for (const { corsOrigins: mountOrigins, handler, path } of resolvedMounts) {
 		for (const route of [path, `${path}/*`]) {
 			if (mountOrigins?.length) {
-				app.use(route, cors({ allowHeaders: ["content-type", "authorization"], credentials: true, origin: [...mountOrigins] }));
+				app.use(route, cors({ allowHeaders: MOUNT_ALLOW_HEADERS, credentials: true, origin: [...mountOrigins] }));
 			}
 			app.all(route, async (c) => {
 				const response = await handler(c.req.raw);

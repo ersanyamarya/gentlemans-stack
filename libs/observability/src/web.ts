@@ -1,0 +1,125 @@
+import { context, metrics, propagation, trace } from "@opentelemetry/api";
+import { DocumentLoadInstrumentation } from "@opentelemetry/browser-instrumentation/experimental/document-load";
+import { FetchInstrumentation } from "@opentelemetry/browser-instrumentation/experimental/fetch";
+import { W3CTraceContextPropagator } from "@opentelemetry/core";
+import { OTLPMetricExporter } from "@opentelemetry/exporter-metrics-otlp-http";
+import { OTLPTraceExporter } from "@opentelemetry/exporter-trace-otlp-http";
+import { resourceFromAttributes } from "@opentelemetry/resources";
+import { MeterProvider, PeriodicExportingMetricReader } from "@opentelemetry/sdk-metrics";
+import {
+	BatchSpanProcessor,
+	ParentBasedSampler,
+	StackContextManager,
+	TraceIdRatioBasedSampler,
+	TracerProvider,
+} from "@opentelemetry/sdk-trace";
+import { collectorSignalUrl, resolveSampleRatio } from "./lib/web-config";
+import { listenForBrowserErrors } from "./lib/web-errors";
+import { createOriginMatchers, createRedactingSpanProcessor, stripUrl } from "./lib/web-privacy";
+import { recordWebVitals } from "./lib/web-vitals";
+
+export type WebObservabilityOptions = {
+	/** Origins of the services the page calls (`https://api.example.com`). Only these, and the page's own origin, get a `traceparent` header. */
+	apiOrigins: readonly string[];
+	/** OTLP/HTTP base URL of the Collector (`http://localhost:4318`). Unset or empty turns observability off. */
+	collectorUrl?: string;
+	/** Samples every trace (and ignores `sampleRatio`) while developing. */
+	dev?: boolean;
+	/** Share of traces to keep outside development, 0 to 1. Default 0.1. */
+	sampleRatio?: number;
+	serviceName: string;
+	serviceVersion?: string;
+};
+
+const METRIC_EXPORT_INTERVAL_MS = 15_000;
+
+let started: { shutdown: () => Promise<void> } | undefined;
+
+/**
+ * Browser tracing, Core Web Vitals and uncaught-error reporting to the Collector. It never runs on the server (no
+ * `window`), starts at most once, and does nothing without `collectorUrl`. The browser holds no credentials: the
+ * Collector's HTTP receiver is public, so it limits CORS origins and strips URL query strings again on its side.
+ *
+ * Privacy rules (unit-tested in `lib/web-privacy.spec.ts`): `traceparent` goes only to `apiOrigins`; every URL
+ * attribute loses its query string, fragment and credentials before export; form and input values are never read.
+ */
+export const initWebObservability = ({
+	apiOrigins,
+	collectorUrl,
+	dev = false,
+	sampleRatio,
+	serviceName,
+	serviceVersion,
+}: WebObservabilityOptions): { shutdown: () => Promise<void> } | undefined => {
+	if (typeof window === "undefined" || !collectorUrl || started) {
+		return started;
+	}
+	// Anchored like the API matchers; an unparsable URL yields none, so a bad setting turns the SDK off before anything is registered.
+	const collectorMatchers = createOriginMatchers([collectorUrl]);
+	if (collectorMatchers.length === 0) {
+		return undefined;
+	}
+	const resource = resourceFromAttributes({
+		"service.name": serviceName,
+		...(serviceVersion ? { "service.version": serviceVersion } : {}),
+	});
+
+	const tracerProvider = new TracerProvider({
+		resource,
+		sampler: new ParentBasedSampler({ root: new TraceIdRatioBasedSampler(resolveSampleRatio({ dev, ratio: sampleRatio })) }),
+		spanProcessors: [
+			createRedactingSpanProcessor(),
+			new BatchSpanProcessor({ exporter: new OTLPTraceExporter({ url: collectorSignalUrl(collectorUrl, "traces") }) }),
+		],
+	});
+	trace.setGlobalTracerProvider(tracerProvider);
+	context.setGlobalContextManager(new StackContextManager().enable());
+	propagation.setGlobalPropagator(new W3CTraceContextPropagator());
+
+	const meterProvider = new MeterProvider({
+		readers: [
+			new PeriodicExportingMetricReader({
+				exporter: new OTLPMetricExporter({ url: collectorSignalUrl(collectorUrl, "metrics") }),
+				exportIntervalMillis: METRIC_EXPORT_INTERVAL_MS,
+			}),
+		],
+		resource,
+	});
+	metrics.setGlobalMeterProvider(meterProvider);
+	recordWebVitals(meterProvider.getMeter("browser"));
+	// Web vitals often arrive only when the page is hidden; push them before the tab can go away.
+	const flushOnHide = () => {
+		if (document.visibilityState === "hidden") {
+			meterProvider.forceFlush().catch(() => undefined);
+		}
+	};
+	document.addEventListener("visibilitychange", flushOnHide);
+
+	// They use the global tracer provider and propagator registered above.
+	const instrumentations = [
+		new DocumentLoadInstrumentation(),
+		new FetchInstrumentation({
+			// Never trace the exporter's own requests.
+			ignoreUrls: collectorMatchers,
+			propagateTraceHeaderCorsUrls: createOriginMatchers(apiOrigins),
+			sanitizeUrl: stripUrl,
+		}),
+	];
+	for (const instrumentation of instrumentations) {
+		instrumentation.enable();
+	}
+	const stopErrors = listenForBrowserErrors();
+
+	started = {
+		shutdown: async () => {
+			stopErrors();
+			for (const instrumentation of instrumentations) {
+				instrumentation.disable();
+			}
+			document.removeEventListener("visibilitychange", flushOnHide);
+			await Promise.all([tracerProvider.shutdown(), meterProvider.shutdown()]);
+			started = undefined;
+		},
+	};
+	return started;
+};

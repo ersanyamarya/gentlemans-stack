@@ -11,6 +11,9 @@
   "include": ["src/**/*.ts"],
   "references": [
     {
+      "path": "../observability/tsconfig.lib.json"
+    },
+    {
       "path": "../app-errors/tsconfig.lib.json"
     }
   ]

@@ -3,6 +3,7 @@
   "entry": [
     "src/index.{ts,tsx,js,jsx}",
     "src/main.{ts,tsx,js,jsx}",
+    "**/src/instrument.{ts,js}",
     "scripts/**/*.mjs",
     "LOCAL_INFRA/mongo/init/*.js"
   ],
@@ -19,8 +20,15 @@
     "@gentlemans-stack/test-support",
     "@hono/node-server",
     "@nx/devkit",
+    "@opentelemetry/instrumentation-http",
+    "@opentelemetry/instrumentation-ioredis",
+    "@opentelemetry/instrumentation-mongodb",
+    "@opentelemetry/instrumentation-undici",
+    "@opentelemetry/sdk-node",
+    "@opentelemetry/sdk-trace",
     "@orpc/contract",
     "@orpc/openapi",
+    "@orpc/otel",
     "@orpc/tanstack-query",
     "@orpc/zod",
     "@react-email/components",

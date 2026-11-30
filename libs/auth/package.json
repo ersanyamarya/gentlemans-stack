@@ -14,6 +14,7 @@
   "types": "./src/index.ts",
   "dependencies": {
     "@gentlemans-stack/app-errors": "workspace:*",
+    "@gentlemans-stack/observability": "workspace:*",
     "@orpc/server": "catalog:",
     "jose": "catalog:"
   },

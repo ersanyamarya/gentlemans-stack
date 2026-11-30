@@ -1,7 +1,7 @@
 import { execFileSync } from "node:child_process";
-import { readFileSync, writeFileSync } from "node:fs";
+import { readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { builtinModules } from "node:module";
-import { basename, join } from "node:path";
+import { join } from "node:path";
 import { isHelpRequested, printHelp } from "./lib/help.mjs";
 
 const HELP = {
@@ -65,8 +65,12 @@ const getCatalogDependencies = () => {
 const getPackageRootName = (specifier) =>
 	specifier.startsWith("@") ? specifier.split("/").slice(0, 2).join("/") : specifier.split("/")[0];
 
-const getExternalBundleDependencies = (outputFile) => {
-	const bundle = readFileSync(outputFile, "utf8");
+// Every top-level .js of the output counts: besides main.js a service can build entries like instrument.js (`node --require`).
+const getExternalBundleDependencies = (outputPath) => {
+	const bundle = readdirSync(outputPath)
+		.filter((file) => file.endsWith(".js"))
+		.map((file) => readFileSync(join(outputPath, file), "utf8"))
+		.join("\n");
 	const builtins = new Set(builtinModules.flatMap((moduleName) => [moduleName, `node:${moduleName}`]));
 	const specifiers = [...bundle.matchAll(requirePattern)].map((match) => match[1]);
 
@@ -92,9 +96,8 @@ if (!(buildOptions?.main && buildOptions.outputPath)) {
 	throw new Error(`${projectName} must define nx.targets.build.options.main and outputPath.`);
 }
 
-const bundlePath = join(buildOptions.outputPath, `${basename(buildOptions.main).replace(/\.[^.]+$/, "")}.js`);
 const catalogDependencies = getCatalogDependencies();
-const externalDependencies = getExternalBundleDependencies(bundlePath);
+const externalDependencies = getExternalBundleDependencies(buildOptions.outputPath);
 const missingCatalogEntries = externalDependencies.filter((dependency) => !catalogDependencies.has(dependency));
 
 if (missingCatalogEntries.length > 0) {
