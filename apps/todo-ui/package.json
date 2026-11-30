@@ -4,6 +4,7 @@
   "private": true,
   "dependencies": {
     "@better-auth/passkey": "catalog:",
+    "@gentlemans-stack/audit-model": "workspace:*",
     "@gentlemans-stack/design-system": "workspace:*",
     "@gentlemans-stack/observability": "workspace:*",
     "@gentlemans-stack/todo-contracts": "workspace:*",

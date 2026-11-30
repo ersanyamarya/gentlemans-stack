@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { ActiveWorkspaceProvider } from "../workspaces/active-workspace";
 import { type WorkspaceSection, WorkspaceSettings } from "./workspace-settings";
@@ -27,6 +27,28 @@ vi.mock("../../lib/iam-orpc", async () => {
 	const { skipToken } = await import("@tanstack/react-query");
 	return {
 		iamOrpc: {
+			audit: {
+				list: {
+					infiniteOptions: (options: object) => ({
+						...options,
+						queryFn: async () => ({
+							items: [
+								{
+									action: "workspace.renamed",
+									actor: { id: "u-owner", name: "Olga Owner", type: "user" },
+									at: new Date(Date.now() - 5 * 60_000).toISOString(),
+									context: { requestId: "r1", service: "iam-service" },
+									id: "e".repeat(24),
+									outcome: "success",
+									target: { id: WORKSPACE_ID, label: "Home", type: "workspace" },
+									workspaceId: WORKSPACE_ID,
+								},
+							],
+						}),
+						queryKey: ["audit"],
+					}),
+				},
+			},
 			invitations: {
 				create: mutation(),
 				key: () => ["invitations"],
@@ -102,6 +124,22 @@ describe("WorkspaceSettings", () => {
 		expect(screen.queryByRole("button", { name: "Invite member" })).toBeNull();
 		expect(screen.queryByLabelText("Role of Adam Admin")).toBeNull();
 		expect(screen.queryByRole("button", { name: "Remove Adam Admin" })).toBeNull();
+	});
+
+	it("shows an owner and an admin the trail with a readable action and a relative time", async () => {
+		renderPage("u-admin", "activity");
+
+		expect(await screen.findByText("Renamed the workspace")).toBeTruthy();
+		expect(within(screen.getByRole("table")).getByText("Olga Owner")).toBeTruthy();
+		expect(screen.getByText("5 minutes ago")).toBeTruthy();
+		expect(screen.getByText("Done")).toBeTruthy();
+	});
+
+	it("shows a member the members list, not the trail, even when asked for it", async () => {
+		renderPage("u-member", "activity");
+
+		expect(await screen.findByText("Adam Admin")).toBeTruthy();
+		expect(screen.queryByText("Renamed the workspace")).toBeNull();
 	});
 
 	it("lists an invited email in the members as Pending for people who can invite, and hides it from a member", async () => {

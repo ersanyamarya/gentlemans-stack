@@ -22,6 +22,7 @@ const WorkspacePart = () => {
 	const items: { id: WorkspaceSection; label: string }[] = [
 		{ id: "members", label: m.ws_tab_members() },
 		...(can("member:invite") ? [{ id: "invites" as const, label: m.ws_tab_invites() }] : []),
+		...(can("audit:read") ? [{ id: "activity" as const, label: m.ws_tab_activity() }] : []),
 		{ id: "general", label: m.ws_tab_general() },
 	];
 	const current = section ?? "members";

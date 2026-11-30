@@ -1,0 +1,55 @@
+import { createIamRequest, signUp, throwawayEmail } from "./env";
+import { createWorkspace, expect, test } from "./fixtures";
+
+const INVITE_LINK = /\/dashboard\/invite\/.+/;
+
+test("an owner sees a rename under Activity; an invited member sees no Activity section", async ({ browser, page, password }) => {
+	const stamp = Date.now();
+	const workspaceName = `E2E activity ${stamp}`;
+	const renamed = `${workspaceName} renamed`;
+	await page.goto("/dashboard");
+	await page.waitForLoadState("networkidle");
+	await createWorkspace({ name: workspaceName, page });
+
+	// The owner renames the workspace and finds the row.
+	await page.goto("/dashboard/settings/workspace?section=general");
+	await page.waitForLoadState("networkidle");
+	await page.getByRole("textbox", { exact: true, name: "Name" }).fill(renamed);
+	await page.getByRole("button", { exact: true, name: "Save" }).click();
+	await expect(page.getByText("Workspace renamed.")).toBeVisible();
+	await page.goto("/dashboard/settings/workspace?section=activity");
+	await page.waitForLoadState("networkidle");
+	const table = page.getByRole("table");
+	await expect(table.getByText("Renamed the workspace")).toBeVisible();
+	await expect(table.getByText("Done").first()).toBeVisible();
+
+	// A second user joins as a member.
+	const memberEmail = throwawayEmail();
+	const api = await createIamRequest();
+	await signUp({ api, email: memberEmail, password });
+	await page.goto("/dashboard/settings/workspace?section=invites");
+	await page.waitForLoadState("networkidle");
+	await page.getByRole("button", { name: "Invite member" }).click();
+	const dialog = page.getByRole("dialog", { name: "Invite members" });
+	await dialog.getByLabel("Email 1", { exact: true }).fill(memberEmail);
+	await dialog.getByRole("button", { name: "Create invite links" }).click();
+	const ready = page.getByRole("dialog", { name: "Invite links ready" });
+	const link = await ready.getByRole("textbox", { exact: true, name: memberEmail }).inputValue();
+	expect(link).toMatch(INVITE_LINK);
+
+	const memberContext = await browser.newContext({ storageState: await api.storageState() });
+	await api.dispose();
+	const memberPage = await memberContext.newPage();
+	try {
+		await memberPage.goto(link);
+		await memberPage.waitForLoadState("networkidle");
+		// The page and the pending-invitations banner both offer the button; either one accepts.
+		await memberPage.getByRole("button", { name: "Join workspace" }).first().click();
+		await memberPage.goto("/dashboard/settings/workspace");
+		await memberPage.waitForLoadState("networkidle");
+		await expect(memberPage.getByRole("button", { name: "Members" })).toBeVisible();
+		await expect(memberPage.getByRole("button", { name: "Activity" })).toHaveCount(0);
+	} finally {
+		await memberContext.close();
+	}
+});
