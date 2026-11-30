@@ -5,24 +5,13 @@ Work that is planned but not started. When an item ships, delete it here and rec
 
 ## IAM follow-ups
 
-The IAM service, login, sign-up and the protected `/dashboard` are done. These are the open pieces.
+The IAM service, login, sign-up and the protected `/dashboard` are done. These are the open pieces, most important first: security gaps, then correctness, then features, then ideas.
 
-### Login in todo-mobile (was IAM Phase 8, optional)
+### Known gaps from the IAM security review
 
-**Value:** The Flutter app signs in and out against IAM with Better Auth's REST API, keeps the session token, and
-shows the signed-in user. It talks only to IAM, like todo-ui.
-**Done when:**
-
-- `pnpm nx run todo-mobile:format`, `pnpm nx run todo-mobile:analyze` and `pnpm nx run todo-mobile:test` pass (skill
-  `flutter-quality-gate`).
-- Manual check on `pnpm nx run todo-mobile:run`: sign in, see the signed-in state, sign out.
-
-| Done | Task | Model |
-|---|---|---|
-| [ ] | Add `http` and `flutter_secure_storage` to `apps/todo-mobile/pubspec.yaml`. Add `lib/core/auth/` with an auth client that signs in and up through REST, reads `set-auth-token`, keeps the token in secure storage, and calls get-session with `Authorization: Bearer` (bearer plugin). It logs through `package:logging`, never the token. | Sonnet 5.5 |
-| [ ] | Add a login page and a redirect guard via the `add-flutter-page` skill (`go_router` in `lib/core/router`), with widget tests using a fake auth client. | Sonnet 5.5 |
-| [ ] | Docs: `apps/todo-mobile/README.md` (IAM URL, how to run against local IAM) and a learnings entry for any quirk. Run `node scripts/docs-lint.mjs`. | Haiku 5.5 |
-
+- The shared Mongo user can read Better Auth's collections: give iam-service its own user or database in production.
+- The cookie cache delays bans and revocations by up to 300 seconds on cookie requests (bearer requests are immediate).
+- Local infra publishes Mongo, Redis and the admin UIs on all interfaces; bind them to `127.0.0.1`.
 
 ### Workspaces follow-ups
 
@@ -49,6 +38,22 @@ shows the signed-in user. It talks only to IAM, like todo-ui.
   todo-service will.
 - Keep the default output unchanged, and test both cases in `generator.spec.js`.
 
+### Login in todo-mobile (was IAM Phase 8, optional)
+
+**Value:** The Flutter app signs in and out against IAM with Better Auth's REST API, keeps the session token, and
+shows the signed-in user. It talks only to IAM, like todo-ui.
+**Done when:**
+
+- `pnpm nx run todo-mobile:format`, `pnpm nx run todo-mobile:analyze` and `pnpm nx run todo-mobile:test` pass (skill
+  `flutter-quality-gate`).
+- Manual check on `pnpm nx run todo-mobile:run`: sign in, see the signed-in state, sign out.
+
+| Done | Task | Model |
+|---|---|---|
+| [ ] | Add `http` and `flutter_secure_storage` to `apps/todo-mobile/pubspec.yaml`. Add `lib/core/auth/` with an auth client that signs in and up through REST, reads `set-auth-token`, keeps the token in secure storage, and calls get-session with `Authorization: Bearer` (bearer plugin). It logs through `package:logging`, never the token. | Sonnet 5.5 |
+| [ ] | Add a login page and a redirect guard via the `add-flutter-page` skill (`go_router` in `lib/core/router`), with widget tests using a fake auth client. | Sonnet 5.5 |
+| [ ] | Docs: `apps/todo-mobile/README.md` (IAM URL, how to run against local IAM) and a learnings entry for any quirk. Run `node scripts/docs-lint.mjs`. | Haiku 5.5 |
+
 ### JWT for service-to-service (future)
 
 - Add Better Auth's `jwt` plugin, with `/api/auth/jwks` and `definePayload` emitting `sub`, `email`, `name`, `picture`
@@ -68,13 +73,6 @@ shows the signed-in user. It talks only to IAM, like todo-ui.
 - Magic links and SSO providers.
 - Changing email, email verification and resend, custom roles and permissions, and a Cloud Run deploy config for iam-service.
 - Swapping Better Auth's limiter to `libs/rate-limit` storage.
-
-
-### Known gaps from the IAM security review
-
-- The shared Mongo user can read Better Auth's collections: give iam-service its own user or database in production.
-- The cookie cache delays bans and revocations by up to 300 seconds on cookie requests (bearer requests are immediate).
-- Local infra publishes Mongo, Redis and the admin UIs on all interfaces; bind them to `127.0.0.1`.
 
 ## Stack roadmap
 
