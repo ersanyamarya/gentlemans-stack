@@ -23,6 +23,8 @@ skill, and run the `flutter-quality-gate` skill before you finish.
 
 ## Design tokens
 
+![tokens.json generates the web CSS, the Flutter themes and the email constants, and generate-check fails when one is stale](diagrams/design-tokens-pipeline.svg)
+
 Edit `ui-libs/design-tokens/src/tokens.json`, then run `pnpm nx run design-tokens:generate`. It rewrites these outputs.
 
 - `app_tokens.g.dart` and the bundled fonts in every Flutter app.

@@ -2,6 +2,8 @@
 
 Design tokens for the stack: `src/tokens.json` is the only definition of the stack's colors (light and dark), radii, border width, font and motion.
 
+![tokens.json generates the web CSS, the Flutter themes and the email constants, and generate-check fails when one is stale](../../docs/diagrams/design-tokens-pipeline.svg)
+
 ## API
 
 - `@gentlemans-stack/design-tokens/tokens.json`: the token source that every generated output reads.

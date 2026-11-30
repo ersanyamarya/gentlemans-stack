@@ -1,0 +1,134 @@
+<svg
+	aria-labelledby="schema-driven-form-title schema-driven-form-desc"
+	height="240"
+	role="img"
+	viewBox="0 0 792 240"
+	width="792"
+	xmlns="http://www.w3.org/2000/svg">
+	<title id="schema-driven-form-title">Schema-driven form</title>
+	<desc id="schema-driven-form-desc">
+		A Zod schema annotated with ui meta feeds useAppForm and, through an optional defineLayout, SchemaFields, which renders the
+		form.
+	</desc>
+	<defs>
+		<marker id="schema-driven-form-ar" markerHeight="6" markerWidth="8" orient="auto" refX="7" refY="3">
+			<polygon class="arr" points="0 0, 8 3, 0 6" />
+		</marker>
+		<marker id="schema-driven-form-aa" markerHeight="6" markerWidth="8" orient="auto" refX="7" refY="3">
+			<polygon class="arra" points="0 0, 8 3, 0 6" />
+		</marker>
+		<style>
+		:root {
+			--paper: #efede8;
+			--raised: #faf9f6;
+			--ink: #1b1a18;
+			--muted: #66625a;
+			--rule: #d8d4cc;
+			--accent: #c2410c;
+			--tint: rgba(194, 65, 12, 0.08);
+		}
+		@media (prefers-color-scheme: dark) {
+			:root {
+				--paper: #141311;
+				--raised: #1d1c1a;
+				--ink: #f3f1ec;
+				--muted: #a39f95;
+				--rule: rgba(243, 241, 236, 0.18);
+				--accent: #ff7a33;
+				--tint: rgba(255, 122, 51, 0.14);
+			}
+		}
+		text {
+			font-family: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+			font-size: 12px;
+			fill: var(--muted);
+		}
+		.bg {
+			fill: var(--paper);
+		}
+		.mask {
+			fill: var(--paper);
+		}
+		.box {
+			fill: var(--raised);
+			stroke: var(--ink);
+			stroke-width: 1;
+		}
+		.store {
+			fill: var(--raised);
+			stroke: var(--muted);
+			stroke-width: 1;
+		}
+		.zone {
+			fill: none;
+			stroke: var(--rule);
+			stroke-width: 1;
+		}
+		.dash {
+			stroke-dasharray: 4 4;
+		}
+		.focal {
+			fill: var(--tint);
+			stroke: var(--accent);
+			stroke-width: 1;
+		}
+		.n {
+			font-size: 16px;
+			font-weight: 600;
+			fill: var(--ink);
+		}
+		.s {
+			font-size: 12px;
+			fill: var(--muted);
+		}
+		.a {
+			fill: var(--accent);
+		}
+		.k {
+			font-size: 12px;
+			font-weight: 600;
+			fill: var(--ink);
+		}
+		.line {
+			fill: none;
+			stroke: var(--muted);
+			stroke-width: 1;
+		}
+		.lacc {
+			fill: none;
+			stroke: var(--accent);
+			stroke-width: 1.2;
+		}
+		.arr {
+			fill: var(--muted);
+		}
+		.arra {
+			fill: var(--accent);
+		}
+		</style>
+	</defs>
+	<rect class="bg" height="100%" width="100%" />
+	<path class="line" d="M168 144 H224" marker-end="url(#schema-driven-form-ar)" />
+	<path class="line" d="M368 144 H424" marker-end="url(#schema-driven-form-ar)" />
+	<path class="line" d="M568 144 H624" marker-end="url(#schema-driven-form-ar)" />
+	<path class="line dash" d="M96 112 V56 Q96 48 104 48 H224" marker-end="url(#schema-driven-form-ar)" />
+	<path class="line dash" d="M368 48 H488 Q496 48 496 56 V112" marker-end="url(#schema-driven-form-ar)" />
+	<rect class="mask" height="16" width="48" x="404" y="24" />
+	<text class="s" text-anchor="middle" x="428" y="36">layout</text>
+	<rect class="focal" height="64" rx="6" width="144" x="24" y="112" />
+	<text class="n" text-anchor="middle" x="96" y="140">Zod schema</text>
+	<text class="s" text-anchor="middle" x="96" y="160">ui.* meta</text>
+	<rect class="box dash" height="64" rx="6" width="144" x="224" y="16" />
+	<text class="n" text-anchor="middle" x="296" y="44">defineLayout</text>
+	<text class="s" text-anchor="middle" x="296" y="64">rows, steps, visibility</text>
+	<rect class="box" height="64" rx="6" width="144" x="224" y="112" />
+	<text class="n" text-anchor="middle" x="296" y="140">useAppForm</text>
+	<text class="s" text-anchor="middle" x="296" y="160">defaults, validators</text>
+	<rect class="box" height="64" rx="6" width="144" x="424" y="112" />
+	<text class="n" text-anchor="middle" x="496" y="140">SchemaFields</text>
+	<text class="s" text-anchor="middle" x="496" y="160">a widget per field</text>
+	<rect class="box" height="64" rx="6" width="144" x="624" y="112" />
+	<text class="n" text-anchor="middle" x="696" y="140">Form</text>
+	<text class="s" text-anchor="middle" x="696" y="160">validated fields</text>
+	<text class="s" x="24" y="216">One schema defines the fields, the validation and the defaults.</text>
+</svg>

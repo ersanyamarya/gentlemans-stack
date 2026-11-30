@@ -44,6 +44,8 @@ invitations), with its data in `domains/workspace-domain`.
 
 ![Other services ask IAM for the session; only IAM reads the auth collections in MongoDB](diagrams/iam-boundary.svg)
 
+![How a browser or a service call becomes a session: todo-service asks iam-service with the cookie cache off and caches the answer for the TTL](diagrams/auth-session-flow.svg)
+
 - Better Auth is mounted at `/api/auth` through the `mounts` seam of `libs/server-setup`, which also merges Better Auth's
   OpenAPI into `/docs`.
 - IAM owns the `user`, `session`, `account` and `verification` collections. Every service shares one `gentlemans-stack`
@@ -58,11 +60,15 @@ The details are in [the IAM service README](../services/iam-service/README.md).
 `libs/observability` is the OpenTelemetry layer, covering traces, metrics and logs over OTLP to the local Collector and
 Grafana in `LOCAL_INFRA`. [Its README](../libs/observability/README.md) lists the subpaths and env vars.
 
+![The browser and the services send telemetry over OTLP to the Collector, which forwards it to Grafana](diagrams/observability-path.svg)
+
 - A service loads it as a second esbuild entry, `src/instrument.ts`, with `node --require ./instrument.js main.js`.
 - `apps/todo-ui` starts `/web` from the root route.
 - Every API is a no-op when `OTEL_SDK_DISABLED=true`, which tests set.
 
 ## Generator flags
+
+![The generators in dependency order: model, then contract and domain, then the service and the web app, with the mobile app standalone](diagrams/generators-chain.svg)
 
 `deployable-service` also takes `--auth=dev|iam`. The default is `dev`, the placeholder `createDevAuthProvider`. With `iam`,
 callers resolve through IAM's session endpoint with `createIamSessionAuthProvider`, and the generator adds

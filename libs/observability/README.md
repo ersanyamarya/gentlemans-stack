@@ -2,6 +2,8 @@
 
 OpenTelemetry for the stack: traces and metrics through the Node SDK over OTLP, with a light API that is a no-op until a service starts the SDK.
 
+![The browser and the services send telemetry over OTLP to the Collector, which forwards it to Grafana](../../docs/diagrams/observability-path.svg)
+
 ## API
 
 - `.` (only `@opentelemetry/api`, safe in any package or test): `withSpan(name, attributes, fn)` runs `fn` in an active span, records a throw as an error and always ends the span. `getTraceContext()` returns `{ spanId, traceId }` of the active span or `undefined`. `createMetrics()` returns the named instruments (`authFailures`, counted by `cause` where a request is rejected, and `invitesAccepted`). Request duration is not here: `instrumentation-http` already records `http.server.request.duration` for every service.

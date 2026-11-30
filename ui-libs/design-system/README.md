@@ -34,6 +34,8 @@ const form = useAppForm({ defaultValues, onSubmit: async ({ value }) => save(val
 
 ### Schema-driven forms
 
+![A Zod schema with ui meta feeds useAppForm and an optional defineLayout, and SchemaFields renders the form](../../docs/diagrams/schema-driven-form.svg)
+
 Give `useAppForm` a Zod 4 object and `<SchemaFields />` renders the whole form: `zod` is a peer dependency, and every `ui.*` helper only attaches typed meta with `.meta()`, so the schema still validates, parses and infers like any other.
 
 ```tsx

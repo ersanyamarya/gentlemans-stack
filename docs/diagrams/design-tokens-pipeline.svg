@@ -1,0 +1,141 @@
+<svg
+	aria-labelledby="design-tokens-pipeline-title design-tokens-pipeline-desc"
+	height="304"
+	role="img"
+	viewBox="0 0 800 304"
+	width="800"
+	xmlns="http://www.w3.org/2000/svg">
+	<title id="design-tokens-pipeline-title">Design tokens pipeline</title>
+	<desc id="design-tokens-pipeline-desc">
+		One token file generates the web CSS, each Flutter app theme and the email constants, and a check fails when any output is
+		stale.
+	</desc>
+	<defs>
+		<marker id="design-tokens-pipeline-ar" markerHeight="6" markerWidth="8" orient="auto" refX="7" refY="3">
+			<polygon class="arr" points="0 0, 8 3, 0 6" />
+		</marker>
+		<marker id="design-tokens-pipeline-aa" markerHeight="6" markerWidth="8" orient="auto" refX="7" refY="3">
+			<polygon class="arra" points="0 0, 8 3, 0 6" />
+		</marker>
+		<style>
+		:root {
+			--paper: #efede8;
+			--raised: #faf9f6;
+			--ink: #1b1a18;
+			--muted: #66625a;
+			--rule: #d8d4cc;
+			--accent: #c2410c;
+			--tint: rgba(194, 65, 12, 0.08);
+		}
+		@media (prefers-color-scheme: dark) {
+			:root {
+				--paper: #141311;
+				--raised: #1d1c1a;
+				--ink: #f3f1ec;
+				--muted: #a39f95;
+				--rule: rgba(243, 241, 236, 0.18);
+				--accent: #ff7a33;
+				--tint: rgba(255, 122, 51, 0.14);
+			}
+		}
+		text {
+			font-family: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+			font-size: 12px;
+			fill: var(--muted);
+		}
+		.bg {
+			fill: var(--paper);
+		}
+		.mask {
+			fill: var(--paper);
+		}
+		.box {
+			fill: var(--raised);
+			stroke: var(--ink);
+			stroke-width: 1;
+		}
+		.store {
+			fill: var(--raised);
+			stroke: var(--muted);
+			stroke-width: 1;
+		}
+		.zone {
+			fill: none;
+			stroke: var(--rule);
+			stroke-width: 1;
+		}
+		.dash {
+			stroke-dasharray: 4 4;
+		}
+		.focal {
+			fill: var(--tint);
+			stroke: var(--accent);
+			stroke-width: 1;
+		}
+		.n {
+			font-size: 16px;
+			font-weight: 600;
+			fill: var(--ink);
+		}
+		.s {
+			font-size: 12px;
+			fill: var(--muted);
+		}
+		.a {
+			fill: var(--accent);
+		}
+		.k {
+			font-size: 12px;
+			font-weight: 600;
+			fill: var(--ink);
+		}
+		.line {
+			fill: none;
+			stroke: var(--muted);
+			stroke-width: 1;
+		}
+		.lacc {
+			fill: none;
+			stroke: var(--accent);
+			stroke-width: 1.2;
+		}
+		.arr {
+			fill: var(--muted);
+		}
+		.arra {
+			fill: var(--accent);
+		}
+		</style>
+	</defs>
+	<rect class="bg" height="100%" width="100%" />
+	<path class="line" d="M184 112 H228 Q236 112 236 104 V64 Q236 56 244 56 H288" marker-end="url(#design-tokens-pipeline-ar)" />
+	<path class="line" d="M184 136 H288" marker-end="url(#design-tokens-pipeline-ar)" />
+	<path class="line" d="M184 160 H228 Q236 160 236 168 V208 Q236 216 244 216 H288" marker-end="url(#design-tokens-pipeline-ar)" />
+	<path
+		class="line dash"
+		d="M528 56 H568 Q576 56 576 64 V104 Q576 112 584 112 H592"
+		marker-end="url(#design-tokens-pipeline-ar)" />
+	<path class="line dash" d="M528 136 H592" marker-end="url(#design-tokens-pipeline-ar)" />
+	<path
+		class="line dash"
+		d="M528 216 H568 Q576 216 576 208 V168 Q576 160 584 160 H592"
+		marker-end="url(#design-tokens-pipeline-ar)" />
+	<rect class="focal" height="96" rx="6" width="160" x="24" y="88" />
+	<text class="n" text-anchor="middle" x="104" y="116">tokens.json</text>
+	<text class="s" text-anchor="middle" x="104" y="136">ui-libs/design-tokens</text>
+	<text class="s" text-anchor="middle" x="104" y="152">src/tokens.json</text>
+	<rect class="box" height="64" rx="6" width="240" x="288" y="24" />
+	<text class="n" text-anchor="middle" x="408" y="52">Web</text>
+	<text class="s" text-anchor="middle" x="408" y="72">tokens.css</text>
+	<rect class="box" height="64" rx="6" width="240" x="288" y="104" />
+	<text class="n" text-anchor="middle" x="408" y="132">Flutter apps</text>
+	<text class="s" text-anchor="middle" x="408" y="152">app_tokens.g.dart</text>
+	<rect class="box" height="64" rx="6" width="240" x="288" y="184" />
+	<text class="n" text-anchor="middle" x="408" y="212">Email</text>
+	<text class="s" text-anchor="middle" x="408" y="232">email-tokens.g.ts</text>
+	<rect class="store" height="96" rx="6" width="184" x="592" y="88" />
+	<text class="n" text-anchor="middle" x="684" y="116">generate-check</text>
+	<text class="s" text-anchor="middle" x="684" y="136">fails on a stale output</text>
+	<text class="s" x="24" y="208">design-tokens:generate</text>
+	<text class="s" x="24" y="288">Generated files are never hand-edited.</text>
+</svg>
