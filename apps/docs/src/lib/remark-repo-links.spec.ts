@@ -4,6 +4,7 @@ import { remarkRepoLinks } from "./remark-repo-links";
 
 const REPO_ROOT = "/repo";
 const GITHUB = "https://github.com/owner/repo/blob/main";
+const RAW = "https://raw.githubusercontent.com/owner/repo/main";
 const SITE_PAGES: Record<string, string> = {
 	"docs/backlog.md": "/docs/backlog",
 	"libs/auth/README.md": "/docs/reference/auth",
@@ -14,9 +15,12 @@ const rewrite = (url: string, filePath = "/repo/docs/backlog.md") => {
 		children: [{ children: [{ children: [{ type: "text", value: "x" }], type: "link", url }], type: "paragraph" }],
 		type: "root",
 	};
-	remarkRepoLinks({ githubBlobUrl: GITHUB, repoRoot: REPO_ROOT, siteUrl: (repoPath) => SITE_PAGES[repoPath] })(tree, {
-		path: filePath,
-	});
+	remarkRepoLinks({ githubBlobUrl: GITHUB, githubRawUrl: RAW, repoRoot: REPO_ROOT, siteUrl: (repoPath) => SITE_PAGES[repoPath] })(
+		tree,
+		{
+			path: filePath,
+		}
+	);
 	const [paragraph] = tree.children;
 	return paragraph?.type === "paragraph" && paragraph.children[0]?.type === "link" ? paragraph.children[0].url : undefined;
 };
@@ -39,9 +43,30 @@ describe("remarkRepoLinks", () => {
 		}
 	});
 
+	it("sends an image to the raw GitHub URL and leaves a remote image alone", () => {
+		const tree: Root = {
+			children: [
+				{
+					children: [
+						{ alt: "a", type: "image", url: "../assets/logo.png" },
+						{ alt: "b", type: "image", url: "https://example.com/b.png" },
+					],
+					type: "paragraph",
+				},
+			],
+			type: "root",
+		};
+		remarkRepoLinks({ githubBlobUrl: GITHUB, githubRawUrl: RAW, repoRoot: REPO_ROOT, siteUrl: () => undefined })(tree, {
+			path: "/repo/docs/backlog.md",
+		});
+		expect(tree.children[0]).toMatchObject({
+			children: [{ url: `${RAW}/assets/logo.png` }, { url: "https://example.com/b.png" }],
+		});
+	});
+
 	it("rewrites reference-style link definitions too", () => {
 		const tree: Root = { children: [{ identifier: "a", label: "a", type: "definition", url: "learnings.md" }], type: "root" };
-		remarkRepoLinks({ githubBlobUrl: GITHUB, repoRoot: REPO_ROOT, siteUrl: () => undefined })(tree, {
+		remarkRepoLinks({ githubBlobUrl: GITHUB, githubRawUrl: RAW, repoRoot: REPO_ROOT, siteUrl: () => undefined })(tree, {
 			path: "/repo/docs/backlog.md",
 		});
 		expect(tree.children[0]).toMatchObject({ url: `${GITHUB}/docs/learnings.md` });

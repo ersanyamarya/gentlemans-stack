@@ -10,19 +10,24 @@ import {
 	type metaSchema,
 } from "fumadocs-mdx/config";
 import { z } from "zod";
-import { referencePath } from "./src/lib/reference-path";
+import sitePages from "./site-pages.json";
+import { referenceUrl } from "./src/lib/reference-path";
 import { remarkRepoLinks } from "./src/lib/remark-repo-links";
 import { remarkStripTitle } from "./src/lib/remark-strip-title";
 
 // Nx and Vite both run from apps/docs, and Fumadocs resolves `dir` against that working directory too.
 const REPO_ROOT = path.resolve("../..");
 
-// The pages of docs/ that go on the site. The plan, the template and the docs map stay off; every listed page needs a
-// `title` in its frontmatter.
-const DOCS_PAGES = ["backlog.md"];
+// The pages of docs/ that go on the site, one list shared with scripts/docs-lint.mjs. The plan, the template and the docs
+// map stay off; every listed page needs a `title` and `description` in its frontmatter.
+const DOCS_PAGES = z.array(z.string()).parse(sitePages);
 
-// Package READMEs, read in place and shown under Reference. Their title comes from the README's own h1.
+// The root README, the local infrastructure README, the connectors overview and every package README, read in place and shown
+// under Reference. Their title comes from the README's own h1.
 const REFERENCE_FILES = [
+	"README.md",
+	"LOCAL_INFRA/README.md",
+	"connectors/README.md",
 	...globSync("{apps,connectors,contracts,domains,libs,models,services,tools,ui-libs}/*/README.md", { cwd: REPO_ROOT }),
 	...globSync("platforms/*/*/README.md", { cwd: REPO_ROOT }),
 ].sort();
@@ -30,7 +35,6 @@ const REFERENCE_FILES = [
 const pageSchema = frontmatterSchema.extend({ status: z.enum(["draft", "verified"]).optional() });
 
 const H1_LINE = /^# (.+)$/m;
-const MD_EXTENSION = /\.md$/;
 
 const firstHeading = (source: string) => H1_LINE.exec(source)?.[1]?.trim() ?? "Untitled";
 
@@ -40,7 +44,7 @@ const siteUrl = (repoPath: string) => {
 	if (path.posix.dirname(repoPath) === "docs" && DOCS_PAGES.includes(path.posix.basename(repoPath))) {
 		return `/docs/${path.posix.basename(repoPath, ".md")}`;
 	}
-	return REFERENCE_FILES.includes(repoPath) ? `/docs/${referencePath(repoPath).replace(MD_EXTENSION, "")}` : undefined;
+	return REFERENCE_FILES.includes(repoPath) ? referenceUrl(repoPath) : undefined;
 };
 
 // Annotated so the declaration emit stays portable (TS2883).
@@ -63,7 +67,12 @@ export default defineConfig({
 			remarkStripTitle,
 			[
 				remarkRepoLinks,
-				{ githubBlobUrl: "https://github.com/ersanyamarya/gentlemans-stack/blob/main", repoRoot: REPO_ROOT, siteUrl },
+				{
+					githubBlobUrl: "https://github.com/ersanyamarya/gentlemans-stack/blob/main",
+					githubRawUrl: "https://raw.githubusercontent.com/ersanyamarya/gentlemans-stack/main",
+					repoRoot: REPO_ROOT,
+					siteUrl,
+				},
 			],
 			...plugins,
 		],

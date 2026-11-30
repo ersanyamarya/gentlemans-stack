@@ -4,6 +4,8 @@ import type { Nodes, Root } from "mdast";
 export type RepoLinksOptions = {
 	/** `https://github.com/<owner>/<repo>/blob/<branch>`, the prefix for files that are not on the site */
 	githubBlobUrl: string;
+	/** `https://raw.githubusercontent.com/<owner>/<repo>/<branch>`, the prefix for images, which a blob page cannot serve */
+	githubRawUrl: string;
 	/** absolute path of the repository root */
 	repoRoot: string;
 	/** the site URL of a repo-relative file, or undefined when the file is not a site page */
@@ -12,7 +14,7 @@ export type RepoLinksOptions = {
 
 const SCHEME = /^[a-z][a-z\d+.-]*:/i;
 
-const rewrite = (href: string, fromDir: string, options: RepoLinksOptions) => {
+const rewrite = (href: string, fromDir: string, options: RepoLinksOptions, isImage = false) => {
 	if (SCHEME.test(href) || href.startsWith("#") || href.startsWith("/")) {
 		return href;
 	}
@@ -26,12 +28,13 @@ const rewrite = (href: string, fromDir: string, options: RepoLinksOptions) => {
 	if (repoPath.startsWith("..")) {
 		return href;
 	}
-	return `${options.siteUrl(repoPath) ?? `${options.githubBlobUrl}/${repoPath}`}${hash}`;
+	const fileUrl = isImage ? `${options.githubRawUrl}/${repoPath}` : `${options.githubBlobUrl}/${repoPath}`;
+	return `${options.siteUrl(repoPath) ?? fileUrl}${hash}`;
 };
 
 const visit = (node: Nodes, fromDir: string, options: RepoLinksOptions) => {
-	if (node.type === "link" || node.type === "definition") {
-		node.url = rewrite(node.url, fromDir, options);
+	if (node.type === "link" || node.type === "definition" || node.type === "image") {
+		node.url = rewrite(node.url, fromDir, options, node.type === "image");
 	}
 	if ("children" in node) {
 		for (const child of node.children) {
@@ -41,7 +44,7 @@ const visit = (node: Nodes, fromDir: string, options: RepoLinksOptions) => {
 };
 
 // Relative links in a page point at repo files. A link to another site page becomes its site URL (the router adds the
-// base path); any other repo file becomes its GitHub URL, so links that work on GitHub keep working on the site.
+// base path); any other repo file becomes its GitHub URL (raw for images), so links that work on GitHub keep working on the site.
 export const remarkRepoLinks = (options: RepoLinksOptions) => (tree: Root, file: { path?: string }) => {
 	if (file.path) {
 		visit(tree, path.dirname(file.path), options);
