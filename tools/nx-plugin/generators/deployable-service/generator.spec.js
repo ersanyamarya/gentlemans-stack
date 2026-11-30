@@ -6,6 +6,15 @@ const { deployableServiceGenerator } = require("./generator");
 const RUN_INSTRUMENTATION = /runInstrumentation\(\{ serviceName: ["']notifications-api["'] \}\)/;
 const SERVICE_SERVER_RATE_LIMITER_OPTION = /serviceServerApp\(router, \{[\s\S]*rateLimiter,/;
 
+const DEV_AUTH_PROVIDER = /createDevAuthProvider\(\)/;
+const AUTH_PROVIDER_PARAM = /authProvider: AuthProvider<RequestContext, unknown>/;
+const AUTHENTICATE_WITH_PROVIDER = /createAuthenticateMiddleware<RequestContext, unknown>\(authProvider\)/;
+const IAM_PROVIDER_CALL = /createIamSessionAuthProvider\(\{/;
+const GET_SESSION_PATH = /\/api\/auth\/get-session/;
+const IAM_URL_ENV = /NOTIFICATIONS_API_IAM_URL/;
+const IAM_TIMEOUT_ENV = /NOTIFICATIONS_API_IAM_TIMEOUT_MS/;
+const SPEC_DEV_PROVIDER = /authProvider: createDevAuthProvider\(\)/;
+
 const createWorkspaceTree = () => {
 	const tree = createTreeWithEmptyWorkspace();
 	tree.write("pnpm-workspace.yaml", 'packages:\n  - "tools/*"\nallowBuilds:\n  protobufjs: true\n');
@@ -121,6 +130,35 @@ describe("deployableServiceGenerator", () => {
 		assert.ok(!tree.read(`${root}/src/lib/create-app.ts`, "utf8").includes("observability"));
 		assert.ok(!tree.read(`${root}/README.md`, "utf8").includes("OTEL_"));
 		assert.ok(!tree.read(`${root}/cloud-run.config.sh`, "utf8").includes("OTEL_"));
+	});
+
+	it("authenticates with the dev provider by default", async () => {
+		const tree = await generateService();
+		const root = "services/notifications-api";
+
+		assert.match(tree.read(`${root}/src/lib/create-app.ts`, "utf8"), DEV_AUTH_PROVIDER);
+		assert.ok(!tree.read(`${root}/src/lib/create-app.ts`, "utf8").includes("authProvider"));
+		assert.ok(!tree.read(`${root}/src/main.ts`, "utf8").includes("createIamSessionAuthProvider"));
+		assert.ok(!tree.read(`${root}/src/lib/config/index.ts`, "utf8").includes("_IAM_"));
+	});
+
+	it("resolves callers through IAM with --auth=iam", async () => {
+		const tree = await generateService({ auth: "iam" });
+		const root = "services/notifications-api";
+		const createApp = tree.read(`${root}/src/lib/create-app.ts`, "utf8");
+		const main = tree.read(`${root}/src/main.ts`, "utf8");
+		const config = tree.read(`${root}/src/lib/config/index.ts`, "utf8");
+		const spec = tree.read(`${root}/__tests__/app.spec.ts`, "utf8");
+
+		assert.match(createApp, AUTH_PROVIDER_PARAM);
+		assert.match(createApp, AUTHENTICATE_WITH_PROVIDER);
+		assert.ok(!createApp.includes("createDevAuthProvider"));
+		assert.match(main, IAM_PROVIDER_CALL);
+		assert.match(main, GET_SESSION_PATH);
+		assert.match(config, IAM_URL_ENV);
+		assert.match(config, IAM_TIMEOUT_ENV);
+		assert.match(spec, SPEC_DEV_PROVIDER);
+		assert.ok(tree.read(`${root}/README.md`, "utf8").includes("NOTIFICATIONS_API_IAM_URL"));
 	});
 
 	it("writes a README with the API section docs-lint requires", async () => {

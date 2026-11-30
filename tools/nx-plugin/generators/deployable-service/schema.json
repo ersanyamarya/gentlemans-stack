@@ -4,6 +4,12 @@
   "title": "Deployable Service",
   "type": "object",
   "properties": {
+    "auth": {
+      "default": "dev",
+      "description": "How callers are identified. dev uses createDevAuthProvider (a placeholder); iam resolves the caller through IAM's session endpoint (createIamSessionAuthProvider) and adds the IAM_URL, timeout and session-cache settings.",
+      "enum": ["dev", "iam"],
+      "type": "string"
+    },
     "contracts": {
       "description": "Names of existing contracts/<name>-contracts packages to compose into the service router.",
       "items": {
