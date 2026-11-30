@@ -1,10 +1,6 @@
 # connector-factory
 
-Source-only shared contract for infrastructure connectors.
-
-It defines `Connector`, `ConnectorFactory`, connector health information, and normalized lifecycle
-statuses. Adapter packages depend on this package without inheriting another adapter's runtime
-dependencies.
+Source-only shared contract for infrastructure connectors. It defines `Connector`, `ConnectorFactory`, connector health information, and normalized lifecycle statuses, so adapter packages depend on it without inheriting another adapter's runtime dependencies.
 
 ## API
 
@@ -13,5 +9,7 @@ dependencies.
 
 ## Commands
 
-- `pnpm nx typecheck connector-factory`
-- `pnpm nx test connector-factory`
+```bash
+pnpm nx run connector-factory:typecheck   # type-check the package
+pnpm nx run connector-factory:test        # run the Vitest suite
+```

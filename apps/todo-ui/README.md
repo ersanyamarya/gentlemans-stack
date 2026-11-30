@@ -3,7 +3,7 @@
 Generated TanStack Start SSR application with Paraglide URL localization, Tailwind CSS v4, Vitest, and Nitro's standalone Node server output.
 
 - Locales: en, de (base: en)
-- Design system: @gentlemans-stack/design-system
+- Design system: design-system
 
 ## Routes
 
@@ -24,32 +24,28 @@ Every path also exists under `/de/`.
 
 The browser talks to iam-service through Better Auth's client (`src/lib/auth-client.ts`). The session is an httpOnly cookie set by IAM, so it never appears in `document.cookie`; requests use `credentials: "include"`.
 
+The cookie reaches IAM only when both are on the same site (same registrable domain, or one reverse proxy; `localhost` ports count as one site). IAM must list this app's origin in `IAM_SERVICE_TRUSTED_ORIGINS`, which also drives its CORS allow-list. Todo calls still send the dev bearer until tenants arrive.
+
+**The guard** is `beforeLoad` on `src/routes/dashboard.tsx`: it calls the `getSession` server function (`src/lib/session.ts`), which forwards the request's `Cookie` header to iam-service's `GET /api/auth/get-session` and treats any error as signed out. Every sub-route inherits it, on SSR and on client navigation. It is UX only; it protects nothing on the server.
+
+**Admin-only pages.** set `roles: ["admin"]` in `staticData.nav` to hide the sidebar entry from other roles, and add a `beforeLoad` that redirects when `context.user.role !== "admin"` (see `src/routes/dashboard/admin.tsx`). Both are UX only: iam-service's admin endpoints refuse a non-admin, and refuse self-ban, self-remove and changing your own role (`services/iam-service/README.md`). A ban, a revoked session or a role change reaches a browser that still holds its cookie only after `IAM_SERVICE_SESSION_COOKIE_CACHE_SECONDS`.
+
+**Add a dashboard page.** create one route file `src/routes/dashboard/<name>.tsx` with `staticData: { nav: { icon, label: () => m.<key>(), order } }`. The sidebar builds its menu from the routes that carry `staticData.nav` (see `src/features/dashboard/dashboard-nav.ts`), so nothing else changes. Add the label to `messages/en.json` and `messages/de.json`.
+
+## Configuration
+
+The browser reads `VITE_IAM_SERVICE_URL`; the server-side guard reads `IAM_SERVICE_URL`.
+
 | Variable | Default | Purpose |
 | --- | --- | --- |
 | `VITE_IAM_SERVICE_URL` | `http://localhost:33001` | Origin of iam-service. |
+| `IAM_SERVICE_URL` | `http://localhost:33001` | Server-side origin of iam-service that `getSession` asks (see The guard). |
 
-The cookie reaches IAM only when both are on the same site (same registrable domain, or one reverse proxy; `localhost` ports count as one site). IAM must list this app's origin in `IAM_SERVICE_TRUSTED_ORIGINS`, which also drives its CORS allow-list. Todo calls still send the dev bearer until tenants arrive.
+## Tests
 
-**The guard** is `beforeLoad` on `src/routes/dashboard.tsx`: it calls the `getSession` server function (`src/lib/session.ts`), which forwards the request's `Cookie` header to iam-service's `GET /api/auth/get-session` and treats any error as signed out. Every sub-route inherits it, on SSR and on client navigation. It is UX only; it protects nothing on the server. `IAM_SERVICE_URL` (server-side, default `http://localhost:33001`) sets where `getSession` asks.
+The `test` target runs the Vitest suite under `src/` (jsdom, no services).
 
-**Admin-only pages:** set `roles: ["admin"]` in `staticData.nav` to hide the sidebar entry from other roles, and add a `beforeLoad` that redirects when `context.user.role !== "admin"` (see `src/routes/dashboard/admin.tsx`). Both are UX only: iam-service's admin endpoints refuse a non-admin, and refuse self-ban, self-remove and changing your own role (`services/iam-service/README.md`). A ban, a revoked session or a role change reaches a browser that still holds its cookie only after `IAM_SERVICE_SESSION_COOKIE_CACHE_SECONDS`.
-
-**Add a dashboard page:** create one route file `src/routes/dashboard/<name>.tsx` with `staticData: { nav: { icon, label: () => m.<key>(), order } }`. The sidebar builds its menu from the routes that carry `staticData.nav` (see `src/features/dashboard/dashboard-nav.ts`), so nothing else changes. Add the label to `messages/en.json` and `messages/de.json`.
-
-## Commands
-
-- `pnpm nx dev todo-ui` — run locally.
-- `pnpm nx test todo-ui` — run tests.
-- `pnpm nx run todo-ui:e2e` — run the Playwright end-to-end tests (see Testing).
-- `pnpm nx typecheck todo-ui` — type-check the app and the e2e specs.
-- `pnpm nx build todo-ui` — build the Nitro output.
-- `pnpm nx docker:build todo-ui` — build the runtime image.
-
-## Testing
-
-`pnpm nx test todo-ui` runs the Vitest suite under `src/` (jsdom, no services).
-
-`pnpm nx run todo-ui:e2e` runs the Playwright specs in `e2e/` (chromium only) against real services. It runs locally
+The `e2e` target runs the Playwright specs in `e2e/` (chromium only) against real services. It runs locally
 only: the repo has no CI pipeline. It is not cached and is not part of `test` or `pnpm verify`.
 
 1. Once per machine: `pnpm exec playwright install chromium`.
@@ -61,3 +57,16 @@ only: the repo has no CI pipeline. It is not cached and is not part of `test` or
 saves its session cookies to `e2e/.auth/` (gitignored). The account password spec signs up its own user, so no shared
 login is ever changed. Traces, videos and the HTML report are off because they record typed password values. IAM allows
 5 sign-ups and 5 sign-ins per minute per IP and a run uses 2 of each, so wait a minute between back-to-back runs.
+
+## Commands
+
+```bash
+pnpm nx run todo-ui:typecheck       # type-check the app and the e2e specs
+pnpm nx run todo-ui:test            # run the Vitest suite
+pnpm nx run todo-ui:dev             # run locally
+pnpm nx run todo-ui:build           # build the Nitro output
+pnpm nx run todo-ui:e2e             # run the Playwright end-to-end tests (see Tests)
+pnpm nx run todo-ui:generate-i18n   # compile the Paraglide messages
+pnpm nx run todo-ui:docker:build    # build the runtime image
+pnpm nx run todo-ui:docker:run      # run the runtime image
+```

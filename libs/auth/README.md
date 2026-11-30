@@ -3,7 +3,9 @@
 Bearer-token authentication behind one small contract, plus a role check. No vendor SDK: vendor providers (Firebase and
 others) live in platform packages and implement `AuthProvider`.
 
-## Contract
+## API
+
+### Contract
 
 ```ts
 type Principal<TClaims = Record<string, unknown>> = { claims: TClaims; id: string; roles: string[] };
@@ -16,7 +18,7 @@ type AuthProvider<TContext = unknown, TClaims = Record<string, unknown>> = {
 A provider returns `undefined` when the token is not its kind (the next provider in a chain gets it) and throws when it
 handles the token and rejects it. `claims` is whatever the service needs beyond `id` and `roles`, typed by the service.
 
-## API
+### Exports
 
 | Export | What it does |
 | --- | --- |
@@ -40,7 +42,7 @@ principal, so a vendor provider can wrap them; both still fit any `AuthProvider`
 
 ## Access tokens
 
-The token is hashed (`hashToken`) and looked up (`findActiveByHash`); it is never sent to an identity provider. Order:
+The token is hashed (`hashToken`) and looked up (`findActiveByHash`); it is never sent to an identity provider. The order is.
 
 1. `resolveIntent(procedure, logger)`: the intent the procedure needs, usually from its meta (throw when it has none).
 2. Lookup: unknown, revoked or expired → `USER_UNAUTHENTICATED`.
@@ -68,4 +70,11 @@ wider type when providers differ. Roles-to-intents policy and anything product-s
 
 ## Tests
 
-`pnpm nx test auth`. Specs sit next to each source file.
+Specs sit next to each source file.
+
+## Commands
+
+```bash
+pnpm nx run auth:typecheck   # type-check the package
+pnpm nx run auth:test        # run the Vitest suite
+```

@@ -1,21 +1,19 @@
 # workspace-contracts
 
-oRPC contract for **workspace**: the typed request/response surface a service implements and clients call against.
+oRPC contract for workspace: the typed request/response surface a service implements and clients call against.
 
-## What's in here
+## API
 
 | File | Exports |
 | --- | --- |
 | workspace.contract.ts | workspaceContract |
-
-## API
 
 `workspaceContract = { audit: { list }, invitations: { accept, acceptMine, create, list, listMine, revoke }, members: { list, remove, setRole }, workspaces: { create,
 delete, get, listMine, transferOwner, update } }`.
 Every workspace-scoped procedure takes `workspaceId` and declares an `intent` in its meta (`WorkspaceContractMeta`), which
 `createRequireIntent` in `libs/auth` checks against `ROLE_INTENTS` in `workspace-model`. `create` and `listMine` have no
 intent: signing in is enough. `setRole` accepts `admin`, `member` or `viewer` only; ownership moves through `transferOwner`.
-`create` carries a `rateLimit` meta. `audit.list` (`GET /workspaces/{workspaceId}/audit`, intent `audit:read`: owner and admin) takes `action?`, `actorId?`, `cursor?` and `limit` and returns a page of events without `context.ip`, `spanId` and `traceId` (`auditPageViewSchema`). A procedure that changes something also declares an `audit` meta beside `intent` (`audit: { action, changes?, target? }`, see `@gentlemans-stack/audit-domain`); the audit middleware reads it. The service implementing it is `services/iam-service`.
+`create` carries a `rateLimit` meta. `audit.list` (`GET /workspaces/{workspaceId}/audit`, intent `audit:read`: owner and admin) takes `action?`, `actorId?`, `cursor?` and `limit` and returns a page of events without `context.ip`, `spanId` and `traceId` (`auditPageViewSchema`). A procedure that changes something also declares an `audit` meta beside `intent` (`audit: { action, changes?, target? }`, see `audit-domain`); the audit middleware reads it. The service implementing it is `services/iam-service`.
 
 ### Invitations
 
@@ -38,3 +36,9 @@ another signed-in email is `USER_UNAUTHORIZED` `email_mismatch`; `RESOURCE_CONFL
 1. Generate or update `models/workspace-model`, then compose its portable schemas into this contract.
 2. Add the remaining procedures the resource needs (create, list, update, delete, ...), each with `.route(...)`, `.input(...)`, and `.output(...)`.
 3. Implement the contract's router in the consuming service's composition root.
+
+## Commands
+
+```bash
+pnpm nx run workspace-contracts:typecheck   # type-check the package
+```

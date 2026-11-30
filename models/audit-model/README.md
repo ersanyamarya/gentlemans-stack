@@ -1,6 +1,6 @@
 # audit-model
 
-Browser-safe Zod schemas and inferred types for the **audit log**. Persistence is in
+Browser-safe Zod schemas and inferred types for the audit log. Persistence is in
 [`domains/audit-domain`](../../domains/audit-domain/README.md).
 
 ## API
@@ -19,3 +19,10 @@ Browser-safe Zod schemas and inferred types for the **audit log**. Persistence i
 `context` carries `requestId`, `service` and, when a trace is active, `traceId`, `spanId`; `ip` and `userAgent` are optional.
 
 Adding an action means adding it to `AUDIT_ACTIONS` and `AUDIT_CHANGE_FIELDS` (the spec fails if one is missing).
+
+## Commands
+
+```bash
+pnpm nx run audit-model:typecheck   # type-check the package
+pnpm nx run audit-model:test        # run the Vitest suite
+```

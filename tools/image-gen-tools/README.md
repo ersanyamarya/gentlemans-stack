@@ -3,19 +3,13 @@
 The one implementation of store and website images for a Flutter app: screen capture, the App Store and Play screenshot
 cards (iPhone, iPad, Mac, Play phone, Play tablet), the Play feature graphic, the store listing icons and the website's
 favicons, share card and screenshots. Every image is HTML/CSS rendered in Playwright's Chromium (or resized with `sharp`),
-so re-run a command after a UI or brand change. The tool is an Nx project in `tools/image-gen-tools` and runs as plain
-Node (type stripping runs `.ts` files directly, no build step). The reasoning is in
-[docs/stack.md](../../docs/stack.md#store-and-website-images).
-
-The tool holds no app data. Everything app-specific is in `apps/<app>/image-gen.config.json`, validated with Zod in
-[lib/config.ts](lib/config.ts) (screens, copy, card order, store targets, capture defines, website output). Colours
-and the font are design-token *names*: [lib/tokens.ts](lib/tokens.ts) reads their values from
-`ui-libs/design-tokens/src/tokens.json` and embeds the font's bundled files from `ui-libs/design-tokens/fonts`, so a
-render never reaches Google Fonts.
+so re-run a command after a UI or brand change.
 
 ## API
 
-This package exports no library API. It is a CLI; its commands are under [Commands](#commands).
+This package exports no library API. It is a CLI; its commands are under [Commands](#commands). The tool is an Nx project in `tools/image-gen-tools` and runs as plain
+Node (type stripping runs `.ts` files directly, no build step). The reasoning is in
+[docs/stack.md](../../docs/stack.md#store-and-website-images).
 
 ## Before you start
 
@@ -24,13 +18,19 @@ This package exports no library API. It is a CLI; its commands are under [Comman
 | Config | `apps/<app>/image-gen.config.json` | Schema and an example: [Config](#config). `todo-mobile` has one. |
 | App icon PNGs | `apps/<app>/assets/icon/light.png`, `dark.png` | Made by `flutter-brand-icons`; read only here. |
 | Logo SVG | `apps/<app>/assets/icon/source/logo.svg` | One flat black fill, tight crop. `website` draws the favicons from it. |
-| Capture harness | `integration_test/capture_test.dart`, `test_driver/integration_test.dart` | Written by the `mobile-app` generator (a later step). |
+| Capture test files | `integration_test/capture_test.dart`, `test_driver/integration_test.dart` | Written by the `mobile-app` generator (a later step). |
 | Simulators, Mac | Booted iPhone and iPad simulators; Xcode; Flutter | `capture` drives each device in `capture.devices`. |
 | Chromium | `pnpm nx run image-gen-tools:install-browser` (once) | Not run by any other target. |
 
 `--app=<name>` picks the app under `apps/`; it can be left out while only one app has a config.
 
 ## Config
+
+The tool holds no app data. Everything app-specific is in `apps/<app>/image-gen.config.json`, validated with Zod in
+[lib/config.ts](lib/config.ts) (screens, copy, card order, store targets, capture defines, website output). Colours
+and the font are design-token *names*: [lib/tokens.ts](lib/tokens.ts) reads their values from
+`ui-libs/design-tokens/src/tokens.json` and embeds the font's bundled files from `ui-libs/design-tokens/fonts`, so a
+render never reaches Google Fonts.
 
 `apps/<app>/image-gen.config.json` is validated by [lib/config.ts](lib/config.ts). Paths are app-relative;
 colour values are token names (defaults shown except `accent`, which is required); `font` is a key under `font` in
@@ -65,22 +65,6 @@ colour values are token names (defaults shown except `accent`, which is required
 }
 ```
 
-## Commands
-
-Run from the repo root as `pnpm nx run image-gen-tools:<command> [-- --app=<name>]`.
-
-| Command | What it does | Writes |
-| --- | --- | --- |
-| `install-browser` | Once: downloads Playwright's Chromium. | Playwright's cache |
-| `capture [iphone ipad duo macos]` | Runs the capture test with `flutter drive` on each booted simulator (iPhone, iPad, iPhone Duo) and on this Mac, in light then dark. | `dist/<app>/captures/<device>/[dark/]<screen>.png` |
-| `store [target...]` | Cards for each `store.targets` entry, the feature graphic, the App Store header (with `appleHeader`) and the listing icons. Naming targets renders only their cards. | `dist/<app>/store/` |
-| `website` | `favicon.svg`, `favicon.ico`, `apple-touch-icon.png`, `og-default.png`, `shots/<device>-<screen>-<light\|dark>.webp` | `website.publicDir` |
-| `youtube` | `profile-picture-800.png`, `watermark-150.png` and, with `youtube.banner`, `banner-2048x1152.png` (lib/youtube.ts). | `dist/<app>/youtube/` |
-| `cut-devices [name...]` | Rebuilds the device frames from the photos in `assets/source/`: the overlay PNG with a transparent screen, its screen mask and `devices.json`. Needed only when a photo or its entry in `cut-devices.ts` changes. | `assets/` |
-| `typecheck` | Type-checks the tool. | n/a |
-
-The normal loop is `capture`, then `store`, `website` and `youtube`.
-
 ## YouTube
 
 `youtube` makes the channel's profile picture (800x800) and video watermark (150x150) from `app.icon.light`, with no config.
@@ -91,7 +75,7 @@ screens. Only the centre 1235x338 px shows on phones, so the title sits there an
 
 `capture` passes the screen list as `--dart-define=CAPTURE_PLAN=<json>` (`[{ action?, name, route, waitMs? }]`, copied from
 `capture.screens`), every `capture.dartDefines` entry, and the output folder in the `CAPTURE_DIR` environment variable. The
-harness opens each route and writes `<name>.png` then `dark/<name>.png` there. A screen's `action` names an entry in
+test opens each route and writes `<name>.png` then `dark/<name>.png` there. A screen's `action` names an entry in
 `integration_test/capture_actions.dart`. Demo data is app code behind a `capture.dartDefines` flag, never in the tool.
 
 On the Mac, Flutter cannot screenshot, so the run adds `--dart-define=CAPTURE_DESKTOP=true`; the test prints
@@ -121,7 +105,7 @@ new layout is a change there for every app, not a per-app template.
 ## App Store header
 
 With an `appleHeader` entry (`{ "title": "...", "captures": { "iphone": "<screen>", "ipad": "<screen>", "macos": "<screen>" } }`,
-any subset of devices, each in `capture.devices`), `store` also writes the App Store Connect product page header in both sizes:
+any subset of devices, each in `capture.devices`), `store` also writes the App Store Connect product page header in both sizes.
 `apple-header/apple-header-21x9.png` (3840x1646), `apple-header-16x9.png` (5244x2950, which also fits the search result
 slot) and `apple-search-3x2.png` (3840x2560, the search result slot). The title sits centred over the devices, the Mac in the middle in the light theme and the tablet and phone in front
 of its corners in the dark one ([lib/header.ts](lib/header.ts)). Apple crops these per device and orientation, so keep the
@@ -135,4 +119,18 @@ has.
 
 - Android video (`record-android.ts`) stays in mqtizer.
 - Brand icons and splash: `flutter-brand-icons` owns them.
-- The capture harness (`mobile-app` generator) and the skills that run this tool.
+- The capture test files (`mobile-app` generator) and the skills that run this tool.
+
+## Commands
+
+Run from the repo root as `pnpm nx run image-gen-tools:<command> [-- --app=<name>]`. The normal loop is `capture`, then `store`, `website` and `youtube`.
+
+```bash
+pnpm nx run image-gen-tools:install-browser   # once: download Playwright's Chromium (writes Playwright's cache)
+pnpm nx run image-gen-tools:capture           # optionally name devices (iphone ipad duo macos): run the capture test with flutter drive on each booted simulator and on this Mac, light then dark (writes dist/<app>/captures/<device>/[dark/]<screen>.png)
+pnpm nx run image-gen-tools:store             # optionally name targets to render only their cards: cards for each store.targets entry, the feature graphic, the App Store header (with appleHeader) and the listing icons (writes dist/<app>/store/)
+pnpm nx run image-gen-tools:website           # favicon.svg, favicon.ico, apple-touch-icon.png, og-default.png and shots/<device>-<screen>-<light|dark>.webp (writes website.publicDir)
+pnpm nx run image-gen-tools:youtube           # profile-picture-800.png, watermark-150.png and, with youtube.banner, banner-2048x1152.png, from lib/youtube.ts (writes dist/<app>/youtube/)
+pnpm nx run image-gen-tools:cut-devices       # optionally name entries: rebuild the device frames from the photos in assets/source/ (overlay PNG, screen mask, devices.json); needed only when a photo or its entry in cut-devices.ts changes (writes assets/)
+pnpm nx run image-gen-tools:typecheck         # type-check the tool
+```

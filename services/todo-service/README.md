@@ -1,8 +1,6 @@
 # todo-service
 
-Hono/oRPC service implementing `todoContract` against `todo-domain`. This is the boilerplate's worked example: contract → domain → service → (`todo-ui`) wired end to end.
-
-It includes health, Scalar docs, OpenAPI, RPC, and REST transports, workspace-scoped authorization, and the todo domain repository.
+Hono/oRPC service implementing `todoContract` against `todo-domain`. It is the boilerplate's worked example (contract, domain, service and `todo-ui` wired end to end), with health, Scalar docs, OpenAPI, RPC and REST transports, workspace-scoped authorization, and the todo domain repository.
 
 ## API
 
@@ -18,36 +16,40 @@ Every procedure takes `workspaceId` and goes through `createAuthenticateMiddlewa
 
 `delete` is recorded as `todo.deleted` (`createAuditMiddleware`, placed after authenticate and before the intent guard, so a refused delete is a `denied` row and a missing todo a `failed` one). Reading the trail is `audit.list` on iam-service.
 
-`list` is cached (`.meta({ cache: ["todo"] })`); `create`, `complete`, and `delete` invalidate that cache (`.meta({ invalidatesCache: ["todo"] })`) after a successful write — see `@gentlemans-stack/cache`'s `createCacheMiddleware`, attached in `src/lib/create-app.ts` after the intent guard, so a cached list is never served to a caller who may not read it. The cache key includes the input (so `workspaceId`); the tag is shared, so a write in one workspace drops every workspace's cached list (correct, a little eager).
+`list` is cached (`.meta({ cache: ["todo"] })`); `create`, `complete`, and `delete` invalidate that cache (`.meta({ invalidatesCache: ["todo"] })`) after a successful write (see `createCacheMiddleware` in `cache`), attached in `src/lib/create-app.ts` after the intent guard, so a cached list is never served to a caller who may not read it. The cache key includes the input (so `workspaceId`); the tag is shared, so a write in one workspace drops every workspace's cached list (correct, a little eager).
 
-`create` is rate limited per client IP (`.meta({ rateLimit: { rules: [{ by: "ip", limit: 30, windowMs: 60_000 }] } })`). A refused call returns `429 RATE_LIMIT_EXCEEDED` with a `Retry-After` header. The client address is the last `x-forwarded-for` entry (`TRUSTED_PROXY_HOPS` in `createClientIpRateLimitMiddleware`, `@gentlemans-stack/server-setup/client-ip-rate-limit`). The limiter is `@gentlemans-stack/rate-limit` backed by Redis, in its own namespace so cache invalidation never clears rate-limit windows.
-
-## Configuration
-
-Add these values to the repository root `.env`:
-
-- `MONGO_URI` — MongoDB connection URI, shared by every service.
-- `TODO_SERVICE_REDIS_URI` — Redis connection URI, used for response caching and rate-limit windows.
-- `TODO_SERVICE_CACHE_TTL_MS` — default cache entry TTL in milliseconds; defaults to `30000`.
-- `TODO_SERVICE_API_ADDRESS` — externally advertised service address.
-- `TODO_SERVICE_API_HOST` — listener host; defaults to `0.0.0.0`.
-- `TODO_SERVICE_API_PORT` — listener port; defaults to `33002`.
-- `TODO_SERVICE_IAM_URL` — IAM base URL used to verify sessions; defaults to `http://localhost:33001`.
-- `TODO_SERVICE_IAM_SESSION_CACHE_TTL_MS` — how long a verified session is trusted without asking IAM (capped at 300000); defaults to `60000`.
-- `TODO_SERVICE_IAM_TIMEOUT_MS` — timeout of the IAM session call; defaults to `3000`.
-- `TODO_SERVICE_TRUSTED_ORIGINS` — comma-separated exact todo-ui origins allowed to call with cookies, no wildcards; defaults to `http://localhost:4200`.
-- `LOG_LEVEL` and `NODE_ENV` — shared logging/runtime configuration.
+`create` is rate limited per client IP (`.meta({ rateLimit: { rules: [{ by: "ip", limit: 30, windowMs: 60_000 }] } })`). A refused call returns `429 RATE_LIMIT_EXCEEDED` with a `Retry-After` header. The client address is the last `x-forwarded-for` entry (`TRUSTED_PROXY_HOPS` in `createClientIpRateLimitMiddleware`, `@gentlemans-stack/server-setup/client-ip-rate-limit`). The limiter is `rate-limit` backed by Redis, in its own namespace so cache invalidation never clears rate-limit windows.
 
 ## Extend this example
 
 1. Add a procedure: give its contract an `intent` and a `workspaceId` input, then implement it on the guarded implementer in `src/lib/create-app.ts`.
 2. Register any additional shared OpenAPI schemas in `src/lib/openapi-schemas.ts`.
 
+## Configuration
+
+Add these values to the repository root `.env`.
+
+- `MONGO_URI`: MongoDB connection URI, shared by every service.
+- `TODO_SERVICE_REDIS_URI`: Redis connection URI, used for response caching and rate-limit windows.
+- `TODO_SERVICE_CACHE_TTL_MS`: default cache entry TTL in milliseconds; defaults to `30000`.
+- `TODO_SERVICE_API_ADDRESS`: externally advertised service address.
+- `TODO_SERVICE_API_HOST`: listener host; defaults to `0.0.0.0`.
+- `TODO_SERVICE_API_PORT`: listener port; defaults to `33002`.
+- `TODO_SERVICE_IAM_URL`: IAM base URL used to verify sessions; defaults to `http://localhost:33001`.
+- `TODO_SERVICE_IAM_SESSION_CACHE_TTL_MS`: how long a verified session is trusted without asking IAM (capped at 300000); defaults to `60000`.
+- `TODO_SERVICE_IAM_TIMEOUT_MS`: timeout of the IAM session call; defaults to `3000`.
+- `TODO_SERVICE_TRUSTED_ORIGINS`: comma-separated exact todo-ui origins allowed to call with cookies, no wildcards; defaults to `http://localhost:4200`.
+- `LOG_LEVEL` and `NODE_ENV`: shared logging/runtime configuration.
+
 ## Commands
 
-- `pnpm nx serve todo-service` — run locally.
-- `pnpm nx test todo-service` — run service tests.
-- `pnpm nx typecheck todo-service` — type-check the service and dependencies.
-- `pnpm nx build todo-service` — create the deployable bundle.
-- `pnpm nx prune todo-service` — create the deployment manifest and workspace modules.
-- `pnpm nx docker:build todo-service` — build the container image.
+```bash
+pnpm nx run todo-service:typecheck          # type-check the service and its dependencies
+pnpm nx run todo-service:test               # run the service tests
+pnpm nx run todo-service:serve              # run locally
+pnpm nx run todo-service:build              # create the deployable bundle
+pnpm nx run todo-service:prune              # create the deployment manifest and workspace modules
+pnpm nx run todo-service:sync-deploy-deps   # check the bundle dependencies against the deploy manifest
+pnpm nx run todo-service:docker:build       # build the container image
+pnpm nx run todo-service:docker:run         # run the container image
+```

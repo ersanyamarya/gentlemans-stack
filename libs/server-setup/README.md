@@ -12,7 +12,7 @@ Hono transport for an oRPC router: `serviceServerApp` mounts the OpenAPI handler
 
 ## Errors
 
-Every error a procedure throws goes through `handleError` from `@gentlemans-stack/app-errors`: the full classification is logged
+Every error a procedure throws goes through `handleError` from `app-errors`: the full classification is logged
 with the request's logger, and only the public code, status, message and `data` reach the client. A request body that is not
 JSON fails while oRPC decodes the input, before any procedure runs; a request-level interceptor sends it through the same path as
 `SYNTAX_ERROR` (400), which `transportContractErrors` declares on every contract.
@@ -39,7 +39,7 @@ serviceServerApp(router, {
 });
 ```
 
-Always on, whatever the config:
+Always on, whatever the config.
 
 - inline objects and enums identical to a component are replaced by a `$ref`, and `*ErrorMetadata` duplicates are collapsed;
 - oRPC error unions become a `discriminator` over `ORPCError_<code>` components;
@@ -48,7 +48,7 @@ Always on, whatever the config:
 
 ## Mounts
 
-`serviceServerApp` takes an optional `mounts` list of plain Fetch-API handlers served beside the oRPC routes, for example Better Auth's `auth.handler`:
+`serviceServerApp` takes an optional `mounts` list of plain Fetch-API handlers served beside the oRPC routes, for example Better Auth's `auth.handler`.
 
 ```ts
 serviceServerApp(router, {
@@ -67,7 +67,7 @@ Type: `mounts?: readonly { handler: (request: Request) => Response | Promise<Res
 
 - The handler is registered at `path` and `path/*`, after evlog and compress and before `/api/*`. `path` is appended to the `mainRoutes` that `serviceServerApp` returns.
 - `path` must start with `/`; trailing slashes are stripped. A mount with `openApi` must sit under `/api/`.
-- The `openApi` document is fetched lazily on the first `/openapi.json` request. It is cached on success and retried on failure. It is merged after the oRPC spec is normalized:
+- The `openApi` document is fetched lazily on the first `/openapi.json` request. It is cached on success and retried on failure. It is merged after the oRPC spec is normalized.
   - paths are re-prefixed with the mount path minus `/api` (mount `/api/auth` gives `/auth/...`);
   - every component section is namespaced with `namespace` (`User` becomes `AuthUser`) and its `$ref`s are rewritten;
   - the document's top-level `security` is moved onto its own operations;
@@ -89,3 +89,10 @@ serviceServerApp(router, { ...options, corsOrigins: ["http://localhost:4200"] })
 - Use exact origins, never `*` (browsers reject it with credentials).
 - Omitted: oRPC's default `CORSPlugin` applies unchanged (any origin reflected, no credentials).
 - It does not reach `mounts`; each mount has its own `corsOrigins`.
+
+## Commands
+
+```bash
+pnpm nx run server-setup:typecheck   # type-check the package
+pnpm nx run server-setup:test        # run the Vitest suite
+```

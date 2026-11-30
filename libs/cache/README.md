@@ -26,7 +26,7 @@ const user = await cache.getOrSet("user:42", loadUser, { tags: ["users"] });
 await cache.invalidateTag("users");
 ```
 
-For Redis, compose the connected client supplied by `@gentlemans-stack/redis-connector`:
+For Redis, compose the connected client supplied by `redis-connector`.
 
 ```ts
 import { createRedisCacheProvider } from "@gentlemans-stack/cache/redis-cache-provider";
@@ -43,7 +43,7 @@ Values must be JSON serializable. `undefined` is not cacheable; `null` is a vali
 ## oRPC middleware
 
 `createCacheMiddleware` caches or invalidates a procedure's response based on its own contract
-metadata — attach it once at the root implementer and every procedure behaves according to its
+metadata. Attach it once at the root implementer and every procedure behaves according to its
 own `cache`/`invalidatesCache` fields; a procedure with neither set passes through untouched.
 
 ```ts
@@ -56,7 +56,7 @@ const publicImplementer = implement(contract).$context<AppContext>().use(cache);
 ```
 
 Declare the same metadata shape on the contract (`oc.$meta<{ cache?: readonly string[]; invalidatesCache?: readonly string[] }>({})`),
-then per procedure:
+then per procedure.
 
 ```ts
 const list = base.route({ ... }).meta({ cache: ["todo"] }).output(...);
@@ -68,6 +68,7 @@ handler succeeds.
 
 ## Commands
 
-- `pnpm nx test cache`
-- `pnpm nx typecheck cache`
-- `pnpm nx build cache`
+```bash
+pnpm nx run cache:typecheck   # type-check the package
+pnpm nx run cache:test        # run the Vitest suite
+```

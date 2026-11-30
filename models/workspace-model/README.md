@@ -1,6 +1,6 @@
 # workspace-model
 
-Browser-safe runtime schemas and inferred types for the portable **workspace** representation.
+Browser-safe runtime schemas and inferred types for the portable workspace representation.
 
 This package may be shared by contracts, domains, services, and clients. Keep persistence, transport, and Node-only dependencies out of it.
 
@@ -30,3 +30,10 @@ This package may be shared by contracts, domains, services, and clients. Keep pe
 `ROLE_INTENTS` lists `todo:delete` for members; the handler narrows it to todos they own (`ownerId`). A procedure
 declares its intent in its contract `.meta({ intent })`, and `createRequireIntent` in `libs/auth` checks it against this
 table with the caller's role in the request's workspace.
+
+## Commands
+
+```bash
+pnpm nx run workspace-model:typecheck   # type-check the package
+pnpm nx run workspace-model:test        # run the Vitest suite
+```

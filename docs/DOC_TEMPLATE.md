@@ -128,20 +128,31 @@ Rules:
 
 ## 5. Package README (`<package>/README.md`)
 
+Every workspace README has the same shape. The site shows it under Reference and takes the title from the `# heading`, so
+it needs no front matter. Front matter belongs only on a page listed in `apps/docs/site-pages.json`.
+
 ```markdown
-# @<scope>/<name>
+# <short name>          <!-- the Nx project name, not the scoped npm name -->
 
-One paragraph: what the package is for and what it must not do.
+One sentence: what the package is for and what it must not do.
 
-## Contract            <!-- optional; for packages that export types or schemas -->
-
-Code block with the exported types.
-
-## API                 <!-- required -->
+## API                  <!-- required -->
 
 One bullet or table row per exported function or repository method, with its signature.
-Update this in the same change as any signature change.
+Types and schemas go here too, as `###` sub-headings. Update this in the same change as any signature change.
+
+## <Topic sections>     <!-- optional: Usage, Layers, and so on -->
+
+## Configuration        <!-- only if the package reads env vars -->
+
+## Tests                <!-- how to run them and what they cover -->
+
+## Commands             <!-- every Nx project; only targets that exist -->
+
+pnpm nx run <name>:<target>   # what it does
 ```
+
+Prose uses the short name. The scoped `@gentlemans-stack/<name>` appears only inside import statements.
 
 ---
 

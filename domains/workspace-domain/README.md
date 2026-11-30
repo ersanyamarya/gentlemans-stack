@@ -1,9 +1,9 @@
 # workspace-domain
 
-Mongoose persistence boundary for **workspace** and its **invitations** (one package, so invite accept can write both
+Mongoose persistence boundary for workspace and its invitations (one package, so invite accept can write both
 collections in one transaction).
 
-## What's in here
+## API
 
 | File | Exports |
 | --- | --- |
@@ -16,7 +16,7 @@ collections in one transaction).
 A workspace embeds its members: `{ members: [{ role, userId }], name }`, one entry per user, with a multikey index on
 `members.userId` for "my workspaces". The model is idempotent: it reuses connection.models.Workspace if registered.
 
-## API
+### Methods
 
 | Method | What it does |
 | --- | --- |
@@ -75,3 +75,10 @@ revoke of the same invite makes MongoDB retry the transaction, which then sees i
 The source-adjacent Vitest suites each use a dedicated Mongoose connection, clear collections after each test, and close
 the connection before stopping the server. `workspace.repository.spec.ts` starts a MongoMemoryServer;
 `invitation.repository.spec.ts` starts a one-node MongoMemoryReplSet, because accept runs in a transaction.
+
+## Commands
+
+```bash
+pnpm nx run workspace-domain:typecheck   # type-check the package
+pnpm nx run workspace-domain:test        # run the Vitest suite
+```

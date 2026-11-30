@@ -55,7 +55,7 @@ pnpm nx dev todo-ui          # the web app: http://localhost:4200
 Open `http://localhost:4200`, sign up, and create a workspace and a todo. `.env.example` documents every variable; the
 IAM variables are listed in [services/iam-service/README.md](services/iam-service/README.md#configuration). `E2E_PASSWORD`
 (at least 8 characters, never committed) is only for the `todo-ui:e2e` Playwright run, which runs locally (there is no CI
-pipeline yet); see [apps/todo-ui/README.md](apps/todo-ui/README.md#testing).
+pipeline yet); see [apps/todo-ui/README.md](apps/todo-ui/README.md#tests).
 
 Every service answers on the same routes:
 

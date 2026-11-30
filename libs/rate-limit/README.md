@@ -28,7 +28,7 @@ import { createRedisRateLimitProvider } from "@gentlemans-stack/rate-limit/redis
 const rateLimiter = createRateLimiter(createRedisRateLimitProvider(redis, { namespace: "my-service", now: undefined }));
 ```
 
-Declare the metadata on the contract, then per procedure. Each rule names a dimension (`by`), a `limit` and a `windowMs`:
+Declare the metadata on the contract, then per procedure. Each rule names a dimension (`by`), a `limit` and a `windowMs`.
 
 ```ts
 const create = base.route({ ... }).meta({
@@ -57,5 +57,7 @@ When the store fails, a procedure with `onStoreFailure: "open"` (the default) lo
 
 ## Commands
 
-- `pnpm nx test rate-limit`
-- `pnpm nx typecheck rate-limit`
+```bash
+pnpm nx run rate-limit:typecheck   # type-check the package
+pnpm nx run rate-limit:test        # run the Vitest suite
+```

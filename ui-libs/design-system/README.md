@@ -8,8 +8,6 @@ Exported from `src/index.ts`: `Accordion`, `ArrayField` (a list of rows with add
 
 Add components with the shadcn CLI, always pointed at this package: `pnpm dlx shadcn@latest add <name> -c ui-libs/design-system`. Answer `n` when it asks to overwrite an existing component.
 
-Tests: `pnpm nx run design-system:test` (Vitest + jsdom, specs beside the components). `src/test-setup.ts` holds the jsdom polyfills Radix and cmdk need (`ResizeObserver`, `scrollIntoView`); add one only when a failing test names it.
-
 ## Forms
 
 `@gentlemans-stack/design-system/data-table` is a separate entry point too (it loads `@tanstack/react-table` v8, which the root export never does). `DataTable<T>` takes `columns` (`ColumnDef<T>[]`, re-exported with `createColumnHelper` and `SortingState`), `data`, `getRowId`, an `emptyState` node and optional `filter` and `pagination` (all labels are props). Client mode sorts, filters and pages the rows it is given. Pass `manual` (`pageIndex`, `total`, `sorting`, `onPageChange`, `onSortingChange`) and one page of rows for server mode: the table only reports clicks. Columns opt out of sorting with `enableSorting: false`.
@@ -67,7 +65,7 @@ const form = useAppForm({ onSubmit, schema }); // derives defaultValues and vali
 
 ## Storybook
 
-`pnpm nx run design-system:storybook` serves every component at http://localhost:6006 with the real tokens, light and dark. `pnpm nx run design-system:build-storybook` builds it to `dist/storybook/design-system`. Telemetry is off.
+Storybook serves every component at http://localhost:6006 with the real tokens, light and dark, and builds to `dist/storybook/design-system`. Telemetry is off.
 
 Each component has a `*.stories.tsx` beside it; add one in the same change as any new component. Stories take props only: no i18n, oRPC or TanStack Query. Docs pages come from the `autodocs` tag in `.storybook/preview.tsx`.
 
@@ -84,3 +82,16 @@ The visual direction (warm matte ground, one signal orange, matte shadows) is de
 The sidebar's `--sidebar-*` variables live in `src/styles/globals.css` and alias existing tokens (`--card`, `--accent`, `--border`, `--primary`, `--ring`), so light and dark follow the generated `tokens.css`. Never add them to `tokens.css`; it is generated from `ui-libs/design-tokens`.
 
 `src/components/ui/sidebar.tsx` and `src/hooks/use-mobile.ts` are shadcn output. `biome.jsonc` switches off a few lint rules for those two files so they stay regenerable.
+
+## Tests
+
+Vitest with jsdom runs the specs beside the components. `src/test-setup.ts` holds the jsdom polyfills Radix and cmdk need (`ResizeObserver`, `scrollIntoView`); add one only when a failing test names it.
+
+## Commands
+
+```bash
+pnpm nx run design-system:typecheck         # type-check the package
+pnpm nx run design-system:test              # run the Vitest suite
+pnpm nx run design-system:storybook         # serve Storybook at http://localhost:6006
+pnpm nx run design-system:build-storybook   # build Storybook to dist/storybook/design-system
+```

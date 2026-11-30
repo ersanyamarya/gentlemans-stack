@@ -1,8 +1,11 @@
 # docs
 
-The gentlemans-stack documentation site. It is a TanStack Start app with Fumadocs that reads Markdown in place: the
-pages listed from the repo's top-level `docs/` folder, and every package README as the Reference section. Each page
-lives once, and agents read the same file the site builds from. The build prerenders every page to static HTML for
+The gentlemans-stack documentation site, a TanStack Start app with Fumadocs. It reads Markdown in place: the
+pages listed from the repo's top-level `docs/` folder, and every package README as the Reference section.
+
+## How it works
+
+Each page lives once, and agents read the same file the site builds from. The build prerenders every page to static HTML for
 GitHub Pages under `/gentlemans-stack/`; there is no server at runtime.
 
 - Content: `source.config.ts` takes the `docs/` pages from `site-pages.json` and reads the root README, the local
@@ -16,16 +19,18 @@ GitHub Pages under `/gentlemans-stack/`; there is no server at runtime.
   `api/search.json` and the prerendered loader data under `__tsr/`.
 - Generated code: `fumadocs-mdx` writes `.source/` (git-ignored); the `generate-source` target runs it before `typecheck`
   and `build`.
-- Design system: @gentlemans-stack/design-system for Tailwind and tokens, with the Fumadocs neutral theme on top.
+- Design system: design-system for Tailwind and tokens, with the Fumadocs neutral theme on top.
 
 ## Commands
 
-- `pnpm nx dev docs` runs the site at http://localhost:4400/gentlemans-stack/.
-- `pnpm nx test docs` runs the plugin specs.
-- `pnpm nx typecheck docs` type-checks the app.
-- `pnpm nx build docs` prerenders the site into `apps/docs/dist/client`.
-- `pnpm nx run docs:serve-pages` builds, then serves `dist/client` at http://localhost:4410/gentlemans-stack/ the way
-  GitHub Pages does (folder URLs, `404.html` for unknown paths), with no Node server behind the pages.
-- `pnpm docs:check-links` builds, then runs `scripts/check-built-links.mjs` over `dist/client`. It fails on any internal
-  link or asset that would answer 404 on Pages: a missing file or folder index, a path outside `/gentlemans-stack/`, or a
-  `#hash` with no matching id on the target page. External links are not checked.
+```bash
+pnpm nx run docs:dev               # run the site at http://localhost:4400/gentlemans-stack/
+pnpm nx run docs:test              # run the plugin specs
+pnpm nx run docs:typecheck         # type-check the app
+pnpm nx run docs:build             # prerender the site into apps/docs/dist/client
+pnpm nx run docs:generate-source   # write .source/ with fumadocs-mdx
+pnpm nx run docs:serve-pages       # build, then serve dist/client at http://localhost:4410/gentlemans-stack/ the way GitHub Pages does (folder URLs, 404.html for unknown paths), with no Node server behind the pages
+```
+
+The root script `pnpm docs:check-links` builds, runs `scripts/check-built-links.mjs` over `dist/client` and fails on any internal link or asset that would answer 404 on Pages: a missing file or folder index, a path outside `/gentlemans-stack/`, or a
+`#hash` with no matching id on the target page. External links are not checked.

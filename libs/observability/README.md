@@ -22,7 +22,7 @@ Instrumentations are listed explicitly, not through `auto-instrumentations-node`
 
 ## Browser privacy rules
 
-The browser holds no secret: the Collector's HTTP receiver is public. `lib/web-privacy.ts` (specs in `web-privacy.spec.ts`, `web.spec.ts`, `web-errors.spec.ts`; the Playwright spec `apps/todo-ui/e2e/tracing.spec.ts` checks it in a real browser) enforces:
+The browser holds no secret: the Collector's HTTP receiver is public. `lib/web-privacy.ts` (specs in `web-privacy.spec.ts`, `web.spec.ts`, `web-errors.spec.ts`; the Playwright spec `apps/todo-ui/e2e/tracing.spec.ts` checks it in a real browser) enforces.
 
 - `traceparent` goes only to `apiOrigins` and the page's own origin. Each origin becomes an anchored matcher, so `https://api.example.com.evil.test` and another port do not match; an invalid entry is dropped (no header is the safe failure).
 - Every URL attribute (`url.full`, `http.url`, `http.target`) loses its query string, fragment and credentials in a span processor's `onEnding`, which covers every instrumentation. `url.query` and `url.fragment` are blanked. The Collector strips them again.
@@ -36,7 +36,6 @@ uninstrumented.
 
 ## Configuration
 
-
 | Variable | Default | Meaning |
 |---|---|---|
 | `OTEL_SDK_DISABLED` | unset | `true` turns everything off (tests, CI). |
@@ -47,11 +46,13 @@ uninstrumented.
 
 The sampler, exporters and propagators follow the standard `OTEL_*` variables. The browser takes its settings as arguments: `apps/todo-ui` reads `VITE_OTEL_COLLECTOR_URL` (see `.env.example`).
 
-## Testing
+## Tests
 
 `vitest.setup.ts` sets `OTEL_SDK_DISABLED=true`. Assert spans with `InMemorySpanExporter` and `SimpleSpanProcessor({ exporter })` from `@opentelemetry/sdk-trace`, as `src/lib/spans.spec.ts` does, never against a running Collector.
 
 ## Commands
 
-- `pnpm nx test observability`
-- `pnpm nx typecheck observability`
+```bash
+pnpm nx run observability:typecheck   # type-check the package
+pnpm nx run observability:test        # run the Vitest suite
+```

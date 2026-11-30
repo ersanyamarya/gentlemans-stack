@@ -1,9 +1,9 @@
 # audit-domain
 
-Mongoose persistence boundary for the append-only **audit log** (`audit_events` collection). The portable schema lives in
+Mongoose persistence boundary for the append-only audit log (`audit_events` collection). The portable schema lives in
 [`models/audit-model`](../../models/audit-model/README.md).
 
-## What's in here
+## API
 
 | File | Exports |
 | --- | --- |
@@ -13,7 +13,7 @@ Mongoose persistence boundary for the append-only **audit log** (`audit_events` 
 
 Rows are never updated, so the schema has no `updatedAt`, and the repository has no update or delete method.
 
-## API
+### Methods
 
 | Method | What it does |
 | --- | --- |
@@ -26,7 +26,7 @@ option only takes effect the first time the repository is created on that connec
 ## Recording from a service
 
 `createAuditMiddleware` is an oRPC middleware for procedures that declare `.meta({ audit: { action, target?, changes? } })` in their
-contract. Attach it after the authenticate middleware and before the intent guard, so a denied attempt is recorded too:
+contract. Attach it after the authenticate middleware and before the intent guard, so a denied attempt is recorded too.
 
 - **Success:** it writes one `success` row after the handler, with the actor snapshot (from `principal`), `workspaceId` (from
   `input.workspaceId`), the target and changes the contract extracts, the request id, client IP, user agent and the active trace id.
@@ -48,3 +48,10 @@ contract. Attach it after the authenticate middleware and before the intent guar
 `audit.repository.spec.ts` runs against a one-node in-memory replica set (transactions need one). It covers `record`
 (serialization, the change allow-list, commit and abort with a session), `list` (order, workspace isolation, filters,
 cursor paging) and that only `record` and `list` exist.
+
+## Commands
+
+```bash
+pnpm nx run audit-domain:typecheck   # type-check the package
+pnpm nx run audit-domain:test        # run the Vitest suite
+```

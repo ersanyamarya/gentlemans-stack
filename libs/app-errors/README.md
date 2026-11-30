@@ -1,7 +1,7 @@
 # app-errors
 
 Backend-only error handling: `AppError` for the errors code throws on purpose, and `handleError`, which classifies anything
-thrown during a request. Public codes, statuses and metadata schemas live in `@gentlemans-stack/app-error-model`; this
+thrown during a request. Public codes, statuses and metadata schemas live in `app-error-model`; this
 package adds the private side (internal codes and diagnostic context) and must never be imported by contracts or clients.
 
 ## API
@@ -20,7 +20,7 @@ throw new AppError("RESOURCE_NOT_FOUND", { resource: "todo" }, { query: { id } }
 is private: it is logged as `diagnosticContext` and never sent.
 
 A server-side fault that the caller cannot fix, such as a procedure with no RBAC intent in its contract meta, is an
-`INTERNAL_SERVICE_ERROR` whose reason stays in the context:
+`INTERNAL_SERVICE_ERROR` whose reason stays in the context.
 
 ```ts
 throw new AppError("INTERNAL_SERVICE_ERROR", {}, { cause: "missing_rbac_intent", path });
@@ -44,3 +44,10 @@ whole record with the request's evlog logger and sends only the public part as a
 
 A request body that is not JSON fails before any procedure runs; `libs/server-setup` turns it into
 `AppError("SYNTAX_ERROR", { cause })` (400) and sends it through the same path.
+
+## Commands
+
+```bash
+pnpm nx run app-errors:typecheck   # type-check the package
+pnpm nx run app-errors:test        # run the Vitest suite
+```
