@@ -1,7 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { getRequestHeader } from "@tanstack/react-start/server";
 
-const IAM_SERVICE_URL = process.env.IAM_SERVICE_URL ?? "http://localhost:3001";
+const IAM_SERVICE_URL = process.env.IAM_SERVICE_URL ?? "http://localhost:33001";
 const SESSION_TIMEOUT_MS = 3000;
 
 export type SessionUser = { email: string; id: string; name: string; role: string };

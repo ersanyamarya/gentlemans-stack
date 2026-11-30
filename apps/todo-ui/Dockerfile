@@ -1,6 +1,6 @@
 # syntax=docker/dockerfile:1
 
-FROM docker.io/node:lts-alpine AS runner
+FROM docker.io/node:26-alpine AS runner
 
 WORKDIR /app
 

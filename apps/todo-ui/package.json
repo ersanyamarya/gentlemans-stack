@@ -5,6 +5,7 @@
   "dependencies": {
     "@better-auth/passkey": "catalog:",
     "@gentlemans-stack/design-system": "workspace:*",
+    "@gentlemans-stack/observability": "workspace:*",
     "@gentlemans-stack/todo-contracts": "workspace:*",
     "@gentlemans-stack/workspace-contracts": "workspace:*",
     "@gentlemans-stack/workspace-model": "workspace:*",

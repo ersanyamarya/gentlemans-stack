@@ -26,11 +26,11 @@ The browser talks to iam-service through Better Auth's client (`src/lib/auth-cli
 
 | Variable | Default | Purpose |
 | --- | --- | --- |
-| `VITE_IAM_SERVICE_URL` | `http://localhost:3001` | Origin of iam-service. |
+| `VITE_IAM_SERVICE_URL` | `http://localhost:33001` | Origin of iam-service. |
 
 The cookie reaches IAM only when both are on the same site (same registrable domain, or one reverse proxy; `localhost` ports count as one site). IAM must list this app's origin in `IAM_SERVICE_TRUSTED_ORIGINS`, which also drives its CORS allow-list. Todo calls still send the dev bearer until tenants arrive.
 
-**The guard** is `beforeLoad` on `src/routes/dashboard.tsx`: it calls the `getSession` server function (`src/lib/session.ts`), which forwards the request's `Cookie` header to iam-service's `GET /api/auth/get-session` and treats any error as signed out. Every sub-route inherits it, on SSR and on client navigation. It is UX only; it protects nothing on the server. `IAM_SERVICE_URL` (server-side, default `http://localhost:3001`) sets where `getSession` asks.
+**The guard** is `beforeLoad` on `src/routes/dashboard.tsx`: it calls the `getSession` server function (`src/lib/session.ts`), which forwards the request's `Cookie` header to iam-service's `GET /api/auth/get-session` and treats any error as signed out. Every sub-route inherits it, on SSR and on client navigation. It is UX only; it protects nothing on the server. `IAM_SERVICE_URL` (server-side, default `http://localhost:33001`) sets where `getSession` asks.
 
 **Admin-only pages:** set `roles: ["admin"]` in `staticData.nav` to hide the sidebar entry from other roles, and add a `beforeLoad` that redirects when `context.user.role !== "admin"` (see `src/routes/dashboard/admin.tsx`). Both are UX only: iam-service's admin endpoints refuse a non-admin, and refuse self-ban, self-remove and changing your own role (`services/iam-service/README.md`). A ban, a revoked session or a role change reaches a browser that still holds its cookie only after `IAM_SERVICE_SESSION_COOKIE_CACHE_SECONDS`.
 
@@ -54,7 +54,7 @@ only: the repo has no CI pipeline. It is not cached and is not part of `test` or
 
 1. Once per machine: `pnpm exec playwright install chromium`.
 2. Set `E2E_PASSWORD` (at least 8 characters) in the root `.env` (gitignored) or the shell. Never commit it.
-3. Start Mongo with `pnpm infra:up`. Running `iam-service` (port 3001) and `todo-ui` (port 4200) servers are reused; missing
+3. Start Mongo with `pnpm infra:up`. Running `iam-service` (port 33001) and `todo-ui` (port 4200) servers are reused; missing
    ones are started by Playwright.
 
 `e2e/global-setup.ts` signs up a throwaway `e2e-<timestamp>@example.com` user through IAM's `/api/auth/sign-up/email` and

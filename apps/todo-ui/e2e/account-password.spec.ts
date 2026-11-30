@@ -13,9 +13,11 @@ test("a mismatched confirm shows the error, a valid change succeeds and the new 
 
 	await page.goto("/dashboard/settings/account?section=security");
 	await page.waitForLoadState("networkidle");
-	const current = page.getByLabel("Current password", { exact: true });
-	const next = page.getByLabel("New password", { exact: true });
-	const confirm = page.getByLabel("Confirm new password", { exact: true });
+	// The Delete account form on the same page also has a "Current password" field, so scope to the change-password form.
+	const form = page.locator("form", { has: page.getByRole("button", { name: "Change password" }) });
+	const current = form.getByLabel("Current password", { exact: true });
+	const next = form.getByLabel("New password", { exact: true });
+	const confirm = form.getByLabel("Confirm new password", { exact: true });
 
 	await current.fill(password);
 	await next.fill(newPassword);

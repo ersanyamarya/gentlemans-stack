@@ -25,6 +25,14 @@ export default defineConfig({
 	use: { baseURL: UI_URL, screenshot: "off", storageState: STORAGE_STATE, trace: "off", video: "off" },
 	webServer: [
 		{ command: "pnpm nx serve iam-service", cwd: "../..", reuseExistingServer: true, timeout: 180_000, url: IAM_URL },
-		{ command: "pnpm nx dev todo-ui", cwd: "../..", reuseExistingServer: true, timeout: 180_000, url: UI_URL },
+		{
+			command: "pnpm nx dev todo-ui",
+			cwd: "../..",
+			// SIGTERM the whole tree: without it the Vite server outlives the run and the next run reuses a dying server.
+			gracefulShutdown: { signal: "SIGTERM", timeout: 10_000 },
+			reuseExistingServer: true,
+			timeout: 180_000,
+			url: UI_URL,
+		},
 	],
 });

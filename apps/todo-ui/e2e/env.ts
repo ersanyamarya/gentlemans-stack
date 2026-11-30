@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import path from "node:path";
 import { type APIRequestContext, request } from "@playwright/test";
 
-export const IAM_URL = "http://localhost:3001";
+export const IAM_URL = "http://localhost:33001";
 export const UI_URL = "http://localhost:4200";
 
 /** Session cookies of the run's throwaway user. Gitignored: they are live credentials until the session expires. */
