@@ -1,11 +1,16 @@
 import { createLocalizedRouter } from "@gentlemans-stack/design-system";
 import { QueryClient } from "@tanstack/react-query";
-import { routerWithQueryClient } from "@tanstack/react-router-with-query";
+import { setupRouterSsrQueryIntegration } from "@tanstack/react-router-ssr-query";
 import { deLocalizeUrl, localizeUrl } from "./paraglide/runtime.js";
 import { routeTree } from "./routeTree.gen";
 
 export const getRouter = () => {
-	const queryClient = new QueryClient();
+	// Only finished queries cross from the server render to the browser. A query still pending, or failed because the server
+	// has no session cookie, would be serialized with its error, which holds a symbol Seroval cannot encode; the browser
+	// fetches those itself.
+	const queryClient = new QueryClient({
+		defaultOptions: { dehydrate: { shouldDehydrateQuery: (query) => query.state.status === "success" } },
+	});
 
 	const router = createLocalizedRouter({
 		context: { queryClient },
@@ -16,7 +21,8 @@ export const getRouter = () => {
 		scrollRestoration: true,
 	});
 
-	return routerWithQueryClient(router, queryClient);
+	setupRouterSsrQueryIntegration({ queryClient, router });
+	return router;
 };
 
 declare module "@tanstack/react-router" {

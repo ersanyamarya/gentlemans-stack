@@ -35,7 +35,7 @@
     "@react-email/render",
     "@react-email/ui",
     "@tanstack/react-form",
-    "@tanstack/react-router-with-query",
+    "@tanstack/react-router-ssr-query",
     "@tanstack/react-table",
     "better-auth",
     "bson",
