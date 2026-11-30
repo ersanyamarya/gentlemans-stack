@@ -8,6 +8,7 @@ Hono transport for an oRPC router: `serviceServerApp` mounts the OpenAPI handler
 - `createOpenApiNormalizer`: normalizes the generated OpenAPI document (config: `OpenApiNormalizerOptions`).
 - `findFreePort`, `gracefulShutdown`, `handleUncaughtException`, `handleUnhandledRejection`: process helpers.
 - `exceptions`, `./context`: error and request-context helpers.
+- `./client-ip-rate-limit`: `createClientIpRateLimitMiddleware()` applies a procedure's `rateLimit` meta per client IP (last `x-forwarded-for` entry), with `Retry-After` and `RATE_LIMIT_EXCEEDED`. Put it before authentication.
 
 ## Errors
 

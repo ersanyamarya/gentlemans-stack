@@ -53,6 +53,7 @@ plaintext token is never stored. There is no TTL index, so an expired invite is 
 | --- | --- |
 | `create({ email, expiresAt, invitedBy, role, tokenHash, workspaceId })` | Stores a new invite (email lowercased) and returns the public `Invitation`, which never carries the hash. |
 | `listPending({ now, workspaceId })` | That workspace's invites that are unused, unrevoked and not expired at `now`, oldest first. |
+| `deleteForWorkspace(workspaceId)` | Deletes every invite of a deleted workspace and returns the count. |
 | `revoke({ id, now, workspaceId })` | Sets `revokedAt` on an unused, unrevoked invite of that workspace and returns it; `undefined` for an unknown id, another workspace's invite, or one already used or revoked. |
 | `acceptInvitation({ email, now, tokenHash, userId })` | Returns `{ status: "accepted", workspaceId }` or a refusal status: `not_found`, `invite_used` (used or revoked), `invite_expired` (at or after `expiresAt`), `email_mismatch` (compared lowercased; a missing email never matches), `already_member`, `workspace_not_found`. |
 

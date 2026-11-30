@@ -1,6 +1,7 @@
 import { type AuditDomainRepository, createAuditMiddleware } from "@gentlemans-stack/audit-domain";
 import { createRequireIntent, type IamSessionClaims, type Principal } from "@gentlemans-stack/auth";
 import { createSpanMiddleware } from "@gentlemans-stack/observability/orpc-middleware";
+import { createClientIpRateLimitMiddleware } from "@gentlemans-stack/server-setup/client-ip-rate-limit";
 import type { RequestContext } from "@gentlemans-stack/server-setup/context";
 import { workspaceContract } from "@gentlemans-stack/workspace-contracts";
 import type { WorkspaceDomainRepository } from "@gentlemans-stack/workspace-domain";
@@ -34,7 +35,8 @@ export const createImplementers = ({ auditRepository, auth, serviceName, workspa
 	// Last, so the span knows the caller and (for a guarded procedure) the workspace.
 	const traced = createSpanMiddleware();
 	const base = implement(workspaceContract).$context<RequestContext>();
-	const authenticated = base.use(authenticate);
+	// First, so a refused call still counts; it applies the `rateLimit` meta of `workspaces.create` and the invitation procedures.
+	const authenticated = base.use(createClientIpRateLimitMiddleware()).use(authenticate);
 
 	return {
 		guarded: authenticated.use(audited).use(requireIntent).use(traced),

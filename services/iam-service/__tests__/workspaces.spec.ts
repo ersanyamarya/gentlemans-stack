@@ -187,6 +187,18 @@ describe("workspaces", () => {
 		expect((await request(owner, "GET", `/workspaces/${workspaceId}`)).status).toBe(403);
 	});
 
+	it("removes the workspace's invites when it is deleted", async () => {
+		const owner = await signUp("o4");
+		const workspaceId = await seed(owner);
+		await request(owner, "POST", `/workspaces/${workspaceId}/invitations`, { email: "gone@example.com", role: "member" });
+		const invites = connection.collection("workspaceInvitations");
+		expect(await invites.countDocuments({ workspaceId: new Types.ObjectId(workspaceId) })).toBe(1);
+
+		await request(owner, "DELETE", `/workspaces/${workspaceId}`);
+
+		expect(await invites.countDocuments({ workspaceId: new Types.ObjectId(workspaceId) })).toBe(0);
+	});
+
 	it("transfers ownership: the target becomes owner and the caller an admin", async () => {
 		const [owner, member] = [await signUp("o4"), await signUp("m4")];
 		const workspaceId = await seed(owner, [[member, "member"]]);

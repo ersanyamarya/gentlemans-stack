@@ -29,6 +29,6 @@ export const createWorkspaceRouter = ({
 		audit: createAuditHandlers({ auditRepository, implementers }),
 		invitations: createInvitationHandlers({ implementers, invitationRepository, workspaceRepository }),
 		members: createMemberHandlers({ auth, implementers, workspaceRepository }),
-		workspaces: createWorkspaceHandlers({ implementers, workspaceRepository }),
+		workspaces: createWorkspaceHandlers({ implementers, invitationRepository, workspaceRepository }),
 	});
 };

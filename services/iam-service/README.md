@@ -13,6 +13,7 @@ Add these values to the repository root `.env`:
 | `IAM_SERVICE_BASE_URL` | `http://localhost:33001` | Public origin of the auth endpoints. |
 | `IAM_SERVICE_TRUSTED_ORIGINS` | `http://localhost:4200` | Comma-separated browser origins allowed to call the auth endpoints. |
 | `IAM_SERVICE_APP_NAME` | `gentlemans-stack-iam-service` | Prefix of every auth cookie, for example `gentlemans-stack-iam-service.session_token`. |
+| `IAM_SERVICE_AUTH_DATABASE_NAME` | unset (the shared database) | Database that holds Better Auth's collections (`user`, `session`, `account`, `verification`, two-factor, passkey). Set it in production and give the other services a Mongo user with no access to it, so they cannot read password hashes. |
 | `IAM_SERVICE_SESSION_COOKIE_CACHE_SECONDS` | `300` | How long a browser request trusts the signed session cookie before the database is read again. |
 | `IAM_SERVICE_SESSION_EXPIRES_DAYS` | `7` | Session lifetime. |
 | `IAM_SERVICE_SIGN_UP_RATE_LIMIT` | `5` | Sign-ups per client IP per minute. Only the e2e run raises it (`apps/todo-ui/playwright.config.ts`). |
@@ -103,8 +104,10 @@ stores only its SHA-256 hash with `expiresAt` 7 days ahead, and returns the toke
 token in the body (never the path, which reaches the request log), hashes it and passes the session user's id and email to
 `acceptInvitation`, which joins the workspace and marks the invite used in one transaction. Refusals: unknown token 404,
 another email 403 `email_mismatch`, 409 `invite_expired`, `invite_used` (used or revoked) or `already_member`. The
-`rateLimit` metas on `workspaces.create`, `invitations.create` and `invitations.accept` are declared in the contract but not
-yet enforced: this router does not apply the `libs/rate-limit` middleware.
+`rateLimit` metas on `workspaces.create`, `invitations.create`, `invitations.accept` and `invitations.acceptMine` are enforced
+per client IP by `createClientIpRateLimitMiddleware` (`@gentlemans-stack/server-setup/client-ip-rate-limit`), the first
+middleware of every procedure, so a refused call still counts; the answer is `429 RATE_LIMIT_EXCEEDED` with `Retry-After`.
+Deleting a workspace also deletes its invites.
 
 ### Audit events
 

@@ -147,6 +147,12 @@ export const createInvitationDomainRepository = (mongooseConnection: Connection,
 				await InvitationModel.create({ email: normalizeEmail(email), expiresAt, invitedBy, role, tokenHash, workspaceId })
 			),
 
+		/** Removes every invite of a deleted workspace, used or not, and returns how many there were. */
+		deleteForWorkspace: async (workspaceId: string): Promise<number> => {
+			const { deletedCount } = await InvitationModel.deleteMany({ workspaceId });
+			return deletedCount;
+		},
+
 		/** Invites addressed to `email` that can still be accepted at `now`. Newest first. */
 		listForEmail: async ({ email, now }: { email: string | undefined; now: Date }): Promise<Invitation[]> => {
 			if (email === undefined) {

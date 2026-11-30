@@ -8,6 +8,11 @@
       "import": "./src/index.ts",
       "default": "./src/index.ts"
     },
+    "./client-ip-rate-limit": {
+      "types": "./src/lib/client-ip-rate-limit.ts",
+      "import": "./src/lib/client-ip-rate-limit.ts",
+      "default": "./src/lib/client-ip-rate-limit.ts"
+    },
     "./context": {
       "types": "./src/lib/context.ts",
       "import": "./src/lib/context.ts",

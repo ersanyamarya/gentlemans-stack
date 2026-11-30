@@ -1,22 +1,29 @@
 import { AppError } from "@gentlemans-stack/app-errors";
-import type { WorkspaceDomainRepository } from "@gentlemans-stack/workspace-domain";
+import type { InvitationDomainRepository, WorkspaceDomainRepository } from "@gentlemans-stack/workspace-domain";
 import { callerId } from "./caller";
 import type { Implementers } from "./implementers";
 
 type WorkspaceHandlersParams = {
 	implementers: Implementers;
+	invitationRepository: InvitationDomainRepository;
 	workspaceRepository: WorkspaceDomainRepository;
 };
 
 const notFound = (resource: string) => new AppError("RESOURCE_NOT_FOUND", { resource });
 
-export const createWorkspaceHandlers = ({ implementers: { guarded, open }, workspaceRepository }: WorkspaceHandlersParams) => ({
+export const createWorkspaceHandlers = ({
+	implementers: { guarded, open },
+	invitationRepository,
+	workspaceRepository,
+}: WorkspaceHandlersParams) => ({
 	create: open.workspaces.create.handler(({ context, input }) =>
 		workspaceRepository.create({ name: input.name, ownerId: callerId(context) })
 	),
 
 	delete: guarded.workspaces.delete.handler(async ({ input }) => {
 		const { id } = await workspaceRepository.delete(input.workspaceId);
+		// Its invites can never be accepted again; remove them rather than leave tokens that point at nothing.
+		await invitationRepository.deleteForWorkspace(id);
 		return { id };
 	}),
 

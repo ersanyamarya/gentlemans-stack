@@ -268,6 +268,24 @@ describe("invitations.list and invitations.revoke", () => {
 });
 
 describe("invitations.accept", () => {
+	it("refuses the 31st accept from one address within a minute as 429, and counts another address apart", async () => {
+		const person = await signUp("limited");
+		const acceptFrom = (ip: string) =>
+			app.fetch(
+				new Request(`${BASE_URL}/api/invitations/accept`, {
+					body: JSON.stringify({ token: "x".repeat(43) }),
+					headers: { "content-type": "application/json", cookie: person.cookie, "x-forwarded-for": ip },
+					method: "POST",
+				})
+			);
+		const statuses = await Promise.all(
+			Array.from({ length: 31 }, () => acceptFrom("203.0.113.9")).map(async (p) => (await p).status)
+		);
+
+		expect(statuses.filter((status) => status === 429)).toHaveLength(1);
+		expect((await acceptFrom("203.0.113.10")).status).not.toBe(429);
+	});
+
 	it("joins the invitee with the invited role and returns the workspace", async () => {
 		const { invitee, owner, token, workspaceId } = await seedInvite("viewer");
 
@@ -373,13 +391,13 @@ describe("invitations.accept", () => {
 		]);
 	});
 
-	it("refuses an invite whose workspace was deleted as 404", async () => {
+	it("refuses an invite whose workspace was deleted as 404, because its invites went with it", async () => {
 		const { invitee, owner, token, workspaceId } = await seedInvite();
 		expect((await request(owner, "DELETE", `/workspaces/${workspaceId}`)).status).toBe(200);
 
 		expect(await errorOf(await accept(invitee, token))).toEqual({
 			code: "RESOURCE_NOT_FOUND",
-			data: { resource: "workspace" },
+			data: { resource: "invitation" },
 			status: 404,
 		});
 	});

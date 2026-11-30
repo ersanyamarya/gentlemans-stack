@@ -20,7 +20,7 @@ Every procedure takes `workspaceId` and goes through `createAuthenticateMiddlewa
 
 `list` is cached (`.meta({ cache: ["todo"] })`); `create`, `complete`, and `delete` invalidate that cache (`.meta({ invalidatesCache: ["todo"] })`) after a successful write — see `@gentlemans-stack/cache`'s `createCacheMiddleware`, attached in `src/lib/create-app.ts` after the intent guard, so a cached list is never served to a caller who may not read it. The cache key includes the input (so `workspaceId`); the tag is shared, so a write in one workspace drops every workspace's cached list (correct, a little eager).
 
-`create` is rate limited per client IP (`.meta({ rateLimit: { rules: [{ by: "ip", limit: 30, windowMs: 60_000 }] } })`). A refused call returns `429 RATE_LIMIT_EXCEEDED` with a `Retry-After` header. The client address is the last `x-forwarded-for` entry (`TRUSTED_PROXY_HOPS` in `src/lib/rate-limit.ts`). The limiter is `@gentlemans-stack/rate-limit` backed by Redis, in its own namespace so cache invalidation never clears rate-limit windows.
+`create` is rate limited per client IP (`.meta({ rateLimit: { rules: [{ by: "ip", limit: 30, windowMs: 60_000 }] } })`). A refused call returns `429 RATE_LIMIT_EXCEEDED` with a `Retry-After` header. The client address is the last `x-forwarded-for` entry (`TRUSTED_PROXY_HOPS` in `createClientIpRateLimitMiddleware`, `@gentlemans-stack/server-setup/client-ip-rate-limit`). The limiter is `@gentlemans-stack/rate-limit` backed by Redis, in its own namespace so cache invalidation never clears rate-limit windows.
 
 ## Configuration
 

@@ -5,6 +5,7 @@ import { createCacheMiddleware } from "@gentlemans-stack/cache/cache.middleware"
 import type { CacheStore } from "@gentlemans-stack/cache/cache-store";
 import { createSpanMiddleware } from "@gentlemans-stack/observability/orpc-middleware";
 import type { RateLimiter } from "@gentlemans-stack/rate-limit/rate-limit-provider";
+import { createClientIpRateLimitMiddleware } from "@gentlemans-stack/server-setup/client-ip-rate-limit";
 import type { RequestContext } from "@gentlemans-stack/server-setup/context";
 import { type GetHealthData, serviceServerApp } from "@gentlemans-stack/server-setup/service-server";
 import { todoContract } from "@gentlemans-stack/todo-contracts";
@@ -12,7 +13,6 @@ import type { TodoDomainRepository } from "@gentlemans-stack/todo-domain";
 import { isRoleAllowed, type WorkspaceIntent, type WorkspaceRole } from "@gentlemans-stack/workspace-model";
 import { implement } from "@orpc/server";
 import { serviceOpenApiSchemas } from "./openapi-schemas";
-import { createTodoRateLimitMiddleware } from "./rate-limit";
 
 export type TodoServiceDomains = {
 	audit: AuditDomainRepository;
@@ -60,7 +60,7 @@ export const createTodoServiceApp = ({
 	// After the intent guard, so the span carries the caller and the workspace.
 	const traced = createSpanMiddleware();
 	const cacheMiddleware = createCacheMiddleware<RequestContext>();
-	const rateLimitMiddleware = createTodoRateLimitMiddleware();
+	const rateLimitMiddleware = createClientIpRateLimitMiddleware();
 	// Rate limiting runs first so refused calls count. Every procedure is authenticated and intent-checked before the cache
 	// is read, so a cached list is never served to a caller who may not read it. The cache key carries the input, which
 	// includes `workspaceId`, so workspaces never share an entry.

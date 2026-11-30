@@ -153,6 +153,26 @@ describe("createInvitationDomainRepository", () => {
 		});
 	});
 
+	describe("deleteForWorkspace", () => {
+		it("removes that workspace's invites, used or not, and keeps another workspace's", async () => {
+			const first = await seed({ token: "first" });
+			await accept("first");
+			const second = await seed({ token: "second" });
+			await invitations().create({
+				email: "a@example.com",
+				expiresAt: IN_A_WEEK,
+				invitedBy: "owner",
+				role: "member",
+				tokenHash: hashOf("extra"),
+				workspaceId: first.workspaceId,
+			});
+
+			expect(await invitations().deleteForWorkspace(first.workspaceId)).toBe(2);
+			expect(await rawInvitation(first.invitation.id)).toBeNull();
+			expect(await rawInvitation(second.invitation.id)).not.toBeNull();
+		});
+	});
+
 	describe("revoke", () => {
 		it("revokes a pending invite once", async () => {
 			const { invitation, workspaceId } = await seed();
