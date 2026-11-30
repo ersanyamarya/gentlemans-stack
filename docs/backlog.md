@@ -69,6 +69,31 @@ Agreed to do later, together with roadmap step 8.6.
 - A deploy guide for one non-GCP target, and a CD workflow for the Cloud Run deploy.
 - Security headers and a nonce-based CSP on the todo-ui server render (API responses already have the basic set).
 
+## Production-readiness gaps
+
+Found in a review of what a production SaaS needs beyond what the stack has. Most important first; each needs a short
+proposal before work starts.
+
+### Backend
+
+- **Email delivery.** Templates and an SMTP connector exist, but nothing is wired: no verified email, password reset or real
+  invites. Other flows depend on it.
+- **Background jobs.** A queue with retries for emails, cleanup and webhooks (Redis is already in the stack).
+- **Data migrations and backups.** A versioned migration path beyond Mongoose index creation on boot, and a backup and restore guide.
+- **Idempotency keys and optimistic concurrency** on mutating endpoints, so a retried request cannot double-create.
+- **Billing** (optional add-on). Plans, subscriptions, usage limits and a Stripe webhook receiver.
+
+### Frontend
+
+- **Error reporting.** A crash tracker with source maps (browser errors only reach traces today).
+- **Account recovery pages.** Verified email, forgot password, recovery; blocked on email delivery.
+- **Accessibility and performance gates.** An automated axe check (the Lighthouse budget is under CI above).
+- **Notifications and file upload** with a storage connector, for products that need them.
+
+### Later
+
+Feature flags, an API versioning and deprecation policy, outbound webhooks, search, and a `LICENSE` decision (open source or private).
+
 ## Stack roadmap
 
 Carried over from the finished convergence plan. Each item still needs a written proposal before work starts.
