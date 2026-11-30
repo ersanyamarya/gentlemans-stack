@@ -5,7 +5,7 @@ import { filterAppSpec } from "./filter-app-spec.mjs";
 import { DEFAULT_APP, resolveApp } from "./lib/app.mjs";
 import { DRY_RUN, run, step } from "./lib/devices.mjs";
 
-const DEFAULT_URL = "http://localhost:3000/openapi.json";
+const DEFAULT_URL = "http://localhost:33002/openapi.json";
 
 const HELP = {
 	description:

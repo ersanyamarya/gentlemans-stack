@@ -77,3 +77,4 @@ apps/todo-ui/playwright-report/
 slop-auditor/
 context-mode/
 debug-storybook.log
+.impeccable

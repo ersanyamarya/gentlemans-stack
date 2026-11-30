@@ -113,14 +113,14 @@ Run static checks on touched files, e.g. `pnpm exec ultracite check <touched fil
 Generate `tmp/openapi.json` from the running service and run the bundled checker:
 
 1. Start the service, e.g. `pnpm nx run todo-service:serve`.
-2. Wait until it's listening (default port 3000).
-3. Fetch `http://localhost:3000/openapi.json` and save it to `tmp/openapi.json`.
+2. Wait until it's listening (default port 33002).
+3. Fetch `http://localhost:33002/openapi.json` and save it to `tmp/openapi.json`.
 4. Stop the service once the JSON file has been fetched.
 5. Run the bundled checker.
 
 ```bash
 mkdir -p tmp
-curl --fail --silent --show-error http://localhost:3000/openapi.json --output tmp/openapi.json
+curl --fail --silent --show-error http://localhost:33002/openapi.json --output tmp/openapi.json
 python3 ${CLAUDE_SKILL_DIR}/scripts/check-openapi.py tmp/openapi.json
 ```
 

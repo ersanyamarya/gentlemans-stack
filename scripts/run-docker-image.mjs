@@ -1,11 +1,12 @@
 import { execFileSync } from "node:child_process";
-import { accessSync, constants } from "node:fs";
+import { accessSync, constants, readFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { isHelpRequested, printHelp } from "./lib/help.mjs";
 
 const HELP = {
-	description: "Run a service's Docker image locally, publishing port 3000 and loading env vars from .env.",
+	description:
+		"Run a service's Docker image locally, publishing the service port (`<NAME>_API_PORT` from .env, else 3000) and loading env vars from .env.",
 	options: [{ description: "Show this help message.", flag: "--help, -h" }],
 	usage: "node scripts/run-docker-image.mjs <image-name>",
 };
@@ -30,6 +31,10 @@ const environmentFile = resolve(workspaceRoot, ".env");
 
 accessSync(environmentFile, constants.R_OK);
 
-execFileSync("docker", ["run", "--rm", "--env-file", environmentFile, "--publish", "3000:3000", imageName], {
+// A service listens on `<IMAGE_NAME>_API_PORT` from the env file (todo-service -> TODO_SERVICE_API_PORT); the web app image uses 3000.
+const portVariable = `${imageName.toUpperCase().replaceAll("-", "_")}_API_PORT`;
+const port = readFileSync(environmentFile, "utf8").match(new RegExp(`^${portVariable}=(\\d+)\\s*$`, "m"))?.[1] ?? "3000";
+
+execFileSync("docker", ["run", "--rm", "--env-file", environmentFile, "--publish", `${port}:${port}`, imageName], {
 	stdio: "inherit",
 });
