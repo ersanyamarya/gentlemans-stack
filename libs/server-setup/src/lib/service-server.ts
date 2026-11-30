@@ -7,6 +7,7 @@ import { type EvlogVariables, evlog as honoEvlog } from "evlog/hono";
 import { Hono } from "hono";
 import { compress } from "hono/compress";
 import { cors } from "hono/cors";
+import { secureHeaders } from "hono/secure-headers";
 import type { RequestContext } from "./context";
 import { createOpenApiSpecLoader, type ExtraOpenApiDocument } from "./openapi-document-merge";
 import { createOrpcServer, type OrpcServerOptions } from "./orpc-server";
@@ -109,6 +110,8 @@ export const serviceServerApp = <T extends { [k: string]: ContractRouter<Record<
 	const app = new Hono<HonoContext>();
 	app.use(honoEvlog(logExclude ? { exclude: logExclude } : undefined));
 	app.use(compress());
+	// Browsers call these APIs cross-origin with CORS, so the resource and embedder policies stay off; the rest keep Hono's defaults.
+	app.use(secureHeaders({ crossOriginEmbedderPolicy: false, crossOriginResourcePolicy: false }));
 	// Registered before `/api/*` (Hono runs the first matching handler), so `/api/auth/...` never reaches oRPC's 404.
 	for (const { corsOrigins: mountOrigins, handler, path } of resolvedMounts) {
 		for (const route of [path, `${path}/*`]) {

@@ -77,6 +77,16 @@ describe("serviceServerApp without mounts", () => {
 		expect(await getSpec(createApp())).toEqual(await baselineSpec());
 	});
 
+	it("sets security headers on every answer without blocking cross-origin CORS calls", async () => {
+		const { headers } = await createApp().fetch(new Request("http://localhost/api/ping"));
+
+		expect(headers.get("x-content-type-options")).toBe("nosniff");
+		expect(headers.get("x-frame-options")).toBe("SAMEORIGIN");
+		expect(headers.get("strict-transport-security")).toContain("max-age=");
+		expect(headers.get("referrer-policy")).toBeTruthy();
+		expect(headers.has("cross-origin-resource-policy")).toBe(false);
+	});
+
 	it("keeps the original main routes and lets oRPC answer every /api path", async () => {
 		const app = createApp();
 		const notFound = await app.fetch(new Request("http://localhost/api/auth/sign-in/email", { method: "POST" }));
