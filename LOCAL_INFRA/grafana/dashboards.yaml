@@ -1,0 +1,9 @@
+# Tells Grafana (in the lgtm container) to load every dashboard JSON from ./grafana/dashboards.
+apiVersion: 1
+
+providers:
+  - name: gentlemans-stack
+    type: file
+    options:
+      path: /otel-lgtm/dashboards
+      foldersFromFilesStructure: false

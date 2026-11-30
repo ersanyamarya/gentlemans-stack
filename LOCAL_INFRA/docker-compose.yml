@@ -102,3 +102,33 @@ services:
       RI_REDIS_ALIAS: local
     volumes:
       - ./redisinsight-data:/data
+
+  # Grafana LGTM (Loki, Grafana, Tempo, Mimir in one image): the local backend for traces, metrics and logs. Services never
+  # talk to it directly; they send OTLP to the Collector below. Grafana is at http://localhost:9300 (admin / admin).
+  lgtm:
+    image: grafana/otel-lgtm:0.41.2
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:${GRAFANA_PORT:-9300}:3000"
+    volumes:
+      # A named volume, not a bind mount: Loki's ring and WAL need file locking that a macOS bind mount does not give it.
+      - lgtm-data:/data
+      - ./grafana/dashboards:/otel-lgtm/dashboards:ro
+      - ./grafana/dashboards.yaml:/otel-lgtm/grafana/conf/provisioning/dashboards/gentlemans-stack.yaml:ro
+
+  # The OpenTelemetry Collector: the one OTLP endpoint every service and the browser send to. Swapping the backend (GCP,
+  # Grafana Cloud, ...) means editing otel-collector/config.yaml, never a service.
+  otel-collector:
+    image: otel/opentelemetry-collector-contrib:0.166.0
+    restart: unless-stopped
+    command: ["--config=/etc/otelcol/config.yaml"]
+    depends_on:
+      - lgtm
+    ports:
+      - "127.0.0.1:${OTEL_COLLECTOR_GRPC_PORT:-4317}:4317"
+      - "127.0.0.1:${OTEL_COLLECTOR_HTTP_PORT:-4318}:4318"
+    volumes:
+      - ./otel-collector/config.yaml:/etc/otelcol/config.yaml:ro
+
+volumes:
+  lgtm-data:

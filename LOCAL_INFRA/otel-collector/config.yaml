@@ -1,0 +1,76 @@
+# The Collector every service (and the browser) sends OTLP to. Local backend: Grafana LGTM (compose service
+# `lgtm`). For another backend, swap the exporter in `service.pipelines` for one of the blocks at the bottom.
+
+receivers:
+  otlp:
+    protocols:
+      grpc:
+        endpoint: 0.0.0.0:4317
+      http:
+        endpoint: 0.0.0.0:4318
+        # Only the browser needs CORS, and only for the todo-ui dev origin. Add your deployed UI origin here.
+        cors:
+          allowed_origins:
+            - http://localhost:4200
+          allowed_headers:
+            - content-type
+
+processors:
+  memory_limiter:
+    check_interval: 1s
+    limit_mib: 256
+    spike_limit_mib: 64
+  # Secrets and tokens must never reach a backend: drop credential headers and strip query strings (invite links carry a token).
+  transform/redact:
+    error_mode: ignore
+    trace_statements:
+      - context: span
+        statements:
+          - delete_key(span.attributes, "http.request.header.authorization")
+          - delete_key(span.attributes, "http.request.header.cookie")
+          - delete_key(span.attributes, "http.response.header.set-cookie")
+          - delete_key(span.attributes, "url.query")
+          - replace_pattern(span.attributes["url.full"], "\\?.*$", "")
+          - replace_pattern(span.attributes["http.url"], "\\?.*$", "")
+          - replace_pattern(span.attributes["http.target"], "\\?.*$", "")
+  batch: {}
+
+exporters:
+  otlp_http/lgtm:
+    endpoint: http://lgtm:4318
+
+service:
+  pipelines:
+    logs:
+      receivers: [otlp]
+      processors: [memory_limiter, batch]
+      exporters: [otlp_http/lgtm]
+    metrics:
+      receivers: [otlp]
+      processors: [memory_limiter, batch]
+      exporters: [otlp_http/lgtm]
+    traces:
+      receivers: [otlp]
+      processors: [memory_limiter, transform/redact, batch]
+      exporters: [otlp_http/lgtm]
+
+# --- Other backends: replace `otlp_http/lgtm` in the pipelines with one of these. -------------------------------------------
+#
+# Google Cloud (Cloud Trace, Cloud Logging, Cloud Monitoring); needs Application Default Credentials on the Collector:
+# exporters:
+#   googlecloud: {}
+#   googlemanagedprometheus: {}
+# traces -> googlecloud, logs -> googlecloud, metrics -> googlemanagedprometheus
+#
+# Grafana Cloud (OTLP gateway; the instance id and token come from the Grafana Cloud portal, never commit them):
+# extensions:
+#   basicauth/grafana:
+#     client_auth:
+#       username: ${env:GRAFANA_CLOUD_INSTANCE_ID}
+#       password: ${env:GRAFANA_CLOUD_TOKEN}
+# exporters:
+#   otlphttp/grafana:
+#     endpoint: ${env:GRAFANA_CLOUD_OTLP_ENDPOINT}
+#     auth:
+#       authenticator: basicauth/grafana
+# (and list basicauth/grafana under service.extensions)

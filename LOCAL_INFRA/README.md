@@ -1,6 +1,6 @@
 # Local infrastructure
 
-Docker Compose services for local development: MongoDB (+ Mongo Express) and Redis.
+Docker Compose services for local development: MongoDB (+ Mongo Express), Redis, and an OpenTelemetry Collector with Grafana.
 
 ## Usage
 
@@ -17,9 +17,12 @@ Or, from the repo root: `pnpm infra:up` / `pnpm infra:down`.
 - Redis: `redis://localhost:${REDIS_PORT:-6379}` (default-user password from `.env`)
 - RedisInsight: http://localhost:${REDIS_INSIGHT_PORT:-8082} (no login — the `redis` connection is
   preconfigured on start)
+- OpenTelemetry Collector: OTLP at `http://localhost:${OTEL_COLLECTOR_HTTP_PORT:-4318}` (HTTP) and `localhost:${OTEL_COLLECTOR_GRPC_PORT:-4317}` (gRPC)
+- Grafana: http://localhost:${GRAFANA_PORT:-9300} (`admin` / `admin`), with Tempo (traces), Loki (logs) and Prometheus (metrics)
 
 Data lives in `./mongo-data`, `./redis-data`, and `./redisinsight-data`, plain local directories
-(not named Docker volumes) — inspect or wipe them directly.
+(not named Docker volumes) — inspect or wipe them directly. Grafana's data is the exception: the named volume
+`lgtm-data`, because Loki fails to ingest on a macOS bind mount (`docker volume rm gentlemans-stack_lgtm-data` wipes it).
 
 RedisInsight ([`redis/redisinsight`](https://hub.docker.com/r/redis/redisinsight)) is free to use
 but source-available under Redis's own license (SSPL), not OSI-approved open source — fine for
@@ -121,3 +124,21 @@ outside this compose stack. After adding or editing a file:
 ```bash
 docker compose restart redis
 ```
+
+## Telemetry (traces, metrics, logs)
+
+Every service sends OTLP to the Collector (`otel-collector/config.yaml`), which redacts credential headers and query
+strings from spans and forwards to Grafana LGTM (`grafana/otel-lgtm`). Services never talk to Grafana directly, so
+switching backend means editing the Collector config: it has commented exporter blocks for Google Cloud and Grafana Cloud.
+
+- Start it: `pnpm infra:up`, run a service, open Grafana, Explore, pick Tempo, Loki or Prometheus.
+- The **Services** dashboard (`grafana/dashboards/services.json`) is provisioned on start: request rate, p95 duration,
+  status codes, auth failures, invitations accepted.
+- A log line and its trace share a `trace_id`: in Loki, the line's trace id links to the trace in Tempo.
+- **Browser telemetry:** `apps/todo-ui` sends traces, web vitals and errors to the Collector's HTTP receiver (`VITE_OTEL_COLLECTOR_URL`,
+  `http://localhost:4318`). That receiver is public by nature: it holds no credentials, accepts CORS only from the origins under
+  `receivers.otlp.protocols.http.cors.allowed_origins` (add your deployed UI origin there), and the `transform/redact`
+  processor strips query strings again on the server, so a client that skips the browser-side filter still cannot store a token.
+- **No rate limit at the Collector:** `otel/opentelemetry-collector-contrib` 0.166 ships only `memory_limiter` (it sheds load when
+  memory is high, it does not limit per client). In production, put the OTLP/HTTP port behind a reverse proxy or load balancer
+  that rate-limits per IP (for example nginx `limit_req`, Cloud Armor or a Cloudflare rule) and cap the body size.
