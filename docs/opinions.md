@@ -86,7 +86,9 @@ per-project override. The layer map and the conventions that follow from these c
   the `admin` plugin for the application-wide role, the `bearer` plugin for non-browser clients, and `twoFactor` (TOTP), `@better-auth/passkey`, account linking (GitHub and Discord, on only when their OAuth credentials are set) and `deleteUser` for the account page. Opaque sessions can be
   revoked (bearer requests at once, cookie requests after the cookie cache; see the
   [iam-service README](../services/iam-service/README.md)); JWT and a JWKS-verifying todo-service are a later, optional step, not the default.
-- Better Auth's collections get no model or Mongoose schema; only IAM writes them.
+- Better Auth's collections get no model or Mongoose schema; only IAM writes them (`pnpm check:iam-boundary` enforces it).
+  `IAM_SERVICE_AUTH_DATABASE_NAME` puts them in their own database on the same Mongo instance, so other services' Mongo users
+  can be denied access to password hashes; unset, everything shares one database.
   Workspaces, members and per-workspace roles are this app's own data (`workspace-domain`), not Better Auth's organization plugin.
 - Authorization inside a workspace is intent-based (a contract declares `intent`, one `ROLE_INTENTS` table maps roles to
   intents; the recipe is in CLAUDE.md). Members are embedded in the workspace
@@ -236,8 +238,23 @@ colour values are token names (defaults shown except `accent`, which is required
   gives a browser-to-Mongo trace with logs correlated by trace id.
 - **Off by default in tests, opt-out in generators.** `OTEL_SDK_DISABLED=true` makes every API a no-op, and
   `deployable-service` / `deployable-web-app` instrument new projects unless `--observability=none`.
+- **Explicit instrumentations, not `auto-instrumentations-node`:** `sync-bundle-dependencies.mjs` only sees real `require()`
+  calls, and only http, undici, mongodb and ioredis are used. One server span per procedure, named by route.
 - **The browser holds no secret and sends `traceparent` only to your own API origins.** URLs are stripped of queries and
   fragments before export, since invite links carry a token.
+
+## Audit: our own Mongo model, recorded by middleware, transactional where it matters
+
+- **Own model, not `evlog/audit`.** evlog drains are fire-and-forget and cannot take a Mongo session, so a row could neither
+  join a transaction nor be guaranteed; it also lacks `workspaceId`, `service`, `spanId` and a per-action field allow-list.
+  evlog is reused for types and `auditDiff` only.
+- **A procedure declares `.meta({ intent, audit })`.** Action names (what happened) stay separate from intents (a permission
+  to attempt): `member:invite` covers invite and revoke. `createAuditMiddleware` (`domains/audit-domain`) records success,
+  denied and failed outcomes; a write failure is logged and the request continues.
+- **Role changes, removals and invite accepts write their row inside the change's transaction** through an optional `audit`
+  hook, so the row commits or aborts with it. Account events (sign-in, password, two-factor, passkey, session, deletion) are
+  best effort and carry no `workspaceId`.
+- **Reads are not audited.** `audit:read` (owner and admin) guards the Activity tab; `traceId`, `spanId` and `ip` stay out of its output.
 
 ## Errors: portable semantics, backend diagnostics
 

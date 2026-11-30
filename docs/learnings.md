@@ -9,21 +9,41 @@ another doc states it or it stops being true.
 
 ---
 
-## 2026-11-30 — OpenTelemetry in the browser: no `sdk-trace-web` 3.x, classic fetch and document-load are deprecated
+## 2026-11-30 — OpenTelemetry and audit: where spans, logs and rows silently go missing or double up
 
-The Node side runs the 3.x SDK line, but `@opentelemetry/sdk-trace-web` stops at 2.12 (peer `api <1.10`, we use 1.10), so there is no `WebTracerProvider` to install. `TracerProvider` and `StackContextManager` from `@opentelemetry/sdk-trace` 3.1 work in the browser and `libs/observability/src/web.ts` uses them. The classic `instrumentation-fetch` and `-document-load` are `@deprecated`; use `@opentelemetry/browser-instrumentation/experimental/fetch` and `/document-load` (same options plus `sanitizeUrl`, enabled with `.enable()` against the global providers; the package is experimental, 0.x). Query strings and tokens end up in `url.full` of every fetch, document-load and resource span; rewrite them once in a span processor's `onEnding` (the only hook with a writable span), and note attributes cannot be deleted, only overwritten. A bare string in `propagateTraceHeaderCorsUrls` is compared whole and an unanchored pattern would match `https://api.example.com.evil.test`, so use anchored regexes. Playwright's `request.postDataBuffer()` shows what the browser really exported to the Collector.
+**Node side**
+- **`@orpc/otel` records nothing unless re-enabled after the SDK starts.** It loads as ESM with its own copy of
+  `@opentelemetry/api`, so the tracer it takes in its constructor stays a no-op. `startObservability` calls `orpc.enable()`
+  again after `startNodeSdk`. Its version must equal `@orpc/server` exactly (`pnpm-workspace.yaml` pins it): a caret range gave
+  two `@orpc/shared` copies and the config never arrived.
+- **A second esbuild entry loads the SDK first.** `additionalEntryPoints` writes `dist/instrument.js` beside `main.js`; `serve`
+  passes `runtimeArgs: ["--require", "./{projectRoot}/dist/instrument.js"]` and the Dockerfile runs `node --require ./instrument.js
+  main.js`. Importing it first in `main.ts` also works but depends on import order surviving edits.
+- **No mongoose instrumentation:** Better Auth uses the raw driver, and mongoose spans only duplicate the driver spans as siblings.
+  `instrumentation-http` already records `http.server.request.duration`, so only `auth.failures` and `workspace.invites.accepted` are ours.
+- **`open.router(...)` re-applies the `open` chain** to guarded procedures, which ran authenticate, audit and the span twice
+  (two audit rows, two spans). iam-service uses `implementers.router`, which applies no middleware; the audit middleware is idempotent as a guard.
+- **Logs and traces only join in Grafana when `service.name` matches.** evlog names a log after the package;
+  `runInstrumentation` sets `OTEL_SERVICE_NAME` and the log plugin passes it on.
+- **Grafana LGTM's data must be a named volume on macOS.** With a bind mount Loki answered every OTLP log write with 503 while
+  traces and metrics worked. Grafana is on 9300 (3xxx is the services, 4300 another project).
+- **Contrib 0.166 has no rate limiter** (only `memory_limiter`), so a per-IP limit on the public OTLP/HTTP port belongs on a
+  reverse proxy (`LOCAL_INFRA/README.md`). The Collector's `transform/redact` strips query strings again.
 
-## 2026-11-30 — OpenTelemetry: three ways spans or logs silently go missing
+**Browser side**
+- **No `sdk-trace-web` 3.x** (latest 2.12 peers `api <1.10`): use `TracerProvider` and `StackContextManager` from
+  `@opentelemetry/sdk-trace` 3.1 (`libs/observability/src/web.ts`). The classic fetch and document-load instrumentations are
+  deprecated; use `@opentelemetry/browser-instrumentation/experimental/*` (0.x, expect breaking changes).
+- **Query strings and tokens end up in `url.full`** of every fetch, document-load and resource span. Rewrite them once in a span
+  processor's `onEnding` (the only hook with a writable span); attributes cannot be deleted, only overwritten.
+- **An unanchored `propagateTraceHeaderCorsUrls` pattern matches `https://api.example.com.evil.test`:** use anchored regexes.
+  Playwright's `request.postDataBuffer()` shows what the browser really exported to the Collector.
+- **Spans of the last ~2 s of a run are orphans** (the page closes or the server is killed before the parent span ends); everything else is complete in Tempo.
 
-- **`@orpc/otel` records nothing unless re-enabled after the SDK starts.** It loads as ESM and holds its own copy of
-  `@opentelemetry/api`; the tracer it fetches in its constructor (before the SDK registers a provider) stays a no-op.
-  `startObservability` calls `orpc.enable()` again after `startNodeSdk`. It must also be the exact version of
-  `@orpc/server` (`pnpm-workspace.yaml` pins it): a caret range resolved to 1.16.7 beside server 1.15.0, giving two
-  `@orpc/shared` copies, and the config never reached the server.
-- **Grafana LGTM's data must be a named volume on macOS.** With `./lgtm-data` bind-mounted, Loki answered every OTLP log
-  write with 503 while traces and metrics worked, so logs "arrived" at the Collector and vanished.
-- **Logs and traces only join in Grafana when `service.name` matches.** evlog names a log after the package
-  (`@gentlemans-stack/iam-service`); `runInstrumentation` sets `OTEL_SERVICE_NAME` and the log plugin passes it on.
+**Audit**
+- **oRPC's `.meta()` merge drops method bivariance,** so the `audit` extractors are typed `any` (`AuditProcedureMeta`).
+- **The audit middleware must run before the intent guard:** a refusal throws before any later middleware runs, so only an earlier one records a denied attempt.
+- **`evlog/audit` is not a subpath** (it is in the root `evlog` export), and `evlog/better-auth` has no lifecycle hooks, so account events use Better Auth's `hooks.after` (`account-audit.ts`).
 
 ---
 
@@ -117,6 +137,8 @@ Checked against better-auth 1.7.28.
   can set. Requests with no or a multi-hop header all share one `no-trusted-ip` bucket per path, so five bad sign-ins from
   anyone lock everyone out. A server-to-server `get-session` call without the client's IP puts every user in one bucket.
   Behind your own hosting, count hops from the right and check the real hop count before treating per-IP limits as hard.
+- **`get-session` answers from the signed cookie for `IAM_SERVICE_SESSION_COOKIE_CACHE_SECONDS`** (300), so a ban or revoke
+  reached services late. `createIamSessionAuthProvider` sends `disableCookieCache=true`; browsers' own calls still use the cache.
 - **`rateLimit.customStorage` needs an atomic `consume`**; separate get/set are rejected, so `libs/rate-limit` cannot be
   plugged in as is. Better Auth's limiter covers `/api/auth/*` only.
 
