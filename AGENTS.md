@@ -12,6 +12,7 @@ pnpm nx test <project>            # one project's tests
 pnpm nx affected -t typecheck,test
 pnpm verify                       # typecheck, check, IAM boundary check, build, bundle-dependency sync
 node scripts/docs-lint.mjs        # after any docs change
+pnpm docs:build                   # the static docs site in apps/docs (docs:dev to preview; the maintainer publishes it)
 ```
 
 Run tasks through `pnpm nx`, and ask a generator before hand-copying code
@@ -61,6 +62,8 @@ New endpoint: model, then contract, then repository method, then handler, then t
 - **Forms** are one `*-form.tsx` file: a Zod 4 schema annotated with `ui.*` (`@gentlemans-stack/design-system/form`), an optional `defineLayout`, and `useAppForm({ schema, onSubmit })` with `<SchemaFields />`. Labels and messages are `() => m.key()` functions so they follow the locale; `ui.*` goes outermost and never in `models/*`; only `design-system/src/form/` imports `@tanstack/react-form`. Shared rules live in `apps/todo-ui/src/lib/form-schemas.ts`; tables use `DataTable`; single-field forms stay on `useState`. The recipe, widget table and gotchas are in the `form-builder` skill.
 - **Factory functions, never classes**. Write `createX(deps) => ({ …methods })`, with dependencies as a
   single named-params object.
+- **Package names**: every workspace package is `@gentlemans-stack/<name>` for imports and `package.json`, and its Nx project
+  name is the short `<name>` (`pnpm nx run todo-model:test`). Docs use the short name for a package and the scoped name only in imports.
 - **Object keys sorted alphabetically** throughout (Zod shapes, Mongoose fields, log payloads).
   Biome/ultracite enforces this; `pnpm fix` reorders for you.
 - **Formatting**: tabs, 132-char lines, Biome via ultracite. A `lefthook` pre-commit hook runs

@@ -30,3 +30,26 @@ html {
 		transform: scaleY(0);
 	}
 }
+
+/* Docs pages: Fumadocs reads its own --color-fd-* variables, so point them at the design tokens. They follow `.dark` because
+   the tokens do. The sidebar override in Fumadocs' neutral preset is repeated so it does not win back. */
+:root,
+.dark,
+.dark #nd-sidebar {
+	--color-fd-accent: var(--accent);
+	--color-fd-accent-foreground: var(--accent-foreground);
+	--color-fd-background: var(--background);
+	--color-fd-border: var(--border);
+	--color-fd-card: var(--card);
+	--color-fd-card-foreground: var(--card-foreground);
+	--color-fd-foreground: var(--foreground);
+	--color-fd-muted: var(--muted);
+	--color-fd-muted-foreground: var(--muted-foreground);
+	--color-fd-popover: var(--card);
+	--color-fd-popover-foreground: var(--card-foreground);
+	--color-fd-primary: var(--primary);
+	--color-fd-primary-foreground: var(--primary-foreground);
+	--color-fd-ring: var(--ring);
+	--color-fd-secondary: var(--muted);
+	--color-fd-secondary-foreground: var(--foreground);
+}
