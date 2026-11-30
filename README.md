@@ -20,7 +20,7 @@ worked example to generate from and diff against.
 | Generators | Nx generators for models, contracts, domains, services, web apps and mobile apps, so new code is generated, not copied |
 | AI-native | [AGENTS.md](AGENTS.md) rulebook, repo skills for every recurring task, a docs map, and small packages with one job each |
 
-Every choice, and why it beat the alternatives, is in [docs/opinions.md](docs/opinions.md).
+Every choice, and why it beat the alternatives, is in [docs/stack.md](docs/stack.md), and the ideas behind them are in [docs/principles.md](docs/principles.md).
 
 ## What it is not
 
@@ -101,7 +101,7 @@ libs/ connectors/     foundation (auth, cache, server setup, observability) and 
 models/               portable Zod schemas shared by browser, server and mobile
 ```
 
-Add an endpoint by going up the layers once; the recipe is in [AGENTS.md](AGENTS.md#adding-an-endpoint-using-todo-as-the-reference).
+Add an endpoint by going up the layers once; the recipe is in [docs/adding-an-endpoint.md](docs/adding-an-endpoint.md).
 
 ## Working with AI tools
 
@@ -187,7 +187,7 @@ apps/todo-mobile     Flutter app themed from design-tokens (shell + Design token
 apps/email-templates React Email authoring/preview workspace (welcome/notification examples)
 tools/nx-plugin      Generators: connector, model, contract, domain, deployable-service, deployable-web-app, mobile-app
 tools/image-gen-tools Store screenshots, icons and website images rendered from HTML (Playwright + sharp)
-docs/               Stack opinions, learnings, backlog, design tokens and Flutter targets (map: docs/README.md)
+docs/               Architecture, guides, principles, stack, learnings, backlog, design tokens and Flutter targets (map: docs/README.md)
 scripts/             Node (.mjs) scripts: Docker build/run, dependency sync, IAM boundary check, version bump, kit sync into projects, docs lint,
                      scripts/flutter/ device and release builds
 ```
@@ -195,8 +195,8 @@ scripts/             Node (.mjs) scripts: Docker build/run, dependency sync, IAM
 ## Deployment
 
 Services build to a single bundled CommonJS file plus a pruned lockfile and are packaged as
-plain Docker images — `docker:build`/`docker:run` only, no registry push and no assumed cloud
-host (see [docs/opinions.md](docs/opinions.md#no-cloud-provider-in-the-core)). Before a service's
+plain Docker images, with `docker:build`/`docker:run` only, no registry push and no assumed cloud
+host (see [docs/stack.md](docs/stack.md#no-cloud-provider-in-the-core)). Before a service's
 first Docker build, run `pnpm sync:deploy-deps <project> --check` to confirm its `package.json`
 declares every package its bundle retains; this also runs automatically as part of that
 service's `sync-deploy-deps` Nx target and `pnpm verify`.

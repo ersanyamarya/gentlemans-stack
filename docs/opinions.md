@@ -1,5 +1,7 @@
 # Opinions
 
+> Source for the Phase 3 drafts of principles.md and stack.md. Deleted when Phase 3 is done.
+
 `gentlemans-stack` is an opinionated boilerplate, not a menu. These are the choices baked in and
 the reasoning behind each — read this before arguing for a different library in a specific
 project; if you disagree with one of these, that's a conversation to have here, not a
@@ -177,38 +179,7 @@ tool becomes app-specific again).
 | Launcher icons, splash, `assets/icon/*.png` | read only | `flutter-brand-icons` (stops writing listing icons) | logo SVG |
 | Tool install | `sync-from-stack` kit path | checks it is synced, never copies | n/a |
 
-Config, `apps/<app>/image-gen.config.json`, validated by `tools/image-gen-tools/lib/config.ts`. Paths are app-relative;
-colour values are token names (defaults shown except `accent`, which is required); `font` is a key under `font` in
-`tokens.json`. Each store target needs its device in `capture.devices`.
-
-```json
-{
-  "app": { "brandName": "Todo", "icon": { "dark": "assets/icon/dark.png", "light": "assets/icon/light.png", "logo": "assets/icon/source/logo.svg" } },
-  "brand": {
-    "colors": { "accent": "info", "background": "background", "body": "textSecondary", "surface": "surface", "text": "text" },
-    "font": "sans"
-  },
-  "capture": {
-    "dartDefines": { "DEMO": "true" },
-    "devices": ["iphone", "ipad", "macos"],
-    "screens": [{ "name": "home", "route": "/" }, { "action": "openTask", "name": "task", "route": "/", "waitMs": 2000 }]
-  },
-  "featureGraphic": { "captures": ["home", "task"], "title": "Plan the day\n*one list at a time.*" },
-  "store": {
-    "cards": [
-      { "body": "Add tasks and check them off.", "capture": "home", "cover": true, "name": "cover", "title": "Plan the day\n*one list at a time.*", "variant": "center" },
-      { "body": "Tap a task to finish it.", "bodyDesktop": "Click a task to finish it.", "callout": { "left": 0.2, "rect": [0.04, 0.36, 0.92, 0.12], "top": 0.6, "width": 0.76 }, "capture": "task", "name": "tasks", "skip": ["android"], "title": "Add a task,\n*check it off.*", "variant": "left" },
-      { "body": "The same screens in both themes.", "capture": "home", "name": "themes", "pair": true, "title": "Light and dark,\n*on every screen.*", "variant": "center" }
-    ],
-    "targets": ["ios", "android", "ipad", "macos"]
-  },
-  "website": {
-    "publicDir": "../todo-ui/public",
-    "shareCard": { "title": "Plan the day, one list at a time." },
-    "shots": [{ "capture": "home", "device": "iphone", "width": 640 }, { "capture": "home", "device": "macos", "width": 1800 }]
-  }
-}
-```
+The config schema and an example live in the [image-gen-tools README](../tools/image-gen-tools/README.md#config).
 
 ## Email: a first-class capability, not an afterthought
 

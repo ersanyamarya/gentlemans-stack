@@ -22,7 +22,7 @@ Guidance for Claude Code when working in this repository.
 ## Architecture                         <!-- required -->
 
 One paragraph: what the layers are and what each may import. Then the project's own layer list.
-Link the stack's `docs/opinions.md` for the reasoning, do not repeat it.
+Link the stack's `docs/stack.md` and `docs/principles.md` for the reasoning, do not repeat it.
 
 ### Adding an endpoint                  <!-- optional, only if the project has contracts -->
 
@@ -74,17 +74,27 @@ A tree of the top-level folders, one line each.
 
 ---
 
-## 3. `docs/opinions.md`
+## 3. `docs/principles.md` and `docs/stack.md`
 
-Settled, load-bearing choices. One decision per `##` heading, `## <Topic>: <choice>`.
-Each section says what was chosen, why, and what it rules out. Changing a decision means editing its section here.
+Settled, load-bearing choices, split in two. `principles.md` holds the ideas, such as the philosophy, SOLID, data
+correctness and the anti-patterns, each with an example that names the file proving it. `stack.md` holds one `###`
+subsection per technology, under a group heading, saying what was chosen, why, what it replaced and its trade-off.
+Changing a decision means editing its section.
 
 ```markdown
-# Opinions
+---
+title: Stack
+description: One sentence.
+status: draft            <!-- draft or verified -->
+---
+
+# Stack
 
 Intro: what this file is for, and that disagreeing with an entry is a conversation, not a per-project override.
 
-## <Topic>: <choice>
+## <Group>
+
+### <Choice>
 
 - What we use and what it replaces.
 - Why (one reason per bullet).

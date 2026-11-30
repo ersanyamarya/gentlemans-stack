@@ -1,18 +1,58 @@
 ---
-title: Backlog
-description: Work that is planned but not started.
+title: Roadmap
+description: The roadmap of gentlemans-stack, with what is built, what is planned and what is not started.
 ---
 
-# Backlog
+# Roadmap
 
-Work that is planned but not started. When an item ships, delete it here and record only what is non-obvious in
-[learnings.md](learnings.md) or `.trail/learnings`. Finished plans are not kept: git history has them.
+The roadmap. Every item heading ends in a status marker: `(built)`, `(planned)` or `(not started)`. Shipped capabilities
+sit under Built, one line and a link each. When a planned item ships, delete its entry, add a line under Built, and record
+only what is non-obvious in [learnings.md](learnings.md) or `.trail/learnings`. Finished plans are not kept: git history
+has them.
+
+## Built
+
+### Identity on Better Auth (built)
+
+IAM runs Better Auth with sessions, two-factor and passkeys behind `/api/auth`: [services/iam-service](../services/iam-service/README.md).
+
+### Workspaces with roles (built)
+
+Workspaces, members, intent-based roles and invitations, served by IAM: [domains/workspace-domain](../domains/workspace-domain/README.md).
+
+### Audit log and Activity tab (built)
+
+An append-only audit log that the Activity tab in `todo-ui` reads: [domains/audit-domain](../domains/audit-domain/README.md).
+
+### Rate limits (built)
+
+Fixed-window limits driven by contract metadata, with memory, Redis and MongoDB stores: [libs/rate-limit](../libs/rate-limit/README.md).
+
+### Observability (built)
+
+OpenTelemetry traces and metrics over OTLP to a local Collector and Grafana: [libs/observability](../libs/observability/README.md).
+
+### Schema-driven forms (built)
+
+A Zod schema annotated with `ui.*` renders a whole form: [ui-libs/design-system](../ui-libs/design-system/README.md).
+
+### Design tokens for web and Flutter (built)
+
+One `tokens.json` generates the web CSS, the email colors and every Flutter app's theme: [ui-libs/design-tokens](../ui-libs/design-tokens/README.md).
+
+### Generators (built)
+
+Nx generators scaffold models, contracts, domains, services, web apps and mobile apps: [AGENTS.md](../AGENTS.md).
+
+### Security headers on APIs (built)
+
+Every service gets Hono's secure headers from the shared server setup: [libs/server-setup](../libs/server-setup/src/lib/service-server.ts).
 
 ## IAM follow-ups
 
 The IAM service, login, sign-up and the protected `/dashboard` are done. These are the open pieces, most important first: security gaps, then correctness, then features, then ideas.
 
-### Known gaps from the IAM security review
+### Known gaps from the IAM security review (planned)
 
 - The shared Mongo user can still read Better Auth's collections until production sets `IAM_SERVICE_AUTH_DATABASE_NAME` and
   gives the other services a Mongo user with no access to that database. The option and the boundary check
@@ -21,13 +61,15 @@ The IAM service, login, sign-up and the protected `/dashboard` are done. These a
   `IAM_SERVICE_SESSION_COOKIE_CACHE_SECONDS` (300). Every service call is fresh: services ask IAM with
   `disableCookieCache`, and todo-service then trusts the answer for `TODO_SERVICE_IAM_SESSION_CACHE_TTL_MS` (60 s).
 
-### Workspaces follow-ups
+### Workspaces follow-ups (not started)
 
 - Invites: require a verified email on accept once email delivery exists.
 - Cache tags in todo-service are per service (`todo`), because contract meta is static; a write clears every
   workspace's cached list.
 
-### Login in todo-mobile (was IAM Phase 8, optional)
+### Login in todo-mobile (planned)
+
+Was IAM Phase 8, optional.
 
 **Value:** The Flutter app signs in and out against IAM with Better Auth's REST API, keeps the session token, and
 shows the signed-in user. It talks only to IAM, like todo-ui.
@@ -43,7 +85,7 @@ shows the signed-in user. It talks only to IAM, like todo-ui.
 | [ ] | Add a login page and a redirect guard via the `add-flutter-page` skill (`go_router` in `lib/core/router`), with widget tests using a fake auth client. | Sonnet 5.5 |
 | [ ] | Docs: `apps/todo-mobile/README.md` (IAM URL, how to run against local IAM) and a learnings entry for any quirk. Run `node scripts/docs-lint.mjs`. | Haiku 5.5 |
 
-### JWT for service-to-service (future)
+### JWT for service-to-service (not started)
 
 - Add Better Auth's `jwt` plugin, with `/api/auth/jwks` and `definePayload` emitting `sub`, `email`, `name`, `picture`
   and `roles: string[]` split from the admin role, plus `issuer`, `audience` and a short `expirationTime`.
@@ -63,7 +105,7 @@ shows the signed-in user. It talks only to IAM, like todo-ui.
 - Changing email, email verification and resend, custom roles and permissions, and a Cloud Run deploy config for iam-service.
 - Swapping Better Auth's limiter to `libs/rate-limit` storage.
 
-## CI, CD and supply chain
+## CI, CD and supply chain (not started)
 
 Agreed to do later, together with roadmap step 8.6.
 
@@ -72,6 +114,7 @@ Agreed to do later, together with roadmap step 8.6.
 - A secret scan (gitleaks) and a dependency audit in CI.
 - A performance budget in CI (bundle size, Lighthouse on the todo-ui landing page).
 - A deploy guide for one non-GCP target, and a CD workflow for the Cloud Run deploy.
+- A workflow that builds the docs site with `pnpm docs:build` and deploys it to GitHub Pages, in place of the manual `pnpm docs:deploy`.
 - Security headers and a nonce-based CSP on the todo-ui server render (API responses already have the basic set).
 
 ## Production-readiness gaps
@@ -79,27 +122,30 @@ Agreed to do later, together with roadmap step 8.6.
 Found in a review of what a production SaaS needs beyond what the stack has. Most important first; each needs a short
 proposal before work starts.
 
-### Backend
+### Backend (not started)
 
 - **Email delivery.** Templates and an SMTP connector exist, but nothing is wired: no verified email, password reset or real
   invites. Other flows depend on it.
-- **Background jobs with BullMQ on Redis.** Not built yet, and BullMQ is not a dependency. Redis already serves the cache and the shared rate-limit store. The plan adds a queue connector and a worker entry so emails, cleanup and webhooks run with retries and schedules. It needs a short proposal first: the connector, job contracts, and how a trace continues from the request into the job.
 - **Data migrations and backups.** A versioned migration path beyond Mongoose index creation on boot, and a backup and restore guide.
 - **Idempotency keys and optimistic concurrency** on mutating endpoints, so a retried request cannot double-create.
 - **Billing** (optional add-on). Plans, subscriptions, usage limits and a Stripe webhook receiver.
 
-### Frontend
+### Background jobs with BullMQ on Redis (planned)
+
+Not built yet, and BullMQ is not a dependency. Redis already serves the cache and the shared rate-limit store. The plan adds a queue connector and a worker entry so emails, cleanup and webhooks run with retries and schedules. It needs a short proposal first: the connector, job contracts, and how a trace continues from the request into the job.
+
+### Frontend (not started)
 
 - **Error reporting.** A crash tracker with source maps (browser errors only reach traces today).
 - **Account recovery pages.** Verified email, forgot password, recovery; blocked on email delivery.
 - **Accessibility and performance gates.** An automated axe check (the Lighthouse budget is under CI above).
 - **Notifications and file upload** with a storage connector, for products that need them.
 
-### Later
+### Later (not started)
 
 Feature flags, an API versioning and deprecation policy, outbound webhooks, search, and a `LICENSE` decision (open source or private).
 
-## Stack roadmap
+## Stack roadmap (not started)
 
 Carried over from the finished convergence plan. Each item still needs a written proposal before work starts.
 

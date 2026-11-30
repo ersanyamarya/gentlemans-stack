@@ -183,7 +183,7 @@ const CONFIG_FILE = "image-gen.config.json";
 export const loadConfig = (appRoot: string): Config => {
 	const file = path.join(appRoot, CONFIG_FILE);
 	if (!fs.existsSync(file)) {
-		throw new Error(`Missing ${file}. Write one (schema: docs/opinions.md, "Store and website images").`);
+		throw new Error(`Missing ${file}. Write one (schema: tools/image-gen-tools/README.md, "Config").`);
 	}
 	const result = configSchema.safeParse(JSON.parse(fs.readFileSync(file, "utf8")));
 	if (!result.success) {

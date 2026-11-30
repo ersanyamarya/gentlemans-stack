@@ -1,0 +1,14 @@
+{
+  "pages": [
+    "architecture",
+    "adding-an-endpoint",
+    "adding-a-mobile-app",
+    "principles",
+    "stack",
+    "flutter-targets",
+    "learnings",
+    "backlog",
+    "reference"
+  ],
+  "title": "Docs"
+}

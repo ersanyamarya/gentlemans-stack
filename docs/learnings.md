@@ -1,7 +1,12 @@
+---
+title: Learnings
+description: Tool quirks, false positives and root causes that a future developer would trip on again, newest first.
+---
+
 # Learnings
 
 Tool quirks, false positives and root causes in this repo that a future developer would trip on again and that the code
-does not show: the "why," not the "what." [opinions.md](opinions.md) holds the settled stack choices; decisions and why
+does not show: the "why," not the "what." [stack.md](stack.md) holds the settled stack choices; decisions and why
 one approach beat another go to trail (`trail note`, saved in `.trail/learnings/`).
 
 New entries go at the top. Keep each one short: what was learned, and why it matters. Delete an entry once the code or

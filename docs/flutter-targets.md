@@ -1,3 +1,8 @@
+---
+title: Flutter target preset
+description: The Nx targets every Flutter app under apps/ gets from the mobile-app generator, and what each one runs.
+---
+
 # Flutter target preset
 
 Every Flutter app under `apps/` gets the same Nx targets from `nx-plugin:mobile-app`. Targets that wrap a Flutter CLI call

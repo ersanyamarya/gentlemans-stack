@@ -5,7 +5,7 @@ cards (iPhone, iPad, Mac, Play phone, Play tablet), the Play feature graphic, th
 favicons, share card and screenshots. Every image is HTML/CSS rendered in Playwright's Chromium (or resized with `sharp`),
 so re-run a command after a UI or brand change. The tool is an Nx project in `tools/image-gen-tools` and runs as plain
 Node (type stripping runs `.ts` files directly, no build step). The reasoning is in
-[docs/opinions.md](../../docs/opinions.md#store-and-website-images-one-stack-tool-configured-per-app-run-by-skills).
+[docs/stack.md](../../docs/stack.md#store-and-website-images).
 
 The tool holds no app data. Everything app-specific is in `apps/<app>/image-gen.config.json`, validated with Zod in
 [lib/config.ts](lib/config.ts) (screens, copy, card order, store targets, capture defines, website output). Colours
@@ -21,7 +21,7 @@ This package exports no library API. It is a CLI; its commands are under [Comman
 
 | You need | Where | Notes |
 | --- | --- | --- |
-| Config | `apps/<app>/image-gen.config.json` | Schema and an example: the decision section linked above. `todo-mobile` has one. |
+| Config | `apps/<app>/image-gen.config.json` | Schema and an example: [Config](#config). `todo-mobile` has one. |
 | App icon PNGs | `apps/<app>/assets/icon/light.png`, `dark.png` | Made by `flutter-brand-icons`; read only here. |
 | Logo SVG | `apps/<app>/assets/icon/source/logo.svg` | One flat black fill, tight crop. `website` draws the favicons from it. |
 | Capture harness | `integration_test/capture_test.dart`, `test_driver/integration_test.dart` | Written by the `mobile-app` generator (a later step). |
@@ -29,6 +29,41 @@ This package exports no library API. It is a CLI; its commands are under [Comman
 | Chromium | `pnpm nx run image-gen-tools:install-browser` (once) | Not run by any other target. |
 
 `--app=<name>` picks the app under `apps/`; it can be left out while only one app has a config.
+
+## Config
+
+`apps/<app>/image-gen.config.json` is validated by [lib/config.ts](lib/config.ts). Paths are app-relative;
+colour values are token names (defaults shown except `accent`, which is required); `font` is a key under `font` in
+`tokens.json`. Each store target needs its device in `capture.devices`.
+
+```json
+{
+  "app": { "brandName": "Todo", "icon": { "dark": "assets/icon/dark.png", "light": "assets/icon/light.png", "logo": "assets/icon/source/logo.svg" } },
+  "brand": {
+    "colors": { "accent": "info", "background": "background", "body": "textSecondary", "surface": "surface", "text": "text" },
+    "font": "sans"
+  },
+  "capture": {
+    "dartDefines": { "DEMO": "true" },
+    "devices": ["iphone", "ipad", "macos"],
+    "screens": [{ "name": "home", "route": "/" }, { "action": "openTask", "name": "task", "route": "/", "waitMs": 2000 }]
+  },
+  "featureGraphic": { "captures": ["home", "task"], "title": "Plan the day\n*one list at a time.*" },
+  "store": {
+    "cards": [
+      { "body": "Add tasks and check them off.", "capture": "home", "cover": true, "name": "cover", "title": "Plan the day\n*one list at a time.*", "variant": "center" },
+      { "body": "Tap a task to finish it.", "bodyDesktop": "Click a task to finish it.", "callout": { "left": 0.2, "rect": [0.04, 0.36, 0.92, 0.12], "top": 0.6, "width": 0.76 }, "capture": "task", "name": "tasks", "skip": ["android"], "title": "Add a task,\n*check it off.*", "variant": "left" },
+      { "body": "The same screens in both themes.", "capture": "home", "name": "themes", "pair": true, "title": "Light and dark,\n*on every screen.*", "variant": "center" }
+    ],
+    "targets": ["ios", "android", "ipad", "macos"]
+  },
+  "website": {
+    "publicDir": "../todo-ui/public",
+    "shareCard": { "title": "Plan the day, one list at a time." },
+    "shots": [{ "capture": "home", "device": "iphone", "width": 640 }, { "capture": "home", "device": "macos", "width": 1800 }]
+  }
+}
+```
 
 ## Commands
 
