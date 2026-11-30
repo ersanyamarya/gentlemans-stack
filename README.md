@@ -7,7 +7,7 @@ code ships in this repo — `models/todo-model` → `contracts/todo-contracts` �
 from and diff against.
 
 See [docs/opinions.md](docs/opinions.md) for the reasoning behind every stack choice, and
-[CLAUDE.md](CLAUDE.md) for the architecture and conventions AI agents (and humans) should follow.
+[AGENTS.md](AGENTS.md) for the architecture and conventions AI agents (and humans) should follow.
 
 ## Requirements
 
@@ -35,6 +35,18 @@ edit, Nx daemon sandbox rules), and its tracked `.mcp.json` adds `fallow`, `chro
 The `apply-global` script in agentry-labs previews the changes to your global settings and MCP servers before
 writing them. A repo-level `.mcp.json` is only for servers that belong to that project, and holds no secrets: use
 `${VAR}` expansion or let the server read the project's `.env`.
+
+## Starting a product
+
+1. Clone this repo (or use it as a template), then follow Getting started below.
+2. Keep the `@gentlemans-stack/*` scope. Shared code reaches a product through `node scripts/sync-from-stack.mjs --check`
+   and the same command without `--check`; renaming the scope would cut that link.
+3. Generate your own packages with `pnpm nx g @gentlemans-stack/nx-plugin:<generator> --dry-run` (model, contract, domain,
+   deployable-service, deployable-web-app, mobile-app). Diff against the Todo chain instead of copying it.
+4. Point your AI tool at [AGENTS.md](AGENTS.md); [docs/README.md](docs/README.md) maps every document.
+5. Replace the contact in [SECURITY.md](SECURITY.md).
+
+A `gentlemans-stack` CLI that wraps these steps is on the [backlog](docs/backlog.md).
 
 ## Getting started
 
@@ -146,7 +158,7 @@ scripts/             Node (.mjs) scripts: Docker build/run, dependency sync, ver
                      scripts/flutter/ device and release builds
 ```
 
-Each layer's responsibilities and the endpoint-adding recipe are in [CLAUDE.md](CLAUDE.md).
+Each layer's responsibilities and the endpoint-adding recipe are in [AGENTS.md](AGENTS.md).
 
 ## Deployment
 

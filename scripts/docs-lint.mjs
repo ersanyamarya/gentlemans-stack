@@ -38,8 +38,8 @@ const SKIP_DIRS = new Set([
 ]);
 
 const REQUIRED = {
+	agents: { sections: ["Implementation principles", "Architecture", "Conventions", "Keeping the docs current"] },
 	app: { sections: [] },
-	claude: { sections: ["Implementation principles", "Architecture", "Conventions", "Keeping the docs current"] },
 	learnings: { h1: "Learnings", sections: [] },
 	opinions: { h1: "Opinions", sections: [] },
 	package: { sections: ["API"] },
@@ -78,7 +78,7 @@ const walk = (dir, depth = 0, found = []) => {
 const files = new Map();
 const addIfExists = (file, kind) => existsSync(file) && files.set(file, kind);
 
-addIfExists(join(root, "CLAUDE.md"), "claude");
+addIfExists(join(root, "AGENTS.md"), "agents");
 addIfExists(join(root, "README.md"), "readme");
 addIfExists(join(root, "docs/opinions.md"), "opinions");
 addIfExists(join(root, "docs/learnings.md"), "learnings");
