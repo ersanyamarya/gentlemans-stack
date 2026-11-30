@@ -11,8 +11,8 @@ See [docs/opinions.md](docs/opinions.md) for the reasoning behind every stack ch
 
 ## Requirements
 
-- Node.js (no `engines` field pinned; `@types/node` targets v26)
-- pnpm, enabled via corepack
+- Node.js 26 (the Docker images use `node:26-alpine`; no `engines` field is pinned and `@types/node` targets v26)
+- pnpm (the Docker images install 12.23.0 with npm, because Node 26 no longer ships corepack; install it with Homebrew, mise or npm)
 - Flutter SDK (only for `apps/todo-mobile` and other mobile apps; `flutter` and `dart` on PATH)
 - A MongoDB instance (local or Atlas) to run `todo-service` — `docker compose up -d` in
   [LOCAL_INFRA](LOCAL_INFRA) starts one, plus a Mongo Express UI
@@ -59,8 +59,8 @@ Then run the service and the UI:
 
 ```bash
 pnpm nx serve todo-service
-pnpm nx serve iam-service   # sign-in for todo-ui (http://localhost:3001/docs); set IAM_SERVICE_AUTH_SECRET in .env
-pnpm nx dev todo-ui   # VITE_TODO_SERVICE_URL defaults to http://localhost:3000, VITE_IAM_SERVICE_URL to http://localhost:3001
+pnpm nx serve iam-service   # sign-in for todo-ui (http://localhost:33001/docs); set IAM_SERVICE_AUTH_SECRET in .env
+pnpm nx dev todo-ui   # VITE_TODO_SERVICE_URL defaults to http://localhost:33002, VITE_IAM_SERVICE_URL to http://localhost:33001
 ```
 
 | Route           | Description                                        |
@@ -68,6 +68,14 @@ pnpm nx dev todo-ui   # VITE_TODO_SERVICE_URL defaults to http://localhost:3000,
 | `/`             | Health check — service name, version, Mongo status  |
 | `/docs`         | Interactive API reference (Scalar)                  |
 | `/openapi.json` | Generated OpenAPI 3.1 spec                          |
+
+### Observability
+
+`pnpm infra:up` also starts an OpenTelemetry Collector (OTLP on `localhost:4318`) and Grafana on `http://localhost:9300`
+(`admin` / `admin`). Services send traces, metrics and logs to the Collector with no setup; open Grafana, Explore, and pick
+Tempo (traces), Loki (logs) or Prometheus (metrics). A click in todo-ui shows up as one trace from the browser through the
+service into Mongo. Optional env vars: `OTEL_EXPORTER_OTLP_ENDPOINT`, `OTEL_SDK_DISABLED=true` (off) and, for todo-ui,
+`VITE_OTEL_COLLECTOR_URL`. See [libs/observability](libs/observability/README.md) and [LOCAL_INFRA](LOCAL_INFRA/README.md).
 | `/api/*`        | REST-style endpoints                                |
 | `/rpc/*`        | oRPC endpoints for typed TypeScript clients          |
 
@@ -79,7 +87,7 @@ for swapping in `JwtAuthProvider`).
 
 ```bash
 pnpm install                                                  # install deps (pnpm + catalog: versions)
-pnpm infra:up                                                 # start local MongoDB + Mongo Express (LOCAL_INFRA)
+pnpm infra:up                                                 # start local MongoDB, Redis, the OpenTelemetry Collector and Grafana (LOCAL_INFRA)
 pnpm infra:down                                               # stop them
 pnpm nx serve <project>                                       # run a service/app
 pnpm typecheck                                                # typecheck every project in parallel
@@ -114,7 +122,7 @@ Formatting runs automatically on commit via a `lefthook` pre-commit hook.
 ## Project layout
 
 ```
-LOCAL_INFRA/        Docker Compose for local MongoDB, Mongo Express, Redis and RedisInsight (pnpm infra:up)
+LOCAL_INFRA/        Docker Compose for local MongoDB, Mongo Express, Redis, RedisInsight, an OpenTelemetry Collector and Grafana (pnpm infra:up)
 models/             Browser-safe runtime schemas and inferred types shared across layers
 contracts/          Concrete public oRPC service APIs consumed by services and clients
 libs/               Foundation packages: configuration, cache, contract-kit, app-errors,

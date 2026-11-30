@@ -225,6 +225,20 @@ colour values are token names (defaults shown except `accent`, which is required
 - **evlog** is the only logging library. Logging is request-scoped and structured — no
   `console.log`, no ad hoc string logs.
 
+## Observability: OpenTelemetry, a Collector, Grafana LGTM locally
+
+- **OpenTelemetry** is the only instrumentation API. It is vendor-neutral, so traces, metrics and logs leave an app in one
+  format (OTLP) and the backend can change without touching service code. `libs/observability` is the single place that knows it.
+- **Everything goes through a Collector**, never straight to a backend. The Collector is where query strings are stripped from
+  spans, memory is limited and the exporter is chosen, so switching from local Grafana to Google Cloud or Grafana Cloud is a
+  Collector config change.
+- **Local backend: Grafana LGTM** (`grafana/otel-lgtm`: Tempo, Loki, Prometheus, Grafana in one container). One `pnpm infra:up`
+  gives a browser-to-Mongo trace with logs correlated by trace id.
+- **Off by default in tests, opt-out in generators.** `OTEL_SDK_DISABLED=true` makes every API a no-op, and
+  `deployable-service` / `deployable-web-app` instrument new projects unless `--observability=none`.
+- **The browser holds no secret and sends `traceparent` only to your own API origins.** URLs are stripped of queries and
+  fragments before export, since invite links carry a token.
+
 ## Errors: portable semantics, backend diagnostics
 
 - `models/app-error-model` defines stable public codes, metadata schemas, descriptions, names, and

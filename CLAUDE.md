@@ -51,7 +51,14 @@ owns collections, not a database. Local Mongo is a single-node replica set becau
 5. Typecheck/test affected layers, then check the generated spec at `/docs`.
 6. Update docs in the same change — see below.
 
-`deployable-service` also takes `--platform=gcp|none` (adds `@gentlemans-stack/auth-firebase` as a dependency and tsconfig
+`libs/observability` is the OpenTelemetry layer (traces, metrics and logs over OTLP to the local Collector and Grafana in
+`LOCAL_INFRA`; its README lists subpaths and env vars). A service loads it as a second esbuild entry, `src/instrument.ts`,
+with `node --require ./instrument.js main.js`; `apps/todo-ui` starts `/web` from the root route. Every API is a no-op when
+`OTEL_SDK_DISABLED=true`, which tests set.
+
+`deployable-service` and `deployable-web-app` take `--observability=otel|none` (default `otel`: adds the dependency,
+`src/instrument.ts`, the build entry and `serve` flag, the Dockerfile `--require`, the log drain and span middleware; for the app,
+the root-route start-up and `VITE_OTEL_COLLECTOR_URL`). `deployable-service` also takes `--platform=gcp|none` (adds `@gentlemans-stack/auth-firebase` as a dependency and tsconfig
 reference) and `--deploy=cloud-run|none` (needs `--platform=gcp`; writes `services/<x>/cloud-run.config.sh` and a `deploy` target
 running `platforms/gcp/cloud-run/deploy-cloud-run.sh`). Both default to `none`, so the core stays cloud-free. There is no
 generator for a `platforms/<cloud>/<pkg>` package yet; hand-write it like `platforms/gcp/auth-firebase`.

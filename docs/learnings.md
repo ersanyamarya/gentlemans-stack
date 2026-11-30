@@ -9,6 +9,24 @@ another doc states it or it stops being true.
 
 ---
 
+## 2026-11-30 — OpenTelemetry in the browser: no `sdk-trace-web` 3.x, classic fetch and document-load are deprecated
+
+The Node side runs the 3.x SDK line, but `@opentelemetry/sdk-trace-web` stops at 2.12 (peer `api <1.10`, we use 1.10), so there is no `WebTracerProvider` to install. `TracerProvider` and `StackContextManager` from `@opentelemetry/sdk-trace` 3.1 work in the browser and `libs/observability/src/web.ts` uses them. The classic `instrumentation-fetch` and `-document-load` are `@deprecated`; use `@opentelemetry/browser-instrumentation/experimental/fetch` and `/document-load` (same options plus `sanitizeUrl`, enabled with `.enable()` against the global providers; the package is experimental, 0.x). Query strings and tokens end up in `url.full` of every fetch, document-load and resource span; rewrite them once in a span processor's `onEnding` (the only hook with a writable span), and note attributes cannot be deleted, only overwritten. A bare string in `propagateTraceHeaderCorsUrls` is compared whole and an unanchored pattern would match `https://api.example.com.evil.test`, so use anchored regexes. Playwright's `request.postDataBuffer()` shows what the browser really exported to the Collector.
+
+## 2026-11-30 — OpenTelemetry: three ways spans or logs silently go missing
+
+- **`@orpc/otel` records nothing unless re-enabled after the SDK starts.** It loads as ESM and holds its own copy of
+  `@opentelemetry/api`; the tracer it fetches in its constructor (before the SDK registers a provider) stays a no-op.
+  `startObservability` calls `orpc.enable()` again after `startNodeSdk`. It must also be the exact version of
+  `@orpc/server` (`pnpm-workspace.yaml` pins it): a caret range resolved to 1.16.7 beside server 1.15.0, giving two
+  `@orpc/shared` copies, and the config never reached the server.
+- **Grafana LGTM's data must be a named volume on macOS.** With `./lgtm-data` bind-mounted, Loki answered every OTLP log
+  write with 503 while traces and metrics worked, so logs "arrived" at the Collector and vanished.
+- **Logs and traces only join in Grafana when `service.name` matches.** evlog names a log after the package
+  (`@gentlemans-stack/iam-service`); `runInstrumentation` sets `OTEL_SERVICE_NAME` and the log plugin passes it on.
+
+---
+
 ## 2026-11-29 — Zod 4 `.meta()` in the form builder
 
 Pinned by `ui-libs/design-system/src/form/zod-meta-facts.spec.ts` (Zod 4.5.4):
