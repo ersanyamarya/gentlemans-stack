@@ -18,8 +18,8 @@ the root `PRODUCT.md` and `DESIGN.md`, which describe the boilerplate's own Oper
 
 ## Selected direction
 
-- **Visual authority.** Reuse the Braun T3 matte world from the root `DESIGN.md`: warm grey ground, near-black ink, one
-  signal orange, Inter, hairline borders. The site then shows the stack's own design system. Colors and type come from the
+- **Visual authority.** Reuse the Terminal matte world from the root `DESIGN.md`: green-tinted ground, near-black ink, one
+  signal green, Inter body with JetBrains Mono headings, hairline borders. The site then shows the stack's own design system. Colors and type come from the
   tokens (mapped to `--color-fd-*` in Phase 5); no new palette.
 - **Structure.** One long page, six short sections, one interactive set piece. Docs pages stay in the Fumadocs layout,
   restyled by tokens only.

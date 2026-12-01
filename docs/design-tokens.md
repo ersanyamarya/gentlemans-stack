@@ -6,15 +6,15 @@ The live view is the `/design` route in `apps/todo-ui` and the Design tokens scr
 
 | Token | Light | Dark |
 | ----- | ----- | ---- |
-| `accent` | `#C2410C` | `#FF7A33` |
-| `background` | `#EFEDE8` | `#141311` |
-| `border` | `#D8D4CC` | `#F3F1EC1F` |
+| `accent` | `#0A7A3C` | `#62F59D` |
+| `background` | `#F3F7F4` | `#020705` |
+| `border` | `#CBD9D0` | `#62F59D42` |
 | `danger` | `#E7000B` | `#FF6467` |
 | `dangerContainer` | `#FEE2E2` | `#450A0A` |
 | `info` | `#0369A1` | `#38BDF8` |
 | `infoContainer` | `#E0F2FE` | `#082F49` |
-| `input` | `#CFCAC0` | `#F3F1EC2E` |
-| `onAccent` | `#FFFFFF` | `#1A0D05` |
+| `input` | `#B9CBC0` | `#62F59D75` |
+| `onAccent` | `#FFFFFF` | `#021008` |
 | `onDanger` | `#FAFAFA` | `#0A0A0A` |
 | `onDangerContainer` | `#991B1B` | `#FCA5A5` |
 | `onInfo` | `#FAFAFA` | `#082F49` |
@@ -23,13 +23,13 @@ The live view is the `/design` route in `apps/todo-ui` and the Design tokens scr
 | `onSuccessContainer` | `#166534` | `#86EFAC` |
 | `onWarning` | `#FAFAFA` | `#451A03` |
 | `onWarningContainer` | `#92400E` | `#FCD34D` |
-| `raised` | `#FAF9F6` | `#1D1C1A` |
-| `ring` | `#C2410C` | `#FF7A33` |
+| `raised` | `#FFFFFF` | `#07110D` |
+| `ring` | `#0A7A3C` | `#62F59D` |
 | `success` | `#15803D` | `#4ADE80` |
 | `successContainer` | `#DCFCE7` | `#052E16` |
-| `surface` | `#E6E3DD` | `#2A2825` |
-| `text` | `#1B1A18` | `#F3F1EC` |
-| `textSecondary` | `#66625A` | `#A39F95` |
+| `surface` | `#E5EDE8` | `#0C1A13` |
+| `text` | `#0B1A12` | `#E3EEE8` |
+| `textSecondary` | `#4A5E53` | `#91A69A` |
 | `warning` | `#B45309` | `#FBBF24` |
 | `warningContainer` | `#FEF3C7` | `#451A03` |
 

@@ -6,9 +6,17 @@
 
 /* Landing page: the rebrand demo's frames read these two variables, which GSAP tweens on a palette change. */
 [data-frames] {
-	--demo-accent: #c2410c;
-	--demo-ground: #efede8;
-	--diff-accent: #c2410c;
+	--demo-accent: #0a7a3c;
+	--demo-ground: #f3f7f4;
+	--diff-accent: #0a7a3c;
+}
+
+/* Headings are set in the mono token so they read as part of the developer brand; body text stays in the sans token. */
+h1,
+h2,
+h3 {
+	font-family: var(--font-mono);
+	letter-spacing: -0.02em;
 }
 
 /* Browser surfaces: selection, focus and scrollbars carry the signal color instead of browser defaults. */
@@ -76,7 +84,7 @@ html {
 	}
 }
 
-/* A signal-orange line across the top of the "What you get" table. GSAP draws it from the left as the table arrives. */
+/* A signal-green line across the top of the "What you get" table. GSAP draws it from the left as the table arrives. */
 [data-signal-line]::before {
 	position: absolute;
 	inset: 0 0 auto;

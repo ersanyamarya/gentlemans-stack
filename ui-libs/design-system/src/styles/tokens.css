@@ -24,13 +24,37 @@
 	src: url("../../../design-tokens/fonts/Inter-Bold.woff2") format("woff2");
 }
 
+@font-face {
+	font-display: swap;
+	font-family: "JetBrains Mono";
+	font-style: normal;
+	font-weight: 500;
+	src: url("../../../design-tokens/fonts/JetBrainsMono-Medium.woff2") format("woff2");
+}
+
+@font-face {
+	font-display: swap;
+	font-family: "JetBrains Mono";
+	font-style: normal;
+	font-weight: 600;
+	src: url("../../../design-tokens/fonts/JetBrainsMono-SemiBold.woff2") format("woff2");
+}
+
+@font-face {
+	font-display: swap;
+	font-family: "JetBrains Mono";
+	font-style: normal;
+	font-weight: 700;
+	src: url("../../../design-tokens/fonts/JetBrainsMono-Bold.woff2") format("woff2");
+}
+
 :root {
-	--accent: #E6E3DD;
-	--accent-foreground: #1B1A18;
-	--background: #EFEDE8;
-	--border: #D8D4CC;
-	--card: #FAF9F6;
-	--card-foreground: #1B1A18;
+	--accent: #E5EDE8;
+	--accent-foreground: #0B1A12;
+	--background: #F3F7F4;
+	--border: #CBD9D0;
+	--card: #FFFFFF;
+	--card-foreground: #0B1A12;
 	--destructive: #E7000B;
 	--destructive-foreground: #FAFAFA;
 	--destructive-container: #FEE2E2;
@@ -47,19 +71,20 @@
 	--warning-foreground: #FAFAFA;
 	--warning-container: #FEF3C7;
 	--warning-container-foreground: #92400E;
-	--foreground: #1B1A18;
-	--input: #CFCAC0;
-	--muted: #E6E3DD;
-	--muted-foreground: #66625A;
-	--popover: #FAF9F6;
-	--popover-foreground: #1B1A18;
-	--primary: #C2410C;
+	--foreground: #0B1A12;
+	--input: #B9CBC0;
+	--muted: #E5EDE8;
+	--muted-foreground: #4A5E53;
+	--popover: #FFFFFF;
+	--popover-foreground: #0B1A12;
+	--primary: #0A7A3C;
 	--primary-foreground: #FFFFFF;
-	--ring: #C2410C;
-	--secondary: #E6E3DD;
-	--secondary-foreground: #1B1A18;
+	--ring: #0A7A3C;
+	--secondary: #E5EDE8;
+	--secondary-foreground: #0B1A12;
 	--duration-standard: 150ms;
 	--ease-standard: cubic-bezier(0.2, 0, 0, 1);
+	--font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
 	--font-sans: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
 	--radius: 8px;
 	--radius-card: 12px;
@@ -67,12 +92,12 @@
 }
 
 .dark {
-	--accent: #2A2825;
-	--accent-foreground: #F3F1EC;
-	--background: #141311;
-	--border: #F3F1EC1F;
-	--card: #1D1C1A;
-	--card-foreground: #F3F1EC;
+	--accent: #0C1A13;
+	--accent-foreground: #E3EEE8;
+	--background: #020705;
+	--border: #62F59D42;
+	--card: #07110D;
+	--card-foreground: #E3EEE8;
 	--destructive: #FF6467;
 	--destructive-foreground: #0A0A0A;
 	--destructive-container: #450A0A;
@@ -89,17 +114,17 @@
 	--warning-foreground: #451A03;
 	--warning-container: #451A03;
 	--warning-container-foreground: #FCD34D;
-	--foreground: #F3F1EC;
-	--input: #F3F1EC2E;
-	--muted: #2A2825;
-	--muted-foreground: #A39F95;
-	--popover: #1D1C1A;
-	--popover-foreground: #F3F1EC;
-	--primary: #FF7A33;
-	--primary-foreground: #1A0D05;
-	--ring: #FF7A33;
-	--secondary: #2A2825;
-	--secondary-foreground: #F3F1EC;
+	--foreground: #E3EEE8;
+	--input: #62F59D75;
+	--muted: #0C1A13;
+	--muted-foreground: #91A69A;
+	--popover: #07110D;
+	--popover-foreground: #E3EEE8;
+	--primary: #62F59D;
+	--primary-foreground: #021008;
+	--ring: #62F59D;
+	--secondary: #0C1A13;
+	--secondary-foreground: #E3EEE8;
 	color-scheme: dark;
 }
 

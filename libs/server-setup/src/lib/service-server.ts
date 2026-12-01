@@ -200,7 +200,7 @@ const openAPIDocsHTML = (title: string, openApiJsonUrl: string) => `
     <title>${title}</title>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 96 96%27%3E%3Crect width=%2796%27 height=%2796%27 rx=%2720%27 fill=%27%23141311%27/%3E%3Cg transform=%27rotate(-18 48 48)%27%3E%3Crect x=%2728%27 y=%2716%27 width=%2740%27 height=%2738%27 rx=%273%27 fill=%27%23f3f1ec%27/%3E%3Crect x=%2728%27 y=%2740%27 width=%2740%27 height=%278%27 fill=%27%23ff7a33%27/%3E%3Crect x=%2710%27 y=%2758%27 width=%2776%27 height=%279%27 rx=%274.5%27 fill=%27%23f3f1ec%27/%3E%3C/g%3E%3C/svg%3E" />
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 96 96%27%3E%3Crect width=%2796%27 height=%2796%27 rx=%2720%27 fill=%27%23020705%27/%3E%3Cg transform=%27rotate(-18 48 48)%27%3E%3Crect x=%2728%27 y=%2716%27 width=%2740%27 height=%2738%27 rx=%273%27 fill=%27%23e3eee8%27/%3E%3Crect x=%2728%27 y=%2740%27 width=%2740%27 height=%278%27 fill=%27%2362f59d%27/%3E%3Crect x=%2710%27 y=%2758%27 width=%2776%27 height=%279%27 rx=%274.5%27 fill=%27%23e3eee8%27/%3E%3C/g%3E%3C/svg%3E" />
     <style>body { margin: 0; }</style>
   </head>
   <body>

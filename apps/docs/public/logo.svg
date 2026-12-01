@@ -1,12 +1,12 @@
 <svg aria-labelledby="logo-title logo-desc" role="img" viewBox="0 0 96 96" xmlns="http://www.w3.org/2000/svg">
 	<title id="logo-title">gentlemans-stack</title>
-	<desc id="logo-desc">A top hat with an orange band, tilted to the left.</desc>
+	<desc id="logo-desc">A top hat with a green band, tilted to the left.</desc>
 	<style>
 	.ink {
-		fill: #1b1a18;
+		fill: #0b1a12;
 	}
 	.signal {
-		fill: #c2410c;
+		fill: #0a7a3c;
 	}
 	.wm {
 		font:
@@ -14,17 +14,17 @@
 			system-ui,
 			sans-serif;
 		letter-spacing: -0.02em;
-		fill: #1b1a18;
+		fill: #0b1a12;
 	}
 	@media (prefers-color-scheme: dark) {
 		.ink {
-			fill: #f3f1ec;
+			fill: #e3eee8;
 		}
 		.signal {
-			fill: #ff7a33;
+			fill: #62f59d;
 		}
 		.wm {
-			fill: #f3f1ec;
+			fill: #e3eee8;
 		}
 	}
 	</style>

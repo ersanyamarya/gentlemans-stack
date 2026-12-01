@@ -3,9 +3,9 @@ import { type MouseEvent, type ReactNode, useCallback, useEffect, useRef, useSta
 import { FileGlyph } from "./glyphs";
 
 const PALETTES = [
+	{ accent: "#0A7A3C", ground: "#F3F7F4", name: "Terminal" },
 	{ accent: "#C2410C", ground: "#EFEDE8", name: "Signal" },
 	{ accent: "#1D4ED8", ground: "#E9EDF3", name: "Harbor" },
-	{ accent: "#15803D", ground: "#E8EEE9", name: "Forest" },
 ] as const;
 
 type Palette = (typeof PALETTES)[number];

@@ -4,9 +4,9 @@ import { type CSSProperties, useCallback, useMemo, useState } from "react";
 import { m } from "../../paraglide/messages.js";
 
 const SIGNALS = [
+	{ hex: "#0A7A3C", id: "green", label: () => m.landing_color_green() },
 	{ hex: "#C2410C", id: "orange", label: () => m.landing_color_orange() },
 	{ hex: "#1D4ED8", id: "cobalt", label: () => m.landing_color_cobalt() },
-	{ hex: "#15803D", id: "green", label: () => m.landing_color_green() },
 	{ hex: "#6D28D9", id: "violet", label: () => m.landing_color_violet() },
 	{ hex: "#BE123C", id: "rose", label: () => m.landing_color_rose() },
 ] as const;
@@ -96,7 +96,7 @@ const EmailPreview = ({ radius, signal }: { radius: number; signal: string }) =>
 );
 
 export const RebrandStage = () => {
-	const [signalId, setSignalId] = useState<Signal["id"]>("orange");
+	const [signalId, setSignalId] = useState<Signal["id"]>("green");
 	const [corner, setCorner] = useState<Corner>("default");
 	const signal = SIGNALS.find((item) => item.id === signalId)?.hex ?? SIGNALS[0].hex;
 	const radius = CORNERS[corner];

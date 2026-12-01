@@ -30,6 +30,7 @@
 	--color-input: var(--input);
 	--color-ring: var(--ring);
 
+	--font-mono: var(--font-mono);
 	--font-sans: var(--font-sans);
 
 	--radius-sm: calc(var(--radius) - 4px);
@@ -87,9 +88,9 @@
 
 /* Shadow tints. Light mode lifts with a white highlight; dark mode drops the highlight and deepens the shade. */
 :root {
-	--shade-1: rgb(27 26 24 / 0.07);
-	--shade-2: rgb(27 26 24 / 0.08);
-	--shade-3: rgb(27 26 24 / 0.16);
+	--shade-1: rgb(11 26 18 / 0.07);
+	--shade-2: rgb(11 26 18 / 0.08);
+	--shade-3: rgb(11 26 18 / 0.16);
 	--shine: rgb(255 255 255 / 0.7);
 }
 

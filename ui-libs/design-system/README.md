@@ -77,7 +77,7 @@ Each component has a `*.stories.tsx` beside it; add one in the same change as an
 
 ## Look
 
-The visual direction (warm matte ground, one signal orange, matte shadows) is described in [DESIGN.md](../../DESIGN.md). Change colors, radii and the font in `ui-libs/design-tokens/src/tokens.json` and run `pnpm nx run design-tokens:generate`; the shadow tints (`--shade-*`, `--shine`) live in `src/styles/globals.css`.
+The visual direction (matte green-tinted ground, one signal green, matte shadows) is described in [DESIGN.md](../../DESIGN.md). Change colors, radii and the font in `ui-libs/design-tokens/src/tokens.json` and run `pnpm nx run design-tokens:generate`; the shadow tints (`--shade-*`, `--shine`) live in `src/styles/globals.css`.
 
 ## Sidebar tokens
 

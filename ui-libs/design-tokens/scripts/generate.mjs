@@ -71,6 +71,7 @@ css += block(":root", {
 	...cssVars(tokens.color.light),
 	"--duration-standard": `${durationMs}ms`,
 	"--ease-standard": `cubic-bezier(${easing.join(", ")})`,
+	"--font-mono": tokens.font.mono.webStack,
 	"--font-sans": tokens.font.sans.webStack,
 	"--radius": `${tokens.radius.control}px`,
 	"--radius-card": `${tokens.radius.card}px`,
@@ -131,7 +132,7 @@ for (const mode of ["light", "dark"]) {
 		.map(([k, v]) => `  static const Color ${mode}${cap(k)} = ${dartHex(v)};`)
 		.join("\n")}\n\n`;
 }
-dart += `  static const fontFamily = '${tokens.font.sans.family.replace(/ /g, "")}';\n  static const controlRadius = ${tokens.radius.control}.0;\n  static const cardRadius = ${tokens.radius.card}.0;\n  static const borderWidth = ${tokens.border.width}.0;\n  static const motionDuration = Duration(milliseconds: ${durationMs});\n  static const motionCurve = Cubic(${easing.join(", ")});\n}\n`;
+dart += `  static const fontFamily = '${tokens.font.sans.family.replace(/ /g, "")}';\n  static const monoFontFamily = '${tokens.font.mono.family.replace(/ /g, "")}';\n  static const controlRadius = ${tokens.radius.control}.0;\n  static const cardRadius = ${tokens.radius.card}.0;\n  static const borderWidth = ${tokens.border.width}.0;\n  static const motionDuration = Duration(milliseconds: ${durationMs});\n  static const motionCurve = Cubic(${easing.join(", ")});\n}\n`;
 
 // Dart output goes through `dart format` so the committed file is stable under the app's format check.
 const formatDart = (source) => {

@@ -18,23 +18,23 @@
 		</marker>
 		<style>
 		:root {
-			--paper: #efede8;
-			--raised: #faf9f6;
-			--ink: #1b1a18;
-			--muted: #66625a;
-			--rule: #d8d4cc;
-			--accent: #c2410c;
-			--tint: rgba(194, 65, 12, 0.08);
+			--paper: #f3f7f4;
+			--raised: #ffffff;
+			--ink: #0b1a12;
+			--muted: #4a5e53;
+			--rule: #cbd9d0;
+			--accent: #0a7a3c;
+			--tint: rgba(10, 122, 60, 0.08);
 		}
 		@media (prefers-color-scheme: dark) {
 			:root {
-				--paper: #141311;
-				--raised: #1d1c1a;
-				--ink: #f3f1ec;
-				--muted: #a39f95;
-				--rule: rgba(243, 241, 236, 0.18);
-				--accent: #ff7a33;
-				--tint: rgba(255, 122, 51, 0.14);
+				--paper: #020705;
+				--raised: #07110d;
+				--ink: #e3eee8;
+				--muted: #91a69a;
+				--rule: rgba(98, 245, 157, 0.26);
+				--accent: #62f59d;
+				--tint: rgba(98, 245, 157, 0.14);
 			}
 		}
 		text {
