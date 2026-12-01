@@ -14,6 +14,15 @@ another doc states it or it stops being true.
 
 ---
 
+## 2026-12-01 — Renaming the project: rewrite `pnpm-lock.yaml` too
+
+- **A renamed scope with the old lockfile makes pnpm re-resolve, and it picks older versions.** The install after
+  `scripts/init-project.mjs` renamed the scope took zod 4.5.4 instead of the locked 4.6.7, and `tsc` on the web app ran
+  out of memory (4 GB heap). With the lockfile rewritten the versions match and the typecheck passes. The script now rewrites the lockfile with the same rules and installs with
+  `--frozen-lockfile`, so the versions stay exactly as locked.
+- **A fresh `tiged` download has no `.git`.** The script lists files with `git ls-files` when a repo exists and walks the
+  folder otherwise, and runs `git init` before the first install so the lefthook hook installs.
+
 ## 2026-11-30 — Static docs site on TanStack Start and GitHub Pages
 
 - **The site is served at the root of its own domain.** `vite.config.mts` has `base: "/"`, the deploy scripts pass `--cname gentlemans-stack.sanyamarya.com` so every publish rewrites `CNAME`, and DNS is one `CNAME gentlemans-stack` record to `ersanyamarya.github.io`. Keep that record "DNS only" (not proxied) in Cloudflare until GitHub issues the certificate, then set SSL to Full (strict) if you proxy it. The helper scripts (`serve-static.mjs`, `check-built-links.mjs`) take `/` as the base.

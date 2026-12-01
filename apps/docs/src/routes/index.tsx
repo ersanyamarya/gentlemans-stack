@@ -60,20 +60,21 @@ const PRINCIPLES = [
 ] as const;
 
 const STATUS = [
-	["package", "not published yet", "You clone it."],
+	["package", "not published yet", "One command downloads it under your name."],
 	["cloud", "none required", "Google Cloud Run is an optional add-on."],
 	["production", "not finished", "Email delivery, background jobs and billing are on the roadmap."],
 ] as const;
 
 const QUICK_START = [
-	{ text: `git clone ${GITHUB}.git` },
-	{ text: "cd gentlemans-stack && pnpm install" },
-	{ text: "cp .env.example .env" },
+	{ text: "npx tiged ersanyamarya/gentlemans-stack my-app" },
+	{ text: "node my-app/scripts/init-project.mjs" },
+	{ comment: true, text: "# asks for a name, renames, installs" },
+	{ text: "cd my-app && cp .env.example .env" },
 	{ text: "pnpm infra:up" },
 	{ comment: true, text: "# then, one terminal each:" },
 	{ text: "pnpm nx serve iam-service" },
 	{ text: "pnpm nx serve todo-service" },
-	{ text: "pnpm nx dev todo-ui" },
+	{ text: "pnpm nx dev my-app-web-app" },
 ] as const;
 
 const AI_COMMANDS = [
@@ -149,8 +150,8 @@ const HomePage = () => {
 								))}
 							</h1>
 							<p className="mt-6 max-w-xl text-pretty text-lg text-muted-foreground md:text-xl" data-reveal>
-								Web, mobile and APIs in one Nx monorepo. You clone it and build on top. Only a small Todo example ships, to generate
-								from and diff against.
+								Web, mobile and APIs in one Nx monorepo. One command downloads it under your own name, and you build on top. Only a
+								small Todo example ships, to generate from and diff against.
 							</p>
 							<div className="mt-8 flex flex-wrap gap-3" data-reveal>
 								<Link
@@ -293,7 +294,7 @@ const HomePage = () => {
 				<section aria-labelledby="start-heading" className="border-border border-t bg-muted/40">
 					<div className={SECTION}>
 						<h2 className={`max-w-3xl ${H2}`} id="start-heading">
-							Clone it, run it, then change it.
+							Download it, rename it, then build on it.
 						</h2>
 						<div className="mt-8 flex flex-wrap gap-3">
 							<Link

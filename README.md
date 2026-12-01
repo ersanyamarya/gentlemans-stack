@@ -24,7 +24,7 @@ Every choice, and why it beat the alternatives, is in [docs/stack.md](docs/stack
 
 ## What it is not
 
-- Not a published package yet: you clone it. Publishing the libs and a CLI are on the [backlog](docs/backlog.md).
+- Not a published package yet: one command downloads it under your own name (see Getting started). Publishing the libs and a `create-` CLI are on the [backlog](docs/backlog.md).
 - Not tied to a cloud: the core has no provider. Google Cloud Run is an optional add-on under `platforms/gcp`.
 - Not finished for production: the gaps (email delivery, background jobs, billing and more) are listed in the
   [backlog](docs/backlog.md#production-readiness-gaps).
@@ -37,6 +37,20 @@ Every choice, and why it beat the alternatives, is in [docs/stack.md](docs/stack
 - Flutter SDK (only for `apps/todo-mobile` and other mobile apps; `flutter` and `dart` on PATH)
 
 ## Getting started
+
+Start your own project with one command. It downloads the repo without its history, asks for a name, scope, bundle id,
+docs domain and GitHub repo, renames everything (the two example apps become `<name>-web-app` and `<name>-mobile`),
+installs, formats and runs `git init`:
+
+```bash
+npx tiged ersanyamarya/gentlemans-stack my-app && node my-app/scripts/init-project.mjs
+```
+
+Pass flags to skip the questions (`--slug`, `--scope`, `--name`, `--org-id`, `--domain`, `--repo`, or `--yes` for
+defaults), `--drop-example` to delete the Todo example instead, and `--dry-run` to print the plan first
+(`node scripts/init-project.mjs --help`). It makes a standalone project: renaming the scope ends
+`sync-from-stack` updates, so keep the scope if you want those (see "Starting a product"). An agent can run the same
+thing through the `setup-project` skill. To work on the stack itself, clone it instead and follow the steps below.
 
 ```bash
 pnpm install
@@ -80,15 +94,18 @@ service into Mongo. Optional env vars: `OTEL_EXPORTER_OTLP_ENDPOINT`, `OTEL_SDK_
 
 ## Starting a product
 
-1. Clone this repo (or use it as a template) and follow Getting started above.
-2. Keep the `@gentlemans-stack/*` scope. Shared code reaches a product through `node scripts/sync-from-stack.mjs --check`
-   and the same command without `--check`; renaming the scope would cut that link.
+1. Run the one-liner in Getting started for a standalone project, or clone this repo (or use it as a template) to stay
+   synced with the stack.
+2. To stay synced, keep the `@gentlemans-stack/*` scope. Shared code reaches a product through
+   `node scripts/sync-from-stack.mjs --check` and the same command without `--check`; renaming the scope would cut that
+   link. The one-liner (or the `setup-project` skill) renames it for you, so it suits projects that take no further stack
+   updates.
 3. Rebrand the web and Flutter themes in `ui-libs/design-tokens/src/tokens.json`, then `pnpm nx run design-tokens:generate`.
 4. Generate your own packages with `pnpm nx g @gentlemans-stack/nx-plugin:<generator> --dry-run` (model, contract, domain,
    deployable-service, deployable-web-app, mobile-app). Diff against the Todo chain instead of copying it.
 5. Replace the contact in [SECURITY.md](SECURITY.md).
 
-A `gentlemans-stack` CLI that wraps these steps is on the [backlog](docs/backlog.md).
+A `create-` CLI that wraps the one-liner is on the [backlog](docs/backlog.md).
 
 ## How the code is layered
 

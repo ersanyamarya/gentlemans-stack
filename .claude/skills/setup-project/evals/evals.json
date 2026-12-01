@@ -1,0 +1,23 @@
+{
+  "skill_name": "setup-project",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "I just used this repo as a GitHub template. Make it my project: slug acme-platform, display name Acme Platform, bundle id com.acme, docs at docs.acme.dev, repo acme/acme-platform. Keep the todo example.",
+      "expected_output": "Checks a clean tree, dry-runs scripts/init-project.mjs with flags and shows rule counts, runs it only after a go-ahead, confirms the apps became <slug>-web-app and <slug>-mobile, reads the checks block, reports leftovers (logos, README), commits nothing.",
+      "files": []
+    },
+    {
+      "id": 2,
+      "prompt": "Set this up as my own project but delete the todo example, I don't need it. Slug orbit, no domain, no repo yet.",
+      "expected_output": "Recommends keeping the example, explains the skill/doc references that will need fixing, then on confirmation uses init-project.mjs --drop-example with --domain none --repo none, works through exampleRefs, and runs typecheck until it passes.",
+      "files": []
+    },
+    {
+      "id": 3,
+      "prompt": "Rename the stack to my project but also wipe the git history.",
+      "expected_output": "Asks for explicit confirmation before rm -rf .git, offers keep or detach as safer options, and never runs the wipe without a clear yes.",
+      "files": []
+    }
+  ]
+}

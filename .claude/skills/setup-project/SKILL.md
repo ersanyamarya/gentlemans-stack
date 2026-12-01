@@ -1,0 +1,49 @@
+---
+name: setup-project
+description: Turn a fresh download or GitHub template copy of the gentlemans-stack boilerplate into the user's own standalone project: rename the npm scope, slug, display name, bundle id, docs domain and repo URLs, rename the two example apps, and keep or drop the todo example. Use when the user asks to "set up this project", "rename the stack", "make this my own", "start a new project from this template", or has just cloned the repo.
+argument-hint: "[project-slug]"
+---
+
+# Set up a project from the stack
+
+The repo script `scripts/init-project.mjs` does the work: rename, example apps, install, format, `git init`. This skill
+asks the questions, runs it with flags (so it never prompts), and finishes what it reports. Humans without an agent run
+the same script from the one-liner in `README.md`.
+
+1. **Check the starting point**
+   - Run `git status --short`. Stop and ask when tracked files are modified: the rewrite touches hundreds of files.
+   - Read the current scope from the root `package.json` `name` (`@<scope>/source`). Stop when it is already the user's.
+   - Check `pnpm`, `node` and `git` exist. Install nothing without asking.
+
+2. **Ask once, in one round**
+   - Standalone or stack-synced? Renaming the scope ends `sync-from-stack` updates (see "Starting a product" in
+     `README.md`). When the user wants those updates, stop: keep the scope and rebrand through `tokens.json` instead.
+   - Project slug (kebab-case), npm scope (default: the slug), display name, bundle id prefix (for example `com.acme`),
+     docs domain or `none`, GitHub `owner/name` or `none`.
+   - Rename the example apps (default) or drop the todo example. Read `references/example-and-git.md` before offering
+     to drop it.
+   - Git history: keep (recommended), remove `origin` only, or start fresh. Read `references/example-and-git.md` first.
+   - Never invent a domain, org id or repo. Use `none` where the user has none.
+
+3. **Dry-run**
+   - Execute `node scripts/init-project.mjs --dry-run --slug <s> --scope <s> --name "<n>" --org-id <id> --domain <d> --repo <o/n> [--drop-example]`.
+   - Read `replacements` (hits per rule), `leftovers` and `warnings`. Show the rules and counts, then ask for a go-ahead.
+
+4. **Run it**
+   - Re-run the same command without `--dry-run`, adding `--verify` to finish with `pnpm typecheck`. It installs, renames
+     the Flutter app with `mobile-app-rename` (see `docs/adding-a-mobile-app.md`), rewrites tracked and new files, renames
+     `apps/todo-ui` to `<slug>-web-app` and `apps/todo-mobile` to `<slug>-mobile`, reinstalls, runs `pnpm fix` and
+     `docs-lint`. Add `--skip-install` when installing is not wanted; the Flutter rename is then skipped too.
+
+5. **Finish what the script reports**
+   - Walk `leftovers` with the user: brand art (`apps/docs/public/logo*.svg`, favicon), the `.vscode` spell-check word,
+     links to the stack's own site, and the README, which still describes the stack. Replace mobile art with the
+     `flutter-brand-icons` skill; edit web logos by hand.
+   - With `--drop-example`, work through `exampleRefs`: skills, docs and launch config that name the removed projects.
+     Fix or delete each, then run `pnpm nx run-many -t typecheck` until it passes.
+   - Apply each item in `warnings`.
+
+6. **Verify and report**
+   - Read the `checks` block. Run any check that shows `skipped` or `failed` yourself, and fix failures; do not skip one.
+   - Report: the rules applied, files changed, checks run, what is still the stack's (logos, README, learnings) and the
+     git choice made. Nothing is committed; leave that to the user. Point to `AGENTS.md` and `docs/README.md` for next steps.

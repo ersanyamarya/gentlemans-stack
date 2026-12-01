@@ -13,6 +13,7 @@ pnpm nx affected -t typecheck,test
 pnpm verify                       # typecheck, check, IAM boundary check, build, bundle-dependency sync
 node scripts/docs-lint.mjs        # after any docs change
 pnpm docs:build                   # the static docs site in apps/docs (docs:dev to preview; the maintainer publishes it)
+node scripts/init-project.mjs --help   # turn a fresh download into your own project (README, Getting started)
 ```
 
 Run tasks through `pnpm nx`, and ask a generator before hand-copying code

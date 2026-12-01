@@ -14,7 +14,7 @@ the root `PRODUCT.md` and `DESIGN.md`, which describe the boilerplate's own Oper
 - Landing success: the visitor clicks into `/docs` or the GitHub repo.
 - Evidence on hand: the README feature table, `docs/principles.md`, `docs/stack.md`, the roadmap. No customers, logos,
   numbers or testimonials exist, so none appear. Every claim links to the page that backs it.
-- Product truth: the repo is a boilerplate you clone, not a published package. Say so on the page.
+- Product truth: the repo is a boilerplate you download under your own name with one command (`tiged` plus `scripts/init-project.mjs`), not a published package. Say so on the page.
 
 ## Selected direction
 
