@@ -1,9 +1,9 @@
 import { LogoMark } from "@gentlemans-stack/design-system";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useRef } from "react";
-import { HatObject } from "../components/landing/hat-object";
 import { LayerWalk } from "../components/landing/layer-walk";
 import { RebrandDemo } from "../components/landing/rebrand-demo";
+import { Terminal } from "../components/landing/terminal";
 import { useLandingMotion } from "../components/landing/use-landing-motion";
 
 const GITHUB = "https://github.com/ersanyamarya/gentlemans-stack";
@@ -14,46 +14,72 @@ const BUTTON = `inline-flex items-center rounded-lg px-5 py-2.5 font-medium tran
 const AREAS = [
 	{
 		detail: "Contract-first Hono and oRPC services over MongoDB, a generated OpenAPI spec, Redis cache, per-procedure rate limits.",
-		name: "Backend",
+		key: "backend",
 		page: "architecture",
 	},
 	{
 		detail: "One IAM service on Better Auth: sessions, two-factor, passkeys, GitHub and Discord linking, account deletion.",
-		name: "Identity",
+		key: "identity",
 		page: "architecture",
 	},
 	{
 		detail: "Workspaces, members, invitations, intent-based roles and an audit log with an Activity view.",
-		name: "Multi-tenancy",
+		key: "multi-tenancy",
 		page: "architecture",
 	},
 	{
 		detail: "A TanStack Start app on a shadcn/ui design system, with forms rendered from one Zod schema.",
-		name: "Web",
+		key: "web",
 		page: "stack",
 	},
-	{ detail: "Flutter apps themed from the same design tokens as the web app.", name: "Mobile", page: "adding-a-mobile-app" },
+	{ detail: "Flutter apps themed from the same design tokens as the web app.", key: "mobile", page: "adding-a-mobile-app" },
 	{
 		detail: "OpenTelemetry from the browser to Mongo, through a Collector into local Grafana.",
-		name: "Observability",
+		key: "observability",
 		page: "architecture",
 	},
 	{
 		detail: "Nx generators for models, contracts, domains, services and apps, so new code is generated, not copied.",
-		name: "Generators",
+		key: "generators",
 		page: "adding-an-endpoint",
 	},
-	{ detail: "An AGENTS.md rulebook, repo skills for recurring tasks and a docs map.", name: "AI-native", page: "architecture" },
+	{ detail: "An AGENTS.md rulebook, repo skills for recurring tasks and a docs map.", key: "ai-native", page: "architecture" },
 ] as const;
 
 const PRINCIPLES = [
-	["Contracts first", "A service's public API is a contract before it is a handler."],
-	["One job per package", "Small packages are cheap for a person or an assistant to read."],
-	["Generate, don't copy", "New models, services and apps come from Nx generators."],
-	["Build the minimum", "Every change starts with the question: does this need to exist?"],
-	["Boundaries are checked", "Only the IAM service reads the auth collections, and a script fails the build otherwise."],
-	["Factories, not classes", "createX(deps) returns the methods. Dependencies are passed in as one named object."],
+	["contracts-first", "A service's public API is a contract before it is a handler."],
+	["one-job-per-package", "Small packages are cheap for a person or an assistant to read."],
+	["generate-dont-copy", "New models, services and apps come from Nx generators."],
+	["build-the-minimum", "Every change starts with the question: does this need to exist?"],
+	["boundaries-are-checked", "Only the IAM service reads the auth collections, and a script fails the build otherwise."],
+	["factories-not-classes", "createX(deps) returns the methods. Dependencies are passed in as one named object."],
 ] as const;
+
+const STATUS = [
+	["package", "not published yet", "You clone it."],
+	["cloud", "none required", "Google Cloud Run is an optional add-on."],
+	["production", "not finished", "Email delivery, background jobs and billing are on the roadmap."],
+] as const;
+
+const QUICK_START = [
+	{ text: `git clone ${GITHUB}.git` },
+	{ text: "cd gentlemans-stack && pnpm install" },
+	{ text: "cp .env.example .env" },
+	{ text: "pnpm infra:up" },
+	{ comment: true, text: "# then, one terminal each:" },
+	{ text: "pnpm nx serve iam-service" },
+	{ text: "pnpm nx serve todo-service" },
+	{ text: "pnpm nx dev todo-ui" },
+] as const;
+
+const AI_COMMANDS = [
+	{ text: "pnpm nx g @gentlemans-stack/nx-plugin:<generator> --dry-run" },
+	{ text: "pnpm verify" },
+	{ text: "node scripts/docs-lint.mjs" },
+] as const;
+
+const H2 = "text-balance font-bold text-3xl tracking-tight md:text-4xl";
+const SECTION = "mx-auto w-full max-w-6xl px-6 py-20";
 
 const HomePage = () => {
 	const root = useRef<HTMLDivElement>(null);
@@ -80,16 +106,16 @@ const HomePage = () => {
 			</header>
 
 			<main>
-				<section className="mx-auto grid w-full max-w-6xl items-center gap-8 px-6 pt-16 pb-24 md:pt-24 lg:grid-cols-[1fr_auto] lg:gap-12">
+				<section className="mx-auto grid w-full max-w-6xl items-center gap-10 px-6 pt-14 pb-20 md:pt-20 lg:grid-cols-[1.1fr_1fr]">
 					<div>
 						<h1 className="max-w-3xl text-balance font-bold text-4xl leading-[1.05] tracking-tight md:text-6xl">
 							A SaaS starting point you can change safely, with or without an AI assistant.
 						</h1>
-						<p className="mt-6 max-w-2xl text-pretty text-lg text-muted-foreground md:text-xl">
+						<p className="mt-6 max-w-xl text-pretty text-lg text-muted-foreground md:text-xl">
 							Web, mobile and APIs in one Nx monorepo. You clone it and build on top. Only a small Todo example ships, to generate
 							from and diff against.
 						</p>
-						<div className="mt-10 flex flex-wrap gap-3">
+						<div className="mt-8 flex flex-wrap gap-3">
 							<Link
 								className={`${BUTTON} bg-primary text-primary-foreground hover:bg-primary/90`}
 								params={{ _splat: "architecture" }}
@@ -102,46 +128,54 @@ const HomePage = () => {
 							</a>
 						</div>
 					</div>
-					<HatObject className="mx-auto hidden lg:block" scale={1.25} shadow variant="hero" />
+					<Terminal lines={QUICK_START} title="quick start" />
 				</section>
 
-				<section aria-labelledby="areas-heading" className="mx-auto w-full max-w-6xl px-6 pb-24">
-					<h2 className="font-bold text-3xl tracking-tight md:text-5xl" id="areas-heading">
+				<section aria-labelledby="areas-heading" className={SECTION}>
+					<h2 className={H2} id="areas-heading">
 						What you get
 					</h2>
-					<dl className="mt-10 grid border-border border-t md:grid-cols-2 md:gap-x-12">
+					<ul className="mt-8 divide-y divide-border overflow-hidden rounded-xl border border-border bg-card">
 						{AREAS.map((area) => (
-							<div className="border-border border-b py-5" key={area.name}>
-								<dt className="font-semibold">
-									<Link className={`rounded-sm hover:underline ${FOCUS}`} params={{ _splat: area.page }} to="/docs/$">
-										{area.name}
-									</Link>
-								</dt>
-								<dd className="mt-1 text-muted-foreground">{area.detail}</dd>
-							</div>
+							<li key={area.key}>
+								<Link
+									className={`group grid items-baseline gap-1 px-5 py-4 transition-colors hover:bg-muted md:grid-cols-[11rem_1fr_auto] md:gap-6 ${FOCUS}`}
+									params={{ _splat: area.page }}
+									to="/docs/$"
+								>
+									<span className="font-medium font-mono text-sm">{area.key}</span>
+									<span className="text-muted-foreground">{area.detail}</span>
+									<span
+										aria-hidden="true"
+										className="hidden font-mono text-muted-foreground text-sm group-hover:text-primary md:inline"
+									>
+										docs →
+									</span>
+								</Link>
+							</li>
 						))}
-					</dl>
+					</ul>
 				</section>
 
 				<LayerWalk />
 				<RebrandDemo />
 
-				<section aria-labelledby="principles-heading" className="mx-auto w-full max-w-6xl px-6 py-16">
-					<h2 className="font-bold text-3xl tracking-tight md:text-5xl" id="principles-heading">
+				<section aria-labelledby="principles-heading" className={SECTION}>
+					<h2 className={H2} id="principles-heading">
 						Opinions, written down
 					</h2>
-					<p className="mt-4 max-w-2xl text-lg text-muted-foreground">
+					<p className="mt-3 max-w-2xl text-lg text-muted-foreground">
 						One answer per choice, with the reason next to it. If you disagree, the reason tells you what to change.
 					</p>
-					<ul className="mt-10 grid gap-x-12 gap-y-6 md:grid-cols-2">
-						{PRINCIPLES.map(([title, detail]) => (
-							<li key={title}>
-								<h3 className="font-semibold">{title}</h3>
-								<p className="mt-1 text-muted-foreground">{detail}</p>
-							</li>
+					<dl className="mt-8 divide-y divide-border overflow-hidden rounded-xl border border-border bg-card">
+						{PRINCIPLES.map(([slug, detail]) => (
+							<div className="grid gap-1 px-5 py-4 md:grid-cols-[14rem_1fr] md:gap-6" key={slug}>
+								<dt className="font-medium font-mono text-sm">{slug}</dt>
+								<dd className="text-muted-foreground">{detail}</dd>
+							</div>
 						))}
-					</ul>
-					<div className="mt-10 flex flex-wrap gap-6">
+					</dl>
+					<div className="mt-6 flex flex-wrap gap-6">
 						<Link className={`font-medium underline underline-offset-4 ${FOCUS}`} params={{ _splat: "principles" }} to="/docs/$">
 							Read the principles
 						</Link>
@@ -152,9 +186,9 @@ const HomePage = () => {
 				</section>
 
 				<section aria-labelledby="ai-heading" className="border-border border-y bg-muted/40">
-					<div className="mx-auto grid w-full max-w-6xl gap-10 px-6 py-24 md:grid-cols-2">
+					<div className={`${SECTION} grid gap-10 md:grid-cols-2 md:items-center`}>
 						<div>
-							<h2 className="text-balance font-bold text-3xl tracking-tight md:text-5xl" id="ai-heading">
+							<h2 className={H2} id="ai-heading">
 								The docs are the assistant's rulebook
 							</h2>
 							<p className="mt-4 text-lg text-muted-foreground">
@@ -163,23 +197,25 @@ const HomePage = () => {
 								page.
 							</p>
 						</div>
-						<pre className="self-center whitespace-pre-wrap break-words rounded-xl border border-border bg-card p-5 font-mono text-sm shadow-sm">
-							<code>{"pnpm nx g @gentlemans-stack/nx-plugin:<generator> --dry-run\npnpm verify\nnode scripts/docs-lint.mjs"}</code>
-						</pre>
+						<Terminal lines={AI_COMMANDS} title="the checks an assistant runs" />
 					</div>
 				</section>
 
-				<section aria-labelledby="status-heading" className="mx-auto w-full max-w-6xl px-6 py-24">
-					<h2 className="font-bold text-3xl tracking-tight md:text-5xl" id="status-heading">
+				<section aria-labelledby="status-heading" className={SECTION}>
+					<h2 className={H2} id="status-heading">
 						What it is not
 					</h2>
-					<ul className="mt-8 max-w-2xl space-y-3 text-lg text-muted-foreground">
-						<li>Not a published package yet. You clone it.</li>
-						<li>Not tied to a cloud. Google Cloud Run is an optional add-on.</li>
-						<li>Not finished for production. Email delivery, background jobs and billing are still on the roadmap.</li>
-					</ul>
+					<dl className="mt-8 divide-y divide-border overflow-hidden rounded-xl border border-border bg-card">
+						{STATUS.map(([key, value, note]) => (
+							<div className="grid gap-1 px-5 py-4 md:grid-cols-[9rem_12rem_1fr] md:gap-6" key={key}>
+								<dt className="font-medium font-mono text-sm">{key}</dt>
+								<dd className="font-mono text-primary text-sm">{value}</dd>
+								<dd className="text-muted-foreground">{note}</dd>
+							</div>
+						))}
+					</dl>
 					<Link
-						className={`mt-8 inline-block font-medium underline underline-offset-4 ${FOCUS}`}
+						className={`mt-6 inline-block font-medium underline underline-offset-4 ${FOCUS}`}
 						params={{ _splat: "backlog" }}
 						to="/docs/$"
 					>
@@ -188,13 +224,10 @@ const HomePage = () => {
 				</section>
 
 				<section aria-labelledby="start-heading" className="border-border border-t bg-muted/40">
-					<div className="mx-auto w-full max-w-6xl px-6 py-24">
-						<h2 className="max-w-3xl text-balance font-bold text-3xl tracking-tight md:text-5xl" id="start-heading">
+					<div className={SECTION}>
+						<h2 className={`max-w-3xl ${H2}`} id="start-heading">
 							Clone it, run it, then change it.
 						</h2>
-						<pre className="mt-8 max-w-3xl whitespace-pre-wrap break-words rounded-xl border border-border bg-card p-5 font-mono text-sm shadow-sm">
-							<code>{`git clone ${GITHUB}.git\ncd gentlemans-stack && pnpm install`}</code>
-						</pre>
 						<div className="mt-8 flex flex-wrap gap-3">
 							<Link
 								className={`${BUTTON} bg-primary text-primary-foreground hover:bg-primary/90`}

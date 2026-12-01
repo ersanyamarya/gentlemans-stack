@@ -28,21 +28,6 @@ export const useLandingMotion = (root: RefObject<HTMLElement | null>) => {
 				);
 			}
 
-			const hero = scope.querySelector<HTMLElement>("[data-hat=hero]");
-			if (hero) {
-				const parts = {
-					float: hero.querySelector("[data-hat-float]"),
-					shadow: hero.querySelector("[data-hat-shadow]"),
-					spin: hero.querySelector("[data-hat-spin]"),
-					tilt: hero.querySelector("[data-hat-tilt]"),
-				};
-				const leave = { end: "bottom top", scrub: 0.8, start: "top 20%", trigger: hero };
-				gsap.fromTo(parts.spin, { rotationY: -28 }, { ease: "none", rotationY: 200, scrollTrigger: leave });
-				gsap.fromTo(parts.tilt, { rotationX: -24 }, { ease: "none", rotationX: -8, scrollTrigger: leave });
-				gsap.to(parts.float, { duration: 3, ease: "sine.inOut", repeat: -1, y: -8, yoyo: true });
-				gsap.to(parts.shadow, { duration: 3, ease: "sine.inOut", opacity: 0.55, repeat: -1, scaleX: 0.88, yoyo: true });
-			}
-
 			const rider = scope.querySelector<HTMLElement>("[data-hat=rail]");
 			if (rider && walk) {
 				const stage = { end: "bottom 60%", scrub: 0.6, start: "top 60%", trigger: walk };

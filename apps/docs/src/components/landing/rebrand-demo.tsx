@@ -43,9 +43,9 @@ export const RebrandDemo = () => {
 
 	return (
 		<section aria-labelledby="rebrand-heading" className="border-border border-y bg-muted/40" data-rebrand>
-			<div className="mx-auto w-full max-w-6xl px-6 py-24">
+			<div className="mx-auto w-full max-w-6xl px-6 py-20">
 				<div className="max-w-2xl">
-					<h2 className="text-balance font-bold text-3xl tracking-tight md:text-5xl" id="rebrand-heading">
+					<h2 className="text-balance font-bold text-3xl tracking-tight md:text-4xl" id="rebrand-heading">
 						Edit one file. Web, Flutter and email follow.
 					</h2>
 					<p className="mt-4 text-lg text-muted-foreground">
@@ -69,10 +69,20 @@ export const RebrandDemo = () => {
 							{item.name}
 						</button>
 					))}
-					<code aria-live="polite" className="font-mono text-muted-foreground text-sm sm:ml-auto" data-hex>
-						"accent": "<span data-hex-value>{palette.accent}</span>"
-					</code>
 				</fieldset>
+
+				<figure className="mt-6 overflow-hidden rounded-xl border border-border bg-card shadow-sm">
+					<figcaption className="border-border border-b bg-muted/60 px-4 py-2 font-mono text-muted-foreground text-xs">
+						ui-libs/design-tokens/src/tokens.json
+					</figcaption>
+					<pre aria-live="polite" className="overflow-x-auto p-4 font-mono text-sm leading-7">
+						<code>
+							{`"color": {\n  "light": {\n`}
+							<span className="-mx-4 block bg-primary/10 px-4">{`    "accent": "${palette.accent}",`}</span>
+							{`    "background": "${palette.ground}",\n    ...\n  }\n}`}
+						</code>
+					</pre>
+				</figure>
 
 				<div className="mt-6 grid gap-6 lg:grid-cols-[1.4fr_0.6fr_1fr]" data-frames ref={frames}>
 					<figure className="rounded-xl border border-border p-4" style={{ background: "var(--demo-ground)" }}>

@@ -39,25 +39,18 @@ const discs = (part: Part, name: string, scale: number) => {
 	});
 };
 
-type HatObjectProps = { className?: string; scale?: number; shadow?: boolean; variant: "hero" | "rail" };
+type HatObjectProps = { className?: string; scale?: number };
 
-export const HatObject = ({ className, scale = 1, shadow = false, variant }: HatObjectProps) => {
+export const HatObject = ({ className, scale = 1 }: HatObjectProps) => {
 	const box = 240 * scale;
 	return (
 		<div
 			aria-hidden="true"
 			className={`pointer-events-none ${className ?? ""}`}
-			data-hat={variant}
+			data-hat="rail"
 			style={{ height: box, width: box }}
 		>
 			<div className="relative size-full" style={{ perspective: 900 * scale + 300 }}>
-				{shadow ? (
-					<div
-						className="absolute left-1/2 rounded-[50%] bg-foreground/20 blur-xl"
-						data-hat-shadow
-						style={{ bottom: box * 0.04, height: box * 0.1, marginLeft: -box * 0.3, width: box * 0.6 }}
-					/>
-				) : null}
 				<div className="relative size-full" data-hat-float style={{ transformStyle: "preserve-3d" }}>
 					<div
 						className="relative size-full"
