@@ -34,6 +34,8 @@ const REFERENCE_FILES = [
 
 const pageSchema = frontmatterSchema.extend({ status: z.enum(["draft", "verified"]).optional() });
 
+// Files here are served from the site root.
+const PUBLIC_DIR = "apps/docs/public/";
 const H1_LINE = /^# (.+)$/m;
 
 const firstHeading = (source: string) => H1_LINE.exec(source)?.[1]?.trim() ?? "Untitled";
@@ -70,9 +72,14 @@ export default defineConfig({
 				{
 					githubBlobUrl: "https://github.com/ersanyamarya/gentlemans-stack/blob/main",
 					githubRawUrl: "https://raw.githubusercontent.com/ersanyamarya/gentlemans-stack/main",
-					// docs/diagrams is linked into apps/docs/public/diagrams, so the diagrams load from the site, not from main.
-					imageUrl: (repoPath: string) =>
-						path.posix.dirname(repoPath) === "docs/diagrams" ? `/diagrams/${path.posix.basename(repoPath)}` : undefined,
+					// docs/diagrams is linked into apps/docs/public/diagrams, and the README's share card is in apps/docs/public, so
+					// both load from the site, not from main.
+					imageUrl: (repoPath: string) => {
+						if (path.posix.dirname(repoPath) === "docs/diagrams") {
+							return `/diagrams/${path.posix.basename(repoPath)}`;
+						}
+						return repoPath.startsWith(PUBLIC_DIR) ? `/${repoPath.slice(PUBLIC_DIR.length)}` : undefined;
+					},
 					repoRoot: REPO_ROOT,
 					siteUrl,
 				},

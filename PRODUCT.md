@@ -16,8 +16,11 @@ A production-grade stack (Nx monorepo, oRPC services, Better Auth, MongoDB, Reac
 
 ## Positioning
 
+Headline: "Good manners for AI-written code." Sanyam's own line for vibe coding done right, "Vibing with values", goes with it as
+the eyebrow or sign-off. The headline carries the gentleman metaphor; the line under it says "production-grade SaaS foundation".
+
 A serious foundation for a SaaS product, built for teams that write much of their code with AI. AI assistants write code fast, and
-without rules they write code nobody can deploy or maintain. This stack gives them the rules: one `AGENTS.md`, repo skills for the
+without rules they write code that runs but is not production grade: untested, loosely typed, insecure and hard to maintain. This stack gives them the rules: one `AGENTS.md`, repo skills for the
 recurring jobs, generators for new code, small packages with one job each, and checks that fail the build when a boundary is
 crossed. A developer or an assistant reads little and changes the right file. Sign-in, an admin portal and workspaces are built
 before the first product feature.
@@ -51,7 +54,7 @@ Voice, for the docs site, the README and any copy about the stack:
 - Every claim points to a file, a command or a check. No numbers, benchmarks, token counts or testimonials that cannot be shown.
 - Say what is missing. "What it is not" and the roadmap stay on the page; they are why a product person can trust the rest.
 - Never "production-ready", "secure" or "ultimate" on their own. Say production-grade foundations, and list the gaps.
-- On AI: state the problem (fast code with no rules is hard to deploy and maintain) and the fix. Do not mock people who build with AI.
+- On AI: state the problem (fast code with no rules runs, but is not production grade) and the fix. Do not mock people who build with AI.
 - Words to use: rules, contract, boundary, check, generate, workspace, foundation. Words to avoid: magic, effortless, blazing,
   revolutionary, seamless, supercharge, vibe.
 

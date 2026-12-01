@@ -1,0 +1,44 @@
+/** The site's public address. Canonical links and Open Graph URLs start from it; scripts/write-sitemap.mjs and public/robots.txt repeat it. */
+export const SITE_URL = "https://gentlemans-stack.sanyamarya.com";
+export const SITE_NAME = "gentlemans-stack";
+export const GITHUB_URL = "https://github.com/ersanyamarya/gentlemans-stack";
+export const SITE_DESCRIPTION =
+	"A SaaS foundation for teams that build with AI: web, mobile and APIs in one Nx monorepo, with sign-in, an admin portal, workspaces and written rules that assistants follow.";
+export const AUTHOR = { name: "Sanyam Arya", url: "https://sanyamarya.com" };
+
+/** Rendered by `pnpm nx run image-gen-tools:docs-card`. */
+const OG_IMAGE = {
+	alt: "gentlemans-stack: Good manners for AI-written code. Vibing with values.",
+	height: "630",
+	url: `${SITE_URL}/og-image.png`,
+	width: "1200",
+};
+
+/**
+ * Head tags for one page: title, description, canonical link, and the Open Graph and X card tags that link previews read.
+ * `path` is the page's path from the site root, starting with a slash.
+ */
+export const pageHead = ({ description, path, title }: { description: string; path: string; title: string }) => {
+	const url = `${SITE_URL}${path}`;
+	return {
+		links: [{ href: url, rel: "canonical" }],
+		meta: [
+			{ title },
+			{ content: description, name: "description" },
+			{ content: title, property: "og:title" },
+			{ content: description, property: "og:description" },
+			{ content: url, property: "og:url" },
+			{ content: path === "/" ? "website" : "article", property: "og:type" },
+			{ content: SITE_NAME, property: "og:site_name" },
+			{ content: OG_IMAGE.url, property: "og:image" },
+			{ content: OG_IMAGE.width, property: "og:image:width" },
+			{ content: OG_IMAGE.height, property: "og:image:height" },
+			{ content: OG_IMAGE.alt, property: "og:image:alt" },
+			{ content: "summary_large_image", name: "twitter:card" },
+			{ content: title, name: "twitter:title" },
+			{ content: description, name: "twitter:description" },
+			{ content: OG_IMAGE.url, name: "twitter:image" },
+			{ content: OG_IMAGE.alt, name: "twitter:image:alt" },
+		],
+	};
+};

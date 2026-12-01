@@ -58,6 +58,8 @@ const HEADING_LINE = /^(#{1,6}) /;
 const TRAILING_COMMA = /,(\s*[\]}])/g;
 const TSCONFIG_DOCS_REF = /\s*\{\s*"path":\s*"\.\/apps\/docs"\s*\},?/;
 const README_SITE_SENTENCE = / ?The same Markdown builds the documentation site[^\n]*/;
+// The share card under the README's title lives in apps/docs, which init removes.
+const README_SHARE_CARD = /^\[!\[[^\n]*apps\/docs\/public\/og-image\.png\)\]\([^\n]*\)\n\n/m;
 const TEMPLATE_SITE_SENTENCE = / Front matter belongs only on a page listed in `apps\/docs\/site-pages\.json`\./;
 const PATCH_PATH = /patches\/[^\s'"]+/;
 const NON_WORD = /[^A-Za-z0-9]+(.)?/g;
@@ -429,7 +431,7 @@ const removeDocsSite = () => {
 		return [...lines.slice(0, start), ...lines.slice(end + 1)].join("\n");
 	});
 	touch("AGENTS.md", (text) => dropLines(text, (line) => line.startsWith("pnpm docs:build ")));
-	touch("README.md", (text) => text.replace(README_SITE_SENTENCE, ""));
+	touch("README.md", (text) => text.replace(README_SITE_SENTENCE, "").replace(README_SHARE_CARD, ""));
 	touch("docs/DOC_TEMPLATE.md", (text) => text.replace(TEMPLATE_SITE_SENTENCE, ""));
 	touch("docs/backlog.md", (text) =>
 		dropSection(

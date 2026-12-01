@@ -55,6 +55,13 @@
         "command": "node youtube.ts {args}",
         "cwd": "{projectRoot}"
       }
+    },
+    "docs-card": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "node docs-card.ts",
+        "cwd": "{projectRoot}"
+      }
     }
   }
 }

@@ -7,6 +7,7 @@ import { DocsLayout } from "fumadocs-ui/layouts/docs";
 import { DocsBody, DocsDescription, DocsPage, DocsTitle } from "fumadocs-ui/layouts/docs/page";
 import defaultMdxComponents from "fumadocs-ui/mdx";
 import browserCollections from "../../../.source/browser";
+import { pageHead, SITE_NAME } from "../../lib/seo";
 import { source } from "../../lib/source";
 
 // Prerendering writes each result to a static JSON file, which the client fetches on navigation instead of a server.
@@ -69,9 +70,12 @@ export const Route = createFileRoute("/docs/$")({
 		await clientLoaders[data.collection].preload(data.path);
 		return data;
 	},
-	head: ({ loaderData }) => ({
-		meta: loaderData
-			? [{ title: `${loaderData.title} | gentlemans-stack` }, { content: loaderData.description, name: "description" }]
-			: [],
-	}),
+	head: ({ loaderData, params }) =>
+		loaderData
+			? pageHead({
+					description: loaderData.description ?? "",
+					path: `/docs/${params._splat ?? ""}`,
+					title: `${loaderData.title} | ${SITE_NAME}`,
+				})
+			: {},
 });

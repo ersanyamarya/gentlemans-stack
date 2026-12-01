@@ -12,9 +12,7 @@ import { QuickStart } from "../components/landing/quick-start";
 import { RebrandDemo } from "../components/landing/rebrand-demo";
 import { Terminal } from "../components/landing/terminal";
 import { useLandingMotion } from "../components/landing/use-landing-motion";
-
-const GITHUB = "https://github.com/ersanyamarya/gentlemans-stack";
-const AUTHOR = "https://sanyamarya.com";
+import { AUTHOR, GITHUB_URL, pageHead, SITE_DESCRIPTION, SITE_NAME, SITE_URL } from "../lib/seo";
 
 const FOCUS = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
 const BUTTON = `inline-flex items-center rounded-lg px-5 py-2.5 font-medium transition-colors ${FOCUS}`;
@@ -101,7 +99,7 @@ const AI_FILES = [
 	{ depth: 0, folder: false, name: "docs/README.md", note: "the docs map" },
 ] as const;
 
-const HEADLINE = "The SaaS foundation that keeps AI-written code deployable.".split(" ");
+const HEADLINE = "Good manners for AI-written code.".split(" ");
 
 const H2 = "text-balance font-bold text-3xl tracking-tight md:text-4xl";
 const SECTION = "mx-auto w-full max-w-6xl px-6 py-24";
@@ -125,7 +123,7 @@ const HomePage = () => {
 					<Link className={`rounded-sm hover:underline ${FOCUS}`} params={{ _splat: "backlog" }} to="/docs/$">
 						Roadmap
 					</Link>
-					<a className={`rounded-sm hover:underline ${FOCUS}`} href={GITHUB}>
+					<a className={`rounded-sm hover:underline ${FOCUS}`} href={GITHUB_URL}>
 						GitHub
 					</a>
 					<ThemeSwitch mode="light-dark-system" />
@@ -144,7 +142,10 @@ const HomePage = () => {
 					</div>
 					<div className="mx-auto grid w-full max-w-6xl items-center gap-10 px-6 pt-10 pb-20 md:pt-14 lg:grid-cols-[1.1fr_1fr] lg:gap-14">
 						<div>
-							<h1 className="max-w-3xl text-balance font-bold text-4xl leading-[1.08] tracking-tight md:text-5xl 2xl:text-6xl">
+							<p className="mb-5 font-mono text-primary text-sm uppercase tracking-[0.2em]" data-reveal>
+								Vibing with values
+							</p>
+							<h1 className="max-w-3xl text-balance font-bold text-5xl leading-[1.04] tracking-tight md:text-6xl 2xl:text-7xl">
 								{/* Each word is its key: keep the headline free of repeated words. */}
 								{HEADLINE.map((word) => (
 									<span key={word}>
@@ -157,9 +158,9 @@ const HomePage = () => {
 								))}
 							</h1>
 							<p className="mt-6 max-w-xl text-pretty text-lg text-muted-foreground md:text-xl" data-reveal>
-								Sign-in, an admin portal and workspaces, with web, mobile and APIs in one Nx monorepo. Written rules, repo skills
-								and build checks keep each change in the right place, whether a person or an assistant made it. Name your project
-								and one command makes it yours.
+								A production-grade SaaS foundation: sign-in, an admin portal and workspaces, with web, mobile and APIs in one Nx
+								monorepo. Written rules, repo skills and build checks keep each change in the right place, whether a person or an
+								assistant made it. Name your project and one command makes it yours.
 							</p>
 						</div>
 						<div className="relative">
@@ -227,11 +228,11 @@ const HomePage = () => {
 								The docs are the assistant's rulebook
 							</h2>
 							<p className="mt-4 text-pretty text-lg text-muted-foreground">
-								An assistant writes code fast, and without rules that code drifts until nobody wants to deploy it. Here the rules
-								are written down. <code className="font-mono text-base">AGENTS.md</code> is the file every AI coding tool reads, and
-								these pages are the same Markdown files. Repo skills cover the recurring jobs (an endpoint, a form, repository
-								tests, a Flutter page), and <code className="font-mono text-base">pnpm verify</code> fails when a change crosses a
-								boundary.
+								An assistant writes code fast, and without rules that code runs but drifts from production grade: untested, loosely
+								typed, hard to change. Here the rules are written down. <code className="font-mono text-base">AGENTS.md</code> is
+								the file every AI coding tool reads, and these pages are the same Markdown files. Repo skills cover the recurring
+								jobs (an endpoint, a form, repository tests, a Flutter page), and{" "}
+								<code className="font-mono text-base">pnpm verify</code> fails when a change crosses a boundary.
 							</p>
 						</div>
 						<div className="flex min-w-0 flex-col gap-4">
@@ -314,7 +315,7 @@ const HomePage = () => {
 							>
 								Read the docs
 							</Link>
-							<a className={`${BUTTON} border border-border bg-card hover:bg-muted`} href={GITHUB}>
+							<a className={`${BUTTON} border border-border bg-card hover:bg-muted`} href={GITHUB_URL}>
 								View on GitHub
 							</a>
 						</div>
@@ -332,7 +333,7 @@ const HomePage = () => {
 				<div className="mx-auto flex w-full max-w-6xl flex-wrap items-center justify-between gap-3 px-6 py-8 text-muted-foreground text-sm">
 					<span>
 						gentlemans-stack, made by{" "}
-						<a className={`rounded-sm font-medium text-foreground hover:underline ${FOCUS}`} href={AUTHOR}>
+						<a className={`rounded-sm font-medium text-foreground hover:underline ${FOCUS}`} href={AUTHOR.url}>
 							Sanyam Arya
 						</a>
 						. License not chosen yet.
@@ -341,7 +342,7 @@ const HomePage = () => {
 						<Link className={`rounded-sm hover:underline ${FOCUS}`} params={{ _splat: "architecture" }} to="/docs/$">
 							Docs
 						</Link>
-						<a className={`rounded-sm hover:underline ${FOCUS}`} href={GITHUB}>
+						<a className={`rounded-sm hover:underline ${FOCUS}`} href={GITHUB_URL}>
 							Source on GitHub
 						</a>
 					</nav>
@@ -351,4 +352,29 @@ const HomePage = () => {
 	);
 };
 
-export const Route = createFileRoute("/")({ component: HomePage });
+const HOME_TITLE = `${SITE_NAME}: good manners for AI-written code`;
+
+/** Structured data for search engines: the site, and the repository it documents, both credited to the author. */
+const JSON_LD = {
+	"@context": "https://schema.org",
+	"@graph": [
+		{ "@type": "WebSite", author: { "@type": "Person", ...AUTHOR }, description: SITE_DESCRIPTION, name: SITE_NAME, url: SITE_URL },
+		{
+			"@type": "SoftwareSourceCode",
+			author: { "@type": "Person", ...AUTHOR },
+			codeRepository: GITHUB_URL,
+			description: SITE_DESCRIPTION,
+			name: SITE_NAME,
+			programmingLanguage: ["TypeScript", "Dart"],
+			url: SITE_URL,
+		},
+	],
+};
+
+export const Route = createFileRoute("/")({
+	component: HomePage,
+	head: () => ({
+		...pageHead({ description: SITE_DESCRIPTION, path: "/", title: HOME_TITLE }),
+		scripts: [{ children: JSON.stringify(JSON_LD), type: "application/ld+json" }],
+	}),
+});

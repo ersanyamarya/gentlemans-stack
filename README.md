@@ -1,7 +1,11 @@
 # GentlemansStack
 
-**A foundation for a SaaS product built with AI: web, mobile and APIs in one Nx + pnpm monorepo, with sign-in, an admin
-portal and workspaces already built, and written rules that keep AI-written code deployable.**
+[![gentlemans-stack: good manners for AI-written code](apps/docs/public/og-image.png)](https://gentlemans-stack.sanyamarya.com)
+
+**Good manners for AI-written code.**
+
+A production-grade foundation for a SaaS product built with AI: web, mobile and APIs in one Nx + pnpm monorepo, with
+sign-in, an admin portal and workspaces already built, and written rules your assistant follows. Vibing with values.
 
 It is a boilerplate, not a framework and not a product. No product code ships here. The Todo chain
 (`models/todo-model` → `contracts/todo-contracts` → `domains/todo-domain` → `services/todo-service` → `apps/todo-ui`) is a
