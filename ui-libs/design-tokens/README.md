@@ -9,6 +9,8 @@ Design tokens for the stack: `src/tokens.json` is the only definition of the sta
 - `@gentlemans-stack/design-tokens/tokens.json`: the token source that every generated output reads.
 - The generated outputs and their commands are in [docs/design-tokens.md](../../docs/design-tokens.md).
 
+Fonts are part of the application: the files in `fonts/` are bundled, never loaded from a CDN. Add a typeface by putting its licensed files in `fonts/`, listing it under `font` in `tokens.json` and regenerating.
+
 ## Outputs
 
 | Output | Consumer |

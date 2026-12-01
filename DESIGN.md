@@ -24,6 +24,8 @@ Radii: card 12, control 8. Hairline borders define edges; depth is matte: `shado
 
 Inter (Medium, SemiBold, Bold), with `cv11` and `ss03`, antialiased, for body text; JetBrains Mono (`--font-mono`) for headings, eyebrows and code in the docs site; tables use tabular numerals. Motion: 150 ms, ease `0.2, 0, 0, 1`; buttons press down 1px.
 
+Fonts are files in the repo, never served from a CDN: `ui-libs/design-tokens/fonts/` holds the TTFs and WOFF2s, and the generator bundles them into web (`@font-face`) and every Flutter app.
+
 ## Browser surfaces
 
 Text selection is the signal at 28%; scrollbars are thin and tinted from the secondary ink.

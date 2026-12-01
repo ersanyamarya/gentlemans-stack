@@ -62,6 +62,9 @@ New endpoint: model, then contract, then repository method, then handler, then t
 - **Forms** are one `*-form.tsx` file: a Zod 4 schema annotated with `ui.*` (`@gentlemans-stack/design-system/form`), an optional `defineLayout`, and `useAppForm({ schema, onSubmit })` with `<SchemaFields />`. Labels and messages are `() => m.key()` functions so they follow the locale; `ui.*` goes outermost and never in `models/*`; only `design-system/src/form/` imports `@tanstack/react-form`. Shared rules live in `apps/todo-ui/src/lib/form-schemas.ts`; tables use `DataTable`; single-field forms stay on `useState`. The recipe, widget table and gotchas are in the `form-builder` skill.
 - **Factory functions, never classes**. Write `createX(deps) => ({ …methods })`, with dependencies as a
   single named-params object.
+- **Fonts ship inside the app, never from a CDN.** Every typeface is a font file in `ui-libs/design-tokens/fonts/`, declared in
+  `tokens.json` and bundled by the generator (WOFF2 for web, TTF copied into each Flutter app). No Google Fonts, Typekit or other
+  hosted `<link>`, `@import` or package; a new web app or Flutter app gets its fonts from the tokens, never from a URL.
 - **Package names**: every workspace package is `@gentlemans-stack/<name>` for imports and `package.json`, and its Nx project
   name is the short `<name>` (`pnpm nx run todo-model:test`). Docs use the short name for a package and the scoped name only in imports.
 - **Object keys sorted alphabetically** throughout (Zod shapes, Mongoose fields, log payloads).
