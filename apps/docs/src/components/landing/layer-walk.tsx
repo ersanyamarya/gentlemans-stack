@@ -1,3 +1,5 @@
+import { HatObject } from "./hat-object";
+
 const LAYERS = [
 	{
 		imports: "Imports nothing else in the repo.",
@@ -40,6 +42,7 @@ export const LayerWalk = () => (
 			<div aria-hidden="true" className="absolute top-2 bottom-2 left-0 w-px bg-border">
 				<div className="h-full w-full origin-top bg-primary" data-layer-rail />
 			</div>
+			<HatObject className="absolute top-0 -left-5 z-10 hidden md:block" scale={0.2} variant="rail" />
 			<ol className="flex flex-col gap-14">
 				{LAYERS.map((layer) => (
 					<li className="relative grid gap-4 md:grid-cols-[1fr_1.2fr] md:gap-12" data-layer key={layer.name}>

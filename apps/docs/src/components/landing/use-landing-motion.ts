@@ -28,27 +28,28 @@ export const useLandingMotion = (root: RefObject<HTMLElement | null>) => {
 				);
 			}
 
-			const spin = scope.querySelector<HTMLElement>("[data-hat-spin]");
-			const tilt = scope.querySelector<HTMLElement>("[data-hat-tilt]");
-			const float = scope.querySelector<HTMLElement>("[data-hat-float]");
-			const page = { end: "bottom bottom", scrub: 0.9, start: "top top", trigger: document.body };
+			const hero = scope.querySelector<HTMLElement>("[data-hat=hero]");
+			if (hero) {
+				const parts = {
+					float: hero.querySelector("[data-hat-float]"),
+					shadow: hero.querySelector("[data-hat-shadow]"),
+					spin: hero.querySelector("[data-hat-spin]"),
+					tilt: hero.querySelector("[data-hat-tilt]"),
+				};
+				const leave = { end: "bottom top", scrub: 0.8, start: "top 20%", trigger: hero };
+				gsap.fromTo(parts.spin, { rotationY: -28 }, { ease: "none", rotationY: 200, scrollTrigger: leave });
+				gsap.fromTo(parts.tilt, { rotationX: -24 }, { ease: "none", rotationX: -8, scrollTrigger: leave });
+				gsap.to(parts.float, { duration: 3, ease: "sine.inOut", repeat: -1, y: -8, yoyo: true });
+				gsap.to(parts.shadow, { duration: 3, ease: "sine.inOut", opacity: 0.55, repeat: -1, scaleX: 0.88, yoyo: true });
+			}
 
-			if (spin && tilt && float) {
-				gsap.fromTo(spin, { rotationY: -28 }, { ease: "none", rotationY: 612, scrollTrigger: page });
-				gsap.fromTo(
-					tilt,
-					{ rotationX: -24, rotationZ: -16 },
-					{
-						ease: "none",
-						keyframes: [
-							{ rotationX: -36, rotationZ: -8 },
-							{ rotationX: -14, rotationZ: -22 },
-							{ rotationX: -28, rotationZ: -16 },
-						],
-						scrollTrigger: page,
-					}
-				);
-				gsap.to(float, { duration: 2.6, ease: "sine.inOut", repeat: -1, y: -10, yoyo: true });
+			const rider = scope.querySelector<HTMLElement>("[data-hat=rail]");
+			if (rider && walk) {
+				const stage = { end: "bottom 60%", scrub: 0.6, start: "top 60%", trigger: walk };
+				const spin = rider.querySelector("[data-hat-spin]");
+				const travel = () => (walk.querySelector<HTMLElement>("[data-layer]:last-child")?.offsetTop ?? 0) - 16;
+				gsap.fromTo(rider, { y: 0 }, { ease: "none", scrollTrigger: stage, y: travel });
+				gsap.fromTo(spin, { rotationY: -28 }, { ease: "none", rotationY: 332, scrollTrigger: stage });
 			}
 
 			for (const layer of layers) {
