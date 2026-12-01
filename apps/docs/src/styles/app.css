@@ -69,6 +69,22 @@ html {
 	.js [data-type-line] {
 		visibility: hidden;
 	}
+
+	.js [data-signal-line] {
+		--draw: 0;
+	}
+}
+
+/* A signal-orange line across the top of the "What you get" table. GSAP draws it from the left as the table arrives. */
+[data-signal-line]::before {
+	position: absolute;
+	inset: 0 0 auto;
+	z-index: 1;
+	height: 2px;
+	content: "";
+	background: var(--primary);
+	transform: scaleX(var(--draw, 1));
+	transform-origin: left;
 }
 
 [data-cursor] {
@@ -93,7 +109,13 @@ html {
 	}
 }
 
-/* Hero: a faint grid that fades out toward the edges, and a glow that follows the pointer. */
+/* Hero: a faint grid that fades out toward the edges, and a glow that follows the pointer. Both sit in a backdrop that runs
+   18rem past the hero's bottom and fades to nothing before its own edge, so the hero dissolves into the next section
+   instead of ending on a line. The glow is 17rem in radius, so it never reaches the backdrop's clipped edge. */
+[data-hero-backdrop] {
+	mask-image: linear-gradient(to bottom, #000 calc(100% - 24rem), transparent);
+}
+
 [data-hero-grid] {
 	background-image:
 		linear-gradient(

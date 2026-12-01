@@ -107,14 +107,16 @@ const HomePage = () => {
 				</nav>
 			</header>
 
-			<main>
-				<section className="relative isolate overflow-hidden" data-hero>
-					<div aria-hidden="true" className="absolute inset-0 -z-10" data-hero-grid />
+			<main className="relative isolate">
+				<section className="relative" data-hero>
 					<div
 						aria-hidden="true"
-						className="-translate-1/2 pointer-events-none absolute top-0 left-0 -z-10 size-[34rem] rounded-full"
-						data-hero-glow
-					/>
+						className="pointer-events-none absolute inset-x-0 top-0 -bottom-72 -z-10 overflow-hidden"
+						data-hero-backdrop
+					>
+						<div className="absolute inset-0" data-hero-grid />
+						<div className="-translate-1/2 absolute top-0 left-0 size-[34rem] rounded-full" data-hero-glow />
+					</div>
 					<div className="mx-auto grid w-full max-w-6xl items-center gap-10 px-6 pt-14 pb-24 md:pt-20 lg:grid-cols-[1.1fr_1fr]">
 						<div>
 							<h1 className="max-w-3xl text-balance font-bold text-4xl leading-[1.05] tracking-tight md:text-6xl">
@@ -153,7 +155,10 @@ const HomePage = () => {
 					<h2 className={H2} id="areas-heading">
 						What you get
 					</h2>
-					<ul className="mt-8 divide-y divide-border overflow-hidden rounded-xl border border-border bg-card">
+					<ul
+						className="relative mt-8 divide-y divide-border overflow-hidden rounded-xl border border-border bg-card"
+						data-signal-line
+					>
 						{AREAS.map((area) => (
 							<li data-reveal key={area.key}>
 								<Link

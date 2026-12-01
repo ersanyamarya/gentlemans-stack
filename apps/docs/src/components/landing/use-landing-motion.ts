@@ -2,10 +2,6 @@ import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { type RefObject, useEffect } from "react";
 
-/**
- * The layer walk is the page's one authored moment: a rail fills as the reader scrolls, and each layer's marker lights up as it passes the middle of
- * the viewport. Everything is fully visible until this runs, and it never runs under reduced motion.
- */
 /** The headline rises word by word, then the quick start types itself out, one command at a time. */
 const heroIntro = (scope: HTMLElement) => {
 	const words = scope.querySelectorAll("[data-hero-word]");
@@ -63,6 +59,31 @@ const revealRows = (scope: HTMLElement) => {
 	});
 };
 
+/**
+ * The hand-off from the hero to "What you get": the grid and glow drift down against the scroll and dissolve as the table comes up, and a
+ * signal line draws across the table's top edge as it arrives.
+ */
+const heroHandoff = (scope: HTMLElement) => {
+	const hero = scope.querySelector<HTMLElement>("[data-hero]");
+	const backdrop = scope.querySelector<HTMLElement>("[data-hero-backdrop]");
+	if (hero && backdrop) {
+		gsap.fromTo(
+			backdrop,
+			{ opacity: 1, y: 0 },
+			{ ease: "none", opacity: 0, scrollTrigger: { end: "bottom 15%", scrub: true, start: "top top", trigger: hero }, y: 120 }
+		);
+	}
+
+	const line = scope.querySelector<HTMLElement>("[data-signal-line]");
+	if (line) {
+		gsap.fromTo(
+			line,
+			{ "--draw": 0 },
+			{ "--draw": 1, duration: 1.1, ease: "expo.out", scrollTrigger: { once: true, start: "top 85%", trigger: line } }
+		);
+	}
+};
+
 /** A soft glow follows the pointer across the hero. Fine pointers only. */
 const heroGlow = (scope: HTMLElement) => {
 	const hero = scope.querySelector<HTMLElement>("[data-hero]");
@@ -98,6 +119,7 @@ export const useLandingMotion = (root: RefObject<HTMLElement | null>) => {
 				return;
 			}
 			const stopHero = heroIntro(scope);
+			heroHandoff(scope);
 			revealRows(scope);
 
 			const rail = scope.querySelector<HTMLElement>("[data-layer-rail]");
