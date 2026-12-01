@@ -1,7 +1,10 @@
 import { LogoMark } from "@gentlemans-stack/design-system";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useRef } from "react";
+import { AreaList } from "../components/landing/area-list";
+import { FileGlyph, FolderGlyph } from "../components/landing/glyphs";
 import { LayerWalk } from "../components/landing/layer-walk";
+import { Panel } from "../components/landing/panel";
 import { RebrandDemo } from "../components/landing/rebrand-demo";
 import { Terminal } from "../components/landing/terminal";
 import { useLandingMotion } from "../components/landing/use-landing-motion";
@@ -78,10 +81,23 @@ const AI_COMMANDS = [
 	{ text: "node scripts/docs-lint.mjs" },
 ] as const;
 
+/** The files an assistant reads, as they sit in the repo. The notes repeat the copy beside them. */
+const AI_FILES = [
+	{ depth: 0, folder: false, name: "AGENTS.md", note: "rules and recipes" },
+	{ depth: 0, folder: false, name: "CLAUDE.md", note: "imports AGENTS.md" },
+	{ depth: 0, folder: true, name: ".claude/skills/", note: "recurring jobs" },
+	{ depth: 1, folder: true, name: "api-endpoints/", note: "an endpoint" },
+	{ depth: 1, folder: true, name: "form-builder/", note: "a form" },
+	{ depth: 1, folder: true, name: "domain-repository-tests/", note: "repository tests" },
+	{ depth: 1, folder: true, name: "add-flutter-page/", note: "a Flutter page" },
+	{ depth: 0, folder: false, name: "docs/README.md", note: "the docs map" },
+] as const;
+
 const HEADLINE = "A SaaS starting point you can change safely, with or without an AI assistant.".split(" ");
 
 const H2 = "text-balance font-bold text-3xl tracking-tight md:text-4xl";
-const SECTION = "mx-auto w-full max-w-6xl px-6 py-20";
+const SECTION = "mx-auto w-full max-w-6xl px-6 py-24";
+const TEXT_LINK = `font-medium underline decoration-border underline-offset-4 transition-colors hover:decoration-primary ${FOCUS}`;
 
 const HomePage = () => {
 	const root = useRef<HTMLDivElement>(null);
@@ -151,76 +167,97 @@ const HomePage = () => {
 					</div>
 				</section>
 
-				<section aria-labelledby="areas-heading" className={SECTION}>
+				<section aria-labelledby="areas-heading" className="mx-auto w-full max-w-6xl px-6 pt-20 pb-24">
 					<h2 className={H2} id="areas-heading">
 						What you get
 					</h2>
-					<ul
-						className="relative mt-8 divide-y divide-border overflow-hidden rounded-xl border border-border bg-card"
-						data-signal-line
-					>
-						{AREAS.map((area) => (
-							<li data-reveal key={area.key}>
-								<Link
-									className={`group grid items-baseline gap-1 px-5 py-4 transition-colors hover:bg-muted md:grid-cols-[11rem_1fr_auto] md:gap-6 ${FOCUS}`}
-									params={{ _splat: area.page }}
-									to="/docs/$"
-								>
-									<span className="font-medium font-mono text-sm">{area.key}</span>
-									<span className="text-muted-foreground">{area.detail}</span>
-									<span
-										aria-hidden="true"
-										className="hidden font-mono text-muted-foreground text-sm group-hover:text-primary md:inline"
-									>
-										docs →
-									</span>
-								</Link>
-							</li>
-						))}
-					</ul>
+					<AreaList areas={AREAS} />
 				</section>
 
 				<LayerWalk />
 				<RebrandDemo />
 
-				<section aria-labelledby="principles-heading" className={SECTION}>
-					<h2 className={H2} id="principles-heading">
-						Opinions, written down
-					</h2>
-					<p className="mt-3 max-w-2xl text-lg text-muted-foreground">
-						One answer per choice, with the reason next to it. If you disagree, the reason tells you what to change.
-					</p>
-					<dl className="mt-8 divide-y divide-border overflow-hidden rounded-xl border border-border bg-card">
-						{PRINCIPLES.map(([slug, detail]) => (
-							<div className="grid gap-1 px-5 py-4 md:grid-cols-[14rem_1fr] md:gap-6" data-reveal key={slug}>
-								<dt className="font-medium font-mono text-sm">{slug}</dt>
-								<dd className="text-muted-foreground">{detail}</dd>
-							</div>
-						))}
-					</dl>
-					<div className="mt-6 flex flex-wrap gap-6">
-						<Link className={`font-medium underline underline-offset-4 ${FOCUS}`} params={{ _splat: "principles" }} to="/docs/$">
-							Read the principles
-						</Link>
-						<Link className={`font-medium underline underline-offset-4 ${FOCUS}`} params={{ _splat: "stack" }} to="/docs/$">
-							See why each library was chosen
-						</Link>
+				<section aria-labelledby="principles-heading" className={`${SECTION} grid gap-10 md:grid-cols-[0.8fr_1.2fr] md:gap-14`}>
+					<div className="md:sticky md:top-10 md:self-start">
+						<h2 className={H2} id="principles-heading">
+							Opinions, written down
+						</h2>
+						<p className="mt-4 text-pretty text-lg text-muted-foreground">
+							One answer per choice, with the reason next to it. If you disagree, the reason tells you what to change.
+						</p>
+						<div className="mt-6 flex flex-col items-start gap-3">
+							<Link className={TEXT_LINK} params={{ _splat: "principles" }} to="/docs/$">
+								Read the principles
+							</Link>
+							<Link className={TEXT_LINK} params={{ _splat: "stack" }} to="/docs/$">
+								See why each library was chosen
+							</Link>
+						</div>
 					</div>
+					<Panel
+						title={
+							<>
+								<FileGlyph />
+								principles
+							</>
+						}
+					>
+						<dl className="divide-y divide-border">
+							{PRINCIPLES.map(([slug, detail]) => (
+								<div className="grid gap-1.5 px-5 py-5" data-reveal key={slug}>
+									<dt className="flex items-center gap-2.5 font-medium font-mono text-sm">
+										<span aria-hidden="true" className="size-1.5 rounded-full bg-primary" />
+										{slug}
+									</dt>
+									<dd className="text-pretty pl-4 text-muted-foreground">{detail}</dd>
+								</div>
+							))}
+						</dl>
+					</Panel>
 				</section>
 
 				<section aria-labelledby="ai-heading" className="border-border border-y bg-muted/40">
-					<div className={`${SECTION} grid gap-10 md:grid-cols-2 md:items-center`}>
+					<div className={`${SECTION} grid gap-10 md:grid-cols-2 md:items-center md:gap-14`}>
 						<div>
 							<h2 className={H2} id="ai-heading">
 								The docs are the assistant's rulebook
 							</h2>
-							<p className="mt-4 text-lg text-muted-foreground">
+							<p className="mt-4 text-pretty text-lg text-muted-foreground">
 								<code className="font-mono text-base">AGENTS.md</code> is the file every AI coding tool reads, and these pages are
 								the same Markdown files. Repo skills cover the recurring jobs: an endpoint, a form, repository tests, a Flutter
 								page.
 							</p>
 						</div>
-						<Terminal lines={AI_COMMANDS} title="the checks an assistant runs" />
+						<div className="flex min-w-0 flex-col gap-4">
+							<Panel title="what an assistant reads">
+								<div className="relative p-1.5" data-read>
+									<div
+										aria-hidden="true"
+										className="pointer-events-none invisible absolute inset-x-1.5 top-0 rounded-md bg-muted opacity-0"
+										data-read-highlight
+									/>
+									<ul className="font-mono text-sm">
+										{AI_FILES.map((file) => (
+											<li
+												className={`relative flex items-center justify-between gap-3 rounded-md py-1.5 pr-3 ${file.depth ? "pl-9" : "pl-3"}`}
+												key={file.name}
+											>
+												<span className="flex min-w-0 items-center gap-2">
+													{file.folder ? (
+														<FolderGlyph className="text-muted-foreground" />
+													) : (
+														<FileGlyph className="text-muted-foreground" />
+													)}
+													<span className="truncate">{file.name}</span>
+												</span>
+												<span className="hidden shrink-0 text-muted-foreground text-xs lg:inline">{file.note}</span>
+											</li>
+										))}
+									</ul>
+								</div>
+							</Panel>
+							<Terminal lines={AI_COMMANDS} title="the checks an assistant runs" />
+						</div>
 					</div>
 				</section>
 
@@ -228,20 +265,25 @@ const HomePage = () => {
 					<h2 className={H2} id="status-heading">
 						What it is not
 					</h2>
-					<dl className="mt-8 divide-y divide-border overflow-hidden rounded-xl border border-border bg-card">
-						{STATUS.map(([key, value, note]) => (
-							<div className="grid gap-1 px-5 py-4 md:grid-cols-[9rem_12rem_1fr] md:gap-6" data-reveal key={key}>
-								<dt className="font-medium font-mono text-sm">{key}</dt>
-								<dd className="font-mono text-primary text-sm">{value}</dd>
-								<dd className="text-muted-foreground">{note}</dd>
-							</div>
-						))}
-					</dl>
-					<Link
-						className={`mt-6 inline-block font-medium underline underline-offset-4 ${FOCUS}`}
-						params={{ _splat: "backlog" }}
-						to="/docs/$"
-					>
+					<Panel className="mt-8" title="status">
+						<dl className="divide-y divide-border">
+							{STATUS.map(([key, value, note]) => (
+								<div
+									className="grid gap-1 px-5 py-4 md:grid-cols-[9rem_14rem_1fr] md:items-baseline md:gap-6"
+									data-reveal
+									key={key}
+								>
+									<dt className="font-medium font-mono text-sm">{key}</dt>
+									<dd className="flex items-center gap-2 font-mono text-primary text-sm">
+										<span aria-hidden="true" className="size-1.5 rounded-full border border-primary" />
+										{value}
+									</dd>
+									<dd className="text-pretty text-muted-foreground">{note}</dd>
+								</div>
+							))}
+						</dl>
+					</Panel>
+					<Link className={`mt-6 inline-block ${TEXT_LINK}`} params={{ _splat: "backlog" }} to="/docs/$">
 						Read the roadmap
 					</Link>
 				</section>

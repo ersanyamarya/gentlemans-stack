@@ -8,6 +8,7 @@
 [data-frames] {
 	--demo-accent: #c2410c;
 	--demo-ground: #efede8;
+	--diff-accent: #c2410c;
 }
 
 /* Browser surfaces: selection, focus and scrollbars carry the signal color instead of browser defaults. */
@@ -24,9 +25,9 @@ html {
 	outline-offset: 2px;
 }
 
-/* Layer walk: start the rail empty only when motion will run, so the prerendered page and the hydrated page agree. */
+/* Layer walk: start the rail empty only when JavaScript will fill it and motion is allowed, so no-JS visitors see it whole. */
 @media (prefers-reduced-motion: no-preference) {
-	[data-layer-rail] {
+	.js [data-layer-rail] {
 		transform: scaleY(0);
 	}
 }
@@ -143,4 +144,33 @@ html {
 		transparent
 	);
 	opacity: 0;
+}
+
+/* "What you get": once the shared highlight is running, rows drop their own hover background so only one highlight shows. */
+[data-glide-on] [data-glide-row]:hover {
+	background: transparent;
+}
+
+/* Layer walk: the import arrows between layer panels draw themselves as they cross the viewport. This is a CSS scroll-driven
+   animation, so it needs no JavaScript; browsers without animation-timeline, no-JS visitors and reduced motion get the drawn arrow. */
+@keyframes draw-import {
+	to {
+		stroke-dashoffset: 0;
+	}
+}
+
+@media (prefers-reduced-motion: no-preference) {
+	@supports (animation-timeline: view()) {
+		.js [data-import-arrow] path {
+			stroke-dasharray: 1;
+			stroke-dashoffset: 1;
+			animation: draw-import linear both;
+			animation-timeline: view();
+			animation-range: entry 40% cover 45%;
+		}
+
+		.js [data-import-arrow] path + path {
+			animation-range: cover 38% cover 48%;
+		}
+	}
 }

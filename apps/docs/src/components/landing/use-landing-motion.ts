@@ -84,6 +84,85 @@ const heroHandoff = (scope: HTMLElement) => {
 	}
 };
 
+/**
+ * "What you get": one highlight glides between palette rows. Keyboard focus moves it everywhere; the pointer moves it only on fine
+ * pointers. Rows are measured with offsetTop, which ignores the reveal's transform.
+ */
+const areaGlide = (scope: HTMLElement, finePointer: boolean) => {
+	const box = scope.querySelector<HTMLElement>("[data-glide]");
+	const highlight = box?.querySelector<HTMLElement>("[data-glide-highlight]");
+	if (!(box && highlight)) {
+		return;
+	}
+	const moveY = gsap.quickTo(highlight, "y", { duration: 0.45, ease: "expo.out" });
+	const resize = gsap.quickTo(highlight, "height", { duration: 0.45, ease: "expo.out" });
+	let shown = false;
+	const show = (target: EventTarget | null) => {
+		const row = target instanceof Element ? target.closest<HTMLElement>("li") : null;
+		if (!(row && box.contains(row))) {
+			return;
+		}
+		if (!shown) {
+			gsap.set(highlight, { height: row.offsetHeight, y: row.offsetTop });
+		}
+		moveY(row.offsetTop);
+		resize(row.offsetHeight);
+		gsap.to(highlight, { autoAlpha: 1, duration: 0.2, overwrite: "auto" });
+		shown = true;
+	};
+	const hide = () => {
+		if (box.contains(document.activeElement)) {
+			return;
+		}
+		gsap.to(highlight, { autoAlpha: 0, duration: 0.3, overwrite: "auto" });
+		shown = false;
+	};
+	const onOver = (event: PointerEvent) => show(event.target);
+	const onFocus = (event: FocusEvent) => show(event.target);
+	const onBlur = (event: FocusEvent) => {
+		if (!box.contains(event.relatedTarget as Node | null)) {
+			gsap.to(highlight, { autoAlpha: 0, duration: 0.3, overwrite: "auto" });
+			shown = false;
+		}
+	};
+	box.dataset.glideOn = "";
+	box.addEventListener("focusin", onFocus);
+	box.addEventListener("focusout", onBlur);
+	if (finePointer) {
+		box.addEventListener("pointerover", onOver);
+		box.addEventListener("pointerleave", hide);
+	}
+	return () => {
+		delete box.dataset.glideOn;
+		box.removeEventListener("focusin", onFocus);
+		box.removeEventListener("focusout", onBlur);
+		box.removeEventListener("pointerover", onOver);
+		box.removeEventListener("pointerleave", hide);
+		gsap.set(highlight, { clearProps: "all" });
+	};
+};
+
+/** The assistant panel: a highlight steps through the files once, top to bottom, as if they were being opened, then fades. */
+const assistantRead = (scope: HTMLElement) => {
+	const box = scope.querySelector<HTMLElement>("[data-read]");
+	const highlight = box?.querySelector<HTMLElement>("[data-read-highlight]");
+	const rows = box ? gsap.utils.toArray<HTMLElement>("li", box) : [];
+	const [first] = rows;
+	if (!(box && highlight && first)) {
+		return;
+	}
+	const timeline = gsap.timeline({
+		defaults: { duration: 0.35, ease: "expo.out" },
+		scrollTrigger: { once: true, start: "top 70%", trigger: box },
+	});
+	timeline.set(highlight, { height: first.offsetHeight, y: first.offsetTop });
+	timeline.to(highlight, { autoAlpha: 1, duration: 0.2 });
+	for (const row of rows.slice(1)) {
+		timeline.to(highlight, { height: () => row.offsetHeight, y: () => row.offsetTop }, "+=0.22");
+	}
+	timeline.to(highlight, { autoAlpha: 0, duration: 0.5 }, "+=0.3");
+};
+
 /** A soft glow follows the pointer across the hero. Fine pointers only. */
 const heroGlow = (scope: HTMLElement) => {
 	const hero = scope.querySelector<HTMLElement>("[data-hero]");
@@ -121,6 +200,8 @@ export const useLandingMotion = (root: RefObject<HTMLElement | null>) => {
 			const stopHero = heroIntro(scope);
 			heroHandoff(scope);
 			revealRows(scope);
+			const stopGlide = areaGlide(scope, window.matchMedia("(pointer: fine)").matches);
+			assistantRead(scope);
 
 			const rail = scope.querySelector<HTMLElement>("[data-layer-rail]");
 			const walk = scope.querySelector<HTMLElement>("[data-layer-walk]");
@@ -161,6 +242,8 @@ export const useLandingMotion = (root: RefObject<HTMLElement | null>) => {
 
 			return () => {
 				stopHero();
+				stopGlide?.();
+				gsap.set("[data-read-highlight]", { clearProps: "all" });
 				gsap.set("[data-layer-dot]", { clearProps: "all" });
 				gsap.set("[data-reveal], [data-hero-word], [data-type-line]", { clearProps: "all" });
 			};
