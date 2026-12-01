@@ -28,6 +28,29 @@ export const useLandingMotion = (root: RefObject<HTMLElement | null>) => {
 				);
 			}
 
+			const spin = scope.querySelector<HTMLElement>("[data-hat-spin]");
+			const tilt = scope.querySelector<HTMLElement>("[data-hat-tilt]");
+			const float = scope.querySelector<HTMLElement>("[data-hat-float]");
+			const page = { end: "bottom bottom", scrub: 0.9, start: "top top", trigger: document.body };
+
+			if (spin && tilt && float) {
+				gsap.fromTo(spin, { rotationY: -28 }, { ease: "none", rotationY: 612, scrollTrigger: page });
+				gsap.fromTo(
+					tilt,
+					{ rotationX: -24, rotationZ: -16 },
+					{
+						ease: "none",
+						keyframes: [
+							{ rotationX: -36, rotationZ: -8 },
+							{ rotationX: -14, rotationZ: -22 },
+							{ rotationX: -28, rotationZ: -16 },
+						],
+						scrollTrigger: page,
+					}
+				);
+				gsap.to(float, { duration: 2.6, ease: "sine.inOut", repeat: -1, y: -10, yoyo: true });
+			}
+
 			for (const layer of layers) {
 				const dot = layer.querySelector<HTMLElement>("[data-layer-dot]");
 				gsap.fromTo(

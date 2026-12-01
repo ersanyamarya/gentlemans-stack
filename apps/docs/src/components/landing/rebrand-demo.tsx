@@ -24,6 +24,11 @@ export const RebrandDemo = () => {
 			return;
 		}
 		const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+		const hat = gsap.to(document.documentElement, {
+			"--hat-accent": palette.accent,
+			duration: reduce ? 0 : 0.45,
+			ease: "power3.out",
+		});
 		const tween = gsap.to(frames.current, {
 			"--demo-accent": palette.accent,
 			"--demo-ground": palette.ground,
@@ -32,6 +37,7 @@ export const RebrandDemo = () => {
 		});
 		return () => {
 			tween.kill();
+			hat.kill();
 		};
 	}, [palette]);
 
