@@ -1,5 +1,6 @@
 import { LogoMark } from "@gentlemans-stack/design-system";
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { ThemeSwitch } from "fumadocs-ui/layouts/shared/slots/theme-switch";
 import { useRef } from "react";
 import { AreaList } from "../components/landing/area-list";
 import { FileGlyph, FolderGlyph } from "../components/landing/glyphs";
@@ -120,6 +121,7 @@ const HomePage = () => {
 					<a className={`rounded-sm hover:underline ${FOCUS}`} href={GITHUB}>
 						GitHub
 					</a>
+					<ThemeSwitch mode="light-dark-system" />
 				</nav>
 			</header>
 
