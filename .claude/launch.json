@@ -32,6 +32,20 @@
       "runtimeExecutable": "pnpm",
       "runtimeArgs": ["nx", "run", "docs:dev"],
       "port": 4400
+    },
+    {
+      "name": "docs-vite",
+      "runtimeExecutable": "pnpm",
+      "runtimeArgs": [
+        "--dir",
+        "apps/docs",
+        "exec",
+        "vite",
+        "--port",
+        "4401",
+        "--strictPort"
+      ],
+      "port": 4401
     }
   ]
 }

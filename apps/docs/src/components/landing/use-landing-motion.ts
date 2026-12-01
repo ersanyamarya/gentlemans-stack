@@ -1,6 +1,7 @@
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { type RefObject, useEffect } from "react";
+import { hatGreeting, hatLanding } from "./journey-motion";
 
 /** The headline rises word by word, then the quick start types itself out, one command at a time. */
 const heroIntro = (scope: HTMLElement) => {
@@ -202,6 +203,7 @@ export const useLandingMotion = (root: RefObject<HTMLElement | null>) => {
 			revealRows(scope);
 			const stopGlide = areaGlide(scope, window.matchMedia("(pointer: fine)").matches);
 			assistantRead(scope);
+			const stopJourney = hatLanding(scope);
 
 			const rail = scope.querySelector<HTMLElement>("[data-layer-rail]");
 			const walk = scope.querySelector<HTMLElement>("[data-layer-walk]");
@@ -215,7 +217,7 @@ export const useLandingMotion = (root: RefObject<HTMLElement | null>) => {
 				);
 			}
 
-			const rider = scope.querySelector<HTMLElement>("[data-hat=rail]");
+			const rider = scope.querySelector<HTMLElement>("[data-layer-rider]");
 			if (rider && walk) {
 				const stage = { end: "bottom 60%", scrub: 0.6, start: "top 60%", trigger: walk };
 				const spin = rider.querySelector("[data-hat-spin]");
@@ -243,6 +245,7 @@ export const useLandingMotion = (root: RefObject<HTMLElement | null>) => {
 			return () => {
 				stopHero();
 				stopGlide?.();
+				stopJourney?.();
 				gsap.set("[data-read-highlight]", { clearProps: "all" });
 				gsap.set("[data-layer-dot]", { clearProps: "all" });
 				gsap.set("[data-reveal], [data-hero-word], [data-type-line]", { clearProps: "all" });
@@ -251,7 +254,15 @@ export const useLandingMotion = (root: RefObject<HTMLElement | null>) => {
 
 		media.add("(prefers-reduced-motion: no-preference) and (pointer: fine)", () => {
 			const scope = root.current;
-			return scope ? heroGlow(scope) : undefined;
+			if (!scope) {
+				return;
+			}
+			const stopGlow = heroGlow(scope);
+			const stopGreeting = hatGreeting(scope);
+			return () => {
+				stopGlow?.();
+				stopGreeting?.();
+			};
 		});
 
 		document.fonts?.ready.then(() => ScrollTrigger.refresh());

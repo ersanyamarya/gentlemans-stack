@@ -2,8 +2,8 @@ import type { CSSProperties } from "react";
 
 /**
  * The logo as a solid object, built from stacks of thin discs so it is a stack from every angle. Pure CSS 3D. Dimensions are
- * in px at `scale` 1, and `y` runs downward from the hat's center. GSAP (use-landing-motion) turns and tilts it on scroll;
- * without that it keeps its resting pose, the logo's own tilt.
+ * in px at `scale` 1, and `y` runs downward from the hat's center. GSAP (use-landing-motion) carries, turns and tips it;
+ * without motion it keeps its resting pose, the logo's own tilt.
  */
 type Part = { color: string; height: number; radius: number; top: number };
 
@@ -39,17 +39,17 @@ const discs = (part: Part, name: string, scale: number) => {
 	});
 };
 
-type HatObjectProps = { className?: string; scale?: number };
+type HatObjectProps = {
+	className?: string;
+	scale?: number;
+	/** The resting turn around the hat's own axis, in degrees. */
+	spin?: number;
+};
 
-export const HatObject = ({ className, scale = 1 }: HatObjectProps) => {
+export const HatObject = ({ className, scale = 1, spin = -28 }: HatObjectProps) => {
 	const box = 240 * scale;
 	return (
-		<div
-			aria-hidden="true"
-			className={`pointer-events-none ${className ?? ""}`}
-			data-hat="rail"
-			style={{ height: box, width: box }}
-		>
+		<div aria-hidden="true" className={`pointer-events-none ${className ?? ""}`} style={{ height: box, width: box }}>
 			<div className="relative size-full" style={{ perspective: 900 * scale + 300 }}>
 				<div className="relative size-full" data-hat-float style={{ transformStyle: "preserve-3d" }}>
 					<div
@@ -60,7 +60,7 @@ export const HatObject = ({ className, scale = 1 }: HatObjectProps) => {
 						<div
 							className="relative size-full"
 							data-hat-spin
-							style={{ transform: "rotateY(-28deg)", transformStyle: "preserve-3d", willChange: "transform" }}
+							style={{ transform: `rotateY(${spin}deg)`, transformStyle: "preserve-3d", willChange: "transform" }}
 						>
 							{discs(PARTS.brim, "brim", scale)}
 							{discs(PARTS.crown, "crown", scale)}

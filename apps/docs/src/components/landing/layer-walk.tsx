@@ -70,7 +70,9 @@ export const LayerWalk = () => (
 			<div aria-hidden="true" className="absolute top-2 bottom-2 left-0 w-px bg-border">
 				<div className="h-full w-full origin-top bg-primary" data-layer-rail />
 			</div>
-			<HatObject className="absolute top-0 -left-5 z-10 hidden md:block" scale={0.2} />
+			<div className="absolute top-0 -left-5 z-10 hidden md:block" data-layer-rider>
+				<HatObject scale={0.2} />
+			</div>
 			<ol className="flex flex-col gap-14">
 				{LAYERS.map((layer, i) => (
 					<li className="relative grid gap-5 md:grid-cols-[1fr_1.15fr] md:gap-12" data-layer key={layer.name}>

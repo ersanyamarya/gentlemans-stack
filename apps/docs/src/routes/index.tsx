@@ -5,6 +5,7 @@ import { useRef } from "react";
 import { AreaList } from "../components/landing/area-list";
 import { FileGlyph, FolderGlyph } from "../components/landing/glyphs";
 import { HeroStart } from "../components/landing/hero-start";
+import { HatStop, JourneyHat } from "../components/landing/journey-hat";
 import { LayerWalk } from "../components/landing/layer-walk";
 import { Panel } from "../components/landing/panel";
 import { QuickStart } from "../components/landing/quick-start";
@@ -161,14 +162,19 @@ const HomePage = () => {
 								and one command makes it yours.
 							</p>
 						</div>
-						<HeroStart />
+						<div className="relative">
+							<JourneyHat className="-top-20 -left-4 lg:-left-24" size={128} />
+							<HeroStart />
+						</div>
 					</div>
 				</section>
 
 				<section aria-labelledby="areas-heading" className="mx-auto w-full max-w-6xl px-6 pt-20 pb-24">
-					<h2 className={H2} id="areas-heading">
-						What you get
-					</h2>
+					<div className="relative">
+						<h2 className={H2} id="areas-heading">
+							What you get
+						</h2>
+					</div>
 					<AreaList areas={AREAS} />
 				</section>
 
@@ -229,33 +235,35 @@ const HomePage = () => {
 							</p>
 						</div>
 						<div className="flex min-w-0 flex-col gap-4">
-							<Panel title="what an assistant reads">
-								<div className="relative p-1.5" data-read>
-									<div
-										aria-hidden="true"
-										className="pointer-events-none invisible absolute inset-x-1.5 top-0 rounded-md bg-muted opacity-0"
-										data-read-highlight
-									/>
-									<ul className="font-mono text-sm">
-										{AI_FILES.map((file) => (
-											<li
-												className={`relative flex items-center justify-between gap-3 rounded-md py-1.5 pr-3 ${file.depth ? "pl-9" : "pl-3"}`}
-												key={file.name}
-											>
-												<span className="flex min-w-0 items-center gap-2">
-													{file.folder ? (
-														<FolderGlyph className="text-muted-foreground" />
-													) : (
-														<FileGlyph className="text-muted-foreground" />
-													)}
-													<span className="truncate">{file.name}</span>
-												</span>
-												<span className="hidden shrink-0 text-muted-foreground text-xs lg:inline">{file.note}</span>
-											</li>
-										))}
-									</ul>
-								</div>
-							</Panel>
+							<div className="relative">
+								<Panel title="what an assistant reads">
+									<div className="relative p-1.5" data-read>
+										<div
+											aria-hidden="true"
+											className="pointer-events-none invisible absolute inset-x-1.5 top-0 rounded-md bg-muted opacity-0"
+											data-read-highlight
+										/>
+										<ul className="font-mono text-sm">
+											{AI_FILES.map((file) => (
+												<li
+													className={`relative flex items-center justify-between gap-3 rounded-md py-1.5 pr-3 ${file.depth ? "pl-9" : "pl-3"}`}
+													key={file.name}
+												>
+													<span className="flex min-w-0 items-center gap-2">
+														{file.folder ? (
+															<FolderGlyph className="text-muted-foreground" />
+														) : (
+															<FileGlyph className="text-muted-foreground" />
+														)}
+														<span className="truncate">{file.name}</span>
+													</span>
+													<span className="hidden shrink-0 text-muted-foreground text-xs lg:inline">{file.note}</span>
+												</li>
+											))}
+										</ul>
+									</div>
+								</Panel>
+							</div>
 							<Terminal lines={AI_COMMANDS} title="the checks an assistant runs" />
 						</div>
 					</div>
@@ -315,6 +323,12 @@ const HomePage = () => {
 			</main>
 
 			<footer className="border-border border-t">
+				<div className="mx-auto w-full max-w-6xl overflow-x-clip px-6 pt-24 pb-4">
+					<p className="relative inline-block font-bold font-sans text-[min(9.5vw,7.5rem)] leading-none tracking-tight">
+						<HatStop className="-top-[0.3em] -left-[0.22em] size-[0.8em]" />
+						gentlemans-<span className="text-primary">stack</span>
+					</p>
+				</div>
 				<div className="mx-auto flex w-full max-w-6xl flex-wrap items-center justify-between gap-3 px-6 py-8 text-muted-foreground text-sm">
 					<span>
 						gentlemans-stack, made by{" "}
