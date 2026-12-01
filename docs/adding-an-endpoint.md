@@ -26,3 +26,6 @@ Todo is the reference: `models/todo-model`, `contracts/todo-contracts`, `domains
      example.
 5. Typecheck and test the affected layers, then check the generated spec at `/docs`.
 6. Update the docs in the same change, following the table in [AGENTS.md](../AGENTS.md#keeping-the-docs-current).
+
+The chain each handler runs behind is in [request lifecycle](request-lifecycle.md), and how its errors reach the client is
+in [errors](errors.md).

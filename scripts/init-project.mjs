@@ -441,10 +441,13 @@ const removeDocsSite = () => {
 	);
 	touch("docs/learnings.md", (text) => dropSection(text, "## 2026-11-30 — Static docs site"));
 	touch("docs/stack.md", (text) =>
-		dropSection(
-			dropLines(text, (line) => line.startsWith("| Docs | [Fumadocs]") || line === "- [Fumadocs](#fumadocs)"),
-			"## Docs"
+		dropLines(text, (line) => line.startsWith("| Docs | [Fumadocs]") || line === "- [Fumadocs](stack-tooling.md#fumadocs)").replace(
+			", images and Fumadocs.",
+			" and images."
 		)
+	);
+	touch("docs/stack-tooling.md", (text) =>
+		dropSection(text, "## Docs").replace(", one image tool and Fumadocs.", " and one image tool.")
 	);
 	return { deleted, edited };
 };

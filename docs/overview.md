@@ -1,0 +1,40 @@
+---
+title: Overview
+description: What Gentleman's Stack gives you, how its apps, services and infrastructure connect, and the todo example that shows every layer.
+---
+
+# Overview
+
+Gentleman's Stack is a production-grade SaaS foundation in one Nx monorepo: a web app, a mobile app, APIs, sign-in, an
+admin portal and workspaces, with written rules that AI assistants follow. Setup and commands are in the
+[README](../README.md).
+
+## What you get
+
+![todo-ui and todo-mobile on top, todo-service and iam-service in the middle, MongoDB, Redis and the OpenTelemetry Collector below](diagrams/system-map.svg)
+
+- Two services. `services/iam-service` signs people in with Better Auth and owns workspaces, members, invitations and
+  the audit feed. `services/todo-service` is the worked example of a product API. Each one serves typed RPC under `/rpc`,
+  plain HTTP under `/api`, an OpenAPI document and a Scalar reference at `/docs`.
+- Two apps. `apps/todo-ui` is the TanStack Start web app. `apps/todo-mobile` is a Flutter app themed from the same
+  tokens; it does not call the APIs yet (see the [roadmap](backlog.md)).
+- Local infrastructure. `LOCAL_INFRA` starts MongoDB (a single-node replica set), Redis, the OpenTelemetry Collector
+  and Grafana in Docker.
+- Generators. `tools/nx-plugin` creates every new model, contract, domain, service and app, so new code starts in the
+  same shape as the example. See [generators](generators.md).
+
+## The worked example
+
+`models/todo-model`, `contracts/todo-contracts`, `domains/todo-domain`, `services/todo-service` and `apps/todo-ui` are one
+feature carried through every layer. Read them in that order to see how a feature is built, point a generator at them, and
+diff your code against them. They exist to be copied in shape, not deleted on day one.
+
+## Where to read next
+
+| You want to | Read |
+| --- | --- |
+| See how the code is split and why | [Architecture](architecture.md) |
+| Add an endpoint or an app | [Adding an endpoint](adding-an-endpoint.md), [Adding a mobile app](adding-a-mobile-app.md) |
+| Know why a library was picked | [Stack](stack.md) |
+| Know the rules a reviewer checks | [Principles](principles.md) |
+| Use one package | Its README, under Reference |

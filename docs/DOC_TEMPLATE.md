@@ -81,6 +81,10 @@ correctness and the anti-patterns, each with an example that names the file prov
 subsection per technology, under a group heading, saying what was chosen, why, what it replaced and its trade-off.
 Changing a decision means editing its section.
 
+When either page passes about 120 lines, keep it as a short index at the same path (so its links keep working) and move
+its groups to sub-pages: the stack uses `stack-<area>.md` per group, and principles uses `code-design.md`,
+`correctness.md` and `anti-patterns.md`. The index keeps the summary table and a link to each sub-page.
+
 ```markdown
 ---
 title: Stack
@@ -153,6 +157,33 @@ pnpm nx run <name>:<target>   # what it does
 ```
 
 Prose uses the short name. The scoped `@gentlemans-stack/<name>` appears only inside import statements.
+
+---
+
+## 6. A how-it-works page (`docs/<topic>.md`)
+
+One part of the system per page, about 80 to 120 lines, with at most one or two diagrams. List it in
+`apps/docs/site-pages.json`, in `docs/meta.json` under its group, in the index table of `docs/architecture.md`, and in the
+"Keeping the docs current" table of `AGENTS.md`.
+
+```markdown
+---
+title: <Topic>
+description: One sentence a search result can show.
+---
+
+# <Topic>
+
+## What it does          <!-- two or three sentences: the job, in plain words -->
+
+## How it works          <!-- the diagram first, then steps or bullets that follow it -->
+
+## Why it's this way     <!-- the reasons; link the stack sub-page for library choices, never repeat it -->
+
+## In the code           <!-- the files and packages, each with what it holds -->
+
+## Rules                 <!-- what a change must keep true -->
+```
 
 ---
 

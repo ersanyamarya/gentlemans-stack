@@ -1,0 +1,64 @@
+---
+title: Generators
+description: The Nx generators that create every new package and app, the order to run them in, and the flags that switch features on.
+---
+
+# Generators
+
+New packages and apps are generated, never hand-copied, so they start in the right layer with the right config, tests
+and docs. Run any generator with `--dry-run` first.
+
+```bash
+pnpm nx g @gentlemans-stack/nx-plugin:<generator> <name> --dry-run
+```
+
+## The chain
+
+![The generators in dependency order: model, then contract and domain, then the service and the web app, with the mobile app standalone](diagrams/generators-chain.svg)
+
+| Generator | Creates | Todo example |
+| --- | --- | --- |
+| `model` | `models/<name>-model`, Zod schemas and types | `todo-model` |
+| `contract` | `contracts/<name>-contracts`, the oRPC contract | `todo-contracts` |
+| `domain` | `domains/<name>-domain`, a Mongoose schema and repository (`--collection` names it) | `todo-domain` |
+| `connector` | `connectors/<name>-connector`, an infrastructure adapter | `redis-connector` |
+| `deployable-service` | `services/<name>`, a Hono and oRPC service (`--contracts`, `--domains` wire existing packages) | `todo-service` |
+| `deployable-web-app` | `apps/<name>`, a TanStack Start app (`--localization`, `--designSystem`) | `todo-ui` |
+| `mobile-app` | `apps/<name>`, a Flutter app; see [adding a mobile app](adding-a-mobile-app.md) | `todo-mobile` |
+| `mobile-app-rename` | Renames a Flutter app everywhere | |
+| `docs-site` | `apps/<name>`, a static docs site like this one | `docs` |
+
+There is no generator for a `platforms/<cloud>/<pkg>` package yet; hand-write it like `platforms/gcp/auth-firebase`.
+
+## Service flags
+
+| Flag | Default | Effect |
+| --- | --- | --- |
+| `--auth=dev\|iam` | `dev` | `dev` is the placeholder `createDevAuthProvider`. `iam` resolves callers through IAM with `createIamSessionAuthProvider` and adds `<PREFIX>_IAM_URL`, `_IAM_TIMEOUT_MS` and `_IAM_SESSION_CACHE_TTL_MS`. |
+| `--observability=otel\|none` | `otel` | Adds the dependency, `src/instrument.ts`, the build entry and `serve` flag, the Dockerfile `--require`, the log drain and the span middleware. |
+| `--database=mongodb\|none` | `mongodb` | MongoDB connector, health check and config wiring. |
+| `--platform=gcp\|none` | `none` | Adds `@gentlemans-stack/auth-firebase` as a dependency and a tsconfig reference. |
+| `--deploy=cloud-run\|none` | `none` | Needs `--platform=gcp`. Writes `services/<x>/cloud-run.config.sh` and a `deploy` target that runs `platforms/gcp/cloud-run/deploy-cloud-run.sh`. |
+
+The cloud flags default to `none`, so the core stays cloud-free (see [platforms](platforms.md)). For a web app,
+`--observability=otel` also adds the root-route start-up and `VITE_OTEL_COLLECTOR_URL`.
+
+## Docs site flags
+
+`docs-site` creates Fumadocs on TanStack Start, prerendered to static HTML, with no server at runtime. It renders the
+Markdown in `--docsPath` in place, and lists pages with a `title` in their frontmatter in the site's `site-pages.json`.
+
+| Flag | Default | Effect |
+| ---- | ------- | ------ |
+| `--title`, `--description` | project name, a generic tagline | Navigation title, page titles, home page text and meta description. |
+| `--docsPath=<folder>` | `docs` | The folder of Markdown the site renders. |
+| `--landing=simple\|none` | `simple` | `simple` is a plain home page that links into the docs; `none` redirects the home page to the first docs page. |
+| `--search=true\|false` | `true` | In-browser search over a prerendered `api/search.json`. |
+| `--deploy=github-pages\|none` | `github-pages` | `github-pages` adds the `docs:deploy` and `docs:deploy:dry` root scripts and `gh-pages`. |
+| `--domain=<host>` | none | Serves the site at the root (`base: "/"`) and passes `--cname <host>` to the deploy scripts. |
+| `--repo=<owner/name>` | none | Sends relative links to files that are not site pages to GitHub. Without `--domain` it sets the base `/<name>/` and adds the `@tanstack/start-static-server-functions` patch, which that package needs under a non-root base. |
+| `--designSystem=<name>\|none` | `design-system` when `ui-libs/design-system` exists | The `ui-libs/*` package whose styles the site imports. |
+
+It also adds the `docs:build`, `docs:dev` and `docs:check-links` root scripts, the root `devDependencies` and pnpm catalog
+entries the site needs, and `scripts/serve-static.mjs` and `scripts/check-built-links.mjs` when they are missing. The file
+list is at the top of `tools/nx-plugin/generators/docs-site/generator.js`.

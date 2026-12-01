@@ -224,7 +224,7 @@ scripts/             Node (.mjs) scripts: Docker build/run, dependency sync, IAM
 
 Services build to a single bundled CommonJS file plus a pruned lockfile and are packaged as
 plain Docker images, with `docker:build`/`docker:run` only, no registry push and no assumed cloud
-host (see [docs/stack.md](docs/stack.md#no-cloud-provider-in-the-core)). Before a service's
+host (see [docs/stack-operations.md](docs/stack-operations.md#no-cloud-provider-in-the-core)). Before a service's
 first Docker build, run `pnpm sync:deploy-deps <project> --check` to confirm its `package.json`
 declares every package its bundle retains; this also runs automatically as part of that
 service's `sync-deploy-deps` Nx target and `pnpm verify`.

@@ -1,6 +1,6 @@
 ---
 title: Adding a mobile app
-description: How to generate a Flutter app, how design tokens reach it and the web, and how to rename it.
+description: How to generate a Flutter app, what it starts with, and how to rename it.
 ---
 
 # Adding a mobile app
@@ -23,22 +23,8 @@ skill, and run the `flutter-quality-gate` skill before you finish.
 
 ## Design tokens
 
-![tokens.json generates the web CSS, the Flutter themes and the email constants, and generate-check fails when one is stale](diagrams/design-tokens-pipeline.svg)
-
-Edit `ui-libs/design-tokens/src/tokens.json`, then run `pnpm nx run design-tokens:generate`. It rewrites these outputs.
-
-- `app_tokens.g.dart` and the bundled fonts in every Flutter app.
-- The web `tokens.css`, with WOFF2 fonts compressed from the TTFs.
-- `apps/email-templates/src/email-tokens.g.ts`, which holds literal colors because mail clients ignore CSS variables.
-- [design-tokens.md](design-tokens.md).
-
-`design-tokens:generate-check` catches drift. Never hand-edit a generated file.
-
-Status colors (danger, info, success and warning, each in base, on, container and onContainer) map to shadcn
-(`bg-success`, `bg-destructive-container`) and to Material (the `error*` roles, plus `context.status` for the rest).
-
-Any `ui-libs/*` design system whose `globals.css` imports `./tokens.css` gets its own generated copy. New design systems
-from `deployable-web-app` do. The web twin of the tokens screen is `/design` in `apps/todo-ui`.
+The app's theme and fonts are generated from `ui-libs/design-tokens`. Change a colour or font in `tokens.json`, never in
+the app; [design tokens](tokens.md) explains the pipeline.
 
 ## Renaming an app
 

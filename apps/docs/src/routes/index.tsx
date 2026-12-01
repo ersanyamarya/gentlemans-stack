@@ -22,46 +22,46 @@ const AREAS = [
 		detail:
 			"Contract-first Hono and oRPC services over MongoDB, a generated OpenAPI spec, Redis cache, per-procedure rate limits and security headers.",
 		key: "backend",
-		page: "architecture",
+		page: "request-lifecycle",
 	},
 	{
 		detail:
 			"One IAM service on Better Auth: sessions, two-factor, passkeys, GitHub and Discord linking, account deletion. A build check keeps every other service out of its data.",
 		key: "identity",
-		page: "architecture",
+		page: "identity",
 	},
 	{
 		detail: "An admin portal to create users, change roles, ban, impersonate, set passwords, manage sessions and remove accounts.",
 		key: "admin",
-		page: "architecture",
+		page: "identity",
 	},
 	{
 		detail:
 			"Soft tenancy through workspaces: members, invitations, intent-based roles and an audit log, in one shared database. Want teams or tenants instead? Ask your assistant to rename them, and the repo's rules show it every place to change.",
 		key: "workspaces",
-		page: "architecture",
+		page: "identity",
 	},
 	{
 		detail: "A TanStack Start app on a shadcn/ui design system, with forms rendered from one Zod schema.",
 		key: "web",
-		page: "stack",
+		page: "forms",
 	},
 	{ detail: "Flutter apps themed from the same design tokens as the web app.", key: "mobile", page: "adding-a-mobile-app" },
 	{
 		detail: "OpenTelemetry from the browser to Mongo, through a Collector into local Grafana.",
 		key: "observability",
-		page: "architecture",
+		page: "observability",
 	},
 	{
 		detail: "Nx generators for models, contracts, domains, services and apps, so new code is generated, not copied.",
 		key: "generators",
-		page: "adding-an-endpoint",
+		page: "generators",
 	},
 	{
 		detail:
 			"An AGENTS.md rulebook, repo skills and generators, so an assistant reads a few small files and writes code the way the repo already does.",
 		key: "ai-native",
-		page: "architecture",
+		page: "principles",
 	},
 ] as const;
 
@@ -117,7 +117,7 @@ const HomePage = () => {
 					Gentleman's Stack
 				</span>
 				<nav aria-label="Primary" className="flex items-center gap-4 text-sm sm:gap-6">
-					<Link className={`rounded-sm hover:underline ${FOCUS}`} params={{ _splat: "architecture" }} to="/docs/$">
+					<Link className={`rounded-sm hover:underline ${FOCUS}`} params={{ _splat: "overview" }} to="/docs/$">
 						Docs
 					</Link>
 					<Link className={`rounded-sm hover:underline ${FOCUS}`} params={{ _splat: "backlog" }} to="/docs/$">
@@ -311,7 +311,7 @@ const HomePage = () => {
 						<div className="mt-8 flex flex-wrap gap-3">
 							<Link
 								className={`${BUTTON} bg-primary text-primary-foreground hover:bg-primary/90`}
-								params={{ _splat: "architecture" }}
+								params={{ _splat: "overview" }}
 								to="/docs/$"
 							>
 								Read the docs
@@ -340,7 +340,7 @@ const HomePage = () => {
 						. License not chosen yet.
 					</span>
 					<nav aria-label="Footer" className="flex gap-6">
-						<Link className={`rounded-sm hover:underline ${FOCUS}`} params={{ _splat: "architecture" }} to="/docs/$">
+						<Link className={`rounded-sm hover:underline ${FOCUS}`} params={{ _splat: "overview" }} to="/docs/$">
 							Docs
 						</Link>
 						<a className={`rounded-sm hover:underline ${FOCUS}`} href={GITHUB_URL}>

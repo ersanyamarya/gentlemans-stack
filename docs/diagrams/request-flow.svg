@@ -1,14 +1,15 @@
 <svg
 	aria-labelledby="request-flow-title request-flow-desc"
-	height="496"
+	height="624"
 	role="img"
-	viewBox="0 0 928 496"
-	width="928"
+	viewBox="0 0 720 624"
+	width="720"
 	xmlns="http://www.w3.org/2000/svg">
 	<title id="request-flow-title">Request flow through todo-service</title>
 	<desc id="request-flow-desc">
-		A request from todo-ui passes the rate limit, authentication through the IAM service and the handler, which reads Redis and
-		MongoDB. The trace id continues from the browser.
+		A call from todo-ui passes the rate limit, authentication through the IAM service, the audit middleware, the intent guard, a
+		trace span and the cache before the handler. Redis holds the rate-limit counters and the cache; MongoDB holds the audit rows,
+		the member roles and the todos.
 	</desc>
 	<defs>
 		<marker id="request-flow-ar" markerHeight="6" markerWidth="8" orient="auto" refX="7" refY="3">
@@ -73,7 +74,7 @@
 			stroke-width: 1;
 		}
 		.n {
-			font-size: 16px;
+			font-size: 15px;
 			font-weight: 600;
 			fill: var(--ink);
 		}
@@ -108,48 +109,67 @@
 		</style>
 	</defs>
 	<rect class="bg" height="100%" width="100%" />
-	<rect class="zone dash" height="208" rx="8" width="480" x="232" y="116" />
-	<text class="k" x="248" y="144">todo-service</text>
-	<line class="lacc" marker-end="url(#request-flow-aa)" x1="144" x2="256" y1="220" y2="220" />
-	<rect class="mask" height="16" width="76" x="162" y="196" />
-	<text class="s" text-anchor="middle" x="200" y="208">traceparent</text>
-	<line class="line" marker-end="url(#request-flow-ar)" x1="384" x2="408" y1="220" y2="220" />
-	<line class="line" marker-end="url(#request-flow-ar)" x1="536" x2="560" y1="220" y2="220" />
-	<line class="line" marker-end="url(#request-flow-ar)" x1="472" x2="472" y1="188" y2="72" />
-	<rect class="mask" height="16" width="76" x="482" y="84" />
-	<text class="s" text-anchor="middle" x="520" y="96">get-session</text>
-	<path class="line" d="M320 252 V348 Q320 356 328 356 H432 Q440 356 440 364 V384" marker-end="url(#request-flow-ar)" />
-	<rect class="mask" height="16" width="56" x="352" y="334" />
-	<text class="s" text-anchor="middle" x="380" y="346">count</text>
-	<path class="line" d="M624 252 V348 Q624 356 616 356 H512 Q504 356 504 364 V384" marker-end="url(#request-flow-ar)" />
-	<rect class="mask" height="16" width="56" x="536" y="334" />
-	<text class="s" text-anchor="middle" x="564" y="346">cache</text>
-	<line class="line" marker-end="url(#request-flow-ar)" x1="688" x2="784" y1="220" y2="220" />
-	<rect class="mask" height="16" width="76" x="698" y="196" />
-	<text class="s" text-anchor="middle" x="736" y="208">read, write</text>
-	<rect class="box" height="64" rx="6" width="120" x="24" y="188" />
-	<text class="n" text-anchor="middle" x="84" y="216">todo-ui</text>
-	<text class="s" text-anchor="middle" x="84" y="236">browser</text>
-	<rect class="box" height="64" rx="6" width="128" x="256" y="188" />
-	<text class="n" text-anchor="middle" x="320" y="216">Rate limit</text>
-	<text class="s" text-anchor="middle" x="320" y="236">by client IP</text>
-	<rect class="box" height="64" rx="6" width="128" x="408" y="188" />
-	<text class="n" text-anchor="middle" x="472" y="216">Authenticate</text>
-	<text class="s" text-anchor="middle" x="472" y="236">via IAM session</text>
-	<rect class="box" height="64" rx="6" width="128" x="560" y="188" />
-	<text class="n" text-anchor="middle" x="624" y="216">Handler</text>
-	<text class="s" text-anchor="middle" x="624" y="236">intent, audit, cache</text>
-	<rect class="box" height="56" rx="6" width="128" x="408" y="16" />
-	<text class="n" text-anchor="middle" x="472" y="48">IAM service</text>
-	<rect class="store" height="48" rx="6" width="128" x="408" y="384" />
-	<text class="n" text-anchor="middle" x="472" y="414">Redis</text>
-	<rect class="store" height="64" rx="6" width="120" x="784" y="188" />
-	<text class="n" text-anchor="middle" x="844" y="226">MongoDB</text>
-	<line class="lacc" x1="24" x2="904" y1="472" y2="472" />
-	<line class="lacc" x1="24" x2="24" y1="464" y2="480" />
-	<line class="lacc" x1="904" x2="904" y1="464" y2="480" />
-	<rect class="mask" height="16" width="440" x="244" y="464" />
-	<text class="s" style="fill:var(--accent)" text-anchor="middle" x="464" y="476">
-		Same trace id on every span, from browser to server
+	<rect class="zone dash" height="488" rx="8" width="248" x="236" y="80" />
+	<rect class="mask" height="16" width="96" x="248" y="72" />
+	<text class="s" text-anchor="start" x="252" y="84">todo-service</text>
+	<path class="lacc" d="M360 64 V118" marker-end="url(#request-flow-aa)" />
+	<text class="s" text-anchor="start" x="372" y="98">traceparent</text>
+	<path class="line" d="M360 168 V182" marker-end="url(#request-flow-ar)" />
+	<path class="line" d="M360 232 V246" marker-end="url(#request-flow-ar)" />
+	<path class="line" d="M360 296 V310" marker-end="url(#request-flow-ar)" />
+	<path class="line" d="M360 360 V374" marker-end="url(#request-flow-ar)" />
+	<path class="line" d="M360 424 V438" marker-end="url(#request-flow-ar)" />
+	<path class="line" d="M360 488 V502" marker-end="url(#request-flow-ar)" />
+	<path class="line" d="M260 144 H182" marker-end="url(#request-flow-ar)" />
+	<text class="s" text-anchor="middle" x="221" y="138">count</text>
+	<path class="line" d="M260 464 H182" marker-end="url(#request-flow-ar)" />
+	<text class="s" text-anchor="middle" x="221" y="458">read, clear</text>
+	<path class="line" d="M460 208 H538" marker-end="url(#request-flow-ar)" />
+	<text class="s" text-anchor="middle" x="499" y="202">get-session</text>
+	<path class="line" d="M460 272 H538" marker-end="url(#request-flow-ar)" />
+	<text class="s" text-anchor="middle" x="499" y="266">audit row</text>
+	<path class="line" d="M460 336 H538" marker-end="url(#request-flow-ar)" />
+	<text class="s" text-anchor="middle" x="499" y="330">member role</text>
+	<path class="line" d="M460 528 H538" marker-end="url(#request-flow-ar)" />
+	<text class="s" text-anchor="middle" x="499" y="522">read, write</text>
+	<rect class="box" height="56" rx="6" width="120" x="300" y="8" />
+	<text class="n" text-anchor="middle" x="360" y="33">todo-ui</text>
+	<text class="s" text-anchor="middle" x="360" y="51">browser</text>
+	<rect class="box" height="48" rx="6" width="200" x="260" y="120" />
+	<text class="n" text-anchor="middle" x="360" y="141">Rate limit</text>
+	<text class="s" text-anchor="middle" x="360" y="159">by client IP</text>
+	<rect class="box" height="48" rx="6" width="200" x="260" y="184" />
+	<text class="n" text-anchor="middle" x="360" y="205">Authenticate</text>
+	<text class="s" text-anchor="middle" x="360" y="223">session from IAM</text>
+	<rect class="box" height="48" rx="6" width="200" x="260" y="248" />
+	<text class="n" text-anchor="middle" x="360" y="269">Audit</text>
+	<text class="s" text-anchor="middle" x="360" y="287">success, denied, failed</text>
+	<rect class="box" height="48" rx="6" width="200" x="260" y="312" />
+	<text class="n" text-anchor="middle" x="360" y="333">Intent guard</text>
+	<text class="s" text-anchor="middle" x="360" y="351">does the role allow it?</text>
+	<rect class="box" height="48" rx="6" width="200" x="260" y="376" />
+	<text class="n" text-anchor="middle" x="360" y="397">Span</text>
+	<text class="s" text-anchor="middle" x="360" y="415">tagged user, workspace</text>
+	<rect class="box" height="48" rx="6" width="200" x="260" y="440" />
+	<text class="n" text-anchor="middle" x="360" y="461">Cache</text>
+	<text class="s" text-anchor="middle" x="360" y="479">reads keyed by input</text>
+	<rect class="focal" height="48" rx="6" width="200" x="260" y="504" />
+	<text class="n" text-anchor="middle" x="360" y="525">Handler</text>
+	<text class="s" text-anchor="middle" x="360" y="543">the feature's own logic</text>
+	<rect class="store" height="368" rx="6" width="140" x="40" y="120" />
+	<text class="n" text-anchor="middle" x="110" y="301">Redis</text>
+	<text class="s" text-anchor="middle" x="110" y="319">cache and counters</text>
+	<rect class="box" height="48" rx="6" width="140" x="540" y="184" />
+	<text class="n" text-anchor="middle" x="610" y="205">IAM service</text>
+	<text class="s" text-anchor="middle" x="610" y="223">who is calling</text>
+	<rect class="store" height="304" rx="6" width="140" x="540" y="248" />
+	<text class="n" text-anchor="middle" x="610" y="397">MongoDB</text>
+	<text class="s" text-anchor="middle" x="610" y="415">todos, members, audit</text>
+	<line class="lacc" x1="40" x2="680" y1="600" y2="600" />
+	<line class="lacc" x1="40" x2="40" y1="592" y2="608" />
+	<line class="lacc" x1="680" x2="680" y1="592" y2="608" />
+	<rect class="mask" height="16" width="360" x="180" y="592" />
+	<text class="s" style="fill:var(--accent)" text-anchor="middle" x="360" y="604">
+		One trace id on every span, from the browser to MongoDB
 	</text>
 </svg>

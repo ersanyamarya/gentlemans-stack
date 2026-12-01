@@ -9,7 +9,7 @@ so re-run a command after a UI or brand change.
 
 This package exports no library API. It is a CLI; its commands are under [Commands](#commands). The tool is an Nx project in `tools/image-gen-tools` and runs as plain
 Node (type stripping runs `.ts` files directly, no build step). The reasoning is in
-[docs/stack.md](../../docs/stack.md#store-and-website-images).
+[docs/stack-tooling.md](../../docs/stack-tooling.md#store-and-website-images).
 
 ## Before you start
 

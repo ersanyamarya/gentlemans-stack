@@ -37,9 +37,9 @@ Remember, before writing any code:
 
 Nx monorepo, layered bottom-up: `models/` (portable schemas), then `libs/` (foundation and contract machinery) and
 `connectors/` (isolated infrastructure adapters), then `contracts/` (public service APIs) and `domains/` (Mongoose
-repositories), then `services/` and `apps/` (composition roots). The layers, platforms, IAM service, observability and
-generator flags are in [docs/architecture.md](docs/architecture.md); the reasons for each choice are in
-[docs/principles.md](docs/principles.md) and [docs/stack.md](docs/stack.md).
+repositories), then `services/` and `apps/` (composition roots). [docs/architecture.md](docs/architecture.md) indexes one page
+per part (layers, request lifecycle, identity, errors, observability, tokens, forms, platforms, generators); the reasons
+for each choice are in [docs/principles.md](docs/principles.md) and [docs/stack.md](docs/stack.md) and their sub-pages.
 
 Rules to follow.
 
@@ -56,7 +56,7 @@ Rules to follow.
 New endpoint: model, then contract, then repository method, then handler, then the docs, as in
 [docs/adding-an-endpoint.md](docs/adding-an-endpoint.md). New Flutter app: see
 [docs/adding-a-mobile-app.md](docs/adding-a-mobile-app.md). Generator flags (`--auth`, `--observability`, `--platform`,
-`--deploy`) are in [docs/architecture.md](docs/architecture.md#generator-flags).
+`--deploy`) are in [docs/generators.md](docs/generators.md).
 
 ## Conventions
 
@@ -95,12 +95,22 @@ Documentation is part of the change, not a follow-up:
 | File                          | Update it when…                                                                  |
 | ------------------------------ | --------------------------------------------------------------------------------- |
 | `AGENTS.md` (this file)       | A convention is established or abandoned, or a rule agents must follow changes |
-| `docs/architecture.md`        | A layer's responsibility shifts, or a generator flag, platform or service is added or changed |
+| `docs/overview.md`            | An app or service is added or removed, or what the stack ships changes |
+| `docs/architecture.md`        | A how-it-works page is added, renamed or removed (it is the index) |
+| `docs/layers.md`              | A layer's responsibility or a fallow zone rule changes |
+| `docs/request-lifecycle.md`   | A middleware is added, removed or reordered in a service's chain |
+| `docs/identity.md`            | Sign-in, sessions between services, workspace roles or intents change |
+| `docs/errors.md`              | A public error code or the error path changes |
+| `docs/observability.md`       | Telemetry, the Collector or what is redacted changes |
+| `docs/tokens.md`              | A token output or the token generator changes |
+| `docs/forms.md`               | The form builder's API or rules change |
+| `docs/platforms.md`           | A platform package is added or a cloud rule changes |
+| `docs/generators.md`          | A generator or a generator flag is added or changed |
 | `docs/adding-an-endpoint.md`  | The endpoint recipe changes |
-| `docs/adding-a-mobile-app.md` | The mobile-app generator, the token outputs or the rename steps change |
+| `docs/adding-a-mobile-app.md` | The mobile-app generator or the rename steps change |
 | `README.md`                   | Setup steps, required env vars, commands, or the project layout changes           |
-| `docs/stack.md`               | A library or tool choice is made or reversed |
-| `docs/principles.md`          | A principle or a layering rule is added, changed or dropped |
+| `docs/stack.md` and `docs/stack-*.md` | A library or tool choice is made or reversed (the entry goes in its area's sub-page, the row in the index table) |
+| `docs/principles.md`, `code-design.md`, `correctness.md`, `anti-patterns.md` | A principle or a layering rule is added, changed or dropped |
 | `docs/backlog.md`             | Planned work is started, finished (delete its entry) or newly agreed |
 | `docs/learnings.md`           | You hit a tool quirk, a false positive or a root cause that a future developer would trip on again. Newest first, short. Decisions and why one approach beat another go to trail instead (`trail note`, saved in `.trail/learnings/`), not here. |
 | `<package>/README.md`         | A repository method or public API in that package is added, removed, or changes signature |

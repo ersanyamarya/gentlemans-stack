@@ -1,0 +1,118 @@
+---
+title: "Stack: tooling"
+description: Why the stack uses Nx and pnpm, Biome, Vitest and Playwright, fallow, its own generators, one image tool and Fumadocs.
+status: verified
+---
+
+# Stack: tooling
+
+The tools that build, check, generate and document the code. Each choice has five lines: what we chose, why, the other options, the trade-off and its status. The [stack page](stack.md) explains what each line may claim.
+
+## Tooling
+
+### Nx and pnpm
+
+- What we chose. Nx (`23.2.0`) owns the task graph, caching and code generation. pnpm is the only package manager. Every
+  task (build, test, lint, typecheck, serve) runs through `nx`, `nx run-many` or `nx affected`, never the underlying tool.
+  The top-level layout is flat and by layer, not a bounded-context folder per feature.
+- Why we chose it. Running everything through `nx` is what makes `nx affected` meaningful in CI and keeps caching correct.
+  One package manager means one lockfile format and no doubt about which is authoritative. Every dependency version is
+  declared once, in the `catalog:` block of `pnpm-workspace.yaml`, and each `package.json` references it as `"catalog:"`,
+  so a bump is a one-line change. The root `package.json` mirrors every catalog entry in use, so the whole list of
+  dependencies is visible in one file. A contract maps 1:1 to a service, while a domain maps to many services, so nesting a
+  domain inside one feature's folder would bake in a false 1:1 assumption.
+- Other options. Turborepo, Lerna, npm or Yarn workspaces.
+- Trade-off. Commands must go through `pnpm nx ...`. A dependency used by any workspace package must also be listed in
+  the root `package.json` `devDependencies` from the catalog.
+- Status. Built.
+
+### Biome and ultracite
+
+- What we chose. Biome (`2.5.12`) with the ultracite preset (`7.11.0`) is the only linter and formatter, with no ESLint
+  and no Prettier. lefthook (`^2.1.12`) runs the git hooks, currently pre-commit. Scripts are Node (`.mjs`) or root
+  `package.json` one-liners backed by an installed dependency such as `rimraf`.
+- Why we chose it. Hooks run through installed tooling, not hand-rolled shell. The only bash is the Cloud Run deploy kit in
+  `platforms/gcp/cloud-run`, which wraps the `gcloud` CLI. Anywhere else, shell logic is a signal to reach for an
+  installed dependency or the standard library. Maintainer to confirm.
+- Other options. ESLint with Prettier, Oxlint, Husky for hooks.
+- Trade-off. Biome's config is shared: `biome.shared.jsonc`, `.editorconfig` and every Flutter app's
+  `analysis_options.yaml` are identical across Gentleman's Stack projects, so they change in the stack. Type-aware rules
+  cost about 10 seconds per run, so the after-edit hook skips them and they run in `pnpm run check` and the pre-commit hook.
+- Status. Built.
+
+### Vitest and Playwright
+
+- What we chose. Vitest (`^4.1.11`) is the only unit and integration test runner, with no Jest anywhere, for any package
+  type. Browser end-to-end tests use Playwright (`^1.62.1`), in `apps/todo-ui/e2e`.
+- Why we chose it. A single runner covers every package type. Domain tests use `mongodb-memory-server`, so they run
+  against a real MongoDB engine. Maintainer to confirm.
+- Other options. Jest, Cypress.
+- Trade-off. There is no CI workflow in the repo yet, so nothing runs the tests on every pull request. It is in the roadmap, along with an automated
+  accessibility check.
+- Status. Built.
+
+### Fallow
+
+- What we chose. Fallow checks dependency layering and architecture boundaries, configured in `.fallowrc.json`. A
+  boundary violation is an error, and `fallow architecture --boundaries` exits non-zero. The other findings stay advisory.
+- Why we chose it. It enforces the layering in [architecture](architecture.md): a core package never imports a
+  `platforms/` package, and only `services/` and `apps/` import a platform.
+- Other options. dependency-cruiser, Nx module boundary lint rules.
+- Trade-off. `.fallowrc.json` lists `ignoreDependencies` that a service bundle keeps, so check them with
+  `node scripts/sync-bundle-dependencies.mjs <service> --check` before removing one.
+- Status. Built.
+
+### Generators
+
+- What we chose. `tools/nx-plugin` ships `model`, `contract`, `domain`, `connector`, `deployable-service`,
+  `deployable-web-app`, `mobile-app` and `mobile-app-rename` generators. New packages are generated, not copied from an
+  existing one.
+- Why we chose it. The generators keep every package's shape the same as the workspace grows. The Todo example exists to
+  point a generator at and diff against, not as product code.
+- Other options. A template repository to copy, Plop or Hygen scaffolds.
+- Trade-off. There is no generator for a `platforms/<cloud>/<pkg>` package yet, so it is written by hand like
+  `platforms/gcp/auth-firebase`. A change to a package's shape is a change to its generator too.
+- Status. Built.
+
+## Images
+
+### Store and website images
+
+`tools/image-gen-tools` is the only implementation of screen capture, store cards, the Play feature graphic, the store
+listing icons and the website images. Everything app-specific lives in each app's `image-gen.config.json`, so the tool
+holds no app data and every app gets the same output. The schema and an example are in the
+[tool's README](../tools/image-gen-tools/README.md#config).
+
+- What we chose. One tool in the stack, configured per app and run by skills. It reaches products through
+  `sync-from-stack` like any kit path. `mobile-app` always generates the three targets (`generate-assets`, `capture`,
+  `store-assets`). Output is named the same in every project and lives under `dist/`, which is gitignored. Website images
+  are written to `website.publicDir` and committed, because the site deploys from them.
+- Why we chose it. Colors and the font are design-token names, read from the product's own `tokens.json`, and the font
+  loads from the token's bundled files, not Google Fonts. A product's brand values live in that product's repo, never in
+  the stack or a tool file. Capture is a Flutter integration test run by `flutter drive`, which writes light and then dark
+  shots of each route. One path covers iPhone, iPad and Mac, shoots Flutter's own output with no status bar, and can set
+  state and demo data. Demo data is app code behind a `capture.dartDefines` flag, never in the tool.
+- Other options. Rejected in the repo: `simctl` deep links (iOS only, a URL scheme per app just for screenshots, and it
+  cannot set state, so two capture paths would drift), a tool copy per app or per skill (colors copied by hand), brand
+  icons and splash in the tool (`flutter-brand-icons` owns them), per-app HTML templates (the tool becomes app-specific
+  again).
+- Trade-off. Layouts are a fixed set in `lib/store-design.ts`, so a new layout is a tool change for every app. iPad, Mac
+  and Play tablet are optional `store.targets`. Android video (adb, scrcpy, a foreground-service flow) is out of scope.
+- Status. Built.
+
+## Docs
+
+### Fumadocs
+
+- What we chose. This site is `apps/docs`, a TanStack Start app using Fumadocs (`fumadocs-core` and `fumadocs-ui`
+  `16.19.8`, `fumadocs-mdx` `15.6.4`). The pages are plain Markdown under `docs/`, with frontmatter (`title`,
+  `description`, and `status` set to `draft` or `verified`), read in place by AI agents and built into the site. Package
+  READMEs appear under Reference. The site is prerendered to static files for GitHub Pages and searches offline.
+- Why we chose it. It built and ran on the repo's TanStack Start and nitro versions without pinning either, and it reads the
+  same Markdown that GitHub renders, so the docs stay one set of files. Maintainer to confirm.
+- Other options. Docusaurus, VitePress, Starlight (Astro), Nextra.
+- Trade-off. `@tanstack/start-static-server-functions` is pinned to `1.167.33` with a pnpm patch, because its prerendered
+  loader data was fetched without the base path. Re-check the patch on every upgrade of that package. React logs one
+  hydration error on the 404 page. The static search option in use is deprecated upstream. `fumadocs-core` and
+  `fumadocs-ui` `16.19.8` are in `minimumReleaseAgeExclude`.
+- Status. Built and live at gentlemans-stack.sanyamarya.com. The maintainer publishes it with `pnpm docs:deploy`.

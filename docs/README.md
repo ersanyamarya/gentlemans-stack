@@ -1,19 +1,29 @@
 # Docs map
 
-Which document answers which question.
+Which document answers which question. The site groups the same pages as Start here, How it works, Guides, Why it is
+this way, and Project.
 
 | Question | Read |
 | --- | --- |
 | What rules and recipes must code follow? | [../AGENTS.md](../AGENTS.md) (Claude Code reads it through [../CLAUDE.md](../CLAUDE.md)) |
-| How are the layers, platforms and services arranged? | [architecture.md](architecture.md) |
+| What is this and what do I get? | [overview.md](overview.md) |
+| How is the code split, and what does each part do? | [architecture.md](architecture.md), which links one page per part |
+| Which way may imports point? | [layers.md](layers.md) |
+| What runs before my handler? | [request-lifecycle.md](request-lifecycle.md) |
+| How do sign-in, sessions and workspace roles work? | [identity.md](identity.md) |
+| What error does the client see? | [errors.md](errors.md) |
+| Where do traces and logs go? | [observability.md](observability.md) |
+| How are colours and fonts shared? | [tokens.md](tokens.md); the values are in the generated [design-tokens.md](design-tokens.md) |
+| How do I build a form? | [forms.md](forms.md) |
+| Where does cloud-specific code go? | [platforms.md](platforms.md) |
 | How do I add an endpoint? | [adding-an-endpoint.md](adding-an-endpoint.md) |
-| How do I add a Flutter app? | [adding-a-mobile-app.md](adding-a-mobile-app.md) |
-| What ideas is the stack built on? | [principles.md](principles.md) |
-| Why was a library or tool chosen? | [stack.md](stack.md) |
+| How do I add a Flutter app? | [adding-a-mobile-app.md](adding-a-mobile-app.md), then [flutter-targets.md](flutter-targets.md) |
+| Which generator creates what, with which flags? | [generators.md](generators.md) |
+| What ideas is the stack built on? | [principles.md](principles.md), then [code-design.md](code-design.md), [correctness.md](correctness.md) and [anti-patterns.md](anti-patterns.md) |
+| Why was a library or tool chosen? | [stack.md](stack.md), with one sub-page per area |
 | What tool quirk or root cause will trip me up? | [learnings.md](learnings.md) |
 | What is planned or still open? | [backlog.md](backlog.md) |
 | How do I run it and what are the commands? | [../README.md](../README.md) |
-| How are design tokens produced? | [design-tokens.md](design-tokens.md) |
-| What does each Flutter target need? | [flutter-targets.md](flutter-targets.md) |
+| How do I write a new doc page? | [DOC_TEMPLATE.md](DOC_TEMPLATE.md) |
 | How do I use or extend one package? | that package's `README.md` |
 | How do I report a vulnerability? | [../SECURITY.md](../SECURITY.md) |

@@ -14,6 +14,13 @@ another doc states it or it stops being true.
 
 ---
 
+## 2026-12-01 — Quote a docs frontmatter value that contains a colon
+
+- **`title: Stack: tooling` breaks the docs site, and `docs-lint` still passes.** Fumadocs parses frontmatter as YAML, and
+  an unquoted `: ` inside a value is a nested mapping, so every page of the dev server answers 500 with a
+  `YAMLParseError`. `scripts/docs-lint.mjs` reads frontmatter with a line regex, not a YAML parser, so it does not catch
+  it. Write `title: "Stack: tooling"`.
+
 ## 2026-12-01 — Renaming the project: rewrite `pnpm-lock.yaml` too
 
 - **A renamed scope with the old lockfile makes pnpm re-resolve, and it picks older versions.** The install after

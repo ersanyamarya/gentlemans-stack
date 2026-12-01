@@ -77,7 +77,7 @@ export const HeroStart = () => {
 					</button>
 					<Link
 						className={`rounded-sm text-muted-foreground text-sm underline decoration-border underline-offset-4 hover:text-foreground ${FOCUS}`}
-						params={{ _splat: "architecture" }}
+						params={{ _splat: "overview" }}
 						to="/docs/$"
 					>
 						Read the docs first
