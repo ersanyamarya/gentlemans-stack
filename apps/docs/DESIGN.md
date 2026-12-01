@@ -5,8 +5,9 @@ the root `PRODUCT.md` and `DESIGN.md`, which describe the boilerplate's own Oper
 
 ## Job and audience
 
-- **Landing page (Persuade).** A developer or tech lead who found the repo and decides in one scroll whether to fork it. They
-  are skeptical of boilerplates. They need to see what it is, what it is not, and why the choices are defensible.
+- **Landing page (Persuade).** A developer or tech lead who found the repo and decides in one scroll whether to fork it, and
+  the product person who has to trust that choice. They are skeptical of boilerplates and of AI-written code. They need to see
+  what it is, what it is not, and why the choices are defensible. The voice is in the root `PRODUCT.md` under Brand Commitments.
 - **Docs pages (Read).** The same people, later, looking up a rule, a recipe or a reason.
 
 ## Outcome and proof

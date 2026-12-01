@@ -13,24 +13,33 @@ import { Terminal } from "../components/landing/terminal";
 import { useLandingMotion } from "../components/landing/use-landing-motion";
 
 const GITHUB = "https://github.com/ersanyamarya/gentlemans-stack";
+const AUTHOR = "https://sanyamarya.com";
 
 const FOCUS = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
 const BUTTON = `inline-flex items-center rounded-lg px-5 py-2.5 font-medium transition-colors ${FOCUS}`;
 
 const AREAS = [
 	{
-		detail: "Contract-first Hono and oRPC services over MongoDB, a generated OpenAPI spec, Redis cache, per-procedure rate limits.",
+		detail:
+			"Contract-first Hono and oRPC services over MongoDB, a generated OpenAPI spec, Redis cache, per-procedure rate limits and security headers.",
 		key: "backend",
 		page: "architecture",
 	},
 	{
-		detail: "One IAM service on Better Auth: sessions, two-factor, passkeys, GitHub and Discord linking, account deletion.",
+		detail:
+			"One IAM service on Better Auth: sessions, two-factor, passkeys, GitHub and Discord linking, account deletion. A build check keeps every other service out of its data.",
 		key: "identity",
 		page: "architecture",
 	},
 	{
-		detail: "Workspaces, members, invitations, intent-based roles and an audit log with an Activity view.",
-		key: "multi-tenancy",
+		detail: "An admin portal to create users, change roles, ban, impersonate, set passwords, manage sessions and remove accounts.",
+		key: "admin",
+		page: "architecture",
+	},
+	{
+		detail:
+			"Soft tenancy through workspaces: members, invitations, intent-based roles and an audit log, in one shared database. Want teams or tenants instead? Ask your assistant to rename them, and the repo's rules show it every place to change.",
+		key: "workspaces",
 		page: "architecture",
 	},
 	{
@@ -49,7 +58,12 @@ const AREAS = [
 		key: "generators",
 		page: "adding-an-endpoint",
 	},
-	{ detail: "An AGENTS.md rulebook, repo skills for recurring tasks and a docs map.", key: "ai-native", page: "architecture" },
+	{
+		detail:
+			"An AGENTS.md rulebook, repo skills and generators, so an assistant reads a few small files and writes code the way the repo already does.",
+		key: "ai-native",
+		page: "architecture",
+	},
 ] as const;
 
 const PRINCIPLES = [
@@ -65,6 +79,7 @@ const STATUS = [
 	["package", "not published yet", "One command downloads it under your name."],
 	["cloud", "none required", "Google Cloud Run is an optional add-on."],
 	["production", "not finished", "Email delivery, background jobs and billing are on the roadmap."],
+	["security", "review items open", "The open items from the IAM security review are listed on the roadmap."],
 ] as const;
 
 const AI_COMMANDS = [
@@ -85,7 +100,7 @@ const AI_FILES = [
 	{ depth: 0, folder: false, name: "docs/README.md", note: "the docs map" },
 ] as const;
 
-const HEADLINE = "Start your SaaS from a codebase that is safe to change.".split(" ");
+const HEADLINE = "The SaaS foundation that keeps AI-written code deployable.".split(" ");
 
 const H2 = "text-balance font-bold text-3xl tracking-tight md:text-4xl";
 const SECTION = "mx-auto w-full max-w-6xl px-6 py-24";
@@ -129,6 +144,7 @@ const HomePage = () => {
 					<div className="mx-auto grid w-full max-w-6xl items-center gap-10 px-6 pt-10 pb-20 md:pt-14 lg:grid-cols-[1.1fr_1fr] lg:gap-14">
 						<div>
 							<h1 className="max-w-3xl text-balance font-bold text-4xl leading-[1.08] tracking-tight md:text-5xl 2xl:text-6xl">
+								{/* Each word is its key: keep the headline free of repeated words. */}
 								{HEADLINE.map((word) => (
 									<span key={word}>
 										<span className="inline-block overflow-hidden align-bottom">
@@ -140,8 +156,9 @@ const HomePage = () => {
 								))}
 							</h1>
 							<p className="mt-6 max-w-xl text-pretty text-lg text-muted-foreground md:text-xl" data-reveal>
-								Web, mobile and APIs in one Nx monorepo, with written rules that people and AI assistants both follow. Name your
-								project and one command sets it up as yours.
+								Sign-in, an admin portal and workspaces, with web, mobile and APIs in one Nx monorepo. Written rules, repo skills
+								and build checks keep each change in the right place, whether a person or an assistant made it. Name your project
+								and one command makes it yours.
 							</p>
 						</div>
 						<HeroStart />
@@ -204,9 +221,11 @@ const HomePage = () => {
 								The docs are the assistant's rulebook
 							</h2>
 							<p className="mt-4 text-pretty text-lg text-muted-foreground">
-								<code className="font-mono text-base">AGENTS.md</code> is the file every AI coding tool reads, and these pages are
-								the same Markdown files. Repo skills cover the recurring jobs: an endpoint, a form, repository tests, a Flutter
-								page.
+								An assistant writes code fast, and without rules that code drifts until nobody wants to deploy it. Here the rules
+								are written down. <code className="font-mono text-base">AGENTS.md</code> is the file every AI coding tool reads, and
+								these pages are the same Markdown files. Repo skills cover the recurring jobs (an endpoint, a form, repository
+								tests, a Flutter page), and <code className="font-mono text-base">pnpm verify</code> fails when a change crosses a
+								boundary.
 							</p>
 						</div>
 						<div className="flex min-w-0 flex-col gap-4">
@@ -297,7 +316,13 @@ const HomePage = () => {
 
 			<footer className="border-border border-t">
 				<div className="mx-auto flex w-full max-w-6xl flex-wrap items-center justify-between gap-3 px-6 py-8 text-muted-foreground text-sm">
-					<span>gentlemans-stack. License not chosen yet.</span>
+					<span>
+						gentlemans-stack, made by{" "}
+						<a className={`rounded-sm font-medium text-foreground hover:underline ${FOCUS}`} href={AUTHOR}>
+							Sanyam Arya
+						</a>
+						. License not chosen yet.
+					</span>
 					<nav aria-label="Footer" className="flex gap-6">
 						<Link className={`rounded-sm hover:underline ${FOCUS}`} params={{ _splat: "architecture" }} to="/docs/$">
 							Docs

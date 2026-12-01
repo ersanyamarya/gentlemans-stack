@@ -1,11 +1,13 @@
 # GentlemansStack
 
-**An opinionated starting point for a SaaS product: web, mobile and APIs in one Nx + pnpm monorepo, built so a human and an AI
-assistant can change it safely and cheaply.**
+**A foundation for a SaaS product built with AI: web, mobile and APIs in one Nx + pnpm monorepo, with sign-in, an admin
+portal and workspaces already built, and written rules that keep AI-written code deployable.**
 
 It is a boilerplate, not a framework and not a product. No product code ships here. The Todo chain
 (`models/todo-model` → `contracts/todo-contracts` → `domains/todo-domain` → `services/todo-service` → `apps/todo-ui`) is a
 worked example to generate from and diff against.
+
+GentlemansStack is made by [Sanyam Arya](https://sanyamarya.com).
 
 ## What you get
 
@@ -13,7 +15,8 @@ worked example to generate from and diff against.
 | --- | --- |
 | Backend | Contract-first Hono + oRPC services over MongoDB, a generated OpenAPI spec and `/docs`, Redis cache, per-procedure rate limits, security headers |
 | Identity | One IAM service on Better Auth: cookie and bearer sessions, two-factor, passkeys, GitHub and Discord linking, account deletion |
-| Multi-tenancy | Workspaces, members, invitations, intent-based roles, and an audit log with an Activity view |
+| Admin | An admin portal to create users, change roles, ban, impersonate, set passwords, manage sessions and remove accounts |
+| Workspaces | Soft tenancy: workspaces, members, invitations, intent-based roles, and an audit log with an Activity view, in one shared database. To call them teams or tenants, ask your AI assistant to rename them; `AGENTS.md` and the layer rules show it every place to change |
 | Web | TanStack Start app, shadcn/ui design system, schema-driven forms from one Zod schema, en and de messages |
 | Mobile | Flutter apps themed from the same design tokens as the web |
 | Observability | OpenTelemetry from browser to Mongo, through a Collector into local Grafana (traces, logs, metrics) |

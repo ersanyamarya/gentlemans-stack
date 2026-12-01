@@ -13,6 +13,7 @@
     "docs:check-links": "pnpm docs:build && node scripts/check-built-links.mjs",
     "docs:deploy": "pnpm docs:build && gh-pages --dist apps/docs/dist/client --cname gentlemans-stack.sanyamarya.com --dotfiles --remove \"{**/*,**/.*,**/.*/**,**/.*/**/.*}\" --nojekyll --no-history --message \"Update docs site\"",
     "docs:deploy:dry": "pnpm docs:build && gh-pages --dist apps/docs/dist/client --cname gentlemans-stack.sanyamarya.com --dotfiles --remove \"{**/*,**/.*,**/.*/**,**/.*/**/.*}\" --nojekyll --no-history --no-push --message \"Update docs site\"",
+    "docs:dev": "pnpm nx run docs:dev",
     "fix": "ultracite fix",
     "infra:down": "docker compose -f LOCAL_INFRA/docker-compose.yml down",
     "infra:up": "docker compose -f LOCAL_INFRA/docker-compose.yml up -d",

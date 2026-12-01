@@ -16,7 +16,15 @@ A production-grade stack (Nx monorepo, oRPC services, Better Auth, MongoDB, Reac
 
 ## Positioning
 
+A serious foundation for a SaaS product, built for teams that write much of their code with AI. AI assistants write code fast, and
+without rules they write code nobody can deploy or maintain. This stack gives them the rules: one `AGENTS.md`, repo skills for the
+recurring jobs, generators for new code, small packages with one job each, and checks that fail the build when a boundary is
+crossed. A developer or an assistant reads little and changes the right file. Sign-in, an admin portal and workspaces are built
+before the first product feature.
+
 One token file drives three platforms. The web theme, every Flutter app's theme and the email colors are generated from `tokens.json`, so a rebrand is a single edit and the three stay in sync.
+
+Audience: developers who build on it, tech leads who pick it, and product people who need to trust what it is built on.
 
 ## Operating Context
 
@@ -34,7 +42,18 @@ One token file drives three platforms. The web theme, every Flutter app's theme 
 
 ## Brand Commitments
 
-None confirmed. The user asked for a premium SaaS platform look; the visual world is decided later, not here.
+Visual world: none confirmed for the apps a fork builds; the docs site uses the Terminal matte world in `apps/docs/DESIGN.md`.
+
+Voice, for the docs site, the README and any copy about the stack:
+
+- Serious and calm. A senior engineer explaining a choice to a peer, not a launch announcement.
+- Name the mechanism, not an adjective. Write "a script fails the build if a service reads the auth collections", not "secure".
+- Every claim points to a file, a command or a check. No numbers, benchmarks, token counts or testimonials that cannot be shown.
+- Say what is missing. "What it is not" and the roadmap stay on the page; they are why a product person can trust the rest.
+- Never "production-ready", "secure" or "ultimate" on their own. Say production-grade foundations, and list the gaps.
+- On AI: state the problem (fast code with no rules is hard to deploy and maintain) and the fix. Do not mock people who build with AI.
+- Words to use: rules, contract, boundary, check, generate, workspace, foundation. Words to avoid: magic, effortless, blazing,
+  revolutionary, seamless, supercharge, vibe.
 
 ## Evidence on Hand
 

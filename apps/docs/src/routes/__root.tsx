@@ -35,7 +35,11 @@ export const Route = createRootRoute({
 		meta: [
 			{ charSet: "utf-8" },
 			{ content: "width=device-width, initial-scale=1", name: "viewport" },
-			{ content: "Documentation for gentlemans-stack.", name: "description" },
+			{
+				content:
+					"A SaaS foundation for teams that build with AI: web, mobile and APIs in one Nx monorepo, with sign-in, an admin portal, workspaces and written rules that assistants follow.",
+				name: "description",
+			},
 			{ title: "gentlemans-stack docs" },
 		],
 	}),

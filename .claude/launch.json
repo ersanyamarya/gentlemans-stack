@@ -26,6 +26,12 @@
         "--strictPort"
       ],
       "port": 5173
+    },
+    {
+      "name": "docs",
+      "runtimeExecutable": "pnpm",
+      "runtimeArgs": ["nx", "run", "docs:dev"],
+      "port": 4400
     }
   ]
 }
