@@ -1,6 +1,6 @@
 <svg aria-labelledby="lockup-title lockup-desc" role="img" viewBox="0 0 366 96" xmlns="http://www.w3.org/2000/svg">
-	<title id="lockup-title">gentlemans-stack</title>
-	<desc id="lockup-desc">A low top hat with a green band, cocked over the g of the name gentlemans-stack.</desc>
+	<title id="lockup-title">Gentleman's Stack</title>
+	<desc id="lockup-desc">A low top hat with a green band, cocked over the G of the name Gentleman's Stack.</desc>
 	<style>
 	.ink {
 		fill: #0b1a12;
@@ -34,7 +34,7 @@
 		<rect class="ink" height="8" rx="4" width="84" x="-42" y="-4" />
 	</g>
 	<text class="wm" x="90" y="62">
-		gentlemans-
-		<tspan class="signal">stack</tspan>
+		Gentleman's
+		<tspan class="signal">Stack</tspan>
 	</text>
 </svg>

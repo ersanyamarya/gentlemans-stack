@@ -1,6 +1,6 @@
 ---
 title: Roadmap
-description: The roadmap of gentlemans-stack, with what is built, what is planned and what is not started.
+description: The roadmap of Gentleman's Stack, with what is built, what is planned and what is not started.
 ---
 
 # Roadmap

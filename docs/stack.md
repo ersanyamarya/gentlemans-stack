@@ -1,6 +1,6 @@
 ---
 title: Stack
-description: The technology choices of gentlemans-stack, why each one was picked, the other options and the cost of each choice.
+description: The technology choices of Gentleman's Stack, why each one was picked, the other options and the cost of each choice.
 status: verified
 ---
 
@@ -320,7 +320,7 @@ in the [README](../README.md).
   installed dependency or the standard library. Maintainer to confirm.
 - Other options. ESLint with Prettier, Oxlint, Husky for hooks.
 - Trade-off. Biome's config is shared: `biome.shared.jsonc`, `.editorconfig` and every Flutter app's
-  `analysis_options.yaml` are identical across gentlemans-stack projects, so they change in the stack. Type-aware rules
+  `analysis_options.yaml` are identical across Gentleman's Stack projects, so they change in the stack. Type-aware rules
   cost about 10 seconds per run, so the after-edit hook skips them and they run in `pnpm run check` and the pre-commit hook.
 - Status. Built.
 

@@ -1,6 +1,6 @@
 # docs
 
-The gentlemans-stack documentation site, a TanStack Start app with Fumadocs. It reads Markdown in place: the
+The Gentleman's Stack documentation site, a TanStack Start app with Fumadocs. It reads Markdown in place: the
 pages listed from the repo's top-level `docs/` folder, and every package README as the Reference section.
 
 ## How it works

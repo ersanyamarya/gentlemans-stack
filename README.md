@@ -1,6 +1,6 @@
-# GentlemansStack
+# Gentleman's Stack
 
-[![gentlemans-stack: good manners for AI-written code](apps/docs/public/og-image.png)](https://gentlemans-stack.sanyamarya.com)
+[![Gentleman's Stack: good manners for AI-written code](apps/docs/public/og-image.png)](https://gentlemans-stack.sanyamarya.com)
 
 **Good manners for AI-written code.**
 
@@ -11,7 +11,7 @@ It is a boilerplate, not a framework and not a product. No product code ships he
 (`models/todo-model` → `contracts/todo-contracts` → `domains/todo-domain` → `services/todo-service` → `apps/todo-ui`) is a
 worked example to generate from and diff against.
 
-GentlemansStack is made by [Sanyam Arya](https://sanyamarya.com).
+Gentleman's Stack is made by [Sanyam Arya](https://sanyamarya.com).
 
 ## What you get
 

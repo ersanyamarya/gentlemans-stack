@@ -49,7 +49,7 @@ const clientLoaders = {
 const NAV_TITLE = (
 	<span className="flex items-center gap-2 font-semibold">
 		<LogoMark className="size-6" />
-		gentlemans-stack
+		Gentleman's Stack
 	</span>
 );
 

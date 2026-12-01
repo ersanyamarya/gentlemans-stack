@@ -1,6 +1,6 @@
 # Doc template
 
-The shared shape for a gentlemans-stack project's docs. The stack's docs-lint script checks the required headings and links.
+The shared shape for a Gentleman's Stack project's docs. The stack's docs-lint script checks the required headings and links.
 Sections marked **required** must exist in that order. **Optional** sections go where shown, or are left out.
 Product-specific content goes in the marked project sections, never in the shared ones.
 

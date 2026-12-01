@@ -54,7 +54,7 @@ body{width:${SIZE.width}px;height:${SIZE.height}px;overflow:hidden;background:${
 		<rect fill="${accent}" height="6" width="42" x="-21" y="-19"/>
 		<rect fill="${text}" height="8" rx="4" width="84" x="-42" y="-4"/>
 	</g></svg>
-	<span>gentlemans-<span class="signal">stack</span></span>
+	<span>Gentleman's <span class="signal">Stack</span></span>
 </div>
 <div class="message"><p class="eyebrow">${EYEBROW}</p><h1 class="headline">${HEADLINE}</h1></div>
 <div class="foot"><span>${FACTS}</span><span class="signal">${ADDRESS}</span></div>`;

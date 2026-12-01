@@ -1,6 +1,6 @@
 /** The site's public address. Canonical links and Open Graph URLs start from it; scripts/write-sitemap.mjs and public/robots.txt repeat it. */
 export const SITE_URL = "https://gentlemans-stack.sanyamarya.com";
-export const SITE_NAME = "gentlemans-stack";
+export const SITE_NAME = "Gentleman's Stack";
 export const GITHUB_URL = "https://github.com/ersanyamarya/gentlemans-stack";
 export const SITE_DESCRIPTION =
 	"A SaaS foundation for teams that build with AI: web, mobile and APIs in one Nx monorepo, with sign-in, an admin portal, workspaces and written rules that assistants follow.";
@@ -8,7 +8,7 @@ export const AUTHOR = { name: "Sanyam Arya", url: "https://sanyamarya.com" };
 
 /** Rendered by `pnpm nx run image-gen-tools:docs-card`. */
 const OG_IMAGE = {
-	alt: "gentlemans-stack: Good manners for AI-written code. Vibing with values.",
+	alt: "Gentleman's Stack: Good manners for AI-written code. Vibing with values.",
 	height: "630",
 	url: `${SITE_URL}/og-image.png`,
 	width: "1200",

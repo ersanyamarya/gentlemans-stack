@@ -114,7 +114,7 @@ const HomePage = () => {
 			<header className="mx-auto flex w-full max-w-6xl flex-wrap items-center justify-between gap-x-6 gap-y-3 px-6 py-5">
 				<span className="flex items-center gap-2 font-semibold tracking-tight">
 					<LogoMark className="size-7" />
-					gentlemans-stack
+					Gentleman's Stack
 				</span>
 				<nav aria-label="Primary" className="flex items-center gap-4 text-sm sm:gap-6">
 					<Link className={`rounded-sm hover:underline ${FOCUS}`} params={{ _splat: "architecture" }} to="/docs/$">
@@ -130,7 +130,8 @@ const HomePage = () => {
 				</nav>
 			</header>
 
-			<main className="relative isolate">
+			{/* z-10 lifts main's layer, and the hat inside it, above the footer, so the hat lands in front of the wordmark. */}
+			<main className="relative isolate z-10">
 				<section className="relative" data-hero>
 					<div
 						aria-hidden="true"
@@ -164,7 +165,7 @@ const HomePage = () => {
 							</p>
 						</div>
 						<div className="relative">
-							<JourneyHat className="-top-20 -left-4 lg:-left-24" size={128} />
+							<JourneyHat className="-top-20 right-0 lg:-top-22 lg:right-auto lg:-left-16" size={128} />
 							<HeroStart />
 						</div>
 					</div>
@@ -326,13 +327,13 @@ const HomePage = () => {
 			<footer className="border-border border-t">
 				<div className="mx-auto w-full max-w-6xl overflow-x-clip px-6 pt-24 pb-4">
 					<p className="relative inline-block font-bold font-sans text-[min(9.5vw,7.5rem)] leading-none tracking-tight">
-						<HatStop className="-top-[0.3em] -left-[0.22em] size-[0.8em]" />
-						gentlemans-<span className="text-primary">stack</span>
+						<HatStop className="top-[-0.8em] left-[-0.5em] size-[1.4em]" />
+						Gentleman's <span className="text-primary">Stack</span>
 					</p>
 				</div>
 				<div className="mx-auto flex w-full max-w-6xl flex-wrap items-center justify-between gap-3 px-6 py-8 text-muted-foreground text-sm">
 					<span>
-						gentlemans-stack, made by{" "}
+						Gentleman's Stack, made by{" "}
 						<a className={`rounded-sm font-medium text-foreground hover:underline ${FOCUS}`} href={AUTHOR.url}>
 							Sanyam Arya
 						</a>
