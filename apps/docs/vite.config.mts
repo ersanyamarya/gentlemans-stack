@@ -6,14 +6,16 @@ import { fumadocsMdx } from "fumadocs-mdx/vite";
 import { defineConfig } from "vite";
 
 export default defineConfig({
-	// GitHub Pages serves the project site under /gentlemans-stack/; Start derives the router basepath from `base`.
-	base: "/gentlemans-stack/",
+	// The site lives at the root of its own domain (gentlemans-stack.sanyamarya.com); Start derives the router basepath from `base`.
+	base: "/",
 	cacheDir: "../../node_modules/.vite/apps/docs",
 	plugins: [
 		fumadocsMdx(),
 		tanstackStart({
 			// Crawling starts at these pages and follows links; the search index is linked from nowhere.
-			pages: [{ path: "/docs/backlog" }, { path: "/api/search.json" }],
+			// "/" itself is taken by the SPA shell below (the dedupe is by path string), so the real home page is requested with a
+			// query that the output path drops.
+			pages: [{ path: "/?home" }, { path: "/docs/backlog" }, { path: "/api/search.json" }],
 			prerender: { crawlLinks: true, enabled: true },
 			// The SPA shell (the root route with no page) becomes 404.html, which Pages serves for unknown paths; the client
 			// then renders the root's not-found page for whatever URL it was opened at.

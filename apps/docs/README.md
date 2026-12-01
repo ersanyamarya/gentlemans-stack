@@ -6,7 +6,7 @@ pages listed from the repo's top-level `docs/` folder, and every package README 
 ## How it works
 
 Each page lives once, and agents read the same file the site builds from. The build prerenders every page to static HTML for
-GitHub Pages under `/gentlemans-stack/`; there is no server at runtime.
+GitHub Pages at `https://gentlemans-stack.sanyamarya.com/`; there is no server at runtime.
 
 - Content: `source.config.ts` takes the `docs/` pages from `site-pages.json` and reads the root README, the local
   infrastructure README and every package README as the Reference section, grouped by top-level folder. A page needs
@@ -24,12 +24,12 @@ GitHub Pages under `/gentlemans-stack/`; there is no server at runtime.
 ## Commands
 
 ```bash
-pnpm nx run docs:dev               # run the site at http://localhost:4400/gentlemans-stack/
+pnpm nx run docs:dev               # run the site at http://localhost:4400/
 pnpm nx run docs:test              # run the plugin specs
 pnpm nx run docs:typecheck         # type-check the app
 pnpm nx run docs:build             # prerender the site into apps/docs/dist/client
 pnpm nx run docs:generate-source   # write .source/ with fumadocs-mdx
-pnpm nx run docs:serve-pages       # build, then serve dist/client at http://localhost:4410/gentlemans-stack/ the way GitHub Pages does (folder URLs, 404.html for unknown paths), with no Node server behind the pages
+pnpm nx run docs:serve-pages       # build, then serve dist/client at http://localhost:4410/ the way GitHub Pages does (folder URLs, 404.html for unknown paths), with no Node server behind the pages
 ```
 
 The root script `pnpm docs:check-links` builds, runs `scripts/check-built-links.mjs` over `dist/client` and fails on any internal link or asset that would answer 404 on Pages: a missing file or folder index, a path outside `/gentlemans-stack/`, or a

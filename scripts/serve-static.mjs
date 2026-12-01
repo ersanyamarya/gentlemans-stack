@@ -24,7 +24,8 @@ if (!(dirArg && baseArg)) {
 }
 
 const root = path.resolve(dirArg);
-const base = `/${baseArg.replace(/^\/+|\/+$/g, "")}/`;
+const trimmedBase = baseArg.replace(/^\/+|\/+$/g, "");
+const base = trimmedBase ? `/${trimmedBase}/` : "/";
 const port = Number(process.env.PORT ?? 4410);
 
 if (!statSync(root, { throwIfNoEntry: false })?.isDirectory()) {

@@ -56,7 +56,7 @@ the span names are real.
 
 ## Constraints
 
-- Static prerender under the `/gentlemans-stack/` base path; assets use `import.meta.env.BASE_URL`.
+- Static prerender at the root of `gentlemans-stack.sanyamarya.com`; assets use `import.meta.env.BASE_URL`.
 - WCAG AA in light and dark, visible focus, no horizontal scroll at 375, 768 and 1280 px.
 - Reduced motion removes scroll-driven and autoplay motion.
 - Core Web Vitals: hero text in the first HTML, fonts preloaded, no layout shift.

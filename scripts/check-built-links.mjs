@@ -17,9 +17,10 @@ if (isHelpRequested(args)) {
 	process.exit(0);
 }
 
-const [dirArg = "apps/docs/dist/client", baseArg = "gentlemans-stack"] = args;
+const [dirArg = "apps/docs/dist/client", baseArg = "/"] = args;
 const distDir = resolve(dirArg);
-const base = `/${baseArg.replace(/^\/+|\/+$/g, "")}/`;
+const trimmedBase = baseArg.replace(/^\/+|\/+$/g, "");
+const base = trimmedBase ? `/${trimmedBase}/` : "/";
 
 if (!statSync(distDir, { throwIfNoEntry: false })?.isDirectory()) {
 	throw new Error(`No build output at ${distDir}. Run pnpm docs:build first.`);

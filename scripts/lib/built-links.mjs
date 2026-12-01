@@ -52,7 +52,7 @@ const createIdLookup = () => {
  * Checks every `href` and `src` in the built HTML of `distDir` that points inside the site (an absolute path, or a relative
  * one). A link is broken when GitHub Pages would answer 404: the file or folder index is missing, or the target page has
  * no element with the `#hash` id. Query strings are ignored; links outside the site (https:, mailto:) are not checked.
- * `base` is the Pages base path, `/gentlemans-stack/`.
+ * `base` is the Pages base path, `/`.
  */
 export const findBrokenLinks = (distDir, base) => {
 	const idsOf = createIdLookup();
