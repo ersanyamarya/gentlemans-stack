@@ -1,6 +1,6 @@
-<svg aria-labelledby="lockup-title lockup-desc" role="img" viewBox="0 0 380 96" xmlns="http://www.w3.org/2000/svg">
+<svg aria-labelledby="lockup-title lockup-desc" role="img" viewBox="0 0 366 96" xmlns="http://www.w3.org/2000/svg">
 	<title id="lockup-title">gentlemans-stack</title>
-	<desc id="lockup-desc">A tilted top hat with a green band, beside the name gentlemans-stack.</desc>
+	<desc id="lockup-desc">A low top hat with a green band, cocked over the g of the name gentlemans-stack.</desc>
 	<style>
 	.ink {
 		fill: #0b1a12;
@@ -28,12 +28,12 @@
 		}
 	}
 	</style>
-	<g transform="rotate(-18 48 48)">
-		<rect class="ink" height="38" rx="3" width="40" x="28" y="16" />
-		<rect class="signal" height="8" width="40" x="28" y="40" />
-		<rect class="ink" height="9" rx="4.5" width="76" x="10" y="58" />
+	<g transform="translate(48 55) rotate(-28)">
+		<rect class="ink" height="24" rx="3" width="42" x="-21" y="-32" />
+		<rect class="signal" height="6" width="42" x="-21" y="-19" />
+		<rect class="ink" height="8" rx="4" width="84" x="-42" y="-4" />
 	</g>
-	<text class="wm" x="104" y="58">
+	<text class="wm" x="90" y="62">
 		gentlemans-
 		<tspan class="signal">stack</tspan>
 	</text>

@@ -1,7 +1,7 @@
 import type { SVGProps } from "react";
 
 /**
- * The stack's mark: a top hat tilted to the left. The crown and brim take the text color and the band takes the primary
+ * The stack's mark: a low top hat cocked to the left, so beside the wordmark it reads as the g wearing it. The crown and brim take the text color and the band takes the primary
  * color, so a token rebrand recolors it. Decorative by default; pass `title` to name it for assistive technology.
  */
 export const LogoMark = ({ title, ...props }: SVGProps<SVGSVGElement> & { title?: string }) => (
@@ -17,10 +17,10 @@ export const LogoMark = ({ title, ...props }: SVGProps<SVGSVGElement> & { title?
 		{...props}
 	>
 		{title ? <title>{title}</title> : null}
-		<g transform="rotate(-18 48 48)">
-			<rect height="38" rx="3" width="40" x="28" y="16" />
-			<rect fill="var(--primary)" height="8" width="40" x="28" y="40" />
-			<rect height="9" rx="4.5" width="76" x="10" y="58" />
+		<g transform="translate(48 55) rotate(-28)">
+			<rect height="24" rx="3" width="42" x="-21" y="-32" />
+			<rect fill="var(--primary)" height="6" width="42" x="-21" y="-19" />
+			<rect height="8" rx="4" width="84" x="-42" y="-4" />
 		</g>
 	</svg>
 );

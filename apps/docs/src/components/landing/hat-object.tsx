@@ -13,9 +13,9 @@ const BAND = "var(--hat-accent, var(--primary))";
 const STEP = 2;
 
 const PARTS = {
-	band: { color: BAND, height: 19, radius: 50, top: -3.5 },
-	brim: { color: INK, height: 22, radius: 91, top: 21.5 },
-	crown: { color: INK, height: 91, radius: 48, top: -70 },
+	band: { color: BAND, height: 14, radius: 52, top: -5 },
+	brim: { color: INK, height: 19, radius: 100, top: 21.5 },
+	crown: { color: INK, height: 58, radius: 50, top: -37 },
 } satisfies Record<string, Part>;
 
 const discs = (part: Part, name: string, scale: number) => {
@@ -55,7 +55,7 @@ export const HatObject = ({ className, scale = 1 }: HatObjectProps) => {
 					<div
 						className="relative size-full"
 						data-hat-tilt
-						style={{ transform: "rotateX(-24deg) rotateZ(-16deg)", transformStyle: "preserve-3d" }}
+						style={{ transform: "rotateX(-24deg) rotateZ(-26deg)", transformStyle: "preserve-3d" }}
 					>
 						<div
 							className="relative size-full"
