@@ -53,3 +53,72 @@ html {
 	--color-fd-secondary: var(--muted);
 	--color-fd-secondary-foreground: var(--foreground);
 }
+
+/* Landing motion. The hidden start states exist only when JavaScript is running and motion is allowed, so the prerendered page,
+   no-JS visitors and reduced-motion visitors all see the finished page. */
+@media (prefers-reduced-motion: no-preference) {
+	.js [data-reveal] {
+		opacity: 0;
+		transform: translateY(14px);
+	}
+
+	.js [data-hero-word] {
+		transform: translateY(105%);
+	}
+
+	.js [data-type-line] {
+		visibility: hidden;
+	}
+}
+
+[data-cursor] {
+	display: inline-block;
+	width: 0.55ch;
+	height: 1.1em;
+	margin-left: 2px;
+	vertical-align: text-bottom;
+	background: var(--primary);
+	animation: cursor-blink 1s steps(2, start) infinite;
+}
+
+@keyframes cursor-blink {
+	to {
+		visibility: hidden;
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	[data-cursor] {
+		animation: none;
+	}
+}
+
+/* Hero: a faint grid that fades out toward the edges, and a glow that follows the pointer. */
+[data-hero-grid] {
+	background-image:
+		linear-gradient(
+			to right,
+			color-mix(in oklab, var(--border) 70%, transparent) 1px,
+			transparent 1px
+		),
+		linear-gradient(
+			to bottom,
+			color-mix(in oklab, var(--border) 70%, transparent) 1px,
+			transparent 1px
+		);
+	background-size: 44px 44px;
+	mask-image: radial-gradient(
+		ellipse 70% 80% at 60% 40%,
+		black 30%,
+		transparent 75%
+	);
+}
+
+[data-hero-glow] {
+	background: radial-gradient(
+		circle closest-side,
+		color-mix(in oklab, var(--primary) 22%, transparent),
+		transparent
+	);
+	opacity: 0;
+}

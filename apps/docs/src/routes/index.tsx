@@ -78,6 +78,8 @@ const AI_COMMANDS = [
 	{ text: "node scripts/docs-lint.mjs" },
 ] as const;
 
+const HEADLINE = "A SaaS starting point you can change safely, with or without an AI assistant.".split(" ");
+
 const H2 = "text-balance font-bold text-3xl tracking-tight md:text-4xl";
 const SECTION = "mx-auto w-full max-w-6xl px-6 py-20";
 
@@ -106,29 +108,45 @@ const HomePage = () => {
 			</header>
 
 			<main>
-				<section className="mx-auto grid w-full max-w-6xl items-center gap-10 px-6 pt-14 pb-20 md:pt-20 lg:grid-cols-[1.1fr_1fr]">
-					<div>
-						<h1 className="max-w-3xl text-balance font-bold text-4xl leading-[1.05] tracking-tight md:text-6xl">
-							A SaaS starting point you can change safely, with or without an AI assistant.
-						</h1>
-						<p className="mt-6 max-w-xl text-pretty text-lg text-muted-foreground md:text-xl">
-							Web, mobile and APIs in one Nx monorepo. You clone it and build on top. Only a small Todo example ships, to generate
-							from and diff against.
-						</p>
-						<div className="mt-8 flex flex-wrap gap-3">
-							<Link
-								className={`${BUTTON} bg-primary text-primary-foreground hover:bg-primary/90`}
-								params={{ _splat: "architecture" }}
-								to="/docs/$"
-							>
-								Read the docs
-							</Link>
-							<a className={`${BUTTON} border border-border bg-card hover:bg-muted`} href={GITHUB}>
-								View on GitHub
-							</a>
+				<section className="relative isolate overflow-hidden" data-hero>
+					<div aria-hidden="true" className="absolute inset-0 -z-10" data-hero-grid />
+					<div
+						aria-hidden="true"
+						className="-translate-1/2 pointer-events-none absolute top-0 left-0 -z-10 size-[34rem] rounded-full"
+						data-hero-glow
+					/>
+					<div className="mx-auto grid w-full max-w-6xl items-center gap-10 px-6 pt-14 pb-24 md:pt-20 lg:grid-cols-[1.1fr_1fr]">
+						<div>
+							<h1 className="max-w-3xl text-balance font-bold text-4xl leading-[1.05] tracking-tight md:text-6xl">
+								{HEADLINE.map((word) => (
+									<span key={word}>
+										<span className="inline-block overflow-hidden align-bottom">
+											<span className="inline-block" data-hero-word>
+												{word}
+											</span>
+										</span>{" "}
+									</span>
+								))}
+							</h1>
+							<p className="mt-6 max-w-xl text-pretty text-lg text-muted-foreground md:text-xl" data-reveal>
+								Web, mobile and APIs in one Nx monorepo. You clone it and build on top. Only a small Todo example ships, to generate
+								from and diff against.
+							</p>
+							<div className="mt-8 flex flex-wrap gap-3" data-reveal>
+								<Link
+									className={`${BUTTON} bg-primary text-primary-foreground hover:bg-primary/90`}
+									params={{ _splat: "architecture" }}
+									to="/docs/$"
+								>
+									Read the docs
+								</Link>
+								<a className={`${BUTTON} border border-border bg-card hover:bg-muted`} href={GITHUB}>
+									View on GitHub
+								</a>
+							</div>
 						</div>
+						<Terminal lines={QUICK_START} title="quick start" typed />
 					</div>
-					<Terminal lines={QUICK_START} title="quick start" />
 				</section>
 
 				<section aria-labelledby="areas-heading" className={SECTION}>
@@ -137,7 +155,7 @@ const HomePage = () => {
 					</h2>
 					<ul className="mt-8 divide-y divide-border overflow-hidden rounded-xl border border-border bg-card">
 						{AREAS.map((area) => (
-							<li key={area.key}>
+							<li data-reveal key={area.key}>
 								<Link
 									className={`group grid items-baseline gap-1 px-5 py-4 transition-colors hover:bg-muted md:grid-cols-[11rem_1fr_auto] md:gap-6 ${FOCUS}`}
 									params={{ _splat: area.page }}
@@ -169,7 +187,7 @@ const HomePage = () => {
 					</p>
 					<dl className="mt-8 divide-y divide-border overflow-hidden rounded-xl border border-border bg-card">
 						{PRINCIPLES.map(([slug, detail]) => (
-							<div className="grid gap-1 px-5 py-4 md:grid-cols-[14rem_1fr] md:gap-6" key={slug}>
+							<div className="grid gap-1 px-5 py-4 md:grid-cols-[14rem_1fr] md:gap-6" data-reveal key={slug}>
 								<dt className="font-medium font-mono text-sm">{slug}</dt>
 								<dd className="text-muted-foreground">{detail}</dd>
 							</div>
@@ -207,7 +225,7 @@ const HomePage = () => {
 					</h2>
 					<dl className="mt-8 divide-y divide-border overflow-hidden rounded-xl border border-border bg-card">
 						{STATUS.map(([key, value, note]) => (
-							<div className="grid gap-1 px-5 py-4 md:grid-cols-[9rem_12rem_1fr] md:gap-6" key={key}>
+							<div className="grid gap-1 px-5 py-4 md:grid-cols-[9rem_12rem_1fr] md:gap-6" data-reveal key={key}>
 								<dt className="font-medium font-mono text-sm">{key}</dt>
 								<dd className="font-mono text-primary text-sm">{value}</dd>
 								<dd className="text-muted-foreground">{note}</dd>

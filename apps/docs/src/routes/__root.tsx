@@ -11,6 +11,8 @@ const SEARCH_OPTIONS = { options: { api: `${import.meta.env.BASE_URL}api/search.
 const RootComponent = () => (
 	<html lang="en" suppressHydrationWarning>
 		<head>
+			{/* biome-ignore lint/security/noDangerouslySetInnerHtml: fixed first-party script constant, never user input */}
+			<script dangerouslySetInnerHTML={{ __html: "document.documentElement.classList.add('js')" }} />
 			<HeadContent />
 		</head>
 		<body className="flex min-h-screen flex-col">

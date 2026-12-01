@@ -6,7 +6,17 @@ type Line = { comment?: boolean; text: string };
  * A command block in a dev-tool frame: a title bar, `$` prompts that are not copied, and one button that copies every
  * command. Comment lines are shown but left out of the copy.
  */
-export const Terminal = ({ className, lines, title }: { className?: string; lines: readonly Line[]; title: string }) => {
+export const Terminal = ({
+	className,
+	lines,
+	title,
+	typed = false,
+}: {
+	className?: string;
+	lines: readonly Line[];
+	title: string;
+	typed?: boolean;
+}) => {
 	const [copied, setCopied] = useState(false);
 	const copy = useCallback(async () => {
 		await navigator.clipboard.writeText(
@@ -20,7 +30,10 @@ export const Terminal = ({ className, lines, title }: { className?: string; line
 	}, [lines]);
 
 	return (
-		<figure className={`overflow-hidden rounded-xl border border-border bg-card shadow-sm ${className ?? ""}`}>
+		<figure
+			className={`overflow-hidden rounded-xl border border-border bg-card shadow-sm ${className ?? ""}`}
+			data-terminal={typed ? "typed" : undefined}
+		>
 			<figcaption className="flex items-center justify-between border-border border-b bg-muted/60 px-4 py-2 font-mono text-muted-foreground text-xs">
 				<span>{title}</span>
 				<button
@@ -31,19 +44,19 @@ export const Terminal = ({ className, lines, title }: { className?: string; line
 					{copied ? "Copied" : "Copy"}
 				</button>
 			</figcaption>
-			<pre className="overflow-x-auto p-4 font-mono text-sm leading-7">
+			<pre className="whitespace-pre-wrap break-all p-4 font-mono text-sm leading-7">
 				<code>
 					{lines.map((line) =>
 						line.comment ? (
-							<span className="block text-muted-foreground" key={line.text}>
-								{line.text}
+							<span className="block text-muted-foreground" data-type-line={typed ? "" : undefined} key={line.text}>
+								<span data-type-text>{line.text}</span>
 							</span>
 						) : (
-							<span className="block" key={line.text}>
+							<span className="block" data-type-line={typed ? "" : undefined} key={line.text}>
 								<span aria-hidden="true" className="select-none text-primary">
 									${" "}
 								</span>
-								{line.text}
+								<span data-type-text>{line.text}</span>
 							</span>
 						)
 					)}
