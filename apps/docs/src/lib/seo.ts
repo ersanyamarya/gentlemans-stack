@@ -16,10 +16,11 @@ const OG_IMAGE = {
 
 /**
  * Head tags for one page: title, description, canonical link, and the Open Graph and X card tags that link previews read.
- * `path` is the page's path from the site root, starting with a slash.
+ * `path` is the page's path from the site root, starting with a slash. The URL ends in a slash, because GitHub Pages serves
+ * each page as `<path>/index.html` and redirects the bare path there.
  */
 export const pageHead = ({ description, path, title }: { description: string; path: string; title: string }) => {
-	const url = `${SITE_URL}${path}`;
+	const url = `${SITE_URL}${path.endsWith("/") ? path : `${path}/`}`;
 	return {
 		links: [{ href: url, rel: "canonical" }],
 		meta: [
