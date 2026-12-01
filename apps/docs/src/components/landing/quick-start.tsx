@@ -1,4 +1,4 @@
-import { type ChangeEvent, type FormEvent, type ReactNode, type SyntheticEvent, useEffect, useId, useState } from "react";
+import { type ChangeEvent, type FormEvent, type ReactNode, type SyntheticEvent, useEffect, useId, useRef, useState } from "react";
 import {
 	buildQuickStart,
 	EMPTY_FIELDS,
@@ -12,15 +12,16 @@ import {
 } from "../../lib/quick-start";
 import { Panel } from "./panel";
 import { Terminal } from "./terminal";
+import { setQuickStartFields, useQuickStartFields } from "./use-quick-start-fields";
 
 const preventSubmit = (event: FormEvent) => event.preventDefault();
 
 const DEFAULT_COMMANDS = buildQuickStart(EMPTY_FIELDS) as QuickStartData;
 
-const INPUT =
+export const INPUT =
 	"mt-1.5 block w-full rounded-md border border-muted-foreground bg-background px-3 py-2 font-mono text-sm placeholder:text-muted-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring aria-invalid:border-destructive aria-invalid:border-2";
 
-const Field = ({
+export const Field = ({
 	children,
 	error,
 	hint,
@@ -56,30 +57,27 @@ const Field = ({
  */
 export const QuickStart = () => {
 	const ids = { displayName: useId(), orgId: useId(), repo: useId(), slug: useId() };
-	const [fields, setFields] = useState<Fields>(EMPTY_FIELDS);
-	const [good, setGood] = useState<QuickStartData>(DEFAULT_COMMANDS);
+	const fields = useQuickStartFields();
+	const lastGood = useRef<QuickStartData>(DEFAULT_COMMANDS);
 	const [open, setOpen] = useState(false);
 
 	const errors: Errors = validate(fields);
 	const stale = hasErrors(errors);
 	const moreInvalid = Boolean(errors.orgId ?? errors.repo);
 
-	const update = (next: Fields) => {
-		setFields(next);
-		const built = buildQuickStart(next);
-		if (built) {
-			setGood(built);
-		}
-	};
+	const built = buildQuickStart(fields);
+	if (built) {
+		lastGood.current = built;
+	}
+	const good = lastGood.current;
+	const update = (next: Fields) => setQuickStartFields(next);
 	const on = (key: keyof Fields) => (event: ChangeEvent<HTMLInputElement>) => update({ ...fields, [key]: event.target.value });
 
 	// A `?name=` in the address bar prefills the field. It is read after hydration so the prerendered HTML stays the default.
 	useEffect(() => {
 		const slug = slugFromQuery(new URLSearchParams(location.search).get("name"));
 		if (slug) {
-			const next = { ...EMPTY_FIELDS, slug };
-			setFields(next);
-			setGood(buildQuickStart(next) ?? DEFAULT_COMMANDS);
+			setQuickStartFields({ ...EMPTY_FIELDS, slug });
 		}
 	}, []);
 

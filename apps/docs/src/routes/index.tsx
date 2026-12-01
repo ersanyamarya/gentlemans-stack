@@ -4,13 +4,13 @@ import { ThemeSwitch } from "fumadocs-ui/layouts/shared/slots/theme-switch";
 import { useRef } from "react";
 import { AreaList } from "../components/landing/area-list";
 import { FileGlyph, FolderGlyph } from "../components/landing/glyphs";
+import { HeroStart } from "../components/landing/hero-start";
 import { LayerWalk } from "../components/landing/layer-walk";
 import { Panel } from "../components/landing/panel";
 import { QuickStart } from "../components/landing/quick-start";
 import { RebrandDemo } from "../components/landing/rebrand-demo";
 import { Terminal } from "../components/landing/terminal";
 import { useLandingMotion } from "../components/landing/use-landing-motion";
-import { buildQuickStart, EMPTY_FIELDS } from "../lib/quick-start";
 
 const GITHUB = "https://github.com/ersanyamarya/gentlemans-stack";
 
@@ -67,12 +67,6 @@ const STATUS = [
 	["production", "not finished", "Email delivery, background jobs and billing are on the roadmap."],
 ] as const;
 
-/** The hero teaser: the default one-command download, built by the same code as the interactive quick start below. */
-const HERO_COMMANDS = [
-	...(buildQuickStart(EMPTY_FIELDS)?.blocks[0]?.lines ?? []),
-	{ comment: true, text: "# your own name? type it in the quick start below" },
-] as const;
-
 const AI_COMMANDS = [
 	{ text: "pnpm nx g @gentlemans-stack/nx-plugin:<generator> --dry-run" },
 	{ text: "pnpm verify" },
@@ -91,7 +85,7 @@ const AI_FILES = [
 	{ depth: 0, folder: false, name: "docs/README.md", note: "the docs map" },
 ] as const;
 
-const HEADLINE = "A SaaS starting point you can change safely, with or without an AI assistant.".split(" ");
+const HEADLINE = "Start your SaaS from a codebase that is safe to change.".split(" ");
 
 const H2 = "text-balance font-bold text-3xl tracking-tight md:text-4xl";
 const SECTION = "mx-auto w-full max-w-6xl px-6 py-24";
@@ -103,12 +97,12 @@ const HomePage = () => {
 
 	return (
 		<div className="bg-background text-foreground" ref={root}>
-			<header className="mx-auto flex w-full max-w-6xl items-center justify-between px-6 py-5">
+			<header className="mx-auto flex w-full max-w-6xl flex-wrap items-center justify-between gap-x-6 gap-y-3 px-6 py-5">
 				<span className="flex items-center gap-2 font-semibold tracking-tight">
 					<LogoMark className="size-7" />
 					gentlemans-stack
 				</span>
-				<nav aria-label="Primary" className="flex items-center gap-6 text-sm">
+				<nav aria-label="Primary" className="flex items-center gap-4 text-sm sm:gap-6">
 					<Link className={`rounded-sm hover:underline ${FOCUS}`} params={{ _splat: "architecture" }} to="/docs/$">
 						Docs
 					</Link>
@@ -132,9 +126,9 @@ const HomePage = () => {
 						<div className="absolute inset-0" data-hero-grid />
 						<div className="-translate-1/2 absolute top-0 left-0 size-[34rem] rounded-full" data-hero-glow />
 					</div>
-					<div className="mx-auto grid w-full max-w-6xl items-center gap-10 px-6 pt-14 pb-24 md:pt-20 lg:grid-cols-[1.1fr_1fr]">
+					<div className="mx-auto grid w-full max-w-6xl items-center gap-10 px-6 pt-10 pb-20 md:pt-14 lg:grid-cols-[1.1fr_1fr] lg:gap-14">
 						<div>
-							<h1 className="max-w-3xl text-balance font-bold text-4xl leading-[1.05] tracking-tight md:text-6xl">
+							<h1 className="max-w-3xl text-balance font-bold text-4xl leading-[1.08] tracking-tight md:text-5xl 2xl:text-6xl">
 								{HEADLINE.map((word) => (
 									<span key={word}>
 										<span className="inline-block overflow-hidden align-bottom">
@@ -146,23 +140,11 @@ const HomePage = () => {
 								))}
 							</h1>
 							<p className="mt-6 max-w-xl text-pretty text-lg text-muted-foreground md:text-xl" data-reveal>
-								Web, mobile and APIs in one Nx monorepo. One command downloads it under your own name, and you build on top. Only a
-								small Todo example ships, to generate from and diff against.
+								Web, mobile and APIs in one Nx monorepo, with written rules that people and AI assistants both follow. Name your
+								project and one command sets it up as yours.
 							</p>
-							<div className="mt-8 flex flex-wrap gap-3" data-reveal>
-								<Link
-									className={`${BUTTON} bg-primary text-primary-foreground hover:bg-primary/90`}
-									params={{ _splat: "architecture" }}
-									to="/docs/$"
-								>
-									Read the docs
-								</Link>
-								<a className={`${BUTTON} border border-border bg-card hover:bg-muted`} href={GITHUB}>
-									View on GitHub
-								</a>
-							</div>
 						</div>
-						<Terminal lines={HERO_COMMANDS} title="quick start" typed />
+						<HeroStart />
 					</div>
 				</section>
 

@@ -1,0 +1,89 @@
+import { Link } from "@tanstack/react-router";
+import { type ChangeEvent, type FormEvent, useId, useRef } from "react";
+import { buildQuickStart, hasErrors, normalizeSlug, type QuickStart as QuickStartData, validate } from "../../lib/quick-start";
+import { Panel } from "./panel";
+import { Field, INPUT } from "./quick-start";
+import { goToStart } from "./scroll-to-start";
+import { setQuickStartFields, useQuickStartFields } from "./use-quick-start-fields";
+
+const FOCUS = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
+
+/**
+ * The hero's one action: name the project, then jump to the commands. The field is the same one the quick start below uses, so
+ * the name carries over. The line under it says what the name becomes.
+ */
+export const HeroStart = () => {
+	const id = useId();
+	const fields = useQuickStartFields();
+	const lastGood = useRef<QuickStartData | undefined>(undefined);
+	const built = buildQuickStart(fields);
+	if (built) {
+		lastGood.current = built;
+	}
+	const slug = (built ?? lastGood.current)?.slug ?? normalizeSlug(fields.slug);
+	const error = validate(fields).slug;
+	const stale = hasErrors(validate(fields));
+
+	const submit = (event: FormEvent) => {
+		event.preventDefault();
+		if (!stale) {
+			goToStart();
+		}
+	};
+	const rename = (event: ChangeEvent<HTMLInputElement>) => setQuickStartFields({ ...fields, slug: event.target.value });
+
+	return (
+		<Panel data-reveal title="start here">
+			<form className="grid gap-5 p-5 md:p-6" noValidate onSubmit={submit}>
+				<Field
+					error={error}
+					hint={error ? undefined : `Creates ${slug}/ with the apps ${slug}-web-app and ${slug}-mobile.`}
+					id={id}
+					label="Name your project"
+				>
+					{(a11y) => (
+						<input
+							{...a11y}
+							autoCapitalize="none"
+							autoComplete="off"
+							autoCorrect="off"
+							className={INPUT}
+							name="hero-project-name"
+							onChange={rename}
+							placeholder="my-app"
+							required
+							spellCheck={false}
+							type="text"
+							value={fields.slug}
+						/>
+					)}
+				</Field>
+				<div className="flex flex-wrap items-center gap-x-5 gap-y-3">
+					<button
+						className={`inline-flex items-center gap-2 rounded-lg bg-primary px-6 py-3 font-semibold text-base text-primary-foreground transition-colors enabled:hover:bg-primary/90 disabled:opacity-50 ${FOCUS}`}
+						disabled={stale}
+						type="submit"
+					>
+						Show my commands
+						<svg aria-hidden="true" className="size-4" fill="none" viewBox="0 0 16 16">
+							<path
+								d="M8 3v10m0 0 4-4m-4 4L4 9"
+								stroke="currentColor"
+								strokeLinecap="round"
+								strokeLinejoin="round"
+								strokeWidth="1.75"
+							/>
+						</svg>
+					</button>
+					<Link
+						className={`rounded-sm text-muted-foreground text-sm underline decoration-border underline-offset-4 hover:text-foreground ${FOCUS}`}
+						params={{ _splat: "architecture" }}
+						to="/docs/$"
+					>
+						Read the docs first
+					</Link>
+				</div>
+			</form>
+		</Panel>
+	);
+};
