@@ -182,3 +182,8 @@ html {
 		}
 	}
 }
+
+/* The quick start form only works with JavaScript; without it the section shows the `my-app` commands alone. */
+html:not(.js) [data-qs-form] {
+	display: none;
+}

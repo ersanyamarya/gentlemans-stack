@@ -18,15 +18,10 @@ point a generator at it and diff against it. Several repo skills and docs name i
 
 ## Git history
 
-Ask. Default is keep. Never run these without a clear yes, because they cannot be undone.
-
-| Choice | Command | Effect |
-| --- | --- | --- |
-| Keep (default) | none | History stays; the user adds their own remote |
-| Detach | `git remote remove origin` | Keeps history, stops pushes reaching the stack's repo |
-| Fresh start | `rm -rf .git && git init && git add -A` | Single clean history; commit stays the user's call |
-
-GitHub template copies already start with one commit and no link to the stack's history, so Detach is rarely needed.
+The script decides from `origin`. A clone whose `origin` is the stack's repo starts fresh: `.git` is deleted and
+`git init` runs, with no commit. Any other history (a GitHub template copy, a repo the user already made) is kept and
+the report says so. Override with `--reset-git` (always delete) or `--keep-git` (never delete). A `tiged` download has
+no `.git`, so it only gets `git init`. Deleting `.git` cannot be undone, so never pass `--reset-git` without a clear yes.
 
 ## What the script rewrites
 
@@ -39,9 +34,8 @@ Tracked and new text files (never `pnpm-lock.yaml`, binaries, `.trail/cache`, `s
 | `<old-scope with _>` (MongoDB user) | `<slug with _>` |
 | `Gentleman's Stack`, `GentlemansStack` | display name, its PascalCase |
 | `com.<old-scope without dashes>` | `--org-id` |
-| old docs domain and its `--cname` flag | `--domain` (or the flag is dropped) |
 | old `github.com/<owner>/<repo>` | `--repo` |
 | `todo-ui`, `todo-mobile` | `<slug>-web-app`, `<slug>-mobile` |
 
-`--repo none` and `--domain none` keep the stack's URLs as they are. Android and iOS folders are moved by
+`--repo none` keeps the stack's GitHub URLs as they are. Android and iOS folders are moved by
 `mobile-app-rename`, which the script runs first.

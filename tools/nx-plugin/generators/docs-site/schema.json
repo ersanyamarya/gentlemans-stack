@@ -1,0 +1,66 @@
+{
+  "$schema": "https://json-schema.org/schema",
+  "cli": "nx",
+  "title": "Docs Site",
+  "type": "object",
+  "properties": {
+    "name": {
+      "$default": {
+        "$source": "argv",
+        "index": 0
+      },
+      "default": "docs",
+      "description": "The docs site name. The project is created under apps/<name>.",
+      "pattern": "^[a-z][a-z0-9-]*$",
+      "type": "string",
+      "x-prompt": "What should the docs site be named?"
+    },
+    "title": {
+      "description": "The site title, shown in the navigation, the page titles and the home page. Defaults to the project name in title case.",
+      "type": "string"
+    },
+    "description": {
+      "default": "Documentation for this project.",
+      "description": "The site tagline, used as the home page text and the meta description.",
+      "type": "string"
+    },
+    "docsPath": {
+      "default": "docs",
+      "description": "The folder of Markdown the site renders, relative to the workspace root. Pages with a title in their frontmatter are listed in site-pages.json.",
+      "pattern": "^(?!.*\\.\\.)[A-Za-z0-9._-]+(/[A-Za-z0-9._-]+)*/?$",
+      "type": "string"
+    },
+    "landing": {
+      "default": "simple",
+      "description": "simple adds a plain home page that links into the docs; none redirects the home page to the first docs page.",
+      "enum": ["simple", "none"],
+      "type": "string"
+    },
+    "search": {
+      "default": true,
+      "description": "Add in-browser search: a prerendered api/search.json and the search dialog.",
+      "type": "boolean"
+    },
+    "deploy": {
+      "default": "github-pages",
+      "description": "github-pages adds the docs:deploy and docs:deploy:dry root scripts and the gh-pages dependency; none adds neither.",
+      "enum": ["github-pages", "none"],
+      "type": "string"
+    },
+    "domain": {
+      "description": "A custom domain such as docs.example.com. The site is served at its root (base \"/\") and the deploy scripts pass --cname <domain>. Without it, the site uses the project-pages base path derived from repo.",
+      "pattern": "^([a-z0-9]([a-z0-9-]*[a-z0-9])?\\.)+[a-z]{2,}$",
+      "type": "string"
+    },
+    "repo": {
+      "description": "The GitHub repository as owner/name. Relative links to files that are not site pages point at its blob and raw URLs, and without a domain it sets the project-pages base path /<name>/.",
+      "pattern": "^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$",
+      "type": "string"
+    },
+    "designSystem": {
+      "description": "\"none\" for the Fumadocs default theme, or the project name of an existing ui-libs/* design system package whose styles the site imports. Defaults to design-system when ui-libs/design-system exists, else none.",
+      "type": "string"
+    }
+  },
+  "required": ["name"]
+}

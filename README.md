@@ -38,19 +38,23 @@ Every choice, and why it beat the alternatives, is in [docs/stack.md](docs/stack
 
 ## Getting started
 
-Start your own project with one command. It downloads the repo without its history, asks for a name, scope, bundle id,
-docs domain and GitHub repo, renames everything (the two example apps become `<name>-web-app` and `<name>-mobile`),
-installs, formats and runs `git init`:
+Start your own project with one command. It downloads the repo without its history, asks for a name, scope, bundle id
+and GitHub repo, renames everything (the two example apps become `<name>-web-app` and `<name>-mobile`), deletes the
+stack's own docs site, installs, formats and starts a fresh git repository:
 
 ```bash
 npx tiged ersanyamarya/gentlemans-stack my-app && node my-app/scripts/init-project.mjs
 ```
 
-Pass flags to skip the questions (`--slug`, `--scope`, `--name`, `--org-id`, `--domain`, `--repo`, or `--yes` for
-defaults), `--drop-example` to delete the Todo example instead, and `--dry-run` to print the plan first
-(`node scripts/init-project.mjs --help`). It makes a standalone project: renaming the scope ends
-`sync-from-stack` updates, so keep the scope if you want those (see "Starting a product"). An agent can run the same
-thing through the `setup-project` skill. To work on the stack itself, clone it instead and follow the steps below.
+Pass flags to skip the questions (`--slug`, `--scope`, `--name`, `--org-id`, `--repo`, or `--yes` for defaults),
+`--drop-example` to delete the Todo example instead, and `--dry-run` to print the plan first
+(`node scripts/init-project.mjs --help`). The [docs site](https://gentlemans-stack.sanyamarya.com/) has a version that
+fills in the exact command for your project name. A `git clone` of the stack loses its history too (the script deletes
+`.git` when `origin` is the stack's repo; `--keep-git` and `--reset-git` override that). The project's own docs site
+comes back with `pnpm nx g @gentlemans-stack/nx-plugin:docs-site`. The result is a standalone project: renaming the
+scope ends `sync-from-stack` updates, so keep the scope if you want those (see "Starting a product"). An agent can run
+the same thing through the `setup-project` skill. To work on the stack itself, clone it instead and follow the steps
+below.
 
 ```bash
 pnpm install
@@ -102,7 +106,7 @@ service into Mongo. Optional env vars: `OTEL_EXPORTER_OTLP_ENDPOINT`, `OTEL_SDK_
    updates.
 3. Rebrand the web and Flutter themes in `ui-libs/design-tokens/src/tokens.json`, then `pnpm nx run design-tokens:generate`.
 4. Generate your own packages with `pnpm nx g @gentlemans-stack/nx-plugin:<generator> --dry-run` (model, contract, domain,
-   deployable-service, deployable-web-app, mobile-app). Diff against the Todo chain instead of copying it.
+   deployable-service, deployable-web-app, mobile-app, docs-site). Diff against the Todo chain instead of copying it.
 5. Replace the contact in [SECURITY.md](SECURITY.md).
 
 A `create-` CLI that wraps the one-liner is on the [backlog](docs/backlog.md).
@@ -202,7 +206,7 @@ services/iam-service  Identity: Better Auth (cookie sessions, admin + bearer) mo
 apps/todo-ui         TanStack Start app consuming the contracts via @orpc/tanstack-query
 apps/todo-mobile     Flutter app themed from design-tokens (shell + Design tokens screen)
 apps/email-templates React Email authoring/preview workspace (welcome/notification examples)
-tools/nx-plugin      Generators: connector, model, contract, domain, deployable-service, deployable-web-app, mobile-app
+tools/nx-plugin      Generators: connector, model, contract, domain, deployable-service, deployable-web-app, mobile-app, docs-site
 tools/image-gen-tools Store screenshots, icons and website images rendered from HTML (Playwright + sharp)
 docs/               Architecture, guides, principles, stack, learnings, backlog, design tokens and Flutter targets (map: docs/README.md)
 scripts/             Node (.mjs) scripts: Docker build/run, dependency sync, IAM boundary check, version bump, kit sync into projects, docs lint,

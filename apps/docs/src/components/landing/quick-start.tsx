@@ -1,0 +1,196 @@
+import { type ChangeEvent, type FormEvent, type ReactNode, type SyntheticEvent, useEffect, useId, useState } from "react";
+import {
+	buildQuickStart,
+	EMPTY_FIELDS,
+	type Errors,
+	type Fields,
+	hasErrors,
+	normalizeSlug,
+	type QuickStart as QuickStartData,
+	slugFromQuery,
+	validate,
+} from "../../lib/quick-start";
+import { Panel } from "./panel";
+import { Terminal } from "./terminal";
+
+const preventSubmit = (event: FormEvent) => event.preventDefault();
+
+const DEFAULT_COMMANDS = buildQuickStart(EMPTY_FIELDS) as QuickStartData;
+
+const INPUT =
+	"mt-1.5 block w-full rounded-md border border-muted-foreground bg-background px-3 py-2 font-mono text-sm placeholder:text-muted-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring aria-invalid:border-destructive aria-invalid:border-2";
+
+const Field = ({
+	children,
+	error,
+	hint,
+	id,
+	label,
+}: {
+	children: (props: { "aria-describedby": string; "aria-invalid": boolean; id: string }) => ReactNode;
+	error?: string;
+	hint?: string;
+	id: string;
+	label: string;
+}) => (
+	<div>
+		<label className="font-medium text-sm" htmlFor={id}>
+			{label}
+		</label>
+		{children({ "aria-describedby": `${id}-note`, "aria-invalid": Boolean(error), id })}
+		{/* One polite region per field: an error replaces the hint, and a screen reader hears it once the typing pauses. */}
+		<p
+			aria-live="polite"
+			className={`mt-1.5 min-h-5 text-pretty text-sm ${error ? "text-destructive-container-foreground" : "text-muted-foreground"}`}
+			id={`${id}-note`}
+		>
+			{error ?? hint}
+		</p>
+	</div>
+);
+
+/**
+ * The quick start as a small form: a project name drives every command, in copy-ready blocks. The first render is the `my-app`
+ * version, so the prerendered page and a visitor without JavaScript see finished commands. When a field is invalid the last
+ * valid commands stay on screen, greyed, with Copy off.
+ */
+export const QuickStart = () => {
+	const ids = { displayName: useId(), orgId: useId(), repo: useId(), slug: useId() };
+	const [fields, setFields] = useState<Fields>(EMPTY_FIELDS);
+	const [good, setGood] = useState<QuickStartData>(DEFAULT_COMMANDS);
+	const [open, setOpen] = useState(false);
+
+	const errors: Errors = validate(fields);
+	const stale = hasErrors(errors);
+	const moreInvalid = Boolean(errors.orgId ?? errors.repo);
+
+	const update = (next: Fields) => {
+		setFields(next);
+		const built = buildQuickStart(next);
+		if (built) {
+			setGood(built);
+		}
+	};
+	const on = (key: keyof Fields) => (event: ChangeEvent<HTMLInputElement>) => update({ ...fields, [key]: event.target.value });
+
+	// A `?name=` in the address bar prefills the field. It is read after hydration so the prerendered HTML stays the default.
+	useEffect(() => {
+		const slug = slugFromQuery(new URLSearchParams(location.search).get("name"));
+		if (slug) {
+			const next = { ...EMPTY_FIELDS, slug };
+			setFields(next);
+			setGood(buildQuickStart(next) ?? DEFAULT_COMMANDS);
+		}
+	}, []);
+
+	const toggle = (event: SyntheticEvent<HTMLDetailsElement>) => setOpen(event.currentTarget.open);
+
+	const typed = normalizeSlug(fields.slug);
+
+	return (
+		<div className="mt-10 grid gap-8 lg:grid-cols-[0.8fr_1.2fr] lg:gap-12">
+			<Panel className="self-start" data-qs-form title="your project">
+				<form className="grid gap-5 p-5" noValidate onSubmit={preventSubmit}>
+					<Field
+						error={errors.slug}
+						hint={!stale && typed !== fields.slug ? `Will be used as ${typed}` : "Lowercase letters, digits and dashes."}
+						id={ids.slug}
+						label="Project name"
+					>
+						{(a11y) => (
+							<input
+								{...a11y}
+								autoCapitalize="none"
+								autoComplete="off"
+								autoCorrect="off"
+								className={INPUT}
+								name="project-name"
+								onChange={on("slug")}
+								placeholder="my-app"
+								required
+								spellCheck={false}
+								type="text"
+								value={fields.slug}
+							/>
+						)}
+					</Field>
+					<details onToggle={toggle} open={open || moreInvalid}>
+						<summary className="w-fit cursor-pointer rounded-sm font-medium text-sm underline decoration-border underline-offset-4 hover:decoration-primary focus-visible:outline-2 focus-visible:outline-ring focus-visible:outline-offset-2">
+							More options
+						</summary>
+						<div className="mt-4 grid gap-5">
+							<Field hint="Shown in the app. Defaults to the name in Title Case." id={ids.displayName} label="Display name">
+								{(a11y) => (
+									<input
+										{...a11y}
+										autoComplete="off"
+										className={INPUT}
+										maxLength={60}
+										name="display-name"
+										onChange={on("displayName")}
+										placeholder={good.displayName}
+										type="text"
+										value={fields.displayName}
+									/>
+								)}
+							</Field>
+							<Field
+								error={errors.orgId}
+								hint="Reverse-domain id for the mobile apps. Defaults to com. plus the name."
+								id={ids.orgId}
+								label="Bundle id prefix"
+							>
+								{(a11y) => (
+									<input
+										{...a11y}
+										autoCapitalize="none"
+										autoComplete="off"
+										className={INPUT}
+										name="org-id"
+										onChange={on("orgId")}
+										placeholder={good.orgId}
+										spellCheck={false}
+										type="text"
+										value={fields.orgId}
+									/>
+								)}
+							</Field>
+							<Field
+								error={errors.repo}
+								hint="Optional. Rewrites the stack's GitHub links to yours."
+								id={ids.repo}
+								label="GitHub repo"
+							>
+								{(a11y) => (
+									<input
+										{...a11y}
+										autoCapitalize="none"
+										autoComplete="off"
+										className={INPUT}
+										name="repo"
+										onChange={on("repo")}
+										placeholder="owner/name"
+										spellCheck={false}
+										type="text"
+										value={fields.repo}
+									/>
+								)}
+							</Field>
+						</div>
+					</details>
+				</form>
+			</Panel>
+
+			<div className="flex min-w-0 flex-col gap-4">
+				{stale && (
+					<p className="text-pretty text-muted-foreground text-sm">
+						The commands below are for the last valid name. Fix the field to copy new ones.
+					</p>
+				)}
+				{good.blocks.map((block) => (
+					<Terminal disabled={stale} key={block.title} lines={block.lines} title={block.title} />
+				))}
+			</div>
+		</div>
+	);
+};

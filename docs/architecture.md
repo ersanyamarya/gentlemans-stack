@@ -85,3 +85,22 @@ middleware. For the app it also adds the root-route start-up and `VITE_OTEL_COLL
   runs `platforms/gcp/cloud-run/deploy-cloud-run.sh`.
 
 There is no generator for a `platforms/<cloud>/<pkg>` package yet. Hand-write it like `platforms/gcp/auth-firebase`.
+
+`docs-site` creates a documentation site at `apps/<name>`: Fumadocs on TanStack Start, prerendered to static HTML, with no
+server at runtime. It renders the Markdown in `--docsPath` (default `docs`) in place. Pages with a `title` in their
+frontmatter are listed in the site's `site-pages.json`. The flags:
+
+| Flag | Default | Effect |
+| ---- | ------- | ------ |
+| `--title`, `--description` | project name, a generic tagline | Navigation title, page titles, home page text and meta description. |
+| `--docsPath=<folder>` | `docs` | The folder of Markdown the site renders. |
+| `--landing=simple\|none` | `simple` | `simple` is a plain home page that links into the docs; `none` redirects the home page to the first docs page. |
+| `--search=true\|false` | `true` | In-browser search over a prerendered `api/search.json`. |
+| `--deploy=github-pages\|none` | `github-pages` | `github-pages` adds the `docs:deploy` and `docs:deploy:dry` root scripts and `gh-pages`. |
+| `--domain=<host>` | none | Serves the site at the root (`base: "/"`) and passes `--cname <host>` to the deploy scripts. |
+| `--repo=<owner/name>` | none | Sends relative links to files that are not site pages to GitHub. Without `--domain` it sets the base `/<name>/` and adds the `@tanstack/start-static-server-functions` patch, which that package needs under a non-root base. |
+| `--designSystem=<name>\|none` | `design-system` when `ui-libs/design-system` exists | The `ui-libs/*` package whose styles the site imports. |
+
+It also adds the `docs:build`, `docs:dev` and `docs:check-links` root scripts, the root `devDependencies` and pnpm catalog
+entries the site needs, and `scripts/serve-static.mjs` and `scripts/check-built-links.mjs` when they are missing. Run it with
+`--dry-run` first; the file list is at the top of `tools/nx-plugin/generators/docs-site/generator.js`.

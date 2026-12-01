@@ -1,5 +1,6 @@
 #!/usr/bin/env node
-// Turn a fresh download of the stack into your own project: rename the scope, slug, display name, bundle id, docs domain
+
+// Turn a fresh download of the stack into your own project: rename the scope, slug, display name, bundle id
 // and repo URLs, rename the two example apps, install, format and `git init`.
 //   npx tiged ersanyamarya/gentlemans-stack my-app && node my-app/scripts/init-project.mjs
 import { execFileSync, spawnSync } from "node:child_process";
@@ -18,18 +19,18 @@ const HELP = {
 		{ description: "npm scope without @ (default: the slug).", flag: "--scope <s>" },
 		{ description: "Display name (default: Title Case of the slug).", flag: "--name <n>" },
 		{ description: "Reverse-domain bundle id prefix, e.g. com.acme.", flag: "--org-id <id>" },
-		{ description: "Docs domain, or 'none' to drop the deploy CNAME flag.", flag: "--domain <d>" },
 		{ description: "GitHub owner/name, or 'none' to keep the stack's URLs.", flag: "--repo <o/n>" },
 		{ description: "Delete the todo example projects instead of renaming the apps.", flag: "--drop-example" },
 		{ description: "Leave the Flutter app unrenamed (no mobile-app-rename).", flag: "--skip-mobile" },
 		{ description: "No pnpm install, pnpm fix or mobile rename; text and folder rename only.", flag: "--skip-install" },
 		{ description: "Also run pnpm typecheck at the end.", flag: "--verify" },
+		{ description: "Delete an existing .git even when its origin is not the stack's, then git init.", flag: "--reset-git" },
+		{ description: "Keep an existing .git as it is.", flag: "--keep-git" },
 		{ description: "Take defaults for anything not given; never prompt.", flag: "--yes" },
 		{ description: "Print the plan and write nothing.", flag: "--dry-run" },
 		{ description: "Project root (default: the folder this script lives in).", flag: "--root <dir>" },
 	],
-	usage:
-		"node scripts/init-project.mjs [--slug <s>] [--scope <s>] [--name <n>] [--org-id <id>] [--domain <d>] [--repo <o/n>] [--yes]",
+	usage: "node scripts/init-project.mjs [--slug <s>] [--scope <s>] [--name <n>] [--org-id <id>] [--repo <o/n>] [--yes]",
 };
 
 const args = process.argv.slice(2);
@@ -51,7 +52,14 @@ const ORG_ID = /^[a-z][a-z0-9]*(\.[a-z][a-z0-9]*)+$/;
 const REPO = /^[\w.-]+\/[\w.-]+$/;
 const REGEX_CHARS = /[.*+?^${}()|[\]\\]/g;
 const LEFTOVER = /gentlemans?[-_ ']?stack|sanyamarya|ersanyamarya/i;
-const CNAME_FLAG = /--cname ([\w.-]+)/;
+const DOCS_REF = /apps\/docs|docs:(build|dev|deploy|check-links)|fumadocs|gh-pages/i;
+const DOCS_SCRIPT = /^docs:(build|check-links|deploy|deploy:dry|dev)$/;
+const HEADING_LINE = /^(#{1,6}) /;
+const TRAILING_COMMA = /,(\s*[\]}])/g;
+const TSCONFIG_DOCS_REF = /\s*\{\s*"path":\s*"\.\/apps\/docs"\s*\},?/;
+const README_SITE_SENTENCE = / ?The same Markdown builds the documentation site[^\n]*/;
+const TEMPLATE_SITE_SENTENCE = / Front matter belongs only on a page listed in `apps\/docs\/site-pages\.json`\./;
+const PATCH_PATH = /patches\/[^\s'"]+/;
 const NON_WORD = /[^A-Za-z0-9]+(.)?/g;
 const MAX_BUFFER = 268_435_456;
 // Never rewritten: this script (its rule table holds the old names) and the skill that wraps it.
@@ -71,7 +79,6 @@ const oldScope = /^@([^/]+)\//.exec(rootPackage.name)?.[1];
 if (!oldScope) {
 	fail(`Root package.json name "${rootPackage.name}" has no @scope/ prefix; cannot detect the current scope.`);
 }
-const oldDomain = CNAME_FLAG.exec(rootPackage.scripts?.["docs:deploy"] ?? "")?.[1];
 
 // Answers: flag first, then a prompt (TTY), then the default (--yes). Anything else is an error.
 const interactive = process.stdin.isTTY && !has("--yes");
@@ -111,7 +118,6 @@ const name = await answer(
 		.join(" ")
 );
 const orgId = await answer("--org-id", "Bundle id prefix", `com.${slug.replaceAll("-", "")}`);
-const domain = await answer("--domain", "Docs domain ('none' to skip)", "none");
 const repo = await answer("--repo", "GitHub owner/name ('none' to skip)", "none");
 rl?.close();
 
@@ -162,6 +168,14 @@ const listFiles = () => {
 const isRegularFile = (path) => existsSync(join(root, path)) && lstatSync(join(root, path)).isFile();
 const eligible = () => listFiles().filter((file) => !SKIP_FILES.some((re) => re.test(file)) && isRegularFile(file));
 
+const DOCS_DIR = "apps/docs";
+const DOCS_FILES = [
+	"scripts/serve-static.mjs",
+	"scripts/check-built-links.mjs",
+	"scripts/built-links.test.mjs",
+	"scripts/lib/built-links.mjs",
+];
+
 const hasMobile = existsSync(join(root, "apps/todo-mobile"));
 const hasWeb = existsSync(join(root, "apps/todo-ui"));
 const renameMobile = hasMobile && !dropExample && !skipMobile;
@@ -171,7 +185,7 @@ const mobileName = `${slug}-mobile`;
 const pascal = name.replace(NON_WORD, (_, char) => (char ? char.toUpperCase() : "")).replace(/^./, (char) => char.toUpperCase());
 
 // Old text -> new text, one regex pass, longest first, so a replacement is never rewritten again.
-// An identity entry protects text the user chose to keep (`--repo none`, `--domain none`).
+// An identity entry protects text the user chose to keep (`--repo none`).
 const detectRepo = () => {
 	const pattern = new RegExp(`github\\.com/[A-Za-z0-9_.-]+/${oldScope}`);
 	for (const file of eligible()) {
@@ -185,10 +199,6 @@ const oldRepo = detectRepo();
 const rules = new Map();
 if (oldRepo) {
 	rules.set(oldRepo, repo === "none" ? oldRepo : repo);
-}
-if (oldDomain) {
-	rules.set(` --cname ${oldDomain}`, domain === "none" ? "" : ` --cname ${domain}`);
-	rules.set(oldDomain, domain === "none" ? oldDomain : domain);
 }
 rules.set(`@${oldScope}`, `@${scope}`);
 if (renameMobile || !hasMobile || dropExample) {
@@ -259,7 +269,9 @@ const scan = () => {
 	const exampleNames = exampleDirs.map((dir) => dir.split("/")[1]);
 	const exampleRe = exampleNames.length > 0 ? new RegExp(exampleNames.map(escapeRegex).join("|")) : undefined;
 	const exampleRefs = [];
-	for (const file of eligible().filter((f) => !exampleDirs.some((dir) => f.startsWith(`${dir}/`)))) {
+	const docsRefs = [];
+	const docsRemoved = (file) => file.startsWith(`${DOCS_DIR}/`) || DOCS_FILES.includes(file);
+	for (const file of eligible().filter((f) => !(docsRemoved(f) || exampleDirs.some((dir) => f.startsWith(`${dir}/`))))) {
 		const buffer = readFileSync(join(root, file));
 		if (buffer.includes(0)) {
 			continue;
@@ -274,12 +286,165 @@ const scan = () => {
 		if (stale !== -1) {
 			leftovers.push(`${file}:${stale + 1}  ${lines[stale].trim().slice(0, 100)}`);
 		}
+		const docsRef = lines.findIndex((line) => DOCS_REF.test(line));
+		if (docsRef !== -1) {
+			docsRefs.push(`${file}:${docsRef + 1}  ${lines[docsRef].trim().slice(0, 100)}`);
+		}
 		const ref = exampleRe ? lines.findIndex((line) => exampleRe.test(line)) : -1;
 		if (ref !== -1) {
 			exampleRefs.push(`${file}:${ref + 1}  ${lines[ref].trim().slice(0, 100)}`);
 		}
 	}
-	return { changed, exampleRefs, leftovers };
+	return { changed, docsRefs, exampleRefs, leftovers };
+};
+
+// ---- git: start fresh. A clone of the stack (origin is the stack's repo) loses its history; anything else is kept.
+const gitMode = () => {
+	if (has("--keep-git")) {
+		return "keep";
+	}
+	if (!existsSync(join(root, ".git"))) {
+		return "init";
+	}
+	if (has("--reset-git")) {
+		return "reset";
+	}
+	const origin = spawnSync("git", ["remote", "get-url", "origin"], { cwd: root, encoding: "utf8" });
+	return origin.status === 0 && origin.stdout.includes(`/${oldScope}`) ? "reset" : "keep";
+};
+
+// ---- the stack's own docs site is not part of a new project; `nx g docs-site` makes one back.
+const readJson = (path) => JSON.parse(readFileSync(join(root, path), "utf8"));
+const dropLines = (text, test) =>
+	text
+		.split("\n")
+		.filter((line) => !test(line))
+		.join("\n");
+const dropSection = (text, startsWith) => {
+	const lines = text.split("\n");
+	const start = lines.findIndex((line) => line.startsWith(startsWith));
+	if (start === -1) {
+		return text;
+	}
+	const level = HEADING_LINE.exec(lines[start])?.[1].length ?? 1;
+	let end = start + 1;
+	while (end < lines.length) {
+		const depth = HEADING_LINE.exec(lines[end])?.[1].length;
+		if (depth !== undefined && depth <= level) {
+			break;
+		}
+		end += 1;
+	}
+	return [...lines.slice(0, start), ...lines.slice(end)].join("\n");
+};
+const editText = (path, edit) => {
+	if (!existsSync(join(root, path))) {
+		return false;
+	}
+	const before = readFileSync(join(root, path), "utf8");
+	const after = edit(before);
+	if (after === before) {
+		return false;
+	}
+	writeFileSync(join(root, path), after);
+	return true;
+};
+
+const removeDocsSite = () => {
+	if (!existsSync(join(root, DOCS_DIR))) {
+		return { deleted: [], edited: [] };
+	}
+	const docsPackage = readJson(`${DOCS_DIR}/package.json`);
+	const candidates = new Set([
+		...Object.keys(docsPackage.dependencies ?? {}),
+		...Object.keys(docsPackage.devDependencies ?? {}),
+		"gh-pages",
+	]);
+	const others = listFiles()
+		.filter(
+			(f) => f !== "package.json" && f.endsWith("/package.json") && !f.startsWith(`${DOCS_DIR}/`) && !f.includes("node_modules")
+		)
+		.map((f) => readJson(f));
+	const usedElsewhere = (dep) =>
+		others.some((pkg) => [pkg.dependencies, pkg.devDependencies, pkg.peerDependencies].some((group) => group && dep in group));
+	const dropped = [...candidates].filter((dep) => !usedElsewhere(dep));
+
+	const deleted = [DOCS_DIR, ...DOCS_FILES.filter((f) => existsSync(join(root, f)))];
+	for (const path of deleted) {
+		rmSync(join(root, path), { force: true, recursive: true });
+	}
+	const edited = [];
+	const touch = (path, edit) => {
+		if (editText(path, edit)) {
+			edited.push(path);
+		}
+	};
+	touch("package.json", (text) => {
+		const pkg = JSON.parse(text);
+		for (const key of Object.keys(pkg.scripts ?? {}).filter((script) => DOCS_SCRIPT.test(script))) {
+			delete pkg.scripts[key];
+		}
+		for (const group of [pkg.dependencies, pkg.devDependencies]) {
+			for (const dep of dropped) {
+				delete group?.[dep];
+			}
+		}
+		return `${JSON.stringify(pkg, null, 2)}\n`;
+	});
+	touch("pnpm-workspace.yaml", (text) => {
+		// `<dep>@<version>: patches/<file>` entries: an unused patch makes pnpm refuse to install, so the patch goes too.
+		const dropEntry = (line) =>
+			dropped.some(
+				(dep) =>
+					new RegExp(`^\\s+['"]?${escapeRegex(dep)}(@[^'":]*)?['"]?:\\s`).test(line) ||
+					new RegExp(`^\\s*- ['"]?${escapeRegex(dep)}@`).test(line)
+			);
+		for (const line of text.split("\n").filter((entry) => dropEntry(entry) && entry.includes("patches/"))) {
+			const patch = PATCH_PATH.exec(line)?.[0];
+			if (patch) {
+				rmSync(join(root, patch), { force: true });
+				deleted.push(patch);
+			}
+		}
+		return dropLines(text, dropEntry);
+	});
+	touch(".fallowrc.json", (text) =>
+		dropLines(text, (line) => dropped.some((dep) => line.trim() === `"${dep}",` || line.trim() === `"${dep}"`)).replace(
+			TRAILING_COMMA,
+			"$1"
+		)
+	);
+	touch("tsconfig.json", (text) => text.replace(TSCONFIG_DOCS_REF, "").replace(TRAILING_COMMA, "$1"));
+	touch("biome.jsonc", (text) => dropLines(text, (line) => line.includes('"!apps/docs/.source"')));
+	touch(".gitignore", (text) => {
+		const lines = text.split("\n");
+		const start = lines.findIndex((line) => line.startsWith("# Fumadocs MDX generated collections"));
+		if (start === -1) {
+			return text;
+		}
+		let end = start + 1;
+		while (end < lines.length && lines[end].trim() !== "") {
+			end += 1;
+		}
+		return [...lines.slice(0, start), ...lines.slice(end + 1)].join("\n");
+	});
+	touch("AGENTS.md", (text) => dropLines(text, (line) => line.startsWith("pnpm docs:build ")));
+	touch("README.md", (text) => text.replace(README_SITE_SENTENCE, ""));
+	touch("docs/DOC_TEMPLATE.md", (text) => text.replace(TEMPLATE_SITE_SENTENCE, ""));
+	touch("docs/backlog.md", (text) =>
+		dropSection(
+			dropLines(text, (line) => line.startsWith("- A workflow that builds the docs site")),
+			"### Docs site follow-ups"
+		)
+	);
+	touch("docs/learnings.md", (text) => dropSection(text, "## 2026-11-30 — Static docs site"));
+	touch("docs/stack.md", (text) =>
+		dropSection(
+			dropLines(text, (line) => line.startsWith("| Docs | [Fumadocs]") || line === "- [Fumadocs](#fumadocs)"),
+			"## Docs"
+		)
+	);
+	return { deleted, edited };
 };
 
 const step = (message) => console.log(`\n==> ${message}`);
@@ -289,18 +454,17 @@ if (skipMobile && hasMobile && !dropExample) {
 		`apps/todo-mobile keeps its name and bundle id. Later: pnpm nx g @${scope}/nx-plugin:mobile-app-rename todo-mobile --newName=${mobileName} --orgId=${orgId}`
 	);
 }
-if (domain === "none") {
-	warnings.push("Docs deploy has no CNAME now; set `base` in apps/docs/vite.config.mts for a project-pages URL.");
-}
 
 if (dryRun) {
-	const { changed, exampleRefs, leftovers } = scan();
+	const { changed, docsRefs, exampleRefs, leftovers } = scan();
 	console.log(
 		JSON.stringify(
 			{
 				changedFiles: changed.length,
+				docsSite: { refs: { count: docsRefs.length, sample: docsRefs.slice(0, 10) }, remove: [DOCS_DIR, ...DOCS_FILES] },
 				dryRun: true,
 				exampleRefs: { count: exampleRefs.length, sample: exampleRefs.slice(0, 10) },
+				git: gitMode(),
 				leftovers: { count: leftovers.length, sample: leftovers.slice(0, 10) },
 				replacements: Object.fromEntries([...counts].sort((a, b) => b[1] - a[1])),
 				rules: Object.fromEntries(rules),
@@ -313,15 +477,27 @@ if (dryRun) {
 	process.exit(0);
 }
 
-if (!existsSync(join(root, ".git"))) {
+const git = gitMode();
+if (git === "reset") {
+	step("Removing the existing .git and starting fresh");
+	rmSync(join(root, ".git"), { force: true, recursive: true });
+}
+if (git === "init" || git === "reset") {
 	step("git init");
 	run("git", ["init", "-q"]);
+} else if (existsSync(join(root, ".git"))) {
+	warnings.push("Kept the existing .git. Pass --reset-git to delete it and start fresh.");
 }
+step("Removing the stack's own docs site");
+const docsSite = removeDocsSite();
 if (!skipInstall) {
+	// The docs site's dependencies are gone, so the lockfile is out of sync and pnpm re-resolves: versions can differ from
+	// the stack's lockfile (a pruned lockfile fails pnpm's patch-hash check, so it is not edited by hand).
 	step("pnpm install (first pass, the generators need it)");
 	if (run("pnpm", ["install"]).status !== 0) {
 		fail("pnpm install failed; fix that, then run this script again.");
 	}
+	warnings.push("pnpm re-resolved after the docs site was removed, so some versions can differ from the stack's lockfile.");
 }
 if (renameMobile) {
 	step(`Renaming the Flutter app to ${mobileName}`);
@@ -348,7 +524,7 @@ for (const dir of exampleDirs) {
 }
 
 step("Rewriting names");
-const { changed, exampleRefs, leftovers } = scan();
+const { changed, docsRefs, exampleRefs, leftovers } = scan();
 for (const { after, file } of changed) {
 	writeFileSync(join(root, file), after);
 }
@@ -379,6 +555,11 @@ console.log(
 		{
 			changedFiles: changed.length,
 			checks: { docsLint, fix: fixed, typecheck },
+			docsSite: {
+				deleted: docsSite.deleted,
+				edited: docsSite.edited,
+				refs: { count: docsRefs.length, sample: docsRefs.slice(0, 10) },
+			},
 			droppedExample: exampleDirs,
 			exampleRefs: { count: exampleRefs.length, sample: exampleRefs.slice(0, 10) },
 			leftovers: { count: leftovers.length, sample: leftovers.slice(0, 10) },

@@ -1,0 +1,36 @@
+# <%= projectName %>
+
+<%= title %>: the documentation site, a TanStack Start app with Fumadocs. It reads the Markdown in `<%= docsPath %>/` in place, so each
+page lives once and the site builds from the same file people and agents read.
+
+## How it works
+
+`site-pages.json` lists the pages of `<%= docsPath %>/` that go on the site. Every listed page needs a `title` and `description` in its
+frontmatter, which `node scripts/docs-lint.mjs` checks when this app lives at `apps/docs`. A page keeps its `# Title` line so
+GitHub shows it; the site drops that line and renders the title from frontmatter.
+
+The build prerenders every page to static HTML, so there is no server at runtime. <% if (domain) { %>The site is served at the root of `https://<%= domain %>/`.<% } else if (repo) { %>The site is served from GitHub project pages at `<%= base %>`.<% } else { %>The site is served at `/`.<% } %> The router base is the `base` in `vite.config.mts`<% if (search) { %>; search runs in the browser against a static `api/search.json`<% } %>.
+<% if (!repo) { %>
+A relative link from a page to a repo file that is not on the site becomes plain text. Pass `--repo owner/name` to the generator, or set `githubBlobUrl` and `githubRawUrl` in `source.config.ts`, to send them to GitHub.
+<% } %>
+## Commands
+
+```bash
+pnpm nx run <%= projectName %>:dev               # run the site at http://localhost:4400/
+pnpm nx run <%= projectName %>:test              # run the plugin specs
+pnpm nx run <%= projectName %>:typecheck         # type-check the app
+pnpm nx run <%= projectName %>:build             # prerender the site into apps/<%= projectName %>/dist/client
+pnpm nx run <%= projectName %>:generate-source   # write .source/ with fumadocs-mdx
+pnpm nx run <%= projectName %>:serve-pages       # build, then serve dist/client the way GitHub Pages does (folder URLs, 404.html for unknown paths)
+```
+
+The root script `pnpm docs:check-links` builds, then runs `scripts/check-built-links.mjs` over `dist/client` and fails on any
+internal link or asset that would answer 404 on Pages: a missing file or folder index, a path outside the base path, or a
+`#hash` with no matching id on the target page. External links are not checked.
+<% if (deploy === "github-pages") { %>
+## Deploy
+
+`pnpm docs:deploy:dry` builds and prepares the `gh-pages` branch without pushing; `pnpm docs:deploy` publishes it.<% if (domain) { %> Each publish rewrites `CNAME` to `<%= domain %>`, so point a `CNAME` DNS record at `<owner>.github.io` and set the custom domain in the repository's Pages settings.<% } %> The deploy passes a `--remove` glob that includes dotfiles, so a first publish does not carry the files of `main` (`.claude`, `.trail`) onto the branch.
+<% } %><% if (!isRootBase) { %>
+Under a non-root base, client navigation fetches its cached server-function results through `patches/start-static-server-functions.patch`, which prefixes `import.meta.env.BASE_URL`; re-check the patch whenever `@tanstack/start-static-server-functions` is upgraded.
+<% } %>

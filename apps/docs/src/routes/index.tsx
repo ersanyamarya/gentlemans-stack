@@ -6,9 +6,11 @@ import { AreaList } from "../components/landing/area-list";
 import { FileGlyph, FolderGlyph } from "../components/landing/glyphs";
 import { LayerWalk } from "../components/landing/layer-walk";
 import { Panel } from "../components/landing/panel";
+import { QuickStart } from "../components/landing/quick-start";
 import { RebrandDemo } from "../components/landing/rebrand-demo";
 import { Terminal } from "../components/landing/terminal";
 import { useLandingMotion } from "../components/landing/use-landing-motion";
+import { buildQuickStart, EMPTY_FIELDS } from "../lib/quick-start";
 
 const GITHUB = "https://github.com/ersanyamarya/gentlemans-stack";
 
@@ -65,16 +67,10 @@ const STATUS = [
 	["production", "not finished", "Email delivery, background jobs and billing are on the roadmap."],
 ] as const;
 
-const QUICK_START = [
-	{ text: "npx tiged ersanyamarya/gentlemans-stack my-app" },
-	{ text: "node my-app/scripts/init-project.mjs" },
-	{ comment: true, text: "# asks for a name, renames, installs" },
-	{ text: "cd my-app && cp .env.example .env" },
-	{ text: "pnpm infra:up" },
-	{ comment: true, text: "# then, one terminal each:" },
-	{ text: "pnpm nx serve iam-service" },
-	{ text: "pnpm nx serve todo-service" },
-	{ text: "pnpm nx dev my-app-web-app" },
+/** The hero teaser: the default one-command download, built by the same code as the interactive quick start below. */
+const HERO_COMMANDS = [
+	...(buildQuickStart(EMPTY_FIELDS)?.blocks[0]?.lines ?? []),
+	{ comment: true, text: "# your own name? type it in the quick start below" },
 ] as const;
 
 const AI_COMMANDS = [
@@ -166,7 +162,7 @@ const HomePage = () => {
 								</a>
 							</div>
 						</div>
-						<Terminal lines={QUICK_START} title="quick start" typed />
+						<Terminal lines={HERO_COMMANDS} title="quick start" typed />
 					</div>
 				</section>
 
@@ -291,11 +287,16 @@ const HomePage = () => {
 					</Link>
 				</section>
 
-				<section aria-labelledby="start-heading" className="border-border border-t bg-muted/40">
+				<section aria-labelledby="start-heading" className="border-border border-t bg-muted/40" id="start">
 					<div className={SECTION}>
 						<h2 className={`max-w-3xl ${H2}`} id="start-heading">
-							Download it, rename it, then build on it.
+							Name it, download it, then build on it.
 						</h2>
+						<p className="mt-4 max-w-2xl text-pretty text-lg text-muted-foreground">
+							Type your project name and every command below follows it. The first one downloads the stack and renames it, so
+							nothing asks you a question afterwards.
+						</p>
+						<QuickStart />
 						<div className="mt-8 flex flex-wrap gap-3">
 							<Link
 								className={`${BUTTON} bg-primary text-primary-foreground hover:bg-primary/90`}

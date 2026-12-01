@@ -1,0 +1,68 @@
+import { createFileRoute, notFound } from "@tanstack/react-router";
+import { createServerFn } from "@tanstack/react-start";
+import { staticFunctionMiddleware } from "@tanstack/start-static-server-functions";
+import { useFumadocsLoader } from "fumadocs-core/source/client";
+import { DocsLayout } from "fumadocs-ui/layouts/docs";
+import { DocsBody, DocsDescription, DocsPage, DocsTitle } from "fumadocs-ui/layouts/docs/page";
+import defaultMdxComponents from "fumadocs-ui/mdx";
+import browserCollections from "../../../.source/browser";
+import { source } from "../../lib/source";
+
+const SITE_TITLE = <%- JSON.stringify(title) %>;
+
+// Prerendering writes each result to a static JSON file, which the client fetches on navigation instead of a server.
+// /docs with no page name shows the first page.
+const serverLoader = createServerFn({ method: "GET" })
+	.validator((slugs: string[]) => slugs)
+	.middleware([staticFunctionMiddleware])
+	.handler(async ({ data: slugs }) => {
+		const page = source.getPage(slugs) ?? (slugs.length === 0 ? source.getPages()[0] : undefined);
+		if (!page) {
+			throw notFound();
+		}
+		return {
+			description: page.data.description,
+			pageTree: await source.serializePageTree(source.getPageTree()),
+			// the file path inside the collection, which the browser collection is keyed by
+			path: page.data.info.path,
+			title: page.data.title,
+		};
+	});
+
+type LoadedPage = Parameters<Parameters<typeof browserCollections.docs.createClientLoader>[0]["component"]>[0];
+
+const PageContent = ({ default: Mdx, frontmatter, toc }: LoadedPage) => (
+	<DocsPage toc={toc}>
+		<DocsTitle>{frontmatter.title}</DocsTitle>
+		<DocsDescription>{frontmatter.description}</DocsDescription>
+		<DocsBody>
+			<Mdx components={defaultMdxComponents} />
+		</DocsBody>
+	</DocsPage>
+);
+
+const clientLoader = browserCollections.docs.createClientLoader({ component: PageContent, id: "docs" });
+
+const DocsRoutePage = () => {
+	const { pageTree, path } = useFumadocsLoader(Route.useLoaderData());
+	return (
+		<DocsLayout nav={{ title: SITE_TITLE }} tree={pageTree}>
+			{clientLoader.useContent(path)}
+		</DocsLayout>
+	);
+};
+
+// `loader` stays above `head`: TypeScript infers `loaderData` in `head` only from an earlier property.
+export const Route = createFileRoute("/docs/$")({
+	component: DocsRoutePage,
+	loader: async ({ params }) => {
+		const data = await serverLoader({ data: params._splat?.split("/").filter(Boolean) ?? [] });
+		await clientLoader.preload(data.path);
+		return data;
+	},
+	head: ({ loaderData }) => ({
+		meta: loaderData
+			? [{ title: `${loaderData.title} | ${SITE_TITLE}` }, { content: loaderData.description, name: "description" }]
+			: [],
+	}),
+});

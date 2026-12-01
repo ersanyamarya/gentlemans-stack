@@ -39,6 +39,11 @@
       "description": "Rename a mobile app's folder, Nx project, Dart package, organization (bundle id / applicationId) or display name everywhere.",
       "factory": "./generators/mobile-app-rename/generator.js#mobileAppRenameGenerator",
       "schema": "./generators/mobile-app-rename/schema.json"
+    },
+    "docs-site": {
+      "description": "Create a static Fumadocs documentation site (TanStack Start, prerendered, GitHub Pages) under apps/ that renders a folder of Markdown.",
+      "factory": "./generators/docs-site/generator.js#docsSiteGenerator",
+      "schema": "./generators/docs-site/schema.json"
     }
   }
 }

@@ -1,0 +1,70 @@
+import path from "node:path";
+import type { Parent, Root, RootContent } from "mdast";
+
+export type RepoLinksOptions = {
+	/** `https://github.com/<owner>/<repo>/blob/<branch>`, the prefix for files that are not on the site; without it such links become plain text */
+	githubBlobUrl?: string;
+	/** `https://raw.githubusercontent.com/<owner>/<repo>/<branch>`, the prefix for images, which a blob page cannot serve */
+	githubRawUrl?: string;
+	/** the site URL of a repo image served from the site's public folder, or undefined to use the raw GitHub URL */
+	imageUrl?: (repoPath: string) => string | undefined;
+	/** absolute path of the repository root */
+	repoRoot: string;
+	/** the site URL of a repo-relative file, or undefined when the file is not a site page */
+	siteUrl: (repoPath: string) => string | undefined;
+};
+
+const SCHEME = /^[a-z][a-z\d+.-]*:/i;
+
+// The URL a relative link becomes, or null when the file is neither a site page nor reachable on GitHub.
+const rewrite = (href: string, fromDir: string, options: RepoLinksOptions, isImage = false) => {
+	if (SCHEME.test(href) || href.startsWith("#") || href.startsWith("/")) {
+		return href;
+	}
+	const hashIndex = href.indexOf("#");
+	const target = hashIndex === -1 ? href : href.slice(0, hashIndex);
+	const hash = hashIndex === -1 ? "" : href.slice(hashIndex);
+	const repoPath = path
+		.relative(options.repoRoot, path.resolve(fromDir, decodeURI(target)))
+		.split(path.sep)
+		.join("/");
+	if (repoPath.startsWith("..")) {
+		return href;
+	}
+	const imageUrl = isImage ? options.imageUrl?.(repoPath) : undefined;
+	if (imageUrl) {
+		return `${imageUrl}${hash}`;
+	}
+	const githubUrl = isImage ? options.githubRawUrl : options.githubBlobUrl;
+	const url = options.siteUrl(repoPath) ?? (githubUrl ? `${githubUrl}/${repoPath}` : undefined);
+	return url ? `${url}${hash}` : null;
+};
+
+const visit = (node: Parent, fromDir: string, options: RepoLinksOptions) => {
+	node.children = node.children.flatMap((child): RootContent[] => {
+		if (child.type === "link" || child.type === "image" || child.type === "definition") {
+			const url = rewrite(child.url, fromDir, options, child.type === "image");
+			if (url === null && child.type === "link") {
+				visit(child, fromDir, options);
+				return child.children;
+			}
+			if (url === null && child.type === "image") {
+				return child.alt ? [{ type: "text", value: child.alt }] : [];
+			}
+			child.url = url ?? child.url;
+		}
+		if ("children" in child) {
+			visit(child, fromDir, options);
+		}
+		return [child];
+	});
+};
+
+// Relative links in a page point at repo files. A link to another site page becomes its site URL (the router adds the
+// base path); any other repo file becomes its GitHub URL (raw for images), so links that work on GitHub keep working on the site.
+// Without GitHub URLs such a link becomes its text and such an image its alt text, so the static build has no dead link.
+export const remarkRepoLinks = (options: RepoLinksOptions) => (tree: Root, file: { path?: string }) => {
+	if (file.path) {
+		visit(tree, path.dirname(file.path), options);
+	}
+};

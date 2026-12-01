@@ -20,6 +20,11 @@ another doc states it or it stops being true.
   `scripts/init-project.mjs` renamed the scope took zod 4.5.4 instead of the locked 4.6.7, and `tsc` on the web app ran
   out of memory (4 GB heap). With the lockfile rewritten the versions match and the typecheck passes. The script now rewrites the lockfile with the same rules and installs with
   `--frozen-lockfile`, so the versions stay exactly as locked.
+- **Removing the docs site makes pnpm re-resolve, and a hand-pruned lockfile does not fix it.** With the docs site's
+  dependencies gone the lockfile is out of sync, and pnpm re-resolves (zod moved from 4.6.7 to 4.5.4). Cutting the docs
+  importer out of `pnpm-lock.yaml` fails `ERR_PNPM_INCONSISTENT_PATCH_HASH`, because other entries record the patched
+  `@tanstack/start-static-server-functions` hash. The script deletes that patch file and its `patchedDependencies`
+  line (an unused patch is also an install error) and accepts the re-resolve, with a warning in its report.
 - **A fresh `tiged` download has no `.git`.** The script lists files with `git ls-files` when a repo exists and walks the
   folder otherwise, and runs `git init` before the first install so the lefthook hook installs.
 

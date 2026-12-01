@@ -1,0 +1,34 @@
+<% if (designSystem) { %>import { fileURLToPath } from "node:url";
+<% } %>import tailwindcss from "@tailwindcss/vite";
+import { tanstackStart } from "@tanstack/react-start/plugin/vite";
+import viteReact from "@vitejs/plugin-react";
+import { fumadocsMdx } from "fumadocs-mdx/vite";
+import { defineConfig } from "vite";
+
+export default defineConfig({
+	// Where the site is served: the root of a custom domain, or /<repo>/ on GitHub project pages. Start derives the router basepath from `base`.
+	base: <%- JSON.stringify(base) %>,
+	cacheDir: "../../node_modules/.vite/apps/<%= projectName %>",
+	plugins: [
+		fumadocsMdx(),
+		tanstackStart({
+			// Crawling starts at these pages and follows links.<% if (search) { %> The search index is linked from nowhere, so it is listed.<% } %>
+			// "/" itself is taken by the SPA shell below (the dedupe is by path string), so the real home page is requested with a
+			// query that the output path drops.
+			pages: [{ path: "/?home" }<% if (search) { %>, { path: "/api/search.json" }<% } %>],
+			prerender: { crawlLinks: true, enabled: true },
+			// The SPA shell (the root route with no page) becomes 404.html, which Pages serves for unknown paths; the client
+			// then renders the root's not-found page for whatever URL it was opened at.
+			spa: { prerender: { outputPath: "/404" } },
+		}),
+		viteReact(),
+		tailwindcss(),
+	],<% if (designSystem) { %>
+	resolve: {
+		alias: {
+			"@": fileURLToPath(new URL("../../<%= designSystem.projectRoot %>/src", import.meta.url)),
+		},
+	},<% } %>
+	root: import.meta.dirname,
+	server: { host: "localhost", port: 4400 },
+});

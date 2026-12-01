@@ -1,0 +1,52 @@
+import path from "node:path";
+import {
+	type DocsCollection,
+	defineConfig,
+	defineDocs,
+	frontmatterSchema,
+	type metaSchema,
+} from "fumadocs-mdx/config";
+import { z } from "zod";
+import sitePages from "./site-pages.json";
+import { remarkRepoLinks } from "./src/lib/remark-repo-links";
+import { remarkStripTitle } from "./src/lib/remark-strip-title";
+
+// Nx and Vite both run from the app folder, and Fumadocs resolves `dir` against that working directory too.
+const REPO_ROOT = path.resolve("../..");
+const DOCS_DIR = <%- JSON.stringify(docsPath) %>;
+
+// The pages of <%= docsPath %>/ that go on the site, one list shared with scripts/docs-lint.mjs. Every listed page needs a
+// `title` and `description` in its frontmatter.
+const DOCS_PAGES = z.array(z.string()).parse(sitePages);
+
+const pageSchema = frontmatterSchema.extend({ status: z.enum(["draft", "verified"]).optional() });
+
+const siteUrl = (repoPath: string) =>
+	path.posix.dirname(repoPath) === DOCS_DIR && DOCS_PAGES.includes(path.posix.basename(repoPath))
+		? `/docs/${path.posix.basename(repoPath, ".md")}`
+		: undefined;
+
+// Annotated so the declaration emit stays portable (TS2883).
+export const docs: DocsCollection<typeof pageSchema, typeof metaSchema> = defineDocs({
+	dir: path.join("../..", DOCS_DIR),
+	docs: { files: DOCS_PAGES, schema: pageSchema },
+	meta: { files: ["meta.json"] },
+});
+
+export default defineConfig({
+	mdxOptions: {
+		remarkPlugins: (plugins) => [
+			remarkStripTitle,
+			[
+				remarkRepoLinks,
+				{<% if (repo) { %>
+					githubBlobUrl: <%- JSON.stringify(`https://github.com/${repo}/blob/main`) %>,
+					githubRawUrl: <%- JSON.stringify(`https://raw.githubusercontent.com/${repo}/main`) %>,<% } %>
+					repoRoot: REPO_ROOT,
+					siteUrl,
+				},
+			],
+			...plugins,
+		],
+	},
+});
