@@ -1,6 +1,6 @@
 # Docs site design brief
 
-Status: set piece chosen (A plus C: layer walk, then a live rebrand demo). Hero claim still open (plan row 4.2). Covers two pages of `apps/docs`. It does not replace
+Status: shipped (set piece A plus C: layer walk, then a live rebrand demo; the hero claim is the sharper line on the page). Covers two pages of `apps/docs`. It does not replace
 the root `PRODUCT.md` and `DESIGN.md`, which describe the boilerplate's own Operate-mode design system.
 
 ## Job and audience
@@ -60,9 +60,3 @@ the span names are real.
 - WCAG AA in light and dark, visible focus, no horizontal scroll at 375, 768 and 1280 px.
 - Reduced motion removes scroll-driven and autoplay motion.
 - Core Web Vitals: hero text in the first HTML, fonts preloaded, no layout shift.
-
-## Open decisions for the maintainer
-
-- Which set piece (A, B, C, or A plus one)?
-- Section order and anything to add or cut.
-- Hero claim: keep the README's line ("An opinionated starting point for a SaaS product") or write a sharper one?

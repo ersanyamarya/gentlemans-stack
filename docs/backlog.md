@@ -134,6 +134,10 @@ proposal before work starts.
 
 Not built yet, and BullMQ is not a dependency. Redis already serves the cache and the shared rate-limit store. The plan adds a queue connector and a worker entry so emails, cleanup and webhooks run with retries and schedules. It needs a short proposal first: the connector, job contracts, and how a trace continues from the request into the job.
 
+### Docs site follow-ups (planned)
+
+The site is live at gentlemans-stack.sanyamarya.com. Left over: status badges on the roadmap page (the `(built)`, `(planned)` and `(not started)` markers in headings render as plain text today), a draft notice for pages with `status: draft`, the ten "Not yet confirmed" subsections in `docs/stack.md` that need the maintainer's reasons, a Lighthouse and 375 px re-check of the landing page after the redesign (the throttled-emulation CLS of 0.286 has no identified element), and browser checks for reduced motion, no JavaScript, Firefox and Safari.
+
 ### Frontend (not started)
 
 - **Error reporting.** A crash tracker with source maps (browser errors only reach traces today).

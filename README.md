@@ -20,7 +20,7 @@ worked example to generate from and diff against.
 | Generators | Nx generators for models, contracts, domains, services, web apps and mobile apps, so new code is generated, not copied |
 | AI-native | [AGENTS.md](AGENTS.md) rulebook, repo skills for every recurring task, a docs map, and small packages with one job each |
 
-Every choice, and why it beat the alternatives, is in [docs/stack.md](docs/stack.md), and the ideas behind them are in [docs/principles.md](docs/principles.md). The same Markdown builds the documentation site in [apps/docs](apps/docs/README.md) (`pnpm docs:build`, then `pnpm docs:dev` to preview).
+Every choice, and why it beat the alternatives, is in [docs/stack.md](docs/stack.md), and the ideas behind them are in [docs/principles.md](docs/principles.md). The same Markdown builds the documentation site at <https://gentlemans-stack.sanyamarya.com/>, from [apps/docs](apps/docs/README.md) (`pnpm docs:build`, then `pnpm docs:dev` to preview).
 
 ## What it is not
 
