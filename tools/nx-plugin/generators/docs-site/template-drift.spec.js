@@ -4,8 +4,10 @@ const path = require("node:path");
 const { describe, it } = require("node:test");
 
 const TEMPLATE_SUFFIX = /\.template$/;
-const TEMPLATES = path.join(import.meta.dirname, "files/app");
-const APP = path.join(import.meta.dirname, "../../../../apps/docs");
+// require.resolve, not __dirname: the lint fixer rewrites __dirname to import.meta.dirname, which a CommonJS spec cannot use.
+const HERE = path.dirname(require.resolve("./generator.js"));
+const TEMPLATES = path.join(HERE, "files/app");
+const APP = path.join(HERE, "../../../../apps/docs");
 
 // Templates that legitimately differ from apps/docs: placeholders for the site's name, domain and repo, a trimmed
 // landing page, and a generated route tree. Everything else with a twin in apps/docs must stay byte-identical, so a fix
