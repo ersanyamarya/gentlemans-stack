@@ -16,7 +16,7 @@ A production-grade stack (Nx monorepo, oRPC services, Better Auth, MongoDB, Reac
 
 ## Positioning
 
-Headline: "Good manners for AI-written code." Sanyam's own line for vibe coding done right, "Vibing with values", goes with it as
+Headline: "Good manners for AI-native code." Sanyam's own line for vibe coding done right, "Vibing with values", goes with it as
 the eyebrow or sign-off. The headline carries the gentleman metaphor; the line under it says "production-grade SaaS foundation".
 
 A serious foundation for a SaaS product, built for teams that write much of their code with AI. AI assistants write code fast, and

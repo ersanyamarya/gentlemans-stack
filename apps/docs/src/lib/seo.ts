@@ -8,7 +8,7 @@ export const AUTHOR = { name: "Sanyam Arya", url: "https://sanyamarya.com" };
 
 /** Rendered by `pnpm nx run image-gen-tools:docs-card`. */
 const OG_IMAGE = {
-	alt: "Gentleman's Stack: Good manners for AI-written code. Vibing with values.",
+	alt: "Gentleman's Stack: Good manners for AI-native code. Vibing with values.",
 	height: "630",
 	url: `${SITE_URL}/og-image.png`,
 	width: "1200",

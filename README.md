@@ -1,8 +1,8 @@
 # Gentleman's Stack
 
-[![Gentleman's Stack: good manners for AI-written code](apps/docs/public/og-image.png)](https://gentlemans-stack.sanyamarya.com)
+[![Gentleman's Stack: good manners for AI-native code](apps/docs/public/og-image.png)](https://gentlemans-stack.sanyamarya.com)
 
-**Good manners for AI-written code.**
+**Good manners for AI-native code.**
 
 A production-grade foundation for a SaaS product built with AI: web, mobile and APIs in one Nx + pnpm monorepo, with
 sign-in, an admin portal and workspaces already built, and written rules your assistant follows. Vibing with values.

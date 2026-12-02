@@ -99,7 +99,7 @@ const AI_FILES = [
 	{ depth: 0, folder: false, name: "docs/README.md", note: "the docs map" },
 ] as const;
 
-const HEADLINE = "Good manners for AI-written code.".split(" ");
+const HEADLINE = "Good manners for AI-native code.".split(" ");
 
 const H2 = "text-balance font-bold text-3xl tracking-tight md:text-4xl";
 const SECTION = "mx-auto w-full max-w-6xl px-6 py-24";
@@ -353,7 +353,7 @@ const HomePage = () => {
 	);
 };
 
-const HOME_TITLE = `${SITE_NAME}: good manners for AI-written code`;
+const HOME_TITLE = `${SITE_NAME}: good manners for AI-native code`;
 
 /** Structured data for search engines: the site, and the repository it documents, both credited to the author. */
 const JSON_LD = {

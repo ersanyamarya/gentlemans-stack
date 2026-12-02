@@ -14,7 +14,7 @@ import { withRenderer } from "./lib/render.ts";
 const SIZE = { height: 630, scale: 2, width: 1200 };
 const TARGET = path.join(REPO_ROOT, "apps/docs/public/og-image.png");
 const FONTS_DIR = path.join(REPO_ROOT, "ui-libs/design-tokens/fonts");
-const HEADLINE = "Good manners for AI-written code.";
+const HEADLINE = "Good manners for AI-native code.";
 const EYEBROW = "Vibing with values";
 const FACTS = "web · mobile · APIs · sign-in · admin · workspaces";
 const ADDRESS = "gentlemans-stack.sanyamarya.com";
