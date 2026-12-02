@@ -17,7 +17,7 @@ admin portal and workspaces, with written rules that AI assistants follow. Setup
   the audit feed. `services/todo-service` is the worked example of a product API. Each one serves typed RPC under `/rpc`,
   plain HTTP under `/api`, an OpenAPI document and a Scalar reference at `/docs`.
 - Two apps. `apps/todo-ui` is the TanStack Start web app. `apps/todo-mobile` is a Flutter app themed from the same
-  tokens; it does not call the APIs yet (see the [roadmap](backlog.md)).
+  tokens; it signs in against iam-service with a bearer token and lists workspaces and todos, read-only.
 - Local infrastructure. `LOCAL_INFRA` starts MongoDB (a single-node replica set), Redis, the OpenTelemetry Collector
   and Grafana in Docker.
 - Generators. `tools/nx-plugin` creates every new model, contract, domain, service and app, so new code starts in the

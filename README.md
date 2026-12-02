@@ -211,7 +211,7 @@ ui-libs/design-system  shadcn/ui components + Tailwind v4 theme (tokens.css is g
 services/todo-service  Composition root: config + connectors + server-setup + auth + todo-contracts + todo-domain
 services/iam-service  Identity: Better Auth (cookie sessions, admin + bearer) mounted at /api/auth, plus workspaces, members, invitations and the audit feed (workspace-contracts); todo-ui signs in against it
 apps/todo-ui         TanStack Start app consuming the contracts via @orpc/tanstack-query
-apps/todo-mobile     Flutter app themed from design-tokens (shell + Design tokens screen)
+apps/todo-mobile     Flutter app themed from design-tokens: sign-in against IAM, workspaces and read-only todos
 apps/email-templates React Email authoring/preview workspace (welcome/notification examples)
 tools/nx-plugin      Generators: connector, model, contract, domain, deployable-service, deployable-web-app, mobile-app, docs-site
 tools/image-gen-tools Store screenshots, icons and website images rendered from HTML (Playwright + sharp)

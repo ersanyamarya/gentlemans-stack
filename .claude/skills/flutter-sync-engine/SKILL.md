@@ -23,13 +23,17 @@ Confirm `pubspec.yaml` exists and contains `flutter:` before continuing.
 
 ## Init flow
 
-1. **Inspect before scaffolding.** Check `pubspec.yaml`, `swagger_parser.yaml`, `schemes/openapi.json`, `lib/data/api/`, and `scripts/flutter/sync-api-schema.mjs`. Reuse existing conventions.
-2. **Derive names.** Read the package name. Strip a trailing `_app`, `_client`, or `_flutter`, convert to PascalCase, and append `ApiClient`. Ask the user to confirm the derived root client name.
+1. **Inspect before scaffolding.** Check `pubspec.yaml`, `swagger_parser.yaml`, `schemes/*.json` (one per backend; `schemes/openapi.json` when there is one), `lib/data/api/`, and `scripts/flutter/sync-api-schema.mjs`. `apps/todo-mobile` is a working client-only example with two backends. Reuse existing conventions.
+2. **Derive names.** Read the package name. Strip a trailing `_app`, `_client`, or `_flutter`, convert to PascalCase, and append `Api`. It becomes `generation.root_api_class_name`, the class that wraps every generated client (`TodoApi(dio).api.list(...)`). Ask the user to confirm the derived name.
 3. **Confirm both URLs.** Get the OpenAPI schema URL and runtime API base URL. They may differ. Never guess a working endpoint. Find the schema path in the backend's service code (for example `services/todo-service/src/lib/create-app.ts`) and its local serve target with `pnpm nx show project <service>`; `sync-api-schema.mjs`'s default and `.env.example`'s `API_BASE_URL` should match what you confirmed.
 4. **Choose integration.** Use the Riverpod provider template when `flutter_riverpod` or `riverpod` exists; otherwise use the plain template and let the host app wrap it.
 5. **Add only missing packages.**
-   - dependencies: `dio`, `retrofit`, `json_annotation`, `hive_ce`, `hive_ce_flutter`, `flutter_dotenv`
-   - dev dependencies: `build_runner`, `retrofit_generator`, `json_serializable`, `hive_ce_generator`, `swagger_parser`
+   - dependencies: `dio`, `hive_ce`, `hive_ce_flutter`, `flutter_dotenv`
+   - dev dependencies: `build_runner`, `hive_ce_generator`, `swagger_parser`
+   - `swagger_parser` 2.x with `http_client: dio` and `serializer: plain` (the template) generates concrete Dio methods and
+     plain codecs with no build step, so a client-only app needs just `dio` and `swagger_parser`. Add `retrofit`,
+     `retrofit_generator`, `json_annotation` and `json_serializable` only if the project picks the Retrofit client or the
+     json_serializable serializer. Read the installed version's `CONFIGURATION.md` first: 2.x config differs from 1.x.
    - add Riverpod only when the project already chose it
 6. **Create missing directories.** `lib/data/models/`, `lib/data/local/`, `lib/data/repositories/`, and `schemes/`. The generator creates `lib/data/api/`.
 7. **Render missing authored files.** Resolve every `__TOKEN__` before writing. Never place unresolved templates in the project.
@@ -44,15 +48,15 @@ Confirm `pubspec.yaml` exists and contains `flutter:` before continuing.
 
 For `SyncState`, use the next unused Hive `typeId`; never reuse a retired id. `Hive.initFlutter('hive')` already uses `path_provider` through `hive_ce_flutter`, so do not add `path_provider` directly. Choose the subdirectory before release; changing it later requires migrating existing boxes.
 
-8. **Ensure the central workflow exists.** Reuse `scripts/flutter/sync-api-schema.mjs` when present. Otherwise create it following the `script-writer` skill: plain Node `.mjs`, no bash. It takes `--url`, runs `swagger_parser`, `build_runner` and `dart format`, and removes only generated API outputs first. Keep it there as the single executable source of truth; do not duplicate it inside this skill.
-9. **Generate.** Run `scripts/flutter/sync-api-schema.mjs --url <schema-url>`.
+8. **Ensure the central workflow exists.** Reuse `scripts/flutter/sync-api-schema.mjs` when present. Otherwise create it following the `script-writer` skill: plain Node `.mjs`, no bash. It reads the spec names from `swagger_parser.yaml` (`schema_path: schemes/<name>.json`), takes `--url <name>=<url>` (a bare `--url <url>` when there is one spec), runs `swagger_parser`, then `build_runner` only when the pubspec has it, then `dart format`, and removes only generated API outputs first. Keep it there as the single executable source of truth; do not duplicate it inside this skill.
+9. **Generate.** Run `scripts/flutter/sync-api-schema.mjs <app> --url <name>=<schema-url>`, or add the schema's default URL to `scripts/flutter/lib/api-specs.mjs` and an Nx `sync-api` target as `apps/todo-mobile` does.
 10. **Verify.** Run `flutter analyze`. If the user requested offline behavior for a concrete entity, continue with [adding-a-synced-entity.md](references/adding-a-synced-entity.md); otherwise stop before inventing repository code.
 
 The flow is idempotent for authored files: add missing dependencies and files, but never overwrite files a project may have extended. Client regeneration intentionally replaces only generated API outputs.
 
 ## Update flow
 
-1. Run `scripts/flutter/sync-api-schema.mjs`, passing `--url` only when the schema location changed.
+1. Run `scripts/flutter/sync-api-schema.mjs <app>` (or the app's `sync-api` Nx target), passing `--url <name>=<url>` only when a schema location changed.
 2. Run `flutter analyze`; repair handwritten mappings and repository calls, not generated files.
 3. For a new entity, follow [adding-a-synced-entity.md](references/adding-a-synced-entity.md).
 4. Check [gotchas.md](references/gotchas.md) before treating changed generated shapes as generator bugs.

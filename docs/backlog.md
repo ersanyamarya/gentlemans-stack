@@ -44,6 +44,10 @@ One `tokens.json` generates the web CSS, the email colors and every Flutter app'
 
 Nx generators scaffold models, contracts, domains, services, web apps and mobile apps: [AGENTS.md](../AGENTS.md).
 
+### Login in todo-mobile (built)
+
+Email and password sign-in against IAM with a bearer token, then workspaces and read-only todos through clients generated from the services' OpenAPI specs: [apps/todo-mobile](../apps/todo-mobile/README.md).
+
 ### Security headers on APIs (built)
 
 Every service gets Hono's secure headers from the shared server setup: [libs/server-setup](../libs/server-setup/src/lib/service-server.ts).
@@ -67,29 +71,16 @@ The IAM service, login, sign-up and the protected `/dashboard` are done. These a
 - Cache tags in todo-service are per service (`todo`), because contract meta is static; a write clears every
   workspace's cached list.
 
-### Login in todo-mobile (planned)
+### todo-mobile follow-ups (not started)
 
-Was IAM Phase 8. Scope agreed on 2026-12-02: email and password only, Dart clients generated from the services'
-OpenAPI specs, and the signed-in app lists the user's todos.
+Email and password login, workspaces and read-only todos are built ([apps/todo-mobile](../apps/todo-mobile/README.md)).
+Left over, most important first:
 
-**Value:** The Flutter app signs up, signs in and out against IAM with a bearer token (IAM already has Better Auth's
-`bearer()` plugin), picks a workspace and lists its todos from todo-service.
-**Out of scope for now:** two-factor (an account with 2FA gets a clear "not supported on mobile yet" message), GitHub
-and Discord sign-in (they need a browser round trip and a deep link), and writing todos.
-**Done when:**
-
-- `pnpm nx run todo-mobile:format`, `pnpm nx run todo-mobile:analyze` and `pnpm nx run todo-mobile:test` pass (skill
-  `flutter-quality-gate`).
-- Manual check on `pnpm nx run todo-mobile:run` against local IAM and todo-service: sign up, sign in, pick a workspace,
-  see its todos, sign out, and restart the app still signed in.
-
-| Done | Task | Model |
-|---|---|---|
-| [ ] | Generate Dart clients from IAM's and todo-service's `/openapi.json` (skill `flutter-sync-engine`), with a script or Nx target to regenerate them. Base URLs come from `--dart-define` (`10.0.2.2` on the Android emulator, `localhost` on iOS). | Sonnet 5.5 |
-| [ ] | `lib/core/auth/`: an `AuthController` (`ChangeNotifier`) that signs up and in, reads `set-auth-token`, keeps the token in `flutter_secure_storage`, restores it with get-session on start, and adds `Authorization: Bearer` to both clients. Logs through `package:logging`, never the token. | Sonnet 5.5 |
-| [ ] | Login and sign-up pages and a redirect guard via the `add-flutter-page` skill (`refreshListenable` on go_router), with widget tests using a fake controller. | Sonnet 5.5 |
-| [ ] | Workspace picker and a read-only todo list on the home screen, with loading, empty and error states and widget tests. | Sonnet 5.5 |
-| [ ] | Docs: `apps/todo-mobile/README.md` (service URLs, running against local services, regenerating the clients) and a learnings entry for any quirk. Run `node scripts/docs-lint.mjs`. | Haiku 5.5 |
+- Check on an Android emulator or device (only the debug APK build was checked), and run the `capture` target once.
+- Two-factor sign-in, password reset and email verification on mobile.
+- Creating, completing and deleting todos, and creating a workspace.
+- GitHub and Discord sign-in, which need a browser round trip and a deep link back into the app.
+- Production base URLs, flavors and release signing.
 
 ### JWT for service-to-service (not started)
 
