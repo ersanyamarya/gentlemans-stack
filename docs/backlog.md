@@ -153,10 +153,6 @@ Feature flags, an API versioning and deprecation policy, outbound webhooks, sear
 ## Docs site follow-ups (planned)
 
 - The "Maintainer to confirm" reasons in the `docs/stack-*.md` pages. Only the maintainer can give them.
-- A Lighthouse and 375 px re-check of the landing page after the redesign. The throttled-emulation CLS of 0.286 has no
-  identified element.
 - Browser checks for reduced motion, no JavaScript, Firefox and Safari.
-- The `docs-site` generator (`tools/nx-plugin/generators/docs-site`) is a trimmed copy of `apps/docs`, so the two can
-  drift. Its spec builds a generated site, but nothing compares the templates with `apps/docs`.
-- `docs-lint` reads page front matter from `apps/docs/site-pages.json` only, so a generated site with another name goes
-  unchecked. The generated site does not copy `docs/diagrams` either: images use the GitHub URL, or become alt text without `--repo`.
+- The generated docs site does not copy `docs/diagrams`: images use the GitHub URL, or become alt text without `--repo`.
+- `docs-lint` only checks the pages a site lists in `apps/*/site-pages.json` under `docs/`, so a generated site with another `docsPath` goes unchecked.

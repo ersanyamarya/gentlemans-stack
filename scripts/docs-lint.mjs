@@ -6,7 +6,7 @@ import { isHelpRequested, printHelp } from "./lib/help.mjs";
 
 const HELP = {
 	description:
-		"Check the shared doc shape from DOC_TEMPLATE.md: required headings in order, relative links that resolve, and pnpm/node commands that still exist. Pages listed in apps/docs/site-pages.json also need frontmatter with title and description (and a status of draft or verified when present), and every item heading in docs/backlog.md must end in (built), (planned) or (not started).",
+		"Check the shared doc shape from DOC_TEMPLATE.md: required headings in order, relative links that resolve, and pnpm/node commands that still exist. Pages listed in any apps/*/site-pages.json also need frontmatter with title and description (and a status of draft or verified when present), and every item heading in docs/backlog.md must end in (built), (planned) or (not started).",
 	options: [{ description: "Show this help message.", flag: "--help, -h" }],
 	usage: "node scripts/docs-lint.mjs [root]",
 };
@@ -49,8 +49,8 @@ const REQUIRED = {
 	stack: { sections: [] },
 };
 
-// The pages of docs/ that go on the site, shared with apps/docs/source.config.ts.
-const SITE_PAGES_FILE = "apps/docs/site-pages.json";
+// The pages of docs/ that go on a docs site, one list per app (apps/<name>/site-pages.json), shared with its source.config.ts.
+const SITE_PAGES_FILE = "site-pages.json";
 const STATUSES = new Set(["draft", "verified"]);
 const NOT_PLANNED = "Not planned";
 const BUILT = "Built";
@@ -166,17 +166,24 @@ const targetsOf = (project) => {
 	return projectTargets.get(project);
 };
 
-const sitePagesFile = join(root, SITE_PAGES_FILE);
 const sitePages = new Set();
-for (const name of existsSync(sitePagesFile) ? JSON.parse(readFileSync(sitePagesFile, "utf8")) : []) {
-	const file = join(root, "docs", name);
-	if (existsSync(file)) {
-		sitePages.add(file);
-		if (!files.has(file)) {
-			files.set(file, "page");
+const appsDir = join(root, "apps");
+const sitePagesFiles = existsSync(appsDir)
+	? readdirSync(appsDir)
+			.map((app) => join(appsDir, app, SITE_PAGES_FILE))
+			.filter((file) => existsSync(file))
+	: [];
+for (const sitePagesFile of sitePagesFiles) {
+	for (const name of JSON.parse(readFileSync(sitePagesFile, "utf8"))) {
+		const file = join(root, "docs", name);
+		if (existsSync(file)) {
+			sitePages.add(file);
+			if (!files.has(file)) {
+				files.set(file, "page");
+			}
+		} else {
+			fail(sitePagesFile, 0, `listed page \`docs/${name}\` does not exist`);
 		}
-	} else {
-		fail(sitePagesFile, 0, `listed page \`docs/${name}\` does not exist`);
 	}
 }
 
