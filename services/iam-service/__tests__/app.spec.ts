@@ -287,4 +287,74 @@ describe("iam-service HTTP service", () => {
 
 		expect(response.status).toBe(401);
 	});
+	// A native app (todo-mobile) sends no Origin, Referer, Cookie or Sec-Fetch-* headers and keeps only the bearer token.
+	describe("native clients", () => {
+		const NATIVE_EMAIL = "native@example.com";
+		const TWO_FACTOR_EMAIL = "native-2fa@example.com";
+		const ip = { "x-forwarded-for": "203.0.113.40" };
+		const nativePost = (path: string, body: unknown, headers: Record<string, string> = {}) =>
+			app.fetch(
+				new Request(`${BASE_URL}${path}`, {
+					body: JSON.stringify(body),
+					headers: { "content-type": "application/json", ...ip, ...headers },
+					method: "POST",
+				})
+			);
+		const nativeGet = (path: string, token: string) =>
+			app.fetch(new Request(`${BASE_URL}${path}`, { headers: { ...ip, authorization: `Bearer ${token}` } }));
+		const sessionEmail = async (token: string) =>
+			((await (await nativeGet("/api/auth/get-session", token)).json()) as { user?: { email?: string } } | null)?.user?.email;
+
+		it("signs up and signs in without an Origin or cookie, and gets a bearer token back", async () => {
+			const signUp = await nativePost("/api/auth/sign-up/email", { email: NATIVE_EMAIL, name: "Native", password: PASSWORD });
+			expect(signUp.status).toBe(200);
+			expect(signUp.headers.get("set-auth-token")).toBeTruthy();
+
+			const signIn = await nativePost("/api/auth/sign-in/email", { email: NATIVE_EMAIL, password: PASSWORD });
+			const token = signIn.headers.get("set-auth-token") ?? "";
+
+			expect(signIn.status).toBe(200);
+			expect(token).toBeTruthy();
+			expect(await sessionEmail(token)).toBe(NATIVE_EMAIL);
+		});
+
+		it("lists workspaces with the bearer token alone", async () => {
+			const token = (await nativePost("/api/auth/sign-in/email", { email: NATIVE_EMAIL, password: PASSWORD })).headers.get(
+				"set-auth-token"
+			);
+
+			const workspaces = await nativeGet("/api/workspaces", token ?? "");
+
+			expect(workspaces.status).toBe(200);
+			expect(Array.isArray(await workspaces.json())).toBe(true);
+		});
+
+		it("revokes the bearer token on sign-out", async () => {
+			const token =
+				(await nativePost("/api/auth/sign-in/email", { email: NATIVE_EMAIL, password: PASSWORD })).headers.get("set-auth-token") ??
+				"";
+
+			const signOut = await nativePost("/api/auth/sign-out", {}, { authorization: `Bearer ${token}` });
+
+			expect(signOut.status).toBe(200);
+			expect(await sessionEmail(token)).toBeUndefined();
+		});
+
+		it("answers a two-factor account with twoFactorRedirect and no usable session", async () => {
+			await nativePost("/api/auth/sign-up/email", { email: TWO_FACTOR_EMAIL, name: "Guarded", password: PASSWORD });
+			// Turning 2FA on through the API needs a TOTP code; the sign-in hook only reads this flag.
+			await client
+				.db("gentlemans-stack-test")
+				.collection("user")
+				.updateOne({ email: TWO_FACTOR_EMAIL }, { $set: { twoFactorEnabled: true } });
+
+			const signIn = await nativePost("/api/auth/sign-in/email", { email: TWO_FACTOR_EMAIL, password: PASSWORD });
+
+			expect(signIn.status).toBe(200);
+			expect(await signIn.json()).toMatchObject({ twoFactorRedirect: true });
+			// The bearer plugin still sends set-auth-token, for the session the 2FA hook just deleted. A client must check
+			// twoFactorRedirect before it keeps the token; the token itself opens nothing.
+			expect(await sessionEmail(signIn.headers.get("set-auth-token") ?? "")).toBeUndefined();
+		});
+	});
 });
