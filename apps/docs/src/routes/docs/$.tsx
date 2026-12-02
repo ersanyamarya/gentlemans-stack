@@ -5,8 +5,8 @@ import { staticFunctionMiddleware } from "@tanstack/start-static-server-function
 import { useFumadocsLoader } from "fumadocs-core/source/client";
 import { DocsLayout } from "fumadocs-ui/layouts/docs";
 import { DocsBody, DocsDescription, DocsPage, DocsTitle } from "fumadocs-ui/layouts/docs/page";
-import defaultMdxComponents from "fumadocs-ui/mdx";
 import browserCollections from "../../../.source/browser";
+import { DraftNotice, docsMdxComponents } from "../../components/status-heading";
 import { pageHead, SITE_NAME } from "../../lib/seo";
 import { source } from "../../lib/source";
 
@@ -36,7 +36,8 @@ const PageContent = ({ default: Mdx, frontmatter, toc }: LoadedPage) => (
 		<DocsTitle>{frontmatter.title}</DocsTitle>
 		<DocsDescription>{frontmatter.description}</DocsDescription>
 		<DocsBody>
-			<Mdx components={defaultMdxComponents} />
+			{frontmatter.status === "draft" ? <DraftNotice /> : null}
+			<Mdx components={docsMdxComponents} />
 		</DocsBody>
 	</DocsPage>
 );
