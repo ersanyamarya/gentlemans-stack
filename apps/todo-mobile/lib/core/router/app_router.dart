@@ -1,18 +1,24 @@
 import 'package:go_router/go_router.dart';
+import 'package:todo_mobile/core/auth/api_clients.dart';
 import 'package:todo_mobile/core/auth/auth_controller.dart';
 import 'package:todo_mobile/core/router/app_routes.dart';
 import 'package:todo_mobile/features/auth/login_screen.dart';
 import 'package:todo_mobile/features/auth/sign_up_screen.dart';
 import 'package:todo_mobile/features/auth/splash_screen.dart';
 import 'package:todo_mobile/features/design_tokens/design_tokens_screen.dart';
-import 'package:todo_mobile/features/home/home_screen.dart';
+import 'package:todo_mobile/features/todos/todos_screen.dart';
+import 'package:todo_mobile/features/workspaces/workspaces_screen.dart';
 
 const _signedOutRoutes = {AppRoutes.login, AppRoutes.signUp};
 
 /// The route table, guarded by [auth]: it re-runs the redirect whenever the
-/// session changes. Add a [GoRoute] here for each new screen; the
-/// add-flutter-page skill describes the steps.
-GoRouter createAppRouter({required AuthController auth}) => GoRouter(
+/// session changes. Screens get the generated [clients] they call. Add a
+/// [GoRoute] here for each new screen; the add-flutter-page skill describes
+/// the steps.
+GoRouter createAppRouter({
+  required AuthController auth,
+  required ApiClients clients,
+}) => GoRouter(
   initialLocation: AppRoutes.home,
   refreshListenable: auth,
   redirect: (context, state) =>
@@ -20,7 +26,16 @@ GoRouter createAppRouter({required AuthController auth}) => GoRouter(
   routes: [
     GoRoute(
       path: AppRoutes.home,
-      builder: (context, state) => HomeScreen(auth: auth),
+      builder: (context, state) =>
+          WorkspacesScreen(auth: auth, iam: clients.iam),
+    ),
+    GoRoute(
+      path: AppRoutes.todos,
+      builder: (context, state) => TodosScreen(
+        todo: clients.todo,
+        workspaceId: state.pathParameters['id']!,
+        workspaceName: state.uri.queryParameters['name'] ?? 'Todos',
+      ),
     ),
     GoRoute(
       path: AppRoutes.designTokens,

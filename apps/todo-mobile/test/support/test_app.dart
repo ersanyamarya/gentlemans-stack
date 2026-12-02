@@ -24,13 +24,17 @@ class TestApp {
     );
     controller = AuthController(iam: clients.iam, store: store);
     auth = controller;
-    router = createAppRouter(auth: auth);
+    router = createAppRouter(auth: auth, clients: clients);
   }
 
-  /// A signed-in launch: a stored token that IAM's get-session accepts.
+  /// A signed-in launch: a stored token that IAM's get-session accepts, and
+  /// one workspace with no todos unless a test routes something else.
   factory TestApp.signedIn() {
     final app = TestApp(token: secretToken);
-    app.http.on('GET', '/auth/get-session', sessionReply());
+    app.http
+      ..on('GET', '/auth/get-session', sessionReply())
+      ..on('GET', '/workspaces', FakeReply(200, [workspaceJson()]))
+      ..on('GET', '/', const FakeReply(200, <Object?>[]));
     return app;
   }
 

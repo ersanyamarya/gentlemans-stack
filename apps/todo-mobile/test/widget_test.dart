@@ -7,14 +7,14 @@ void main() {
     tester,
   ) async {
     await TestApp.signedIn().launch(tester);
-    expect(find.text('Ready to build'), findsOneWidget);
+    expect(find.text('Workspaces'), findsOneWidget);
 
-    await tester.tap(find.text('Design tokens'));
+    await tester.tap(find.byTooltip('Design tokens'));
     await tester.pumpAndSettle();
     expect(find.text('accent'), findsOneWidget);
 
     await tester.pageBack();
-    await tester.pumpAndSettle();
-    expect(find.text('Ready to build'), findsOneWidget);
+    await settle(tester);
+    expect(find.text('Workspaces'), findsOneWidget);
   });
 }

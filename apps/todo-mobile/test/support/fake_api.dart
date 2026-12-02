@@ -117,3 +117,29 @@ FakeReply twoFactorReply() => const FakeReply(
   {'twoFactorRedirect': true},
   headers: {'set-auth-token': secretToken},
 );
+
+/// The signed-in fixture user's id, as IAM returns it.
+const fixtureUserId = '6b0fb267a28ae3a41944ed0c';
+const fixtureWorkspaceId = '6b0fb267a28ae3a41944ed10';
+
+Map<String, Object?> workspaceJson({
+  String id = fixtureWorkspaceId,
+  String name = 'Acme',
+  String role = 'owner',
+}) => {
+  'createdAt': '2026-12-02T06:00:00.000Z',
+  'id': id,
+  'members': [
+    {'role': role, 'userId': fixtureUserId},
+  ],
+  'name': name,
+};
+
+Map<String, Object?> todoJson({required String title, bool done = false}) => {
+  'createdAt': '2026-12-02T06:00:00.000Z',
+  'done': done,
+  'id': '6b0fb267a28ae3a41944ed2${title.length % 10}',
+  'ownerId': fixtureUserId,
+  'title': title,
+  'workspaceId': fixtureWorkspaceId,
+};

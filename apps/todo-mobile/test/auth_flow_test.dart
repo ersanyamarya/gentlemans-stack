@@ -27,10 +27,10 @@ void main() {
     expect(find.widgetWithText(FilledButton, 'Sign in'), findsOneWidget);
   });
 
-  testWidgets('a signed-in launch opens home with the email', (tester) async {
+  testWidgets('a signed-in launch opens the workspaces', (tester) async {
     await TestApp.signedIn().launch(tester);
 
-    expect(find.text('Signed in as person@example.com'), findsOneWidget);
+    expect(find.text('Acme'), findsOneWidget);
   });
 
   testWidgets('signing in lands on home, signing out returns to login', (
@@ -39,11 +39,12 @@ void main() {
     final app = TestApp();
     app.http
       ..on('POST', '/auth/sign-in/email', signedInReply())
+      ..on('GET', '/workspaces', const FakeReply(200, <Object?>[]))
       ..on('POST', '/auth/sign-out', const FakeReply(200, {'success': true}));
     await app.launch(tester);
 
     await _signIn(tester);
-    expect(find.text('Signed in as person@example.com'), findsOneWidget);
+    expect(find.text('Workspaces'), findsOneWidget);
 
     await tester.tap(find.byTooltip('Sign out'));
     await settle(tester);
@@ -80,7 +81,9 @@ void main() {
     tester,
   ) async {
     final app = TestApp();
-    app.http.on('POST', '/auth/sign-up/email', signedUpReply());
+    app.http
+      ..on('POST', '/auth/sign-up/email', signedUpReply())
+      ..on('GET', '/workspaces', const FakeReply(200, <Object?>[]));
     await app.launch(tester);
 
     await tester.tap(find.text('No account? Create one'));
@@ -104,7 +107,7 @@ void main() {
     );
     await tester.tap(find.widgetWithText(FilledButton, 'Create account'));
     await settle(tester);
-    expect(find.text('Signed in as person@example.com'), findsOneWidget);
+    expect(find.text('Workspaces'), findsOneWidget);
   });
 
   testWidgets('an error does not follow the person to the other page', (

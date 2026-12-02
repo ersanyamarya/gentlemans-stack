@@ -36,5 +36,9 @@ void main() {
 
   // The router shows the splash until restore() settles the session.
   unawaited(auth.restore());
-  runApp(TodoMobileApp(router: createAppRouter(auth: auth)));
+  runApp(
+    TodoMobileApp(
+      router: createAppRouter(auth: auth, clients: clients),
+    ),
+  );
 }
