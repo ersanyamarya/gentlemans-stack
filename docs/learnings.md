@@ -27,6 +27,13 @@ another doc states it or it stops being true.
   `http://localhost:33001` with the default App Transport Security settings. Android blocks cleartext by default, so
   `android/app/src/debug/AndroidManifest.xml` sets `usesCleartextTraffic` for debug builds only, and the main manifest
   now asks for `INTERNET`, which release builds need to call the services at all.
+- **A long manual session can lose its services when the Nx daemon restarts.** During this work iam-service's
+  `pnpm nx run iam-service:serve` logged "Failed to reconnect to daemon after multiple attempts" and exited; around the
+  same time todo-service's serve stopped answering at about 100% CPU (the same cause is likely, not proven). Restarting
+  them with `NX_DAEMON=false pnpm nx run <service>:serve` kept them up. A stale run also blocks a new one with "Waiting
+  for <service>:serve in another nx process"; kill it first.
+- **A new account has no workspace.** Sign-up creates none and the mobile app is read-only, so to see todos on the phone
+  create a workspace and todos first, in todo-ui or with the APIs.
 
 ## 2026-12-01 — Quote a docs frontmatter value that contains a colon
 

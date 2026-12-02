@@ -131,7 +131,7 @@ Not built yet, and BullMQ is not a dependency. Redis already serves the cache an
 
 ### Docs site follow-ups (planned)
 
-The site is live at gentlemans-stack.sanyamarya.com. Left over: status badges on the roadmap page (the `(built)`, `(planned)` and `(not started)` markers in headings render as plain text today), a draft notice for pages with `status: draft`, the "Maintainer to confirm" reasons in the `docs/stack-*.md` sub-pages (ten today), which only the maintainer can give, a Lighthouse and 375 px re-check of the landing page after the redesign (the throttled-emulation CLS of 0.286 has no identified element), and browser checks for reduced motion, no JavaScript, Firefox and Safari.
+The site is live at gentlemans-stack.sanyamarya.com. Left over: status badges on the roadmap page (the `(built)`, `(planned)` and `(not started)` markers in headings render as plain text today), a draft notice for pages with `status: draft`, the "Maintainer to confirm" reasons in the `docs/stack-*.md` sub-pages which only the maintainer can give, a Lighthouse and 375 px re-check of the landing page after the redesign (the throttled-emulation CLS of 0.286 has no identified element), and browser checks for reduced motion, no JavaScript, Firefox and Safari.
 
 The `docs-site` generator (`tools/nx-plugin/generators/docs-site`) is a trimmed copy of `apps/docs`, so the two can drift: its spec builds a generated site, but nothing compares the templates with `apps/docs`. `docs-lint` reads page front matter from `apps/docs/site-pages.json` only, so a generated site with another name goes unchecked, and the generated site does not copy `docs/diagrams` (images use the GitHub URL, or become alt text without `--repo`).
 
