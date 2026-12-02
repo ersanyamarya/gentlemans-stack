@@ -20,8 +20,15 @@ workspace's todos (from todo-service), read-only. It is a bearer client: IAM ret
 
 Run it against local services: start the infrastructure and both services as in the root README, then
 `pnpm nx run todo-mobile:run`. Without overrides the app calls `http://localhost:33001/api` (IAM) and
-`http://localhost:33002/api` (todo-service), or `10.0.2.2` instead of `localhost` on the Android emulator. Point it
-elsewhere with defines:
+`http://localhost:33002/api` (todo-service), or `10.0.2.2` instead of `localhost` on the Android emulator. To point it
+elsewhere, copy the example env file and fill in `IAM_BASE_URL` and `TODO_BASE_URL`:
+
+```bash
+cp apps/todo-mobile/env/.env.example apps/todo-mobile/env/.env
+```
+
+`env/.env` is gitignored and bundled as an asset, so a change needs a rebuild or hot restart, not a hot reload. A
+`--dart-define` with the same name wins over the file, which suits CI and release builds:
 
 ```bash
 pnpm nx run todo-mobile:run -- --dart-define=IAM_BASE_URL=https://iam.example.com/api --dart-define=TODO_BASE_URL=https://todo.example.com/api
@@ -36,12 +43,14 @@ running, regenerate them with `pnpm nx run todo-mobile:sync-api`. Never hand-edi
 
 ## Structure
 
-- `lib/main.dart` calls `initLogging()` first, installs the framework error handler, builds the clients and the
+- `lib/main.dart` calls `initLogging()` first, installs the framework error handler, loads `env/.env` if it exists,
+  builds the clients and the
   `AuthController`, starts `restore()` and runs the app.
 - `lib/core/logging/app_logger.dart`: `package:logging` sink and named loggers. Use `appLog` or `authLog`, or add `Logger('app.<subsystem>')`. Never `print`; `debugPrint` is used only inside the sink.
 - `lib/core/auth/`: the token store, the bearer interceptor, `ApiClients` (both generated clients on their own Dio) and
   `AuthController`, the session state the router listens to.
-- `lib/core/config/api_config.dart`: the service base URLs from `--dart-define`, with the local fallback.
+- `lib/core/config/api_config.dart`: the service base URLs from `--dart-define`, then `env/.env` (read with
+  `flutter_dotenv`), then the local fallback.
 - `lib/core/router/`: `app_routes.dart` holds path constants and `app_router.dart` the `go_router` route table, with
   the redirect that sends a signed-out person to the login page.
 - `lib/data/api/`: generated clients (see above).

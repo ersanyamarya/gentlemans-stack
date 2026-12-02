@@ -10,6 +10,7 @@ dependencies:
   dio: ^5.11.1
   flutter:
     sdk: flutter
+  flutter_dotenv: ^6.0.2
   flutter_secure_storage: ^11.2.0
   go_router: ^18.0.1
   logging: ^1.3.0
@@ -24,6 +25,10 @@ dev_dependencies:
 
 flutter:
   uses-material-design: true
+  # env/.env (gitignored) holds this machine's base URLs; see env/.env.example.
+  # A folder, not the file itself, so a clone without env/.env still builds.
+  assets:
+    - env/
   # Files are copied from ui-libs/design-tokens/fonts by `pnpm nx run design-tokens:generate`.
   fonts:
     - family: Inter

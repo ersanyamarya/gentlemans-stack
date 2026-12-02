@@ -69,11 +69,14 @@ The clients of the stack: the web app, the mobile app and email templates. Each 
 - What we chose. A Flutter app calls the services through Dart clients that `swagger_parser` generates from each
   service's `/openapi.json`: plain `dio` methods and plain codecs, with no build_runner step. `pnpm nx run
   todo-mobile:sync-api` re-fetches the specs and regenerates `lib/data/api/`. The session token is kept with
-  `flutter_secure_storage` (the Keychain on iOS, encrypted storage on Android).
+  `flutter_secure_storage` (the Keychain on iOS, encrypted storage on Android). The base URLs come from a gitignored
+  `env/.env` read with `flutter_dotenv` (as in mqtizer), and a `--dart-define` of the same name wins over it.
 - Why we chose it. The client follows the same OpenAPI document as the server, so a renamed field or route shows up
   as a compile error in the app, not a runtime failure. Maintainer to confirm.
 - Other options. Hand-written `package:http` calls; Retrofit and json_serializable output from the same generator,
-  which needs build_runner; `shared_preferences` for the token, which is not encrypted.
+  which needs build_runner; `shared_preferences` for the token, which is not encrypted; Flutter's own
+  `--dart-define-from-file=.env` for the URLs, which needs no package but fails when the file is missing, so every
+  run target would have to pass it and every clone create it.
 - Trade-off. The spec does not describe Better Auth's `set-auth-token` header, so a Dio interceptor captures the token
   instead of the generated method. Regenerating needs both services running.
 - Status. Built in `todo-mobile`.

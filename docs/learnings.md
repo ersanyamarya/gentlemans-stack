@@ -16,6 +16,11 @@ another doc states it or it stops being true.
 
 ## 2026-12-02 — Flutter login in todo-mobile: secure storage, Dio in widget tests, local HTTP
 
+- **A gitignored file listed as a Flutter asset breaks every clone without it.** With `- .env` under `assets:`, a
+  missing file fails `flutter test` and every build with "No file or variants found for asset: .env". Listing the folder
+  (`- env/`) tolerates a missing file and still bundles dotfiles in it, so todo-mobile keeps `env/.env` there and loads it
+  with `dotenv.load(isOptional: true)`. mqtizer lists `.env` itself, so its clones must create it before anything runs.
+
 - **An iOS simulator build made with `--no-codesign` cannot use the Keychain.** `flutter_secure_storage` throws
   `PlatformException(-34018, A required entitlement is not present)`, and the app sat on its splash screen until
   `AuthController.restore()` learned to catch storage errors. Build the simulator app without `--no-codesign` (or use

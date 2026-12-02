@@ -39,4 +39,23 @@ void main() {
     expect(config.iamBaseUrl, 'https://iam.example.com/api');
     expect(config.todoBaseUrl, 'http://10.0.2.2:33002/api');
   });
+
+  test('an env/.env entry overrides the fallback; a blank one does not', () {
+    final config = ApiConfig.fromEnvironment(
+      env: const {
+        'IAM_BASE_URL': 'https://iam.example.com/api',
+        'TODO_BASE_URL': ' ',
+      },
+      platform: TargetPlatform.iOS,
+    );
+
+    expect(config.iamBaseUrl, 'https://iam.example.com/api');
+    expect(config.todoBaseUrl, 'http://localhost:33002/api');
+  });
+
+  test('without a loaded env file the platform fallback applies', () {
+    final config = ApiConfig.fromEnvironment(platform: TargetPlatform.android);
+
+    expect(config.iamBaseUrl, 'http://10.0.2.2:33001/api');
+  });
 }
