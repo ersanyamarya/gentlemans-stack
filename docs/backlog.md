@@ -5,10 +5,11 @@ description: The roadmap of Gentleman's Stack, with what is built, what is plann
 
 # Roadmap
 
-The roadmap. Every item heading ends in a status marker: `(built)`, `(planned)` or `(not started)`. Shipped capabilities
-sit under Built, one line and a link each. When a planned item ships, delete its entry, add a line under Built, and record
-only what is non-obvious in [learnings.md](learnings.md) or `.trail/learnings`. Finished plans are not kept: git history
-has them.
+Every item heading ends in a status marker: `(built)`, `(planned)` or `(not started)`. Shipped capabilities sit under
+Built, one line and a link each. When a planned item ships, delete its entry, add a line under Built, and record only
+what is non-obvious in [learnings.md](learnings.md) or `.trail/learnings`. Finished plans are not kept: git history has
+them. Only work that belongs to this repository is listed. Each item still needs a short written proposal before work
+starts.
 
 ## Built
 
@@ -52,9 +53,33 @@ Email and password sign-in against IAM with a bearer token, then workspaces and 
 
 Every service gets Hono's secure headers from the shared server setup: [libs/server-setup](../libs/server-setup/src/lib/service-server.ts).
 
-## IAM follow-ups
+### Docs site (built)
 
-The IAM service, login, sign-up and the protected `/dashboard` are done. These are the open pieces, most important first: security gaps, then correctness, then features, then ideas.
+The static site at gentlemans-stack.sanyamarya.com, with status badges on roadmap headings and a notice on draft pages: [apps/docs](../apps/docs/README.md).
+
+## CI, CD and supply chain (not started)
+
+The repository has no GitHub workflows today. Build one shared workflow shape that the other stack projects can copy,
+including a `sync-from-stack --check` step.
+
+- A workflow that runs `pnpm verify`, the `todo-ui` e2e, `pnpm check:iam-boundary` and `trail check` on every pull request.
+- Dependabot or Renovate for the pnpm catalog and the GitHub Actions.
+- A secret scan (gitleaks) and a dependency audit.
+- A performance budget (bundle size, Lighthouse on the todo-ui landing page) and an automated axe check.
+- A workflow that builds the docs site with `pnpm docs:build` and deploys it to GitHub Pages, in place of the manual `pnpm docs:deploy`.
+- A CD workflow for the Cloud Run deploy, and a deploy guide for one non-GCP target.
+- Security headers and a nonce-based CSP on the todo-ui server render (API responses already have the basic set).
+
+## Packaging (not started)
+
+- **Publish the libs.** Publish `@gentlemans-stack/*` to npm and replace `sync-from-stack` with versioned dependencies.
+  This also decides whether `design-tokens` and the web and mobile UI kits become standalone packages.
+- **A `gentlemans-stack` CLI** (init, add, update, doctor) that wraps the Nx generators and replaces the shell installer.
+  A `create-` wrapper would only download the stack and call `scripts/init-project.mjs`, which the README one-liner
+  already runs through `tiged`; wait until that one-liner has been used on a real project.
+- **More clouds.** `platforms/aws` and `platforms/azure`, and more `--deploy` targets. Only `platforms/gcp` exists.
+
+## IAM follow-ups
 
 ### Known gaps from the IAM security review (planned)
 
@@ -71,17 +96,6 @@ The IAM service, login, sign-up and the protected `/dashboard` are done. These a
 - Cache tags in todo-service are per service (`todo`), because contract meta is static; a write clears every
   workspace's cached list.
 
-### todo-mobile follow-ups (not started)
-
-Email and password login, workspaces and read-only todos are built ([apps/todo-mobile](../apps/todo-mobile/README.md)).
-Left over, most important first:
-
-- Check on an Android emulator or device (only the debug APK build was checked), and run the `capture` target once.
-- Two-factor sign-in, password reset and email verification on mobile.
-- Creating, completing and deleting todos, and creating a workspace.
-- GitHub and Discord sign-in, which need a browser round trip and a deep link back into the app.
-- Production base URLs, flavors and release signing.
-
 ### JWT for service-to-service (not started)
 
 - Add Better Auth's `jwt` plugin, with `/api/auth/jwks` and `definePayload` emitting `sub`, `email`, `name`, `picture`
@@ -92,69 +106,57 @@ Left over, most important first:
 
 ### Not planned
 
-- A same-site proxy or an in-memory bearer in todo-ui for todo-service calls (removed; the user will write their own
-  middleware).
-- Dashboard pages beyond Todos, Account and Admin (tenants, settings); the layout only makes them one-file additions.
+- A same-site proxy or an in-memory bearer in todo-ui for todo-service calls (removed; write your own middleware).
+- Dashboard pages beyond Todos, Account and Admin; the layout only makes them one-file additions.
 - Better Auth's organization plugin (ruled out), and models or Mongoose schemas for Better Auth's collections.
-- Magic links and SSO providers.
-- Changing email, custom roles and permissions, and a Cloud Run deploy config for iam-service.
+- Magic links and SSO providers, changing email, custom roles and permissions.
+- A Cloud Run deploy config for iam-service.
 - Swapping Better Auth's limiter to `libs/rate-limit` storage.
 
-## CI, CD and supply chain (not started)
+## todo-mobile follow-ups (not started)
 
-Agreed to do later, together with roadmap step 8.6.
+Left over from [apps/todo-mobile](../apps/todo-mobile/README.md), most important first:
 
-- A CI workflow that runs `pnpm verify`, the `todo-ui` e2e, `pnpm check:iam-boundary` and `trail check` on every pull request.
-- Dependabot or Renovate for the pnpm catalog and the GitHub Actions.
-- A secret scan (gitleaks) and a dependency audit in CI.
-- A performance budget in CI (bundle size, Lighthouse on the todo-ui landing page).
-- A deploy guide for one non-GCP target, and a CD workflow for the Cloud Run deploy.
-- A workflow that builds the docs site with `pnpm docs:build` and deploys it to GitHub Pages, in place of the manual `pnpm docs:deploy`.
-- Security headers and a nonce-based CSP on the todo-ui server render (API responses already have the basic set).
+- Check on an Android emulator or device (only the debug APK build was checked), and run the `capture` target once.
+- Create, complete and delete todos, and create a workspace.
+- Two-factor sign-in, password reset and email verification.
+- GitHub and Discord sign-in, which need a browser round trip and a deep link back into the app.
+- Production base URLs, flavors and release signing.
 
 ## Production-readiness gaps
 
-Found in a review of what a production SaaS needs beyond what the stack has. Most important first; each needs a short
-proposal before work starts.
+Found in a review of what a production SaaS needs beyond what the stack has. Most important first.
 
 ### Backend (not started)
 
-- **Email delivery.** Templates and an SMTP connector exist, but nothing is wired: no verified email, password reset or real
-  invites. Other flows depend on it.
+- **Email delivery.** Templates and an SMTP connector exist, but nothing is wired: no verified email, password reset or
+  real invites. The account recovery pages in the web and mobile apps wait for it.
 - **Data migrations and backups.** A versioned migration path beyond Mongoose index creation on boot, and a backup and restore guide.
 - **Idempotency keys and optimistic concurrency** on mutating endpoints, so a retried request cannot double-create.
 - **Billing** (optional add-on). Plans, subscriptions, usage limits and a Stripe webhook receiver.
 
 ### Background jobs with BullMQ on Redis (planned)
 
-Not built yet, and BullMQ is not a dependency. Redis already serves the cache and the shared rate-limit store. The plan adds a queue connector and a worker entry so emails, cleanup and webhooks run with retries and schedules. It needs a short proposal first: the connector, job contracts, and how a trace continues from the request into the job.
-
-### Docs site follow-ups (planned)
-
-The site is live at gentlemans-stack.sanyamarya.com. Left over: the "Maintainer to confirm" reasons in the `docs/stack-*.md` sub-pages which only the maintainer can give, a Lighthouse and 375 px re-check of the landing page after the redesign (the throttled-emulation CLS of 0.286 has no identified element), and browser checks for reduced motion, no JavaScript, Firefox and Safari.
-
-The `docs-site` generator (`tools/nx-plugin/generators/docs-site`) is a trimmed copy of `apps/docs`, so the two can drift: its spec builds a generated site, but nothing compares the templates with `apps/docs`. `docs-lint` reads page front matter from `apps/docs/site-pages.json` only, so a generated site with another name goes unchecked, and the generated site does not copy `docs/diagrams` (images use the GitHub URL, or become alt text without `--repo`).
+Not built yet, and BullMQ is not a dependency. Redis already serves the cache and the shared rate-limit store. The plan
+adds a queue connector and a worker entry so emails, cleanup and webhooks run with retries and schedules. It needs a
+short proposal first: the connector, job contracts, and how a trace continues from the request into the job.
 
 ### Frontend (not started)
 
 - **Error reporting.** A crash tracker with source maps (browser errors only reach traces today).
-- **Account recovery pages.** Verified email, forgot password, recovery; blocked on email delivery.
-- **Accessibility and performance gates.** An automated axe check (the Lighthouse budget is under CI above).
 - **Notifications and file upload** with a storage connector, for products that need them.
 
 ### Later (not started)
 
 Feature flags, an API versioning and deprecation policy, outbound webhooks, search, and a `LICENSE` decision (open source or private).
 
-## Stack roadmap (not started)
+## Docs site follow-ups (planned)
 
-Carried over from the finished convergence plan. Each item still needs a written proposal before work starts.
-
-| Step | Item | Model |
-| --- | --- | --- |
-| 8.1 | Publish `@gentlemans-stack/*` libs to npm and replace `sync-from-stack` with versioned dependencies | Opus |
-| 8.2 | A `gentlemans-stack` CLI (init, add, update, doctor) that wraps the Nx generators and replaces the shell installer. A `create-` wrapper (`npx create-… my-app`) would only download and call `scripts/init-project.mjs`, which the README one-liner already runs through `tiged`; deferred until that one-liner has been used on a real project | Opus |
-| 8.3 | More platform add-ons (`platforms/aws`, `platforms/azure`) and more `--deploy` targets | Sonnet |
-| 8.4 | Turn agentry-labs into a versioned plugin/marketplace so `--sync` becomes a plugin update. Each `~/.claude/skill-shelf` group (`video`, `audit`, `flutter-assets`) becomes its own plugin, switched on and off with Claude Code's built-in plugin enable/disable, globally or per project; then retire `scripts/shelf.mjs` and the shelf folder | Sonnet |
-| 8.5 | Revisit large leftovers: DeskMate's fork (`plugin-kit`, connectors), the stack's mobile and web UI kits, `design-tokens` as a package | Opus |
-| 8.6 | Rebuild CI in every repo from scratch (the old GitHub workflows were deleted before Phase 5): one shared workflow shape, including the `sync-from-stack --check` step. Moved from 7.4 | Sonnet |
+- The "Maintainer to confirm" reasons in the `docs/stack-*.md` pages. Only the maintainer can give them.
+- A Lighthouse and 375 px re-check of the landing page after the redesign. The throttled-emulation CLS of 0.286 has no
+  identified element.
+- Browser checks for reduced motion, no JavaScript, Firefox and Safari.
+- The `docs-site` generator (`tools/nx-plugin/generators/docs-site`) is a trimmed copy of `apps/docs`, so the two can
+  drift. Its spec builds a generated site, but nothing compares the templates with `apps/docs`.
+- `docs-lint` reads page front matter from `apps/docs/site-pages.json` only, so a generated site with another name goes
+  unchecked. The generated site does not copy `docs/diagrams` either: images use the GitHub URL, or become alt text without `--repo`.
