@@ -69,21 +69,27 @@ The IAM service, login, sign-up and the protected `/dashboard` are done. These a
 
 ### Login in todo-mobile (planned)
 
-Was IAM Phase 8, optional.
+Was IAM Phase 8. Scope agreed on 2026-12-02: email and password only, Dart clients generated from the services'
+OpenAPI specs, and the signed-in app lists the user's todos.
 
-**Value:** The Flutter app signs in and out against IAM with Better Auth's REST API, keeps the session token, and
-shows the signed-in user. It talks only to IAM, like todo-ui.
+**Value:** The Flutter app signs up, signs in and out against IAM with a bearer token (IAM already has Better Auth's
+`bearer()` plugin), picks a workspace and lists its todos from todo-service.
+**Out of scope for now:** two-factor (an account with 2FA gets a clear "not supported on mobile yet" message), GitHub
+and Discord sign-in (they need a browser round trip and a deep link), and writing todos.
 **Done when:**
 
 - `pnpm nx run todo-mobile:format`, `pnpm nx run todo-mobile:analyze` and `pnpm nx run todo-mobile:test` pass (skill
   `flutter-quality-gate`).
-- Manual check on `pnpm nx run todo-mobile:run`: sign in, see the signed-in state, sign out.
+- Manual check on `pnpm nx run todo-mobile:run` against local IAM and todo-service: sign up, sign in, pick a workspace,
+  see its todos, sign out, and restart the app still signed in.
 
 | Done | Task | Model |
 |---|---|---|
-| [ ] | Add `http` and `flutter_secure_storage` to `apps/todo-mobile/pubspec.yaml`. Add `lib/core/auth/` with an auth client that signs in and up through REST, reads `set-auth-token`, keeps the token in secure storage, and calls get-session with `Authorization: Bearer` (bearer plugin). It logs through `package:logging`, never the token. | Sonnet 5.5 |
-| [ ] | Add a login page and a redirect guard via the `add-flutter-page` skill (`go_router` in `lib/core/router`), with widget tests using a fake auth client. | Sonnet 5.5 |
-| [ ] | Docs: `apps/todo-mobile/README.md` (IAM URL, how to run against local IAM) and a learnings entry for any quirk. Run `node scripts/docs-lint.mjs`. | Haiku 5.5 |
+| [ ] | Generate Dart clients from IAM's and todo-service's `/openapi.json` (skill `flutter-sync-engine`), with a script or Nx target to regenerate them. Base URLs come from `--dart-define` (`10.0.2.2` on the Android emulator, `localhost` on iOS). | Sonnet 5.5 |
+| [ ] | `lib/core/auth/`: an `AuthController` (`ChangeNotifier`) that signs up and in, reads `set-auth-token`, keeps the token in `flutter_secure_storage`, restores it with get-session on start, and adds `Authorization: Bearer` to both clients. Logs through `package:logging`, never the token. | Sonnet 5.5 |
+| [ ] | Login and sign-up pages and a redirect guard via the `add-flutter-page` skill (`refreshListenable` on go_router), with widget tests using a fake controller. | Sonnet 5.5 |
+| [ ] | Workspace picker and a read-only todo list on the home screen, with loading, empty and error states and widget tests. | Sonnet 5.5 |
+| [ ] | Docs: `apps/todo-mobile/README.md` (service URLs, running against local services, regenerating the clients) and a learnings entry for any quirk. Run `node scripts/docs-lint.mjs`. | Haiku 5.5 |
 
 ### JWT for service-to-service (not started)
 
@@ -98,11 +104,9 @@ shows the signed-in user. It talks only to IAM, like todo-ui.
 - A same-site proxy or an in-memory bearer in todo-ui for todo-service calls (removed; the user will write their own
   middleware).
 - Dashboard pages beyond Todos, Account and Admin (tenants, settings); the layout only makes them one-file additions.
-- Restyling the landing page beyond a short hero.
 - Better Auth's organization plugin (ruled out), and models or Mongoose schemas for Better Auth's collections.
-- Real email delivery through `libs/email` and `apps/email-templates`; callbacks only log for now.
 - Magic links and SSO providers.
-- Changing email, email verification and resend, custom roles and permissions, and a Cloud Run deploy config for iam-service.
+- Changing email, custom roles and permissions, and a Cloud Run deploy config for iam-service.
 - Swapping Better Auth's limiter to `libs/rate-limit` storage.
 
 ## CI, CD and supply chain (not started)
@@ -136,7 +140,7 @@ Not built yet, and BullMQ is not a dependency. Redis already serves the cache an
 
 ### Docs site follow-ups (planned)
 
-The site is live at gentlemans-stack.sanyamarya.com. Left over: status badges on the roadmap page (the `(built)`, `(planned)` and `(not started)` markers in headings render as plain text today), a draft notice for pages with `status: draft`, the ten "Not yet confirmed" subsections in `docs/stack.md` that need the maintainer's reasons, a Lighthouse and 375 px re-check of the landing page after the redesign (the throttled-emulation CLS of 0.286 has no identified element), and browser checks for reduced motion, no JavaScript, Firefox and Safari.
+The site is live at gentlemans-stack.sanyamarya.com. Left over: status badges on the roadmap page (the `(built)`, `(planned)` and `(not started)` markers in headings render as plain text today), a draft notice for pages with `status: draft`, the "Maintainer to confirm" reasons in the `docs/stack-*.md` sub-pages (ten today), which only the maintainer can give, a Lighthouse and 375 px re-check of the landing page after the redesign (the throttled-emulation CLS of 0.286 has no identified element), and browser checks for reduced motion, no JavaScript, Firefox and Safari.
 
 The `docs-site` generator (`tools/nx-plugin/generators/docs-site`) is a trimmed copy of `apps/docs`, so the two can drift: its spec builds a generated site, but nothing compares the templates with `apps/docs`. `docs-lint` reads page front matter from `apps/docs/site-pages.json` only, so a generated site with another name goes unchecked, and the generated site does not copy `docs/diagrams` (images use the GitHub URL, or become alt text without `--repo`).
 
