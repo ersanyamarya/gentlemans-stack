@@ -60,9 +60,23 @@ The clients of the stack: the web app, the mobile app and email templates. Each 
   The web CSS, every Flutter app's Dart theme and the email tokens are generated from it, so web and phone cannot disagree
   because neither hand-writes a value. Maintainer to confirm.
 - Other options. React Native, native Swift and Kotlin apps, Kotlin Multiplatform.
-- Trade-off. It needs the Flutter SDK, and `--skipFlutter` writes files only. `apps/todo-mobile` is a shell with no API
-  calls yet. Changing a bundle id is a new app identity on the stores.
-- Status. Built. Login in `todo-mobile` is planned in the [roadmap](backlog.md).
+- Trade-off. It needs the Flutter SDK, and `--skipFlutter` writes files only. Changing a bundle id is a new app identity
+  on the stores.
+- Status. Built. `todo-mobile` signs in with email and password against iam-service.
+
+### Generated Dio clients and secure storage
+
+- What we chose. A Flutter app calls the services through Dart clients that `swagger_parser` generates from each
+  service's `/openapi.json`: plain `dio` methods and plain codecs, with no build_runner step. `pnpm nx run
+  todo-mobile:sync-api` re-fetches the specs and regenerates `lib/data/api/`. The session token is kept with
+  `flutter_secure_storage` (the Keychain on iOS, encrypted storage on Android).
+- Why we chose it. The client follows the same OpenAPI document as the server, so a renamed field or route shows up
+  as a compile error in the app, not a runtime failure. Maintainer to confirm.
+- Other options. Hand-written `package:http` calls; Retrofit and json_serializable output from the same generator,
+  which needs build_runner; `shared_preferences` for the token, which is not encrypted.
+- Trade-off. The spec does not describe Better Auth's `set-auth-token` header, so a Dio interceptor captures the token
+  instead of the generated method. Regenerating needs both services running.
+- Status. Built in `todo-mobile`.
 
 ## Email
 

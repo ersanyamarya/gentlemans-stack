@@ -3,9 +3,9 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
-import 'package:todo_mobile/core/router/app_router.dart';
-import 'package:todo_mobile/main.dart' as app;
+import 'package:todo_mobile/app.dart';
 
+import '../test/support/test_app.dart';
 import 'capture_actions.dart';
 
 /// Opens each screen of `capture.screens` and saves one screenshot per theme:
@@ -34,14 +34,17 @@ void main() {
       }
     }
 
-    // main() is synchronous, so wait out its startup.
-    app.main();
+    // Signed in against the in-memory fake server, so screenshots need no
+    // running services and never show a real account.
+    final app = TestApp.signedIn();
+    await app.auth.restore();
+    await tester.pumpWidget(TodoMobileApp(router: app.router));
     await wait(3000);
 
     Future<void> walk(String prefix) async {
       for (final screen in screens) {
         final name = screen['name'] as String;
-        appRouter.go(screen['route'] as String);
+        app.router.go(screen['route'] as String);
         await wait(1000);
         final action = screen['action'] as String?;
         if (action != null) {

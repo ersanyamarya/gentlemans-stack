@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
-
-import 'package:todo_mobile/core/router/app_router.dart';
+import 'package:go_router/go_router.dart';
 import 'package:todo_mobile/core/theme/app_theme.dart';
 
 class TodoMobileApp extends StatelessWidget {
-  const TodoMobileApp({super.key});
+  const TodoMobileApp({required this.router, super.key});
+
+  /// Built by `createAppRouter` around the app's `AuthController`.
+  final GoRouter router;
 
   @override
   Widget build(BuildContext context) {
@@ -13,7 +15,7 @@ class TodoMobileApp extends StatelessWidget {
       debugShowCheckedModeBanner: false,
       theme: buildLightTheme(),
       darkTheme: buildDarkTheme(),
-      routerConfig: appRouter,
+      routerConfig: router,
     );
   }
 }

@@ -44,6 +44,7 @@ How the pieces fit together is in [architecture](architecture.md). Setup and com
 | Frontend | [TanStack Form and Table](stack-frontend.md#tanstack-form-and-table) | Schema-driven forms from the Zod schema, one `DataTable` | Built |
 | Frontend | [shadcn/ui and Tailwind](stack-frontend.md#shadcnui-and-tailwind) | One component and styling system in `ui-libs/design-system` | Built |
 | Mobile | [Flutter](stack-frontend.md#flutter) | One mobile stack, themed from the same tokens as the web | Built |
+| Mobile | [Generated Dio clients and secure storage](stack-frontend.md#generated-dio-clients-and-secure-storage) | API clients generated from each service's OpenAPI spec; the token in the Keychain or encrypted storage | Built |
 | Observability | [OpenTelemetry and the Collector](stack-operations.md#opentelemetry-and-the-collector) | One instrumentation API, with the backend swappable in the Collector | Built |
 | Observability | [Grafana LGTM](stack-operations.md#grafana-lgtm) | Traces, logs and metrics in one local container | Built |
 | Observability | [evlog](stack-operations.md#evlog) | Request-scoped structured logs, no `console.log` | Built |
@@ -67,6 +68,7 @@ These subsections end their "Why we chose it" line with "Maintainer to confirm".
 - [TanStack Form and Table](stack-frontend.md#tanstack-form-and-table)
 - [shadcn/ui and Tailwind](stack-frontend.md#shadcnui-and-tailwind)
 - [Flutter](stack-frontend.md#flutter)
+- [Generated Dio clients and secure storage](stack-frontend.md#generated-dio-clients-and-secure-storage)
 - [evlog](stack-operations.md#evlog)
 - [Biome and ultracite](stack-tooling.md#biome-and-ultracite)
 - [Vitest and Playwright](stack-tooling.md#vitest-and-playwright)

@@ -36,6 +36,7 @@ class AuthController extends ChangeNotifier {
   AuthUser? _user;
   String? _error;
   bool _busy = false;
+  bool _restoreFailed = false;
 
   AuthStatus get status => _status;
   AuthUser? get user => _user;
@@ -46,10 +47,33 @@ class AuthController extends ChangeNotifier {
   /// True while a sign-in, sign-up or sign-out request runs.
   bool get busy => _busy;
 
+  /// True when the last [restore] could not reach IAM and kept the token, so
+  /// trying [restore] again may sign the person straight back in.
+  bool get canRetryRestore => _restoreFailed;
+
+  /// Forgets the last error, for example when the person moves between the
+  /// sign-in and sign-up pages.
+  void clearError() {
+    if (_error == null) return;
+    _error = null;
+    notifyListeners();
+  }
+
   /// Reads the stored token and asks IAM for its session. A missing or expired
   /// token signs out; an unreachable server keeps the token for the next try.
   Future<void> restore() async {
-    final token = await _store.read();
+    final String? token;
+    try {
+      token = await _store.read();
+    } on Object catch (error) {
+      // Secure storage can fail (a missing keychain entitlement, say). Without
+      // this the app would sit on the splash screen for good.
+      authLog.warning(
+        'Reading the stored session failed (${error.runtimeType})',
+      );
+      _set(AuthStatus.signedOut, error: genericMessage);
+      return;
+    }
     if (token == null || token.isEmpty) {
       _set(AuthStatus.signedOut);
       return;
@@ -76,6 +100,7 @@ class AuthController extends ChangeNotifier {
       }
       authLog.warning('Session restore failed: ${_describe(error)}');
       _set(AuthStatus.signedOut, error: _messageFor(error));
+      _restoreFailed = true;
     }
   }
 
@@ -170,6 +195,7 @@ class AuthController extends ChangeNotifier {
   }
 
   void _set(AuthStatus status, {AuthUser? user, String? error}) {
+    _restoreFailed = false;
     _status = status;
     _user = status == AuthStatus.signedIn ? user : null;
     _error = error;

@@ -1,0 +1,59 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
+import 'package:todo_mobile/app.dart';
+import 'package:todo_mobile/core/auth/api_clients.dart';
+import 'package:todo_mobile/core/auth/auth_controller.dart';
+import 'package:todo_mobile/core/config/api_config.dart';
+import 'package:todo_mobile/core/router/app_router.dart';
+
+import 'fake_api.dart';
+
+/// The whole app wired as `main.dart` wires it, but over [FakeHttpAdapter]
+/// and an in-memory token store.
+class TestApp {
+  TestApp({String? token}) : store = MemoryTokenStore(token) {
+    late final AuthController controller;
+    clients = ApiClients(
+      config: const ApiConfig(
+        iamBaseUrl: 'http://iam.test/api',
+        todoBaseUrl: 'http://todo.test/api',
+      ),
+      httpClientAdapter: http,
+      onUnauthorized: () => controller.expire(),
+      store: store,
+    );
+    controller = AuthController(iam: clients.iam, store: store);
+    auth = controller;
+    router = createAppRouter(auth: auth);
+  }
+
+  /// A signed-in launch: a stored token that IAM's get-session accepts.
+  factory TestApp.signedIn() {
+    final app = TestApp(token: secretToken);
+    app.http.on('GET', '/auth/get-session', sessionReply());
+    return app;
+  }
+
+  final FakeHttpAdapter http = FakeHttpAdapter();
+  final MemoryTokenStore store;
+  late final ApiClients clients;
+  late final AuthController auth;
+  late final GoRouter router;
+
+  /// Restores the session as `main()` does, pumps the app and settles.
+  Future<void> launch(WidgetTester tester) async {
+    await tester.runAsync(auth.restore);
+    await tester.pumpWidget(TodoMobileApp(router: router));
+    await settle(tester);
+  }
+}
+
+/// Lets requests to the fake server finish, then settles the frames. Dio
+/// awaits real timers and streams, which the widget tester's fake clock never
+/// runs, so the wait happens outside it.
+Future<void> settle(WidgetTester tester) async {
+  await tester.runAsync(
+    () => Future<void>.delayed(const Duration(milliseconds: 20)),
+  );
+  await tester.pumpAndSettle();
+}

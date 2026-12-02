@@ -14,6 +14,20 @@ another doc states it or it stops being true.
 
 ---
 
+## 2026-12-02 — Flutter login in todo-mobile: secure storage, Dio in widget tests, local HTTP
+
+- **An iOS simulator build made with `--no-codesign` cannot use the Keychain.** `flutter_secure_storage` throws
+  `PlatformException(-34018, A required entitlement is not present)`, and the app sat on its splash screen until
+  `AuthController.restore()` learned to catch storage errors. Build the simulator app without `--no-codesign` (or use
+  `pnpm nx run todo-mobile:run`), which signs it for the simulator.
+- **Dio calls hang inside `testWidgets`.** Dio awaits real timers and streams, which the widget tester's fake clock never
+  runs, so `await auth.restore()` or `pumpAndSettle()` after a tap waits forever. Wrap the call in `tester.runAsync`, as
+  `settle()` in `apps/todo-mobile/test/support/test_app.dart` does.
+- **Local HTTP needed no iOS change, and a debug-only change on Android.** The iOS simulator reached
+  `http://localhost:33001` with the default App Transport Security settings. Android blocks cleartext by default, so
+  `android/app/src/debug/AndroidManifest.xml` sets `usesCleartextTraffic` for debug builds only, and the main manifest
+  now asks for `INTERNET`, which release builds need to call the services at all.
+
 ## 2026-12-01 — Quote a docs frontmatter value that contains a colon
 
 - **`title: Stack: tooling` breaks the docs site, and `docs-lint` still passes.** Fumadocs parses frontmatter as YAML, and

@@ -17,6 +17,11 @@ never reads its user data.
 
 - Sign-in. Better Auth is mounted at `/api/auth` on iam-service. A browser gets a session cookie; a non-browser
   client gets a bearer token through Better Auth's `bearer` plugin.
+- The mobile app is such a client. `apps/todo-mobile` sends no cookies and no `Origin`, reads the token from the
+  `set-auth-token` response header after sign-in or sign-up, keeps it in the platform's secure storage and sends it as
+  `Authorization: Bearer` to iam-service and todo-service. A two-factor account still gets a `set-auth-token`, for a
+  session IAM has already deleted, so the app checks `twoFactorRedirect` in the body first (two-factor sign-in is not
+  supported on mobile yet).
 - Session check. todo-service passes the caller's cookie or token to iam-service's `get-session` endpoint with the
   cookie cache off, and caches the answer for `TODO_SERVICE_IAM_SESSION_CACHE_TTL_MS` (60 seconds by default).
 - Workspaces. A workspace has members with one of four roles: `owner`, `admin`, `member` or `viewer`. Each role lists

@@ -55,6 +55,22 @@ void main() {
       expect(http.requests, isEmpty);
     });
 
+    test('is signed out when secure storage fails', () async {
+      final failing = AuthController(
+        iam: ApiClients(
+          config: _config,
+          httpClientAdapter: http,
+          store: store,
+        ).iam,
+        store: _FailingStore(),
+      );
+
+      await failing.restore();
+
+      expect(failing.status, AuthStatus.signedOut);
+      expect(failing.error, AuthController.genericMessage);
+    });
+
     test('keeps the token when IAM cannot be reached', () async {
       store.token = secretToken;
       http.on('GET', '/auth/get-session', const FakeReply.offline());
@@ -63,6 +79,7 @@ void main() {
 
       expect(auth.status, AuthStatus.signedOut);
       expect(auth.error, AuthController.offlineMessage);
+      expect(auth.canRetryRestore, isTrue);
       expect(store.token, secretToken);
     });
   });
@@ -190,4 +207,9 @@ void main() {
       expect(text, isNot(contains('Bearer')), reason: record.message);
     }
   });
+}
+
+class _FailingStore extends MemoryTokenStore {
+  @override
+  Future<String?> read() => Future.error(StateError('keychain unavailable'));
 }

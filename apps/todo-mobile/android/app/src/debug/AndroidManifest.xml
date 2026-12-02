@@ -4,4 +4,7 @@
          to allow setting breakpoints, to provide hot reload, etc.
     -->
     <uses-permission android:name="android.permission.INTERNET"/>
+    <!-- Debug builds only: the local services run on plain http (10.0.2.2 from
+         the emulator). Release builds keep Android's cleartext block. -->
+    <application android:usesCleartextTraffic="true"/>
 </manifest>
