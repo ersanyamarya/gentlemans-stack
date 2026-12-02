@@ -1,0 +1,26 @@
+# Generates the IAM and todo-service REST clients from schemes/<id>.json into lib/data/api/<id>.
+# Re-run `pnpm nx run todo-mobile:sync-api` (scripts/flutter/sync-api-schema.mjs) after a service's OpenAPI spec
+# changes: it re-fetches each schema and regenerates. Plain Dio methods and plain codecs need no build_runner step.
+swagger_parser:
+  output_directory: lib/data/api
+  generation:
+    http_client: dio
+    serializer: plain
+    prune_unused_models: true
+  inputs:
+    iam:
+      schema_path: schemes/iam.json
+      generation:
+        root_api_class_name: IamApi
+        # Only what the app calls: email sign-up/in, sign-out, the session and the caller's workspaces.
+        operation_filters:
+          include_paths:
+            - /auth/sign-up/email
+            - /auth/sign-in/email
+            - /auth/sign-out
+            - /auth/get-session
+            - /workspaces
+    todo:
+      schema_path: schemes/todo.json
+      generation:
+        root_api_class_name: TodoApi

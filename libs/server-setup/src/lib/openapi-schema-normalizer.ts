@@ -53,6 +53,15 @@ const DEFAULT_COMPONENT_SCHEMA_OVERRIDES: Record<string, JsonObject> = {
 	},
 };
 
+const OBJECT_ID_COMPONENT = "MongoObjectId";
+
+/** ObjectId properties become `$ref`s to `MongoObjectId`; add that component when the spec refers to it but lacks it. */
+const ensureObjectIdComponent = (spec: OpenApiSpec, schemas: Record<string, JsonObject>, override: JsonObject): void => {
+	if (!(OBJECT_ID_COMPONENT in schemas) && JSON.stringify(spec).includes(`"${COMPONENT_REF_PREFIX}${OBJECT_ID_COMPONENT}"`)) {
+		schemas[OBJECT_ID_COMPONENT] = override;
+	}
+};
+
 const applyComponentSchemaOverrides = (schemas: Record<string, JsonObject>, overrides: Record<string, JsonObject>): void => {
 	for (const [name, override] of Object.entries(overrides)) {
 		if (name in schemas) {
@@ -573,6 +582,7 @@ export const createOpenApiNormalizer = ({
 				resolved,
 			});
 		}
+		ensureObjectIdComponent(openApiSpec, schemas, overrides[OBJECT_ID_COMPONENT] as JsonObject);
 
 		return spec;
 	};

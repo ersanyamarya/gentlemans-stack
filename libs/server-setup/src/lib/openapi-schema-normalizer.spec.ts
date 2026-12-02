@@ -101,6 +101,15 @@ describe("createOpenApiNormalizer", () => {
 			expect(properties.brokers).toEqual({ items: {}, type: "array" });
 		});
 
+		it("adds the MongoObjectId component when a replaced property refers to it and the spec has none", () => {
+			const spec = { components: { schemas: { Item: { properties: { userId: {} }, type: "object" } } } };
+
+			const { schemas } = normalizeOpenApiSchemas(spec).components;
+
+			expect(schemas.Item.properties.userId).toEqual({ $ref: "#/components/schemas/MongoObjectId" });
+			expect((schemas as Record<string, unknown>).MongoObjectId).toEqual({ pattern: "^[0-9a-fA-F]{24}$", type: "string" });
+		});
+
 		it("replaces the ObjectId property names it is given", () => {
 			const normalize = createOpenApiNormalizer({
 				arrayObjectIdProperties: ["brokers"],

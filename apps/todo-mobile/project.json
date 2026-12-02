@@ -12,7 +12,9 @@
       "{projectRoot}/assets/**/*",
       "{projectRoot}/pubspec.yaml",
       "{projectRoot}/pubspec.lock",
-      "{projectRoot}/analysis_options.yaml"
+      "{projectRoot}/analysis_options.yaml",
+      "{projectRoot}/schemes/**/*",
+      "{projectRoot}/swagger_parser.yaml"
     ]
   },
   "targets": {
@@ -24,6 +26,10 @@
       "inputs": ["{projectRoot}/pubspec.yaml"],
       "outputs": ["{projectRoot}/pubspec.lock"],
       "cache": true
+    },
+    "sync-api": {
+      "command": "node scripts/flutter/sync-api-schema.mjs todo-mobile",
+      "dependsOn": ["pub-get"]
     },
     "analyze": {
       "command": "flutter analyze",

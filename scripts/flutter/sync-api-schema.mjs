@@ -1,21 +1,25 @@
-import { existsSync, mkdirSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { isHelpRequested, printHelp } from "../lib/help.mjs";
 import { filterAppSpec } from "./filter-app-spec.mjs";
+import { DEFAULT_SPEC_URLS, resolveSpecUrls, specNames } from "./lib/api-specs.mjs";
 import { DEFAULT_APP, resolveApp } from "./lib/app.mjs";
 import { DRY_RUN, run, step } from "./lib/devices.mjs";
 
-const DEFAULT_URL = "http://localhost:33002/openapi.json";
-
 const HELP = {
 	description:
-		"Fetch a backend's OpenAPI document, drop the website-only operations (tag \"Web\") and write the app's schemes/openapi.json. If the app uses swagger_parser, also regenerate its Dart client.",
+		"Fetch each backend OpenAPI document an app reads, drop the website-only operations (tag \"Web\") and write the app's schemes/<name>.json. The names come from the app's swagger_parser.yaml (schema_path: schemes/<name>.json); without one it writes schemes/openapi.json. If the app uses swagger_parser, also regenerate its Dart clients.",
 	options: [
 		{ description: "Show this help message.", flag: "--help, -h" },
 		{ description: `Flutter app under apps/ (default: ${DEFAULT_APP}).`, flag: "[app]" },
-		{ description: `Schema URL (default: ${DEFAULT_URL}). The backend must be running.`, flag: "--url <url>" },
+		{
+			description: `Override one spec's URL (defaults: ${Object.entries(DEFAULT_SPEC_URLS)
+				.map(([name, url]) => `${name}=${url}`)
+				.join(", ")}). A bare URL works when the app reads one spec. Repeatable. The backends must be running.`,
+			flag: "--url <name>=<url>",
+		},
 	],
-	usage: "node scripts/flutter/sync-api-schema.mjs [app] [--url <url>]",
+	usage: "node scripts/flutter/sync-api-schema.mjs [app] [--url <name>=<url>]...",
 };
 
 const args = process.argv.slice(2);
@@ -24,44 +28,65 @@ if (isHelpRequested(args)) {
 	process.exit(0);
 }
 
-const urlIndex = args.indexOf("--url");
-const url = urlIndex === -1 ? DEFAULT_URL : args[urlIndex + 1];
-if (!url || url.startsWith("-")) {
-	throw new Error("--url requires a value.");
+const urlArgs = [];
+const positional = [];
+for (let i = 0; i < args.length; i += 1) {
+	if (args[i] === "--url") {
+		const value = args[i + 1];
+		if (!value || value.startsWith("-")) {
+			throw new Error("--url requires a value.");
+		}
+		urlArgs.push(value);
+		i += 1;
+	} else if (!args[i].startsWith("-")) {
+		positional.push(args[i]);
+	}
 }
-const positional = args.filter((arg, i) => !arg.startsWith("-") && i !== urlIndex + 1);
 const app = resolveApp(positional[0] ?? DEFAULT_APP);
+const swaggerParserYaml = join(app.root, "swagger_parser.yaml");
+const specs = resolveSpecUrls(specNames(existsSync(swaggerParserYaml) ? readFileSync(swaggerParserYaml, "utf8") : ""), urlArgs);
 
-step(`Fetching schema from ${url}...`);
-if (DRY_RUN) {
-	step(`[dry-run] would fetch ${url} and save apps/${app.name}/schemes/openapi.json`);
-} else {
+for (const { name, url } of specs) {
+	step(`Fetching the ${name} schema from ${url}...`);
+	if (DRY_RUN) {
+		step(`[dry-run] would fetch ${url} and save apps/${app.name}/schemes/${name}.json`);
+		continue;
+	}
+	// biome-ignore lint/performance/noAwaitInLoops: one spec at a time, so a failure names one backend
 	const response = await fetch(url);
 	if (!response.ok) {
 		throw new Error(`Failed to fetch ${url} (HTTP ${response.status}). Is the backend running?`);
 	}
-	const filtered = filterAppSpec(await response.json());
-
-	const schemaFile = join(app.root, "schemes/openapi.json");
 	mkdirSync(join(app.root, "schemes"), { recursive: true });
-	writeFileSync(schemaFile, `${JSON.stringify(filtered, null, 2)}\n`);
-	step(`Schema saved to apps/${app.name}/schemes/openapi.json.`);
+	writeFileSync(join(app.root, `schemes/${name}.json`), `${JSON.stringify(filterAppSpec(await response.json()), null, 2)}\n`);
+	step(`Schema saved to apps/${app.name}/schemes/${name}.json.`);
 }
 
 if (app.swaggerParser) {
 	// swagger_parser only writes; it never deletes a file whose schema vanished. Clear the generated tree first
 	// (README.md and hand-written files stay), so a removed schema cannot leave an orphan client or model behind.
+	// With several specs, each generates into lib/data/api/<name>, which is cleared whole.
 	const apiDir = join(app.root, "lib/data/api");
+	const generatedDirs = new Set(specs.length > 1 ? specs.map(({ name }) => name) : []);
 	if (existsSync(apiDir) && !DRY_RUN) {
 		for (const entry of readdirSync(apiDir)) {
-			if (entry === "clients" || entry === "models" || entry === "export.dart" || /_client\.dart$/.test(entry)) {
+			const generated =
+				generatedDirs.has(entry) ||
+				entry === "clients" ||
+				entry === "models" ||
+				entry === "export.dart" ||
+				/_client\.dart$/.test(entry);
+			if (generated) {
 				rmSync(join(apiDir, entry), { force: true, recursive: true });
 			}
 		}
 	}
-	step("Running swagger_parser and build_runner...");
+	step("Running swagger_parser...");
 	run("dart", ["run", "swagger_parser"], app.root);
-	run("dart", ["run", "build_runner", "build", "-d"], app.root);
+	// Plain Dio clients with plain codecs have no build step; Retrofit or json_serializable output needs build_runner.
+	if (app.buildRunner) {
+		run("dart", ["run", "build_runner", "build", "-d"], app.root);
+	}
 	if (existsSync(apiDir)) {
 		run("dart", ["format", apiDir], app.root);
 	}

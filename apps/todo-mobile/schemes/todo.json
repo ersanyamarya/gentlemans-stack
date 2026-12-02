@@ -1,0 +1,827 @@
+{
+  "components": {
+    "securitySchemes": {
+      "bearerAuth": {
+        "bearerFormat": "JWT",
+        "description": "Bearer token for authentication",
+        "scheme": "bearer",
+        "type": "http"
+      }
+    },
+    "schemas": {
+      "ValidationErrorMetadata": {
+        "type": "object",
+        "properties": {
+          "issues": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ValidationIssue"
+            },
+            "default": []
+          }
+        }
+      },
+      "InternalServiceErrorMetadata": {
+        "type": "object"
+      },
+      "RateLimitExceededErrorMetadata": {
+        "type": "object",
+        "properties": {
+          "cause": {
+            "type": "string"
+          }
+        },
+        "required": ["cause"]
+      },
+      "ResourceConflictErrorMetadata": {
+        "type": "object",
+        "properties": {
+          "cause": {
+            "type": "string"
+          },
+          "resource": {
+            "type": "string"
+          }
+        },
+        "required": ["cause", "resource"]
+      },
+      "ResourceNotFoundErrorMetadata": {
+        "type": "object",
+        "properties": {
+          "resource": {
+            "type": "string"
+          }
+        },
+        "required": ["resource"]
+      },
+      "UnauthenticatedErrorMetadata": {
+        "type": "object",
+        "properties": {
+          "cause": {
+            "$ref": "#/components/schemas/UnauthenticatedReason"
+          }
+        },
+        "required": ["cause"]
+      },
+      "UnauthorizedErrorMetadata": {
+        "type": "object",
+        "properties": {
+          "cause": {
+            "$ref": "#/components/schemas/UnauthorizedReason"
+          }
+        },
+        "required": ["cause"]
+      },
+      "UnauthenticatedReason": {
+        "enum": ["expired_token", "invalid_token", "missing_token"],
+        "type": "string"
+      },
+      "UnauthorizedReason": {
+        "enum": ["email_mismatch", "insufficient_role", "not_a_member"],
+        "type": "string"
+      },
+      "ValidationIssue": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          },
+          "path": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": ["code", "message", "path"]
+      },
+      "CreateTodoInput": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string",
+            "minLength": 1
+          },
+          "workspaceId": {
+            "type": "string",
+            "pattern": "^[0-9a-fA-F]{24}$"
+          }
+        },
+        "required": ["title", "workspaceId"]
+      },
+      "DeleteTodoResult": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "$ref": "#/components/schemas/TodoId"
+          }
+        },
+        "required": ["id"]
+      },
+      "Todo": {
+        "type": "object",
+        "properties": {
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "done": {
+            "type": "boolean"
+          },
+          "id": {
+            "$ref": "#/components/schemas/TodoId"
+          },
+          "ownerId": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "workspaceId": {
+            "type": "string",
+            "pattern": "^[0-9a-fA-F]{24}$"
+          }
+        },
+        "required": [
+          "createdAt",
+          "done",
+          "id",
+          "ownerId",
+          "title",
+          "workspaceId"
+        ]
+      },
+      "TodoId": {
+        "type": "string",
+        "pattern": "^[0-9a-fA-F]{24}$"
+      },
+      "GenericCauseErrorMetadata": {
+        "type": "object",
+        "properties": {
+          "cause": {
+            "type": "string"
+          }
+        },
+        "required": ["cause"]
+      },
+      "ORPCError_INPUT_VALIDATION_ERROR": {
+        "type": "object",
+        "properties": {
+          "defined": {
+            "const": true
+          },
+          "code": {
+            "const": "INPUT_VALIDATION_ERROR"
+          },
+          "status": {
+            "const": 400
+          },
+          "message": {
+            "type": "string",
+            "default": "The request body or parameters failed validation."
+          },
+          "data": {
+            "$ref": "#/components/schemas/ValidationErrorMetadata"
+          }
+        },
+        "required": ["defined", "code", "status", "message", "data"]
+      },
+      "ORPCError_SYNTAX_ERROR": {
+        "type": "object",
+        "properties": {
+          "defined": {
+            "const": true
+          },
+          "code": {
+            "const": "SYNTAX_ERROR"
+          },
+          "status": {
+            "const": 400
+          },
+          "message": {
+            "type": "string",
+            "default": "The request body could not be parsed as valid JSON."
+          },
+          "data": {
+            "$ref": "#/components/schemas/GenericCauseErrorMetadata"
+          }
+        },
+        "required": ["defined", "code", "status", "message", "data"]
+      },
+      "ORPCError_USER_UNAUTHENTICATED": {
+        "type": "object",
+        "properties": {
+          "defined": {
+            "const": true
+          },
+          "code": {
+            "const": "USER_UNAUTHENTICATED"
+          },
+          "status": {
+            "const": 401
+          },
+          "message": {
+            "type": "string",
+            "default": "Authentication is required and the provided token is missing or invalid."
+          },
+          "data": {
+            "$ref": "#/components/schemas/UnauthenticatedErrorMetadata"
+          }
+        },
+        "required": ["defined", "code", "status", "message", "data"]
+      },
+      "ORPCError_USER_UNAUTHORIZED": {
+        "type": "object",
+        "properties": {
+          "defined": {
+            "const": true
+          },
+          "code": {
+            "const": "USER_UNAUTHORIZED"
+          },
+          "status": {
+            "const": 403
+          },
+          "message": {
+            "type": "string",
+            "default": "The authenticated user is not allowed to perform this operation."
+          },
+          "data": {
+            "$ref": "#/components/schemas/UnauthorizedErrorMetadata"
+          }
+        },
+        "required": ["defined", "code", "status", "message", "data"]
+      },
+      "ORPCError_RESOURCE_NOT_FOUND": {
+        "type": "object",
+        "properties": {
+          "defined": {
+            "const": true
+          },
+          "code": {
+            "const": "RESOURCE_NOT_FOUND"
+          },
+          "status": {
+            "const": 404
+          },
+          "message": {
+            "type": "string",
+            "default": "The requested resource could not be found."
+          },
+          "data": {
+            "$ref": "#/components/schemas/ResourceNotFoundErrorMetadata"
+          }
+        },
+        "required": ["defined", "code", "status", "message", "data"]
+      },
+      "ORPCError_INTERNAL_SERVICE_ERROR": {
+        "type": "object",
+        "properties": {
+          "defined": {
+            "const": true
+          },
+          "code": {
+            "const": "INTERNAL_SERVICE_ERROR"
+          },
+          "status": {
+            "const": 500
+          },
+          "message": {
+            "type": "string",
+            "default": "An unexpected error occurred while processing the request."
+          },
+          "data": {
+            "$ref": "#/components/schemas/InternalServiceErrorMetadata"
+          }
+        },
+        "required": ["defined", "code", "status", "message", "data"]
+      },
+      "ORPCError_RATE_LIMIT_EXCEEDED": {
+        "type": "object",
+        "properties": {
+          "defined": {
+            "const": true
+          },
+          "code": {
+            "const": "RATE_LIMIT_EXCEEDED"
+          },
+          "status": {
+            "const": 429
+          },
+          "message": {
+            "type": "string",
+            "default": "Too many requests were made in a short time. Wait for the Retry-After period and try again."
+          },
+          "data": {
+            "$ref": "#/components/schemas/RateLimitExceededErrorMetadata"
+          }
+        },
+        "required": ["defined", "code", "status", "message", "data"]
+      }
+    }
+  },
+  "info": {
+    "title": "@gentlemans-stack/todo-service",
+    "version": "0.0.1"
+  },
+  "servers": [
+    {
+      "url": "/api"
+    }
+  ],
+  "openapi": "3.1.1",
+  "paths": {
+    "/{id}/complete": {
+      "post": {
+        "operationId": "complete",
+        "summary": "Complete todo",
+        "description": "Mark a todo as done.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/TodoId"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "workspaceId": {
+                    "type": "string",
+                    "pattern": "^[0-9a-fA-F]{24}$"
+                  }
+                },
+                "required": ["workspaceId"]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Todo"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "400",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/ORPCError_INPUT_VALIDATION_ERROR"
+                    },
+                    {
+                      "$ref": "#/components/schemas/ORPCError_SYNTAX_ERROR"
+                    }
+                  ],
+                  "discriminator": {
+                    "propertyName": "code"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "401",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/ORPCError_USER_UNAUTHENTICATED"
+                    }
+                  ],
+                  "discriminator": {
+                    "propertyName": "code"
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "403",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/ORPCError_USER_UNAUTHORIZED"
+                    }
+                  ],
+                  "discriminator": {
+                    "propertyName": "code"
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "404",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/ORPCError_RESOURCE_NOT_FOUND"
+                    }
+                  ],
+                  "discriminator": {
+                    "propertyName": "code"
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "500",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/ORPCError_INTERNAL_SERVICE_ERROR"
+                    }
+                  ],
+                  "discriminator": {
+                    "propertyName": "code"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/": {
+      "post": {
+        "operationId": "create",
+        "summary": "Create todo",
+        "description": "Create a todo.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateTodoInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Todo"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "400",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/ORPCError_INPUT_VALIDATION_ERROR"
+                    },
+                    {
+                      "$ref": "#/components/schemas/ORPCError_SYNTAX_ERROR"
+                    }
+                  ],
+                  "discriminator": {
+                    "propertyName": "code"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "401",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/ORPCError_USER_UNAUTHENTICATED"
+                    }
+                  ],
+                  "discriminator": {
+                    "propertyName": "code"
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "403",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/ORPCError_USER_UNAUTHORIZED"
+                    }
+                  ],
+                  "discriminator": {
+                    "propertyName": "code"
+                  }
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "429",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/ORPCError_RATE_LIMIT_EXCEEDED"
+                    }
+                  ],
+                  "discriminator": {
+                    "propertyName": "code"
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "500",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/ORPCError_INTERNAL_SERVICE_ERROR"
+                    }
+                  ],
+                  "discriminator": {
+                    "propertyName": "code"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "operationId": "list",
+        "summary": "List todos",
+        "description": "List the todos of a workspace.",
+        "parameters": [
+          {
+            "name": "workspaceId",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9a-fA-F]{24}$"
+            },
+            "allowEmptyValue": true,
+            "allowReserved": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Todo"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "400",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/ORPCError_INPUT_VALIDATION_ERROR"
+                    },
+                    {
+                      "$ref": "#/components/schemas/ORPCError_SYNTAX_ERROR"
+                    }
+                  ],
+                  "discriminator": {
+                    "propertyName": "code"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "401",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/ORPCError_USER_UNAUTHENTICATED"
+                    }
+                  ],
+                  "discriminator": {
+                    "propertyName": "code"
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "403",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/ORPCError_USER_UNAUTHORIZED"
+                    }
+                  ],
+                  "discriminator": {
+                    "propertyName": "code"
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "500",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/ORPCError_INTERNAL_SERVICE_ERROR"
+                    }
+                  ],
+                  "discriminator": {
+                    "propertyName": "code"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/{id}": {
+      "delete": {
+        "operationId": "delete",
+        "summary": "Delete todo",
+        "description": "Delete a todo.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/TodoId"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "workspaceId": {
+                    "type": "string",
+                    "pattern": "^[0-9a-fA-F]{24}$"
+                  }
+                },
+                "required": ["workspaceId"]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeleteTodoResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "400",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/ORPCError_INPUT_VALIDATION_ERROR"
+                    },
+                    {
+                      "$ref": "#/components/schemas/ORPCError_SYNTAX_ERROR"
+                    }
+                  ],
+                  "discriminator": {
+                    "propertyName": "code"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "401",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/ORPCError_USER_UNAUTHENTICATED"
+                    }
+                  ],
+                  "discriminator": {
+                    "propertyName": "code"
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "403",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/ORPCError_USER_UNAUTHORIZED"
+                    }
+                  ],
+                  "discriminator": {
+                    "propertyName": "code"
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "404",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/ORPCError_RESOURCE_NOT_FOUND"
+                    }
+                  ],
+                  "discriminator": {
+                    "propertyName": "code"
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "500",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/ORPCError_INTERNAL_SERVICE_ERROR"
+                    }
+                  ],
+                  "discriminator": {
+                    "propertyName": "code"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}
