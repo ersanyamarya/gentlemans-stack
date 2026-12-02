@@ -31,6 +31,11 @@ import 'package:logging/logging.dart';
 /// `Logger('app.auth')`.
 final Logger appLog = Logger('app');
 
+/// Sign-in, sign-up, sign-out and session restore. Never log the session
+/// token, a password, or an exception that carries request headers: log the
+/// status code or the error type instead.
+final Logger authLog = Logger('app.auth');
+
 bool _initialised = false;
 
 /// Sets the root level and attaches the single log sink. Call it first in

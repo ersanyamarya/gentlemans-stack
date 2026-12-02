@@ -1,0 +1,119 @@
+import 'dart:convert';
+import 'dart:typed_data';
+
+import 'package:dio/dio.dart';
+import 'package:todo_mobile/core/auth/token_store.dart';
+
+/// A session token that must never reach a log line.
+const secretToken = 'tok_SECRET-session-token.signature';
+
+class MemoryTokenStore implements TokenStore {
+  MemoryTokenStore([this.token]);
+
+  String? token;
+
+  @override
+  Future<String?> read() async => token;
+
+  @override
+  Future<void> write(String token) async => this.token = token;
+
+  @override
+  Future<void> clear() async => token = null;
+}
+
+/// One canned answer: a status, a JSON body and optional headers.
+class FakeReply {
+  const FakeReply(this.status, this.body, {this.headers = const {}});
+
+  /// No response at all, like a server that cannot be reached.
+  const FakeReply.offline() : status = 0, body = null, headers = const {};
+
+  final int status;
+  final Object? body;
+  final Map<String, String> headers;
+}
+
+/// Answers requests by `METHOD path` (the query string ignored) and records every request, so a test can
+/// check the headers the app sent. A missing route answers 404.
+class FakeHttpAdapter implements HttpClientAdapter {
+  final Map<String, FakeReply> routes = {};
+  final List<RequestOptions> requests = [];
+
+  void on(String method, String path, FakeReply reply) =>
+      routes['$method $path'] = reply;
+
+  @override
+  Future<ResponseBody> fetch(
+    RequestOptions options,
+    Stream<Uint8List>? requestStream,
+    Future<void>? cancelFuture,
+  ) async {
+    requests.add(options);
+    final reply =
+        routes['${options.method} ${options.path.split('?').first}'] ??
+        const FakeReply(404, {'message': 'Not found'});
+    if (reply.status == 0) {
+      throw DioException.connectionError(
+        reason: 'offline',
+        requestOptions: options,
+      );
+    }
+    return ResponseBody.fromString(
+      jsonEncode(reply.body),
+      reply.status,
+      headers: {
+        Headers.contentTypeHeader: [Headers.jsonContentType],
+        for (final entry in reply.headers.entries) entry.key: [entry.value],
+      },
+    );
+  }
+
+  @override
+  void close({bool force = false}) {}
+}
+
+const _user = {
+  'banned': false,
+  'createdAt': '2026-12-02T05:53:43.152Z',
+  'email': 'person@example.com',
+  'emailVerified': false,
+  'id': '6b0fb267a28ae3a41944ed0c',
+  'name': 'Person',
+  'role': 'user',
+  'twoFactorEnabled': false,
+  'updatedAt': '2026-12-02T05:53:43.152Z',
+};
+
+/// IAM's answers, shaped like the live service's.
+FakeReply signedInReply() => const FakeReply(
+  200,
+  {'redirect': false, 'token': 'unsigned', 'user': _user},
+  headers: {'set-auth-token': secretToken},
+);
+
+FakeReply signedUpReply() => const FakeReply(
+  200,
+  {'token': 'unsigned', 'user': _user},
+  headers: {'set-auth-token': secretToken},
+);
+
+FakeReply sessionReply() => const FakeReply(200, {
+  'session': {
+    'createdAt': '2026-12-02T05:53:43.154Z',
+    'expiresAt': '2026-12-09T05:53:43.154Z',
+    'id': '6b0fb267a28ae3a41944ed0e',
+    'token': 'unsigned',
+    'updatedAt': '2026-12-02T05:53:43.154Z',
+    'userId': '6b0fb267a28ae3a41944ed0c',
+  },
+  'user': _user,
+});
+
+/// A two-factor account: IAM still sends a set-auth-token, for a session it
+/// has already deleted.
+FakeReply twoFactorReply() => const FakeReply(
+  200,
+  {'twoFactorRedirect': true},
+  headers: {'set-auth-token': secretToken},
+);
