@@ -1,0 +1,33 @@
+import{V as e}from"./index-YpN2v9y2.js";var t=e(),n={title:`Platforms`,description:`Where code for one cloud lives, who may import it, and how the core stays free of any cloud provider.`},r=e=>[{content:`What it does`,id:`what-it-does`},{content:"`platforms/<cloud>/<pkg>` holds code that only makes sense on one cloud. The rest of the repo, the core, names no cloud,\nso a project can run anywhere Docker runs and add a cloud by adding a package."},{content:`How it works`,id:`how-it-works`},{content:`Today there are two packages, both for Google Cloud.`},{content:"`platforms/gcp/auth-firebase` holds two Firebase `AuthProvider`s built on `libs/auth`, each behind its own subpath\nexport: `./admin` and `./jwks`."},{content:"`platforms/gcp/cloud-run` holds the Cloud Run deploy and cleanup scripts. They are bash, not an Nx project, and build\non the core `docker:build` target."},{content:"A platform package may import `libs/`, `connectors/` and `models/`. Only `services/` and `apps/` import a platform, and the\ncore never does."},{content:`Why it's this way`,id:`why-its-this-way`},{content:`A core that names no cloud can move between clouds without edits. Docker is the packaging format everywhere.`},{content:`A subpath export per vendor SDK means a service that does not use Firebase never loads it.`},{content:"The vendor-neutral option stays in the core: `createJwtAuthProvider` in `libs/auth` verifies any standard JWT."},{content:`The reasoning in full is on the stack page.`},{content:`In the code`,id:`in-the-code`},{content:"The `platforms` zone in `.fallowrc.json` sets what a platform may import, and no core zone may import it.\n`fallow architecture --boundaries` fails on a breach."},{content:"`deployable-service --platform=gcp --deploy=cloud-run` wires a service to both packages (see generators)."},{content:`The Cloud Run README covers deploying.`},{content:`Rules`,id:`rules`},{content:"Never name GCP, Firebase, AWS or another cloud in `models/`, `libs/`, `connectors/`, `contracts/` or `domains/`."},{content:"For a new cloud feature, define the port in the core and write the adapter under `platforms/<cloud>/`."},{content:`Keep each vendor SDK behind its own subpath export.`}],i=e=>[{depth:2,url:`#what-it-does`,title:(0,t.jsx)(t.Fragment,{children:`What it does`})},{depth:2,url:`#how-it-works`,title:(0,t.jsx)(t.Fragment,{children:`How it works`})},{depth:2,url:`#why-its-this-way`,title:(0,t.jsx)(t.Fragment,{children:`Why it's this way`})},{depth:2,url:`#in-the-code`,title:(0,t.jsx)(t.Fragment,{children:`In the code`})},{depth:2,url:`#rules`,title:(0,t.jsx)(t.Fragment,{children:`Rules`})}];function a(e){let n={a:`a`,code:`code`,h2:`h2`,li:`li`,p:`p`,ul:`ul`,...e.components};return(0,t.jsxs)(t.Fragment,{children:[(0,t.jsx)(n.h2,{id:`what-it-does`,children:`What it does`}),`
+`,(0,t.jsxs)(n.p,{children:[(0,t.jsx)(n.code,{children:`platforms/<cloud>/<pkg>`}),` holds code that only makes sense on one cloud. The rest of the repo, the core, names no cloud,
+so a project can run anywhere Docker runs and add a cloud by adding a package.`]}),`
+`,(0,t.jsx)(n.h2,{id:`how-it-works`,children:`How it works`}),`
+`,(0,t.jsx)(n.p,{children:`Today there are two packages, both for Google Cloud.`}),`
+`,(0,t.jsxs)(n.ul,{children:[`
+`,(0,t.jsxs)(n.li,{children:[(0,t.jsx)(n.code,{children:`platforms/gcp/auth-firebase`}),` holds two Firebase `,(0,t.jsx)(n.code,{children:`AuthProvider`}),`s built on `,(0,t.jsx)(n.code,{children:`libs/auth`}),`, each behind its own subpath
+export: `,(0,t.jsx)(n.code,{children:`./admin`}),` and `,(0,t.jsx)(n.code,{children:`./jwks`}),`.`]}),`
+`,(0,t.jsxs)(n.li,{children:[(0,t.jsx)(n.code,{children:`platforms/gcp/cloud-run`}),` holds the Cloud Run deploy and cleanup scripts. They are bash, not an Nx project, and build
+on the core `,(0,t.jsx)(n.code,{children:`docker:build`}),` target.`]}),`
+`]}),`
+`,(0,t.jsxs)(n.p,{children:[`A platform package may import `,(0,t.jsx)(n.code,{children:`libs/`}),`, `,(0,t.jsx)(n.code,{children:`connectors/`}),` and `,(0,t.jsx)(n.code,{children:`models/`}),`. Only `,(0,t.jsx)(n.code,{children:`services/`}),` and `,(0,t.jsx)(n.code,{children:`apps/`}),` import a platform, and the
+core never does.`]}),`
+`,(0,t.jsx)(n.h2,{id:`why-its-this-way`,children:`Why it's this way`}),`
+`,(0,t.jsxs)(n.ul,{children:[`
+`,(0,t.jsx)(n.li,{children:`A core that names no cloud can move between clouds without edits. Docker is the packaging format everywhere.`}),`
+`,(0,t.jsx)(n.li,{children:`A subpath export per vendor SDK means a service that does not use Firebase never loads it.`}),`
+`,(0,t.jsxs)(n.li,{children:[`The vendor-neutral option stays in the core: `,(0,t.jsx)(n.code,{children:`createJwtAuthProvider`}),` in `,(0,t.jsx)(n.code,{children:`libs/auth`}),` verifies any standard JWT.`]}),`
+`,(0,t.jsxs)(n.li,{children:[`The reasoning in full is on `,(0,t.jsx)(n.a,{href:`/docs/stack-operations#no-cloud-provider-in-the-core`,children:`the stack page`}),`.`]}),`
+`]}),`
+`,(0,t.jsx)(n.h2,{id:`in-the-code`,children:`In the code`}),`
+`,(0,t.jsxs)(n.ul,{children:[`
+`,(0,t.jsxs)(n.li,{children:[`The `,(0,t.jsx)(n.code,{children:`platforms`}),` zone in `,(0,t.jsx)(n.code,{children:`.fallowrc.json`}),` sets what a platform may import, and no core zone may import it.
+`,(0,t.jsx)(n.code,{children:`fallow architecture --boundaries`}),` fails on a breach.`]}),`
+`,(0,t.jsxs)(n.li,{children:[(0,t.jsx)(n.code,{children:`deployable-service --platform=gcp --deploy=cloud-run`}),` wires a service to both packages (see `,(0,t.jsx)(n.a,{href:`/docs/generators`,children:`generators`}),`).`]}),`
+`,(0,t.jsxs)(n.li,{children:[`The `,(0,t.jsx)(n.a,{href:`/docs/reference/platforms/cloud-run`,children:`Cloud Run README`}),` covers deploying.`]}),`
+`]}),`
+`,(0,t.jsx)(n.h2,{id:`rules`,children:`Rules`}),`
+`,(0,t.jsxs)(n.ul,{children:[`
+`,(0,t.jsxs)(n.li,{children:[`Never name GCP, Firebase, AWS or another cloud in `,(0,t.jsx)(n.code,{children:`models/`}),`, `,(0,t.jsx)(n.code,{children:`libs/`}),`, `,(0,t.jsx)(n.code,{children:`connectors/`}),`, `,(0,t.jsx)(n.code,{children:`contracts/`}),` or `,(0,t.jsx)(n.code,{children:`domains/`}),`.`]}),`
+`,(0,t.jsxs)(n.li,{children:[`For a new cloud feature, define the port in the core and write the adapter under `,(0,t.jsx)(n.code,{children:`platforms/<cloud>/`}),`.`]}),`
+`,(0,t.jsx)(n.li,{children:`Keep each vendor SDK behind its own subpath export.`}),`
+`]})]})}function o(e={}){let{wrapper:n}=e.components||{};return n?(0,t.jsx)(n,{...e,children:(0,t.jsx)(a,{...e})}):a(e)}export{o as default,n as frontmatter,r as structuredData,i as toc};

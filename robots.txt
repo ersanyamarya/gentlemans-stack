@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://gentlemans-stack.sanyamarya.com/sitemap.xml

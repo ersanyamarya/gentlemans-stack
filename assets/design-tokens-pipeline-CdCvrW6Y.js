@@ -1,0 +1,1 @@
+var e=`/assets/design-tokens-pipeline-B_ky1qFH.svg`;export{e as t};

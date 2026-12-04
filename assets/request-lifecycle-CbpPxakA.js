@@ -1,0 +1,46 @@
+import{V as e}from"./index-YpN2v9y2.js";var t=e(),n=`/assets/request-flow-BW1qiW-t.svg`,r={title:`Request lifecycle`,description:`What happens to one call from the web app to todo-service, middleware by middleware, and why the steps run in that order.`},i=e=>[{content:`What it does`,id:`what-it-does`},{content:`Every procedure of a service passes the same chain before its handler: rate limit, authentication, audit, permission
+check, trace span and cache. Each step reads what the procedure declares in its contract meta, so a handler only holds
+the feature's own logic.`},{content:`How it works`,id:`how-it-works`},{content:"Hono (`libs/server-setup`) logs the request with evlog, compresses the response, sets secure headers and CORS, and\nroutes `/rpc/*` and `/api/*` to the oRPC handlers of the same router."},{content:"Rate limit counts the call by client IP in Redis, for procedures with a `rateLimit` meta, and refuses it with\n`RATE_LIMIT_EXCEEDED` (429)."},{content:"Authenticate turns the cookie or bearer token into a `principal`. In todo-service it asks iam-service and caches\nthe answer (see identity)."},{content:"Audit records the outcome of the call (success, denied or failed) for procedures that declare `audit` in their meta."},{content:"Intent guard checks the caller's workspace role against the procedure's `intent`, such as `todo:delete`, and\nrefuses it with `USER_UNAUTHORIZED` (403)."},{content:`Span wraps the rest in a trace span tagged with the user and the workspace (see observability).`},{content:"Cache answers a procedure with a `cache` meta from Redis, keyed by its input, and a successful write with\n`invalidatesCache` clears the tagged entries."},{content:`Handler calls the domain repository, which reads and writes MongoDB.`},{content:`Anything thrown on the way becomes one public error (see errors).`},{content:`Why it's this way`,id:`why-its-this-way`},{content:`Rate limiting runs first, so refused and unauthenticated calls count against the limit too.`},{content:"Audit runs before the intent guard, so a refused attempt still leaves a `denied` row."},{content:`The span starts after the intent guard, so it carries the caller and the workspace.`},{content:`The cache runs last, after the permission check, so a cached list is never served to a caller who may not read it.`},{content:"Adding a concern is one more `.use(...)` line, not an edit to every handler."},{content:`In the code`,id:`in-the-code`},{content:"`services/todo-service/src/lib/create-app.ts` builds the chain with `implement(todoContract).use(...)`; the comments\nthere give the order's reasons."},{content:"`libs/server-setup/src/lib/service-server.ts` is the Hono layer, and `orpc-server.ts` mounts the RPC and OpenAPI\nhandlers."},{content:"The middleware come from `libs/rate-limit`, `libs/auth`, `domains/audit-domain`, `libs/observability` and `libs/cache`."},{content:`Rules`,id:`rules`},{content:"A handler never checks permissions, writes audit rows, rate-limits or caches itself. The procedure declares `intent`,\n`audit`, `rateLimit`, `cache` or `invalidatesCache` in its contract meta, and the chain does the work."},{content:`Keep the order above when you add a middleware, and say in a comment where the new one goes and why.`}],a=e=>[{depth:2,url:`#what-it-does`,title:(0,t.jsx)(t.Fragment,{children:`What it does`})},{depth:2,url:`#how-it-works`,title:(0,t.jsx)(t.Fragment,{children:`How it works`})},{depth:2,url:`#why-its-this-way`,title:(0,t.jsx)(t.Fragment,{children:`Why it's this way`})},{depth:2,url:`#in-the-code`,title:(0,t.jsx)(t.Fragment,{children:`In the code`})},{depth:2,url:`#rules`,title:(0,t.jsx)(t.Fragment,{children:`Rules`})}];function o(e){let r={a:`a`,code:`code`,h2:`h2`,img:`img`,li:`li`,ol:`ol`,p:`p`,ul:`ul`,...e.components};return(0,t.jsxs)(t.Fragment,{children:[(0,t.jsx)(r.h2,{id:`what-it-does`,children:`What it does`}),`
+`,(0,t.jsx)(r.p,{children:`Every procedure of a service passes the same chain before its handler: rate limit, authentication, audit, permission
+check, trace span and cache. Each step reads what the procedure declares in its contract meta, so a handler only holds
+the feature's own logic.`}),`
+`,(0,t.jsx)(r.h2,{id:`how-it-works`,children:`How it works`}),`
+`,(0,t.jsx)(r.p,{children:(0,t.jsx)(r.img,{alt:`A call from todo-ui passes the Hono layer, then rate limit, authenticate, audit, intent guard, span and cache, then the handler, which reads MongoDB`,src:n})}),`
+`,(0,t.jsxs)(r.ol,{children:[`
+`,(0,t.jsxs)(r.li,{children:[`Hono (`,(0,t.jsx)(r.code,{children:`libs/server-setup`}),`) logs the request with evlog, compresses the response, sets secure headers and CORS, and
+routes `,(0,t.jsx)(r.code,{children:`/rpc/*`}),` and `,(0,t.jsx)(r.code,{children:`/api/*`}),` to the oRPC handlers of the same router.`]}),`
+`,(0,t.jsxs)(r.li,{children:[`Rate limit counts the call by client IP in Redis, for procedures with a `,(0,t.jsx)(r.code,{children:`rateLimit`}),` meta, and refuses it with
+`,(0,t.jsx)(r.code,{children:`RATE_LIMIT_EXCEEDED`}),` (429).`]}),`
+`,(0,t.jsxs)(r.li,{children:[`Authenticate turns the cookie or bearer token into a `,(0,t.jsx)(r.code,{children:`principal`}),`. In todo-service it asks iam-service and caches
+the answer (see `,(0,t.jsx)(r.a,{href:`/docs/identity`,children:`identity`}),`).`]}),`
+`,(0,t.jsxs)(r.li,{children:[`Audit records the outcome of the call (success, denied or failed) for procedures that declare `,(0,t.jsx)(r.code,{children:`audit`}),` in their meta.`]}),`
+`,(0,t.jsxs)(r.li,{children:[`Intent guard checks the caller's workspace role against the procedure's `,(0,t.jsx)(r.code,{children:`intent`}),`, such as `,(0,t.jsx)(r.code,{children:`todo:delete`}),`, and
+refuses it with `,(0,t.jsx)(r.code,{children:`USER_UNAUTHORIZED`}),` (403).`]}),`
+`,(0,t.jsxs)(r.li,{children:[`Span wraps the rest in a trace span tagged with the user and the workspace (see `,(0,t.jsx)(r.a,{href:`/docs/observability`,children:`observability`}),`).`]}),`
+`,(0,t.jsxs)(r.li,{children:[`Cache answers a procedure with a `,(0,t.jsx)(r.code,{children:`cache`}),` meta from Redis, keyed by its input, and a successful write with
+`,(0,t.jsx)(r.code,{children:`invalidatesCache`}),` clears the tagged entries.`]}),`
+`,(0,t.jsx)(r.li,{children:`Handler calls the domain repository, which reads and writes MongoDB.`}),`
+`]}),`
+`,(0,t.jsxs)(r.p,{children:[`Anything thrown on the way becomes one public error (see `,(0,t.jsx)(r.a,{href:`/docs/errors`,children:`errors`}),`).`]}),`
+`,(0,t.jsx)(r.h2,{id:`why-its-this-way`,children:`Why it's this way`}),`
+`,(0,t.jsxs)(r.ul,{children:[`
+`,(0,t.jsx)(r.li,{children:`Rate limiting runs first, so refused and unauthenticated calls count against the limit too.`}),`
+`,(0,t.jsxs)(r.li,{children:[`Audit runs before the intent guard, so a refused attempt still leaves a `,(0,t.jsx)(r.code,{children:`denied`}),` row.`]}),`
+`,(0,t.jsx)(r.li,{children:`The span starts after the intent guard, so it carries the caller and the workspace.`}),`
+`,(0,t.jsx)(r.li,{children:`The cache runs last, after the permission check, so a cached list is never served to a caller who may not read it.`}),`
+`,(0,t.jsxs)(r.li,{children:[`Adding a concern is one more `,(0,t.jsx)(r.code,{children:`.use(...)`}),` line, not an edit to every handler.`]}),`
+`]}),`
+`,(0,t.jsx)(r.h2,{id:`in-the-code`,children:`In the code`}),`
+`,(0,t.jsxs)(r.ul,{children:[`
+`,(0,t.jsxs)(r.li,{children:[(0,t.jsx)(r.code,{children:`services/todo-service/src/lib/create-app.ts`}),` builds the chain with `,(0,t.jsx)(r.code,{children:`implement(todoContract).use(...)`}),`; the comments
+there give the order's reasons.`]}),`
+`,(0,t.jsxs)(r.li,{children:[(0,t.jsx)(r.code,{children:`libs/server-setup/src/lib/service-server.ts`}),` is the Hono layer, and `,(0,t.jsx)(r.code,{children:`orpc-server.ts`}),` mounts the RPC and OpenAPI
+handlers.`]}),`
+`,(0,t.jsxs)(r.li,{children:[`The middleware come from `,(0,t.jsx)(r.code,{children:`libs/rate-limit`}),`, `,(0,t.jsx)(r.code,{children:`libs/auth`}),`, `,(0,t.jsx)(r.code,{children:`domains/audit-domain`}),`, `,(0,t.jsx)(r.code,{children:`libs/observability`}),` and `,(0,t.jsx)(r.code,{children:`libs/cache`}),`.`]}),`
+`]}),`
+`,(0,t.jsx)(r.h2,{id:`rules`,children:`Rules`}),`
+`,(0,t.jsxs)(r.ul,{children:[`
+`,(0,t.jsxs)(r.li,{children:[`A handler never checks permissions, writes audit rows, rate-limits or caches itself. The procedure declares `,(0,t.jsx)(r.code,{children:`intent`}),`,
+`,(0,t.jsx)(r.code,{children:`audit`}),`, `,(0,t.jsx)(r.code,{children:`rateLimit`}),`, `,(0,t.jsx)(r.code,{children:`cache`}),` or `,(0,t.jsx)(r.code,{children:`invalidatesCache`}),` in its contract meta, and the chain does the work.`]}),`
+`,(0,t.jsx)(r.li,{children:`Keep the order above when you add a middleware, and say in a comment where the new one goes and why.`}),`
+`]})]})}function s(e={}){let{wrapper:n}=e.components||{};return n?(0,t.jsx)(n,{...e,children:(0,t.jsx)(o,{...e})}):o(e)}export{s as default,r as frontmatter,i as structuredData,a as toc};

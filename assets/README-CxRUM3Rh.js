@@ -1,0 +1,11 @@
+import{V as e}from"./index-YpN2v9y2.js";var t=e(),n={title:`Connectors`},r=e=>[{content:"Infrastructure adapters are isolated Nx libraries so consumers install only the drivers they use.\nAll adapters implement the lifecycle contract from `@gentlemans-stack/connector-factory`."},{content:"`connector-factory` — shared lifecycle and health types"},{content:"`mongodb-connector` — Mongoose connection adapter"},{content:"`redis-connector` — ioredis connection adapter"},{content:"`smtp-email-connector` — Nodemailer SMTP adapter"},{content:"Generate another connector from the repository root with\n`pnpm nx g @gentlemans-stack/nx-plugin:connector <name>`. Add its runtime packages with the\ngenerator's `--dependencies` option; each package must remain dependency-isolated."}],i=e=>[];function a(e){let n={code:`code`,li:`li`,p:`p`,ul:`ul`,...e.components};return(0,t.jsxs)(t.Fragment,{children:[(0,t.jsxs)(n.p,{children:[`Infrastructure adapters are isolated Nx libraries so consumers install only the drivers they use.
+All adapters implement the lifecycle contract from `,(0,t.jsx)(n.code,{children:`@gentlemans-stack/connector-factory`}),`.`]}),`
+`,(0,t.jsxs)(n.ul,{children:[`
+`,(0,t.jsxs)(n.li,{children:[(0,t.jsx)(n.code,{children:`connector-factory`}),` — shared lifecycle and health types`]}),`
+`,(0,t.jsxs)(n.li,{children:[(0,t.jsx)(n.code,{children:`mongodb-connector`}),` — Mongoose connection adapter`]}),`
+`,(0,t.jsxs)(n.li,{children:[(0,t.jsx)(n.code,{children:`redis-connector`}),` — ioredis connection adapter`]}),`
+`,(0,t.jsxs)(n.li,{children:[(0,t.jsx)(n.code,{children:`smtp-email-connector`}),` — Nodemailer SMTP adapter`]}),`
+`]}),`
+`,(0,t.jsxs)(n.p,{children:[`Generate another connector from the repository root with
+`,(0,t.jsx)(n.code,{children:`pnpm nx g @gentlemans-stack/nx-plugin:connector <name>`}),`. Add its runtime packages with the
+generator's `,(0,t.jsx)(n.code,{children:`--dependencies`}),` option; each package must remain dependency-isolated.`]})]})}function o(e={}){let{wrapper:n}=e.components||{};return n?(0,t.jsx)(n,{...e,children:(0,t.jsx)(a,{...e})}):a(e)}export{o as default,n as frontmatter,r as structuredData,i as toc};

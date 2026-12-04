@@ -1,0 +1,129 @@
+<svg
+	aria-labelledby="layers-title layers-desc"
+	height="352"
+	role="img"
+	viewBox="0 0 720 352"
+	width="720"
+	xmlns="http://www.w3.org/2000/svg">
+	<title id="layers-title">Layer stack</title>
+	<desc id="layers-desc">
+		Four layers of the monorepo, from services and apps at the top to models at the bottom. Each layer imports only from the layers
+		below it.
+	</desc>
+	<defs>
+		<marker id="layers-ar" markerHeight="6" markerWidth="8" orient="auto" refX="7" refY="3">
+			<polygon class="arr" points="0 0, 8 3, 0 6" />
+		</marker>
+		<marker id="layers-aa" markerHeight="6" markerWidth="8" orient="auto" refX="7" refY="3">
+			<polygon class="arra" points="0 0, 8 3, 0 6" />
+		</marker>
+		<style>
+		:root {
+			--paper: #f3f7f4;
+			--raised: #ffffff;
+			--ink: #0b1a12;
+			--muted: #4a5e53;
+			--rule: #cbd9d0;
+			--accent: #0a7a3c;
+			--tint: rgba(10, 122, 60, 0.08);
+		}
+		@media (prefers-color-scheme: dark) {
+			:root {
+				--paper: #020705;
+				--raised: #07110d;
+				--ink: #e3eee8;
+				--muted: #91a69a;
+				--rule: rgba(98, 245, 157, 0.26);
+				--accent: #62f59d;
+				--tint: rgba(98, 245, 157, 0.14);
+			}
+		}
+		text {
+			font-family: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+			font-size: 12px;
+			fill: var(--muted);
+		}
+		.bg {
+			fill: var(--paper);
+		}
+		.mask {
+			fill: var(--paper);
+		}
+		.box {
+			fill: var(--raised);
+			stroke: var(--ink);
+			stroke-width: 1;
+		}
+		.store {
+			fill: var(--raised);
+			stroke: var(--muted);
+			stroke-width: 1;
+		}
+		.zone {
+			fill: none;
+			stroke: var(--rule);
+			stroke-width: 1;
+		}
+		.dash {
+			stroke-dasharray: 4 4;
+		}
+		.focal {
+			fill: var(--tint);
+			stroke: var(--accent);
+			stroke-width: 1;
+		}
+		.n {
+			font-size: 16px;
+			font-weight: 600;
+			fill: var(--ink);
+		}
+		.s {
+			font-size: 12px;
+			fill: var(--muted);
+		}
+		.a {
+			fill: var(--accent);
+		}
+		.k {
+			font-size: 12px;
+			font-weight: 600;
+			fill: var(--ink);
+		}
+		.line {
+			fill: none;
+			stroke: var(--muted);
+			stroke-width: 1;
+		}
+		.lacc {
+			fill: none;
+			stroke: var(--accent);
+			stroke-width: 1.2;
+		}
+		.arr {
+			fill: var(--muted);
+		}
+		.arra {
+			fill: var(--accent);
+		}
+		</style>
+	</defs>
+	<rect class="bg" height="100%" width="100%" />
+	<line class="line" marker-end="url(#layers-ar)" x1="24" x2="24" y1="32" y2="296" />
+	<rect class="focal" height="64" rx="6" width="640" x="40" y="32" />
+	<text class="n" x="64" y="60">Services and apps</text>
+	<text class="s" x="64" y="80">composition roots</text>
+	<text class="s" text-anchor="end" x="664" y="72">Imports any lower layer or platform</text>
+	<rect class="box" height="64" rx="6" width="640" x="40" y="104" />
+	<text class="n" x="64" y="132">Contracts and domains</text>
+	<text class="s" x="64" y="152">public APIs, Mongoose repositories</text>
+	<text class="s" text-anchor="end" x="664" y="144">Imports models and libs, not each other</text>
+	<rect class="box" height="64" rx="6" width="640" x="40" y="176" />
+	<text class="n" x="64" y="204">Libs and connectors</text>
+	<text class="s" x="64" y="224">foundation, infrastructure adapters</text>
+	<text class="s" text-anchor="end" x="664" y="216">Imports models and other libs</text>
+	<rect class="box" height="64" rx="6" width="640" x="40" y="248" />
+	<text class="n" x="64" y="276">Models</text>
+	<text class="s" x="64" y="296">portable schemas</text>
+	<text class="s" text-anchor="end" x="664" y="288">Imports only other models</text>
+	<text class="s" x="40" y="336">Imports point down only.</text>
+</svg>

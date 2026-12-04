@@ -1,0 +1,1 @@
+import{n as e}from"./search-default-DTsYIga_.js";export{e as fetchClient};

@@ -1,0 +1,35 @@
+import{V as e}from"./index-YpN2v9y2.js";import{t}from"./design-tokens-pipeline-CdCvrW6Y.js";var n=e(),r={title:`Design tokens`,description:`How one tokens.json file sets the colours, radii, fonts and motion of the web apps, every Flutter app and the email templates.`},i=e=>[{content:`What it does`,id:`what-it-does`},{content:"`ui-libs/design-tokens/src/tokens.json` is the only place colours, radii, fonts and motion are defined. A generator turns\nit into the CSS, Dart and TypeScript each platform reads, so the web, mobile and email look like one product."},{content:`How it works`,id:`how-it-works`},{content:"Edit `tokens.json`, then run `pnpm nx run design-tokens:generate`. It rewrites these outputs."},{content:"Web: `tokens.css` for every `ui-libs/*` design system whose `globals.css` imports it, with WOFF2 fonts compressed\nfrom the TTFs."},{content:"Flutter: `lib/core/theme/app_tokens.g.dart` and the bundled fonts in every Flutter app under `apps/`."},{content:"Email: `apps/email-templates/src/email-tokens.g.ts`, with literal colours, because mail clients ignore CSS variables."},{content:`Docs: the token table, a generated page with every value in light and dark.`},{content:"Status colours (danger, info, success and warning, each in base, on, container and onContainer) map to shadcn class\nnames such as `bg-success`, and to Material's `error*` roles plus `context.status` in Flutter."},{content:`Why it's this way`,id:`why-its-this-way`},{content:`One source means a brand change is one edit, and no platform drifts from the others.`},{content:"Fonts are files in `ui-libs/design-tokens/fonts/`, bundled into each app, so nothing loads from a font CDN and the apps\nwork offline."},{content:"Generated files can be checked: `pnpm nx run design-tokens:generate-check` fails when an output is stale."},{content:`In the code`,id:`in-the-code`},{content:"`ui-libs/design-tokens/src/tokens.json` is the source; the package README covers\nthe generator."},{content:"The live view is the `/design` route in `apps/todo-ui` and the Design tokens screen in `apps/todo-mobile`."},{content:`Rules`,id:`rules`},{content:"Never hand-edit a generated file: `tokens.css`, `app_tokens.g.dart`, `email-tokens.g.ts`, `design-tokens.md` or the\nbundled fonts."},{content:`Never write a colour, radius or font name in app code; use a token.`},{content:"Run `design-tokens:generate-check` after changing `tokens.json` or a theme file."}],a=e=>[{depth:2,url:`#what-it-does`,title:(0,n.jsx)(n.Fragment,{children:`What it does`})},{depth:2,url:`#how-it-works`,title:(0,n.jsx)(n.Fragment,{children:`How it works`})},{depth:2,url:`#why-its-this-way`,title:(0,n.jsx)(n.Fragment,{children:`Why it's this way`})},{depth:2,url:`#in-the-code`,title:(0,n.jsx)(n.Fragment,{children:`In the code`})},{depth:2,url:`#rules`,title:(0,n.jsx)(n.Fragment,{children:`Rules`})}];function o(e){let r={a:`a`,code:`code`,h2:`h2`,img:`img`,li:`li`,p:`p`,ul:`ul`,...e.components};return(0,n.jsxs)(n.Fragment,{children:[(0,n.jsx)(r.h2,{id:`what-it-does`,children:`What it does`}),`
+`,(0,n.jsxs)(r.p,{children:[(0,n.jsx)(r.code,{children:`ui-libs/design-tokens/src/tokens.json`}),` is the only place colours, radii, fonts and motion are defined. A generator turns
+it into the CSS, Dart and TypeScript each platform reads, so the web, mobile and email look like one product.`]}),`
+`,(0,n.jsx)(r.h2,{id:`how-it-works`,children:`How it works`}),`
+`,(0,n.jsx)(r.p,{children:(0,n.jsx)(r.img,{alt:`tokens.json generates the web CSS, the Flutter themes and the email constants, and generate-check fails when one is stale`,src:t})}),`
+`,(0,n.jsxs)(r.p,{children:[`Edit `,(0,n.jsx)(r.code,{children:`tokens.json`}),`, then run `,(0,n.jsx)(r.code,{children:`pnpm nx run design-tokens:generate`}),`. It rewrites these outputs.`]}),`
+`,(0,n.jsxs)(r.ul,{children:[`
+`,(0,n.jsxs)(r.li,{children:[`Web: `,(0,n.jsx)(r.code,{children:`tokens.css`}),` for every `,(0,n.jsx)(r.code,{children:`ui-libs/*`}),` design system whose `,(0,n.jsx)(r.code,{children:`globals.css`}),` imports it, with WOFF2 fonts compressed
+from the TTFs.`]}),`
+`,(0,n.jsxs)(r.li,{children:[`Flutter: `,(0,n.jsx)(r.code,{children:`lib/core/theme/app_tokens.g.dart`}),` and the bundled fonts in every Flutter app under `,(0,n.jsx)(r.code,{children:`apps/`}),`.`]}),`
+`,(0,n.jsxs)(r.li,{children:[`Email: `,(0,n.jsx)(r.code,{children:`apps/email-templates/src/email-tokens.g.ts`}),`, with literal colours, because mail clients ignore CSS variables.`]}),`
+`,(0,n.jsxs)(r.li,{children:[`Docs: `,(0,n.jsx)(r.a,{href:`https://github.com/ersanyamarya/gentlemans-stack/blob/main/docs/design-tokens.md`,children:`the token table`}),`, a generated page with every value in light and dark.`]}),`
+`]}),`
+`,(0,n.jsxs)(r.p,{children:[`Status colours (danger, info, success and warning, each in base, on, container and onContainer) map to shadcn class
+names such as `,(0,n.jsx)(r.code,{children:`bg-success`}),`, and to Material's `,(0,n.jsx)(r.code,{children:`error*`}),` roles plus `,(0,n.jsx)(r.code,{children:`context.status`}),` in Flutter.`]}),`
+`,(0,n.jsx)(r.h2,{id:`why-its-this-way`,children:`Why it's this way`}),`
+`,(0,n.jsxs)(r.ul,{children:[`
+`,(0,n.jsx)(r.li,{children:`One source means a brand change is one edit, and no platform drifts from the others.`}),`
+`,(0,n.jsxs)(r.li,{children:[`Fonts are files in `,(0,n.jsx)(r.code,{children:`ui-libs/design-tokens/fonts/`}),`, bundled into each app, so nothing loads from a font CDN and the apps
+work offline.`]}),`
+`,(0,n.jsxs)(r.li,{children:[`Generated files can be checked: `,(0,n.jsx)(r.code,{children:`pnpm nx run design-tokens:generate-check`}),` fails when an output is stale.`]}),`
+`]}),`
+`,(0,n.jsx)(r.h2,{id:`in-the-code`,children:`In the code`}),`
+`,(0,n.jsxs)(r.ul,{children:[`
+`,(0,n.jsxs)(r.li,{children:[(0,n.jsx)(r.code,{children:`ui-libs/design-tokens/src/tokens.json`}),` is the source; the `,(0,n.jsx)(r.a,{href:`/docs/reference/ui-libs/design-tokens`,children:`package README`}),` covers
+the generator.`]}),`
+`,(0,n.jsxs)(r.li,{children:[`The live view is the `,(0,n.jsx)(r.code,{children:`/design`}),` route in `,(0,n.jsx)(r.code,{children:`apps/todo-ui`}),` and the Design tokens screen in `,(0,n.jsx)(r.code,{children:`apps/todo-mobile`}),`.`]}),`
+`]}),`
+`,(0,n.jsx)(r.h2,{id:`rules`,children:`Rules`}),`
+`,(0,n.jsxs)(r.ul,{children:[`
+`,(0,n.jsxs)(r.li,{children:[`Never hand-edit a generated file: `,(0,n.jsx)(r.code,{children:`tokens.css`}),`, `,(0,n.jsx)(r.code,{children:`app_tokens.g.dart`}),`, `,(0,n.jsx)(r.code,{children:`email-tokens.g.ts`}),`, `,(0,n.jsx)(r.code,{children:`design-tokens.md`}),` or the
+bundled fonts.`]}),`
+`,(0,n.jsx)(r.li,{children:`Never write a colour, radius or font name in app code; use a token.`}),`
+`,(0,n.jsxs)(r.li,{children:[`Run `,(0,n.jsx)(r.code,{children:`design-tokens:generate-check`}),` after changing `,(0,n.jsx)(r.code,{children:`tokens.json`}),` or a theme file.`]}),`
+`]})]})}function s(e={}){let{wrapper:t}=e.components||{};return t?(0,n.jsx)(t,{...e,children:(0,n.jsx)(o,{...e})}):o(e)}export{s as default,r as frontmatter,i as structuredData,a as toc};

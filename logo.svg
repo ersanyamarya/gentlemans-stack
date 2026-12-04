@@ -1,0 +1,36 @@
+<svg aria-labelledby="logo-title logo-desc" role="img" viewBox="0 0 96 96" xmlns="http://www.w3.org/2000/svg">
+	<title id="logo-title">Gentleman's Stack</title>
+	<desc id="logo-desc">A low top hat with a green band, cocked to the left.</desc>
+	<style>
+	.ink {
+		fill: #0b1a12;
+	}
+	.signal {
+		fill: #0a7a3c;
+	}
+	.wm {
+		font:
+			700 30px Inter,
+			system-ui,
+			sans-serif;
+		letter-spacing: -0.02em;
+		fill: #0b1a12;
+	}
+	@media (prefers-color-scheme: dark) {
+		.ink {
+			fill: #e3eee8;
+		}
+		.signal {
+			fill: #62f59d;
+		}
+		.wm {
+			fill: #e3eee8;
+		}
+	}
+	</style>
+	<g transform="translate(48 55) rotate(-28)">
+		<rect class="ink" height="24" rx="3" width="42" x="-21" y="-32" />
+		<rect class="signal" height="6" width="42" x="-21" y="-19" />
+		<rect class="ink" height="8" rx="4" width="84" x="-42" y="-4" />
+	</g>
+</svg>

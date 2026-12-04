@@ -1,0 +1,165 @@
+<svg
+	aria-labelledby="system-map-title system-map-desc"
+	height="464"
+	role="img"
+	viewBox="0 0 920 464"
+	width="920"
+	xmlns="http://www.w3.org/2000/svg">
+	<title id="system-map-title">System map</title>
+	<desc id="system-map-desc">
+		todo-ui and todo-mobile both call todo-service for todos and iam-service for sign-in and workspaces. todo-service asks
+		iam-service who is calling, caches in Redis and stores todos in MongoDB, where iam-service keeps users and workspaces. Every app
+		and service sends telemetry to the Collector, which forwards it to Grafana.
+	</desc>
+	<defs>
+		<marker id="system-map-ar" markerHeight="6" markerWidth="8" orient="auto" refX="7" refY="3">
+			<polygon class="arr" points="0 0, 8 3, 0 6" />
+		</marker>
+		<marker id="system-map-aa" markerHeight="6" markerWidth="8" orient="auto" refX="7" refY="3">
+			<polygon class="arra" points="0 0, 8 3, 0 6" />
+		</marker>
+		<style>
+		:root {
+			--paper: #f3f7f4;
+			--raised: #ffffff;
+			--ink: #0b1a12;
+			--muted: #4a5e53;
+			--rule: #cbd9d0;
+			--accent: #0a7a3c;
+			--tint: rgba(10, 122, 60, 0.08);
+		}
+		@media (prefers-color-scheme: dark) {
+			:root {
+				--paper: #020705;
+				--raised: #07110d;
+				--ink: #e3eee8;
+				--muted: #91a69a;
+				--rule: rgba(98, 245, 157, 0.26);
+				--accent: #62f59d;
+				--tint: rgba(98, 245, 157, 0.14);
+			}
+		}
+		text {
+			font-family: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+			font-size: 12px;
+			fill: var(--muted);
+		}
+		.bg {
+			fill: var(--paper);
+		}
+		.mask {
+			fill: var(--paper);
+		}
+		.box {
+			fill: var(--raised);
+			stroke: var(--ink);
+			stroke-width: 1;
+		}
+		.store {
+			fill: var(--raised);
+			stroke: var(--muted);
+			stroke-width: 1;
+		}
+		.zone {
+			fill: none;
+			stroke: var(--rule);
+			stroke-width: 1;
+		}
+		.dash {
+			stroke-dasharray: 4 4;
+		}
+		.focal {
+			fill: var(--tint);
+			stroke: var(--accent);
+			stroke-width: 1;
+		}
+		.n {
+			font-size: 15px;
+			font-weight: 600;
+			fill: var(--ink);
+		}
+		.s {
+			font-size: 12px;
+			fill: var(--muted);
+		}
+		.a {
+			fill: var(--accent);
+		}
+		.k {
+			font-size: 12px;
+			font-weight: 600;
+			fill: var(--ink);
+		}
+		.line {
+			fill: none;
+			stroke: var(--muted);
+			stroke-width: 1;
+		}
+		.lacc {
+			fill: none;
+			stroke: var(--accent);
+			stroke-width: 1.2;
+		}
+		.arr {
+			fill: var(--muted);
+		}
+		.arra {
+			fill: var(--accent);
+		}
+		</style>
+	</defs>
+	<rect class="bg" height="100%" width="100%" />
+	<path class="line" d="M220 88 V182" marker-end="url(#system-map-ar)" />
+	<rect class="mask" height="16" width="48" x="196" y="128" />
+	<text class="s" text-anchor="middle" x="220" y="140">todos</text>
+	<path class="line" d="M300 88 V128 H580 V182" marker-end="url(#system-map-ar)" />
+	<rect class="mask" height="16" width="128" x="376" y="120" />
+	<text class="s" text-anchor="middle" x="440" y="132">sign-in, workspaces</text>
+	<path class="line" d="M320 216 H478" marker-end="url(#system-map-ar)" />
+	<rect class="mask" height="16" width="80" x="359" y="208" />
+	<text class="s" text-anchor="middle" x="399" y="220">get-session</text>
+	<path class="line" d="M170 248 V342" marker-end="url(#system-map-ar)" />
+	<rect class="mask" height="16" width="88" x="126" y="288" />
+	<text class="s" text-anchor="middle" x="170" y="300">cache, limits</text>
+	<path class="line" d="M290 248 V342" marker-end="url(#system-map-ar)" />
+	<rect class="mask" height="16" width="48" x="266" y="288" />
+	<text class="s" text-anchor="middle" x="290" y="300">todos</text>
+	<path class="line" d="M580 88 V182" marker-end="url(#system-map-ar)" />
+	<rect class="mask" height="16" width="48" x="556" y="140" />
+	<text class="s" text-anchor="middle" x="580" y="152">todos</text>
+	<path class="line" d="M580 248 V342" marker-end="url(#system-map-ar)" />
+	<rect class="mask" height="16" width="116" x="522" y="288" />
+	<text class="s" text-anchor="middle" x="580" y="300">users, workspaces</text>
+	<path class="lacc dash" d="M680 216 H758" marker-end="url(#system-map-aa)" />
+	<text class="s" text-anchor="middle" x="719" y="210">OTLP</text>
+	<path class="lacc" d="M830 248 V342" marker-end="url(#system-map-aa)" />
+	<rect class="box" height="64" rx="6" width="200" x="120" y="24" />
+	<text class="n" text-anchor="middle" x="220" y="53">todo-ui</text>
+	<text class="s" text-anchor="middle" x="220" y="71">TanStack Start web app</text>
+	<rect class="box" height="64" rx="6" width="200" x="480" y="24" />
+	<text class="n" text-anchor="middle" x="580" y="53">todo-mobile</text>
+	<text class="s" text-anchor="middle" x="580" y="71">Flutter bearer client</text>
+	<rect class="box" height="64" rx="6" width="200" x="120" y="184" />
+	<text class="n" text-anchor="middle" x="220" y="213">todo-service</text>
+	<text class="s" text-anchor="middle" x="220" y="231">the example product API</text>
+	<rect class="focal" height="64" rx="6" width="200" x="480" y="184" />
+	<text class="n" text-anchor="middle" x="580" y="213">iam-service</text>
+	<text class="s" text-anchor="middle" x="580" y="231">Better Auth, workspaces</text>
+	<rect class="box" height="64" rx="6" width="140" x="760" y="184" />
+	<text class="n" text-anchor="middle" x="830" y="213">Collector</text>
+	<text class="s" text-anchor="middle" x="830" y="231">from every app</text>
+	<rect class="store" height="56" rx="6" width="180" x="40" y="344" />
+	<text class="n" text-anchor="middle" x="130" y="377">Redis</text>
+	<rect class="store" height="56" rx="6" width="420" x="260" y="344" />
+	<text class="n" text-anchor="middle" x="470" y="369">MongoDB</text>
+	<text class="s" text-anchor="middle" x="470" y="387">one database, a replica set</text>
+	<rect class="store" height="56" rx="6" width="140" x="760" y="344" />
+	<text class="n" text-anchor="middle" x="830" y="377">Grafana</text>
+	<line class="lacc" x1="40" x2="900" y1="440" y2="440" />
+	<line class="lacc" x1="40" x2="40" y1="432" y2="448" />
+	<line class="lacc" x1="900" x2="900" y1="432" y2="448" />
+	<rect class="mask" height="16" width="440" x="250" y="432" />
+	<text class="s" style="fill:var(--accent)" text-anchor="middle" x="470" y="444">
+		LOCAL_INFRA runs MongoDB, Redis, the Collector and Grafana in Docker
+	</text>
+</svg>

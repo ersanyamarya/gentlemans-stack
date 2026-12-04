@@ -1,0 +1,139 @@
+<svg
+	aria-labelledby="iam-boundary-title iam-boundary-desc"
+	height="420"
+	role="img"
+	viewBox="0 0 848 420"
+	width="848"
+	xmlns="http://www.w3.org/2000/svg">
+	<title id="iam-boundary-title">IAM boundary</title>
+	<desc id="iam-boundary-desc">
+		Only the IAM service reads the Better Auth collections. Other services ask IAM for the session, and direct access to the auth
+		data is blocked.
+	</desc>
+	<defs>
+		<marker id="iam-boundary-ar" markerHeight="6" markerWidth="8" orient="auto" refX="7" refY="3">
+			<polygon class="arr" points="0 0, 8 3, 0 6" />
+		</marker>
+		<marker id="iam-boundary-aa" markerHeight="6" markerWidth="8" orient="auto" refX="7" refY="3">
+			<polygon class="arra" points="0 0, 8 3, 0 6" />
+		</marker>
+		<style>
+		:root {
+			--paper: #f3f7f4;
+			--raised: #ffffff;
+			--ink: #0b1a12;
+			--muted: #4a5e53;
+			--rule: #cbd9d0;
+			--accent: #0a7a3c;
+			--tint: rgba(10, 122, 60, 0.08);
+		}
+		@media (prefers-color-scheme: dark) {
+			:root {
+				--paper: #020705;
+				--raised: #07110d;
+				--ink: #e3eee8;
+				--muted: #91a69a;
+				--rule: rgba(98, 245, 157, 0.26);
+				--accent: #62f59d;
+				--tint: rgba(98, 245, 157, 0.14);
+			}
+		}
+		text {
+			font-family: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+			font-size: 12px;
+			fill: var(--muted);
+		}
+		.bg {
+			fill: var(--paper);
+		}
+		.mask {
+			fill: var(--paper);
+		}
+		.box {
+			fill: var(--raised);
+			stroke: var(--ink);
+			stroke-width: 1;
+		}
+		.store {
+			fill: var(--raised);
+			stroke: var(--muted);
+			stroke-width: 1;
+		}
+		.zone {
+			fill: none;
+			stroke: var(--rule);
+			stroke-width: 1;
+		}
+		.dash {
+			stroke-dasharray: 4 4;
+		}
+		.focal {
+			fill: var(--tint);
+			stroke: var(--accent);
+			stroke-width: 1;
+		}
+		.n {
+			font-size: 16px;
+			font-weight: 600;
+			fill: var(--ink);
+		}
+		.s {
+			font-size: 12px;
+			fill: var(--muted);
+		}
+		.a {
+			fill: var(--accent);
+		}
+		.k {
+			font-size: 12px;
+			font-weight: 600;
+			fill: var(--ink);
+		}
+		.line {
+			fill: none;
+			stroke: var(--muted);
+			stroke-width: 1;
+		}
+		.lacc {
+			fill: none;
+			stroke: var(--accent);
+			stroke-width: 1.2;
+		}
+		.arr {
+			fill: var(--muted);
+		}
+		.arra {
+			fill: var(--accent);
+		}
+		</style>
+	</defs>
+	<rect class="bg" height="100%" width="100%" />
+	<rect class="zone dash" height="268" rx="8" width="264" x="560" y="96" />
+	<text class="k" x="576" y="120">One MongoDB instance</text>
+	<path class="lacc dash" d="M112 148 V52 Q112 44 120 44 H732 Q740 44 740 52 V140" marker-end="url(#iam-boundary-aa)" />
+	<rect class="mask" height="16" width="232" x="310" y="16" />
+	<text class="s" text-anchor="middle" x="426" y="28">blocked by check:iam-boundary</text>
+	<line class="line" marker-end="url(#iam-boundary-ar)" x1="200" x2="304" y1="180" y2="180" />
+	<rect class="mask" height="16" width="76" x="214" y="156" />
+	<text class="s" text-anchor="middle" x="252" y="168">get-session</text>
+	<line class="line" marker-end="url(#iam-boundary-ar)" x1="480" x2="584" y1="180" y2="180" />
+	<rect class="mask" height="16" width="80" x="492" y="156" />
+	<text class="s" text-anchor="middle" x="532" y="168">read, write</text>
+	<path class="line" d="M112 212 V296 Q112 304 120 304 H584" marker-end="url(#iam-boundary-ar)" />
+	<rect class="mask" height="16" width="56" x="312" y="280" />
+	<text class="s" text-anchor="middle" x="340" y="292">own data</text>
+	<rect class="box" height="64" rx="6" width="176" x="24" y="148" />
+	<text class="n" text-anchor="middle" x="112" y="176">Other services</text>
+	<text class="s" text-anchor="middle" x="112" y="196">ask IAM who calls</text>
+	<rect class="focal" height="64" rx="6" width="176" x="304" y="148" />
+	<text class="n" text-anchor="middle" x="392" y="176">IAM service</text>
+	<text class="s" text-anchor="middle" x="392" y="196">Better Auth</text>
+	<rect class="store" height="80" rx="6" width="216" x="584" y="140" />
+	<text class="n" text-anchor="middle" x="692" y="168">Auth database</text>
+	<text class="s" text-anchor="middle" x="692" y="188">user, session, account,</text>
+	<text class="s" text-anchor="middle" x="692" y="204">verification</text>
+	<rect class="store" height="64" rx="6" width="216" x="584" y="272" />
+	<text class="n" text-anchor="middle" x="692" y="300">App data</text>
+	<text class="s" text-anchor="middle" x="692" y="320">owned by each domain</text>
+	<text class="s" x="24" y="404">A separate auth database is optional. IAM_SERVICE_AUTH_DATABASE_NAME sets it.</text>
+</svg>

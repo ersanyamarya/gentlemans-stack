@@ -1,0 +1,54 @@
+import{V as e}from"./index-YpN2v9y2.js";var t=e(),n=`/assets/iam-boundary-Bh2GNt3h.svg`,r=`/assets/auth-session-flow-6Q53Ld0E.svg`,i={title:`Identity and workspaces`,description:`How iam-service signs people in, how another service learns who is calling, and how workspace roles decide what a caller may do.`},a=e=>[{content:`What it does`,id:`what-it-does`},{content:`\`services/iam-service\` is the one service that knows who a person is. It signs people in with Better Auth, keeps their
+sessions, and owns workspaces, members, invitations and the audit feed. Every other service asks it who is calling and
+never reads its user data.`},{content:`How it works`,id:`how-it-works`},{content:"Sign-in. Better Auth is mounted at `/api/auth` on iam-service. A browser gets a session cookie; a non-browser\nclient gets a bearer token through Better Auth's `bearer` plugin."},{content:"The mobile app is such a client. `apps/todo-mobile` sends no cookies and no `Origin`, reads the token from the\n`set-auth-token` response header after sign-in or sign-up, keeps it in the platform's secure storage and sends it as\n`Authorization: Bearer` to iam-service and todo-service. A two-factor account still gets a `set-auth-token`, for a\nsession IAM has already deleted, so the app checks `twoFactorRedirect` in the body first (two-factor sign-in is not\nsupported on mobile yet)."},{content:"Session check. todo-service passes the caller's cookie or token to iam-service's `get-session` endpoint with the\ncookie cache off, and caches the answer for `TODO_SERVICE_IAM_SESSION_CACHE_TTL_MS` (60 seconds by default)."},{content:"Workspaces. A workspace has members with one of four roles: `owner`, `admin`, `member` or `viewer`. Each role lists\nevery intent it may perform, such as `todo:read` or `member:invite`, with no implicit inheritance."},{content:"Permission check. The intent guard looks up the caller's role in the workspace named by the input's `workspaceId`\nand refuses an intent the role does not list."},{content:"Two kinds of role. Workspace roles are per workspace. Better Auth's `admin` plugin adds one application-wide `admin`\nrole for the admin portal, and sign-up never grants it."},{content:`Why it's this way`,id:`why-its-this-way`},{content:`Database sessions can be revoked. A bearer request is checked against the database every time, and a cached session
+in todo-service lives at most one TTL after it is revoked.`},{content:`Better Auth's collections hold password hashes. Keeping them in one service keeps that data behind one boundary that a
+script can check.`},{content:`Roles list their intents in full, so reading one list tells you everything a role may do.`},{content:`The trade-offs against other auth libraries are in the stack page.`},{content:`In the code`,id:`in-the-code`},{content:"`services/iam-service/src/lib/auth.ts` sets up Better Auth, and `handlers/` holds the workspace procedures. The\nservice README lists every procedure, intent and server rule."},{content:"`models/workspace-model/src/workspace-model.ts` defines the roles and the intents each role may perform."},{content:"`domains/workspace-domain` stores workspaces, members and invitations. todo-service reads it only to find a member's role."},{content:"`libs/auth` holds `createIamSessionAuthProvider`, `createAuthenticateMiddleware` and `createRequireIntent`."},{content:"`scripts/check-iam-boundary.mjs`, run by `pnpm check:iam-boundary`, fails when code outside iam-service names Better\nAuth's collections."},{content:`Rules`,id:`rules`},{content:"Only iam-service reads `user`, `session`, `account` and `verification`."},{content:"A new procedure declares its `intent` in the contract meta; the intent guard does the check."},{content:"A new service gets IAM sign-in from the generator flag `--auth=iam` (see generators)."},{content:`MongoDB must run as a replica set everywhere, because Better Auth writes in transactions.`}],o=e=>[{depth:2,url:`#what-it-does`,title:(0,t.jsx)(t.Fragment,{children:`What it does`})},{depth:2,url:`#how-it-works`,title:(0,t.jsx)(t.Fragment,{children:`How it works`})},{depth:2,url:`#why-its-this-way`,title:(0,t.jsx)(t.Fragment,{children:`Why it's this way`})},{depth:2,url:`#in-the-code`,title:(0,t.jsx)(t.Fragment,{children:`In the code`})},{depth:2,url:`#rules`,title:(0,t.jsx)(t.Fragment,{children:`Rules`})}];function s(e){let i={a:`a`,code:`code`,h2:`h2`,img:`img`,li:`li`,p:`p`,ul:`ul`,...e.components};return(0,t.jsxs)(t.Fragment,{children:[(0,t.jsx)(i.h2,{id:`what-it-does`,children:`What it does`}),`
+`,(0,t.jsxs)(i.p,{children:[(0,t.jsx)(i.code,{children:`services/iam-service`}),` is the one service that knows who a person is. It signs people in with Better Auth, keeps their
+sessions, and owns workspaces, members, invitations and the audit feed. Every other service asks it who is calling and
+never reads its user data.`]}),`
+`,(0,t.jsx)(i.h2,{id:`how-it-works`,children:`How it works`}),`
+`,(0,t.jsx)(i.p,{children:(0,t.jsx)(i.img,{alt:`Other services ask IAM for the session; only IAM reads the auth collections in MongoDB`,src:n})}),`
+`,(0,t.jsxs)(i.ul,{children:[`
+`,(0,t.jsxs)(i.li,{children:[`Sign-in. Better Auth is mounted at `,(0,t.jsx)(i.code,{children:`/api/auth`}),` on iam-service. A browser gets a session cookie; a non-browser
+client gets a bearer token through Better Auth's `,(0,t.jsx)(i.code,{children:`bearer`}),` plugin.`]}),`
+`,(0,t.jsxs)(i.li,{children:[`The mobile app is such a client. `,(0,t.jsx)(i.code,{children:`apps/todo-mobile`}),` sends no cookies and no `,(0,t.jsx)(i.code,{children:`Origin`}),`, reads the token from the
+`,(0,t.jsx)(i.code,{children:`set-auth-token`}),` response header after sign-in or sign-up, keeps it in the platform's secure storage and sends it as
+`,(0,t.jsx)(i.code,{children:`Authorization: Bearer`}),` to iam-service and todo-service. A two-factor account still gets a `,(0,t.jsx)(i.code,{children:`set-auth-token`}),`, for a
+session IAM has already deleted, so the app checks `,(0,t.jsx)(i.code,{children:`twoFactorRedirect`}),` in the body first (two-factor sign-in is not
+supported on mobile yet).`]}),`
+`,(0,t.jsxs)(i.li,{children:[`Session check. todo-service passes the caller's cookie or token to iam-service's `,(0,t.jsx)(i.code,{children:`get-session`}),` endpoint with the
+cookie cache off, and caches the answer for `,(0,t.jsx)(i.code,{children:`TODO_SERVICE_IAM_SESSION_CACHE_TTL_MS`}),` (60 seconds by default).`]}),`
+`,(0,t.jsxs)(i.li,{children:[`Workspaces. A workspace has members with one of four roles: `,(0,t.jsx)(i.code,{children:`owner`}),`, `,(0,t.jsx)(i.code,{children:`admin`}),`, `,(0,t.jsx)(i.code,{children:`member`}),` or `,(0,t.jsx)(i.code,{children:`viewer`}),`. Each role lists
+every intent it may perform, such as `,(0,t.jsx)(i.code,{children:`todo:read`}),` or `,(0,t.jsx)(i.code,{children:`member:invite`}),`, with no implicit inheritance.`]}),`
+`,(0,t.jsxs)(i.li,{children:[`Permission check. The intent guard looks up the caller's role in the workspace named by the input's `,(0,t.jsx)(i.code,{children:`workspaceId`}),`
+and refuses an intent the role does not list.`]}),`
+`,(0,t.jsxs)(i.li,{children:[`Two kinds of role. Workspace roles are per workspace. Better Auth's `,(0,t.jsx)(i.code,{children:`admin`}),` plugin adds one application-wide `,(0,t.jsx)(i.code,{children:`admin`}),`
+role for the admin portal, and sign-up never grants it.`]}),`
+`]}),`
+`,(0,t.jsx)(i.p,{children:(0,t.jsx)(i.img,{alt:`How a browser or a service call becomes a session: todo-service asks iam-service with the cookie cache off and caches the answer for the TTL`,src:r})}),`
+`,(0,t.jsx)(i.h2,{id:`why-its-this-way`,children:`Why it's this way`}),`
+`,(0,t.jsxs)(i.ul,{children:[`
+`,(0,t.jsx)(i.li,{children:`Database sessions can be revoked. A bearer request is checked against the database every time, and a cached session
+in todo-service lives at most one TTL after it is revoked.`}),`
+`,(0,t.jsx)(i.li,{children:`Better Auth's collections hold password hashes. Keeping them in one service keeps that data behind one boundary that a
+script can check.`}),`
+`,(0,t.jsx)(i.li,{children:`Roles list their intents in full, so reading one list tells you everything a role may do.`}),`
+`,(0,t.jsxs)(i.li,{children:[`The trade-offs against other auth libraries are in `,(0,t.jsx)(i.a,{href:`/docs/stack-backend#better-auth`,children:`the stack page`}),`.`]}),`
+`]}),`
+`,(0,t.jsx)(i.h2,{id:`in-the-code`,children:`In the code`}),`
+`,(0,t.jsxs)(i.ul,{children:[`
+`,(0,t.jsxs)(i.li,{children:[(0,t.jsx)(i.code,{children:`services/iam-service/src/lib/auth.ts`}),` sets up Better Auth, and `,(0,t.jsx)(i.code,{children:`handlers/`}),` holds the workspace procedures. The
+`,(0,t.jsx)(i.a,{href:`/docs/reference/services/iam-service`,children:`service README`}),` lists every procedure, intent and server rule.`]}),`
+`,(0,t.jsxs)(i.li,{children:[(0,t.jsx)(i.code,{children:`models/workspace-model/src/workspace-model.ts`}),` defines the roles and the intents each role may perform.`]}),`
+`,(0,t.jsxs)(i.li,{children:[(0,t.jsx)(i.code,{children:`domains/workspace-domain`}),` stores workspaces, members and invitations. todo-service reads it only to find a member's role.`]}),`
+`,(0,t.jsxs)(i.li,{children:[(0,t.jsx)(i.code,{children:`libs/auth`}),` holds `,(0,t.jsx)(i.code,{children:`createIamSessionAuthProvider`}),`, `,(0,t.jsx)(i.code,{children:`createAuthenticateMiddleware`}),` and `,(0,t.jsx)(i.code,{children:`createRequireIntent`}),`.`]}),`
+`,(0,t.jsxs)(i.li,{children:[(0,t.jsx)(i.code,{children:`scripts/check-iam-boundary.mjs`}),`, run by `,(0,t.jsx)(i.code,{children:`pnpm check:iam-boundary`}),`, fails when code outside iam-service names Better
+Auth's collections.`]}),`
+`]}),`
+`,(0,t.jsx)(i.h2,{id:`rules`,children:`Rules`}),`
+`,(0,t.jsxs)(i.ul,{children:[`
+`,(0,t.jsxs)(i.li,{children:[`Only iam-service reads `,(0,t.jsx)(i.code,{children:`user`}),`, `,(0,t.jsx)(i.code,{children:`session`}),`, `,(0,t.jsx)(i.code,{children:`account`}),` and `,(0,t.jsx)(i.code,{children:`verification`}),`.`]}),`
+`,(0,t.jsxs)(i.li,{children:[`A new procedure declares its `,(0,t.jsx)(i.code,{children:`intent`}),` in the contract meta; the intent guard does the check.`]}),`
+`,(0,t.jsxs)(i.li,{children:[`A new service gets IAM sign-in from the generator flag `,(0,t.jsx)(i.code,{children:`--auth=iam`}),` (see `,(0,t.jsx)(i.a,{href:`/docs/generators`,children:`generators`}),`).`]}),`
+`,(0,t.jsx)(i.li,{children:`MongoDB must run as a replica set everywhere, because Better Auth writes in transactions.`}),`
+`]})]})}function c(e={}){let{wrapper:n}=e.components||{};return n?(0,t.jsx)(n,{...e,children:(0,t.jsx)(s,{...e})}):s(e)}export{c as default,i as frontmatter,a as structuredData,o as toc};

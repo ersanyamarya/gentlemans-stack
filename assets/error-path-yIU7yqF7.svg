@@ -1,0 +1,139 @@
+<svg
+	aria-labelledby="error-path-title error-path-desc"
+	height="304"
+	role="img"
+	viewBox="0 0 880 304"
+	width="880"
+	xmlns="http://www.w3.org/2000/svg">
+	<title id="error-path-title">Error path</title>
+	<desc id="error-path-desc">
+		An AppError thrown on purpose and any other thrown value both reach handleError in libs/app-errors. The full record, with the
+		private context and the trace id, goes to the log. Only the public code, status and data go to the client.
+	</desc>
+	<defs>
+		<marker id="error-path-ar" markerHeight="6" markerWidth="8" orient="auto" refX="7" refY="3">
+			<polygon class="arr" points="0 0, 8 3, 0 6" />
+		</marker>
+		<marker id="error-path-aa" markerHeight="6" markerWidth="8" orient="auto" refX="7" refY="3">
+			<polygon class="arra" points="0 0, 8 3, 0 6" />
+		</marker>
+		<style>
+		:root {
+			--paper: #f3f7f4;
+			--raised: #ffffff;
+			--ink: #0b1a12;
+			--muted: #4a5e53;
+			--rule: #cbd9d0;
+			--accent: #0a7a3c;
+			--tint: rgba(10, 122, 60, 0.08);
+		}
+		@media (prefers-color-scheme: dark) {
+			:root {
+				--paper: #020705;
+				--raised: #07110d;
+				--ink: #e3eee8;
+				--muted: #91a69a;
+				--rule: rgba(98, 245, 157, 0.26);
+				--accent: #62f59d;
+				--tint: rgba(98, 245, 157, 0.14);
+			}
+		}
+		text {
+			font-family: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+			font-size: 12px;
+			fill: var(--muted);
+		}
+		.bg {
+			fill: var(--paper);
+		}
+		.mask {
+			fill: var(--paper);
+		}
+		.box {
+			fill: var(--raised);
+			stroke: var(--ink);
+			stroke-width: 1;
+		}
+		.store {
+			fill: var(--raised);
+			stroke: var(--muted);
+			stroke-width: 1;
+		}
+		.zone {
+			fill: none;
+			stroke: var(--rule);
+			stroke-width: 1;
+		}
+		.dash {
+			stroke-dasharray: 4 4;
+		}
+		.focal {
+			fill: var(--tint);
+			stroke: var(--accent);
+			stroke-width: 1;
+		}
+		.n {
+			font-size: 15px;
+			font-weight: 600;
+			fill: var(--ink);
+		}
+		.s {
+			font-size: 12px;
+			fill: var(--muted);
+		}
+		.a {
+			fill: var(--accent);
+		}
+		.k {
+			font-size: 12px;
+			font-weight: 600;
+			fill: var(--ink);
+		}
+		.line {
+			fill: none;
+			stroke: var(--muted);
+			stroke-width: 1;
+		}
+		.lacc {
+			fill: none;
+			stroke: var(--accent);
+			stroke-width: 1.2;
+		}
+		.arr {
+			fill: var(--muted);
+		}
+		.arra {
+			fill: var(--accent);
+		}
+		</style>
+	</defs>
+	<rect class="bg" height="100%" width="100%" />
+	<path class="line" d="M224 72 H268 V132 H318" marker-end="url(#error-path-ar)" />
+	<path class="line" d="M224 208 H268 V148 H318" marker-end="url(#error-path-ar)" />
+	<path class="line" d="M520 132 H580 V72 H638" marker-end="url(#error-path-ar)" />
+	<text class="s" text-anchor="end" x="572" y="104">everything</text>
+	<path class="lacc" d="M520 148 H580 V208 H638" marker-end="url(#error-path-aa)" />
+	<text class="s" style="fill:var(--accent)" text-anchor="end" x="572" y="186">public part</text>
+	<rect class="box" height="64" rx="6" width="200" x="24" y="40" />
+	<text class="n" text-anchor="middle" x="124" y="69">AppError</text>
+	<text class="s" text-anchor="middle" x="124" y="87">code, metadata, context</text>
+	<rect class="box" height="64" rx="6" width="200" x="24" y="176" />
+	<text class="n" text-anchor="middle" x="124" y="205">Anything else</text>
+	<text class="s" text-anchor="middle" x="124" y="223">driver, validation, unknown</text>
+	<rect class="focal" height="64" rx="6" width="200" x="320" y="108" />
+	<text class="n" text-anchor="middle" x="420" y="137">handleError</text>
+	<text class="s" text-anchor="middle" x="420" y="155">libs/app-errors</text>
+	<rect class="store" height="64" rx="6" width="216" x="640" y="40" />
+	<text class="n" text-anchor="middle" x="748" y="69">Log</text>
+	<text class="s" text-anchor="middle" x="748" y="87">evlog, with the trace id</text>
+	<rect class="box" height="64" rx="6" width="216" x="640" y="176" />
+	<text class="n" text-anchor="middle" x="748" y="205">Client</text>
+	<text class="s" text-anchor="middle" x="748" y="223">code, status, data</text>
+	<line class="lacc" x1="24" x2="856" y1="280" y2="280" />
+	<line class="lacc" x1="24" x2="24" y1="272" y2="288" />
+	<line class="lacc" x1="856" x2="856" y1="272" y2="288" />
+	<rect class="mask" height="16" width="400" x="240" y="272" />
+	<text class="s" style="fill:var(--accent)" text-anchor="middle" x="440" y="284">
+		The private context and the real cause are logged, never sent
+	</text>
+</svg>
