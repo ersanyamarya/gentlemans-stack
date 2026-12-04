@@ -14,7 +14,10 @@ export type RateLimitMeta = Readonly<{
 	 * Absent means "not limited". Give each dimension at most one rule.
 	 */
 	rateLimit?: Readonly<{
-		/** What to do when the limiter store fails. Defaults to "open", so a store outage does not block the site. */
+		/**
+		 * What to do when the limiter store fails. Defaults to "closed": a refused call is safer than an unlimited one, so a
+		 * store outage blocks rate-limited procedures until the store is back. Set "open" only where availability matters more.
+		 */
 		onStoreFailure?: "closed" | "open";
 		rules: readonly RateLimitRule[];
 	}>;
@@ -65,7 +68,7 @@ export const createRateLimitMiddleware = <TContext extends RateLimitContext>(opt
 					// biome-ignore lint/performance/noAwaitInLoops: rules are checked in order on purpose; see above
 					result = await context.rateLimiter.check({ key, limit, windowMs });
 				} catch (error) {
-					if (config.onStoreFailure === "closed") {
+					if (config.onStoreFailure !== "open") {
 						throw error;
 					}
 					context.logger.error("Rate limit store failed; letting the request through", {

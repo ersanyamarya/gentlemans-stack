@@ -18,6 +18,10 @@ workspace's todos (from todo-service), read-only. It is a bearer client: IAM ret
 `set-auth-token` header, the app keeps it in `flutter_secure_storage` and sends `Authorization: Bearer` to both services
 (see [identity](../../docs/identity.md)). Two-factor accounts get a "not supported on mobile yet" message.
 
+**Services must be healthy.** Rate-limit stores are shared between services. When Redis is unavailable, read operations
+may return 500 errors instead of data. The app shows "Can't reach the server. Check your connection" for these
+failures. Restart the services or wait for Redis to recover.
+
 Run it against local services: start the infrastructure and both services as in the root README, then
 `pnpm nx run todo-mobile:run`. Without overrides the app calls `http://localhost:33001/api` (IAM) and
 `http://localhost:33002/api` (todo-service), or `10.0.2.2` instead of `localhost` on the Android emulator. To point it

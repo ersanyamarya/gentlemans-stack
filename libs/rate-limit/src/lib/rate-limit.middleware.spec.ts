@@ -87,10 +87,12 @@ describe("createRateLimitMiddleware", () => {
 		await expect(call(procedure, {}, { context })).resolves.toBe("ok");
 	});
 
-	it("lets requests through when the store fails, and logs the failure", async () => {
+	it("lets requests through when the store fails on a fail-open procedure, and logs the failure", async () => {
 		const failingStore = { check: vi.fn().mockRejectedValue(new Error("store down")) };
 		const context = createContext({ rateLimiter: failingStore });
-		const procedure = buildProcedure(ipLimit);
+		const procedure = buildProcedure({
+			rateLimit: { onStoreFailure: "open", rules: [{ by: "ip", limit: 1, windowMs: 60_000 }] },
+		});
 
 		await expect(call(procedure, undefined, { context })).resolves.toBe("ok");
 		expect(context.logger.error).toHaveBeenCalledWith(
@@ -104,6 +106,15 @@ describe("createRateLimitMiddleware", () => {
 		const procedure = buildProcedure({
 			rateLimit: { onStoreFailure: "closed", rules: [{ by: "ip", limit: 1, windowMs: 60_000 }] },
 		});
+
+		await expect(call(procedure, undefined, { context: createContext({ rateLimiter: failingStore }) })).rejects.toThrow(
+			"store down"
+		);
+	});
+
+	it("refuses requests when the store fails and the procedure sets no onStoreFailure (the default)", async () => {
+		const failingStore = { check: vi.fn().mockRejectedValue(new Error("store down")) };
+		const procedure = buildProcedure(ipLimit);
 
 		await expect(call(procedure, undefined, { context: createContext({ rateLimiter: failingStore }) })).rejects.toThrow(
 			"store down"

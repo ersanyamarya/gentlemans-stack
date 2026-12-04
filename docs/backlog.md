@@ -148,7 +148,7 @@ short proposal first: the connector, job contracts, and how a trace continues fr
 
 ### Later (not started)
 
-Feature flags, an API versioning and deprecation policy, outbound webhooks, search, and a `LICENSE` decision (open source or private).
+Feature flags, an API versioning and deprecation policy, outbound webhooks and search.
 
 ## Docs site follow-ups (planned)
 

@@ -33,7 +33,6 @@ Declare the metadata on the contract, then per procedure. Each rule names a dime
 ```ts
 const create = base.route({ ... }).meta({
 	rateLimit: {
-		onStoreFailure: "open",
 		rules: [{ by: "ip", limit: 30, windowMs: 60_000 }],
 	},
 });
@@ -53,7 +52,7 @@ const implementer = implement(contract).$context<AppContext>().use(rateLimit);
 
 `AppContext` must provide `logger`, `rateLimiter`, and `responseHeaders` (a `Headers` the transport copies onto the response).
 
-When the store fails, a procedure with `onStoreFailure: "open"` (the default) logs an error and lets the call through. `"closed"` rethrows the store error.
+When the store fails, a procedure with no `onStoreFailure` or `onStoreFailure: "closed"` (the default) rethrows the store error, so the call is refused. `"open"` logs an error and lets the call through; use it only where availability matters more than the limit.
 
 ## Commands
 

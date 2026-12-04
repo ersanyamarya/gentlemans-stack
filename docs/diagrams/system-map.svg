@@ -7,9 +7,9 @@
 	xmlns="http://www.w3.org/2000/svg">
 	<title id="system-map-title">System map</title>
 	<desc id="system-map-desc">
-		todo-ui calls todo-service for todos and iam-service for sign-in and workspaces. todo-service asks iam-service who is calling,
-		caches in Redis and stores todos in MongoDB, where iam-service keeps users and workspaces. Every app and service sends telemetry
-		to the Collector, which forwards it to Grafana. todo-mobile does not call the APIs yet.
+		todo-ui and todo-mobile both call todo-service for todos and iam-service for sign-in and workspaces. todo-service asks
+		iam-service who is calling, caches in Redis and stores todos in MongoDB, where iam-service keeps users and workspaces. Every app
+		and service sends telemetry to the Collector, which forwards it to Grafana.
 	</desc>
 	<defs>
 		<marker id="system-map-ar" markerHeight="6" markerWidth="8" orient="auto" refX="7" refY="3">
@@ -124,6 +124,9 @@
 	<path class="line" d="M290 248 V342" marker-end="url(#system-map-ar)" />
 	<rect class="mask" height="16" width="48" x="266" y="288" />
 	<text class="s" text-anchor="middle" x="290" y="300">todos</text>
+	<path class="line" d="M580 88 V182" marker-end="url(#system-map-ar)" />
+	<rect class="mask" height="16" width="48" x="556" y="140" />
+	<text class="s" text-anchor="middle" x="580" y="152">todos</text>
 	<path class="line" d="M580 248 V342" marker-end="url(#system-map-ar)" />
 	<rect class="mask" height="16" width="116" x="522" y="288" />
 	<text class="s" text-anchor="middle" x="580" y="300">users, workspaces</text>
@@ -133,9 +136,9 @@
 	<rect class="box" height="64" rx="6" width="200" x="120" y="24" />
 	<text class="n" text-anchor="middle" x="220" y="53">todo-ui</text>
 	<text class="s" text-anchor="middle" x="220" y="71">TanStack Start web app</text>
-	<rect class="box dash" height="64" rx="6" width="200" x="480" y="24" />
+	<rect class="box" height="64" rx="6" width="200" x="480" y="24" />
 	<text class="n" text-anchor="middle" x="580" y="53">todo-mobile</text>
-	<text class="s" text-anchor="middle" x="580" y="71">Flutter, no API calls yet</text>
+	<text class="s" text-anchor="middle" x="580" y="71">Flutter bearer client</text>
 	<rect class="box" height="64" rx="6" width="200" x="120" y="184" />
 	<text class="n" text-anchor="middle" x="220" y="213">todo-service</text>
 	<text class="s" text-anchor="middle" x="220" y="231">the example product API</text>
