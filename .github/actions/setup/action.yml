@@ -52,6 +52,9 @@ runs:
     - uses: pnpm/setup@v3
       env:
         LEFTHOOK: "0"
+        # mongodb-memory-server would download mongod during install, into node_modules, in every job. Specs download it on
+        # first use instead, into MONGOMS_DOWNLOAD_DIR, which is cached.
+        MONGOMS_DISABLE_POSTINSTALL: "1"
       with:
         cache: true
         install: ${{ inputs.install }}
