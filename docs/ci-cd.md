@@ -74,21 +74,28 @@ Cloud.
 
 ### Timings
 
-Seconds per job on GitHub-hosted `ubuntu-latest`. These are not measured yet: they need three runs on a pushed branch (a
-cold run, a warm run with caches from `main`, and a run after a one-file change).
+Seconds per job on GitHub-hosted `ubuntu-latest`, measured on `main`. "First run" had no caches at all. "Rerun" is the same
+commit run again with every cache in place.
 
-| Run | verify | test | e2e |
-| --- | --- | --- | --- |
-| Cold (no caches) | | | |
-| Warm (caches from `main`, same code) | | | |
-| One file changed | | | |
+| Job | First run | Rerun, caches warm |
+| --- | --- | --- |
+| verify | 92 | 108 |
+| test | 104 | 29 |
+| e2e | 137 | 159 |
+| flutter | 143 | 104 |
+| budgets | 96 | 89 |
+
+What this says: the caches work (the pnpm store, the Nx cache, Playwright and Flutter restore on the rerun), but they save
+little wall time. Installing is about 15 to 45 seconds with a warm store, and the rest of each job is work Nx does not
+cache: `ultracite check`, the Vite builds and the e2e itself. Only `test` got much faster, because it runs just the affected
+projects. Making more of `pnpm verify` cacheable is the way to shorten it further; see the roadmap.
 
 ### The docs site
 
 `docs.yml` builds the site with `pnpm docs:check-links` and, on `main`, uploads `apps/docs/dist/client` as a Pages artifact
 and deploys it. The Microsoft Clarity project ID comes from the repository variable `VITE_CLARITY_ID`. In Settings, Pages,
 the source must be GitHub Actions and the custom domain `gentlemans-stack.sanyamarya.com` is set there (the artifact needs
-no `CNAME` file). Until the first deploy from Actions is confirmed live, `pnpm docs:deploy` stays as a fallback.
+no `CNAME` file). The old manual `pnpm docs:deploy` script is gone; the `gh-pages` branch is left in place as a rollback and can be deleted.
 
 ### Deploying to Cloud Run
 

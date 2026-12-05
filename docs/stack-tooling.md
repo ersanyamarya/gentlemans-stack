@@ -130,4 +130,4 @@ holds no app data and every app gets the same output. The schema and an example 
   loader data was fetched without the base path. Re-check the patch on every upgrade of that package. React logs one
   hydration error on the 404 page. The static search option in use is deprecated upstream. `fumadocs-core` and
   `fumadocs-ui` `16.19.8` are in `minimumReleaseAgeExclude`.
-- Status. Built and live at gentlemans-stack.sanyamarya.com. The maintainer publishes it with `pnpm docs:deploy`.
+- Status. Built and live at gentlemans-stack.sanyamarya.com. GitHub Actions publishes it on every push to `main` that changes the docs (see [CI and CD](ci-cd.md)).

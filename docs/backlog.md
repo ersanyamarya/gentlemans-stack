@@ -82,9 +82,10 @@ The static site at gentlemans-stack.sanyamarya.com, with status badges on roadma
 - **Dependency advisories.** `pnpm audit --prod --audit-level=high` reports high and critical advisories today, mostly
   transitive (for example `next` through `evlog`, and `firebase-admin`'s dependencies). The security workflow reports them
   as a warning. Fix or override them, then pass `audit-blocking: true` to `_security.yml`.
-- **Retire `pnpm docs:deploy`.** After the first docs deploy from Actions is live, delete the `docs:deploy` scripts, the
-  `gh-pages` dependency and the `gh-pages` branch.
-- **Measure and require.** Record cold and warm run times in [ci-cd.md](ci-cd.md), then require the checks on `main`.
+- **Shorter runs.** Warm runs are not faster than cold ones for `verify` and `e2e` ([ci-cd.md](ci-cd.md#timings)). Find which
+  tasks Nx does not cache (the builds, `ultracite check`) and cache them, or split `pnpm verify` into parallel jobs.
+- **Delete the `gh-pages` branch** once you are sure the Actions deploy is the only publisher, and the unused `gh-pages`
+  dependency if no generated project needs it.
 - **A non-Google deploy workflow.** [deploy-fly.md](deploy-fly.md) is a guide only.
 
 ## Packaging (not started)
