@@ -51,6 +51,8 @@ jobs:
       - id: setup
         uses: ./.github/actions/setup
         with:
+          save-store: true
+          scope: verify
           node-version: ${{ inputs.node-version }}
           pnpm-version: ${{ inputs.pnpm-version }}
       - run: pnpm verify
@@ -72,6 +74,7 @@ jobs:
       - id: setup
         uses: ./.github/actions/setup
         with:
+          scope: test
           mongodb-binary: true
           node-version: ${{ inputs.node-version }}
           pnpm-version: ${{ inputs.pnpm-version }}
@@ -94,6 +97,7 @@ jobs:
       - id: setup
         uses: ./.github/actions/setup
         with:
+          scope: e2e
           node-version: ${{ inputs.node-version }}
           playwright: true
           pnpm-version: ${{ inputs.pnpm-version }}
@@ -163,6 +167,7 @@ jobs:
       - id: setup
         uses: ./.github/actions/setup
         with:
+          scope: flutter
           flutter: true
           node-version: ${{ inputs.node-version }}
           pnpm-version: ${{ inputs.pnpm-version }}

@@ -8,6 +8,12 @@ inputs:
   node-version:
     description: Node.js major version.
     default: "26"
+  scope:
+    description: Names this job's Nx cache entry, so each job restores and saves its own.
+    default: ci
+  save-store:
+    description: Save the pnpm store at the end of the job (on the default branch only). One job per workflow is enough.
+    default: "false"
   install:
     description: Run `pnpm install --frozen-lockfile`. Turn it off for jobs that only need pnpm (for example `pnpm audit`).
     default: "true"
@@ -51,7 +57,7 @@ runs:
         install: ${{ inputs.install }}
         require-lockfile: true
         runtime: node@${{ inputs.node-version }}
-        save-cache: ${{ github.event_name == 'push' && github.ref_name == github.event.repository.default_branch }}
+        save-cache: ${{ inputs.save-store == 'true' && github.event_name == 'push' && github.ref_name == github.event.repository.default_branch }}
         version: ${{ inputs.pnpm-version }}
 
     - id: keys
@@ -61,8 +67,9 @@ runs:
         LOCK_HASH: ${{ hashFiles('pnpm-lock.yaml') }}
         NEED_MONGODB: ${{ inputs.mongodb-binary }}
         NEED_PLAYWRIGHT: ${{ inputs.playwright }}
+        SCOPE: ${{ inputs.scope }}
       run: |
-        echo "nx=nx-${RUNNER_OS}-${LOCK_HASH}-${GITHUB_SHA}" >> "$GITHUB_OUTPUT"
+        echo "nx=nx-${RUNNER_OS}-${SCOPE}-${LOCK_HASH}-${GITHUB_SHA}" >> "$GITHUB_OUTPUT"
         if [ "$NEED_PLAYWRIGHT" = "true" ]; then
           echo "playwright=pw-${RUNNER_OS}-$(node -p "require('@playwright/test/package.json').version")" >> "$GITHUB_OUTPUT"
         fi
@@ -77,8 +84,8 @@ runs:
         key: ${{ steps.keys.outputs.nx }}
         path: .nx/cache
         restore-keys: |
-          nx-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}-
-          nx-${{ runner.os }}-
+          nx-${{ runner.os }}-${{ inputs.scope }}-${{ hashFiles('pnpm-lock.yaml') }}-
+          nx-${{ runner.os }}-${{ inputs.scope }}-
 
     - id: playwright-cache
       if: inputs.install == 'true' && inputs.playwright == 'true'

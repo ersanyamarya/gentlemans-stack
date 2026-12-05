@@ -20,6 +20,9 @@ another doc states it or it stops being true.
   is named `_*.yml` and common steps go in a composite action under `.github/actions/`.
 - **The e2e dev server needs generated messages.** `apps/todo-ui/src/paraglide` is not in git. `nx dev` does not create it,
   so a fresh checkout fails with "Failed to load url ./paraglide/server.js" until `nx run todo-ui:generate-i18n` has run.
+- **`pnpm/setup` saves the store from every job that uses it.** The key ends in the run and job number, so five jobs wrote
+  five copies of a 410 MB store. Only one job per workflow passes `save-store`. Likewise the Nx cache key carries the job
+  name, or the first job to save would win and the others' results would be lost.
 - **`test-ci` needs Nx Cloud.** The `@nx/vitest` plugin's `test-ci` target is atomized (one task per spec file) and Nx
   refuses to run it without Nx Cloud, so CI runs the plain `test` target (`vitest run`).
 - **`nx affected -t test` also picks the Flutter app.** `todo-mobile` has a `test` target that needs the Flutter SDK, so

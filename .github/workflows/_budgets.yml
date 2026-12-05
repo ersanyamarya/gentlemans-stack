@@ -28,6 +28,7 @@ jobs:
       - id: setup
         uses: ./.github/actions/setup
         with:
+          scope: budgets
           node-version: ${{ inputs.node-version }}
           pnpm-version: ${{ inputs.pnpm-version }}
       - run: pnpm nx build ${{ inputs.app }}

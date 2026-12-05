@@ -36,6 +36,9 @@ jobs:
       - uses: actions/checkout@v7
       - id: setup
         uses: ./.github/actions/setup
+        with:
+          save-store: true
+          scope: docs
       - run: node scripts/docs-lint.mjs
       - name: Build the site and check its links
         env:
