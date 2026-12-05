@@ -117,16 +117,12 @@ describe("docsSiteGenerator", () => {
 		assert.ok(read(tree, "apps/docs/src/routes/index.tsx").includes('const DESCRIPTION = "Say \\"hi\\""'));
 	});
 
-	it("serves a custom domain from the root and passes --cname to the deploy scripts", async () => {
+	it("serves a custom domain from the root", async () => {
 		const tree = createWorkspaceTree();
 		await docsSiteGenerator(tree, { domain: "docs.example.dev", name: "mysite", repo: "me/mysite" });
 		const { scripts } = readJson(tree, "package.json");
 
 		assert.ok(read(tree, "apps/mysite/vite.config.mts").includes('base: "/"'));
-		assert.ok(scripts["docs:deploy"].includes("--cname docs.example.dev"));
-		assert.ok(scripts["docs:deploy:dry"].includes("--cname docs.example.dev") && scripts["docs:deploy:dry"].includes("--no-push"));
-		assert.ok(scripts["docs:deploy"].includes("--dist apps/mysite/dist/client"));
-		assert.ok(!scripts["docs:deploy"].includes("--no-push"));
 		assert.ok(scripts["docs:check-links"].endsWith("apps/mysite/dist/client /"));
 		assert.equal(scripts["docs:build"], "pnpm nx run mysite:build");
 		assert.equal(scripts["docs:dev"], "pnpm nx run mysite:dev");
@@ -146,7 +142,6 @@ describe("docsSiteGenerator", () => {
 		assert.ok(
 			readJson(tree, "apps/docs/package.json").nx.targets["serve-pages"].options.command.endsWith("dist/client /handbook/")
 		);
-		assert.ok(!scripts["docs:deploy"].includes("--cname"));
 		assert.ok(tree.exists(PATCH));
 		assert.ok(
 			read(tree, "pnpm-workspace.yaml").includes(
@@ -182,18 +177,6 @@ describe("docsSiteGenerator", () => {
 		const index = read(tree, "apps/docs/src/routes/index.tsx");
 
 		assert.ok(index.includes("redirect") && !index.includes("HomeLayout"));
-	});
-
-	it("adds no deploy scripts or gh-pages with deploy=none", async () => {
-		const tree = createWorkspaceTree();
-		await docsSiteGenerator(tree, { deploy: "none", name: "docs" });
-		const packageJson = readJson(tree, "package.json");
-
-		assert.equal(packageJson.scripts["docs:deploy"], undefined);
-		assert.equal(packageJson.scripts["docs:deploy:dry"], undefined);
-		assert.equal(packageJson.devDependencies["gh-pages"], undefined);
-		assert.ok(!read(tree, "pnpm-workspace.yaml").includes("gh-pages"));
-		assert.ok(!read(tree, "apps/docs/README.md").includes("docs:deploy"));
 	});
 
 	it("uses the Fumadocs theme without a design system, and honours a named one", async () => {
@@ -232,13 +215,12 @@ describe("docsSiteGenerator", () => {
 		const { devDependencies } = readJson(tree, "package.json");
 		const yaml = read(tree, "pnpm-workspace.yaml");
 
-		for (const name of ["fumadocs-core", "fumadocs-mdx", "fumadocs-ui", "gh-pages", "zod", "@types/mdx", "@types/mdast", "vite"]) {
+		for (const name of ["fumadocs-core", "fumadocs-mdx", "fumadocs-ui", "zod", "@types/mdx", "@types/mdast", "vite"]) {
 			assert.equal(devDependencies[name], "catalog:", name);
 		}
 		assert.deepEqual(Object.keys(devDependencies), Object.keys(devDependencies).sort());
 		assert.ok(yaml.includes("  fumadocs-ui: 16.19.8\n"));
 		assert.ok(yaml.includes('  "@types/mdx": ^2.0.14\n'));
-		assert.ok(yaml.includes("  gh-pages: 6.3.0\n"));
 		assert.ok(yaml.includes('  "@tanstack/start-static-server-functions": 1.167.33\n'));
 		assert.ok(read(tree, ".gitignore").includes("**/.source/"));
 		assert.ok(read(tree, "biome.jsonc").includes("// keep this comment"));

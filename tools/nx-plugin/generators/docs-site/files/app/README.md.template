@@ -27,10 +27,5 @@ pnpm nx run <%= projectName %>:serve-pages       # build, then serve dist/client
 The root script `pnpm docs:check-links` builds, then runs `scripts/check-built-links.mjs` over `dist/client` and fails on any
 internal link or asset that would answer 404 on Pages: a missing file or folder index, a path outside the base path, or a
 `#hash` with no matching id on the target page. External links are not checked.
-<% if (deploy === "github-pages") { %>
-## Deploy
 
-`pnpm docs:deploy:dry` builds and prepares the `gh-pages` branch without pushing; `pnpm docs:deploy` publishes it.<% if (domain) { %> Each publish rewrites `CNAME` to `<%= domain %>`, so point a `CNAME` DNS record at `<owner>.github.io` and set the custom domain in the repository's Pages settings.<% } %> The deploy passes a `--remove` glob that includes dotfiles, so a first publish does not carry the files of `main` (`.claude`, `.trail`) onto the branch.
-<% } %><% if (!isRootBase) { %>
-Under a non-root base, client navigation fetches its cached server-function results through `patches/start-static-server-functions.patch`, which prefixes `import.meta.env.BASE_URL`; re-check the patch whenever `@tanstack/start-static-server-functions` is upgraded.
-<% } %>
+<% if (!isRootBase) { %><%= "Under a non-root base, client navigation fetches its cached server-function results through `patches/start-static-server-functions.patch`, which prefixes `import.meta.env.BASE_URL`; re-check the patch whenever `@tanstack/start-static-server-functions` is upgraded." %></%><% } %>
