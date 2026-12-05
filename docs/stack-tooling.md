@@ -62,6 +62,21 @@ The tools that build, check, generate and document the code. Each choice has fiv
   `node scripts/sync-bundle-dependencies.mjs <service> --check` before removing one.
 - Status. Built.
 
+### GitHub Actions
+
+- What we chose. GitHub Actions runs CI and CD from composite actions and reusable workflows (see [CI and CD](ci-cd.md)).
+  Caches use GitHub's own cache, restored on pull requests and saved on `main`. `pnpm/setup` installs pnpm and Node.
+  Dependabot proposes updates and `gitleaks` scans for secrets.
+- Why we chose it. The repository is on GitHub, so there is no second service to run or pay for, and a pull request needs no
+  token to read its own cache. Dependabot needs no app install and covers GitHub Actions too. Nx Cloud, remote caching and
+  custom runner images are left out: the cache is enough to halve a warm run, and they add an account or infrastructure.
+  Maintainer to confirm.
+- Other options. CircleCI, GitLab CI, Buildkite, Renovate for updates, Nx Cloud for remote caching.
+- Trade-off. A pull request's own cache entries are not shared with other pull requests, so only `main` pushes warm the
+  cache. `pnpm audit` reports advisories that exist today as a warning until they are fixed. Dependabot's support for the
+  pnpm catalog is checked on the first catalog update it opens; Renovate is the fallback.
+- Status. Built.
+
 ### Generators
 
 - What we chose. `tools/nx-plugin` ships `model`, `contract`, `domain`, `connector`, `deployable-service`,

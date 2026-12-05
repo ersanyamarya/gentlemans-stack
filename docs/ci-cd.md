@@ -1,0 +1,128 @@
+---
+title: CI and CD
+description: What GitHub Actions runs on every pull request, how the caches keep runs short, how the docs site and Cloud Run deploys work, and the reusable workflow kit other stack projects copy.
+---
+
+# CI and CD
+
+## What it does
+
+Every pull request runs the same gate: `pnpm verify` (typecheck, Biome, the IAM boundary check, builds), the affected
+tests, the todo-ui end-to-end test against a real MongoDB, a size budget, Lighthouse and an axe scan. A Flutter job runs
+only when mobile files change, and `trail check` compares the diff with the repo's learnings. A second workflow scans for
+committed secrets and vulnerable dependencies. A push to `main` runs the same jobs, saves the caches and publishes the docs
+site. A Cloud Run deploy is a manual workflow that waits for a reviewer.
+
+## How it works
+
+### Workflows
+
+| File | Runs on | What it does |
+| --- | --- | --- |
+| `ci.yml` | pull request, push to `main` | Calls `_verify.yml` and `_budgets.yml`. |
+| `security.yml` | pull request, push to `main`, Mondays | Calls `_security.yml`. |
+| `docs.yml` | pull request and push to `main`, when docs files change | Builds the docs, checks its links, and on `main` deploys to GitHub Pages. |
+| `deploy-cloud-run.yml` | manual (`workflow_dispatch`) | Deploys one service to Cloud Run after approval. |
+| `.github/dependabot.yml` | weekly | Grouped updates for the pnpm workspace (catalog included) and for GitHub Actions. |
+
+The reusable workflows start with `_` and are called from the entry workflows: GitHub loads workflows only from the top of
+`.github/workflows/`, so there is no `templates/` folder. Shared steps live in two composite actions:
+`.github/actions/setup` (pnpm, Node, install, cache restores) and `.github/actions/save-caches` (the saves).
+
+### Pull-request jobs
+
+| Job | Runs | Notes |
+| --- | --- | --- |
+| `verify` | `pnpm verify` | Typecheck, `ultracite check`, `check:iam-boundary`, every build, `sync-deploy-deps`. Tests are not part of it. |
+| `test` | `pnpm nx affected -t test --exclude=tag:platform:flutter` | Domain specs start `MongoMemoryReplSet`, so the mongod binary is cached. |
+| `e2e` | `pnpm nx e2e todo-ui`, then the CSP spec against the production build | MongoDB comes from `LOCAL_INFRA/docker-compose.yml`. The run writes a throwaway `.env` and a random `E2E_PASSWORD`; a repository secret of that name overrides it. |
+| `changes` and `flutter` | `format-check`, `analyze` and `test` on `tag:platform:flutter` projects | Runs only when `apps/todo-mobile`, the design tokens or the lockfile change. |
+| `trail` | `trail check --base origin/main` | Pull requests only. |
+| `stack-sync` | `node scripts/sync-from-stack.mjs --check` | Does nothing in the stack itself: only a project synced from the stack has `stack-sync.json`. |
+| `budgets` | `scripts/check-bundle-size.mjs`, then Lighthouse CI | Budgets are in `apps/todo-ui/budget.json` and `lighthouserc.json`; the report is uploaded as an artifact. |
+| `gitleaks` | gitleaks over the whole history | `.gitleaks.toml` allow-lists one known false positive by path. |
+| `audit` | `pnpm audit --prod --audit-level=high` | A warning for now (see below). |
+| `dependency-review` | `actions/dependency-review-action` | Pull requests only; fails on a new high advisory. |
+
+`pnpm audit` finds high and critical advisories in production dependencies today, mostly transitive. The `audit` job
+prints them as a warning and does not fail, until they are fixed and `_security.yml` is called with
+`audit-blocking: true`.
+
+### Caching
+
+Everything is cached with GitHub Actions cache. There is no custom runner image, no Docker base image for CI and no Nx
+Cloud.
+
+| What | Path | Key | Saved when |
+| --- | --- | --- | --- |
+| pnpm store and pnpm binary | managed by `pnpm/setup` | lockfile hash | push to `main` |
+| Nx local cache | `.nx/cache` | `nx-<os>-<lockfile hash>-<sha>`, restored by prefix | push to `main` |
+| Playwright browsers | `~/.cache/ms-playwright` | `pw-<os>-<@playwright/test version>` | push to `main` |
+| mongod binary | `~/.cache/mongodb-binaries` (`MONGOMS_DOWNLOAD_DIR`) | `mongoms-<os>-<mongodb-memory-server version>` | push to `main` |
+| Flutter SDK and pub cache | by `subosito/flutter-action` | the action's own key | the action decides |
+
+- **Restore everywhere, save only on the default branch.** A pull request's caches cannot be read by other pull requests,
+  so saving them only adds eviction pressure on the repository's quota. The `save-caches` action does nothing except on a
+  push to the default branch, and `pnpm/setup` gets `save-cache` false everywhere else.
+- **System packages are not cached.** Playwright's `install-deps` runs on every e2e job.
+- **Affected tests.** `nrwl/nx-set-shas` exports the base and head commits, so `nx affected` tests only what a pull
+  request touches.
+- **Concurrency.** A new push to a pull request cancels the run it replaces. Runs on `main` always finish, so a cache save
+  or a deploy is never cut off.
+- **Nx Cloud is an opt-in, not built.** It would add a shared remote cache and distributed tasks. Turning it on means
+  removing `neverConnectToCloud` from `nx.json` and adding an access token secret.
+
+### Timings
+
+Seconds per job on GitHub-hosted `ubuntu-latest`. These are not measured yet: they need three runs on a pushed branch (a
+cold run, a warm run with caches from `main`, and a run after a one-file change).
+
+| Run | verify | test | e2e |
+| --- | --- | --- | --- |
+| Cold (no caches) | | | |
+| Warm (caches from `main`, same code) | | | |
+| One file changed | | | |
+
+### The docs site
+
+`docs.yml` builds the site with `pnpm docs:check-links` and, on `main`, uploads `apps/docs/dist/client` as a Pages artifact
+and deploys it. The Microsoft Clarity project ID comes from the repository variable `VITE_CLARITY_ID`. In Settings, Pages,
+the source must be GitHub Actions and the custom domain `gentlemans-stack.sanyamarya.com` is set there (the artifact needs
+no `CNAME` file). Until the first deploy from Actions is confirmed live, `pnpm docs:deploy` stays as a fallback.
+
+### Deploying to Cloud Run
+
+`deploy-cloud-run.yml` does nothing until the repository variable `CLOUD_RUN_DEPLOY_ENABLED` is `true`. It runs by hand from the Actions tab with a `service` and a `dry_run` switch (on by default). The job
+uses the `production` environment, which needs a reviewer's approval, and signs in with Workload Identity Federation: no
+key file exists. The image is tagged with the commit SHA, so every deploy is a revision you can return to. The
+one-time Google Cloud setup, the variables the workflow reads and the rollback commands are in the
+[Cloud Run README](../platforms/gcp/cloud-run/README.md#deploying-from-github-actions). [Deploy to Fly.io](deploy-fly.md)
+shows the same image on a non-Google host.
+
+### Using the kit in another project
+
+The files that make up the kit are `.github/actions/` and the three `_*.yml` workflows. In a project synced from the stack,
+add them to `stack-sync.json` `paths`, then write your own `ci.yml`, `security.yml` and `docs.yml` callers (copy the
+stack's as a starting point), and keep `dependabot.yml` project-owned. The reusable pieces take the Nx project as an input
+(`e2e-project`, `app`), and `init-project.mjs` renames `todo-ui` in every workflow when it renames the app. The e2e job
+assumes the Nx project name equals its folder under `apps/`. `docs.yml` is removed with the docs site.
+
+## Why it's this way
+
+- Restore-only caches on pull requests keep the 10 GB repository quota for the entries that other runs actually read.
+- `pnpm/setup` installs pnpm and Node in one step, with no corepack (Node 26 no longer ships it).
+- Thin entry workflows over reusable ones let another project keep its own triggers and still share the logic.
+- Cloud Run deploys are manual and approval-gated so a merge never spends money on its own.
+
+## In the code
+
+- The pnpm version in the `setup` action must equal `PNPM_VERSION` in the service Dockerfiles, and the Flutter version
+  there must equal the one in `apps/todo-mobile/README.md`.
+- Check workflow files with `actionlint` before pushing.
+
+## Rules
+
+- Change a workflow, a job, a cache or a required check, and update this page in the same change.
+- Never give a `pull_request` workflow deploy credentials, and never use `pull_request_target`.
+- Keep `permissions: contents: read` at the top of every workflow and widen it per job.
+- Never put a credential in a workflow file: variables hold names and IDs, secrets hold values.

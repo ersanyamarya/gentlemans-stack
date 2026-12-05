@@ -23,6 +23,7 @@
     "verify": "pnpm typecheck && pnpm check && pnpm check:iam-boundary && pnpm nx run-many -t build --all && pnpm nx run-many -t sync-deploy-deps --all"
   },
   "devDependencies": {
+    "@axe-core/playwright": "catalog:",
     "@babel/core": "catalog:",
     "@babel/preset-react": "catalog:",
     "@better-auth/passkey": "catalog:",

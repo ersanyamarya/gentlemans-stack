@@ -1,0 +1,17 @@
+{
+  "budgets": [
+    {
+      "glob": "assets/**/*.js",
+      "maxGzipKb": 430,
+      "name": "JavaScript, all files"
+    },
+    {
+      "glob": "assets/**/*.js",
+      "maxGzipKb": 150,
+      "name": "JavaScript",
+      "scope": "each"
+    },
+    { "glob": "assets/**/*.css", "maxGzipKb": 17, "name": "CSS, all files" }
+  ],
+  "dir": ".output/public"
+}

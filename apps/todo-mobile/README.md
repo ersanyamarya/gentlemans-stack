@@ -65,6 +65,10 @@ running, regenerate them with `pnpm nx run todo-mobile:sync-api`. Never hand-edi
 - `test/support/`: an in-memory token store, a fake HTTP adapter and `TestApp`, the app wired as `main.dart` wires it.
   Widget tests that reach Dio go through `settle()`, because Dio needs real time (see `docs/learnings.md`).
 
+## Flutter version
+
+CI installs Flutter 3.47.7 (`flutter-version` in `.github/actions/setup/action.yml`). Change both together when you upgrade.
+
 ## Commands
 
 ```bash

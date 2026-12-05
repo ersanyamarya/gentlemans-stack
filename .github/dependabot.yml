@@ -1,0 +1,33 @@
+version: 2
+updates:
+  # The pnpm workspace, including the version catalog in pnpm-workspace.yaml.
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+    # Match pnpm's minimumReleaseAge: do not open a PR for a release that is only a few days old.
+    cooldown:
+      default-days: 7
+    open-pull-requests-limit: 10
+    groups:
+      nx:
+        patterns: ["nx", "@nx/*"]
+      opentelemetry:
+        patterns: ["@opentelemetry/*"]
+      orpc:
+        patterns: ["@orpc/*"]
+      tanstack:
+        patterns: ["@tanstack/*"]
+      storybook:
+        patterns: ["storybook", "@storybook/*"]
+      fumadocs:
+        patterns: ["fumadocs-*"]
+      react:
+        patterns: ["react", "react-dom", "@types/react", "@types/react-dom"]
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      actions:
+        patterns: ["*"]

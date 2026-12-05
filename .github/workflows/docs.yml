@@ -1,0 +1,73 @@
+name: Docs
+
+# Pull requests build the docs site and check its links. A push to main also publishes it to GitHub Pages.
+on:
+  pull_request:
+    paths:
+      - "docs/**"
+      - "apps/docs/**"
+      - "**/README.md"
+      - "ui-libs/design-tokens/**"
+      - "pnpm-lock.yaml"
+      - ".github/workflows/docs.yml"
+      - ".github/actions/**"
+  push:
+    branches: [main]
+    paths:
+      - "docs/**"
+      - "apps/docs/**"
+      - "**/README.md"
+      - "ui-libs/design-tokens/**"
+      - "pnpm-lock.yaml"
+      - ".github/workflows/docs.yml"
+      - ".github/actions/**"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: docs / build
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    # A pull request restores the caches and never saves them; see the setup action.
+    steps:
+      - uses: actions/checkout@v7
+      - id: setup
+        uses: ./.github/actions/setup
+      - run: node scripts/docs-lint.mjs
+      - name: Build the site and check its links
+        env:
+          # The Microsoft Clarity project ID is public (it ships in every page). A repository variable keeps it out of git.
+          VITE_CLARITY_ID: ${{ vars.VITE_CLARITY_ID }}
+        run: pnpm docs:check-links
+      - uses: ./.github/actions/save-caches
+        with:
+          nx-key: ${{ steps.setup.outputs.nx-key }}
+      - id: pages
+        if: github.event_name != 'pull_request'
+        uses: actions/configure-pages@v6
+      - if: github.event_name != 'pull_request'
+        uses: actions/upload-pages-artifact@v5
+        with:
+          path: apps/docs/dist/client
+
+  deploy:
+    name: docs / deploy
+    if: github.event_name != 'pull_request' && github.ref_name == github.event.repository.default_branch
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      id-token: write
+      pages: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    concurrency:
+      group: pages
+      cancel-in-progress: false
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v5

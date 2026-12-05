@@ -1,0 +1,42 @@
+name: Budgets (reusable)
+
+# Bundle size, Lighthouse scores and (through the app's e2e) accessibility for one web app.
+on:
+  workflow_call:
+    inputs:
+      app:
+        description: Nx project name of the web app. It needs apps/<app>/budget.json and apps/<app>/lighthouserc.json.
+        type: string
+        required: true
+      pnpm-version:
+        type: string
+        default: "12.23.0"
+      node-version:
+        type: string
+        default: "26"
+
+permissions:
+  contents: read
+
+jobs:
+  budgets:
+    name: budgets
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - id: setup
+        uses: ./.github/actions/setup
+        with:
+          node-version: ${{ inputs.node-version }}
+          pnpm-version: ${{ inputs.pnpm-version }}
+      - run: pnpm nx build ${{ inputs.app }}
+      - run: node scripts/check-bundle-size.mjs ${{ inputs.app }}
+      - uses: treosh/lighthouse-ci-action@v12
+        with:
+          configPath: apps/${{ inputs.app }}/lighthouserc.json
+          temporaryPublicStorage: false
+          uploadArtifacts: true
+      - uses: ./.github/actions/save-caches
+        with:
+          nx-key: ${{ steps.setup.outputs.nx-key }}

@@ -62,7 +62,7 @@ export const NavUser = () => {
 			<SidebarMenuItem>
 				<DropdownMenu>
 					<DropdownMenuTrigger asChild>
-						<SidebarMenuButton aria-label={m.menu_open_profile()} size="lg" tooltip={name}>
+						<SidebarMenuButton size="lg" tooltip={name}>
 							<Avatar className="size-8 rounded-lg">
 								{image ? <AvatarImage alt="" src={image} /> : null}
 								<AvatarFallback className="rounded-lg">{initialsOf(name)}</AvatarFallback>

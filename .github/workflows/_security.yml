@@ -1,0 +1,70 @@
+name: Security (reusable)
+
+# Secret scan, dependency audit and (on pull requests) a dependency review.
+on:
+  workflow_call:
+    inputs:
+      audit-blocking:
+        description: Fail the run when `pnpm audit` finds a high or critical advisory in production dependencies. Off reports it as a warning.
+        type: boolean
+        default: false
+      pnpm-version:
+        type: string
+        default: "12.23.0"
+      node-version:
+        type: string
+        default: "26"
+
+permissions:
+  contents: read
+
+jobs:
+  gitleaks:
+    name: gitleaks
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: gitleaks/gitleaks-action@v3
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  audit:
+    name: audit
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/setup
+        with:
+          install: false
+          node-version: ${{ inputs.node-version }}
+          nx-cache: false
+          pnpm-version: ${{ inputs.pnpm-version }}
+      - name: pnpm audit
+        env:
+          BLOCKING: ${{ inputs.audit-blocking }}
+        run: |
+          if pnpm audit --prod --audit-level=high; then
+            echo "No high or critical advisories in production dependencies."
+          elif [ "$BLOCKING" = "true" ]; then
+            exit 1
+          else
+            echo "::warning title=pnpm audit::High or critical advisories in production dependencies. See docs/ci-cd.md for how this check is rolled out."
+          fi
+
+  dependency-review:
+    name: dependency-review
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/dependency-review-action@v5
+        with:
+          fail-on-severity: high

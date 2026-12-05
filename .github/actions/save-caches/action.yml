@@ -1,0 +1,33 @@
+name: Save caches
+description: Save the Nx cache and the optional Playwright and mongod caches. It does nothing except on a push to the default branch, so pull requests only ever restore.
+
+inputs:
+  nx-key:
+    description: The nx-key output of the setup action.
+  playwright-key:
+    description: The playwright-key output of the setup action. Leave empty to skip.
+    default: ""
+  mongodb-key:
+    description: The mongodb-key output of the setup action. Leave empty to skip.
+    default: ""
+
+runs:
+  using: composite
+  steps:
+    - if: github.event_name == 'push' && github.ref_name == github.event.repository.default_branch && inputs.nx-key != ''
+      uses: actions/cache/save@v6
+      with:
+        key: ${{ inputs.nx-key }}
+        path: .nx/cache
+
+    - if: github.event_name == 'push' && github.ref_name == github.event.repository.default_branch && inputs.playwright-key != ''
+      uses: actions/cache/save@v6
+      with:
+        key: ${{ inputs.playwright-key }}
+        path: ~/.cache/ms-playwright
+
+    - if: github.event_name == 'push' && github.ref_name == github.event.repository.default_branch && inputs.mongodb-key != ''
+      uses: actions/cache/save@v6
+      with:
+        key: ${{ inputs.mongodb-key }}
+        path: ~/.cache/mongodb-binaries

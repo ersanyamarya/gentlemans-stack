@@ -101,7 +101,7 @@ describe("dashboard profile menu", () => {
 		auth.session = { user: { name: "Sam" } };
 		const router = await renderAt("/dashboard/todos");
 
-		const trigger = await screen.findByRole("button", { name: "Open profile menu" });
+		const trigger = await screen.findByRole("button", { name: "S Sam" });
 		expect(screen.getByText("Sam")).toBeTruthy();
 		fireEvent.keyDown(trigger, { key: "Enter" });
 		expect(await screen.findByRole("menuitem", { name: "Settings" })).toBeTruthy();

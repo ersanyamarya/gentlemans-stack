@@ -14,6 +14,30 @@ another doc states it or it stops being true.
 
 ---
 
+## 2026-12-05 — CI: what bit us while building it
+
+- **A reusable workflow must sit at the top of `.github/workflows/`.** GitHub loads no subfolders, so a reusable workflow
+  is named `_*.yml` and common steps go in a composite action under `.github/actions/`.
+- **The e2e dev server needs generated messages.** `apps/todo-ui/src/paraglide` is not in git. `nx dev` does not create it,
+  so a fresh checkout fails with "Failed to load url ./paraglide/server.js" until `nx run todo-ui:generate-i18n` has run.
+- **`test-ci` needs Nx Cloud.** The `@nx/vitest` plugin's `test-ci` target is atomized (one task per spec file) and Nx
+  refuses to run it without Nx Cloud, so CI runs the plain `test` target (`vitest run`).
+- **`nx affected -t test` also picks the Flutter app.** `todo-mobile` has a `test` target that needs the Flutter SDK, so
+  the test job excludes `tag:platform:flutter` and the path-filtered Flutter job runs it.
+- **Quotes inside `${VAR:?message}` break a bash array.** An apostrophe in the message inside `cloud-run.config.sh` paired
+  with the next entry's quote and silently dropped an environment variable. Keep those messages free of quotes.
+- **A CSP violation is reported even when the code catches the error.** Zod probes `Function("")` and compiles with
+  `new Function`; both show up as `script-src blocked eval`. Zod reads `globalThis.__zod_globalConfig` when it creates a
+  schema, which happens while the bundle's shared chunks load, before any app module runs. Only an inline script before the
+  modules can set `jitless` in time.
+- **An `aria-label` that does not contain the visible text fails axe.** `label-content-name-mismatch` flagged the sidebar's
+  workspace and profile buttons. The fix was to drop the label; Playwright's `getByRole` name match is a substring, so a
+  workspace named "E2E activity" then also matched `{ name: "Activity" }` until the spec asked for `exact: true`.
+- **The dev server cannot test a CSP.** Vite's error page injects unnonced styles and uses `eval`, so the dev server sends no
+  policy and the CSP spec runs against the production build (see `apps/todo-ui/README.md`).
+- **`pnpm audit` is red on a fresh checkout.** Transitive advisories exist today (for example `next` through `evlog`), so the
+  security workflow reports them as a warning until they are fixed.
+
 ## 2026-12-02 — Flutter login in todo-mobile: secure storage, Dio in widget tests, local HTTP
 
 - **A gitignored file listed as a Flutter asset breaks every clone without it.** With `- .env` under `assets:`, a

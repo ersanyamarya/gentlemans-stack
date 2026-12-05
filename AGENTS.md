@@ -61,6 +61,10 @@ New endpoint: model, then contract, then repository method, then handler, then t
 ## Conventions
 
 - **Forms** are one `*-form.tsx` file: a Zod 4 schema annotated with `ui.*` (`@gentlemans-stack/design-system/form`), an optional `defineLayout`, and `useAppForm({ schema, onSubmit })` with `<SchemaFields />`. Labels and messages are `() => m.key()` functions so they follow the locale; `ui.*` goes outermost and never in `models/*`; only `design-system/src/form/` imports `@tanstack/react-form`. Shared rules live in `apps/todo-ui/src/lib/form-schemas.ts`; tables use `DataTable`; single-field forms stay on `useState`. The recipe, widget table and gotchas are in the `form-builder` skill.
+- **GitHub Actions** live in `.github/`: composite actions in `.github/actions/<name>/`, reusable workflows named `_*.yml`
+  at the top of `.github/workflows/` (GitHub loads no subfolders), and thin entry workflows that call them. Every workflow
+  sets `permissions: contents: read` and widens it per job; never use `pull_request_target`. Run `actionlint` before pushing.
+  Pull requests restore caches and only `main` saves them ([docs/ci-cd.md](docs/ci-cd.md)).
 - **Factory functions, never classes**. Write `createX(deps) => ({ …methods })`, with dependencies as a
   single named-params object.
 - **Fonts ship inside the app, never from a CDN.** Every typeface is a font file in `ui-libs/design-tokens/fonts/`, declared in
@@ -105,6 +109,7 @@ Documentation is part of the change, not a follow-up:
 | `docs/tokens.md`              | A token output or the token generator changes |
 | `docs/forms.md`               | The form builder's API or rules change |
 | `docs/platforms.md`           | A platform package is added or a cloud rule changes |
+| `docs/ci-cd.md`               | A workflow, a job, a cache or a required check changes |
 | `docs/generators.md`          | A generator or a generator flag is added or changed |
 | `docs/adding-an-endpoint.md`  | The endpoint recipe changes |
 | `docs/adding-a-mobile-app.md` | The mobile-app generator or the rename steps change |

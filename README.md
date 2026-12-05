@@ -79,8 +79,7 @@ pnpm nx dev todo-ui          # the web app: http://localhost:4200
 
 Open `http://localhost:4200`, sign up, and create a workspace and a todo. `.env.example` documents every variable; the
 IAM variables are listed in [services/iam-service/README.md](services/iam-service/README.md#configuration). `E2E_PASSWORD`
-(at least 8 characters, never committed) is only for the `todo-ui:e2e` Playwright run, which runs locally (there is no CI
-pipeline yet); see [apps/todo-ui/README.md](apps/todo-ui/README.md#tests).
+(at least 8 characters, never committed) is only for the `todo-ui:e2e` Playwright run (CI uses its own value, see [docs/ci-cd.md](docs/ci-cd.md)); see [apps/todo-ui/README.md](apps/todo-ui/README.md#tests).
 
 Every service answers on the same routes:
 
@@ -166,7 +165,8 @@ pnpm nx serve <project>                                       # run a service/ap
 pnpm typecheck                                                # typecheck every project in parallel
 pnpm nx test <project>                                        # run a project's Vitest suite
 pnpm exec playwright install chromium                         # once per machine, for the e2e target
-pnpm nx run todo-ui:e2e                                       # Playwright e2e, local only (needs Mongo, iam-service, todo-ui, E2E_PASSWORD)
+pnpm nx run todo-ui:e2e                                       # Playwright e2e (needs Mongo, iam-service, todo-ui, E2E_PASSWORD); CI runs it on every pull request
+node scripts/check-bundle-size.mjs todo-ui                    # gzip size of the built todo-ui against its budget (after pnpm nx build todo-ui)
 pnpm nx build <project>                                       # build a service/app
 pnpm nx docker:build <service>                                # build the container image
 pnpm nx docker:run <service>                                  # run it locally (reads root .env)

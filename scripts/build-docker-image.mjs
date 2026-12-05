@@ -9,6 +9,10 @@ const HELP = {
 		{ description: "Env var. Registry image name; also enables --push.", flag: "DOCKER_IMAGE_NAME" },
 		{ description: "Env var. Push the built image when set to 'true'.", flag: "DOCKER_PUSH" },
 		{ description: "Env var. Comma-separated build platforms (default: linux/amd64).", flag: "DOCKER_PLATFORMS" },
+		{
+			description: "Env var. One more tag to put on the image next to `latest` and the version, such as a commit SHA.",
+			flag: "DOCKER_EXTRA_TAG",
+		},
 	],
 	usage: "node scripts/build-docker-image.mjs <image-name>",
 };
@@ -22,6 +26,7 @@ const [, , imageName] = process.argv;
 const outputImageName = process.env.DOCKER_IMAGE_NAME ?? imageName;
 const shouldPush = process.env.DOCKER_PUSH === "true";
 const platforms = process.env.DOCKER_PLATFORMS ?? "linux/amd64";
+const extraTag = process.env.DOCKER_EXTRA_TAG;
 const multiPlatformBuilder = "gentlemans-stack-multiarch";
 
 if (!imageName) {
@@ -71,6 +76,7 @@ const dockerArguments = [
 	`${outputImageName}:latest`,
 	"--tag",
 	`${outputImageName}:${version}`,
+	...(extraTag ? ["--tag", `${outputImageName}:${extraTag}`] : []),
 ];
 
 if (shouldPush && platforms.includes(",")) {

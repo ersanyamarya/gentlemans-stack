@@ -1,0 +1,70 @@
+name: Deploy to Cloud Run
+
+# Run by hand from the Actions tab. The `production` environment needs a reviewer's approval before the job starts, and the
+# job signs in to Google Cloud with Workload Identity Federation: there is no key file anywhere. See platforms/gcp/cloud-run/README.md.
+on:
+  workflow_dispatch:
+    inputs:
+      service:
+        description: Service to deploy. It needs services/<name>/cloud-run.config.sh.
+        type: string
+        default: todo-service
+        required: true
+      dry_run:
+        description: Print the gcloud and docker commands without running them.
+        type: boolean
+        default: true
+
+concurrency:
+  group: deploy-${{ inputs.service }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    name: deploy ${{ inputs.service }}
+    # Off until the repository variable CLOUD_RUN_DEPLOY_ENABLED is "true": a copy of the stack must opt in to deploying.
+    if: ${{ vars.CLOUD_RUN_DEPLOY_ENABLED == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    environment: production
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      # Plain settings, kept as repository (or environment) variables. None of them is a credential.
+      PROJECT_ID: ${{ vars.PROJECT_ID }}
+      REGION: ${{ vars.REGION }}
+      REPOSITORY: ${{ vars.REPOSITORY }}
+      TODO_SERVICE_API_ADDRESS: ${{ vars.TODO_SERVICE_API_ADDRESS }}
+      TODO_SERVICE_IAM_URL: ${{ vars.TODO_SERVICE_IAM_URL }}
+      TODO_SERVICE_TRUSTED_ORIGINS: ${{ vars.TODO_SERVICE_TRUSTED_ORIGINS }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/setup
+        with:
+          nx-cache: false
+      - name: Check the settings
+        run: |
+          for name in PROJECT_ID REGION REPOSITORY GCP_WORKLOAD_IDENTITY_PROVIDER GCP_DEPLOY_SERVICE_ACCOUNT; do
+            if [ -z "${!name:-}" ]; then echo "::error::Set the variable ${name} (see platforms/gcp/cloud-run/README.md)"; exit 1; fi
+          done
+        env:
+          GCP_DEPLOY_SERVICE_ACCOUNT: ${{ vars.GCP_DEPLOY_SERVICE_ACCOUNT }}
+          GCP_WORKLOAD_IDENTITY_PROVIDER: ${{ vars.GCP_WORKLOAD_IDENTITY_PROVIDER }}
+      - uses: google-github-actions/auth@v3
+        with:
+          service_account: ${{ vars.GCP_DEPLOY_SERVICE_ACCOUNT }}
+          workload_identity_provider: ${{ vars.GCP_WORKLOAD_IDENTITY_PROVIDER }}
+      - uses: google-github-actions/setup-gcloud@v3
+      - uses: docker/setup-buildx-action@v4
+      - name: Deploy
+        env:
+          DRY_RUN: ${{ inputs.dry_run }}
+          IMAGE_TAG: ${{ github.sha }}
+          SERVICE: ${{ inputs.service }}
+        # The image is tagged with the commit, so every deploy is a revision you can go back to. Secrets already exist in
+        # Secret Manager; CI never reads a local .env.
+        run: platforms/gcp/cloud-run/deploy-cloud-run.sh --skip-secret-sync "$SERVICE"

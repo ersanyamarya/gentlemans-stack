@@ -15,5 +15,5 @@ test("an invalid name shows the inline error, a valid one becomes the active wor
 	await dialog.getByRole("button", { exact: true, name: "Create" }).click();
 	await expect(dialog).toBeHidden();
 
-	await expect(page.getByRole("button", { name: "Active workspace" })).toContainText(name);
+	await expect(page.getByRole("button", { name })).toBeVisible();
 });

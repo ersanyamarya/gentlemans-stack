@@ -1,0 +1,9 @@
+title = "gentlemans-stack gitleaks config"
+
+[extend]
+useDefault = true
+
+# A sentence of prose in a skill reference matched the generic-api-key rule in an old commit. No secret is in it.
+[[allowlists]]
+description = "Prose false positive in a skill reference"
+paths = ['''\.claude/skills/flutter-sync-engine/references/advanced-patterns\.md''']

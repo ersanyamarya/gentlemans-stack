@@ -1,0 +1,204 @@
+name: Verify (reusable)
+
+# The pull-request gate: typecheck, lint, builds, tests, the todo-ui e2e, Flutter, trail and the sync check.
+# Entry workflows call this one. Downstream projects turn jobs off with the boolean inputs.
+on:
+  workflow_call:
+    inputs:
+      e2e-project:
+        description: Nx project whose `e2e` target runs against real services. Empty skips the e2e job.
+        type: string
+        default: todo-ui
+      flutter-filters:
+        description: dorny/paths-filter filters (YAML) with one `flutter` entry. A change to a listed path runs the Flutter job. Empty skips it.
+        type: string
+        default: |
+          flutter:
+            - 'apps/todo-mobile/**'
+            - 'ui-libs/design-tokens/**'
+            - 'pnpm-lock.yaml'
+            - '.github/actions/**'
+            - '.github/workflows/_verify.yml'
+      flutter-tag:
+        description: Nx tag that selects the Flutter projects.
+        type: string
+        default: platform:flutter
+      run-trail:
+        description: Run `trail check` on the branch's diff.
+        type: boolean
+        default: true
+      pnpm-version:
+        type: string
+        default: "12.23.0"
+      node-version:
+        type: string
+        default: "26"
+    secrets:
+      E2E_PASSWORD:
+        description: Password for the e2e's throwaway user (8+ characters). A random value is used when it is not set.
+        required: false
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    name: verify
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - id: setup
+        uses: ./.github/actions/setup
+        with:
+          node-version: ${{ inputs.node-version }}
+          pnpm-version: ${{ inputs.pnpm-version }}
+      - run: pnpm verify
+      - uses: ./.github/actions/save-caches
+        with:
+          nx-key: ${{ steps.setup.outputs.nx-key }}
+
+  test:
+    name: test
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      actions: read
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - id: setup
+        uses: ./.github/actions/setup
+        with:
+          mongodb-binary: true
+          node-version: ${{ inputs.node-version }}
+          pnpm-version: ${{ inputs.pnpm-version }}
+      - uses: nrwl/nx-set-shas@v5
+        with:
+          main-branch-name: ${{ github.event.repository.default_branch }}
+      - run: pnpm nx affected -t test --exclude='tag:platform:flutter'
+      - uses: ./.github/actions/save-caches
+        with:
+          mongodb-key: ${{ steps.setup.outputs.mongodb-key }}
+          nx-key: ${{ steps.setup.outputs.nx-key }}
+
+  e2e:
+    name: e2e
+    if: inputs.e2e-project != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - id: setup
+        uses: ./.github/actions/setup
+        with:
+          node-version: ${{ inputs.node-version }}
+          playwright: true
+          pnpm-version: ${{ inputs.pnpm-version }}
+      - name: Write the test environment
+        env:
+          E2E_PASSWORD_SECRET: ${{ secrets.E2E_PASSWORD }}
+        run: |
+          # Test-only values: the repository's .env.example plus random secrets that live for this run.
+          cp .env.example .env
+          auth_secret="$(openssl rand -hex 32)"
+          echo "::add-mask::${auth_secret}"
+          sed -i "s|^IAM_SERVICE_AUTH_SECRET=.*|IAM_SERVICE_AUTH_SECRET=${auth_secret}|" .env
+          # No Collector runs in CI: turn telemetry off so the services do not log failed exports.
+          echo "OTEL_SDK_DISABLED=true" >> .env
+          e2e_password="${E2E_PASSWORD_SECRET:-$(openssl rand -hex 16)}"
+          echo "::add-mask::${e2e_password}"
+          echo "E2E_PASSWORD=${e2e_password}" >> "$GITHUB_ENV"
+      # The dev server does not generate the translated messages (src/paraglide is not in git); the build and test targets do.
+      - run: pnpm nx run ${{ inputs.e2e-project }}:generate-i18n
+      - name: Start MongoDB
+        run: docker compose -f LOCAL_INFRA/docker-compose.yml up -d --wait mongodb
+      - run: pnpm nx e2e ${{ inputs.e2e-project }}
+      # The dev server sends no Content-Security-Policy, so the CSP spec runs against the production build.
+      - name: Check the Content-Security-Policy against the production build
+        env:
+          APP: ${{ inputs.e2e-project }}
+          OTEL_SDK_DISABLED: "true"
+        run: |
+          pnpm nx build "$APP"
+          PORT=4200 node "apps/${APP}/.output/server/index.mjs" &
+          for _ in $(seq 1 30); do curl -sf http://localhost:4200/ > /dev/null && break; sleep 1; done
+          cd "apps/${APP}"
+          E2E_CSP=1 pnpm exec playwright test csp.spec.ts
+      - name: Stop MongoDB
+        if: always()
+        run: docker compose -f LOCAL_INFRA/docker-compose.yml down
+      - uses: ./.github/actions/save-caches
+        with:
+          nx-key: ${{ steps.setup.outputs.nx-key }}
+          playwright-key: ${{ steps.setup.outputs.playwright-key }}
+
+  changes:
+    name: changes
+    if: inputs.flutter-filters != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      flutter: ${{ steps.filter.outputs.flutter }}
+    steps:
+      - uses: actions/checkout@v7
+      - id: filter
+        uses: dorny/paths-filter@v4
+        with:
+          filters: ${{ inputs.flutter-filters }}
+
+  flutter:
+    name: flutter
+    needs: changes
+    if: needs.changes.outputs.flutter == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - id: setup
+        uses: ./.github/actions/setup
+        with:
+          flutter: true
+          node-version: ${{ inputs.node-version }}
+          pnpm-version: ${{ inputs.pnpm-version }}
+      - run: pnpm nx run-many -t format-check,analyze,test --projects=tag:${{ inputs.flutter-tag }}
+      - uses: ./.github/actions/save-caches
+        with:
+          nx-key: ${{ steps.setup.outputs.nx-key }}
+
+  trail:
+    name: trail
+    if: inputs.run-trail && github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v7
+        with:
+          node-version: ${{ inputs.node-version }}
+      - run: npm install --global @trailhq/trail-code@0.30.5
+      - run: trail check --base origin/${{ github.event.repository.default_branch }}
+
+  stack-sync:
+    name: stack-sync
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - id: has-config
+        run: |
+          if [ -f stack-sync.json ]; then echo "found=true" >> "$GITHUB_OUTPUT"; else echo "found=false" >> "$GITHUB_OUTPUT"; fi
+      # Only a project synced from the stack has stack-sync.json. In the stack itself this job is a no-op.
+      - if: steps.has-config.outputs.found == 'true'
+        uses: actions/setup-node@v7
+        with:
+          node-version: ${{ inputs.node-version }}
+      - if: steps.has-config.outputs.found == 'true'
+        run: node scripts/sync-from-stack.mjs --check

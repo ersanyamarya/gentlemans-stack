@@ -28,6 +28,7 @@ anywhere.
 | `SERVICE_CONFIG` | deploy | Path to the service config (default `services/<service>/cloud-run.config.sh`, then `apps/<service>/...`) |
 | `ENV_FILE` | deploy | Local file with secret sources (default `<repo>/.env`) |
 | `REPO_ROOT` | deploy | Workspace root (default three levels above the script) |
+| `IMAGE_TAG` | deploy | Tag to deploy (default `latest`); any other value, such as a commit SHA, is also put on the built image |
 | `SECRET_NAMES` | cleanup | Space-separated secrets to inspect (or repeat `--secret`); none means secret versions are skipped |
 | `DRY_RUN` | all | `true` is the same as `--dry-run` |
 
@@ -102,6 +103,71 @@ To check production secrets match your local files without printing values, comp
 
 ```bash
 bash -c 'set -a; source .env; set +a; for s in DATABASE_URI; do [ "$(gcloud secrets versions access latest --secret=$s | shasum -a 256)" = "$(printf "%s" "${!s}" | shasum -a 256)" ] && echo "$s match" || echo "$s DIFFERENT"; done'
+```
+
+## Deploying from GitHub Actions
+
+`.github/workflows/deploy-cloud-run.yml` deploys one service from the Actions tab. It signs in with Workload Identity
+Federation, so no key file exists, builds the image tagged with the commit SHA, and runs this script with
+`--skip-secret-sync`. Secrets must already exist in Secret Manager: CI never reads a local `.env`. The job runs in the
+GitHub environment `production`, which needs a reviewer's approval. Run it with `dry_run` on first (the default) and read
+the printed commands.
+
+Set up Google Cloud once. Replace the values, and use your own repository as `GITHUB_REPO`.
+
+```bash
+export PROJECT_ID=my-project GITHUB_REPO=my-owner/my-repo SERVICE=todo-service REGION=us-central1 REPOSITORY=main-registry
+export PROJECT_NUMBER="$(gcloud projects describe "$PROJECT_ID" --format='value(projectNumber)')"
+export DEPLOYER="github-deployer@${PROJECT_ID}.iam.gserviceaccount.com"
+
+# 1. A pool and a provider that trust only this repository's production environment.
+gcloud iam workload-identity-pools create github --project="$PROJECT_ID" --location=global --display-name="GitHub Actions"
+gcloud iam workload-identity-pools providers create-oidc github-repo --project="$PROJECT_ID" --location=global \
+  --workload-identity-pool=github --display-name="GitHub repository" \
+  --issuer-uri="https://token.actions.githubusercontent.com" \
+  --attribute-mapping="google.subject=assertion.sub,attribute.repository=assertion.repository" \
+  --attribute-condition="assertion.sub == 'repo:${GITHUB_REPO}:environment:production'"
+
+# 2. The service account the workflow acts as, and permission for the pool to use it.
+gcloud iam service-accounts create github-deployer --project="$PROJECT_ID" --display-name="GitHub Actions deployer"
+gcloud iam service-accounts add-iam-policy-binding "$DEPLOYER" --project="$PROJECT_ID" --role=roles/iam.workloadIdentityUser \
+  --member="principalSet://iam.googleapis.com/projects/${PROJECT_NUMBER}/locations/global/workloadIdentityPools/github/attribute.repository/${GITHUB_REPO}"
+
+# 3. What the deploy script does, and no more: deploy Cloud Run, push images and set the cleanup policy, enable the
+#    APIs, and look up (not create) the runtime service account.
+for role in roles/run.admin roles/serviceusage.serviceUsageAdmin roles/iam.serviceAccountViewer; do
+  gcloud projects add-iam-policy-binding "$PROJECT_ID" --member="serviceAccount:${DEPLOYER}" --role="$role" --condition=None
+done
+gcloud artifacts repositories add-iam-policy-binding "$REPOSITORY" --project="$PROJECT_ID" --location="$REGION" \
+  --member="serviceAccount:${DEPLOYER}" --role=roles/artifactregistry.repoAdmin
+
+# 4. The runtime service account, once by hand, and permission for the deployer to deploy as it.
+gcloud iam service-accounts create "${SERVICE}-runtime" --project="$PROJECT_ID" --display-name="${SERVICE} Cloud Run runtime"
+gcloud iam service-accounts add-iam-policy-binding "${SERVICE}-runtime@${PROJECT_ID}.iam.gserviceaccount.com" \
+  --project="$PROJECT_ID" --member="serviceAccount:${DEPLOYER}" --role=roles/iam.serviceAccountUser
+
+# 5. The secrets the service config names (todo-service: MONGO_URI and TODO_SERVICE_REDIS_URI), created once, and access for
+#    the runtime account.
+printf '%s' "$VALUE" | gcloud secrets create MONGO_URI --project="$PROJECT_ID" --replication-policy=automatic --data-file=-
+gcloud secrets add-iam-policy-binding MONGO_URI --project="$PROJECT_ID" \
+  --member="serviceAccount:${SERVICE}-runtime@${PROJECT_ID}.iam.gserviceaccount.com" --role=roles/secretmanager.secretAccessor
+```
+
+Then set the repository variable `CLOUD_RUN_DEPLOY_ENABLED` to `true` (the workflow skips its job otherwise), and in GitHub, under Settings, Environments, create `production` with yourself as a required reviewer and deployment
+branch `main`. Add these environment variables (none is a credential):
+
+| Variable | Value |
+| --- | --- |
+| `GCP_WORKLOAD_IDENTITY_PROVIDER` | `projects/<PROJECT_NUMBER>/locations/global/workloadIdentityPools/github/providers/github-repo` |
+| `GCP_DEPLOY_SERVICE_ACCOUNT` | the `DEPLOYER` address above |
+| `PROJECT_ID`, `REGION`, `REPOSITORY` | the same values as the settings table |
+| `TODO_SERVICE_API_ADDRESS`, `TODO_SERVICE_IAM_URL`, `TODO_SERVICE_TRUSTED_ORIGINS` | the values `todo-service/cloud-run.config.sh` reads |
+
+Roll back by sending traffic to an earlier revision:
+
+```bash
+gcloud run revisions list --service=todo-service --region="$REGION"
+gcloud run services update-traffic todo-service --region="$REGION" --to-revisions=<previous-revision>=100
 ```
 
 ## Cleanup

@@ -45,8 +45,8 @@ The browser reads `VITE_IAM_SERVICE_URL`; the server-side guard reads `IAM_SERVI
 
 The `test` target runs the Vitest suite under `src/` (jsdom, no services).
 
-The `e2e` target runs the Playwright specs in `e2e/` (chromium only) against real services. It runs locally
-only: the repo has no CI pipeline. It is not cached and is not part of `test` or `pnpm verify`.
+The `e2e` target runs the Playwright specs in `e2e/` (chromium only) against real services. CI runs it on every pull
+request (see [CI and CD](../../docs/ci-cd.md)). It is not cached and is not part of `test` or `pnpm verify`.
 
 1. Once per machine: `pnpm exec playwright install chromium`.
 2. Set `E2E_PASSWORD` (at least 8 characters) in the root `.env` (gitignored) or the shell. Never commit it.
@@ -57,6 +57,25 @@ only: the repo has no CI pipeline. It is not cached and is not part of `test` or
 saves its session cookies to `e2e/.auth/` (gitignored). The account password spec signs up its own user, so no shared
 login is ever changed. Traces, videos and the HTML report are off because they record typed password values. IAM allows
 5 sign-ups and 5 sign-ins per minute per IP and a run uses 2 of each, so wait a minute between back-to-back runs.
+
+## Accessibility, size budget and Content-Security-Policy
+
+- **Accessibility.** `e2e/accessibility.spec.ts` scans the login page and the todo list with axe (WCAG 2 A and AA tags) and
+  fails on serious or critical violations. A sidebar button keeps the visible name (its `aria-label` was dropped), because
+  an accessible name that does not contain the visible text fails `label-content-name-mismatch`.
+- **Size.** `budget.json` caps the gzip size of the built JavaScript and CSS under `.output/public`. `pnpm nx build todo-ui`
+  then `node scripts/check-bundle-size.mjs todo-ui` prints each budget and exits non-zero over one. To raise a budget on
+  purpose, edit the number and say why in the pull request. `lighthouserc.json` sets the Lighthouse floors CI enforces on
+  the landing page (accessibility, best practices and SEO at 0.9; performance warns below 0.5).
+- **Content-Security-Policy.** The root route's `headers` send a per-request nonce policy (`src/lib/csp.ts`) plus
+  `Referrer-Policy`, `Permissions-Policy`, `Strict-Transport-Security` and `X-Content-Type-Options`. The router's
+  `ssr.nonce` puts the same nonce on every inline script. Scripts allow only `self`, the nonce and `strict-dynamic`; styles
+  allow `unsafe-inline` because React renders `style` attributes and sonner injects a `<style>` element. Zod's code
+  generation would need `eval`, so an inline script sets Zod's `jitless` flag before the app loads. The dev server sends no
+  policy (Vite's error page uses `eval`), so `e2e/csp.spec.ts` runs only with `E2E_CSP=1` against the production build:
+  `pnpm nx build todo-ui`, then `PORT=4200 node apps/todo-ui/.output/server/index.mjs`, then
+  `cd apps/todo-ui && E2E_CSP=1 pnpm exec playwright test csp.spec.ts`. CI does this in the `e2e` job. A new third-party
+  origin the browser calls must be added to `connect-src` in `src/routes/__root.tsx`.
 
 ## Commands
 

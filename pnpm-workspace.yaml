@@ -75,6 +75,7 @@ catalog:
   mongoose: ^9.9.5
   playwright-core: ^1.62.1
   "@playwright/test": ^1.62.1
+  "@axe-core/playwright": ^4.14.1
   sharp: ^0.35.3
   wawoff2: ^2.0.1
   # Exact: Mongoose 9.9.5 pins mongodb 7.5.0; keep the two equal so their Db/MongoClient types match.

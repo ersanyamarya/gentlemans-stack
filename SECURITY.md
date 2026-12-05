@@ -13,6 +13,10 @@ Replace this line with your security contact when you start a product from the s
 - **Authorization** is intent-based per workspace and checked in every handler; mutations are recorded in an audit log.
 - **Rate limits** are declared per procedure in the contract and enforced per client IP.
 - **API responses** carry `X-Content-Type-Options`, `X-Frame-Options`, `Strict-Transport-Security` and `Referrer-Policy`.
+- **The todo-ui pages** carry a Content-Security-Policy with a per-request nonce (`script-src 'self' 'nonce-…' 'strict-dynamic'`,
+  no `unsafe-eval`), `Referrer-Policy`, `Permissions-Policy`, `Strict-Transport-Security` and `X-Content-Type-Options`.
+- **CI** scans every pull request and a weekly schedule for committed secrets (gitleaks) and audits production dependencies
+  (`pnpm audit`); Dependabot proposes dependency and GitHub Actions updates. See [docs/ci-cd.md](docs/ci-cd.md).
 - **Telemetry** strips query strings (invite tokens) in the browser and again in the Collector.
 - **Local infrastructure** binds to `127.0.0.1`.
 

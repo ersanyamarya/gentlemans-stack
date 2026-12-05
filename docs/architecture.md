@@ -21,6 +21,7 @@ how it works, why it is built that way, where it lives and the rules for changin
 | [Design tokens](tokens.md) | One `tokens.json` for the web, Flutter and email |
 | [Forms](forms.md) | Web forms rendered from one Zod schema |
 | [Platforms](platforms.md) | Where cloud-specific code lives |
+| [CI and CD](ci-cd.md) | What GitHub Actions runs, the caches, and the reusable workflow kit |
 | [Generators](generators.md) | Creating new packages and apps, and their flags |
 
 The rules an agent must follow are in [AGENTS.md](../AGENTS.md). Why each library was chosen is on the

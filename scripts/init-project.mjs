@@ -176,6 +176,7 @@ const DOCS_FILES = [
 	"scripts/check-built-links.mjs",
 	"scripts/built-links.test.mjs",
 	"scripts/lib/built-links.mjs",
+	".github/workflows/docs.yml",
 ];
 
 const hasMobile = existsSync(join(root, "apps/todo-mobile"));

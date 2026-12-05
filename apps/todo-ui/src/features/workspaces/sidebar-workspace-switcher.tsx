@@ -34,7 +34,7 @@ export const SidebarWorkspaceSwitcher = () => {
 			<SidebarMenuItem>
 				<DropdownMenu>
 					<DropdownMenuTrigger asChild>
-						<SidebarMenuButton aria-label={m.workspace_switch_label()} size="lg" tooltip={name}>
+						<SidebarMenuButton size="lg" tooltip={name}>
 							<Building2 />
 							<div className="grid flex-1 text-left leading-tight group-data-[collapsible=icon]:hidden">
 								<span className="truncate font-medium text-sm">{name}</span>

@@ -1,0 +1,113 @@
+name: Setup
+description: Install pnpm and Node, restore the pnpm store and the Nx cache, and install dependencies. Optional restores for Playwright, mongodb-memory-server and Flutter.
+
+inputs:
+  pnpm-version:
+    description: pnpm version. Keep it equal to PNPM_VERSION in the service Dockerfiles.
+    default: "12.23.0"
+  node-version:
+    description: Node.js major version.
+    default: "26"
+  install:
+    description: Run `pnpm install --frozen-lockfile`. Turn it off for jobs that only need pnpm (for example `pnpm audit`).
+    default: "true"
+  nx-cache:
+    description: Restore the Nx local cache (.nx/cache).
+    default: "true"
+  playwright:
+    description: Restore Playwright's browsers and install Chromium with its system packages.
+    default: "false"
+  mongodb-binary:
+    description: Restore the mongod binary that mongodb-memory-server downloads.
+    default: "false"
+  flutter:
+    description: Install Flutter (its action caches the SDK and the pub cache).
+    default: "false"
+  flutter-version:
+    description: Flutter version. Keep it equal to the version in apps/todo-mobile/README.md.
+    default: "3.47.7"
+
+outputs:
+  nx-key:
+    description: Primary key of the Nx cache entry. Pass it to the save-caches action.
+    value: ${{ steps.keys.outputs.nx }}
+  playwright-key:
+    description: Primary key of the Playwright browsers entry.
+    value: ${{ steps.keys.outputs.playwright }}
+  mongodb-key:
+    description: Primary key of the mongod binary entry.
+    value: ${{ steps.keys.outputs.mongodb }}
+
+runs:
+  using: composite
+  steps:
+    # The pnpm store is saved by pnpm/setup itself, and only on a push to the default branch. Pull requests restore it
+    # (a pull request's own caches cannot be read by other pull requests, so saving them only adds eviction pressure).
+    - uses: pnpm/setup@v3
+      env:
+        LEFTHOOK: "0"
+      with:
+        cache: true
+        install: ${{ inputs.install }}
+        require-lockfile: true
+        runtime: node@${{ inputs.node-version }}
+        save-cache: ${{ github.event_name == 'push' && github.ref_name == github.event.repository.default_branch }}
+        version: ${{ inputs.pnpm-version }}
+
+    - id: keys
+      if: inputs.install == 'true'
+      shell: bash
+      env:
+        LOCK_HASH: ${{ hashFiles('pnpm-lock.yaml') }}
+        NEED_MONGODB: ${{ inputs.mongodb-binary }}
+        NEED_PLAYWRIGHT: ${{ inputs.playwright }}
+      run: |
+        echo "nx=nx-${RUNNER_OS}-${LOCK_HASH}-${GITHUB_SHA}" >> "$GITHUB_OUTPUT"
+        if [ "$NEED_PLAYWRIGHT" = "true" ]; then
+          echo "playwright=pw-${RUNNER_OS}-$(node -p "require('@playwright/test/package.json').version")" >> "$GITHUB_OUTPUT"
+        fi
+        if [ "$NEED_MONGODB" = "true" ]; then
+          echo "mongodb=mongoms-${RUNNER_OS}-$(node -p "require('mongodb-memory-server/package.json').version")" >> "$GITHUB_OUTPUT"
+          echo "MONGOMS_DOWNLOAD_DIR=${HOME}/.cache/mongodb-binaries" >> "$GITHUB_ENV"
+        fi
+
+    - if: inputs.install == 'true' && inputs.nx-cache == 'true'
+      uses: actions/cache/restore@v6
+      with:
+        key: ${{ steps.keys.outputs.nx }}
+        path: .nx/cache
+        restore-keys: |
+          nx-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}-
+          nx-${{ runner.os }}-
+
+    - id: playwright-cache
+      if: inputs.install == 'true' && inputs.playwright == 'true'
+      uses: actions/cache/restore@v6
+      with:
+        key: ${{ steps.keys.outputs.playwright }}
+        path: ~/.cache/ms-playwright
+
+    # System packages are not part of the cache, so they are installed on every run.
+    - if: inputs.install == 'true' && inputs.playwright == 'true'
+      shell: bash
+      env:
+        CACHE_HIT: ${{ steps.playwright-cache.outputs.cache-hit }}
+      run: |
+        if [ "$CACHE_HIT" = "true" ]; then
+          pnpm exec playwright install-deps chromium
+        else
+          pnpm exec playwright install --with-deps chromium
+        fi
+
+    - if: inputs.install == 'true' && inputs.mongodb-binary == 'true'
+      uses: actions/cache/restore@v6
+      with:
+        key: ${{ steps.keys.outputs.mongodb }}
+        path: ~/.cache/mongodb-binaries
+
+    - if: inputs.flutter == 'true'
+      uses: subosito/flutter-action@v2
+      with:
+        cache: true
+        channel: stable
+        flutter-version: ${{ inputs.flutter-version }}

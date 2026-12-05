@@ -52,6 +52,7 @@ How the pieces fit together is in [architecture](architecture.md). Setup and com
 | Tooling | [Nx and pnpm](stack-tooling.md#nx-and-pnpm) | Task graph and caching, one lockfile, one version catalog | Built |
 | Tooling | [Biome and ultracite](stack-tooling.md#biome-and-ultracite) | One linter and formatter, run by a git hook | Built |
 | Tooling | [Vitest and Playwright](stack-tooling.md#vitest-and-playwright) | One unit test runner, one browser test runner | Built |
+| Tooling | [GitHub Actions](stack-tooling.md#github-actions) | Cached pull-request checks, scans and deploys from reusable workflows | Built |
 | Tooling | [Fallow](stack-tooling.md#fallow) | Layer and boundary violations fail the check | Built |
 | Tooling | [Generators](stack-tooling.md#generators) | New packages are generated, not copied | Built |
 | Cloud neutrality | [No cloud provider in the core](stack-operations.md#no-cloud-provider-in-the-core) | Docker is the packaging format, cloud code lives in `platforms/` | Built |

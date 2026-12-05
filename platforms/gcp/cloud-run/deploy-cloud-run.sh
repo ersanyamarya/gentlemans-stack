@@ -25,6 +25,7 @@
 #   SERVICE_CONFIG           Path to the service config (default: services/<service>/cloud-run.config.sh, then apps/<service>/...)
 #   ENV_FILE                 Local env file with secret sources (default: <repo>/.env)
 #   REPO_ROOT                Workspace root (default: three levels above this script)
+#   IMAGE_TAG                Tag to deploy (default: latest). Any other value is also put on the built image, so a commit SHA gives an immutable tag.
 #
 # Examples:
 #   PROJECT_ID=my-project REGION=us-central1 REPOSITORY=main-registry ./deploy-cloud-run.sh todo-service
@@ -119,6 +120,7 @@ SERVICE_CONFIG="${SERVICE_CONFIG:-$REPO_ROOT/$SERVICE_ROOT/cloud-run.config.sh}"
 ARTIFACT_REGISTRY_CLEANUP_POLICY="$SCRIPT_DIR/artifact-registry-cleanup-policy.json"
 IMAGE="${REGION}-docker.pkg.dev/${PROJECT_ID}/${REPOSITORY}/${SERVICE}"
 RUNTIME_SERVICE_ACCOUNT="${RUNTIME_SERVICE_ACCOUNT:-${SERVICE}-runtime@${PROJECT_ID}.iam.gserviceaccount.com}"
+IMAGE_TAG="${IMAGE_TAG:-latest}"
 
 require_commands docker gcloud node pnpm
 cd "$REPO_ROOT"
@@ -364,13 +366,15 @@ done
 log_info "Building and publishing linux/amd64 image for Cloud Run"
 run gcloud auth configure-docker "${REGION}-docker.pkg.dev" --quiet
 VERSION="$(node -p "require('${REPO_ROOT}/${SERVICE_ROOT}/package.json').version")"
-run env DOCKER_IMAGE_NAME="$IMAGE" DOCKER_PLATFORMS=linux/amd64 DOCKER_PUSH=true pnpm nx docker:build "$SERVICE" --tui=false
+EXTRA_TAG=""
+[[ "$IMAGE_TAG" != "latest" ]] && EXTRA_TAG="$IMAGE_TAG"
+run env DOCKER_IMAGE_NAME="$IMAGE" DOCKER_EXTRA_TAG="$EXTRA_TAG" DOCKER_PLATFORMS=linux/amd64 DOCKER_PUSH=true pnpm nx docker:build "$SERVICE" --tui=false
 
 DEPLOY_ARGS=(
    run deploy "$SERVICE"
    --project="$PROJECT_ID"
    --region="$REGION"
-   --image="${IMAGE}:latest"
+   --image="${IMAGE}:${IMAGE_TAG}"
    --service-account="$RUNTIME_SERVICE_ACCOUNT"
    --port="$SERVICE_PORT"
    --set-env-vars="$(join_by_comma "${SERVICE_ENV_VARS[@]}")"
@@ -387,4 +391,4 @@ fi
 
 log_info "Deploying Cloud Run service"
 run gcloud "${DEPLOY_ARGS[@]}"
-log_info "Deployment complete: $IMAGE:latest and $IMAGE:$VERSION"
+log_info "Deployment complete: $IMAGE:$IMAGE_TAG (also tagged latest and $VERSION)"

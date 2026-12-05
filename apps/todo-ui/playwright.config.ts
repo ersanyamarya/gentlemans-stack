@@ -22,6 +22,8 @@ export default defineConfig({
 	reporter: "list",
 	retries: 0,
 	testDir: "e2e",
+	// csp.spec.ts needs the production build (the dev server sends no policy); see its header comment.
+	testIgnore: process.env.E2E_CSP ? [] : ["**/csp.spec.ts"],
 	use: { baseURL: UI_URL, screenshot: "off", storageState: STORAGE_STATE, trace: "off", video: "off" },
 	webServer: [
 		{

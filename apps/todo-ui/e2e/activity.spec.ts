@@ -48,7 +48,7 @@ test("an owner sees a rename under Activity; an invited member sees no Activity 
 		await memberPage.goto("/dashboard/settings/workspace");
 		await memberPage.waitForLoadState("networkidle");
 		await expect(memberPage.getByRole("button", { name: "Members" })).toBeVisible();
-		await expect(memberPage.getByRole("button", { name: "Activity" })).toHaveCount(0);
+		await expect(memberPage.getByRole("button", { exact: true, name: "Activity" })).toHaveCount(0);
 	} finally {
 		await memberContext.close();
 	}

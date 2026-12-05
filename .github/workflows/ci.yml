@@ -1,0 +1,28 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+# A new push to a pull request cancels the run it replaces. A run on main always finishes, so its cache saves complete.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    permissions:
+      actions: read
+      contents: read
+      pull-requests: read
+    secrets: inherit
+    uses: ./.github/workflows/_verify.yml
+
+  budgets:
+    uses: ./.github/workflows/_budgets.yml
+    with:
+      app: todo-ui

@@ -25,6 +25,7 @@
     "zod": "catalog:"
   },
   "devDependencies": {
+    "@axe-core/playwright": "catalog:",
     "@inlang/paraglide-js": "catalog:",
     "@playwright/test": "catalog:",
     "@tailwindcss/vite": "catalog:",

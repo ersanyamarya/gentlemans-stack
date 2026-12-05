@@ -20,6 +20,8 @@ admin portal and workspaces, with written rules that AI assistants follow. Setup
   tokens; it signs in against iam-service with a bearer token and lists workspaces and todos, read-only.
 - Local infrastructure. `LOCAL_INFRA` starts MongoDB (a single-node replica set), Redis, the OpenTelemetry Collector
   and Grafana in Docker.
+- CI and CD. GitHub Actions runs the checks on every pull request with cached installs and builds, scans for secrets and
+  vulnerable dependencies, publishes the docs site, and deploys a service to Cloud Run on request. See [CI and CD](ci-cd.md).
 - Generators. `tools/nx-plugin` creates every new model, contract, domain, service and app, so new code starts in the
   same shape as the example. See [generators](generators.md).
 

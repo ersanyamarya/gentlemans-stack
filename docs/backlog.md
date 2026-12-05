@@ -53,22 +53,39 @@ Email and password sign-in against IAM with a bearer token, then workspaces and 
 
 Every service gets Hono's secure headers from the shared server setup: [libs/server-setup](../libs/server-setup/src/lib/service-server.ts).
 
+### CI and caching (built)
+
+Pull requests run `pnpm verify`, the affected tests, the todo-ui e2e, Flutter checks and `trail check`, with the pnpm store and the Nx cache restored from GitHub Actions cache: [docs/ci-cd.md](ci-cd.md).
+
+### Supply-chain checks (built)
+
+gitleaks, `pnpm audit` and Dependabot for the pnpm catalog and GitHub Actions: [docs/ci-cd.md](ci-cd.md).
+
+### Performance and accessibility budgets (built)
+
+A gzip size budget, Lighthouse scores and an axe scan on todo-ui: [apps/todo-ui](../apps/todo-ui/README.md).
+
+### Content-Security-Policy on todo-ui (built)
+
+A per-request nonce policy and the security headers on the server render: [apps/todo-ui](../apps/todo-ui/README.md).
+
+### Cloud Run deploys from GitHub (built)
+
+A manual, approval-gated workflow with Workload Identity Federation and a commit-tagged image: [platforms/gcp/cloud-run](../platforms/gcp/cloud-run/README.md).
+
 ### Docs site (built)
 
 The static site at gentlemans-stack.sanyamarya.com, with status badges on roadmap headings and a notice on draft pages: [apps/docs](../apps/docs/README.md).
 
-## CI, CD and supply chain (not started)
+## CI follow-ups (planned)
 
-The repository has no GitHub workflows today. Build one shared workflow shape that the other stack projects can copy,
-including a `sync-from-stack --check` step.
-
-- A workflow that runs `pnpm verify`, the `todo-ui` e2e, `pnpm check:iam-boundary` and `trail check` on every pull request.
-- Dependabot or Renovate for the pnpm catalog and the GitHub Actions.
-- A secret scan (gitleaks) and a dependency audit.
-- A performance budget (bundle size, Lighthouse on the todo-ui landing page) and an automated axe check.
-- A workflow that builds the docs site with `pnpm docs:build` and deploys it to GitHub Pages, in place of the manual `pnpm docs:deploy`.
-- A CD workflow for the Cloud Run deploy, and a deploy guide for one non-GCP target.
-- Security headers and a nonce-based CSP on the todo-ui server render (API responses already have the basic set).
+- **Dependency advisories.** `pnpm audit --prod --audit-level=high` reports high and critical advisories today, mostly
+  transitive (for example `next` through `evlog`, and `firebase-admin`'s dependencies). The security workflow reports them
+  as a warning. Fix or override them, then pass `audit-blocking: true` to `_security.yml`.
+- **Retire `pnpm docs:deploy`.** After the first docs deploy from Actions is live, delete the `docs:deploy` scripts, the
+  `gh-pages` dependency and the `gh-pages` branch.
+- **Measure and require.** Record cold and warm run times in [ci-cd.md](ci-cd.md), then require the checks on `main`.
+- **A non-Google deploy workflow.** [deploy-fly.md](deploy-fly.md) is a guide only.
 
 ## Packaging (not started)
 

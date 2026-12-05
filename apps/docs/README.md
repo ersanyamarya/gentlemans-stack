@@ -32,5 +32,8 @@ pnpm nx run docs:generate-source   # write .source/ with fumadocs-mdx
 pnpm nx run docs:serve-pages       # build, then serve dist/client at http://localhost:4410/ the way GitHub Pages does (folder URLs, 404.html for unknown paths), with no Node server behind the pages
 ```
 
+Microsoft Clarity is optional. Set `VITE_CLARITY_ID` to the project ID (letters and digits) before `docs:build`, and the
+build adds the Clarity tag to every page. Unset, no tag is rendered.
+
 The root script `pnpm docs:check-links` builds, runs `scripts/check-built-links.mjs` over `dist/client` and fails on any internal link or asset that would answer 404 on Pages: a missing file or folder index, a path outside `/gentlemans-stack/`, or a
 `#hash` with no matching id on the target page. External links are not checked.
