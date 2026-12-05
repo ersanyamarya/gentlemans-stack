@@ -274,8 +274,8 @@ catalogs:
       specifier: ^3.0.260610-beta
       version: 3.0.260610-beta
     nodemailer:
-      specifier: ^10.0.1
-      version: 10.0.1
+      specifier: ^10.6.1
+      version: 10.6.1
     nx:
       specifier: 23.2.0
       version: 23.2.0
@@ -625,7 +625,7 @@ importers:
         version: 3.0.260610-beta(chokidar@5.0.0)(dotenv@16.4.7)(ioredis@6.0.0(supports-color@7.2.0))(jiti@2.7.0)(lru-cache@11.5.2)(mongodb@7.5.0)(vite@8.2.2(@types/node@26.5.0)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.0))
       nodemailer:
         specifier: 'catalog:'
-        version: 10.0.1
+        version: 10.6.1
       nx:
         specifier: 'catalog:'
         version: 23.2.0(@swc/core@1.16.2(@swc/helpers@0.5.23))
@@ -946,7 +946,7 @@ importers:
         version: link:../connector-factory
       nodemailer:
         specifier: 'catalog:'
-        version: 10.0.1
+        version: 10.6.1
     devDependencies:
       '@types/node':
         specifier: 'catalog:'
@@ -9616,8 +9616,8 @@ packages:
     resolution: {integrity: sha512-YHs7BmmcsdAI5Ozuf8JZo6PT0mv2GIWC9vMfvUC3dp65M8hn7Ux8CPL+2oBI7juNuj9d0ndhTcznq2ODBps9cQ==}
     engines: {node: '>=18'}
 
-  nodemailer@10.0.1:
-    resolution: {integrity: sha512-c+gU9cL9HLDax3vjxL88kW+6NOgdtEUWaZ+AUtxdJR6LLhf0kGdCLExof7yiKW7zdO9EfXCSIgmhGyFmUM0mYQ==}
+  nodemailer@10.6.1:
+    resolution: {integrity: sha512-d7kfFfS/tR4Aca+SBvRaQ+MXKNv7d2JiRe5TxaRcFT/kYMh4GGPnW9aKksTIEvyEbA7d/7HYWE4YPDEHxzJj/g==}
     engines: {node: '>=20.0.0'}
 
   normalize-path@3.0.0:
@@ -21609,7 +21609,7 @@ snapshots:
 
   node-releases@2.0.54: {}
 
-  nodemailer@10.0.1: {}
+  nodemailer@10.6.1: {}
 
   normalize-path@3.0.0: {}
 
