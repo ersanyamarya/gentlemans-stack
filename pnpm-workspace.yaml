@@ -116,7 +116,7 @@ catalog:
   # TanStack family
   "@tanstack/react-router": ^1.170.33
   "@tanstack/react-table": ^8.21.3
-  "@tanstack/react-start": ^1.168.50
+  "@tanstack/react-start": ^1.168.60
   "@tanstack/react-router-ssr-query": ^1.167.3
   "@tanstack/react-form": ^1.33.6
   "@tanstack/react-query": ^5.102.8
