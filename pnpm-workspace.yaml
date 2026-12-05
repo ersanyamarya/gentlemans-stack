@@ -72,7 +72,7 @@ catalog:
   "@orpc/zod": ^1.15.0
   "@orpc/tanstack-query": ^1.15.0
   zod: ^4.5.4
-  mongoose: ^9.9.5
+  mongoose: ^9.12.2
   playwright-core: ^1.62.1
   "@playwright/test": ^1.62.1
   sharp: ^0.35.3
