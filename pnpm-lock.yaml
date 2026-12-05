@@ -19,8 +19,8 @@ catalogs:
       specifier: 2.5.12
       version: 2.5.12
     '@hono/node-server':
-      specifier: ^2.1.1
-      version: 2.1.1
+      specifier: ^2.1.6
+      version: 2.1.11
     '@inlang/paraglide-js':
       specifier: 2.25.0
       version: 2.25.0
@@ -344,7 +344,7 @@ catalogs:
       version: 6.2.3
     zod:
       specifier: ^4.5.4
-      version: 4.6.7
+      version: 4.5.4
 
 patchedDependencies:
   '@tanstack/start-static-server-functions@1.167.33': 023db878f671a8416b122b10c266fdc948301785565d47d24e027a8aec648780
@@ -367,7 +367,7 @@ importers:
         version: 2.5.12
       '@hono/node-server':
         specifier: 'catalog:'
-        version: 2.1.1(hono@4.13.7)
+        version: 2.1.11(hono@4.13.7)
       '@inlang/paraglide-js':
         specifier: 'catalog:'
         version: 2.25.0(typescript@6.0.3)(vite@8.2.2(@types/node@26.5.0)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.0))
@@ -1286,7 +1286,7 @@ importers:
         version: link:../request-logger
       '@hono/node-server':
         specifier: 'catalog:'
-        version: 2.1.1(hono@4.13.7)
+        version: 2.1.11(hono@4.13.7)
       '@orpc/openapi':
         specifier: 'catalog:'
         version: 1.15.0(@opentelemetry/api@1.10.0)(crossws@0.4.12(srvx@0.11.22))(ws@8.21.3)
@@ -1440,7 +1440,7 @@ importers:
         version: link:../../models/workspace-model
       '@hono/node-server':
         specifier: 'catalog:'
-        version: 2.1.1(hono@4.13.7)
+        version: 2.1.11(hono@4.13.7)
       '@opentelemetry/api':
         specifier: 'catalog:'
         version: 1.10.0
@@ -1557,7 +1557,7 @@ importers:
         version: link:../../models/workspace-model
       '@hono/node-server':
         specifier: 'catalog:'
-        version: 2.1.1(hono@4.13.7)
+        version: 2.1.11(hono@4.13.7)
       '@opentelemetry/api':
         specifier: 'catalog:'
         version: 1.10.0
@@ -3153,11 +3153,11 @@ packages:
   '@hexagon/base64@1.1.28':
     resolution: {integrity: sha512-lhqDEAvWixy3bZ+UOYbPwUbBkwBq5C1LAJ/xPC8Oi+lL54oyakv/npbA0aU2hgCsx/1NUd4IBvV03+aUBWxerw==}
 
-  '@hono/node-server@2.1.1':
-    resolution: {integrity: sha512-ELuehkj5VCBdgEw9zs+ivkKwyzzUCSQuE96YmiPvn1ECBoZCczbFXJLeEGMTYjphP6gydh4pHMqEYPVMYUVgQg==}
+  '@hono/node-server@2.1.11':
+    resolution: {integrity: sha512-KzKz9vl4vvr1vgLHamj+g5uonbrj5NwAdO3yzOS6cd2HjALVeOgTgeZOyAzNxejbkfOOPIcvuf/Tg8l1pEFLog==}
     engines: {node: '>=20'}
     peerDependencies:
-      hono: ^4
+      hono: ^4 || ^5.0.0-0
 
   '@humanfs/core@0.19.2':
     resolution: {integrity: sha512-UhXNm+CFMWcbChXywFwkmhqjs3PRCmcSa/hfBgLIb7oQ5HNb1wS0icWsGtSAUNgefHeI+eBrA8I1fxmbHsGdvA==}
@@ -13202,7 +13202,7 @@ snapshots:
 
   '@hexagon/base64@1.1.28': {}
 
-  '@hono/node-server@2.1.1(hono@4.13.7)':
+  '@hono/node-server@2.1.11(hono@4.13.7)':
     dependencies:
       hono: 4.13.7
 
