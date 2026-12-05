@@ -10260,9 +10260,9 @@ packages:
     peerDependencies:
       seroval: ^1.0
 
-  seroval@1.6.5:
-    resolution: {integrity: sha512-sNG8dL93a6zoDfB/+fw8d6Ovg01ydncHmPefPS54oS/3lk96EAFFWBcH79NrrHuP3Zzcb/w1lXZ5jfRabL2lHw==}
-    engines: {node: '>=10'}
+  seroval@1.8.5:
+    resolution: {integrity: sha512-irQd4C+TzC1r9C1I7+O8mPwCW3FJPDqqRBCz/XamXfDu4M2cheeonpVjZeOD9T0hi7WeQez6J3g0TB1eo5SJjA==}
+    engines: {node: '>=20'}
 
   set-cookie-parser@3.2.3:
     resolution: {integrity: sha512-bDO7NdAkLprNt3BNl3LAh0oVnOS5+WspzxOxiboo7vRIyTqj2pvFmNWYEFynSGQgpJ+7yG/9nc/aSG20UDBUpg==}
@@ -16851,8 +16851,8 @@ snapshots:
     dependencies:
       '@tanstack/history': 1.162.2
       cookie-es: 3.1.1
-      seroval: 1.6.5
-      seroval-plugins: 1.6.5(seroval@1.6.5)
+      seroval: 1.8.5
+      seroval-plugins: 1.6.5(seroval@1.8.5)
 
   '@tanstack/router-generator@1.167.34(supports-color@7.2.0)':
     dependencies:
@@ -16964,7 +16964,7 @@ snapshots:
       '@tanstack/router-core': 1.171.28
       '@tanstack/start-fn-stubs': 1.162.0
       '@tanstack/start-storage-context': 1.167.30
-      seroval: 1.6.5
+      seroval: 1.8.5
 
   '@tanstack/start-fn-stubs@1.162.0': {}
 
@@ -16983,7 +16983,7 @@ snapshots:
       lightningcss: 1.33.0
       pathe: 2.0.3
       picomatch: 4.0.7
-      seroval: 1.6.5
+      seroval: 1.8.5
       source-map: 0.7.6
       srvx: 0.11.22
       tinyglobby: 0.2.17
@@ -17022,7 +17022,7 @@ snapshots:
       lightningcss: 1.33.0
       pathe: 2.0.3
       picomatch: 4.0.7
-      seroval: 1.6.5
+      seroval: 1.8.5
       source-map: 0.7.6
       srvx: 0.11.22
       tinyglobby: 0.2.17
@@ -17054,21 +17054,21 @@ snapshots:
       '@tanstack/start-storage-context': 1.167.30
       fetchdts: 0.1.7
       h3-v2: h3@2.0.1-rc.20(crossws@0.4.12(srvx@0.11.22))
-      seroval: 1.6.5
+      seroval: 1.8.5
     transitivePeerDependencies:
       - crossws
 
   '@tanstack/start-static-server-functions@1.167.33(patch_hash=023db878f671a8416b122b10c266fdc948301785565d47d24e027a8aec648780)(@tanstack/react-start@1.168.50(crossws@0.4.12(srvx@0.11.22))(esbuild@0.28.2)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)(rolldown@1.2.7)(supports-color@7.2.0)(vite@8.2.2(@types/node@26.5.0)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.0)))':
     dependencies:
       '@tanstack/start-client-core': 1.170.28
-      seroval: 1.6.5
+      seroval: 1.8.5
     optionalDependencies:
       '@tanstack/react-start': 1.168.50(crossws@0.4.12(srvx@0.11.22))(esbuild@0.28.2)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)(rolldown@1.2.7)(supports-color@7.2.0)(vite@8.2.2(@types/node@26.5.0)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.0))
 
   '@tanstack/start-static-server-functions@1.167.33(patch_hash=023db878f671a8416b122b10c266fdc948301785565d47d24e027a8aec648780)(@tanstack/react-start@1.168.50(crossws@0.4.12(srvx@0.11.22))(esbuild@0.28.2)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)(rolldown@1.2.7)(supports-color@8.1.1)(vite@8.2.2(@types/node@26.5.0)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.0)))':
     dependencies:
       '@tanstack/start-client-core': 1.170.28
-      seroval: 1.6.5
+      seroval: 1.8.5
     optionalDependencies:
       '@tanstack/react-start': 1.168.50(crossws@0.4.12(srvx@0.11.22))(esbuild@0.28.2)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)(rolldown@1.2.7)(supports-color@8.1.1)(vite@8.2.2(@types/node@26.5.0)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.0))
 
@@ -22647,11 +22647,11 @@ snapshots:
 
   semver@7.8.5: {}
 
-  seroval-plugins@1.6.5(seroval@1.6.5):
+  seroval-plugins@1.6.5(seroval@1.8.5):
     dependencies:
-      seroval: 1.6.5
+      seroval: 1.8.5
 
-  seroval@1.6.5: {}
+  seroval@1.8.5: {}
 
   set-cookie-parser@3.2.3: {}
 
