@@ -25,15 +25,15 @@ allowBuilds:
 
 catalog:
   # Nx family
-  nx: 23.2.0
-  "@nx/js": 23.2.0
-  "@nx/vite": 23.2.0
-  "@nx/vitest": 23.2.0
-  "@nx/react": 23.2.0
-  "@nx/node": 23.2.0
-  "@nx/esbuild": 23.2.0
-  "@nx/devkit": 23.2.0
-  "@nx/web": 23.2.0
+  nx: 24.1.0
+  "@nx/js": 24.1.0
+  "@nx/vite": 24.1.0
+  "@nx/vitest": 24.1.0
+  "@nx/react": 24.1.0
+  "@nx/node": 24.1.0
+  "@nx/esbuild": 24.1.0
+  "@nx/devkit": 24.1.0
+  "@nx/web": 24.1.0
 
   # Test/build tooling
   vite: ^8.2.2
