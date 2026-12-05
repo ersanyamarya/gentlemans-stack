@@ -56,7 +56,7 @@ Cloud.
 | What | Path | Key | Saved when |
 | --- | --- | --- | --- |
 | pnpm store and pnpm binary | managed by `pnpm/setup` | lockfile hash | push to `main`, from the `verify` job only (a copy is about 400 MB) |
-| Nx local cache | `.nx/cache` | `nx-<os>-<job>-<lockfile hash>-<sha>`, restored by prefix, one entry per job | push to `main` |
+| Nx local cache | `.nx/cache` (`NX_CACHE_DIRECTORY` points Nx 23 there; its default is under `~/.nx`) | `nx-<os>-<job>-<lockfile hash>-<sha>`, restored by prefix, one entry per job | push to `main` |
 | Playwright browsers | `~/.cache/ms-playwright` | `pw-<os>-<@playwright/test version>` | push to `main` |
 | mongod binary | `~/.cache/mongodb-binaries` (`MONGOMS_DOWNLOAD_DIR`) | `mongoms-<os>-<mongodb-memory-server version>` | push to `main` |
 | Flutter SDK and pub cache | by `subosito/flutter-action` | the action's own key | the action decides |

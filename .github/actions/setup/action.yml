@@ -69,6 +69,8 @@ runs:
         NEED_PLAYWRIGHT: ${{ inputs.playwright }}
         SCOPE: ${{ inputs.scope }}
       run: |
+        # Nx 23 keeps its cache in ~/.nx/<workspace hash>/cache by default; pin it inside the workspace so it can be cached.
+        echo "NX_CACHE_DIRECTORY=${GITHUB_WORKSPACE}/.nx/cache" >> "$GITHUB_ENV"
         echo "nx=nx-${RUNNER_OS}-${SCOPE}-${LOCK_HASH}-${GITHUB_SHA}" >> "$GITHUB_OUTPUT"
         if [ "$NEED_PLAYWRIGHT" = "true" ]; then
           echo "playwright=pw-${RUNNER_OS}-$(node -p "require('@playwright/test/package.json').version")" >> "$GITHUB_OUTPUT"
