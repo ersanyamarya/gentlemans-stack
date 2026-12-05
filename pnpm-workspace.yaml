@@ -63,14 +63,14 @@ catalog:
   hono: ^4.13.7
   qrcode.react: ^4.2.0
   "@hono/node-server": ^2.1.1
-  "@orpc/client": ^1.15.0
-  "@orpc/contract": ^1.15.0
+  "@orpc/client": ^1.16.7
+  "@orpc/contract": ^1.16.7
   # Exact: it must resolve the same @orpc/shared as @orpc/server, or its global OTel config never reaches the server.
-  "@orpc/otel": 1.15.0
-  "@orpc/server": ^1.15.0
-  "@orpc/openapi": ^1.15.0
-  "@orpc/zod": ^1.15.0
-  "@orpc/tanstack-query": ^1.15.0
+  "@orpc/otel": 1.16.7
+  "@orpc/server": ^1.16.7
+  "@orpc/openapi": ^1.16.7
+  "@orpc/zod": ^1.16.7
+  "@orpc/tanstack-query": ^1.16.7
   zod: ^4.5.4
   mongoose: ^9.9.5
   playwright-core: ^1.62.1
