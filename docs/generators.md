@@ -54,7 +54,6 @@ Markdown in `--docsPath` in place, and lists pages with a `title` in their front
 | `--docsPath=<folder>` | `docs` | The folder of Markdown the site renders. |
 | `--landing=simple\|none` | `simple` | `simple` is a plain home page that links into the docs; `none` redirects the home page to the first docs page. |
 | `--search=true\|false` | `true` | In-browser search over a prerendered `api/search.json`. |
-| `--deploy=github-pages\|none` | `github-pages` | `github-pages` adds the `docs:deploy` and `docs:deploy:dry` root scripts and `gh-pages`. |
 | `--domain=<host>` | none | Serves the site at the root (`base: "/"`) and passes `--cname <host>` to the deploy scripts. |
 | `--repo=<owner/name>` | none | Sends relative links to files that are not site pages to GitHub. Without `--domain` it sets the base `/<name>/` and adds the `@tanstack/start-static-server-functions` patch, which that package needs under a non-root base. |
 | `--designSystem=<name>\|none` | `design-system` when `ui-libs/design-system` exists | The `ui-libs/*` package whose styles the site imports. |

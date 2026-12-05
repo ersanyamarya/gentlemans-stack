@@ -5,12 +5,12 @@
  * the two in step. Every edit is additive and idempotent: an existing key, line or file is left as it is.
  *
  * - package.json
- *   - scripts: `docs:build`, `docs:dev`, `docs:check-links`; with deploy=github-pages also `docs:deploy`, `docs:deploy:dry`
+ *   - scripts: `docs:build`, `docs:dev`, `docs:check-links`
  *   - devDependencies (each "catalog:"): @tailwindcss/vite, @tanstack/react-router, @tanstack/react-start,
  *     @tanstack/start-static-server-functions, @types/mdast, @types/mdx, @vitejs/plugin-react, fumadocs-core, fumadocs-mdx,
- *     fumadocs-ui, react, react-dom, tailwindcss, typescript, vite, vitest, zod; with deploy=github-pages also gh-pages
+ *     fumadocs-ui, react, react-dom, tailwindcss, typescript, vite, vitest, zod
  * - pnpm-workspace.yaml (skipped when the file is absent)
- *   - catalog: fumadocs-core, fumadocs-mdx, fumadocs-ui, gh-pages, @tanstack/start-static-server-functions, @types/mdast,
+ *   - catalog: fumadocs-core, fumadocs-mdx, fumadocs-ui, @tanstack/start-static-server-functions, @types/mdast,
  *     @types/mdx (only the entries that are missing)
  *   - patchedDependencies: @tanstack/start-static-server-functions (only when the site is served under a non-root base)
  *   - minimumReleaseAgeExclude: fumadocs-core and fumadocs-ui, only when that key already exists
@@ -78,7 +78,6 @@ const SITE_DEPENDENCIES = {
 	vitest: undefined,
 	zod: undefined,
 };
-const DEPLOY_DEPENDENCIES = { "gh-pages": "6.3.0" };
 const AGE_EXCLUDED = ["fumadocs-core", "fumadocs-ui"];
 
 const readTemplate = (relativePath) => fs.readFileSync(path.join(FILES_DIR, "root", `${relativePath}.template`), "utf8");
@@ -99,7 +98,7 @@ const resolveDesignSystem = (tree, designSystem) => {
 
 const normalizeOptions = (tree, options) => {
 	const projectName = names(options.name ?? "docs").fileName;
-	const { deploy = "github-pages", docsPath = "docs", domain, landing = "simple", repo, search = true } = options;
+	const { docsPath = "docs", domain, landing = "simple", repo, search = true } = options;
 	if (!projectNamePattern.test(projectName)) {
 		throw new Error("name must use lowercase letters, numbers, and hyphens.");
 	}
@@ -115,15 +114,11 @@ const normalizeOptions = (tree, options) => {
 	if (!["simple", "none"].includes(landing)) {
 		throw new Error("landing must be simple or none.");
 	}
-	if (!["github-pages", "none"].includes(deploy)) {
-		throw new Error("deploy must be github-pages or none.");
-	}
 	const title = options.title ?? toTitle(projectName);
 	const base = !domain && repo ? `/${repo.split("/")[1]}/` : "/";
 
 	return {
 		base,
-		deploy,
 		description: options.description ?? "Documentation for this project.",
 		designSystem: resolveDesignSystem(tree, options.designSystem),
 		docsPath: docsPath.replace(trailingSlashPattern, ""),
@@ -277,16 +272,11 @@ const compareKeys = (a, b) => {
 
 const sortKeys = (record) => Object.fromEntries(Object.entries(record).sort(([a], [b]) => compareKeys(a, b)));
 
-const cnameFlag = (domain) => (domain ? ` --cname ${domain}` : "");
-
 const rootScripts = (options) => {
-	const { base, deploy, domain, projectName, projectRoot } = options;
-	const publish = (dry) =>
-		`pnpm docs:build && gh-pages --dist ${projectRoot}/dist/client${cnameFlag(domain)} --dotfiles --remove "{**/*,**/.*,**/.*/**,**/.*/**/.*}" --nojekyll --no-history${dry ? " --no-push" : ""} --message "Update docs site"`;
+	const { base, projectName, projectRoot } = options;
 	return {
 		"docs:build": `pnpm nx run ${projectName}:build`,
 		"docs:check-links": `pnpm docs:build && node scripts/check-built-links.mjs ${projectRoot}/dist/client ${base}`,
-		...(deploy === "github-pages" ? { "docs:deploy": publish(false), "docs:deploy:dry": publish(true) } : {}),
 		"docs:dev": `pnpm nx run ${projectName}:dev`,
 	};
 };
@@ -295,7 +285,7 @@ const updateRootPackageJson = (tree, options) => {
 	if (!tree.exists("package.json")) {
 		return;
 	}
-	const dependencies = { ...SITE_DEPENDENCIES, ...(options.deploy === "github-pages" ? DEPLOY_DEPENDENCIES : {}) };
+	const dependencies = SITE_DEPENDENCIES;
 	updateJson(tree, "package.json", (packageJson) => {
 		const scripts = { ...packageJson.scripts };
 		for (const [key, value] of Object.entries(rootScripts(options))) {
@@ -403,7 +393,7 @@ const insertTextOnce = (tree, file, anchor, line) => {
 
 const updateRootFiles = (tree, options) => {
 	const { isRootBase, projectRoot } = options;
-	const dependencies = { ...SITE_DEPENDENCIES, ...(options.deploy === "github-pages" ? DEPLOY_DEPENDENCIES : {}) };
+	const dependencies = SITE_DEPENDENCIES;
 
 	updateRootPackageJson(tree, options);
 	updateWorkspaceYaml(tree, options, dependencies);

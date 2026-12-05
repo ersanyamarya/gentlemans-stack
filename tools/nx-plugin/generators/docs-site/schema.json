@@ -41,12 +41,6 @@
       "description": "Add in-browser search: a prerendered api/search.json and the search dialog.",
       "type": "boolean"
     },
-    "deploy": {
-      "default": "github-pages",
-      "description": "github-pages adds the docs:deploy and docs:deploy:dry root scripts and the gh-pages dependency; none adds neither.",
-      "enum": ["github-pages", "none"],
-      "type": "string"
-    },
     "domain": {
       "description": "A custom domain such as docs.example.com. The site is served at its root (base \"/\") and the deploy scripts pass --cname <domain>. Without it, the site uses the project-pages base path derived from repo.",
       "pattern": "^([a-z0-9]([a-z0-9-]*[a-z0-9])?\\.)+[a-z]{2,}$",
