@@ -28,6 +28,7 @@
     "@biomejs/biome": "catalog:",
     "@hono/node-server": "catalog:",
     "@inlang/paraglide-js": "catalog:",
+    "@modelcontextprotocol/sdk": "catalog:",
     "@nx/devkit": "catalog:",
     "@nx/esbuild": "catalog:",
     "@nx/js": "catalog:",

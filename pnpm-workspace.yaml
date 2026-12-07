@@ -63,6 +63,7 @@ catalog:
   hono: ^4.13.7
   qrcode.react: ^4.2.0
   "@hono/node-server": ^2.1.1
+  "@modelcontextprotocol/sdk": ^1.32.2
   "@orpc/client": ^1.15.0
   "@orpc/contract": ^1.15.0
   # Exact: it must resolve the same @orpc/shared as @orpc/server, or its global OTel config never reaches the server.
