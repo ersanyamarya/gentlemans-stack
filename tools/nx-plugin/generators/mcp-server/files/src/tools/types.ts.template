@@ -1,0 +1,23 @@
+export type JsonSchema = Record<string, unknown>;
+
+/** What a personal access token may do: `read` calls read-only procedures, `write` also calls the others. */
+export type TokenScope = "read" | "write";
+
+export type ToolDefinition = {
+	description: string;
+	/** Runs the tool. Throws `ToolError` (or anything else) to produce an `isError` result. The result is redacted by the server. */
+	handler: (args: Record<string, unknown>) => Promise<unknown>;
+	/** JSON Schema of the tool's arguments: the procedure's `body` or `query` schema, unwrapped. */
+	inputSchema: JsonSchema;
+	name: string;
+	/** True for tools that change nothing (shown to clients as `readOnlyHint`). */
+	readOnly: boolean;
+};
+
+export const EMPTY_INPUT_SCHEMA: JsonSchema = { additionalProperties: false, properties: {}, type: "object" };
+
+/** The part of an evlog logger the package uses: wide-event objects only. */
+export type Logger = {
+	info: (event: Record<string, unknown>) => void;
+	warn: (event: Record<string, unknown>) => void;
+};

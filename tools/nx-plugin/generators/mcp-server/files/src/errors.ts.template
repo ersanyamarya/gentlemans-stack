@@ -1,0 +1,63 @@
+import { ORPCError } from "@orpc/client";
+import { scrubText } from "./redact";
+
+/** Thrown by tool handlers for problems the model should read as plain text (bad id, not found, ...). */
+export class ToolError extends Error {}
+
+const FETCH_FAILED = /fetch failed/i;
+
+type ValidationIssue = { message?: string; path?: unknown };
+
+const describeIssues = (data: unknown): string => {
+	const issues = (data as { issues?: ValidationIssue[] } | undefined)?.issues;
+	if (!Array.isArray(issues) || issues.length === 0) {
+		return "";
+	}
+	return issues
+		.map((issue) => {
+			const path = Array.isArray(issue.path) ? issue.path.join(".") : "";
+			return path ? `${path}: ${issue.message}` : String(issue.message);
+		})
+		.join("; ");
+};
+
+const causeOf = (data: unknown): string | undefined => (data as { cause?: string } | undefined)?.cause;
+
+/** Turns an API error into one clear sentence for the model. */
+export const describeApiError = (error: ORPCError<string, unknown>): string => {
+	switch (error.code) {
+		case "USER_UNAUTHENTICATED":
+			return causeOf(error.data) === "missing_token"
+				? "No token was sent. Set <%= envPrefix %>_TOKEN in the MCP client config."
+				: "The API does not accept this token: it is expired or revoked, or it was created on a different server than <%= envPrefix %>_API_URL points to. Check <%= envPrefix %>_API_URL, or create a new token in the app and update <%= envPrefix %>_TOKEN.";
+		case "USER_UNAUTHORIZED":
+			return "Not allowed. Either the token has read scope only (create a write token in the app), your role does not permit this, or the action is blocked for access tokens.";
+		case "RATE_LIMIT_EXCEEDED":
+			return "Rate limit reached for this token. Wait a minute and try again.";
+		case "INPUT_VALIDATION_ERROR": {
+			const issues = describeIssues(error.data);
+			return `Invalid input${issues ? `: ${issues}` : "."}`;
+		}
+		case "RESOURCE_NOT_FOUND": {
+			const resource = (error.data as { resource?: string } | undefined)?.resource;
+			return `Not found${resource ? `: ${resource}` : "."}`;
+		}
+		default:
+			return `The API failed (${error.code}): ${error.message}`;
+	}
+};
+
+/** The text of the `isError` tool result for any thrown value. Known secrets are scrubbed from it. */
+export const toToolErrorText = (error: unknown, secrets: Iterable<string> = []): string => {
+	let text: string;
+	if (error instanceof ToolError) {
+		text = error.message;
+	} else if (error instanceof ORPCError) {
+		text = describeApiError(error);
+	} else if (error instanceof TypeError && FETCH_FAILED.test(error.message)) {
+		text = "Could not reach the API. Check the network connection and <%= envPrefix %>_API_URL.";
+	} else {
+		text = error instanceof Error ? error.message : "Unexpected error.";
+	}
+	return scrubText(text, secrets);
+};

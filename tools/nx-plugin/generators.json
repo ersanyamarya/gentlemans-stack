@@ -30,6 +30,11 @@
       "factory": "./generators/deployable-web-app/generator.js#deployableWebAppGenerator",
       "schema": "./generators/deployable-web-app/schema.json"
     },
+    "mcp-server": {
+      "description": "Create a stdio MCP server under tools/ that exposes an oRPC contract's procedures as tools, authenticated with a personal access token.",
+      "factory": "./generators/mcp-server/generator.js#mcpServerGenerator",
+      "schema": "./generators/mcp-server/schema.json"
+    },
     "mobile-app": {
       "description": "Create a Flutter mobile app under apps/ themed from ui-libs/design-tokens, with a design tokens screen.",
       "factory": "./generators/mobile-app/generator.js#mobileAppGenerator",

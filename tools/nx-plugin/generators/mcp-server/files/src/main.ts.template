@@ -1,0 +1,69 @@
+import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
+import { initLogger, log as topLogger } from "evlog";
+import { createApiCall } from "./api-client";
+import { ConfigError, loadConfig } from "./config";
+import { createMcpServer } from "./server";
+import { createToolSet } from "./tools";
+
+/** Set by `scripts/build-npm.mjs` from package.json; absent when built or run from source. */
+declare const <%= envPrefix %>_MCP_VERSION: string | undefined;
+
+const SERVICE_NAME = "<%= projectName %>";
+const PUBLISHED = typeof <%= envPrefix %>_MCP_VERSION === "string";
+const SERVICE_VERSION = PUBLISHED ? <%= envPrefix %>_MCP_VERSION : "source";
+
+// stdout is the MCP channel: anything else written there corrupts the protocol. evlog logs through console.log and a native
+// stdout write, so both go to stderr before it is initialised.
+console.log = console.error;
+console.info = console.error;
+console.debug = console.error;
+(globalThis as { __evlogNativeStdoutWrite?: (text: string) => void }).__evlogNativeStdoutWrite = (text) => {
+	process.stderr.write(text);
+};
+
+const main = async () => {
+	const config = loadConfig(process.env);
+	initLogger({
+		env: { environment: PUBLISHED ? "production" : "development", service: SERVICE_NAME, version: SERVICE_VERSION },
+		minLevel: config.logLevel,
+		pretty: false,
+		stringify: true,
+	});
+
+	const { closeAll, tools } = createToolSet({ call: createApiCall(config), logger: topLogger, scope: config.scope });
+	const server = createMcpServer({
+		logger: topLogger,
+		name: SERVICE_NAME,
+		secrets: [config.token],
+		tools,
+		version: SERVICE_VERSION,
+	});
+
+	let closing = false;
+	const shutdown = async (signal: string) => {
+		if (closing) {
+			return;
+		}
+		closing = true;
+		topLogger.info({ message: "shutting down", signal });
+		await closeAll();
+		await server.close().catch(() => undefined);
+		process.exit(0);
+	};
+	const onShutdown = (reason: string) => () => {
+		shutdown(reason).catch(() => process.exit(1));
+	};
+	process.on("SIGINT", onShutdown("SIGINT"));
+	process.on("SIGTERM", onShutdown("SIGTERM"));
+	process.stdin.on("end", onShutdown("stdin closed"));
+
+	await server.connect(new StdioServerTransport());
+	topLogger.info({ apiUrl: config.apiUrl, message: `${SERVICE_NAME} ready`, scope: config.scope, tools: tools.length });
+};
+
+main().catch((error: unknown) => {
+	const message =
+		error instanceof ConfigError ? error.message : `Failed to start: ${error instanceof Error ? error.message : String(error)}`;
+	process.stderr.write(`${SERVICE_NAME}: ${message}\n`);
+	process.exit(1);
+});

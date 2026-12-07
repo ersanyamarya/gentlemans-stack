@@ -1,0 +1,24 @@
+import { createORPCClient } from "@orpc/client";
+import { RPCLink } from "@orpc/client/fetch";
+
+/**
+ * Calls a procedure by its router path, e.g. `["squad", "list"]`, with the procedure's raw input (`{ body }`, `{ query }` or
+ * nothing), and returns the unvalidated result.
+ */
+export type ApiCall = (path: readonly string[], input?: unknown) => Promise<unknown>;
+
+type DynamicClient = { [segment: string]: DynamicClient } & ((input?: unknown) => Promise<unknown>);
+
+/** oRPC client against `<apiUrl>/rpc`, authenticated with the personal access token as a bearer. */
+export const createApiCall = ({ apiUrl, token }: { apiUrl: string; token: string }): ApiCall => {
+	const link = new RPCLink({
+		headers: () => ({ authorization: `Bearer ${token}` }),
+		url: `${apiUrl}/rpc`,
+	});
+	const client = createORPCClient<DynamicClient>(link);
+
+	return (path, input) => {
+		const procedure = path.reduce<DynamicClient>((node, segment) => node[segment] as DynamicClient, client);
+		return procedure(input);
+	};
+};

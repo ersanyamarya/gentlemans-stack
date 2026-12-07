@@ -1,0 +1,72 @@
+import { Server } from "@modelcontextprotocol/sdk/server/index.js";
+import { CallToolRequestSchema, ListToolsRequestSchema } from "@modelcontextprotocol/sdk/types.js";
+import { toToolErrorText } from "./errors";
+import { collectSecrets, redactSecrets } from "./redact";
+import type { Logger, ToolDefinition } from "./tools/types";
+
+type ToolResult = { content: { text: string; type: "text" }[]; isError?: boolean };
+
+const textResult = (text: string, isError = false): ToolResult => ({
+	content: [{ text, type: "text" }],
+	...(isError ? { isError } : {}),
+});
+
+/**
+ * Runs one tool: checks required arguments, redacts secrets in the result, maps any failure to an `isError` result.
+ * `secrets` (the access token) are scrubbed from error text on top of the ones found in the arguments.
+ */
+export const runTool = async (
+	tool: ToolDefinition,
+	args: Record<string, unknown>,
+	logger?: Logger,
+	secrets: readonly string[] = []
+): Promise<ToolResult> => {
+	const missing = ((tool.inputSchema.required as string[] | undefined) ?? []).filter((key) => args[key] === undefined);
+	if (missing.length > 0) {
+		return textResult(`Invalid input: missing ${missing.join(", ")}.`, true);
+	}
+	try {
+		const result = await tool.handler(args);
+		return textResult(JSON.stringify(redactSecrets(result) ?? null, null, 2));
+	} catch (error) {
+		// Never log arguments or results: they can carry secrets.
+		logger?.warn({ error: error instanceof Error ? error.name : "unknown", message: "tool failed", tool: tool.name });
+		return textResult(toToolErrorText(error, [...secrets, ...collectSecrets(args)]), true);
+	}
+};
+
+export const createMcpServer = ({
+	logger,
+	name,
+	secrets = [],
+	tools,
+	version,
+}: {
+	logger?: Logger;
+	name: string;
+	secrets?: readonly string[];
+	tools: ToolDefinition[];
+	version: string;
+}) => {
+	const byName = new Map(tools.map((tool) => [tool.name, tool]));
+	const server = new Server({ name, version }, { capabilities: { tools: {} } });
+
+	server.setRequestHandler(ListToolsRequestSchema, () => ({
+		tools: tools.map((tool) => ({
+			annotations: { readOnlyHint: tool.readOnly },
+			description: tool.description,
+			inputSchema: tool.inputSchema as { properties?: Record<string, unknown>; type: "object" },
+			name: tool.name,
+		})),
+	}));
+
+	server.setRequestHandler(CallToolRequestSchema, (request) => {
+		const tool = byName.get(request.params.name);
+		if (!tool) {
+			return textResult(`Unknown tool: ${request.params.name}`, true);
+		}
+		return runTool(tool, (request.params.arguments ?? {}) as Record<string, unknown>, logger, secrets);
+	});
+
+	return server;
+};

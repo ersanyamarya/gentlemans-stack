@@ -1,0 +1,43 @@
+// Builds the publishable npm package in tools/<%= projectName %>/dist-npm: one self-contained, minified bin file (no runtime
+// dependencies, so `npx` starts fast), plus a package.json and this package's README. Publish from that folder.
+import { copyFile, mkdir, readFile, rm, writeFile } from "node:fs/promises";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
+import { build } from "esbuild";
+
+const packageDir = join(dirname(fileURLToPath(import.meta.url)), "..");
+const outDir = join(packageDir, "dist-npm");
+const { name, version } = JSON.parse(await readFile(join(packageDir, "package.json"), "utf8"));
+
+const manifest = {
+	bin: { "<%= projectName %>": "bin/<%= projectName %>.js" },
+	description: "MCP server that exposes the API's procedures as tools for AI clients.",
+	engines: { node: ">=20" },
+	files: ["bin"],
+	keywords: ["mcp", "model-context-protocol"],
+	license: "MIT",
+	name,
+	publishConfig: { access: "public" },
+	version,
+};
+
+await rm(outDir, { force: true, recursive: true });
+await mkdir(outDir, { recursive: true });
+
+await build({
+	banner: { js: "#!/usr/bin/env node" },
+	bundle: true,
+	define: { <%= envPrefix %>_MCP_VERSION: JSON.stringify(version) },
+	entryPoints: [join(packageDir, "src/main.ts")],
+	format: "cjs",
+	legalComments: "none",
+	logLevel: "warning",
+	minify: true,
+	outfile: join(outDir, "bin/<%= projectName %>.js"),
+	platform: "node",
+	target: "node20",
+	tsconfig: join(packageDir, "tsconfig.app.json"),
+});
+
+await writeFile(join(outDir, "package.json"), `${JSON.stringify(manifest, null, 2)}\n`);
+await copyFile(join(packageDir, "README.md"), join(outDir, "README.md"));

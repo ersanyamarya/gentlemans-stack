@@ -1,0 +1,56 @@
+{
+  "$schema": "https://json-schema.org/schema",
+  "cli": "nx",
+  "title": "MCP Server",
+  "type": "object",
+  "properties": {
+    "accessPolicyImport": {
+      "description": "Module that exports isIntentAllowedForAccessToken(intent, scope), the rule that decides which procedures a read or write personal access token may call.",
+      "pattern": "^(@[a-z0-9][a-z0-9._-]*/)?[a-z0-9][a-z0-9._-]*(/[A-Za-z0-9._-]+)*$",
+      "type": "string"
+    },
+    "contractExport": {
+      "default": "mainServiceContract",
+      "description": "Name of the oRPC contract router exported by the contracts package.",
+      "pattern": "^[A-Za-z_$][A-Za-z0-9_$]*$",
+      "type": "string"
+    },
+    "contractsPackage": {
+      "description": "Workspace package that exports the aggregated oRPC contract, for example @scope/squadcred-contracts.",
+      "pattern": "^(@[a-z0-9][a-z0-9._-]*/)?[a-z0-9][a-z0-9._-]*(/[A-Za-z0-9._-]+)*$",
+      "type": "string"
+    },
+    "defaultApiUrl": {
+      "default": "",
+      "description": "API root used when <ENV_PREFIX>_API_URL is not set, for example https://api.example.com. Leave empty to require the variable.",
+      "pattern": "^(https?://[^\\s\"'`\\\\]+)?$",
+      "type": "string"
+    },
+    "envPrefix": {
+      "description": "UPPER_SNAKE prefix of the environment variables: <PREFIX>_TOKEN, <PREFIX>_API_URL, <PREFIX>_LOG_LEVEL and <PREFIX>_TOKEN_SCOPE.",
+      "pattern": "^[A-Z][A-Z0-9]*(_[A-Z0-9]+)*$",
+      "type": "string"
+    },
+    "name": {
+      "$default": {
+        "$source": "argv",
+        "index": 0
+      },
+      "description": "Server name. The project is created under tools/<name>.",
+      "pattern": "^[a-z][a-z0-9-]*$",
+      "type": "string"
+    },
+    "tokenPrefixImport": {
+      "description": "Module that exports ACCESS_TOKEN_PREFIX, the prefix every personal access token starts with.",
+      "pattern": "^(@[a-z0-9][a-z0-9._-]*/)?[a-z0-9][a-z0-9._-]*(/[A-Za-z0-9._-]+)*$",
+      "type": "string"
+    }
+  },
+  "required": [
+    "name",
+    "contractsPackage",
+    "accessPolicyImport",
+    "tokenPrefixImport",
+    "envPrefix"
+  ]
+}

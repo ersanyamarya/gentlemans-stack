@@ -112,7 +112,7 @@ service into Mongo. Optional env vars: `OTEL_EXPORTER_OTLP_ENDPOINT`, `OTEL_SDK_
    updates.
 3. Rebrand the web and Flutter themes in `ui-libs/design-tokens/src/tokens.json`, then `pnpm nx run design-tokens:generate`.
 4. Generate your own packages with `pnpm nx g @gentlemans-stack/nx-plugin:<generator> --dry-run` (model, contract, domain,
-   deployable-service, deployable-web-app, mobile-app, docs-site). Diff against the Todo chain instead of copying it.
+   deployable-service, deployable-web-app, mcp-server, mobile-app, docs-site). Diff against the Todo chain instead of copying it.
 5. Replace the contact in [SECURITY.md](SECURITY.md).
 
 A `create-` CLI that wraps the one-liner is on the [backlog](docs/backlog.md).
@@ -178,6 +178,7 @@ pnpm nx g @gentlemans-stack/nx-plugin:deployable-service <name> --contracts=<c> 
 pnpm nx g @gentlemans-stack/nx-plugin:deployable-service <name> --auth=iam  # callers resolved through iam-service sessions (default dev)
 pnpm nx g @gentlemans-stack/nx-plugin:deployable-service <name> --platform=gcp --deploy=cloud-run  # + auth-firebase dep, cloud-run.config.sh, `nx deploy`
 pnpm nx g @gentlemans-stack/nx-plugin:deployable-web-app <name> --design-system
+pnpm nx g @gentlemans-stack/nx-plugin:mcp-server <name> --contractsPackage=<pkg> --accessPolicyImport=<pkg> --tokenPrefixImport=<pkg> --envPrefix=<PREFIX>  # stdio MCP server from an oRPC contract
 pnpm nx g @gentlemans-stack/nx-plugin:mobile-app <name>      # new Flutter app themed from ui-libs/design-tokens
 pnpm nx g @gentlemans-stack/nx-plugin:mobile-app-rename <name> --newName=<n> --orgId=<org>  # rename app / bundle id everywhere
 pnpm nx run design-tokens:generate                            # regenerate web CSS + Flutter theme from tokens.json

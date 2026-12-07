@@ -1,0 +1,13 @@
+import { <%= contractExport %> } from "<%- contractsPackage %>";
+import type { ApiCall } from "../api-client";
+import { generateContractTools } from "./generate";
+import type { Logger, TokenScope, ToolDefinition } from "./types";
+
+/** Tool names (for example `user_upsert_me`) that are never offered, whatever the token's scope. */
+const EXCLUDED_TOOLS: ReadonlySet<string> = new Set();
+
+/** The contract's tools for the token's scope, plus a shutdown hook for tools that hold resources. */
+export const createToolSet = ({ call, scope }: { call: ApiCall; logger: Logger; scope: TokenScope }) => {
+	const tools: ToolDefinition[] = [...generateContractTools({ call, exclude: EXCLUDED_TOOLS, router: <%= contractExport %>, scope })];
+	return { closeAll: (): Promise<void> => Promise.resolve(), tools };
+};

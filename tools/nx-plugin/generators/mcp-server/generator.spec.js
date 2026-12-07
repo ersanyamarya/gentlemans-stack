@@ -1,0 +1,132 @@
+const assert = require("node:assert/strict");
+const { describe, it } = require("node:test");
+const { createTreeWithEmptyWorkspace } = require("@nx/devkit/testing");
+const { mcpServerGenerator } = require("./generator");
+
+const LOWERCASE_ERROR = /lowercase/;
+const ENV_PREFIX_ERROR = /envPrefix must be/;
+const CONTRACTS_ERROR = /contractsPackage must be/;
+const URL_ERROR = /defaultApiUrl must be/;
+const EXISTS_ERROR = /already exists/;
+
+const OPTIONS = {
+	accessPolicyImport: "@gentlemans-stack/rbac-model",
+	contractsPackage: "@gentlemans-stack/todo-contracts",
+	envPrefix: "TODO",
+	name: "todo-mcp",
+	tokenPrefixImport: "@gentlemans-stack/user-model/access-token",
+};
+
+const createTree = () => {
+	const tree = createTreeWithEmptyWorkspace();
+	tree.write("tsconfig.json", '{"extends":"./tsconfig.base.json","files":[],"references":[]}\n');
+	tree.write("contracts/todo-contracts/package.json", '{"name":"@gentlemans-stack/todo-contracts"}\n');
+	tree.write("models/rbac-model/package.json", '{"name":"@gentlemans-stack/rbac-model"}\n');
+	return tree;
+};
+
+const readJson = (tree, path) => JSON.parse(tree.read(path, "utf8"));
+const read = (tree, path) => tree.read(path, "utf8");
+
+describe("mcpServerGenerator", () => {
+	it("writes the server files and registers the project", async () => {
+		const tree = createTree();
+		await mcpServerGenerator(tree, OPTIONS);
+
+		for (const file of [
+			"README.md",
+			"package.json",
+			"scripts/build-npm.mjs",
+			"src/api-client.ts",
+			"src/config.ts",
+			"src/errors.ts",
+			"src/main.ts",
+			"src/redact.ts",
+			"src/server.ts",
+			"src/tools/generate.ts",
+			"src/tools/index.ts",
+			"src/tools/policy.ts",
+			"src/tools/types.ts",
+			"tsconfig.app.json",
+			"tsconfig.json",
+			"tsconfig.spec.json",
+			"vitest.config.mts",
+		]) {
+			assert.ok(tree.exists(`tools/todo-mcp/${file}`), file);
+		}
+
+		const packageJson = readJson(tree, "tools/todo-mcp/package.json");
+		assert.equal(packageJson.name, "@gentlemans-stack/todo-mcp");
+		assert.equal(packageJson.private, true);
+		assert.equal(packageJson.dependencies["@modelcontextprotocol/sdk"], "catalog:");
+		assert.equal(packageJson.dependencies["@gentlemans-stack/todo-contracts"], "workspace:*");
+		assert.equal(packageJson.dependencies["@gentlemans-stack/rbac-model"], "workspace:*");
+		assert.equal(packageJson.dependencies["@gentlemans-stack/user-model"], "workspace:*");
+		assert.equal(packageJson.nx.name, "todo-mcp");
+		assert.equal(packageJson.nx.targets.build.executor, "@nx/esbuild:esbuild");
+		assert.equal(packageJson.nx.targets.build.options.outputPath, "tools/todo-mcp/dist");
+		assert.equal(packageJson.nx.targets["build-npm"].options.command, "node tools/todo-mcp/scripts/build-npm.mjs");
+		assert.equal(packageJson.nx.targets["publish-npm"].defaultConfiguration, "dry-run");
+		assert.equal(packageJson.nx.targets["publish-npm"].configurations.release.command, "npm publish");
+
+		assert.deepEqual(
+			readJson(tree, "tools/todo-mcp/tsconfig.app.json").references,
+			[{ path: "../../contracts/todo-contracts/tsconfig.lib.json" }, { path: "../../models/rbac-model/tsconfig.lib.json" }],
+			"only workspace packages that exist are referenced"
+		);
+		assert.ok(readJson(tree, "tsconfig.json").references.some(({ path }) => path === "./tools/todo-mcp"));
+		assert.ok(read(tree, "tools/todo-mcp/vitest.config.mts").includes("node_modules/.vite/tools/todo-mcp"));
+	});
+
+	it("substitutes the env prefix, imports and contract export", async () => {
+		const tree = createTree();
+		await mcpServerGenerator(tree, { ...OPTIONS, contractExport: "todoContract" });
+
+		const config = read(tree, "tools/todo-mcp/src/config.ts");
+		assert.ok(config.includes('import { ACCESS_TOKEN_PREFIX } from "@gentlemans-stack/user-model/access-token"'));
+		for (const variable of ["TODO_TOKEN", "TODO_API_URL", "TODO_LOG_LEVEL", "TODO_TOKEN_SCOPE"]) {
+			assert.ok(config.includes(variable), variable);
+		}
+		assert.ok(read(tree, "tools/todo-mcp/src/main.ts").includes("declare const TODO_MCP_VERSION"));
+		assert.ok(read(tree, "tools/todo-mcp/scripts/build-npm.mjs").includes("define: { TODO_MCP_VERSION:"));
+		assert.ok(read(tree, "tools/todo-mcp/scripts/build-npm.mjs").includes('outfile: join(outDir, "bin/todo-mcp.js")'));
+		assert.ok(read(tree, "tools/todo-mcp/src/tools/policy.ts").includes('from "@gentlemans-stack/rbac-model"'));
+		const index = read(tree, "tools/todo-mcp/src/tools/index.ts");
+		assert.ok(index.includes('import { todoContract } from "@gentlemans-stack/todo-contracts"'));
+		assert.ok(index.includes("router: todoContract"));
+		assert.ok(read(tree, "tools/todo-mcp/src/errors.ts").includes("Set TODO_TOKEN in the MCP client config"));
+
+		for (const file of tree.listChanges().filter(({ path }) => path.startsWith("tools/todo-mcp/"))) {
+			const text = file.content.toString();
+			assert.ok(!(text.includes("<%") || text.includes("replaced in")), `${file.path} has unrendered template text`);
+		}
+	});
+
+	it("requires the API URL unless a default is given", async () => {
+		const required = createTree();
+		await mcpServerGenerator(required, OPTIONS);
+		const requiredConfig = read(required, "tools/todo-mcp/src/config.ts");
+		assert.ok(!requiredConfig.includes("DEFAULT_API_URL"));
+		assert.ok(requiredConfig.includes("TODO_API_URL is not set"));
+
+		const withDefault = createTree();
+		await mcpServerGenerator(withDefault, { ...OPTIONS, defaultApiUrl: "https://api.todo.example/" });
+		const defaultConfig = read(withDefault, "tools/todo-mcp/src/config.ts");
+		assert.ok(defaultConfig.includes('export const DEFAULT_API_URL = "https://api.todo.example";'));
+		assert.ok(defaultConfig.includes("env.TODO_API_URL || DEFAULT_API_URL"));
+		assert.ok(read(withDefault, "tools/todo-mcp/README.md").includes("`https://api.todo.example`"));
+	});
+
+	it("rejects bad names and options", async () => {
+		await assert.rejects(mcpServerGenerator(createTree(), { ...OPTIONS, name: "Bad_Name" }), LOWERCASE_ERROR);
+		await assert.rejects(mcpServerGenerator(createTree(), { ...OPTIONS, envPrefix: "todo" }), ENV_PREFIX_ERROR);
+		await assert.rejects(mcpServerGenerator(createTree(), { ...OPTIONS, contractsPackage: 'x"; evil' }), CONTRACTS_ERROR);
+		await assert.rejects(mcpServerGenerator(createTree(), { ...OPTIONS, defaultApiUrl: 'ftp://x"' }), URL_ERROR);
+	});
+
+	it("rejects an existing project root", async () => {
+		const tree = createTree();
+		tree.write("tools/todo-mcp/package.json", "{}\n");
+		await assert.rejects(mcpServerGenerator(tree, OPTIONS), EXISTS_ERROR);
+	});
+});

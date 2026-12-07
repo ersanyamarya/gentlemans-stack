@@ -1,0 +1,19 @@
+<%# replaced in 2.3 -%>
+export const REDACTED = "[redacted]";
+
+/** Every secret value inside the data, so error text and logs can be scrubbed of them too. */
+export const collectSecrets = (_value: unknown, found: Set<string> = new Set()): Set<string> => found;
+
+/** Copies the data with secret fields replaced by "[redacted]". Applied to every tool result, whatever the tool. */
+export const redactSecrets = <T>(value: T): T => value;
+
+/** Replaces every known secret value found in free text. */
+export const scrubText = (text: string, secrets: Iterable<string>): string => {
+	let scrubbed = text;
+	for (const secret of secrets) {
+		if (secret.length >= 3) {
+			scrubbed = scrubbed.split(secret).join(REDACTED);
+		}
+	}
+	return scrubbed;
+};

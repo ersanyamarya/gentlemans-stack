@@ -1,0 +1,52 @@
+# <%= projectName %>
+
+A [Model Context Protocol](https://modelcontextprotocol.io) server over stdio. It turns the procedures of the `<%= contractExport %>`
+oRPC contract (`<%- contractsPackage %>`) into tools for an AI client, and calls the service's `/rpc` endpoint with a personal access
+token. Which procedures become tools follows the access policy in `<%- accessPolicyImport %>`: a `read` token gets the read-only
+ones, a `write` token also the others.
+
+## API
+
+This package exports no library API. It is a server: its entry point is `src/main.ts`, and its configuration is in `src/config.ts`.
+
+## Set up
+
+You need Node.js 20 or later and a personal access token (it starts with the prefix from `<%- tokenPrefixImport %>`).
+
+```json
+{
+  "mcpServers": {
+    "<%= projectName %>": {
+      "args": ["-y", "@gentlemans-stack/<%= projectName %>"],
+      "command": "npx",
+      "env": { "<%= envPrefix %>_TOKEN": "<token>" }
+    }
+  }
+}
+```
+
+| Variable | Required | Default | |
+| --- | --- | --- | --- |
+| `<%= envPrefix %>_TOKEN` | yes | | Your personal access token |
+<% if (hasDefaultApiUrl) { %>| `<%= envPrefix %>_API_URL` | no | `<%- defaultApiUrl %>` | API root. A pasted `/api` or `/rpc` suffix is dropped. |
+<% } else { %>| `<%= envPrefix %>_API_URL` | yes | | API root. A pasted `/api` or `/rpc` suffix is dropped. |
+<% } %>| `<%= envPrefix %>_TOKEN_SCOPE` | no | `write` | `read` or `write`: the scope the token was created with. Only the tools that scope can call are offered. |
+| `<%= envPrefix %>_LOG_LEVEL` | no | `info` | `debug`, `info`, `warn` or `error`. Logs go to stderr only. |
+
+The server exits with a message on stderr if the token is missing or has the wrong prefix. If the API rejects the token, the tool
+result says so.
+
+## Develop
+
+```sh
+pnpm nx run <%= projectName %>:typecheck
+pnpm nx run <%= projectName %>:test
+pnpm nx run <%= projectName %>:build        # dist/main.js, to run from source with `node`
+pnpm nx run <%= projectName %>:publish-npm  # builds dist-npm and runs `npm publish --dry-run`
+```
+
+`build-npm` bundles everything into one minified file (`dist-npm/bin/<%= projectName %>.js`) with no runtime dependencies. Pass
+`--configuration=release` to `publish-npm` to publish for real.
+
+stdout is the MCP channel, so nothing else may write there: `main.ts` points `console.log` and evlog's native stdout writer at
+stderr before logging starts.

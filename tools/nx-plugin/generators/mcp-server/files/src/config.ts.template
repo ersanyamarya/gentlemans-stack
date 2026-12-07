@@ -1,0 +1,56 @@
+import { ACCESS_TOKEN_PREFIX } from "<%- tokenPrefixImport %>";
+import type { TokenScope } from "./tools/types";
+
+<% if (hasDefaultApiUrl) { %>/** API root used when <%= envPrefix %>_API_URL is not set. The oRPC routes live under `/rpc`. */
+export const DEFAULT_API_URL = <%- JSON.stringify(defaultApiUrl) %>;
+<% } %>
+export const LOG_LEVELS = ["debug", "info", "warn", "error"] as const;
+export type LogLevel = (typeof LOG_LEVELS)[number];
+
+export const TOKEN_SCOPES = ["read", "write"] as const satisfies readonly TokenScope[];
+
+export type McpConfig = {
+	apiUrl: string;
+	logLevel: LogLevel;
+	/** The scope the token was created with: only the tools that scope may call are offered. */
+	scope: TokenScope;
+	token: string;
+};
+
+export class ConfigError extends Error {}
+
+/** Drops a trailing slash and a pasted `/api` or `/rpc` suffix, so an API base URL copied from an app's `.env` works too. */
+const TRAILING_SLASHES = /\/+$/;
+const PASTED_ROUTE_SUFFIX = /\/(api|rpc)$/;
+
+export const normalizeApiUrl = (raw: string): string => raw.trim().replace(TRAILING_SLASHES, "").replace(PASTED_ROUTE_SUFFIX, "");
+
+export const loadConfig = (env: Record<string, string | undefined>): McpConfig => {
+	const token = env.<%= envPrefix %>_TOKEN?.trim();
+	if (!token) {
+		throw new ConfigError("<%= envPrefix %>_TOKEN is not set. Create a personal access token in the app and put it in the MCP client config.");
+	}
+	if (!token.startsWith(ACCESS_TOKEN_PREFIX)) {
+		throw new ConfigError(`<%= envPrefix %>_TOKEN must be a personal access token that starts with "${ACCESS_TOKEN_PREFIX}".`);
+	}
+
+<% if (hasDefaultApiUrl) { %>	const apiUrl = normalizeApiUrl(env.<%= envPrefix %>_API_URL || DEFAULT_API_URL);
+<% } else { %>	const rawApiUrl = env.<%= envPrefix %>_API_URL?.trim();
+	if (!rawApiUrl) {
+		throw new ConfigError("<%= envPrefix %>_API_URL is not set. Set it to the API root, for example https://api.example.com.");
+	}
+	const apiUrl = normalizeApiUrl(rawApiUrl);
+<% } %>	if (!URL.canParse(apiUrl)) {
+		throw new ConfigError("<%= envPrefix %>_API_URL is not a valid URL.");
+	}
+
+	const requestedLevel = env.<%= envPrefix %>_LOG_LEVEL as LogLevel | undefined;
+	const logLevel = requestedLevel && LOG_LEVELS.includes(requestedLevel) ? requestedLevel : "info";
+
+	const requestedScope = env.<%= envPrefix %>_TOKEN_SCOPE?.trim() || "write";
+	if (!TOKEN_SCOPES.includes(requestedScope as TokenScope)) {
+		throw new ConfigError(`<%= envPrefix %>_TOKEN_SCOPE must be "read" or "write", not "${requestedScope}".`);
+	}
+
+	return { apiUrl, logLevel, scope: requestedScope as TokenScope, token };
+};

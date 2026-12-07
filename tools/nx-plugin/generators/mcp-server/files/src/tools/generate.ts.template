@@ -1,0 +1,42 @@
+<%# replaced in 2.3 -%>
+import { isContractProcedure } from "@orpc/contract";
+import { z } from "zod";
+import type { ApiCall } from "../api-client";
+import { EMPTY_INPUT_SCHEMA, type JsonSchema, type TokenScope, type ToolDefinition } from "./types";
+
+type ContractNode = Record<string, unknown>;
+
+type ProcedureDef = {
+	inputSchema?: z.ZodType;
+	meta?: { intent?: string };
+	route?: { description?: string; summary?: string; tags?: string[] };
+};
+
+const toSnakeCase = (segment: string): string => segment.replace(/([a-z0-9])([A-Z])/g, "$1_$2").toLowerCase();
+
+/** `["squad", "inviteCode"]` becomes `squad_invite_code`. */
+export const toolNameFor = (path: readonly string[]): string => path.map(toSnakeCase).join("_");
+
+/** Zod to JSON Schema for the model, input side. */
+export const toInputJsonSchema = (schema: z.ZodType): JsonSchema => {
+	const resolved = z.toJSONSchema(schema, { io: "input", unrepresentable: "any" }) as JsonSchema;
+	return resolved.type === "object" ? resolved : { ...EMPTY_INPUT_SCHEMA };
+};
+
+/** All contract procedures with their router path. */
+export const walkContract = (router: ContractNode, prefix: readonly string[] = []): { def: ProcedureDef; path: string[] }[] =>
+	Object.entries(router).flatMap(([key, node]) => {
+		const path = [...prefix, key];
+		if (isContractProcedure(node as never)) {
+			return [{ def: (node as { "~orpc": ProcedureDef })["~orpc"], path }];
+		}
+		return node && typeof node === "object" ? walkContract(node as ContractNode, path) : [];
+	});
+
+/** One tool per contract procedure the token's scope can use. Offers no tools yet. */
+export const generateContractTools = (_options: {
+	call: ApiCall;
+	exclude?: ReadonlySet<string>;
+	router: ContractNode;
+	scope: TokenScope;
+}): ToolDefinition[] => [];
