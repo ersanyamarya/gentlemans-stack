@@ -1,27 +1,189 @@
-<%# replaced in 2.3 -%>
 import { isContractProcedure } from "@orpc/contract";
 import { z } from "zod";
 import type { ApiCall } from "../api-client";
+import { ToolError } from "../errors";
+import { isIntentAllowed } from "./policy";
 import { EMPTY_INPUT_SCHEMA, type JsonSchema, type TokenScope, type ToolDefinition } from "./types";
 
 type ContractNode = Record<string, unknown>;
 
 type ProcedureDef = {
-	inputSchema?: z.ZodType;
-	meta?: { intent?: string };
-	route?: { description?: string; summary?: string; tags?: string[] };
+	inputSchema?: unknown;
+	meta?: { intent?: unknown };
+	route?: { description?: string; inputStructure?: "compact" | "detailed"; summary?: string; tags?: readonly string[] };
 };
+
+/** Why a contract procedure did not become a tool. */
+export type SkipReason = "excluded" | "hand-written" | "no-intent" | "scope" | "unsupported-input" | "web";
+
+export type SkippedProcedure = { detail?: string; name: string; reason: SkipReason };
+
+/**
+ * How the tool's flat arguments become the procedure's input:
+ * - `none`: the procedure takes no input; it is called with nothing.
+ * - `empty`: a `detailed` input with no keys; it is called with `{}`.
+ * - `flat`: a `compact` input (the default structure); the arguments are the input.
+ * - `wrapped`: a `detailed` input with exactly one key, `body` or `query`; the arguments become `{ [key]: args }`.
+ * - `unsupported`: anything else (both `body` and `query`, `params`, `headers`, a non-object input). No tool is made, so a
+ *   shape this file does not understand is never guessed at; write the tool by hand if it is needed.
+ */
+type InputPlan =
+	| { inputSchema: JsonSchema; kind: "empty" }
+	| { inputSchema: JsonSchema; kind: "none" }
+	| { inputSchema: JsonSchema; kind: "flat"; schema: z.ZodType }
+	| { inputSchema: JsonSchema; key: "body" | "query"; kind: "wrapped"; schema: z.ZodType }
+	| { detail: string; kind: "unsupported" };
+
+type SupportedPlan = Exclude<InputPlan, { kind: "unsupported" }>;
+
+const WEB_TAG = "Web";
+const UNWRAPPED_KEYS = ["body", "query"] as const;
+const LOCAL_REF_PREFIX = "#/$defs/";
 
 const toSnakeCase = (segment: string): string => segment.replace(/([a-z0-9])([A-Z])/g, "$1_$2").toLowerCase();
 
 /** `["squad", "inviteCode"]` becomes `squad_invite_code`. */
 export const toolNameFor = (path: readonly string[]): string => path.map(toSnakeCase).join("_");
 
-/** Zod to JSON Schema for the model, input side. */
-export const toInputJsonSchema = (schema: z.ZodType): JsonSchema => {
-	const resolved = z.toJSONSchema(schema, { io: "input", unrepresentable: "any" }) as JsonSchema;
-	return resolved.type === "object" ? resolved : { ...EMPTY_INPUT_SCHEMA };
+const isZodSchema = (value: unknown): value is z.ZodType =>
+	typeof value === "object" && value !== null && "_zod" in value && typeof (value as z.ZodType).safeParseAsync === "function";
+
+const zodTypeOf = (schema: z.ZodType): string => (schema as { _zod: { def: { type: string } } })._zod.def.type;
+
+/** `z.object({ body: X.optional() })` describes the same arguments as `X`. */
+const unwrapOptional = (schema: z.ZodType): z.ZodType =>
+	zodTypeOf(schema) === "optional" ? (schema as unknown as z.ZodOptional<z.ZodType>).unwrap() : schema;
+
+/**
+ * Replaces local `$ref`s with their definitions and drops `$defs` and `$schema`, because MCP clients expect a plain object
+ * schema. A recursive reference is replaced by `{}` (any value) instead of looping; the API still validates it.
+ */
+const inlineRefs = (root: Record<string, unknown>): unknown => {
+	const defs = (root.$defs ?? {}) as Record<string, unknown>;
+	const inline = (node: unknown, seen: ReadonlySet<string>): unknown => {
+		if (Array.isArray(node)) {
+			return node.map((item) => inline(item, seen));
+		}
+		if (!node || typeof node !== "object") {
+			return node;
+		}
+		const record = node as Record<string, unknown>;
+		if (typeof record.$ref === "string") {
+			const id = record.$ref.startsWith(LOCAL_REF_PREFIX) ? record.$ref.slice(LOCAL_REF_PREFIX.length) : undefined;
+			if (id === undefined || seen.has(id) || !Object.hasOwn(defs, id)) {
+				return {};
+			}
+			return inline(defs[id], new Set([...seen, id]));
+		}
+		const copy: Record<string, unknown> = {};
+		for (const [key, value] of Object.entries(record)) {
+			if (key !== "$defs" && key !== "$schema") {
+				copy[key] = inline(value, seen);
+			}
+		}
+		return copy;
+	};
+	return inline(root, new Set());
 };
+
+/**
+ * Zod to JSON Schema for the model: input side, no `$ref`s. Returns undefined unless the input is an object. An object that
+ * strips unknown keys (Zod's default) gets `additionalProperties: false`, so the server rejects a misspelled argument instead
+ * of dropping it silently; a `z.looseObject` keeps accepting extra keys.
+ */
+export const toInputJsonSchema = (schema: z.ZodType): JsonSchema | undefined => {
+	const raw = z.toJSONSchema(schema, { io: "input", unrepresentable: "any" }) as Record<string, unknown>;
+	const resolved = inlineRefs(raw) as JsonSchema;
+	if (resolved.type !== "object") {
+		return;
+	}
+	return { additionalProperties: false, properties: {}, ...resolved };
+};
+
+const NOT_AN_OBJECT: InputPlan = { detail: "the tool arguments would not be an object", kind: "unsupported" };
+
+const planInput = (def: ProcedureDef): InputPlan => {
+	const schema = def.inputSchema;
+	if (schema === undefined) {
+		return { inputSchema: { ...EMPTY_INPUT_SCHEMA }, kind: "none" };
+	}
+	if (!isZodSchema(schema)) {
+		return { detail: "the input is not a Zod schema", kind: "unsupported" };
+	}
+	if (def.route?.inputStructure !== "detailed") {
+		const inputSchema = toInputJsonSchema(schema);
+		return inputSchema ? { inputSchema, kind: "flat", schema } : NOT_AN_OBJECT;
+	}
+	if (zodTypeOf(schema) !== "object") {
+		return { detail: "a detailed input must be a z.object", kind: "unsupported" };
+	}
+	const shape = (schema as unknown as z.ZodObject).shape as Record<string, z.ZodType>;
+	const keys = Object.keys(shape);
+	if (keys.length === 0) {
+		return { inputSchema: { ...EMPTY_INPUT_SCHEMA }, kind: "empty" };
+	}
+	const [key] = keys as ["body" | "query"];
+	if (keys.length !== 1 || !UNWRAPPED_KEYS.includes(key)) {
+		return {
+			detail: `a detailed input with keys ${keys.join(", ")} (only one of body or query is supported)`,
+			kind: "unsupported",
+		};
+	}
+	const inner = unwrapOptional(shape[key]);
+	const inputSchema = toInputJsonSchema(inner);
+	return inputSchema ? { inputSchema, key, kind: "wrapped", schema: inner } : NOT_AN_OBJECT;
+};
+
+/** The policy reasons a procedure is not offered, checked before its input is looked at. */
+const policySkipReason = ({
+	def,
+	exclude,
+	handWritten,
+	intent,
+	name,
+	scope,
+}: {
+	def: ProcedureDef;
+	exclude: ReadonlySet<string>;
+	handWritten: ReadonlySet<string>;
+	intent: string;
+	name: string;
+	scope: TokenScope;
+}): SkipReason | undefined => {
+	if (def.route?.tags?.includes(WEB_TAG)) {
+		return "web";
+	}
+	if (exclude.has(name)) {
+		return "excluded";
+	}
+	if (handWritten.has(name)) {
+		return "hand-written";
+	}
+	return isIntentAllowed(intent, scope) ? undefined : "scope";
+};
+
+const describeIssues = (issues: readonly z.core.$ZodIssue[]): string =>
+	issues.map((issue) => (issue.path.length > 0 ? `${issue.path.join(".")}: ${issue.message}` : issue.message)).join("; ");
+
+/**
+ * Checks the arguments with the procedure's own schema before calling the API, so a bad call fails with a clear message.
+ * The raw arguments are sent, not the parsed ones: the API validates again and applies its own defaults and transforms.
+ */
+const createHandler =
+	(call: ApiCall, path: readonly string[], plan: SupportedPlan): ToolDefinition["handler"] =>
+	async (args) => {
+		if (plan.kind === "none") {
+			return call(path, undefined);
+		}
+		if (plan.kind === "empty") {
+			return call(path, {});
+		}
+		const parsed = await plan.schema.safeParseAsync(args);
+		if (!parsed.success) {
+			throw new ToolError(`Invalid input: ${describeIssues(parsed.error.issues)}`);
+		}
+		return call(path, plan.kind === "wrapped" ? { [plan.key]: args } : args);
+	};
 
 /** All contract procedures with their router path. */
 export const walkContract = (router: ContractNode, prefix: readonly string[] = []): { def: ProcedureDef; path: string[] }[] =>
@@ -33,10 +195,71 @@ export const walkContract = (router: ContractNode, prefix: readonly string[] = [
 		return node && typeof node === "object" ? walkContract(node as ContractNode, path) : [];
 	});
 
-/** One tool per contract procedure the token's scope can use. Offers no tools yet. */
-export const generateContractTools = (_options: {
+const assertKnownNames = (label: string, names: ReadonlySet<string>, known: ReadonlySet<string>) => {
+	const unknown = [...names].filter((name) => !known.has(name));
+	if (unknown.length > 0) {
+		throw new Error(`${label} names no contract procedure: ${unknown.join(", ")}. Fix the list in src/tools/index.ts.`);
+	}
+};
+
+/**
+ * One tool per contract procedure the token's scope can use. A procedure is left out (and reported in `skipped`) when it has
+ * no `meta.intent`, is tagged `Web`, is in `exclude` or `handWritten`, its intent is not allowed for `scope` by the
+ * project's access policy, or its input shape is not one `planInput` understands. Throws when two procedures map to one
+ * tool name, or when `exclude` or `handWritten` names a procedure that does not exist (a typo must not expose a tool).
+ */
+export const generateContractTools = ({
+	call,
+	exclude = new Set(),
+	handWritten = new Set(),
+	router,
+	scope,
+}: {
 	call: ApiCall;
 	exclude?: ReadonlySet<string>;
+	handWritten?: ReadonlySet<string>;
 	router: ContractNode;
 	scope: TokenScope;
-}): ToolDefinition[] => [];
+}): { skipped: SkippedProcedure[]; tools: ToolDefinition[] } => {
+	const procedures = walkContract(router).map((procedure) => ({ ...procedure, name: toolNameFor(procedure.path) }));
+	const names = new Set<string>();
+	for (const { name } of procedures) {
+		if (names.has(name)) {
+			throw new Error(`Two contract procedures map to the tool name ${name}.`);
+		}
+		names.add(name);
+	}
+	assertKnownNames("The exclude list", exclude, names);
+	assertKnownNames("The hand-written list", handWritten, names);
+
+	const skipped: SkippedProcedure[] = [];
+	const tools: ToolDefinition[] = [];
+	for (const { def, name, path } of procedures) {
+		const intent = def.meta?.intent;
+		if (typeof intent !== "string" || intent === "") {
+			skipped.push({ name, reason: "no-intent" });
+			continue;
+		}
+		const reason = policySkipReason({ def, exclude, handWritten, intent, name, scope });
+		if (reason) {
+			skipped.push({ name, reason });
+			continue;
+		}
+		const plan = planInput(def);
+		if (plan.kind === "unsupported") {
+			skipped.push({ detail: plan.detail, name, reason: "unsupported-input" });
+			continue;
+		}
+
+		const summary = [def.route?.summary, def.route?.description].filter(Boolean).join(". ");
+		tools.push({
+			description: `${summary || name} (intent ${intent})`,
+			handler: createHandler(call, path, plan),
+			inputSchema: plan.inputSchema,
+			intent,
+			name,
+			readOnly: isIntentAllowed(intent, "read"),
+		});
+	}
+	return { skipped, tools };
+};

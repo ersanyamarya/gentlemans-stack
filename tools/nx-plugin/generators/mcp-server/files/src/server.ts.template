@@ -1,19 +1,39 @@
 import { Server } from "@modelcontextprotocol/sdk/server/index.js";
-import { CallToolRequestSchema, ListToolsRequestSchema } from "@modelcontextprotocol/sdk/types.js";
+import { CallToolRequestSchema, ErrorCode, ListToolsRequestSchema, McpError } from "@modelcontextprotocol/sdk/types.js";
+import { ORPCError } from "@orpc/client";
 import { toToolErrorText } from "./errors";
-import { collectSecrets, redactSecrets } from "./redact";
+import { collectSecrets, redactSecrets, scrubText } from "./redact";
 import type { Logger, ToolDefinition } from "./tools/types";
 
 type ToolResult = { content: { text: string; type: "text" }[]; isError?: boolean };
+
+const ERROR_CODE = /^[A-Z][A-Z0-9_]*$/;
 
 const textResult = (text: string, isError = false): ToolResult => ({
 	content: [{ text, type: "text" }],
 	...(isError ? { isError } : {}),
 });
 
+/** The argument problems the tool's JSON Schema can tell without running it: missing required keys and unknown keys. */
+const checkArguments = (tool: ToolDefinition, args: Record<string, unknown>): string | undefined => {
+	const required = (tool.inputSchema.required as string[] | undefined) ?? [];
+	const missing = required.filter((key) => args[key] === undefined);
+	if (missing.length > 0) {
+		return `Invalid input: missing ${missing.join(", ")}.`;
+	}
+	const allowed = Object.keys((tool.inputSchema.properties as Record<string, unknown> | undefined) ?? {});
+	const unexpected =
+		tool.inputSchema.additionalProperties === false ? Object.keys(args).filter((key) => !allowed.includes(key)) : [];
+	if (unexpected.length === 0) {
+		return;
+	}
+	return `Invalid input: unexpected ${unexpected.join(", ")}.${allowed.length > 0 ? ` Allowed: ${allowed.join(", ")}.` : ""}`;
+};
+
 /**
- * Runs one tool: checks required arguments, redacts secrets in the result, maps any failure to an `isError` result.
- * `secrets` (the access token) are scrubbed from error text on top of the ones found in the arguments.
+ * Runs one tool: checks the arguments against its schema, redacts secret fields in the result, maps any failure to an
+ * `isError` result. Every text that leaves (result or error) is scrubbed of `secrets` (the access token) and of the secret
+ * values found in the arguments and the result. The logger only ever gets the tool name and the error's name and code.
  */
 export const runTool = async (
 	tool: ToolDefinition,
@@ -21,20 +41,27 @@ export const runTool = async (
 	logger?: Logger,
 	secrets: readonly string[] = []
 ): Promise<ToolResult> => {
-	const missing = ((tool.inputSchema.required as string[] | undefined) ?? []).filter((key) => args[key] === undefined);
-	if (missing.length > 0) {
-		return textResult(`Invalid input: missing ${missing.join(", ")}.`, true);
+	const known = collectSecrets(args, new Set(secrets));
+	const invalid = checkArguments(tool, args);
+	if (invalid) {
+		return textResult(scrubText(invalid, known), true);
 	}
 	try {
 		const result = await tool.handler(args);
-		return textResult(JSON.stringify(redactSecrets(result) ?? null, null, 2));
+		const text = JSON.stringify(redactSecrets(result) ?? null, null, 2);
+		return textResult(scrubText(text, collectSecrets(result, known)));
 	} catch (error) {
-		// Never log arguments or results: they can carry secrets.
-		logger?.warn({ error: error instanceof Error ? error.name : "unknown", message: "tool failed", tool: tool.name });
-		return textResult(toToolErrorText(error, [...secrets, ...collectSecrets(args)]), true);
+		const code = error instanceof ORPCError && ERROR_CODE.test(error.code) ? error.code : undefined;
+		logger?.warn({ code, error: error instanceof Error ? error.name : "unknown", message: "tool failed", tool: tool.name });
+		return textResult(toToolErrorText(error, known), true);
 	}
 };
 
+/**
+ * The MCP server over a fixed tool list. `tools/call` looks a name up in that same list only, so a tool that was not offered
+ * (hidden by scope, excluded, tagged `Web`) is an unknown tool, whatever its name. It is the low-level `Server`, not
+ * `McpServer`, because the tools come with ready JSON Schemas from the contract, not Zod shapes.
+ */
 export const createMcpServer = ({
 	logger,
 	name,
@@ -45,14 +72,20 @@ export const createMcpServer = ({
 	logger?: Logger;
 	name: string;
 	secrets?: readonly string[];
-	tools: ToolDefinition[];
+	tools: readonly ToolDefinition[];
 	version: string;
 }) => {
-	const byName = new Map(tools.map((tool) => [tool.name, tool]));
+	const byName = new Map<string, ToolDefinition>();
+	for (const tool of tools) {
+		if (byName.has(tool.name)) {
+			throw new Error(`Two tools are named ${tool.name}.`);
+		}
+		byName.set(tool.name, tool);
+	}
 	const server = new Server({ name, version }, { capabilities: { tools: {} } });
 
 	server.setRequestHandler(ListToolsRequestSchema, () => ({
-		tools: tools.map((tool) => ({
+		tools: [...byName.values()].map((tool) => ({
 			annotations: { readOnlyHint: tool.readOnly },
 			description: tool.description,
 			inputSchema: tool.inputSchema as { properties?: Record<string, unknown>; type: "object" },
@@ -61,9 +94,10 @@ export const createMcpServer = ({
 	}));
 
 	server.setRequestHandler(CallToolRequestSchema, (request) => {
+		// A Map, not an object: a name such as `constructor` or `__proto__` cannot reach an inherited property.
 		const tool = byName.get(request.params.name);
 		if (!tool) {
-			return textResult(`Unknown tool: ${request.params.name}`, true);
+			throw new McpError(ErrorCode.InvalidParams, scrubText(`Unknown tool: ${request.params.name}`, secrets));
 		}
 		return runTool(tool, (request.params.arguments ?? {}) as Record<string, unknown>, logger, secrets);
 	});

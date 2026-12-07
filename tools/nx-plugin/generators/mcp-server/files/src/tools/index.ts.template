@@ -1,13 +1,41 @@
 import { <%= contractExport %> } from "<%- contractsPackage %>";
 import type { ApiCall } from "../api-client";
 import { generateContractTools } from "./generate";
+import { isIntentAllowed } from "./policy";
 import type { Logger, TokenScope, ToolDefinition } from "./types";
 
-/** Tool names (for example `user_upsert_me`) that are never offered, whatever the token's scope. */
-const EXCLUDED_TOOLS: ReadonlySet<string> = new Set();
+/**
+ * Tool names (for example `user_upsert_me`) that are never offered, whatever the token's scope. The access policy already
+ * hides what a token may not call; list here what a token may call but an AI client should not (account settings, deletes,
+ * health data). Each name must be a contract procedure: a typo stops the server instead of exposing the tool.
+ */
+export const EXCLUDED_TOOLS: readonly string[] = [];
+
+/**
+ * Contract procedures whose tool is written by hand (in `createHandWrittenTools`) instead of generated, because the generated
+ * one would be wrong or unsafe. Each name must be a contract procedure.
+ */
+export const HAND_WRITTEN_TOOLS: readonly string[] = [];
+
+/**
+ * The hand-written tools. Each declares the intent it calls, and is offered only when the access policy allows that intent
+ * for the token's scope, like a generated tool. Its arguments are checked against its `inputSchema` by the server.
+ */
+const createHandWrittenTools = (_call: ApiCall): ToolDefinition[] => [];
 
 /** The contract's tools for the token's scope, plus a shutdown hook for tools that hold resources. */
-export const createToolSet = ({ call, scope }: { call: ApiCall; logger: Logger; scope: TokenScope }) => {
-	const tools: ToolDefinition[] = [...generateContractTools({ call, exclude: EXCLUDED_TOOLS, router: <%= contractExport %>, scope })];
+export const createToolSet = ({ call, logger, scope }: { call: ApiCall; logger: Logger; scope: TokenScope }) => {
+	const generated = generateContractTools({
+		call,
+		exclude: new Set(EXCLUDED_TOOLS),
+		handWritten: new Set(HAND_WRITTEN_TOOLS),
+		router: <%= contractExport %>,
+		scope,
+	});
+	for (const { detail, name } of generated.skipped.filter(({ reason }) => reason === "unsupported-input")) {
+		logger.warn({ detail, message: "contract procedure has no tool: unsupported input", tool: name });
+	}
+	const handWritten = createHandWrittenTools(call).filter((tool) => isIntentAllowed(tool.intent, scope));
+	const tools: ToolDefinition[] = [...generated.tools, ...handWritten];
 	return { closeAll: (): Promise<void> => Promise.resolve(), tools };
 };

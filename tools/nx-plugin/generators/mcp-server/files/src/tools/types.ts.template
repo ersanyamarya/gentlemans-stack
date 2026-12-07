@@ -5,10 +5,15 @@ export type TokenScope = "read" | "write";
 
 export type ToolDefinition = {
 	description: string;
-	/** Runs the tool. Throws `ToolError` (or anything else) to produce an `isError` result. The result is redacted by the server. */
+	/**
+	 * Runs the tool with arguments the server has already checked against `inputSchema` (required keys, no unknown top-level
+	 * keys). Throws `ToolError` (or anything else) to produce an `isError` result. The result is redacted by the server.
+	 */
 	handler: (args: Record<string, unknown>) => Promise<unknown>;
-	/** JSON Schema of the tool's arguments: the procedure's `body` or `query` schema, unwrapped. */
+	/** JSON Schema of the tool's arguments: the procedure's `body` or `query` schema, unwrapped. Always `type: "object"`. */
 	inputSchema: JsonSchema;
+	/** The contract intent the tool calls. Every tool has one, so the scope filter can never be skipped. */
+	intent: string;
 	name: string;
 	/** True for tools that change nothing (shown to clients as `readOnlyHint`). */
 	readOnly: boolean;
@@ -16,7 +21,7 @@ export type ToolDefinition = {
 
 export const EMPTY_INPUT_SCHEMA: JsonSchema = { additionalProperties: false, properties: {}, type: "object" };
 
-/** The part of an evlog logger the package uses: wide-event objects only. */
+/** The part of an evlog logger the package uses: wide-event objects only. Never pass tool arguments or results to it. */
 export type Logger = {
 	info: (event: Record<string, unknown>) => void;
 	warn: (event: Record<string, unknown>) => void;

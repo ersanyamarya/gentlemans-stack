@@ -30,11 +30,29 @@ You need Node.js 20 or later and a personal access token (it starts with the pre
 | `<%= envPrefix %>_TOKEN` | yes | | Your personal access token |
 <% if (hasDefaultApiUrl) { %>| `<%= envPrefix %>_API_URL` | no | `<%- defaultApiUrl %>` | API root. A pasted `/api` or `/rpc` suffix is dropped. |
 <% } else { %>| `<%= envPrefix %>_API_URL` | yes | | API root. A pasted `/api` or `/rpc` suffix is dropped. |
-<% } %>| `<%= envPrefix %>_TOKEN_SCOPE` | no | `write` | `read` or `write`: the scope the token was created with. Only the tools that scope can call are offered. |
+<% } %>| `<%= envPrefix %>_TOKEN_SCOPE` | no | `read` | `read` or `write`: the scope the token was created with. Only the tools that scope can call are offered, so set `write` for a write token. The API checks the token's real scope on every call either way. |
 | `<%= envPrefix %>_LOG_LEVEL` | no | `info` | `debug`, `info`, `warn` or `error`. Logs go to stderr only. |
 
 The server exits with a message on stderr if the token is missing or has the wrong prefix. If the API rejects the token, the tool
 result says so.
+
+## Tools
+
+Every contract procedure with a `meta.intent` becomes a tool named after its router path in snake_case (`squad.inviteCode` is
+`squad_invite_code`), unless it is tagged `Web`, the scope's access policy does not allow its intent, or it is listed in
+`src/tools/index.ts`. A tool that is not listed cannot be called by name either. The tool's arguments are the procedure's input:
+the `body` or `query` object of a `detailed` input, unwrapped, or the whole input otherwise. A `detailed` input with other
+keys (`params`, `headers`, or both `body` and `query`) gets no tool, with a warning on stderr; write that tool by hand.
+
+What the project edits:
+
+- `EXCLUDED_TOOLS` in `src/tools/index.ts`: tools never offered, whatever the scope.
+- `HAND_WRITTEN_TOOLS` and `createHandWrittenTools` in `src/tools/index.ts`: procedures whose tool is written by hand. A
+  hand-written tool names its intent and follows the same scope rule.
+- `SECRET_FIELD_PATHS` in `src/redact.ts`: key paths such as `["auth", "password"]` whose values are replaced by `[redacted]`
+  in every tool result, at any depth. Those values, and the token, are also scrubbed from error text.
+
+Logs never contain tool arguments or results, only the tool name and the error code.
 
 ## Develop
 

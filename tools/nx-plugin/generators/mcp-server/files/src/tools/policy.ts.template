@@ -1,2 +1,11 @@
-/** The project's rule for which procedures a `read` or `write` access token may call. */
-export { isIntentAllowedForAccessToken } from "<%- accessPolicyImport %>";
+import { isIntentAllowedForAccessToken } from "<%- accessPolicyImport %>";
+import type { TokenScope } from "./types";
+
+type PolicyIntent = Parameters<typeof isIntentAllowedForAccessToken>[0];
+
+/**
+ * The project's rule for which intents a `read` or `write` access token may call. Contract meta types `intent`, so every
+ * intent passed here is one the policy knows. Only a literal `true` allows: anything else hides the tool.
+ */
+export const isIntentAllowed = (intent: string, scope: TokenScope): boolean =>
+	isIntentAllowedForAccessToken(intent as PolicyIntent, scope) === true;

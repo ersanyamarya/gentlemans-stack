@@ -99,7 +99,43 @@ describe("mcpServerGenerator", () => {
 		for (const file of tree.listChanges().filter(({ path }) => path.startsWith("tools/todo-mcp/"))) {
 			const text = file.content.toString();
 			assert.ok(!(text.includes("<%") || text.includes("replaced in")), `${file.path} has unrendered template text`);
+			assert.ok(!text.includes("replaced in 2.3"), `${file.path} still has a skeleton stub`);
 		}
+	});
+
+	it("generates the scope-filtered tools and the redaction the project configures", async () => {
+		const tree = createTree();
+		await mcpServerGenerator(tree, OPTIONS);
+
+		const config = read(tree, "tools/todo-mcp/src/config.ts");
+		assert.ok(config.includes('env.TODO_TOKEN_SCOPE?.trim() || "read"'), "the scope defaults to read");
+		assert.ok(!config.includes('|| "write"'));
+		assert.ok(read(tree, "tools/todo-mcp/README.md").includes("| `TODO_TOKEN_SCOPE` | no | `read` |"));
+
+		const index = read(tree, "tools/todo-mcp/src/tools/index.ts");
+		assert.ok(index.includes("export const EXCLUDED_TOOLS: readonly string[] = [];"));
+		assert.ok(index.includes("export const HAND_WRITTEN_TOOLS: readonly string[] = [];"));
+		assert.ok(index.includes("isIntentAllowed(tool.intent, scope)"), "hand-written tools follow the scope rule");
+
+		const generate = read(tree, "tools/todo-mcp/src/tools/generate.ts");
+		assert.ok(generate.includes('import { isIntentAllowed } from "./policy"'));
+		assert.ok(generate.includes("isContractProcedure"));
+		assert.ok(generate.includes('const WEB_TAG = "Web"'));
+		assert.ok(generate.includes('io: "input"'));
+
+		const policy = read(tree, "tools/todo-mcp/src/tools/policy.ts");
+		assert.ok(policy.includes('import { isIntentAllowedForAccessToken } from "@gentlemans-stack/rbac-model"'));
+		assert.ok(policy.includes("=== true"), "the policy fails closed");
+
+		const redact = read(tree, "tools/todo-mcp/src/redact.ts");
+		assert.ok(redact.includes("export const SECRET_FIELD_PATHS: readonly (readonly string[])[] = [];"));
+		for (const name of ["collectSecrets", "redactSecrets", "scrubText"]) {
+			assert.ok(redact.includes(`export const ${name} =`), name);
+		}
+
+		const server = read(tree, "tools/todo-mcp/src/server.ts");
+		assert.ok(server.includes("ErrorCode.InvalidParams"), "an unknown tool name is a protocol error");
+		assert.ok(read(tree, "tools/todo-mcp/src/main.ts").includes("scrubText(message"));
 	});
 
 	it("requires the API URL unless a default is given", async () => {

@@ -1,19 +1,113 @@
-<%# replaced in 2.3 -%>
 export const REDACTED = "[redacted]";
 
-/** Every secret value inside the data, so error text and logs can be scrubbed of them too. */
-export const collectSecrets = (_value: unknown, found: Set<string> = new Set()): Set<string> => found;
+/**
+ * Key paths of secret fields, for example `[["auth", "password"]]`. A path matches at any depth when it is the suffix of a
+ * value's key path, so `["auth", "password"]` also covers `broker.auth.password`. Array indexes are not part of a key path:
+ * `auth: [{ password }]` matches `["auth", "password"]`. Fill this in for the project's API; the access token is always
+ * scrubbed on top of these.
+ */
+export const SECRET_FIELD_PATHS: readonly (readonly string[])[] = [];
 
-/** Copies the data with secret fields replaced by "[redacted]". Applied to every tool result, whatever the tool. */
-export const redactSecrets = <T>(value: T): T => value;
+/** Secrets shorter than this are not scrubbed from free text: replacing two letters everywhere would wreck the text. */
+const MIN_SCRUB_LENGTH = 3;
 
-/** Replaces every known secret value found in free text. */
-export const scrubText = (text: string, secrets: Iterable<string>): string => {
-	let scrubbed = text;
-	for (const secret of secrets) {
-		if (secret.length >= 3) {
-			scrubbed = scrubbed.split(secret).join(REDACTED);
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+	typeof value === "object" && value !== null && !Array.isArray(value) && !(value instanceof Date);
+
+const endsWithPath = (keyPath: readonly string[], secretPath: readonly string[]): boolean =>
+	secretPath.length > 0 &&
+	secretPath.length <= keyPath.length &&
+	secretPath.every((key, index) => keyPath[keyPath.length - secretPath.length + index] === key);
+
+const isSecretPath = (keyPath: readonly string[], secretPaths: readonly (readonly string[])[]): boolean =>
+	secretPaths.some((secretPath) => endsWithPath(keyPath, secretPath));
+
+/** Every string inside a value: a secret field may hold an object (a key pair), and all of it is secret. */
+const addStrings = (value: unknown, found: Set<string>, seen: Set<object>) => {
+	if (typeof value === "string") {
+		if (value.length > 0) {
+			found.add(value);
 		}
+		return;
+	}
+	if (typeof value !== "object" || value === null || seen.has(value)) {
+		return;
+	}
+	seen.add(value);
+	for (const child of Object.values(value)) {
+		addStrings(child, found, seen);
+	}
+};
+
+/**
+ * Every secret string inside the data (tool arguments or results), so error text and logs can be scrubbed of them too. Does
+ * not include the access token: the server adds it.
+ */
+export const collectSecrets = (
+	value: unknown,
+	found: Set<string> = new Set(),
+	secretPaths: readonly (readonly string[])[] = SECRET_FIELD_PATHS
+): Set<string> => {
+	const seen = new Set<object>();
+	const walk = (node: unknown, keyPath: readonly string[]) => {
+		if (typeof node !== "object" || node === null || seen.has(node)) {
+			return;
+		}
+		seen.add(node);
+		if (Array.isArray(node)) {
+			for (const item of node) {
+				walk(item, keyPath);
+			}
+			return;
+		}
+		for (const [key, child] of Object.entries(node)) {
+			const childPath = [...keyPath, key];
+			if (isSecretPath(childPath, secretPaths)) {
+				addStrings(child, found, new Set());
+			} else {
+				walk(child, childPath);
+			}
+		}
+	};
+	walk(value, []);
+	return found;
+};
+
+/**
+ * Copies the data with every secret field (see `SECRET_FIELD_PATHS`) replaced by "[redacted]" wherever it is set; empty
+ * values (`null`, `undefined`, `""`) stay as they are. Never mutates the input. Applied to every tool result, whatever the
+ * tool. A repeated reference is copied once per place; a cycle (impossible in JSON from the API) becomes "[redacted]".
+ */
+export const redactSecrets = <T>(value: T, secretPaths: readonly (readonly string[])[] = SECRET_FIELD_PATHS): T => {
+	const copy = (node: unknown, keyPath: readonly string[], ancestors: readonly object[]): unknown => {
+		if (typeof node !== "object" || node === null || node instanceof Date) {
+			return node;
+		}
+		if (ancestors.includes(node)) {
+			return REDACTED;
+		}
+		const nextAncestors = [...ancestors, node];
+		if (Array.isArray(node)) {
+			return node.map((item) => copy(item, keyPath, nextAncestors));
+		}
+		// Object.fromEntries defines own properties, so a `__proto__` key in API data stays a plain key.
+		return Object.fromEntries(
+			Object.entries(node).map(([key, child]) => {
+				const childPath = [...keyPath, key];
+				const secret = isSecretPath(childPath, secretPaths) && child !== null && child !== undefined && child !== "";
+				return [key, secret ? REDACTED : copy(child, childPath, nextAncestors)];
+			})
+		);
+	};
+	return isRecord(value) || Array.isArray(value) ? (copy(value, [], []) as T) : value;
+};
+
+/** Replaces every known secret value found in free text, longest first so a secret that contains another is fully removed. */
+export const scrubText = (text: string, secrets: Iterable<string>): string => {
+	const ordered = [...new Set(secrets)].filter((secret) => secret.length >= MIN_SCRUB_LENGTH).sort((a, b) => b.length - a.length);
+	let scrubbed = text;
+	for (const secret of ordered) {
+		scrubbed = scrubbed.split(secret).join(REDACTED);
 	}
 	return scrubbed;
 };

@@ -2,6 +2,7 @@ import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js"
 import { initLogger, log as topLogger } from "evlog";
 import { createApiCall } from "./api-client";
 import { ConfigError, loadConfig } from "./config";
+import { scrubText } from "./redact";
 import { createMcpServer } from "./server";
 import { createToolSet } from "./tools";
 
@@ -19,6 +20,12 @@ console.info = console.error;
 console.debug = console.error;
 (globalThis as { __evlogNativeStdoutWrite?: (text: string) => void }).__evlogNativeStdoutWrite = (text) => {
 	process.stderr.write(text);
+};
+
+/** The API URL for logs: a `user:password@` part, if someone put one there, is left out. */
+const withoutCredentials = (apiUrl: string): string => {
+	const url = new URL(apiUrl);
+	return `${url.origin}${url.pathname}`;
 };
 
 const main = async () => {
@@ -58,12 +65,18 @@ const main = async () => {
 	process.stdin.on("end", onShutdown("stdin closed"));
 
 	await server.connect(new StdioServerTransport());
-	topLogger.info({ apiUrl: config.apiUrl, message: `${SERVICE_NAME} ready`, scope: config.scope, tools: tools.length });
+	topLogger.info({
+		apiUrl: withoutCredentials(config.apiUrl),
+		message: `${SERVICE_NAME} ready`,
+		scope: config.scope,
+		tools: tools.length,
+	});
 };
 
 main().catch((error: unknown) => {
 	const message =
 		error instanceof ConfigError ? error.message : `Failed to start: ${error instanceof Error ? error.message : String(error)}`;
-	process.stderr.write(`${SERVICE_NAME}: ${message}\n`);
+	const token = process.env.<%= envPrefix %>_TOKEN?.trim();
+	process.stderr.write(`${SERVICE_NAME}: ${scrubText(message, token ? [token] : [])}\n`);
 	process.exit(1);
 });

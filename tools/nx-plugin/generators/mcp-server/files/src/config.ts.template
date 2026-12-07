@@ -12,7 +12,7 @@ export const TOKEN_SCOPES = ["read", "write"] as const satisfies readonly TokenS
 export type McpConfig = {
 	apiUrl: string;
 	logLevel: LogLevel;
-	/** The scope the token was created with: only the tools that scope may call are offered. */
+	/** The scope the token was created with (default `read`): only the tools that scope may call are offered. */
 	scope: TokenScope;
 	token: string;
 };
@@ -47,9 +47,11 @@ export const loadConfig = (env: Record<string, string | undefined>): McpConfig =
 	const requestedLevel = env.<%= envPrefix %>_LOG_LEVEL as LogLevel | undefined;
 	const logLevel = requestedLevel && LOG_LEVELS.includes(requestedLevel) ? requestedLevel : "info";
 
-	const requestedScope = env.<%= envPrefix %>_TOKEN_SCOPE?.trim() || "write";
+	// Least privilege: without the variable only read tools are listed. The API enforces the token's real scope either way;
+	// this only decides which tools are offered. The bad value is not echoed: it might be a pasted token.
+	const requestedScope = env.<%= envPrefix %>_TOKEN_SCOPE?.trim() || "read";
 	if (!TOKEN_SCOPES.includes(requestedScope as TokenScope)) {
-		throw new ConfigError(`<%= envPrefix %>_TOKEN_SCOPE must be "read" or "write", not "${requestedScope}".`);
+		throw new ConfigError('<%= envPrefix %>_TOKEN_SCOPE must be "read" or "write".');
 	}
 
 	return { apiUrl, logLevel, scope: requestedScope as TokenScope, token };
