@@ -214,7 +214,7 @@ services/iam-service  Identity: Better Auth (cookie sessions, admin + bearer) mo
 apps/todo-ui         TanStack Start app consuming the contracts via @orpc/tanstack-query
 apps/todo-mobile     Flutter app themed from design-tokens: sign-in against IAM, workspaces and read-only todos
 apps/email-templates React Email authoring/preview workspace (welcome/notification examples)
-tools/nx-plugin      Generators: connector, model, contract, domain, deployable-service, deployable-web-app, mobile-app, docs-site
+tools/nx-plugin      Generators: connector, model, contract, domain, deployable-service, deployable-web-app, mcp-server, mobile-app, docs-site
 tools/image-gen-tools Store screenshots, icons and website images rendered from HTML (Playwright + sharp)
 docs/               Architecture, guides, principles, stack, learnings, backlog, design tokens and Flutter targets (map: docs/README.md)
 scripts/             Node (.mjs) scripts: Docker build/run, dependency sync, IAM boundary check, version bump, kit sync into projects, docs lint,

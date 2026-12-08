@@ -24,6 +24,7 @@ pnpm nx g @gentlemans-stack/nx-plugin:<generator> <name> --dry-run
 | `connector` | `connectors/<name>-connector`, an infrastructure adapter | `redis-connector` |
 | `deployable-service` | `services/<name>`, a Hono and oRPC service (`--contracts`, `--domains` wire existing packages) | `todo-service` |
 | `deployable-web-app` | `apps/<name>`, a TanStack Start app (`--localization`, `--designSystem`) | `todo-ui` |
+| `mcp-server` | `tools/<name>`, a stdio MCP server with one tool per contract procedure (`--contractsPackage`, `--accessPolicyImport`, `--tokenPrefixImport`, `--envPrefix` required; `--contractExport`, `--defaultApiUrl` optional) | |
 | `mobile-app` | `apps/<name>`, a Flutter app; see [adding a mobile app](adding-a-mobile-app.md) | `todo-mobile` |
 | `mobile-app-rename` | Renames a Flutter app everywhere | |
 | `docs-site` | `apps/<name>`, a static docs site like this one | `docs` |

@@ -14,6 +14,29 @@ another doc states it or it stops being true.
 
 ---
 
+## 2026-12-08 — mcp-server: an MCP server generated from a contract
+
+- **`mcp-server` writes a stdio MCP server under `tools/<name>`.** It has one tool per contract procedure that has a
+  `meta.intent`, and each tool calls the service's `/rpc` endpoint with a personal access token.
+- **The tool list is filtered by `<PREFIX>_TOKEN_SCOPE`, but the filter only shapes the list.** It defaults to `read`, and a
+  procedure is listed when the project's `isIntentAllowedForAccessToken` allows its intent for that scope. The API checks
+  the token's real scope on every call, so that check is the guard, not the list.
+- **Tool arguments are unwrapped from `detailed` input.** A `{ body }` or `{ query }` input becomes the object itself. Other
+  keys (`params`, `headers`, or both `body` and `query`) get no tool and a warning on stderr.
+- **A project edits three lists the generator leaves empty.** `EXCLUDED_TOOLS` and `HAND_WRITTEN_TOOLS` in
+  `src/tools/index.ts` (with `createHandWrittenTools`), and `SECRET_FIELD_PATHS` in `src/redact.ts`, whose values are
+  replaced by `[redacted]` in every result.
+- **The stack has no access-token policy module.** The project supplies `accessPolicyImport` (exports
+  `isIntentAllowedForAccessToken`) and `tokenPrefixImport` (exports `ACCESS_TOKEN_PREFIX`); the generator imports them and
+  does not write them.
+- **Follow-up: the `specs.ts` helper is copied into every contracts package.** SquadCred's packages each have a small
+  `specs.ts` that composes `withBearerAuthSpec`, `withMutationResultSpec` and `withResponseSchemaSpec`. It belongs in
+  `libs/contract-kit`.
+- **Follow-up: the `api-endpoints` skill describes the old route style.** It still shows explicit `.route({ path })`
+  contracts. SquadCred moved to path-less RPC-style routes: `inputStructure: "detailed"`, `{ body }` or `{ query }` input,
+  GET only for read-only intents, and one `mainServiceContract` aggregate. Update the skill and the `contract` generator to
+  match.
+
 ## 2026-12-05 — CI: what bit us while building it
 
 - **A reusable workflow must sit at the top of `.github/workflows/`.** GitHub loads no subfolders, so a reusable workflow

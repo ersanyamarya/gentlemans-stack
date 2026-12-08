@@ -80,7 +80,7 @@ The tools that build, check, generate and document the code. Each choice has fiv
 ### Generators
 
 - What we chose. `tools/nx-plugin` ships `model`, `contract`, `domain`, `connector`, `deployable-service`,
-  `deployable-web-app`, `mobile-app` and `mobile-app-rename` generators. New packages are generated, not copied from an
+  `deployable-web-app`, `mcp-server`, `mobile-app` and `mobile-app-rename` generators. New packages are generated, not copied from an
   existing one.
 - Why we chose it. The generators keep every package's shape the same as the workspace grows. The Todo example exists to
   point a generator at and diff against, not as product code.
