@@ -36,7 +36,10 @@ const templateFiles = (dir, base = dir) =>
 		return entry.name.endsWith(".template") ? [path.relative(base, full).replace(TEMPLATE_SUFFIX, "")] : [];
 	});
 
-describe("docs-site templates against apps/docs", () => {
+// A project that synced the generators but has no docs site has nothing to compare against.
+const HAS_APP = fs.existsSync(APP);
+
+describe("docs-site templates against apps/docs", { skip: HAS_APP ? false : "apps/docs does not exist in this project" }, () => {
 	const twins = templateFiles(TEMPLATES).filter((file) => fs.existsSync(path.join(APP, file)));
 
 	it("finds the shared files", () => {

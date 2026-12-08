@@ -4,7 +4,7 @@ const { createTreeWithEmptyWorkspace } = require("@nx/devkit/testing");
 const { deployableWebAppGenerator } = require("./generator");
 
 const SERVICE_NAME = /serviceName: ["']customer-portal["']/;
-const WEB_IMPORT = /import\(["']@gentlemans-stack\/observability\/web["']\)/;
+const WEB_IMPORT = /import\(["']@[\w-]+\/observability\/web["']\)/;
 
 const createWorkspaceTree = () => {
 	const tree = createTreeWithEmptyWorkspace();
