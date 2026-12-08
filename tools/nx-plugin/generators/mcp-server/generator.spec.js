@@ -34,6 +34,7 @@ describe("mcpServerGenerator", () => {
 		await mcpServerGenerator(tree, OPTIONS);
 
 		for (const file of [
+			".gitignore",
 			"README.md",
 			"package.json",
 			"scripts/build-npm.mjs",
@@ -61,6 +62,15 @@ describe("mcpServerGenerator", () => {
 		}
 
 		const packageJson = readJson(tree, "tools/todo-mcp/package.json");
+		assert.deepEqual(
+			Object.keys(packageJson),
+			["name", "version", "private", "dependencies", "devDependencies", "nx"],
+			"keys are in the order Biome sorts package.json"
+		);
+		assert.deepEqual(Object.keys(packageJson.dependencies), Object.keys(packageJson.dependencies).sort());
+		assert.ok(read(tree, "tools/todo-mcp/tsconfig.app.json").includes('"exclude": ["src/**/*.spec.ts"]'));
+		assert.ok(read(tree, "tools/todo-mcp/package.json").includes('"format": [\n'), "package.json keeps arrays expanded");
+		assert.equal(read(tree, "tools/todo-mcp/.gitignore"), "dist-npm\n");
 		assert.equal(packageJson.name, "@gentlemans-stack/todo-mcp");
 		assert.equal(packageJson.private, true);
 		assert.equal(packageJson.dependencies["@modelcontextprotocol/sdk"], "catalog:");

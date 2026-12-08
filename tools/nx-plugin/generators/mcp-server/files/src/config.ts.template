@@ -1,7 +1,7 @@
 import { ACCESS_TOKEN_PREFIX } from "<%- tokenPrefixImport %>";
 import type { TokenScope } from "./tools/types";
-
-<% if (hasDefaultApiUrl) { %>/** API root used when <%= envPrefix %>_API_URL is not set. The oRPC routes live under `/rpc`. */
+<% if (hasDefaultApiUrl) { %>
+/** API root used when <%= envPrefix %>_API_URL is not set. The oRPC routes live under `/rpc`. */
 export const DEFAULT_API_URL = <%- JSON.stringify(defaultApiUrl) %>;
 <% } %>
 export const LOG_LEVELS = ["debug", "info", "warn", "error"] as const;

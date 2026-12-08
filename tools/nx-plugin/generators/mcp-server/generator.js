@@ -15,6 +15,7 @@ const IDENTIFIER_PATTERN = /^[A-Za-z_$][A-Za-z0-9_$]*$/;
 const MODULE_PATTERN = /^(@[a-z0-9][a-z0-9._-]*\/)?[a-z0-9][a-z0-9._-]*(\/[A-Za-z0-9._-]+)*$/;
 const API_URL_PATTERN = /^https?:\/\/[^\s"'`\\]+$/;
 const TRAILING_SLASHES = /\/+$/;
+const TRAILING_COMMA = /,$/;
 const WORKSPACE_PARENTS = ["contracts", "models", "libs", "domains"];
 
 const DEFAULT_CONTRACT_EXPORT = "mainServiceContract";
@@ -107,20 +108,45 @@ const createTargets = (projectRoot) => ({
 });
 
 const createPackageJson = ({ projectName, projectRoot, workspacePackages }) => ({
-	dependencies: {
-		"@modelcontextprotocol/sdk": "catalog:",
-		"@orpc/client": "catalog:",
-		"@orpc/contract": "catalog:",
-		...Object.fromEntries([...workspacePackages].map((name) => [name, "workspace:*"])),
-		evlog: "catalog:",
-		zod: "catalog:",
-	},
+	dependencies: Object.fromEntries(
+		Object.entries({
+			"@modelcontextprotocol/sdk": "catalog:",
+			"@orpc/client": "catalog:",
+			"@orpc/contract": "catalog:",
+			...Object.fromEntries([...workspacePackages].map((name) => [name, "workspace:*"])),
+			evlog: "catalog:",
+			zod: "catalog:",
+		}).sort(([left], [right]) => left.localeCompare(right))
+	),
 	devDependencies: { esbuild: "catalog:", vitest: "catalog:" },
 	name: `@gentlemans-stack/${projectName}`,
 	nx: { name: projectName, targets: createTargets(projectRoot) },
 	private: true,
 	version: "0.0.1",
 });
+
+/** The key order Biome's useSortedPackageJson expects (the rest of the file sorts keys alphabetically). */
+const PACKAGE_JSON_KEY_ORDER = ["name", "version", "private", "dependencies", "devDependencies", "nx"];
+
+const toPackageJsonOrder = (packageJson) => Object.fromEntries(PACKAGE_JSON_KEY_ORDER.map((key) => [key, packageJson[key]]));
+
+const INLINE_STRING_ARRAY = /^( *)("[^"\n]*": )?\[\n((?: +"[^"\n]*",?\n)+) *\](,?)$/gm;
+const JSON_LINE_WIDTH = 80;
+
+/** JSON as the formatter prints it: an array of strings that fits the line width stays on one line. */
+const toFormattedJson = (value) =>
+	`${JSON.stringify(value, null, 2).replace(INLINE_STRING_ARRAY, (match, indent, key, items, comma) => {
+		const inline = `${indent}${key ?? ""}[${items
+			.split("\n")
+			.map((item) => item.trim().replace(TRAILING_COMMA, ""))
+			.filter(Boolean)
+			.join(", ")}]${comma}`;
+		return inline.length <= JSON_LINE_WIDTH ? inline : match;
+	})}\n`;
+
+const writeFormattedJson = (tree, filePath, value) => {
+	tree.write(filePath, toFormattedJson(value));
+};
 
 const createVitestConfig = (projectName) => `import { defineConfig } from "vitest/config";
 
@@ -158,20 +184,24 @@ async function mcpServerGenerator(tree, options) {
 		.filter(Boolean)
 		.map((project) => ({ path: `../../${project}/tsconfig.lib.json` }));
 
-	writeJson(tree, `${projectRoot}/package.json`, createPackageJson({ projectName: fileName, projectRoot, workspacePackages }));
 	writeJson(
+		tree,
+		`${projectRoot}/package.json`,
+		toPackageJsonOrder(createPackageJson({ projectName: fileName, projectRoot, workspacePackages }))
+	);
+	writeFormattedJson(
 		tree,
 		`${projectRoot}/tsconfig.json`,
 		createProjectTsConfig([{ path: "./tsconfig.app.json" }, { path: "./tsconfig.spec.json" }])
 	);
-	writeJson(tree, `${projectRoot}/tsconfig.app.json`, {
+	writeFormattedJson(tree, `${projectRoot}/tsconfig.app.json`, {
 		compilerOptions: { outDir: "dist", rootDir: "src", tsBuildInfoFile: "dist/tsconfig.app.tsbuildinfo", types: ["node"] },
 		exclude: ["src/**/*.spec.ts"],
 		extends: "../../tsconfig.base.json",
 		include: ["src/**/*.ts"],
 		references,
 	});
-	writeJson(tree, `${projectRoot}/tsconfig.spec.json`, {
+	writeFormattedJson(tree, `${projectRoot}/tsconfig.spec.json`, {
 		compilerOptions: {
 			outDir: "./out-tsc/vitest",
 			types: ["vitest/globals", "vitest/importMeta", "vite/client", "node", "vitest"],
@@ -181,6 +211,7 @@ async function mcpServerGenerator(tree, options) {
 		references: [{ path: "./tsconfig.app.json" }],
 	});
 	tree.write(`${projectRoot}/vitest.config.mts`, createVitestConfig(fileName));
+	tree.write(`${projectRoot}/.gitignore`, "dist-npm\n");
 
 	generateFiles(tree, FILES_DIR, projectRoot, {
 		accessPolicyImport: options.accessPolicyImport,
