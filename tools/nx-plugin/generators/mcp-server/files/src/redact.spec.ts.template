@@ -1,0 +1,109 @@
+import { describe, expect, it } from "vitest";
+import { collectSecrets, REDACTED, redactSecrets, SECRET_FIELD_PATHS, scrubText } from "./redact";
+
+const PATHS = [["auth", "password"], ["secret"]] as const;
+
+const broker = {
+	_id: "a".repeat(24),
+	auth: { password: "hunter2", username: "alice" },
+	host: "broker.example.com",
+	secret: { key: "KEY-PEM", passphrase: "keypass" },
+};
+
+describe("SECRET_FIELD_PATHS", () => {
+	it("is a list of key paths", () => {
+		expect(Array.isArray(SECRET_FIELD_PATHS)).toBe(true);
+		for (const path of SECRET_FIELD_PATHS) {
+			expect(path.length).toBeGreaterThan(0);
+		}
+	});
+});
+
+describe("redactSecrets", () => {
+	it("redacts a secret path at any depth and keeps the rest", () => {
+		const redacted = redactSecrets({ items: [{ name: "ws", nested: broker }], top: { auth: { password: "p" } } }, PATHS);
+		const result = redacted.items[0].nested;
+		expect(result.auth).toEqual({ password: REDACTED, username: "alice" });
+		expect(result.secret).toBe(REDACTED);
+		expect(result.host).toBe("broker.example.com");
+		expect(redacted.top.auth.password).toBe(REDACTED);
+	});
+
+	it("matches a path through arrays, whose indexes are not part of the key path", () => {
+		const redacted = redactSecrets({ auth: [{ password: "p1" }, { password: "p2", user: "u" }] }, PATHS);
+		expect(redacted.auth).toEqual([{ password: REDACTED }, { password: REDACTED, user: "u" }]);
+	});
+
+	it("does not match a key that is only part of a path", () => {
+		const input = { other: { password: "visible too" }, password: "visible" };
+		expect(redactSecrets(input, PATHS)).toEqual(input);
+	});
+
+	it("leaves unset secrets alone and does not mutate the input", () => {
+		const input = { auth: { password: null, username: "u" }, secret: "" };
+		expect(redactSecrets(input, PATHS)).toEqual(input);
+		const before = structuredClone(broker);
+		redactSecrets(broker, PATHS);
+		expect(broker).toEqual(before);
+	});
+
+	it("keeps dates and handles primitives", () => {
+		const date = new Date(0);
+		expect(redactSecrets({ at: date, n: 1, s: "x" }, PATHS)).toEqual({ at: date, n: 1, s: "x" });
+		expect(redactSecrets(null, PATHS)).toBeNull();
+		expect(redactSecrets("text", PATHS)).toBe("text");
+	});
+
+	it("keeps a __proto__ key from the API as a plain key and does not pollute prototypes", () => {
+		const input = JSON.parse('{"__proto__":{"secret":"x","other":"y"},"auth":{"password":"p"}}');
+		const redacted = redactSecrets(input, PATHS) as Record<string, unknown>;
+		expect(Object.getPrototypeOf(redacted)).toBe(Object.prototype);
+		expect(Object.hasOwn(redacted, "__proto__")).toBe(true);
+		expect(Object.getOwnPropertyDescriptor(redacted, "__proto__")?.value).toEqual({ other: "y", secret: REDACTED });
+		expect(({} as Record<string, unknown>).secret).toBeUndefined();
+	});
+
+	it("turns a cycle into the redacted marker instead of looping", () => {
+		const cyclic: Record<string, unknown> = { name: "n" };
+		cyclic.self = cyclic;
+		expect(redactSecrets(cyclic, PATHS)).toEqual({ name: "n", self: REDACTED });
+	});
+
+	it("leaves no secret value anywhere in the serialized output", () => {
+		const text = JSON.stringify(redactSecrets([broker], PATHS));
+		for (const secret of collectSecrets(broker, new Set(), PATHS)) {
+			expect(text).not.toContain(secret);
+		}
+	});
+});
+
+describe("collectSecrets", () => {
+	it("collects every string under a secret path, including inside objects and arrays", () => {
+		expect(collectSecrets({ list: [broker] }, new Set(), PATHS)).toEqual(new Set(["hunter2", "KEY-PEM", "keypass"]));
+	});
+
+	it("adds to the given set and ignores empty values", () => {
+		const found = collectSecrets({ auth: { password: "" }, secret: null }, new Set(["existing"]), PATHS);
+		expect(found).toEqual(new Set(["existing"]));
+	});
+
+	it("finds nothing when no path is configured", () => {
+		expect(collectSecrets(broker, new Set(), [])).toEqual(new Set());
+	});
+});
+
+describe("scrubText", () => {
+	it("replaces known secrets in free text", () => {
+		expect(scrubText("bad password hunter2 for alice", collectSecrets(broker, new Set(), PATHS))).toBe(
+			`bad password ${REDACTED} for alice`
+		);
+	});
+
+	it("replaces the longest secret first so one that contains another is fully removed", () => {
+		expect(scrubText("abcdef and abc", ["abc", "abcdef"])).toBe(`${REDACTED} and ${REDACTED}`);
+	});
+
+	it("does not scrub secrets shorter than three characters", () => {
+		expect(scrubText("a is ab", ["ab", "a"])).toBe("a is ab");
+	});
+});

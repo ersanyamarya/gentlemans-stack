@@ -1,0 +1,171 @@
+import { oc } from "@orpc/contract";
+import { describe, expect, it, vi } from "vitest";
+import { z } from "zod";
+import { generateContractTools, toolNameFor } from "./generate";
+import type { TokenScope, ToolDefinition } from "./types";
+
+// The project's real policy comes from its access-policy module. These tests only need the shape of the rule: `read.*`
+// intents are open to a read token, `write.*` intents to a write token, and nothing else is allowed.
+vi.mock("./policy", () => ({
+	isIntentAllowed: (intent: string, scope: "read" | "write") =>
+		intent.startsWith("read.") || (scope === "write" && intent.startsWith("write.")),
+}));
+
+const SCHEMA_REFERENCES = /\$ref|\$defs|\$schema/;
+
+const base = oc.$meta<{ intent?: string }>({});
+const detailed = { inputStructure: "detailed" } as const;
+
+const procedures = {
+	blocked: base.meta({ intent: "admin.blocked" }).route(detailed),
+	noIntent: base.route(detailed),
+	thing: {
+		bothKeys: base
+			.meta({ intent: "read.both" })
+			.route(detailed)
+			.input(z.object({ body: z.object({ a: z.string() }), query: z.object({ b: z.string() }) })),
+		create: base
+			.meta({ intent: "write.create" })
+			.route({ ...detailed, description: "Adds a thing", summary: "Create a thing" })
+			.input(z.object({ body: z.object({ name: z.string() }) })),
+		flat: base.meta({ intent: "read.flat" }).input(z.object({ id: z.string() })),
+		list: base
+			.meta({ intent: "read.list" })
+			.route({ ...detailed, method: "GET" })
+			.input(z.object({ query: z.object({ limit: z.number().optional() }).optional() })),
+		ping: base.meta({ intent: "read.ping" }),
+		secretIntent: base.meta({ intent: "write.secret" }).route(detailed),
+	},
+	web: { page: base.meta({ intent: "read.page" }).route({ ...detailed, tags: ["Web"] }) },
+};
+
+const make = (scope: TokenScope, options: { exclude?: string[]; handWritten?: string[] } = {}) => {
+	const call = vi.fn().mockResolvedValue({ ok: true });
+	const result = generateContractTools({
+		call,
+		exclude: new Set(options.exclude),
+		handWritten: new Set(options.handWritten),
+		router: procedures,
+		scope,
+	});
+	return { call, ...result };
+};
+
+const byName = (tools: ToolDefinition[], name: string): ToolDefinition => {
+	const found = tools.find((candidate) => candidate.name === name);
+	if (!found) {
+		throw new Error(`no tool ${name}`);
+	}
+	return found;
+};
+
+const names = (tools: ToolDefinition[]) => tools.map((entry) => entry.name).sort();
+
+describe("toolNameFor", () => {
+	it("joins the router path in snake_case", () => {
+		expect(toolNameFor(["squad", "inviteCode"])).toBe("squad_invite_code");
+		expect(toolNameFor(["user", "getMe"])).toBe("user_get_me");
+	});
+});
+
+describe("generateContractTools", () => {
+	it("offers the procedures the scope may call and reports why the others are absent", () => {
+		const read = make("read");
+		expect(names(read.tools)).toEqual(["thing_flat", "thing_list", "thing_ping"]);
+		expect(read.skipped).toEqual(
+			expect.arrayContaining([
+				{ name: "blocked", reason: "scope" },
+				{ name: "no_intent", reason: "no-intent" },
+				{ name: "thing_create", reason: "scope" },
+				{ name: "web_page", reason: "web" },
+			])
+		);
+		expect(names(make("write").tools)).toEqual(["thing_create", "thing_flat", "thing_list", "thing_ping", "thing_secret_intent"]);
+	});
+
+	it("leaves out excluded procedures and tools hand-written elsewhere", () => {
+		const { skipped, tools } = make("write", { exclude: ["thing_create"], handWritten: ["thing_ping"] });
+		expect(names(tools)).not.toContain("thing_create");
+		expect(names(tools)).not.toContain("thing_ping");
+		expect(skipped).toEqual(
+			expect.arrayContaining([
+				{ name: "thing_create", reason: "excluded" },
+				{ name: "thing_ping", reason: "hand-written" },
+			])
+		);
+	});
+
+	it("skips a procedure with both body and query and says why", () => {
+		const { skipped, tools } = make("read");
+		expect(names(tools)).not.toContain("thing_both_keys");
+		const entry = skipped.find(({ name }) => name === "thing_both_keys");
+		expect(entry?.reason).toBe("unsupported-input");
+		expect(entry?.detail).toContain("body, query");
+	});
+
+	it("marks a tool read-only when the read scope may call it", () => {
+		const { tools } = make("write");
+		expect(byName(tools, "thing_list").readOnly).toBe(true);
+		expect(byName(tools, "thing_create").readOnly).toBe(false);
+		expect(byName(tools, "thing_create").intent).toBe("write.create");
+	});
+
+	it("describes a tool with the route summary, description and intent", () => {
+		const { tools } = make("write");
+		expect(byName(tools, "thing_create").description).toBe("Create a thing. Adds a thing (intent write.create)");
+		expect(byName(tools, "thing_ping").description).toBe("thing_ping (intent read.ping)");
+	});
+
+	it("unwraps the body or query key into a flat input schema", () => {
+		const { tools } = make("write");
+		const create = byName(tools, "thing_create").inputSchema;
+		expect(create).toMatchObject({
+			additionalProperties: false,
+			properties: { name: { type: "string" } },
+			required: ["name"],
+			type: "object",
+		});
+		expect(create.properties).not.toHaveProperty("body");
+		const list = byName(tools, "thing_list").inputSchema;
+		expect(list.properties).toHaveProperty("limit");
+		expect(list.properties).not.toHaveProperty("query");
+		expect(JSON.stringify([create, list])).not.toMatch(SCHEMA_REFERENCES);
+	});
+
+	it("uses a compact input as it is and gives an input-less procedure an empty schema", () => {
+		const { tools } = make("read");
+		expect(byName(tools, "thing_flat").inputSchema).toMatchObject({ properties: { id: { type: "string" } }, required: ["id"] });
+		expect(byName(tools, "thing_ping").inputSchema).toEqual({ additionalProperties: false, properties: {}, type: "object" });
+	});
+
+	it("re-wraps the arguments under the procedure's key when it calls the API", async () => {
+		const { call, tools } = make("write");
+		await byName(tools, "thing_create").handler({ name: "x" });
+		expect(call).toHaveBeenLastCalledWith(["thing", "create"], { body: { name: "x" } });
+		await byName(tools, "thing_list").handler({ limit: 2 });
+		expect(call).toHaveBeenLastCalledWith(["thing", "list"], { query: { limit: 2 } });
+		await byName(tools, "thing_flat").handler({ id: "1" });
+		expect(call).toHaveBeenLastCalledWith(["thing", "flat"], { id: "1" });
+		await byName(tools, "thing_ping").handler({});
+		expect(call).toHaveBeenLastCalledWith(["thing", "ping"], undefined);
+	});
+
+	it("checks the arguments with the procedure's schema before calling the API", async () => {
+		const { call, tools } = make("write");
+		await expect(byName(tools, "thing_create").handler({ name: 5 })).rejects.toThrow("Invalid input: name");
+		expect(call).not.toHaveBeenCalled();
+	});
+
+	it("fails closed when the exclude or hand-written list names a procedure that does not exist", () => {
+		expect(() => make("read", { exclude: ["thing_creat"] })).toThrow("exclude list names no contract procedure: thing_creat");
+		expect(() => make("read", { handWritten: ["nope"] })).toThrow("hand-written list names no contract procedure: nope");
+	});
+
+	it("fails closed when two procedures map to one tool name", () => {
+		const procedure = base.meta({ intent: "read.x" });
+		const router = { a: { b_c: procedure }, a_b: { c: procedure } };
+		expect(() => generateContractTools({ call: vi.fn(), router, scope: "read" })).toThrow(
+			"Two contract procedures map to the tool name a_b_c"
+		);
+	});
+});

@@ -1,0 +1,89 @@
+import { ACCESS_TOKEN_PREFIX } from "<%- tokenPrefixImport %>";
+import { describe, expect, it } from "vitest";
+import { ConfigError, <% if (hasDefaultApiUrl) { %>DEFAULT_API_URL, <% } %>loadConfig, normalizeApiUrl } from "./config";
+
+const TOKEN = `${ACCESS_TOKEN_PREFIX}abc123`;
+
+const env = (extra: Record<string, string | undefined> = {}) => ({
+	<%= envPrefix %>_API_URL: "https://api.example.com",
+	<%= envPrefix %>_TOKEN: TOKEN,
+	...extra,
+});
+
+const messageOf = (run: () => unknown): string => {
+	try {
+		run();
+	} catch (error) {
+		return error instanceof Error ? error.message : "";
+	}
+	return "";
+};
+
+describe("loadConfig", () => {
+	it("requires a token", () => {
+		expect(() => loadConfig({ <%= envPrefix %>_API_URL: "https://api.example.com" })).toThrow(ConfigError);
+		expect(() => loadConfig(env({ <%= envPrefix %>_TOKEN: "   " }))).toThrow("<%= envPrefix %>_TOKEN is not set");
+	});
+
+	it("rejects tokens that are not personal access tokens", () => {
+		const message = messageOf(() => loadConfig(env({ <%= envPrefix %>_TOKEN: "eyJhbGciOi.payload.signature" })));
+		expect(message).toContain(ACCESS_TOKEN_PREFIX);
+		expect(message).not.toContain("eyJhbGciOi");
+	});
+
+<% if (hasDefaultApiUrl) { %>	it("defaults to the default API URL, the read scope and info logging", () => {
+		expect(loadConfig({ <%= envPrefix %>_TOKEN: TOKEN })).toEqual({
+			apiUrl: DEFAULT_API_URL,
+			logLevel: "info",
+			scope: "read",
+			token: TOKEN,
+		});
+	});
+<% } else { %>	it("requires the API URL", () => {
+		expect(() => loadConfig({ <%= envPrefix %>_TOKEN: TOKEN })).toThrow("<%= envPrefix %>_API_URL is not set");
+	});
+
+	it("defaults to the read scope and info logging", () => {
+		expect(loadConfig(env())).toEqual({
+			apiUrl: "https://api.example.com",
+			logLevel: "info",
+			scope: "read",
+			token: TOKEN,
+		});
+	});
+<% } %>
+	it("drops a pasted /api or /rpc suffix and trailing slashes from the API URL", () => {
+		for (const pasted of [
+			"https://api.example.com/",
+			"https://api.example.com/api",
+			"https://api.example.com/api/",
+			"https://api.example.com/rpc",
+			"https://api.example.com/rpc/",
+		]) {
+			expect(loadConfig(env({ <%= envPrefix %>_API_URL: pasted })).apiUrl).toBe("https://api.example.com");
+		}
+		expect(normalizeApiUrl("  https://api.example.com/v1/api/ ")).toBe("https://api.example.com/v1");
+	});
+
+	it("rejects a malformed URL", () => {
+		expect(() => loadConfig(env({ <%= envPrefix %>_API_URL: "not a url" }))).toThrow("valid URL");
+	});
+
+	it("accepts the read and write scopes", () => {
+		expect(loadConfig(env({ <%= envPrefix %>_TOKEN_SCOPE: "read" })).scope).toBe("read");
+		expect(loadConfig(env({ <%= envPrefix %>_TOKEN_SCOPE: "write" })).scope).toBe("write");
+	});
+
+	it("rejects an unknown scope without echoing the value", () => {
+		const pasted = `${ACCESS_TOKEN_PREFIX}pasted-by-mistake`;
+		const message = messageOf(() => loadConfig(env({ <%= envPrefix %>_TOKEN_SCOPE: pasted })));
+		expect(message).toContain("<%= envPrefix %>_TOKEN_SCOPE must be");
+		expect(message).not.toContain(pasted);
+	});
+
+	it("reads the log level and falls back to info for an unknown one", () => {
+		expect(loadConfig(env({ <%= envPrefix %>_LOG_LEVEL: "debug" })).logLevel).toBe("debug");
+		expect(loadConfig(env({ <%= envPrefix %>_LOG_LEVEL: "error" })).logLevel).toBe("error");
+		expect(loadConfig(env({ <%= envPrefix %>_LOG_LEVEL: "verbose" })).logLevel).toBe("info");
+	});
+});

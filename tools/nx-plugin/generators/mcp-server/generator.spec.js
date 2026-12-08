@@ -38,11 +38,16 @@ describe("mcpServerGenerator", () => {
 			"package.json",
 			"scripts/build-npm.mjs",
 			"src/api-client.ts",
+			"src/config.spec.ts",
 			"src/config.ts",
+			"src/errors.spec.ts",
 			"src/errors.ts",
 			"src/main.ts",
+			"src/redact.spec.ts",
 			"src/redact.ts",
+			"src/server.spec.ts",
 			"src/server.ts",
+			"src/tools/generate.spec.ts",
 			"src/tools/generate.ts",
 			"src/tools/index.ts",
 			"src/tools/policy.ts",
@@ -136,6 +141,24 @@ describe("mcpServerGenerator", () => {
 		const server = read(tree, "tools/todo-mcp/src/server.ts");
 		assert.ok(server.includes("ErrorCode.InvalidParams"), "an unknown tool name is a protocol error");
 		assert.ok(read(tree, "tools/todo-mcp/src/main.ts").includes("scrubText(message"));
+	});
+
+	it("renders the spec templates for the project's env prefix and API URL setting", async () => {
+		const required = createTree();
+		await mcpServerGenerator(required, OPTIONS);
+		const requiredSpec = read(required, "tools/todo-mcp/src/config.spec.ts");
+		assert.ok(requiredSpec.includes('import { ACCESS_TOKEN_PREFIX } from "@gentlemans-stack/user-model/access-token"'));
+		assert.ok(requiredSpec.includes("TODO_TOKEN_SCOPE"));
+		assert.ok(requiredSpec.includes("requires the API URL"));
+		assert.ok(!requiredSpec.includes("DEFAULT_API_URL"));
+		assert.ok(read(required, "tools/todo-mcp/src/errors.spec.ts").includes("TODO_API_URL"));
+		assert.ok(read(required, "tools/todo-mcp/src/tools/generate.spec.ts").includes('vi.mock("./policy"'));
+
+		const withDefault = createTree();
+		await mcpServerGenerator(withDefault, { ...OPTIONS, defaultApiUrl: "https://api.todo.example" });
+		const defaultSpec = read(withDefault, "tools/todo-mcp/src/config.spec.ts");
+		assert.ok(defaultSpec.includes("DEFAULT_API_URL"));
+		assert.ok(!defaultSpec.includes("requires the API URL"));
 	});
 
 	it("requires the API URL unless a default is given", async () => {

@@ -1,0 +1,74 @@
+import { ORPCError } from "@orpc/client";
+import { describe, expect, it } from "vitest";
+import { describeApiError, ToolError, toToolErrorText } from "./errors";
+
+const EXPIRED_TOKEN = /expired or revoked.*<%= envPrefix %>_API_URL.*create a new token/i;
+const RATE_LIMIT = /rate limit/i;
+const READ_SCOPE_REFUSAL = /read scope.*write token/i;
+const UNREACHABLE = /could not reach.*<%= envPrefix %>_API_URL/i;
+
+const apiError = (code: string, data?: unknown, message = `api says ${code}`) => new ORPCError(code, { data, message });
+
+describe("describeApiError", () => {
+	it("tells the model when no token was sent", () => {
+		expect(describeApiError(apiError("USER_UNAUTHENTICATED", { cause: "missing_token" }))).toContain("<%= envPrefix %>_TOKEN");
+	});
+
+	it("explains an expired or revoked token", () => {
+		expect(describeApiError(apiError("USER_UNAUTHENTICATED", { cause: "invalid_token" }))).toMatch(EXPIRED_TOKEN);
+	});
+
+	it("explains scope and role refusals", () => {
+		expect(describeApiError(apiError("USER_UNAUTHORIZED"))).toMatch(READ_SCOPE_REFUSAL);
+	});
+
+	it("explains rate limiting", () => {
+		expect(describeApiError(apiError("RATE_LIMIT_EXCEEDED"))).toMatch(RATE_LIMIT);
+	});
+
+	it("lists validation issues with their paths", () => {
+		const text = describeApiError(
+			apiError("INPUT_VALIDATION_ERROR", {
+				issues: [{ message: "Required", path: ["body", "name"] }, { message: "Bad value" }],
+			})
+		);
+		expect(text).toBe("Invalid input: body.name: Required; Bad value");
+		expect(describeApiError(apiError("INPUT_VALIDATION_ERROR"))).toBe("Invalid input.");
+	});
+
+	it("names the resource that was not found", () => {
+		expect(describeApiError(apiError("RESOURCE_NOT_FOUND", { resource: "squad" }))).toBe("Not found: squad");
+		expect(describeApiError(apiError("RESOURCE_NOT_FOUND"))).toBe("Not found.");
+	});
+
+	it("falls back to the code and message for other errors", () => {
+		expect(describeApiError(apiError("SOMETHING_ELSE"))).toBe("The API failed (SOMETHING_ELSE): api says SOMETHING_ELSE");
+	});
+});
+
+describe("toToolErrorText", () => {
+	it("maps an oRPC error to its sentence", () => {
+		expect(toToolErrorText(apiError("RATE_LIMIT_EXCEEDED"))).toMatch(RATE_LIMIT);
+	});
+
+	it("reports an unreachable API", () => {
+		expect(toToolErrorText(new TypeError("fetch failed"))).toMatch(UNREACHABLE);
+	});
+
+	it("passes ToolError text through", () => {
+		expect(toToolErrorText(new ToolError("no such id"))).toBe("no such id");
+	});
+
+	it("does not leak the details of an unknown value", () => {
+		expect(toToolErrorText("a string was thrown")).toBe("Unexpected error.");
+		expect(toToolErrorText(new Error("plain failure"))).toBe("plain failure");
+	});
+
+	it("scrubs the access token and other secrets from every kind of error", () => {
+		const token = "tok_secret_value";
+		const secrets = new Set([token, "hunter2"]);
+		expect(toToolErrorText(new ToolError(`bad login hunter2 ${token}`), secrets)).toBe("bad login [redacted] [redacted]");
+		expect(toToolErrorText(apiError("SOMETHING_ELSE", undefined, `echoed ${token}`), [token])).not.toContain(token);
+		expect(toToolErrorText(new Error(`boom ${token}`), [token])).toBe("boom [redacted]");
+	});
+});

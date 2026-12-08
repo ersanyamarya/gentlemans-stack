@@ -1,0 +1,159 @@
+import { Client } from "@modelcontextprotocol/sdk/client/index.js";
+import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
+import { ErrorCode } from "@modelcontextprotocol/sdk/types.js";
+import { ORPCError } from "@orpc/client";
+import { describe, expect, it, vi } from "vitest";
+import { ToolError } from "./errors";
+import { createMcpServer, runTool } from "./server";
+import type { ToolDefinition } from "./tools/types";
+
+const RATE_LIMIT = /rate limit/i;
+const TOKEN = "tok_secret_value_123";
+
+const tool = (overrides: Partial<ToolDefinition> = {}): ToolDefinition => ({
+	description: "A tool",
+	handler: () => Promise.resolve({}),
+	inputSchema: { additionalProperties: false, properties: {}, type: "object" },
+	intent: "test.intent",
+	name: "t",
+	readOnly: true,
+	...overrides,
+});
+
+const textOf = (result: { content: { text: string }[] }): string => result.content[0]?.text ?? "";
+
+const connect = async (options: { secrets?: readonly string[]; tools: readonly ToolDefinition[] }) => {
+	const server = createMcpServer({ name: "test", version: "0", ...options });
+	const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair();
+	const client = new Client({ name: "client", version: "0" });
+	await Promise.all([server.connect(serverTransport), client.connect(clientTransport)]);
+	return client;
+};
+
+describe("runTool", () => {
+	it("returns the result as JSON text", async () => {
+		const result = await runTool(tool({ handler: () => Promise.resolve({ ok: true }) }), {});
+		expect(result.isError).toBeUndefined();
+		expect(JSON.parse(textOf(result))).toEqual({ ok: true });
+	});
+
+	it("turns an API error into an isError result", async () => {
+		const result = await runTool(
+			tool({
+				handler: () => Promise.reject(new ORPCError("RATE_LIMIT_EXCEEDED", { message: "slow down" })),
+			}),
+			{}
+		);
+		expect(result.isError).toBe(true);
+		expect(textOf(result)).toMatch(RATE_LIMIT);
+	});
+
+	it("turns a ToolError and any other failure into an isError result", async () => {
+		const failed = await runTool(tool({ handler: () => Promise.reject(new ToolError("no such id")) }), {});
+		expect(failed).toEqual({ content: [{ text: "no such id", type: "text" }], isError: true });
+		const crashed = await runTool(tool({ handler: () => Promise.reject(new Error("boom")) }), {});
+		expect(crashed.isError).toBe(true);
+	});
+
+	it("rejects missing required and unexpected arguments without calling the tool", async () => {
+		const handler = vi.fn();
+		const schema = { additionalProperties: false, properties: { id: {} }, required: ["id"], type: "object" };
+		const target = tool({ handler, inputSchema: schema });
+		const missing = await runTool(target, {});
+		expect(missing.isError).toBe(true);
+		expect(textOf(missing)).toContain("missing id");
+		const unexpected = await runTool(target, { id: "1", idd: "2" });
+		expect(unexpected.isError).toBe(true);
+		expect(textOf(unexpected)).toContain("unexpected idd");
+		expect(handler).not.toHaveBeenCalled();
+	});
+
+	it("never puts the access token in a result or an error", async () => {
+		const echoed = await runTool(tool({ handler: () => Promise.resolve({ echo: `Bearer ${TOKEN}` }) }), {}, undefined, [TOKEN]);
+		expect(textOf(echoed)).not.toContain(TOKEN);
+		const failed = await runTool(tool({ handler: () => Promise.reject(new Error(`rejected ${TOKEN}`)) }), {}, undefined, [TOKEN]);
+		expect(failed.isError).toBe(true);
+		expect(textOf(failed)).not.toContain(TOKEN);
+		const invalid = await runTool(
+			tool({ inputSchema: { additionalProperties: false, properties: {}, type: "object" } }),
+			{ [TOKEN]: 1 },
+			undefined,
+			[TOKEN]
+		);
+		expect(textOf(invalid)).not.toContain(TOKEN);
+	});
+
+	it("logs only the tool name and the error name, never arguments or messages", async () => {
+		const logger = { info: vi.fn(), warn: vi.fn() };
+		const failing = tool({
+			handler: () => Promise.reject(new Error(`leak ${TOKEN}`)),
+			inputSchema: { properties: {}, type: "object" },
+		});
+		await runTool(failing, { password: "hunter2" }, logger, [TOKEN]);
+		const logged = JSON.stringify(logger.warn.mock.calls);
+		expect(logged).toContain('"tool":"t"');
+		expect(logged).not.toContain("hunter2");
+		expect(logged).not.toContain(TOKEN);
+	});
+});
+
+describe("MCP protocol", () => {
+	it("lists the tools with their schema and a readOnlyHint", async () => {
+		const client = await connect({
+			tools: [
+				tool({ description: "Reads", name: "thing_list" }),
+				tool({ description: "Writes", name: "thing_create", readOnly: false }),
+			],
+		});
+		const { tools } = await client.listTools();
+		expect(tools.map(({ name }) => name)).toEqual(["thing_list", "thing_create"]);
+		expect(tools[0]).toMatchObject({
+			annotations: { readOnlyHint: true },
+			description: "Reads",
+			inputSchema: { additionalProperties: false, properties: {}, type: "object" },
+		});
+		expect(tools[1]?.annotations?.readOnlyHint).toBe(false);
+		await client.close();
+	});
+
+	it("calls a tool and returns its result", async () => {
+		const client = await connect({ tools: [tool({ handler: (args) => Promise.resolve({ got: args }), name: "echo" })] });
+		const called = await client.callTool({ arguments: {}, name: "echo" });
+		expect(JSON.parse(textOf(called as { content: { text: string }[] }))).toEqual({ got: {} });
+		await client.close();
+	});
+
+	it("rejects a tool that was not offered as an invalid-params protocol error", async () => {
+		// A hidden tool (wrong scope, excluded, tagged Web) is simply not in the list the server gets.
+		const client = await connect({ tools: [tool({ name: "thing_list" })] });
+		await Promise.all(
+			["thing_create", "constructor", "__proto__", "toString"].map((name) =>
+				expect(client.callTool({ arguments: {}, name })).rejects.toMatchObject({ code: ErrorCode.InvalidParams })
+			)
+		);
+		await client.close();
+	});
+
+	it("does not echo the access token in an unknown tool name", async () => {
+		const client = await connect({ secrets: [TOKEN], tools: [] });
+		const error = await client.callTool({ arguments: {}, name: TOKEN }).catch((caught: unknown) => caught);
+		expect(error).toMatchObject({ code: ErrorCode.InvalidParams });
+		expect((error as Error).message).not.toContain(TOKEN);
+		await client.close();
+	});
+
+	it("returns isError results for failures and keeps the token out of them", async () => {
+		const client = await connect({
+			secrets: [TOKEN],
+			tools: [tool({ handler: () => Promise.reject(new ToolError(`bad ${TOKEN}`)), name: "fails" })],
+		});
+		const called = await client.callTool({ arguments: {}, name: "fails" });
+		expect(called.isError).toBe(true);
+		expect(JSON.stringify(called.content)).not.toContain(TOKEN);
+		await client.close();
+	});
+
+	it("refuses two tools with the same name", () => {
+		expect(() => createMcpServer({ name: "test", tools: [tool(), tool()], version: "0" })).toThrow("Two tools are named t");
+	});
+});
