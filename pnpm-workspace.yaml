@@ -36,7 +36,7 @@ catalog:
   "@nx/web": 23.2.0
 
   # Test/build tooling
-  vite: ^8.2.2
+  vite: ^8.4.0
   "@vitejs/plugin-react": ^6.1.1
   vitest: ^4.1.11
   "@vitest/coverage-v8": ^4.1.11
