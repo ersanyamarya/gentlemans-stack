@@ -14,6 +14,14 @@ another doc states it or it stops being true.
 
 ---
 
+## 2026-12-11 — Flutter analysis: exclude only swagger_parser's output
+
+- **`lib/data/api/**` hid hand-written code in synced projects.** DeskMate keeps its WebSocket client
+  (`lib/data/api/phone_client.dart`) in that folder, and the shared `analysis_options.yaml` stopped analysing it. The
+  exclude is now `lib/data/api/*/**` and `lib/data/api/export.dart`: swagger_parser writes a folder per spec (or
+  `clients/` and `models/` for one spec) plus `export.dart`, so files directly in `lib/data/api` stay analysed. Removing
+  the exclude shows 247 issues in todo-mobile's generated clients, so the narrow globs still cover all of them.
+
 ## 2026-12-08 — mcp-server: an MCP server generated from a contract
 
 - **`mcp-server` writes a stdio MCP server under `tools/<name>`.** It has one tool per contract procedure that has a
