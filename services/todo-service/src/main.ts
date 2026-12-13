@@ -51,13 +51,14 @@ const startTodoService = async () => {
 	});
 	const { healthCheck: redisHealthCheck, name: redisName } = await redisConnector.connect();
 	const cacheProvider = createRedisCacheProvider(redisConnector.getConnection(), {
-		namespace: "todo-service",
+		namespace: "todo-service:cache",
 		scanCount: 100,
 	});
 	const cache = createCacheStore(cacheProvider, { defaultTtlMs: config.cacheTtlMs });
 	// Separate namespace from the cache so cache invalidation (SCAN + UNLINK on its own prefix) never touches rate-limit windows.
+	// Both sit under `todo-service:`, the only key prefix the service's Redis user may touch (LOCAL_INFRA/redis/acl.d).
 	const rateLimiter = createRateLimiter(
-		createRedisRateLimitProvider(redisConnector.getConnection(), { namespace: "todo-service-rate-limit", now: undefined })
+		createRedisRateLimitProvider(redisConnector.getConnection(), { namespace: "todo-service:rate-limit", now: undefined })
 	);
 
 	// Caller identity comes from IAM's session endpoint. A slow IAM must not hang a request, so the call is time-limited.
