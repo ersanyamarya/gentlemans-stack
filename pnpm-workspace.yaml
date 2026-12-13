@@ -25,7 +25,7 @@ allowBuilds:
 
 catalog:
   # Nx family
-  nx: 23.2.0
+  nx: 23.2.1
   "@nx/js": 23.2.0
   "@nx/vite": 23.2.0
   "@nx/vitest": 23.2.0
