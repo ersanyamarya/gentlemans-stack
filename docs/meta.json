@@ -19,6 +19,7 @@
     "generators",
     "deploy-fly",
     "flutter-targets",
+    "brand",
     "---Why it is this way---",
     "principles",
     "code-design",

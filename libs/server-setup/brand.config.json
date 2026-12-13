@@ -1,0 +1,1 @@
+{ "targets": { "apiDocs": { "out": "src/lib/brand-favicon.g.ts" } } }

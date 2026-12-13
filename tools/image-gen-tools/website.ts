@@ -1,9 +1,7 @@
 /**
  * The website's images, written into the web app's public folder (`website.publicDir`, relative to the app):
  *
- * - favicon.svg           the logo mark in the text colour, the dark text colour in dark mode
- * - favicon.ico           16, 32 and 48 px frames
- * - apple-touch-icon.png  180 px, on the light background (iOS paints no transparency)
+ * - favicon.svg, favicon.ico, apple-touch-icon.png  the logo mark on the dark ground (see lib/favicons.ts)
  * - og-default.png        1200x630 share card: lockup, `website.shareCard.title` and two phones
  * - shots/<device>-<screen>-<light|dark>.webp  each `website.shots` capture resized for the page's device frames. A Mac
  *   capture's own title bar is replaced with one in the surface colour.
@@ -16,16 +14,12 @@ import fs from "node:fs";
 import path from "node:path";
 import sharp from "sharp";
 import { bannerDocument } from "./lib/banner.ts";
+import { writeFavicons } from "./lib/brand/favicons.ts";
 import { captureFile, dataUri, imageAspect, requireCaptures } from "./lib/captures.ts";
 import { parseCli } from "./lib/cli.ts";
 import type { Device, Tone } from "./lib/config.ts";
 import { createContext, REPO_ROOT } from "./lib/context.ts";
 import { withRenderer } from "./lib/render.ts";
-import { escapeHtml } from "./lib/store-design.ts";
-
-const SVG_OPEN = /(<svg[^>]*>)/;
-const SVG_SIZE_ATTRS = /\s(width|height)="[^"]*"/g;
-const SVG_BLACK_FILL = /fill="(?:black|#000(?:000)?)"/g;
 
 const { app } = parseCli({
 	description: "Write the website's favicons, touch icon, share card and screenshots into its public folder.",
@@ -35,10 +29,6 @@ const ctx = createContext(app);
 const { palette } = ctx.brand;
 
 const OG = { height: 630, scale: 2, width: 1200 };
-const ICO_SIZES = [16, 32, 48] as const;
-const APPLE_SIZE = 180;
-/** Share of the icon square the mark fills. */
-const MARK_SHARE = 0.62;
 const WEBP_QUALITY = 82;
 /** The title bar drawn above a Mac capture, at 2x. */
 const MAC_BAR_PX = 56;
@@ -51,54 +41,6 @@ const svg = fs.readFileSync(logoPath, "utf8");
 const publicDir = path.resolve(ctx.appRoot, ctx.config.website.publicDir);
 const shotsDir = path.join(publicDir, "shots");
 fs.mkdirSync(shotsDir, { recursive: true });
-
-/** The logo with its black fill swapped and its size pinned, so it rasterises at `size` instead of upscaling. */
-const coloredLogo = (color: string, size: number): string =>
-	svg
-		.replace(SVG_BLACK_FILL, `fill="${color}"`)
-		.replace(SVG_SIZE_ATTRS, "")
-		.replace("<svg", `<svg width="${size}" height="${size}"`);
-
-const faviconSvg = (): string => {
-	const style = `<style>.m{fill:${palette.light.text}}@media (prefers-color-scheme:dark){.m{fill:${palette.dark.text}}}</style>`;
-	return svg
-		.replace(SVG_BLACK_FILL, 'class="m"')
-		.replace(SVG_SIZE_ATTRS, "")
-		.replace(SVG_OPEN, `$1<title>${escapeHtml(ctx.config.app.brandName)}</title>${style}`);
-};
-
-/** A square PNG icon: the mark centred on the light background. */
-const iconPng = async (size: number): Promise<Buffer> => {
-	const mark = Math.round(size * MARK_SHARE);
-	const pad = Math.round((size - mark) / 2);
-	const markPng = await sharp(Buffer.from(coloredLogo(palette.light.text, mark)))
-		.png()
-		.toBuffer();
-	return await sharp({ create: { background: palette.light.background, channels: 4, height: size, width: size } })
-		.composite([{ input: markPng, left: pad, top: pad }])
-		.png()
-		.toBuffer();
-};
-
-/** An ICO file holding PNG frames, which every current browser reads. */
-const buildIco = (frames: readonly { data: Buffer; size: number }[]): Buffer => {
-	const header = Buffer.alloc(6);
-	header.writeUInt16LE(1, 2);
-	header.writeUInt16LE(frames.length, 4);
-	let offset = 6 + frames.length * 16;
-	const entries = frames.map(({ data, size }) => {
-		const entry = Buffer.alloc(16);
-		entry.writeUInt8(size, 0);
-		entry.writeUInt8(size, 1);
-		entry.writeUInt16LE(1, 4);
-		entry.writeUInt16LE(32, 6);
-		entry.writeUInt32LE(data.length, 8);
-		entry.writeUInt32LE(offset, 12);
-		offset += data.length;
-		return entry;
-	});
-	return Buffer.concat([header, ...entries, ...frames.map((frame) => frame.data)]);
-};
 
 const writePublic = (name: string, data: Buffer | string): void => {
 	const target = path.join(publicDir, name);
@@ -162,9 +104,12 @@ const shareCardPng = async (): Promise<Buffer> => {
 };
 
 await writeShots();
-writePublic("favicon.svg", faviconSvg());
-writePublic("favicon.ico", buildIco(await Promise.all(ICO_SIZES.map(async (size) => ({ data: await iconPng(size), size })))));
-writePublic("apple-touch-icon.png", await iconPng(APPLE_SIZE));
+await writeFavicons({
+	colors: { accent: palette.dark.accent, background: palette.dark.background, ink: palette.dark.text },
+	mark: svg,
+	outDir: publicDir,
+	title: ctx.config.app.brandName,
+});
 writePublic(
 	"og-default.png",
 	await sharp(await shareCardPng())

@@ -1,5 +1,6 @@
+import { LogoMark } from "@gentlemans-stack/design-system";
 import gsap from "gsap";
-import { type MouseEvent, type ReactNode, useCallback, useEffect, useRef, useState } from "react";
+import { type CSSProperties, type MouseEvent, type ReactNode, useCallback, useEffect, useRef, useState } from "react";
 import { FileGlyph } from "./glyphs";
 
 const PALETTES = [
@@ -19,6 +20,11 @@ const OUTPUTS = [
 	{ frame: "email", path: "apps/email-templates/src/email-tokens.g.ts" },
 	{ frame: "flutter", path: "apps/todo-mobile/lib/core/theme/app_tokens.g.dart" },
 ] as const;
+
+/** The real brand mark, its band following the palette the frame is showing. */
+const DemoMark = ({ className }: { className: string }) => (
+	<LogoMark aria-hidden="true" className={className} style={{ "--logo-accent": "var(--demo-accent)" } as CSSProperties} />
+);
 
 const Swatch = ({ color }: { color: string }) => (
 	<span
@@ -128,7 +134,8 @@ export const RebrandDemo = () => {
 					</h2>
 					<p className="mt-4 text-pretty text-lg text-muted-foreground">
 						<code className="font-mono text-base">tokens.json</code> generates the web theme, every Flutter app's theme and the
-						email colors. Pick a palette to see one change land in all three. The frames are simplified sketches, not screenshots.
+						email colors, and <code className="font-mono text-base">mark.svg</code> becomes the logo, the favicons and the app
+						icons. Pick a palette to see one change land in all three. The frames are simplified sketches, not screenshots.
 					</p>
 				</div>
 
@@ -201,7 +208,10 @@ export const RebrandDemo = () => {
 								<figcaption className="mb-3 text-[#4F4B44] text-sm">Web, from todo-ui</figcaption>
 								<div className="rounded-lg border border-[#D8D4CC] bg-white p-4 text-[#1B1A18]">
 									<div className="mb-3 flex items-center justify-between">
-										<span className="font-semibold">Todos</span>
+										<span className="flex items-center gap-2 font-semibold">
+											<DemoMark className="size-5" />
+											Todos
+										</span>
 										<span
 											className="rounded-md px-3 py-1 font-medium text-sm text-white"
 											style={{ background: "var(--demo-accent)" }}
@@ -234,6 +244,7 @@ export const RebrandDemo = () => {
 							>
 								<figcaption className="mb-3 text-[#4F4B44] text-sm">Email, the welcome template</figcaption>
 								<div className="rounded-lg border border-[#D8D4CC] bg-white p-4 text-[#1B1A18] text-sm">
+									<DemoMark className="mb-3 size-6" />
 									<p className="mb-3 font-semibold">Welcome aboard</p>
 									<p className="mb-4 text-[#66625A]">Your workspace is ready.</p>
 									<span
@@ -252,7 +263,12 @@ export const RebrandDemo = () => {
 							>
 								<figcaption className="mb-3 text-[#4F4B44] text-sm">Flutter, todo-mobile</figcaption>
 								<div className="mx-auto w-32 rounded-2xl border border-[#D8D4CC] bg-white p-3 text-[#1B1A18]">
-									<div className="mb-2 font-semibold text-sm">Todos</div>
+									<div className="mb-2 flex items-center gap-2 font-semibold text-sm">
+										<span className="grid size-6 place-items-center rounded-md border border-[#D8D4CC]">
+											<DemoMark className="size-4" />
+										</span>
+										Todos
+									</div>
 									<div className="mb-2 h-1.5 w-3/4 rounded-full bg-[#E6E3DD]" />
 									<div className="mb-4 h-1.5 w-1/2 rounded-full bg-[#E6E3DD]" />
 									<div

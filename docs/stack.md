@@ -57,6 +57,7 @@ How the pieces fit together is in [architecture](architecture.md). Setup and com
 | Tooling | [Generators](stack-tooling.md#generators) | New packages are generated, not copied | Built |
 | Cloud neutrality | [No cloud provider in the core](stack-operations.md#no-cloud-provider-in-the-core) | Docker is the packaging format, cloud code lives in `platforms/` | Built |
 | Images | [Store and website images](stack-tooling.md#store-and-website-images) | One tool, configured per app | Built |
+| Brand | [Brand assets from one mark](stack-tooling.md#brand-assets-from-one-mark) | One square mark, every logo and icon generated | Built |
 | Docs | [Fumadocs](stack-tooling.md#fumadocs) | This site is built from the Markdown under `docs/` | Built |
 
 ## Not yet confirmed

@@ -111,6 +111,7 @@ service into Mongo. Optional env vars: `OTEL_EXPORTER_OTLP_ENDPOINT`, `OTEL_SDK_
    link. The one-liner (or the `setup-project` skill) renames it for you, so it suits projects that take no further stack
    updates.
 3. Rebrand the web and Flutter themes in `ui-libs/design-tokens/src/tokens.json`, then `pnpm nx run design-tokens:generate`.
+   Replace the logo by redrawing `docs/brand/mark.svg`, then `pnpm brand` ([brand and logo](docs/brand.md)).
 4. Generate your own packages with `pnpm nx g @gentlemans-stack/nx-plugin:<generator> --dry-run` (model, contract, domain,
    deployable-service, deployable-web-app, mcp-server, mobile-app, docs-site). Diff against the Todo chain instead of copying it.
 5. Replace the contact in [SECURITY.md](SECURITY.md).

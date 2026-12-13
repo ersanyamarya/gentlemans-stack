@@ -14,7 +14,16 @@
       "!apps/*/ios",
       "!apps/*/android",
       "!apps/docs/.source",
-      "!ui-libs/design-system/src/styles/tokens.css"
+      "!ui-libs/design-system/src/styles/tokens.css",
+      // written by `pnpm brand`; the generator's output is what `pnpm brand --check` compares, so do not reformat it
+      "!**/*.g.ts",
+      "!**/*.g.tsx",
+      "!docs/brand/lockup.svg",
+      "!docs/brand/logo.svg",
+      "!docs/brand/wordmark.svg",
+      "!apps/*/public/favicon.svg",
+      "!ui-libs/design-system/.storybook/static",
+      "!ui-libs/design-system/.storybook/manager-head.html"
     ]
   },
   "overrides": [

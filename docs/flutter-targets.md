@@ -78,8 +78,9 @@ Every generated app has these three targets (no flag), each a one-line call to a
 overwrites committed platform files, so run it when the artwork changes, not on every build. The generator also writes
 the capture harness (`integration_test/capture_test.dart`, `test_driver/integration_test.dart`, an empty
 `integration_test/capture_actions.dart`) and adds `flutter_launcher_icons`, `flutter_native_splash` and
-`integration_test` to the dev dependencies. Colors in the YAML are placeholders; the `flutter-brand-icons` skill
-regenerates both files and the PNGs from the logo (`docs/brand/mark.svg`, see [brand/README.md](brand/README.md)) and the theme.
+`integration_test` to the dev dependencies. Colors in the YAML are placeholders; `pnpm brand` regenerates both files and
+the PNGs from the logo (`docs/brand/mark.svg`) and the theme, by running the `flutter-brand-icons` generator (see
+[brand and logo](brand.md)).
 
 ## Why a script, not a shell line
 

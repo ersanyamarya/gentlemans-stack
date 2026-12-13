@@ -86,7 +86,7 @@ The static site at gentlemans-stack.sanyamarya.com, with status badges on roadma
   tasks Nx does not cache (the builds, `ultracite check`) and cache them, or split `pnpm verify` into parallel jobs.
 - **Delete the `gh-pages` branch** once you are sure the Actions deploy is the only publisher, and the unused `gh-pages`
   dependency if no generated project needs it.
-- **A non-Google deploy workflow.** [deploy-fly.md](deploy-fly.md) is a guide only.
+- **A non-Google deploy workflow.** [deploy-fly.md](deploy-fly.md) is an example guide only, not a supported target.
 
 ## Packaging (not started)
 

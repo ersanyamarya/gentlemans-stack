@@ -7,6 +7,8 @@ const config: StorybookConfig = {
 	addons: ["@storybook/addon-docs"],
 	core: { disableTelemetry: true },
 	framework: "@storybook/react-vite",
+	// The generated lockup and favicon, and the token fonts served where manager-head.html expects them.
+	staticDirs: ["./static", { from: "../../design-tokens/fonts", to: "/fonts" }],
 	stories: ["../src/**/*.stories.@(ts|tsx)"],
 	viteFinal: (viteConfig) =>
 		mergeConfig(viteConfig, {

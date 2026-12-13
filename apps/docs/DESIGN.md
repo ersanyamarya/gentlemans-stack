@@ -43,7 +43,7 @@ the root `PRODUCT.md` and `DESIGN.md`, which describe the boilerplate's own Oper
 | --- | --- | --- | --- | --- |
 | **A. Layer walk** | Scrolling steps down the monorepo layers (models, libs, contracts, domains, services, apps); each layer lights up with its real package names | Low. CSS only, static markup | CSS scroll-driven animations, fallback is all layers visible | No JS, no layout shift |
 | **B. One request, end to end** | A trace waterfall from browser to oRPC handler to Mongo, spans drawing in; ties to the OpenTelemetry claim | Medium. Inline SVG, hand-authored from the real span names | Spans animate in once on view | Small, no JS if driven by CSS |
-| **C. Rebrand live** | A mock card in web, Flutter and email frames; three palette swatches re-theme all three at once. Ties to "one token file" | Medium. One small client island | Colors transition 150 ms | One island of JS, lazy on view |
+| **C. Rebrand live** | A mock card in web, Flutter and email frames; three palette swatches re-theme all three at once, and the real logo mark in each frame follows the accent. Ties to "one token file" | Medium. One small client island | Colors transition 150 ms | One island of JS, lazy on view |
 
 Recommendation: **A** as the base because it is the cheapest and teaches the architecture. **C** is the most memorable but
 the only one that needs JavaScript, and the three frames must be real, not mocked from invented screens. B needs care so

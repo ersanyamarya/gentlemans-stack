@@ -40,9 +40,9 @@ the same script from the one-liner in `README.md`.
      installing is not wanted; the Flutter rename is then skipped too.
 
 5. **Finish what the script reports**
-   - Walk `leftovers` and `docsSite.refs` with the user: brand art (the favicon and logos under `apps/<slug>-web-app/public`), the `.vscode` spell-check word,
-     links to the stack's own site, and the README, which still describes the stack. Replace mobile art with the
-     `flutter-brand-icons` skill; edit web logos by hand.
+   - Walk `leftovers` and `docsSite.refs` with the user: brand art (the mark in `docs/brand/mark.svg` and the name in `docs/brand/brand.config.json`; `pnpm brand` regenerates every favicon, logo component and icon), the `.vscode` spell-check word,
+     links to the stack's own site, and the README, which still describes the stack. Replace the logo once, in `docs/brand/`,
+     then run `pnpm brand`; nothing is edited by hand per app (see `docs/brand.md`).
    - With `--drop-example`, work through `exampleRefs`: skills, docs and launch config that name the removed projects.
      Fix or delete each, then run `pnpm nx run-many -t typecheck` until it passes.
    - Apply each item in `warnings`.

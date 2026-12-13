@@ -1,0 +1,102 @@
+---
+title: Brand and logo
+description: Where the mark, the wordmark and every icon come from, how to change them, and where each generated file lands.
+---
+
+# Brand and logo
+
+## What it does
+
+One hand-made square mark is the source of every logo and icon in the repo: the lockup, the wordmark, the favicons, the share
+card, the React logo components, the Storybook and API-reference icons and the Flutter launcher icons and splash. You draw the
+mark once, run `pnpm brand`, and every app picks it up.
+
+## How it works
+
+![A person edits mark.svg and brand.config.json, pnpm brand runs, and it writes the lockup and wordmark, the web favicons and share card, the React logo components, the API reference favicon and the Flutter icons](diagrams/brand-pipeline.svg)
+
+Only two kinds of file are made by hand. Everything else is generated, including the wordmark, and is never edited.
+
+| File | Where | Made by |
+| --- | --- | --- |
+| `mark.svg` | `docs/brand/` | You. The icon on its own. |
+| `brand.config.json` | `docs/brand/`, and one in each app or library that needs brand files | You. The name, the colours and which outputs the app wants. |
+| `logo.svg` | `docs/brand/` | `pnpm brand`. The mark in the brand's light colours, plain fills, 512 x 512, for systems outside the repo. |
+| `lockup.svg` | `docs/brand/` | `pnpm brand`. The mark with the name beside it. |
+| `wordmark.svg` | `docs/brand/` | `pnpm brand`. The name alone, outlined from the token font. |
+| `voice.md` | `docs/brand/` | You. How copy about the project sounds. |
+
+`pnpm brand` finds every `brand.config.json` in the repo and runs the targets each one lists.
+
+| Target | Writes | In this repo |
+| --- | --- | --- |
+| `favicons` | `favicon.svg`, `favicon.ico`, `apple-touch-icon.png` | `apps/docs`, `apps/todo-ui` |
+| `shareCard` | A 1200 x 630 share image with the lockup and a headline | `apps/docs` |
+| `react` | `LogoMark` and `LogoLockup`, exported from the design system | `ui-libs/design-system` |
+| `storybook` | The sidebar lockup, the favicon and the token font CSS | `ui-libs/design-system` |
+| `apiDocs` | The favicon of the services' API reference page, as a constant | `libs/server-setup` |
+| `flutter` | Launcher icons and the native splash with the wordmark | `apps/todo-mobile` |
+
+## The mark
+
+- **A square with no padding.** The `viewBox` is exactly as wide as the artwork, with the artwork centred in it. The hat is wider
+  than it is tall, so it touches the left and right edges and the space above and below is transparent. The generator stops with
+  an error when the box is not square.
+- **No tile, no background, no margin.** Whatever needs breathing room or a ground adds it: the favicon tile, the Flutter
+  icons, the lockup. A mark that carries its own padding is padded twice.
+- **Flat, two colours.** One fill for the shape and one for the accent. The generators swap each for a token colour, light or
+  dark, so the mark follows the theme.
+- **Never copy it into an app.** An app's `brand.config.json` points at the shared file.
+
+## The wordmark and the lockup
+
+You do not draw either. They are the name from `brand.config.json`, set in the font the `sans` token names and outlined to paths,
+so they look the same without the font installed. The last word takes the accent colour.
+
+- The **lockup** is the mark plus the name, for headers, the share card and Storybook.
+- The **wordmark** is the name alone, used under the icon on the Flutter splash.
+- To change the name, change `name` in `docs/brand/brand.config.json`. To change the font or colours, change the token they name
+  in [design tokens](tokens.md), not the brand file.
+
+## Changing it
+
+1. Edit `docs/brand/mark.svg`, keeping the box square, or the `name` in `docs/brand/brand.config.json`.
+2. Run `pnpm brand`. It writes every output; `pnpm brand --skip-flutter` leaves the Flutter assets alone, and
+   `pnpm brand --check` writes nothing and fails when a generated text file differs from what is committed.
+3. Look at the favicon, the lockup and the app icon. Images are not compared by `--check`, so review them by eye.
+4. Commit the source and the regenerated files together.
+
+CI never runs `pnpm brand`; a person does, then reviews the result.
+
+## Adding it to an app
+
+Put a `brand.config.json` next to the app's `package.json` and list only the targets it needs. The next `pnpm brand` finds it.
+
+```json
+{ "targets": { "favicons": { "dir": "public" } } }
+```
+
+A Flutter app lists `{ "flutter": { "config": "brand-icons.config.json" } }` and keeps `flutter_launcher_icons` and
+`flutter_native_splash` in its `pubspec.yaml`. Its `brand-icons.config.json` points at `../../docs/brand/mark.svg` and
+`../../docs/brand/wordmark.svg`, so the app holds no copy of the logo.
+
+In React code, import `LogoMark` or `LogoLockup` from `@gentlemans-stack/design-system`. They are generated, so they stay in step
+with the mark.
+
+## Using it in another project
+
+A project built on the stack keeps the same layout. Replace `docs/brand/mark.svg` and `docs/brand/brand.config.json`, add a
+`brand.config.json` to each app that needs files, and run `pnpm brand`. `node scripts/init-project.mjs` renames the project's
+text but does not redraw the logo, so replacing the mark is the step that makes the project look like yours.
+
+## Why it's this way
+
+- One source means a rebrand is one drawing and one command, and no app can drift to an old logo.
+- Fonts come from the token files, never a CDN, so the outlined name works offline and matches the apps.
+- Generated files are checkable, so a stale text output shows up before review.
+
+## In the code
+
+- `docs/brand/` holds the sources and the generated SVGs; its [README](brand/README.md) is the short reference.
+- `tools/image-gen-tools/brand.ts` is the orchestrator, with one generator per target in `tools/image-gen-tools/lib/brand/`.
+- The visual direction is in the root [DESIGN.md](../DESIGN.md) and the voice in [voice.md](brand/voice.md).

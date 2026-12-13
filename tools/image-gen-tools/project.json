@@ -35,6 +35,13 @@
         "cwd": "{projectRoot}"
       }
     },
+    "brand": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "node brand.ts {args}",
+        "cwd": "{projectRoot}"
+      }
+    },
     "website": {
       "executor": "nx:run-commands",
       "options": {
@@ -53,13 +60,6 @@
       "executor": "nx:run-commands",
       "options": {
         "command": "node youtube.ts {args}",
-        "cwd": "{projectRoot}"
-      }
-    },
-    "docs-card": {
-      "executor": "nx:run-commands",
-      "options": {
-        "command": "node docs-card.ts",
         "cwd": "{projectRoot}"
       }
     }

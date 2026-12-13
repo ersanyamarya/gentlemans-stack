@@ -103,8 +103,8 @@ no `CNAME` file). The old manual `pnpm docs:deploy` script is gone; the `gh-page
 uses the `production` environment, which needs a reviewer's approval, and signs in with Workload Identity Federation: no
 key file exists. The image is tagged with the commit SHA, so every deploy is a revision you can return to. The
 one-time Google Cloud setup, the variables the workflow reads and the rollback commands are in the
-[Cloud Run README](../platforms/gcp/cloud-run/README.md#deploying-from-github-actions). [Deploy to Fly.io](deploy-fly.md)
-shows the same image on a non-Google host.
+[Cloud Run README](../platforms/gcp/cloud-run/README.md#deploying-from-github-actions). [Deploy to Fly.io (example)](deploy-fly.md)
+shows the same image on a non-Google host; it is an example only, not a supported target.
 
 ### Using the kit in another project
 

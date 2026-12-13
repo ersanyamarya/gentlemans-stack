@@ -14,6 +14,14 @@ another doc states it or it stops being true.
 
 ---
 
+## 2026-12-13 — opentype.js `getPath` fails on Inter
+
+- **`font.getPath(text)` throws "substitutionType : 62 lookupType: 6 ... is not yet supported"** for Inter's contextual
+  substitutions. `tools/image-gen-tools/lib/brand/lockup.ts` lays the name out glyph by glyph with `charToGlyph` and
+  `getKerningValue` instead, which skips those lookups and is fine for a short wordmark.
+- **`mark.svg` must be a square.** The generator stops when its `viewBox` is not, because every consumer adds its own
+  margin and a padded mark would be padded twice.
+
 ## 2026-12-11 — Flutter analysis: exclude only swagger_parser's output
 
 - **`lib/data/api/**` hid hand-written code in synced projects.** DeskMate keeps its WebSocket client

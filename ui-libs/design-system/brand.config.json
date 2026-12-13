@@ -1,0 +1,6 @@
+{
+  "targets": {
+    "react": { "out": "src/components/logo.g.tsx" },
+    "storybook": { "dir": ".storybook" }
+  }
+}

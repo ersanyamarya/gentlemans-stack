@@ -1,12 +1,15 @@
 ---
-title: Deploy to Fly.io
-description: Run the same Docker image of todo-service on Fly.io, as the non-Google-Cloud example of deploying a stack service.
+title: Deploy to Fly.io (example)
+description: An example, not a supported target. Run the same Docker image of todo-service on Fly.io, to show how a stack service deploys outside Google Cloud.
 status: draft
 ---
 
-# Deploy to Fly.io
+# Deploy to Fly.io (example)
 
 ## What it does
+
+This page is an example. The stack does not deploy to Fly.io, ships no Fly configuration and tests none of this; Cloud Run is the
+deploy path the stack supports. Read it as a pattern for taking the service image to another host, and adapt it to yours.
 
 Every stack service builds to one Docker image with the core `docker:build` target. Cloud Run is one place to run it
 (see [platforms](platforms.md)). This guide runs the same image of `todo-service` on Fly.io, to show that nothing in the

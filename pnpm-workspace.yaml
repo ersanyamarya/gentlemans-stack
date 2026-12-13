@@ -164,6 +164,7 @@ catalog:
   typescript: ~6.0.3
   lefthook: ^2.1.12
   ioredis: ^6.0.0
+  opentype.js: ^2.0.1
 minimumReleaseAgeExclude:
   - '@better-auth/core@1.7.29'
   - '@better-auth/passkey@1.7.29'

@@ -2,7 +2,8 @@
 
 The one implementation of store and website images for a Flutter app: screen capture, the App Store and Play screenshot
 cards (iPhone, iPad, Mac, Play phone, Play tablet), the Play feature graphic, the store listing icons and the website's
-favicons, share card and screenshots. Every image is HTML/CSS rendered in Playwright's Chromium (or resized with `sharp`),
+favicons, share card and screenshots. The brand files (logo, favicons, icons, share card of the docs site) are a separate command,
+`pnpm brand`, described in [brand and logo](../../docs/brand.md). Every image is HTML/CSS rendered in Playwright's Chromium (or resized with `sharp`),
 so re-run a command after a UI or brand change.
 
 ## API
@@ -17,7 +18,7 @@ Node (type stripping runs `.ts` files directly, no build step). The reasoning is
 | --- | --- | --- |
 | Config | `apps/<app>/image-gen.config.json` | Schema and an example: [Config](#config). `todo-mobile` has one. |
 | App icon PNGs | `apps/<app>/assets/icon/light.png`, `dark.png` | Made by `flutter-brand-icons`; read only here. |
-| Logo SVG | `docs/brand/mark.svg` (set `app.icon.logo` to its path from the app) | One flat black fill, tight crop. `website` draws the favicons from it. |
+| Logo SVG | `docs/brand/mark.svg` (set `app.icon.logo` to its path from the app) | A square with no padding and two flat fills. `website` draws the favicons from it. |
 | Capture test files | `integration_test/capture_test.dart`, `test_driver/integration_test.dart` | Written by the `mobile-app` generator (a later step). |
 | Simulators, Mac | Booted iPhone and iPad simulators; Xcode; Flutter | `capture` drives each device in `capture.devices`. |
 | Chromium | `pnpm nx run image-gen-tools:install-browser` (once) | Not run by any other target. |
@@ -118,7 +119,7 @@ has.
 ## Not covered
 
 - Android video (`record-android.ts`) stays in mqtizer.
-- Brand icons and splash: `flutter-brand-icons` owns them.
+- Brand icons and splash: `flutter-brand-icons` owns them, and `pnpm brand` runs it.
 - The capture test files (`mobile-app` generator) and the skills that run this tool.
 
 ## Commands
@@ -129,6 +130,7 @@ Run from the repo root as `pnpm nx run image-gen-tools:<command> [-- --app=<name
 pnpm nx run image-gen-tools:install-browser   # once: download Playwright's Chromium (writes Playwright's cache)
 pnpm nx run image-gen-tools:capture           # optionally name devices (iphone ipad duo macos): run the capture test with flutter drive on each booted simulator and on this Mac, light then dark (writes dist/<app>/captures/<device>/[dark/]<screen>.png)
 pnpm nx run image-gen-tools:store             # optionally name targets to render only their cards: cards for each store.targets entry, the feature graphic, the App Store header (with appleHeader) and the listing icons (writes dist/<app>/store/)
+pnpm brand                                    # the brand files of every app that has a brand.config.json: lockup, favicons, share cards, React logo, Storybook and API-docs icons, Flutter icons (see docs/brand.md); --check compares the text files
 pnpm nx run image-gen-tools:website           # favicon.svg, favicon.ico, apple-touch-icon.png, og-default.png and shots/<device>-<screen>-<light|dark>.webp (writes website.publicDir)
 pnpm nx run image-gen-tools:youtube           # profile-picture-800.png, watermark-150.png and, with youtube.banner, banner-2048x1152.png, from lib/youtube.ts (writes dist/<app>/youtube/)
 pnpm nx run image-gen-tools:cut-devices       # optionally name entries: rebuild the device frames from the photos in assets/source/ (overlay PNG, screen mask, devices.json); needed only when a photo or its entry in cut-devices.ts changes (writes assets/)

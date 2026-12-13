@@ -581,4 +581,4 @@ Next:
   cp .env.example .env     # set IAM_SERVICE_AUTH_SECRET to a random string of at least 32 characters
   pnpm infra:up
   pnpm nx serve iam-service   # then todo-service, then: pnpm nx dev ${dropExample ? "<your-web-app>" : webName}
-The README and the logos still describe the stack; replace them when you are ready.`);
+The README and the logo still describe the stack; replace them when you are ready (the logo: redraw docs/brand/mark.svg, then pnpm brand).`);

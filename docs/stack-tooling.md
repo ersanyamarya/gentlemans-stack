@@ -115,6 +115,21 @@ holds no app data and every app gets the same output. The schema and an example 
   and Play tablet are optional `store.targets`. Android video (adb, scrcpy, a foreground-service flow) is out of scope.
 - Status. Built.
 
+### Brand assets from one mark
+
+- What we chose. One hand-made square `docs/brand/mark.svg` and a `brand.config.json`; `pnpm brand`
+  (`tools/image-gen-tools/brand.ts`) finds every `brand.config.json` and writes the lockup, wordmark, favicons, share card,
+  the React `LogoMark` and `LogoLockup`, the Storybook and API-reference icons and the Flutter icons and splash. The name is
+  outlined to SVG paths with `opentype.js` from the font files in `ui-libs/design-tokens/fonts`.
+- Why we chose it. A rebrand is one drawing and one command, so no app keeps its own logo. Outlined text looks the same
+  without the font installed, and the fonts are the bundled token files, never a CDN. The mark is a square with no padding so
+  every consumer adds its own margin once.
+- Other options. Rejected: a hand-drawn logo component per app (they drift), text in the SVG with a font name (needs the
+  font installed), brand generation in CI (images differ between machines, so a person reviews and commits them).
+- Trade-off. `--check` compares text outputs only, so a changed PNG is caught by eye. `opentype.js` cannot read Inter's
+  contextual lookups through `getPath`, so the lockup lays glyphs out one by one.
+- Status. Built. The guide is [brand and logo](brand.md).
+
 ## Docs
 
 ### Fumadocs

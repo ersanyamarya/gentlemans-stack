@@ -2,7 +2,7 @@
   "themeSource": ["ui-libs/design-tokens/src/tokens.json"],
   "projectRoot": ".",
   "mark": "../../docs/brand/mark.svg",
-  "wordmark": null,
+  "wordmark": "../../docs/brand/wordmark.svg",
   "brandingImages": null,
   "outputDir": "assets/icon",
   "recolor": { "#000000": "mark", "#FF0000": "accent" },

@@ -1,0 +1,12 @@
+{
+  "targets": {
+    "favicons": { "dir": "public" },
+    "shareCard": {
+      "address": "gentlemans-stack.sanyamarya.com",
+      "eyebrow": "Vibing with values",
+      "facts": "web · mobile · APIs · sign-in · admin · workspaces",
+      "headline": "Good manners for AI-native code.",
+      "out": "public/og-image.png"
+    }
+  }
+}
