@@ -166,7 +166,7 @@ pnpm nx serve <project>                                       # run a service/ap
 pnpm typecheck                                                # typecheck every project in parallel
 pnpm nx test <project>                                        # run a project's Vitest suite
 pnpm exec playwright install chromium                         # once per machine, for the e2e target
-pnpm nx run todo-ui:e2e                                       # Playwright e2e (needs Mongo, iam-service, todo-ui, E2E_PASSWORD); CI runs it on every pull request
+pnpm nx run todo-ui:e2e                                       # Playwright e2e (needs Mongo, Redis, E2E_PASSWORD; it starts iam-service, todo-service and todo-ui); CI runs it on every pull request
 node scripts/check-bundle-size.mjs todo-ui                    # gzip size of the built todo-ui against its budget (after pnpm nx build todo-ui)
 pnpm nx build <project>                                       # build a service/app
 pnpm nx docker:build <service>                                # build the container image

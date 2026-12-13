@@ -50,13 +50,15 @@ request (see [CI and CD](../../docs/ci-cd.md)). It is not cached and is not part
 
 1. Once per machine: `pnpm exec playwright install chromium`.
 2. Set `E2E_PASSWORD` (at least 8 characters) in the root `.env` (gitignored) or the shell. Never commit it.
-3. Start Mongo with `pnpm infra:up`. Running `iam-service` (port 33001) and `todo-ui` (port 4200) servers are reused; missing
-   ones are started by Playwright.
+3. Start Mongo and Redis with `pnpm infra:up`. Running `iam-service` (port 33001), `todo-service` (port 33002) and `todo-ui`
+   (port 4200) servers are reused; missing ones are started by Playwright.
 
 `e2e/global-setup.ts` signs up a throwaway `e2e-<timestamp>@example.com` user through IAM's `/api/auth/sign-up/email` and
 saves its session cookies to `e2e/.auth/` (gitignored). The account password spec signs up its own user, so no shared
 login is ever changed. Traces, videos and the HTML report are off because they record typed password values. IAM allows
-5 sign-ups and 5 sign-ins per minute per IP and a run uses 2 of each, so wait a minute between back-to-back runs.
+5 sign-ups and 5 sign-ins per minute per IP and a run uses 2 of each, so wait a minute between back-to-back runs. Creating a
+workspace and creating a todo are each limited to 30 per minute per IP, so a todo spec is one flow over one workspace, not one
+workspace per assertion.
 
 ## Accessibility, size budget and Content-Security-Policy
 

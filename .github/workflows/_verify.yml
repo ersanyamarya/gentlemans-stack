@@ -117,8 +117,9 @@ jobs:
           echo "E2E_PASSWORD=${e2e_password}" >> "$GITHUB_ENV"
       # The dev server does not generate the translated messages (src/paraglide is not in git); the build and test targets do.
       - run: pnpm nx run ${{ inputs.e2e-project }}:generate-i18n
-      - name: Start MongoDB
-        run: docker compose -f LOCAL_INFRA/docker-compose.yml up -d --wait mongodb
+      # todo-service needs Redis for its cache and rate limiter, and its Redis user is limited to keys under `todo-service:`.
+      - name: Start MongoDB and Redis
+        run: docker compose -f LOCAL_INFRA/docker-compose.yml up -d --wait mongodb redis
       - run: pnpm nx e2e ${{ inputs.e2e-project }}
       # The dev server sends no Content-Security-Policy, so the CSP spec runs against the production build.
       - name: Check the Content-Security-Policy against the production build
@@ -131,7 +132,7 @@ jobs:
           for _ in $(seq 1 30); do curl -sf http://localhost:4200/ > /dev/null && break; sleep 1; done
           cd "apps/${APP}"
           E2E_CSP=1 pnpm exec playwright test csp.spec.ts
-      - name: Stop MongoDB
+      - name: Stop MongoDB and Redis
         if: always()
         run: docker compose -f LOCAL_INFRA/docker-compose.yml down
       - uses: ./.github/actions/save-caches

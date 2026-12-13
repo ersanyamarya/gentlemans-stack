@@ -35,7 +35,7 @@ The reusable workflows start with `_` and are called from the entry workflows: G
 | --- | --- | --- |
 | `verify` | `pnpm verify` | Typecheck, `ultracite check`, `check:iam-boundary`, every build, `sync-deploy-deps`. Tests are not part of it. |
 | `test` | `pnpm nx affected -t test --exclude=tag:platform:flutter` | Domain specs start `MongoMemoryReplSet`, so the mongod binary is cached. |
-| `e2e` | `pnpm nx e2e todo-ui`, then the CSP spec against the production build | MongoDB comes from `LOCAL_INFRA/docker-compose.yml`. The run writes a throwaway `.env` and a random `E2E_PASSWORD`; a repository secret of that name overrides it. |
+| `e2e` | `pnpm nx e2e todo-ui`, then the CSP spec against the production build | MongoDB and Redis come from `LOCAL_INFRA/docker-compose.yml`; Playwright starts iam-service, todo-service and todo-ui. The run writes a throwaway `.env` and a random `E2E_PASSWORD`; a repository secret of that name overrides it. |
 | `changes` and `flutter` | `format-check`, `analyze` and `test` on `tag:platform:flutter` projects | Runs only when `apps/todo-mobile`, the design tokens or the lockfile change. |
 | `trail` | `trail check --base origin/main` | Pull requests only. |
 | `stack-sync` | `node scripts/sync-from-stack.mjs --check` | Does nothing in the stack itself: only a project synced from the stack has `stack-sync.json`. |

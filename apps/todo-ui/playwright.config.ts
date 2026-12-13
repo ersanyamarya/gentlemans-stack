@@ -1,6 +1,6 @@
 import path from "node:path";
 import { defineConfig, devices } from "@playwright/test";
-import { IAM_URL, STORAGE_STATE, UI_URL } from "./e2e/env";
+import { IAM_URL, STORAGE_STATE, TODO_URL, UI_URL } from "./e2e/env";
 
 // The root .env (gitignored) may hold E2E_PASSWORD. A missing file is fine: the variable can come from the shell.
 try {
@@ -11,8 +11,11 @@ try {
 }
 
 /**
- * End-to-end tests against real services: Mongo (`pnpm infra:up`), iam-service and todo-ui. Running servers are reused;
- * missing ones are started. Traces, videos and the HTML report stay off because they record the values typed into
+ * End-to-end tests against real services: Mongo and Redis (`pnpm infra:up`), iam-service, todo-service and todo-ui. Running
+ * servers are reused; missing ones are started. todo-service needs Redis for its cache and rate limiter, and its Redis user may
+ * only touch keys under `todo-service:` (LOCAL_INFRA/redis/acl.d), so the specs also catch a key outside that prefix.
+ * Creating a workspace and creating a todo are each limited to 30 per minute per IP, and the windows live in Mongo, so they
+ * carry over between runs: keep the suite to a handful of workspaces, and wait a minute after a stress run. Traces, videos and the HTML report stay off because they record the values typed into
  * password fields. Retries stay at 0: IAM allows 5 sign-ups and 5 sign-ins per minute per IP.
  */
 export default defineConfig({
@@ -33,6 +36,13 @@ export default defineConfig({
 			reuseExistingServer: true,
 			timeout: 180_000,
 			url: IAM_URL,
+		},
+		{
+			command: "pnpm nx serve todo-service",
+			cwd: "../..",
+			reuseExistingServer: true,
+			timeout: 180_000,
+			url: TODO_URL,
 		},
 		{
 			command: "pnpm nx dev todo-ui",
