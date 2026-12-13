@@ -67,6 +67,7 @@ New endpoint: model, then contract, then repository method, then handler, then t
   Pull requests restore caches and only `main` saves them ([docs/ci-cd.md](docs/ci-cd.md)).
 - **Factory functions, never classes**. Write `createX(deps) => ({ …methods })`, with dependencies as a
   single named-params object.
+- **Brand source files live in `docs/brand/`** (the logo mark, lockup, voice guide). `mark.svg` is the one source for the icon generators (`flutter-brand-icons` and `website.ts`): change it, regenerate the icons and favicons. The docs site's favicons (`favicon.svg`, `favicon.ico`, `apple-touch-icon.png`) are hand-edited placeholders until `website.ts` can run (it needs dark/light icon PNGs and captures). `lockup.svg` and `logo.svg` are also in this folder (so a designer can find them in one place), but they are outputs too ([docs/brand/README.md](docs/brand/README.md)).
 - **Fonts ship inside the app, never from a CDN.** Every typeface is a font file in `ui-libs/design-tokens/fonts/`, declared in
   `tokens.json` and bundled by the generator (WOFF2 for web, TTF copied into each Flutter app). No Google Fonts, Typekit or other
   hosted `<link>`, `@import` or package; a new web app or Flutter app gets its fonts from the tokens, never from a URL.
@@ -110,6 +111,7 @@ Documentation is part of the change, not a follow-up:
 | `docs/forms.md`               | The form builder's API or rules change |
 | `docs/platforms.md`           | A platform package is added or a cloud rule changes |
 | `docs/ci-cd.md`               | A workflow, a job, a cache or a required check changes |
+| `docs/brand/README.md`        | A brand source file is added, moved or removed, or the logo regeneration steps change |
 | `docs/generators.md`          | A generator or a generator flag is added or changed |
 | `docs/adding-an-endpoint.md`  | The endpoint recipe changes |
 | `docs/adding-a-mobile-app.md` | The mobile-app generator or the rename steps change |

@@ -24,6 +24,7 @@ this way, and Project.
 | What tool quirk or root cause will trip me up? | [learnings.md](learnings.md) |
 | What is planned or still open? | [backlog.md](backlog.md) |
 | How do I run it and what are the commands? | [../README.md](../README.md) |
+| Where is the logo, and where does brand material go? | [brand/README.md](brand/README.md) |
 | How do I write a new doc page? | [DOC_TEMPLATE.md](DOC_TEMPLATE.md) |
 | How do I use or extend one package? | that package's `README.md` |
 | How do I report a vulnerability? | [../SECURITY.md](../SECURITY.md) |

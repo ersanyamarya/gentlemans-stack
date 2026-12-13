@@ -1,7 +1,7 @@
 /**
- * The docs site's share card, apps/docs/public/og-image.png (1200x630): the hat lockup, the landing eyebrow and headline, and the site's
- * address on the dark ground, in the token colours and the bundled Inter and JetBrains Mono. Social previews (Open Graph,
- * X, Slack) and the README use it. Rerun it after the headline or the logo changes.
+ * The docs site's share card, apps/docs/public/og-image.png (1200x630): the hat lockup, the landing eyebrow, headline, and address.
+ * It reads the mark from docs/brand/mark.svg so a brand change updates every app. Regenerate favicons with:
+ *   pnpm nx run image-gen-tools:website -- --app=docs
  *
  * Usage: pnpm nx run image-gen-tools:docs-card
  */
@@ -14,6 +14,7 @@ import { withRenderer } from "./lib/render.ts";
 const SIZE = { height: 630, scale: 2, width: 1200 };
 const TARGET = path.join(REPO_ROOT, "apps/docs/public/og-image.png");
 const FONTS_DIR = path.join(REPO_ROOT, "ui-libs/design-tokens/fonts");
+const MARK_SVG = path.join(REPO_ROOT, "docs/brand/mark.svg");
 const HEADLINE = "Good manners for AI-native code.";
 const EYEBROW = "Vibing with values";
 const FACTS = "web · mobile · APIs · sign-in · admin · workspaces";
@@ -27,6 +28,21 @@ const { accent, background, border, text, textSecondary } = tokens.color.dark;
 const face = (family: string, file: string, weight: number): string => {
 	const data = fs.readFileSync(path.join(FONTS_DIR, file)).toString("base64");
 	return `@font-face{font-family:"${family}";font-weight:${weight};src:url(data:font/ttf;base64,${data}) format("truetype")}`;
+};
+
+/** SVG markup for the lockup, with the mark taken from the central SVG. */
+const MARK_GROUP = /<g[^>]*>([\s\S]*)<\/g>/;
+const lockupSvg = (): string => {
+	const mark = fs.readFileSync(MARK_SVG, "utf8");
+	// Extract the <g> from the mark, then wrap it with classes for token colours.
+	const match = MARK_GROUP.exec(mark);
+	if (!match) {
+		throw new Error("Could not find <g> element in mark.svg");
+	}
+	const [, group] = match;
+	// The mark has a black fill for the shape; the accent band is #FF0000 (replaced by accent in brand-icons.config.json).
+	// Return it with token-coloured backgrounds for the card.
+	return `<svg viewBox="0 0 96 96"><g style="fill:${text};transform:translate(48 55) rotate(-28)">${group}</g><rect fill="${accent}" height="6" width="42" x="-21" y="-19"/></svg>`;
 };
 
 const html = `<!doctype html><meta charset="utf-8"><style>
@@ -48,17 +64,9 @@ body{width:${SIZE.width}px;height:${SIZE.height}px;overflow:hidden;background:${
 .foot{display:flex;justify-content:space-between;font-family:"JetBrains Mono",monospace;font-weight:500;font-size:21px;white-space:nowrap;gap:40px;color:${textSecondary}}
 </style>
 <div class="grid"></div><div class="glow"></div>
-<div class="lockup">
-	<svg viewBox="0 0 96 96"><g transform="translate(48 55) rotate(-28)">
-		<rect fill="${text}" height="24" rx="3" width="42" x="-21" y="-32"/>
-		<rect fill="${accent}" height="6" width="42" x="-21" y="-19"/>
-		<rect fill="${text}" height="8" rx="4" width="84" x="-42" y="-4"/>
-	</g></svg>
-	<span>Gentleman's <span class="signal">Stack</span></span>
-</div>
+<div class="lockup">${lockupSvg()}<span>Gentleman's <span class="signal">Stack</span></span></div>
 <div class="message"><p class="eyebrow">${EYEBROW}</p><h1 class="headline">${HEADLINE}</h1></div>
 <div class="foot"><span>${FACTS}</span><span class="signal">${ADDRESS}</span></div>`;
 
 const png = await withRenderer(SIZE, (render) => render(html));
 await sharp(png).resize(SIZE.width, SIZE.height, { kernel: "lanczos3" }).png({ compressionLevel: 9 }).toFile(TARGET);
-console.log(`wrote ${path.relative(REPO_ROOT, TARGET)} (${(fs.statSync(TARGET).size / 1024).toFixed(1)} KB)`);

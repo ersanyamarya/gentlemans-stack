@@ -79,7 +79,7 @@ overwrites committed platform files, so run it when the artwork changes, not on 
 the capture harness (`integration_test/capture_test.dart`, `test_driver/integration_test.dart`, an empty
 `integration_test/capture_actions.dart`) and adds `flutter_launcher_icons`, `flutter_native_splash` and
 `integration_test` to the dev dependencies. Colors in the YAML are placeholders; the `flutter-brand-icons` skill
-regenerates both files and the PNGs from the logo and the theme.
+regenerates both files and the PNGs from the logo (`docs/brand/mark.svg`, see [brand/README.md](brand/README.md)) and the theme.
 
 ## Why a script, not a shell line
 

@@ -1,0 +1,23 @@
+{
+  "app": {
+    "brandName": "Gentleman's Stack",
+    "icon": {
+      "dark": "assets/icon/dark.png",
+      "light": "assets/icon/light.png",
+      "logo": "../../docs/brand/mark.svg"
+    }
+  },
+  "brand": {
+    "colors": {
+      "accent": "accent",
+      "background": "background",
+      "body": "textSecondary",
+      "surface": "surface",
+      "text": "text"
+    },
+    "font": "sans"
+  },
+  "website": {
+    "publicDir": "public"
+  }
+}

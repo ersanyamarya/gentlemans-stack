@@ -47,16 +47,7 @@ Audience: developers who build on it, tech leads who pick it, and product people
 
 Visual world: none confirmed for the apps a fork builds; the docs site uses the Terminal matte world in `apps/docs/DESIGN.md`.
 
-Voice, for the docs site, the README and any copy about the stack:
-
-- Serious and calm. A senior engineer explaining a choice to a peer, not a launch announcement.
-- Name the mechanism, not an adjective. Write "a script fails the build if a service reads the auth collections", not "secure".
-- Every claim points to a file, a command or a check. No numbers, benchmarks, token counts or testimonials that cannot be shown.
-- Say what is missing. "What it is not" and the roadmap stay on the page; they are why a product person can trust the rest.
-- Never "production-ready", "secure" or "ultimate" on their own. Say production-grade foundations, and list the gaps.
-- On AI: state the problem (fast code with no rules runs, but is not production grade) and the fix. Do not mock people who build with AI.
-- Words to use: rules, contract, boundary, check, generate, workspace, foundation. Words to avoid: magic, effortless, blazing,
-  revolutionary, seamless, supercharge, vibe.
+Voice for the docs site, the README and any copy about the stack: [docs/brand/voice.md](docs/brand/voice.md).
 
 ## Evidence on Hand
 

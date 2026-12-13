@@ -1,7 +1,7 @@
 {
   "themeSource": ["ui-libs/design-tokens/src/tokens.json"],
   "projectRoot": ".",
-  "mark": "assets/icon/source/logo.svg",
+  "mark": "../../docs/brand/mark.svg",
   "wordmark": null,
   "brandingImages": null,
   "outputDir": "assets/icon",

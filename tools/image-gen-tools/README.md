@@ -17,7 +17,7 @@ Node (type stripping runs `.ts` files directly, no build step). The reasoning is
 | --- | --- | --- |
 | Config | `apps/<app>/image-gen.config.json` | Schema and an example: [Config](#config). `todo-mobile` has one. |
 | App icon PNGs | `apps/<app>/assets/icon/light.png`, `dark.png` | Made by `flutter-brand-icons`; read only here. |
-| Logo SVG | `apps/<app>/assets/icon/source/logo.svg` | One flat black fill, tight crop. `website` draws the favicons from it. |
+| Logo SVG | `docs/brand/mark.svg` (set `app.icon.logo` to its path from the app) | One flat black fill, tight crop. `website` draws the favicons from it. |
 | Capture test files | `integration_test/capture_test.dart`, `test_driver/integration_test.dart` | Written by the `mobile-app` generator (a later step). |
 | Simulators, Mac | Booted iPhone and iPad simulators; Xcode; Flutter | `capture` drives each device in `capture.devices`. |
 | Chromium | `pnpm nx run image-gen-tools:install-browser` (once) | Not run by any other target. |
@@ -38,7 +38,7 @@ colour values are token names (defaults shown except `accent`, which is required
 
 ```json
 {
-  "app": { "brandName": "Todo", "icon": { "dark": "assets/icon/dark.png", "light": "assets/icon/light.png", "logo": "assets/icon/source/logo.svg" } },
+  "app": { "brandName": "Todo", "icon": { "dark": "assets/icon/dark.png", "light": "assets/icon/light.png", "logo": "../../docs/brand/mark.svg" } },
   "brand": {
     "colors": { "accent": "info", "background": "background", "body": "textSecondary", "surface": "surface", "text": "text" },
     "font": "sans"
