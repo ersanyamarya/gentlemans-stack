@@ -1,6 +1,6 @@
 import { createWorkspace, expect, test } from "./fixtures";
 
-const INVITE_LINK = /\/dashboard\/invite\/.+/;
+const INVITE_LINK = /\/dashboard\/invite\/.+/u;
 
 test("three invite rows create three links in the ready view", async ({ page }) => {
 	const stamp = Date.now();

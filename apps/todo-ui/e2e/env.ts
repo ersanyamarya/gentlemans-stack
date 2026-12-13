@@ -1,6 +1,8 @@
 import { randomUUID } from "node:crypto";
+import { mkdirSync, writeFileSync } from "node:fs";
 import path from "node:path";
-import { type APIRequestContext, request } from "@playwright/test";
+import type { APIRequestContext } from "@playwright/test";
+import { request } from "@playwright/test";
 
 export const IAM_URL = "http://localhost:33001";
 export const TODO_URL = "http://localhost:33002";
@@ -9,6 +11,13 @@ export const UI_URL = "http://localhost:4200";
 /** Session cookies of the run's throwaway user. Gitignored: they are live credentials until the session expires. */
 // biome-ignore lint/correctness/noGlobalDirnameFilename: Playwright loads this package (no "type": "module") as CommonJS, where import.meta fails
 export const STORAGE_STATE = path.join(__dirname, ".auth/user.json");
+
+/**
+ * One file per account that `signUp` created, each holding that account's session cookies, so global-teardown can delete the
+ * account and what it made. Gitignored with the rest of `.auth/`: the cookies are live credentials until they are deleted.
+ */
+// biome-ignore lint/correctness/noGlobalDirnameFilename: Playwright loads this package (no "type": "module") as CommonJS, where import.meta fails
+export const CREATED_ACCOUNTS_DIR = path.join(__dirname, ".auth/created");
 
 /** Set by global-setup for the test workers. An email only, never the password. */
 export const USER_EMAIL_ENV = "E2E_USER_EMAIL";
@@ -45,6 +54,9 @@ export const signUp = async ({ api, email, password }: { api: APIRequestContext;
 			throw new Error(`Could not reach iam-service at ${IAM_URL}. Start Mongo (pnpm infra:up) and iam-service first.`);
 		});
 	if (response.ok()) {
+		// Better Auth signed the account in, so `api` holds its session; keep it for the cleanup after the run.
+		mkdirSync(CREATED_ACCOUNTS_DIR, { recursive: true });
+		writeFileSync(path.join(CREATED_ACCOUNTS_DIR, `${randomUUID()}.json`), JSON.stringify(await api.storageState()));
 		return;
 	}
 	if (response.status() === HTTP_TOO_MANY_REQUESTS) {

@@ -61,6 +61,7 @@ const startIamService = async () => {
 		passkeyRpId: config.auth.passkeyRpId,
 		secret: config.auth.secret,
 		sessionExpiresDays: config.auth.sessionExpiresDays,
+		deleteUserRateLimit: config.auth.deleteUserRateLimit,
 		signUpRateLimit: config.auth.signUpRateLimit,
 		socialProviders: {
 			discord:

@@ -39,6 +39,8 @@ export type CreateIamAuthParams = {
 	/** Signing secret for session cookies. Env only, never logged. */
 	secret: string;
 	sessionExpiresDays: number;
+	/** Account deletions per client IP per minute. The default (3) suits production; the e2e run raises it to clean up after itself. */
+	deleteUserRateLimit?: number;
 	/** Sign-ups per client IP per minute. The default (5) suits production; the e2e run raises it. */
 	signUpRateLimit?: number;
 	/** OAuth apps users can link in their account. A provider without credentials stays off. */
@@ -71,6 +73,7 @@ export const createIamAuth = ({
 	secret,
 	sessionExpiresDays,
 	signUpRateLimit = 5,
+	deleteUserRateLimit = 3,
 	socialProviders,
 	trustedOrigins,
 	trustedProxies,
@@ -139,7 +142,7 @@ export const createIamAuth = ({
 				"/admin/remove-user": { max: 10, window: 60 },
 				"/admin/set-user-password": { max: 5, window: 60 },
 				"/change-password": { max: 5, window: 60 },
-				"/delete-user": { max: 3, window: 60 },
+				"/delete-user": { max: deleteUserRateLimit, window: 60 },
 				"/get-session": { max: 300, window: 60 },
 				"/request-password-reset": { max: 3, window: 60 },
 				"/reset-password": { max: 3, window: 60 },

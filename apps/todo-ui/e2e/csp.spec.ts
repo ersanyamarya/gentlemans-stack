@@ -4,8 +4,8 @@ import { expect, signedOut, test } from "./fixtures";
 // The dev server sends no policy and the tracing spec needs the dev server, so playwright.config.ts leaves this spec out unless
 // E2E_CSP is set. It runs against the production build:
 // `pnpm nx build todo-ui`, then `PORT=4200 node apps/todo-ui/.output/server/index.mjs`, then `E2E_CSP=1 pnpm exec playwright test csp`.
-const NONCE_IN_POLICY = /'nonce-([a-f0-9]+)'/;
-const INLINE_SCRIPT = /<script(?![^>]*\bsrc=)[^>]*>/g;
+const NONCE_IN_POLICY = /'nonce-(?<nonce>[a-f0-9]+)'/u;
+const INLINE_SCRIPT = /<script(?![^>]*\bsrc=)[^>]*>/gu;
 
 type ViolationWindow = { __cspViolations?: string[] };
 

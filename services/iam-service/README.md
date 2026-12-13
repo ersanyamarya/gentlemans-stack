@@ -103,6 +103,7 @@ Add these values to the repository root `.env`.
 | `IAM_SERVICE_AUTH_DATABASE_NAME` | unset (the shared database) | Database that holds Better Auth's collections (`user`, `session`, `account`, `verification`, two-factor, passkey). Set it in production and give the other services a Mongo user with no access to it, so they cannot read password hashes. |
 | `IAM_SERVICE_SESSION_COOKIE_CACHE_SECONDS` | `300` | How long a browser request trusts the signed session cookie before the database is read again. |
 | `IAM_SERVICE_SESSION_EXPIRES_DAYS` | `7` | Session lifetime. |
+| `IAM_SERVICE_DELETE_USER_RATE_LIMIT` | `3` | Account deletions per client IP per minute. Only the e2e run raises it, so it can delete the users it created (`apps/todo-ui/playwright.config.ts`). |
 | `IAM_SERVICE_SIGN_UP_RATE_LIMIT` | `5` | Sign-ups per client IP per minute. Only the e2e run raises it (`apps/todo-ui/playwright.config.ts`). |
 | `IAM_SERVICE_COOKIE_DOMAIN` | unset | Parent domain (for example `example.com`) that makes sibling subdomains share the session. Unset for a single host. |
 | `IAM_SERVICE_CLIENT_IP_HEADER` | unset (`x-forwarded-for`) | Header the client IP is read from for rate limits. Name only a header your proxy overwrites; behind none, clients can spoof it and dodge the limits. |

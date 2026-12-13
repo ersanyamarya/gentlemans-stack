@@ -1,7 +1,7 @@
 import { IAM_URL } from "./env";
 import { createWorkspace, expect, test } from "./fixtures";
 
-const TRACEPARENT = /^00-[0-9a-f]{32}-[0-9a-f]{16}-0[01]$/;
+const TRACEPARENT = /^00-[0-9a-f]{32}-[0-9a-f]{16}-0[01]$/u;
 const THIRD_PARTY_URL = "https://third-party.example/ping";
 const COLLECTOR_TRACES_URL = "http://localhost:4318/v1/traces";
 const EXPORT_TIMEOUT_MS = 20_000;

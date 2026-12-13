@@ -60,6 +60,12 @@ login is ever changed. Traces, videos and the HTML report are off because they r
 workspace and creating a todo are each limited to 30 per minute per IP, so a todo spec is one flow over one workspace, not one
 workspace per assertion.
 
+After the run, `e2e/global-teardown.ts` deletes every account it created, with its todos and workspaces, through the same API the
+app uses (a session file per account is kept under `e2e/.auth/created/` until then). A spec that changes its user's password
+deletes that user itself, because the change ends the session the teardown holds. IAM's `/delete-user` limit (3 a minute) is raised
+for the server Playwright starts, like the sign-up limit; a server you started yourself keeps the default and may answer 429.
+Teardown problems are printed as a warning and do not fail the run.
+
 ## Accessibility, size budget and Content-Security-Policy
 
 - **Accessibility.** `e2e/accessibility.spec.ts` scans the login page and the todo list with axe (WCAG 2 A and AA tags) and

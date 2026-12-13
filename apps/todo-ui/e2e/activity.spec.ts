@@ -1,7 +1,7 @@
 import { createIamRequest, signUp, throwawayEmail } from "./env";
 import { createWorkspace, expect, test } from "./fixtures";
 
-const INVITE_LINK = /\/dashboard\/invite\/.+/;
+const INVITE_LINK = /\/dashboard\/invite\/.+/u;
 
 test("an owner sees a rename under Activity; an invited member sees no Activity section", async ({ browser, page, password }) => {
 	const stamp = Date.now();

@@ -14,6 +14,42 @@ another doc states it or it stops being true.
 
 ---
 
+## 2026-12-13 — The e2e deletes the accounts it creates
+
+- **Every run used to leave its users, workspaces and todos in MongoDB** (a local database held 160 throwaway accounts and 300
+  workspaces). `signUp` now keeps one session file per account, and `global-teardown.ts` deletes each account as itself: todos,
+  then the workspaces it owns, then the account (a fresh session needs no password). Deleting an account alone leaves its
+  workspaces and todos behind, because nothing in the app cascades a deletion across IAM and todo-service.
+- **Changing a password ends the session that sign-up created**, so the password spec deletes its own user while it is signed
+  in with the new password, and the teardown treats a dead session as already gone.
+- **`/delete-user` is limited to 3 a minute per IP, which one run uses up.** `IAM_SERVICE_DELETE_USER_RATE_LIMIT` raises it for
+  the server Playwright starts. A server you started by hand, or one an earlier run left running, keeps the default and
+  answers 429; stop it (`nx run iam-service:serve` does not match `pkill -f 'nx serve'`) before trusting a result.
+
+## 2026-12-13 — Ultracite 8 and Biome 2.6: take the rules, fix the code
+
+- **The stack keeps Ultracite's rules.** The first pass switched six of them off (class sorting, Unicode regexes, named capture
+  groups, `useExpect`, `useBaseline`, `noUnnecessaryConditions`) to get a clean run; that was wrong, and the code was fixed
+  instead. Class sorting is a safe fix there (`pnpm fix` applies it), `useImportType` wants separate `import type` lines, and
+  `useUnicodeRegex` is an unsafe fix that `pnpm fix` leaves alone: `biome lint --only=style/useUnicodeRegex --write --unsafe`
+  adds the `u` flag where it compiles, and `new RegExp(...)` calls need `"u"` by hand.
+- **Exceptions are narrow and named in the config:** `useBaseline` allows `scrollbar-color`, `scrollbar-width`, `::selection` and
+  the `ui-sans-serif` keyword; six rules are off for the generated shadcn files; `useConsistentTestIt` is off for the Playwright
+  specs (`test` inside `test.describe`); `noComponentHookFactories` is off for `form.spec.tsx`.
+- **Biome's type inference is weaker than `tsc`'s for some libraries.** `noUnnecessaryConditions` called TanStack Query's
+  `isLoading` always falsy and `data?.` unnecessary, where `tsc` types them `boolean` and `... | undefined`. Following it would
+  have crashed `activity-tab.tsx` before its first load, so those two lines carry a `biome-ignore` with the reason.
+  `JSON.stringify` is typed `string` but returns `undefined` for a function or symbol, so `cache-store.ts` annotates it.
+- **Biome 2.6 formats Markdown, YAML and SVG; the stack formats code only** (`formatter.includes` in `biome.shared.jsonc`). Left
+  on, it rewrote about 270 files, including the `AGENTS.md` tables (it escaped `<package>` as `&lt;package&gt;`) and `pubspec.yaml`.
+  SVG attributes are still sorted by an assist, so the generated SVGs stay in `files.includes`.
+- **`pnpm dlx ultracite fix` in the pre-commit hook ignored the pinned version** and fetched the latest, so the hook and
+  `pnpm fix` could disagree. The hook is now `pnpm exec ultracite fix`.
+- **`noUndeclaredDependencies` found real gaps:** `vitest`, `vite` and `mongodb-memory-server` were used by packages that did
+  not list them. They are now devDependencies (`catalog:`) of those packages.
+- **Four `biome-ignore assist/source/useSortedKeys` comments on `schema.index(...)` were dead** under 2.6 and are gone, as are
+  the ignores for `apps/docs/.source`, `.claude/helpers` and `apps/*/android`.
+
 ## 2026-12-13 — The e2e now runs todo-service and Redis
 
 - **The suite did not start `todo-service` or Redis, so a rate-limiter key outside the Redis ACL went unnoticed.** The limiter
@@ -26,20 +62,9 @@ another doc states it or it stops being true.
 ## 2026-12-13 — Updating every dependency: what was held back
 
 `pnpm update -r --latest`, then `pnpm verify` and the tests, found these. `.github/dependabot.yml` ignores the held versions,
-so remove its entry when a hold is lifted.
+so remove its entry when a hold is lifted. The `ultracite` 8 and Biome 2.6 hold is lifted; see the entry above.
 
 - **`typescript` stays at `~6.0.3`.** 7.x is the native port and has no `readConfigFile`, so Nx's project graph fails.
-- **`ultracite` stays at 7.11.0 and `@biomejs/biome` at 2.5.12.** Ultracite 8 with Biome 2.6 reformats about 270 files
-  (including the `AGENTS.md` tables) and leaves hundreds of new findings; take it as its own change.
-- **`vite` is on 8.4, with a vendor chunk group in `apps/todo-ui/vite.config.mts`.** From 8.3 (Rolldown 1.4) the client build
-  merged shared modules into one entry chunk (255-320 KB gzip against the 150 KB per-file budget; the total did not change).
-  A single group did nothing without `maxSize`; `{ maxSize: 700 * 1024, name: "vendor", test: /node_modules/ }` gives a largest
-  file of about 62 KB.
-- **`fumadocs-mdx` is on 16.** Collections are macros in `apps/docs/src/lib/collections.ts`, and `dir` and `files` must be
-  literals, so the page list is repeated from `site-pages.json` (`collections.spec.ts` keeps them equal). A schema function
-  no longer gets the file's source, so a README's title comes from its folder (`reference-title.ts`). Passing `macro.include`
-  to `fumadocsMdx()` left the macros uncompiled ("this macro was not compiled by the bundler plugin"), so the plugin takes no
-  options. The `docs-site` generator was migrated with it and checked by generating and building a site.
 - **`mongodb` is pinned to the version `mongoose` depends on (7.9.1).** A newer catalog copy gives two `MongoClient` types.
 - **`@tanstack/react-table` is on 9.x.** `DataTable` declares its feature set once (`features`) and exports a `ColumnDef<T>`
   that fills it in, so the apps still write `ColumnDef<Row>`. Row types must be objects or arrays (`RowData`).

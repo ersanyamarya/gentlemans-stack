@@ -27,6 +27,7 @@ const configSchema = z.object({
 		cookieCacheSeconds: numberTransformSchema.default(300).describe("IAM_SERVICE_SESSION_COOKIE_CACHE_SECONDS"),
 		cookieDomain: z.string().optional().describe("IAM_SERVICE_COOKIE_DOMAIN"),
 		discordClientId: z.string().optional().describe("IAM_SERVICE_DISCORD_CLIENT_ID"),
+		deleteUserRateLimit: numberTransformSchema.default(3).describe("IAM_SERVICE_DELETE_USER_RATE_LIMIT"),
 		discordClientSecret: z.string().optional().describe("IAM_SERVICE_DISCORD_CLIENT_SECRET"),
 		githubClientId: z.string().optional().describe("IAM_SERVICE_GITHUB_CLIENT_ID"),
 		githubClientSecret: z.string().optional().describe("IAM_SERVICE_GITHUB_CLIENT_SECRET"),

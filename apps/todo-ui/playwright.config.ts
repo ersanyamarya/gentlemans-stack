@@ -21,6 +21,7 @@ try {
 export default defineConfig({
 	forbidOnly: true,
 	globalSetup: "./e2e/global-setup.ts",
+	globalTeardown: "./e2e/global-teardown.ts",
 	projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"] } }],
 	reporter: "list",
 	retries: 0,
@@ -32,7 +33,7 @@ export default defineConfig({
 		{
 			command: "pnpm nx serve iam-service",
 			cwd: "../..",
-			env: { IAM_SERVICE_SIGN_UP_RATE_LIMIT: "1000" },
+			env: { IAM_SERVICE_DELETE_USER_RATE_LIMIT: "1000", IAM_SERVICE_SIGN_UP_RATE_LIMIT: "1000" },
 			reuseExistingServer: true,
 			timeout: 180_000,
 			url: IAM_URL,

@@ -1,4 +1,5 @@
-import { test as base, expect, type Page } from "@playwright/test";
+import type { Page } from "@playwright/test";
+import { test as base, expect } from "@playwright/test";
 import { e2ePassword, USER_EMAIL_ENV } from "./env";
 
 type Fixtures = {
@@ -25,7 +26,7 @@ export const test = base.extend<Fixtures>({
 
 export { expect } from "@playwright/test";
 
-const DASHBOARD_URL = /\/dashboard\/todos$/;
+const DASHBOARD_URL = /\/dashboard\/todos$/u;
 
 /** No cookies, no localStorage: a visitor who is signed out. */
 export const signedOut = { cookies: [], origins: [] };
