@@ -19,6 +19,8 @@ updates:
         versions: [">=2.6"]
       - dependency-name: fumadocs-mdx
         versions: [">=16"]
+      - dependency-name: vite
+        versions: [">=8.3"]
     groups:
       nx:
         patterns: ["nx", "@nx/*"]

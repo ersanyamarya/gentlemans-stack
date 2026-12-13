@@ -25,6 +25,9 @@ so remove its entry when a hold is lifted.
 - **`fumadocs-mdx` stays at 15.6.4.** 16.x moves `defineDocs` and `defineCollections` out of `source.config.ts` into a macro
   that needs `dir` and `files` as literals, but `apps/docs` builds both from `site-pages.json` and a glob that `docs-lint` shares.
   Moving means copying the page list into code.
+- **`vite` stays at `~8.2`.** From 8.3 (Rolldown 1.4) the client build merges shared modules into one entry chunk, so
+  `todo-ui`'s largest file goes from 107 KB to 255-320 KB gzip and fails the 150 KB per-file budget in `apps/todo-ui/budget.json`
+  (the total is unchanged). A `codeSplitting` group in `vite.config.mts` did not split it. Retry on a newer Vite.
 - **`mongodb` is pinned to the version `mongoose` depends on (7.9.1).** A newer catalog copy gives two `MongoClient` types.
 - **`@tanstack/react-table` is on 9.x.** `DataTable` declares its feature set once (`features`) and exports a `ColumnDef<T>`
   that fills it in, so the apps still write `ColumnDef<Row>`. Row types must be objects or arrays (`RowData`).
