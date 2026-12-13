@@ -1,27 +1,43 @@
 // Shared by every gentlemans-stack project and kept identical by sync-from-stack (plan 5.1); edit it in the stack.
 // Biome does not follow an extends inside an extended file, so the ultracite presets are listed in each biome.jsonc,
 // before this file. Project-specific ignores and overrides belong in biome.jsonc.
+//
+// Ultracite's rules apply as shipped, with the two exceptions below that its presets get wrong for this stack.
 {
   "$schema": "./node_modules/@biomejs/biome/configuration_schema.json",
   "formatter": {
+    // Biome 2.6 also formats Markdown, YAML and SVG. The stack formats code only: Biome re-escapes `<name>` in the Markdown that
+    // agents read raw (AGENTS.md), pads tables to the longest cell, turns `[main]` into `[ main ]` in workflows, and rewrites
+    // `pubspec.yaml`, which `flutter pub` manages, and the hand-laid-out diagrams.
+    "includes": ["**", "!**/*.md", "!**/*.yml", "!**/*.yaml", "!**/*.svg"],
     "lineWidth": 132,
-    "indentWidth": 2,
-    "bracketSpacing": true,
-    "attributePosition": "auto",
     "indentStyle": "tab",
     "bracketSameLine": true
   },
   "linter": {
     "rules": {
       "style": {
+        // The stack declares object shapes with `type`, not `interface`.
         "useConsistentTypeDefinitions": {
-          "level": "warn",
+          "level": "error",
+          "options": { "style": "type" }
+        }
+      },
+      "suspicious": {
+        // Progressive enhancement, always with a fallback after it: `ui-sans-serif` leads a system font stack, and
+        // `scrollbar-color`, `scrollbar-width` and `::selection` only restyle browser chrome.
+        // Every other feature outside Baseline is still an error.
+        "useBaseline": {
+          "level": "error",
           "options": {
-            "style": "type"
+            "allowProperties": ["scrollbar-color", "scrollbar-width"],
+            "allowPropertyValues": { "font-family": ["ui-sans-serif"] },
+            "allowSelectors": ["selection"]
           }
         }
       },
       "performance": {
+        // Barrel files are allowed for intentional package entry points (AGENTS.md, Conventions).
         "noBarrelFile": "off"
       }
     }

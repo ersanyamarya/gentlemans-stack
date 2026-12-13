@@ -54,6 +54,7 @@
     "jsdom": "catalog:",
     "storybook": "catalog:",
     "tailwindcss": "catalog:",
+    "vite": "catalog:",
     "vitest": "catalog:",
     "zod": "catalog:"
   },

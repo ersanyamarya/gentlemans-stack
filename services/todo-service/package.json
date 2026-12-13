@@ -43,7 +43,8 @@
     "zod": "catalog:"
   },
   "devDependencies": {
-    "@gentlemans-stack/test-support": "workspace:*"
+    "@gentlemans-stack/test-support": "workspace:*",
+    "vitest": "catalog:"
   },
   "nx": {
     "name": "todo-service",

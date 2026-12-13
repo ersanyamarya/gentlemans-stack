@@ -40,6 +40,10 @@
     "mongoose": "catalog:",
     "zod": "catalog:"
   },
+  "devDependencies": {
+    "mongodb-memory-server": "catalog:",
+    "vitest": "catalog:"
+  },
   "nx": {
     "name": "iam-service",
     "targets": {

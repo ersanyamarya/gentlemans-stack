@@ -28,14 +28,16 @@ The tools that build, check, generate and document the code. Each choice has fiv
 
 ### Biome and ultracite
 
-- What we chose. Biome (`2.5.12`) with the ultracite preset (`7.11.0`) is the only linter and formatter, with no ESLint
+- What we chose. Biome (`2.6.11`) with the ultracite preset (`8.3.2`) is the only linter and formatter, with no ESLint
   and no Prettier. lefthook (`^2.1.12`) runs the git hooks, currently pre-commit. Scripts are Node (`.mjs`) or root
   `package.json` one-liners backed by an installed dependency such as `rimraf`.
 - Why we chose it. Hooks run through installed tooling, not hand-rolled shell. The only bash is the Cloud Run deploy kit in
   `platforms/gcp/cloud-run`, which wraps the `gcloud` CLI. Anywhere else, shell logic is a signal to reach for an
   installed dependency or the standard library. Maintainer to confirm.
 - Other options. ESLint with Prettier, Oxlint, Husky for hooks.
-- Trade-off. Biome's config is shared: `biome.shared.jsonc`, `.editorconfig` and every Flutter app's
+- Trade-off. Ultracite's rules apply as shipped, with named exceptions in `biome.shared.jsonc` and `biome.jsonc` (see
+  [learnings](learnings.md)). Biome 2.6 also formats Markdown, YAML and SVG; the stack formats code only, because it re-escapes
+  `<name>` in the Markdown that agents read raw. Biome's config is shared: `biome.shared.jsonc`, `.editorconfig` and every Flutter app's
   `analysis_options.yaml` are identical across Gentleman's Stack projects, so they change in the stack. Type-aware rules
   cost about 10 seconds per run, so the after-edit hook skips them and they run in `pnpm run check` and the pre-commit hook.
 - Status. Built.

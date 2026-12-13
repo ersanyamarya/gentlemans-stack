@@ -9,13 +9,11 @@
   ],
   "files": {
     "includes": [
-      "!.claude/helpers",
+      // Platform and infrastructure folders other tools own
       "!LOCAL_INFRA",
       "!apps/*/ios",
-      "!apps/*/android",
-      "!apps/docs/.source",
+      // Generated outputs. Never reformat them: `pnpm brand --check` and `design-tokens:generate-check` compare their exact text.
       "!ui-libs/design-system/src/styles/tokens.css",
-      // written by `pnpm brand`; the generator's output is what `pnpm brand --check` compares, so do not reformat it
       "!**/*.g.ts",
       "!**/*.g.tsx",
       "!docs/brand/lockup.svg",
@@ -28,19 +26,20 @@
   },
   "overrides": [
     {
-      // shadcn-generated sidebar sources; regenerate with the shadcn CLI instead of reshaping them for these rules
+      // shadcn-generated sources: regenerate them with the shadcn CLI instead of reshaping them for these rules
       "includes": [
         "ui-libs/design-system/src/components/ui/dialog.tsx",
+        "ui-libs/design-system/src/components/ui/dropdown-menu.tsx",
+        "ui-libs/design-system/src/components/ui/field.tsx",
+        "ui-libs/design-system/src/components/ui/select.tsx",
         "ui-libs/design-system/src/components/ui/sidebar.tsx",
         "ui-libs/design-system/src/hooks/use-mobile.ts"
       ],
       "linter": {
         "rules": {
+          "a11y": { "noLabelWithoutControl": "off" },
           "correctness": { "useExhaustiveDependencies": "off" },
-          "performance": {
-            "noJsxPropsBind": "off",
-            "noNamespaceImport": "off"
-          },
+          "performance": { "noJsxPropsBind": "off" },
           "suspicious": {
             "noDocumentCookie": "off",
             "noLeakedRender": "off",
@@ -50,17 +49,15 @@
       }
     },
     {
-      "includes": [
-        "domains/todo-domain/src/todo.repository.spec.ts",
-        "libs/configuration/src/lib/configuration-schemas.spec.ts",
-        "libs/configuration/src/lib/configuration.ts"
-      ],
+      // Playwright specs call `test` inside `test.describe`, where Vitest's rule wants `it`
+      "includes": ["apps/todo-ui/e2e/**"],
+      "linter": { "rules": { "style": { "useConsistentTestIt": "off" } } }
+    },
+    {
+      // the form spec defines a throwaway component inside each test to render one schema
+      "includes": ["ui-libs/design-system/src/form/form.spec.tsx"],
       "linter": {
-        "rules": {
-          "suspicious": {
-            "noUnnecessaryConditions": "off"
-          }
-        }
+        "rules": { "correctness": { "noComponentHookFactories": "off" } }
       }
     }
   ]

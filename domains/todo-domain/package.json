@@ -20,7 +20,8 @@
   },
   "devDependencies": {
     "@gentlemans-stack/test-support": "workspace:*",
-    "mongodb-memory-server": "catalog:"
+    "mongodb-memory-server": "catalog:",
+    "vitest": "catalog:"
   },
   "nx": {
     "name": "todo-domain"
