@@ -156,7 +156,7 @@ catalog:
 
   # i18n / lint
   "@inlang/paraglide-js": 3.5.1
-  "@biomejs/biome": 2.5.12
+  "@biomejs/biome": 2.5.15
   ultracite: 7.12.4
 
   # Misc
