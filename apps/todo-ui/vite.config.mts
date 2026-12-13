@@ -6,6 +6,10 @@ import viteReact from "@vitejs/plugin-react";
 import { nitro } from "nitro/vite";
 import { defineConfig } from "vite";
 
+// From Vite 8.3 (Rolldown 1.4) the client build merges shared modules into one entry chunk, which was 255-320 KB gzip against the
+// 150 KB per-file budget in budget.json. A vendor group puts node_modules into chunks of its own (the largest is about 62 KB gzip).
+const vendorGroups = [{ maxSize: 700 * 1024, name: "vendor", test: /node_modules/ }];
+
 export default defineConfig({
 	cacheDir: "../../node_modules/.vite/apps/todo-ui",
 	plugins: [
@@ -21,6 +25,7 @@ export default defineConfig({
 		tailwindcss(),
 		nitro({ preset: "node-server" }),
 	],
+	environments: { client: { build: { rolldownOptions: { output: { codeSplitting: { groups: vendorGroups } } } } } },
 	resolve: {
 		alias: {
 			"@": fileURLToPath(new URL("../../ui-libs/design-system/src", import.meta.url)),

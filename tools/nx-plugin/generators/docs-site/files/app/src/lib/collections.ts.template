@@ -1,0 +1,18 @@
+import { metaSchema, pageSchema } from "fumadocs-core/source/schema";
+import { defineDocs } from "fumadocs-mdx/macro";
+import { z } from "zod";
+
+// The Fumadocs macros read `dir` and `files` statically, so the page list is written out here. It must equal site-pages.json,
+// the list `scripts/docs-lint.mjs` checks; `collections.spec.ts` fails when the two differ. Add a page to both.
+export const docs = defineDocs({
+	dir: <%- JSON.stringify("../../" + docsPath) %>,
+	docs: {
+		files: [<% pages.forEach(function (page) { %>
+			<%- JSON.stringify(page) %>,<% }); %>
+		],
+		schema: pageSchema.extend({ status: z.enum(["draft", "verified"]).optional() }),
+	},
+	meta: { files: ["meta.json"], schema: metaSchema },
+});
+
+export const docsClient = docs.client();

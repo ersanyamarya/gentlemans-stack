@@ -14,6 +14,15 @@ another doc states it or it stops being true.
 
 ---
 
+## 2026-12-13 — The e2e now runs todo-service and Redis
+
+- **The suite did not start `todo-service` or Redis, so a rate-limiter key outside the Redis ACL went unnoticed.** The limiter
+  used `todo-service-rate-limit:`, the ACL allows `todo-service:*`, and creating a todo returned 500 (`NOPERM`) against the local
+  Redis. The namespaces are now `todo-service:cache` and `todo-service:rate-limit`, and `e2e/todos.spec.ts` covers the list.
+- **A workspace and a todo are each limited to 30 creations per minute per IP, and the windows survive restarts.** The first
+  version of `todos.spec.ts` made a workspace per test and failed 8 to 12 of 24 runs under `--repeat-each`, always in
+  `createWorkspace` (the dialog stayed open). One flow per workspace, in `test.step`s, fixed it.
+
 ## 2026-12-13 — Updating every dependency: what was held back
 
 `pnpm update -r --latest`, then `pnpm verify` and the tests, found these. `.github/dependabot.yml` ignores the held versions,
@@ -22,12 +31,15 @@ so remove its entry when a hold is lifted.
 - **`typescript` stays at `~6.0.3`.** 7.x is the native port and has no `readConfigFile`, so Nx's project graph fails.
 - **`ultracite` stays at 7.11.0 and `@biomejs/biome` at 2.5.12.** Ultracite 8 with Biome 2.6 reformats about 270 files
   (including the `AGENTS.md` tables) and leaves hundreds of new findings; take it as its own change.
-- **`fumadocs-mdx` stays at 15.6.4.** 16.x moves `defineDocs` and `defineCollections` out of `source.config.ts` into a macro
-  that needs `dir` and `files` as literals, but `apps/docs` builds both from `site-pages.json` and a glob that `docs-lint` shares.
-  Moving means copying the page list into code.
-- **`vite` stays at `~8.2`.** From 8.3 (Rolldown 1.4) the client build merges shared modules into one entry chunk, so
-  `todo-ui`'s largest file goes from 107 KB to 255-320 KB gzip and fails the 150 KB per-file budget in `apps/todo-ui/budget.json`
-  (the total is unchanged). A `codeSplitting` group in `vite.config.mts` did not split it. Retry on a newer Vite.
+- **`vite` is on 8.4, with a vendor chunk group in `apps/todo-ui/vite.config.mts`.** From 8.3 (Rolldown 1.4) the client build
+  merged shared modules into one entry chunk (255-320 KB gzip against the 150 KB per-file budget; the total did not change).
+  A single group did nothing without `maxSize`; `{ maxSize: 700 * 1024, name: "vendor", test: /node_modules/ }` gives a largest
+  file of about 62 KB.
+- **`fumadocs-mdx` is on 16.** Collections are macros in `apps/docs/src/lib/collections.ts`, and `dir` and `files` must be
+  literals, so the page list is repeated from `site-pages.json` (`collections.spec.ts` keeps them equal). A schema function
+  no longer gets the file's source, so a README's title comes from its folder (`reference-title.ts`). Passing `macro.include`
+  to `fumadocsMdx()` left the macros uncompiled ("this macro was not compiled by the bundler plugin"), so the plugin takes no
+  options. The `docs-site` generator was migrated with it and checked by generating and building a site.
 - **`mongodb` is pinned to the version `mongoose` depends on (7.9.1).** A newer catalog copy gives two `MongoClient` types.
 - **`@tanstack/react-table` is on 9.x.** `DataTable` declares its feature set once (`features`) and exports a `ColumnDef<T>`
   that fills it in, so the apps still write `ColumnDef<Row>`. Row types must be objects or arrays (`RowData`).

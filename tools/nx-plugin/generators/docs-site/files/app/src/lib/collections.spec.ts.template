@@ -1,0 +1,16 @@
+import { readFileSync } from "node:fs";
+import path from "node:path";
+import { describe, expect, it } from "vitest";
+import sitePages from "../../site-pages.json";
+
+// collections.ts repeats site-pages.json because the Fumadocs macros need literals; this fails when the copies differ.
+const source = readFileSync(path.join(import.meta.dirname, "collections.ts"), "utf8");
+const QUOTED = /"([^"]+)"/g;
+const DOCS_FILES = /docs: \{\s*files: \[([\s\S]*?)\]/;
+
+describe("collections.ts", () => {
+	it("lists exactly the pages of site-pages.json", () => {
+		const block = DOCS_FILES.exec(source)?.[1] ?? "";
+		expect([...block.matchAll(QUOTED)].map((match) => match[1])).toEqual(sitePages);
+	});
+});

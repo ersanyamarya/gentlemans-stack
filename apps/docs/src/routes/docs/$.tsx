@@ -5,8 +5,9 @@ import { staticFunctionMiddleware } from "@tanstack/start-static-server-function
 import { useFumadocsLoader } from "fumadocs-core/source/client";
 import { DocsLayout } from "fumadocs-ui/layouts/docs";
 import { DocsBody, DocsDescription, DocsPage, DocsTitle } from "fumadocs-ui/layouts/docs/page";
-import browserCollections from "../../../.source/browser";
+import { use } from "react";
 import { DraftNotice, docsMdxComponents } from "../../components/status-heading";
+import { docsClient, referenceClient } from "../../lib/collections";
 import { pageHead, SITE_NAME } from "../../lib/seo";
 import { source } from "../../lib/source";
 
@@ -23,28 +24,44 @@ const serverLoader = createServerFn({ method: "GET" })
 			collection: page.path.startsWith("reference/") ? ("reference" as const) : ("docs" as const),
 			description: page.data.description,
 			pageTree: await source.serializePageTree(source.getPageTree()),
-			// the file path inside its collection, which the browser collection is keyed by
+			// the file path inside its collection, which the client collection is keyed by
 			path: page.data.info.path,
+			status: page.data.status,
 			title: page.data.title,
 		};
 	});
 
-type LoadedPage = Parameters<Parameters<typeof browserCollections.docs.createClientLoader>[0]["component"]>[0];
+type PageInfo = {
+	collection: "docs" | "reference";
+	description?: string;
+	path: string;
+	status?: "draft" | "verified";
+	title: string;
+};
 
-const PageContent = ({ default: Mdx, frontmatter, toc }: LoadedPage) => (
-	<DocsPage toc={toc}>
-		<DocsTitle>{frontmatter.title}</DocsTitle>
-		<DocsDescription>{frontmatter.description}</DocsDescription>
-		<DocsBody>
-			{frontmatter.status === "draft" ? <DraftNotice /> : null}
-			<Mdx components={docsMdxComponents} />
-		</DocsBody>
-	</DocsPage>
-);
+const clients = {
+	docs: (path: string) => docsClient.getPage(path),
+	reference: (path: string) => referenceClient.get(path),
+};
 
-const clientLoaders = {
-	docs: browserCollections.docs.createClientLoader({ component: PageContent, id: "docs" }),
-	reference: browserCollections.reference.createClientLoader({ component: PageContent, id: "reference" }),
+// The content suspends until it loads; the route loader preloads it, so it is ready on first render.
+const PageContent = ({ collection, description, path, status, title }: PageInfo) => {
+	const page = clients[collection](path);
+	if (!page) {
+		throw notFound();
+	}
+	const { toc } = use(page.load());
+	const Mdx = page.body;
+	return (
+		<DocsPage toc={toc}>
+			<DocsTitle>{title}</DocsTitle>
+			<DocsDescription>{description}</DocsDescription>
+			<DocsBody>
+				{status === "draft" ? <DraftNotice /> : null}
+				<Mdx components={docsMdxComponents} />
+			</DocsBody>
+		</DocsPage>
+	);
 };
 
 const NAV_TITLE = (
@@ -55,10 +72,10 @@ const NAV_TITLE = (
 );
 
 const DocsRoutePage = () => {
-	const { collection, pageTree, path } = useFumadocsLoader(Route.useLoaderData());
+	const { pageTree, ...info } = useFumadocsLoader(Route.useLoaderData());
 	return (
 		<DocsLayout nav={{ title: NAV_TITLE }} tree={pageTree}>
-			{clientLoaders[collection].useContent(path)}
+			<PageContent {...info} />
 		</DocsLayout>
 	);
 };
@@ -68,7 +85,7 @@ export const Route = createFileRoute("/docs/$")({
 	component: DocsRoutePage,
 	loader: async ({ params }) => {
 		const data = await serverLoader({ data: params._splat?.split("/") ?? [] });
-		await clientLoaders[data.collection].preload(data.path);
+		await clients[data.collection](data.path)?.preload();
 		return data;
 	},
 	head: ({ loaderData, params }) =>

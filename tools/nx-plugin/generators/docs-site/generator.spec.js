@@ -8,7 +8,7 @@ const DOCS_PATH = /docsPath/;
 const OWNER_NAME = /owner\/name/;
 const DOMAIN = /domain/;
 const MISSING_DS = /Design system missing was not found/;
-const PATCH = "patches/@tanstack__start-static-server-functions@1.167.33.patch";
+const PATCH = "patches/@tanstack__start-static-server-functions@1.167.45.patch";
 
 const WORKSPACE_YAML = `packages:
   - "apps/*"
@@ -88,6 +88,22 @@ describe("docsSiteGenerator", () => {
 		assert.ok(tree.exists("apps/docs/src/lib/remark-repo-links.spec.ts"));
 	});
 
+	it("writes the page list as literals for the Fumadocs macros, with no generate-source step", async () => {
+		const tree = createWorkspaceTree();
+		await docsSiteGenerator(tree, { name: "docs" });
+		const collections = read(tree, "apps/docs/src/lib/collections.ts");
+		const { targets } = readJson(tree, "apps/docs/package.json").nx;
+
+		assert.ok(collections.includes('import { defineDocs } from "fumadocs-mdx/macro";'));
+		for (const page of readJson(tree, "apps/docs/site-pages.json")) {
+			assert.ok(collections.includes(`"${page}",`), page);
+		}
+		assert.ok(tree.exists("apps/docs/src/lib/collections.spec.ts"));
+		assert.equal(targets["generate-source"], undefined);
+		assert.deepEqual(targets.build.dependsOn, ["^build"]);
+		assert.ok(!read(tree, "apps/docs/tsconfig.app.json").includes(".source"));
+	});
+
 	it("lists only the docs pages that have a title, skipping the docs map", async () => {
 		const tree = createWorkspaceTree();
 		await docsSiteGenerator(tree, { name: "docs" });
@@ -145,7 +161,7 @@ describe("docsSiteGenerator", () => {
 		assert.ok(tree.exists(PATCH));
 		assert.ok(
 			read(tree, "pnpm-workspace.yaml").includes(
-				`patchedDependencies:\n  '@tanstack/start-static-server-functions@1.167.33': ${PATCH}`
+				`patchedDependencies:\n  '@tanstack/start-static-server-functions@1.167.45': ${PATCH}`
 			)
 		);
 	});
@@ -219,12 +235,10 @@ describe("docsSiteGenerator", () => {
 			assert.equal(devDependencies[name], "catalog:", name);
 		}
 		assert.deepEqual(Object.keys(devDependencies), Object.keys(devDependencies).sort());
-		assert.ok(yaml.includes("  fumadocs-ui: 16.19.8\n"));
+		assert.ok(yaml.includes("  fumadocs-ui: 16.20.4\n"));
 		assert.ok(yaml.includes('  "@types/mdx": ^2.0.14\n'));
-		assert.ok(yaml.includes('  "@tanstack/start-static-server-functions": 1.167.33\n'));
-		assert.ok(read(tree, ".gitignore").includes("**/.source/"));
+		assert.ok(yaml.includes('  "@tanstack/start-static-server-functions": 1.167.45\n'));
 		assert.ok(read(tree, "biome.jsonc").includes("// keep this comment"));
-		assert.ok(read(tree, "biome.jsonc").includes('"!apps/docs/.source",'));
 		assert.deepEqual(readJson(tree, ".fallowrc.json").ignoreDependencies, [
 			"@tanstack/start-static-server-functions",
 			"fumadocs-ui",
@@ -242,7 +256,7 @@ describe("docsSiteGenerator", () => {
 
 		assert.ok(
 			read(tree, "pnpm-workspace.yaml").includes(
-				"minimumReleaseAgeExclude:\n  - other@1.0.0\n  - fumadocs-core@16.19.8\n  - fumadocs-ui@16.19.8"
+				"minimumReleaseAgeExclude:\n  - other@1.0.0\n  - fumadocs-core@16.20.4\n  - fumadocs-ui@16.20.4"
 			)
 		);
 		const without = createWorkspaceTree();
@@ -267,13 +281,25 @@ describe("docsSiteGenerator", () => {
 		assert.equal(read(tree, "pnpm-workspace.yaml"), snapshot.yaml);
 		assert.equal(read(tree, ".gitignore"), snapshot.gitignore);
 		assert.equal(read(tree, ".fallowrc.json"), snapshot.fallow);
-		assert.equal(countOf(read(tree, "biome.jsonc"), "!apps/docs/.source"), 1);
-		assert.equal(countOf(read(tree, "biome.jsonc"), "!apps/guide/.source"), 1);
-		assert.ok(read(tree, "biome.jsonc").length > snapshot.biome.length);
 		assert.equal(read(tree, "scripts/serve-static.mjs"), "// local edit\n");
 		assert.equal(readJson(tree, "package.json").scripts["docs:build"], "pnpm nx run docs:build");
 		assert.equal(countOf(read(tree, "pnpm-workspace.yaml"), "patchedDependencies:"), 1);
 		assert.equal(readJson(tree, "tsconfig.json").references.filter(({ path }) => path === "./apps/guide").length, 1);
+	});
+
+	it("does not repeat the base-path patch entry when a formatter changed its quotes", async () => {
+		const tree = createWorkspaceTree();
+		tree.write(
+			"pnpm-workspace.yaml",
+			`${WORKSPACE_YAML}patchedDependencies:\n  "@tanstack/start-static-server-functions@1.167.45": patches/@tanstack__start-static-server-functions@1.167.45.patch\n`
+		);
+		await docsSiteGenerator(tree, { name: "docs", repo: "me/handbook" });
+
+		const yaml = read(tree, "pnpm-workspace.yaml");
+		assert.equal(
+			countOf(yaml, 'start-static-server-functions@1.167.45"') + countOf(yaml, "start-static-server-functions@1.167.45'"),
+			1
+		);
 	});
 
 	it("does not overwrite a root script that already exists", async () => {

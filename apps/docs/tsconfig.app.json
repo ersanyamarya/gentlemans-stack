@@ -19,7 +19,6 @@
   ],
   "extends": "../../tsconfig.base.json",
   "include": [
-    ".source/**/*.ts",
     "site-pages.json",
     "source.config.ts",
     "src/**/*.ts",

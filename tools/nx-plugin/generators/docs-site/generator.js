@@ -16,8 +16,6 @@
  *   - minimumReleaseAgeExclude: fumadocs-core and fumadocs-ui, only when that key already exists
  * - patches/@tanstack__start-static-server-functions@<version>.patch (only for a non-root base)
  * - tsconfig.json: references gets ./apps/<name>
- * - .gitignore: `**\/.source/`
- * - biome.jsonc: files.includes gets `!apps/<name>/.source` (a text edit, so its comments survive)
  * - .fallowrc.json: ignoreDependencies gets fumadocs-ui and @tanstack/start-static-server-functions
  * - scripts/serve-static.mjs, scripts/check-built-links.mjs, scripts/lib/built-links.mjs, scripts/lib/help.mjs (only when missing)
  * - <docsPath>/meta.json, and <docsPath>/index.md when the folder has no page with a title (only when missing)
@@ -38,7 +36,7 @@ const {
 // biome-ignore lint/correctness/noGlobalDirnameFilename: this generator is CommonJS, where import.meta is a syntax error
 const FILES_DIR = path.join(__dirname, "files");
 const START_STATIC = "@tanstack/start-static-server-functions";
-const START_STATIC_VERSION = "1.167.33";
+const START_STATIC_VERSION = "1.167.45";
 const PATCH_PATH = `patches/@tanstack__start-static-server-functions@${START_STATIC_VERSION}.patch`;
 const SORTED_GENERATED_IGNORES = ["fumadocs-ui", START_STATIC];
 const DEFAULT_DESIGN_SYSTEM = "design-system";
@@ -52,10 +50,8 @@ const packageScopePattern = /^@gentlemans-stack\//;
 const commentLinePattern = /^\s*#/;
 const indentedLinePattern = /^\s/;
 const catalogLinePattern = /^ {2}"?([^":\s]+)"?:/;
-const biomeIncludesPattern = /"files":\s*\{\s*"includes":\s*\[/;
 const trailingSlashPattern = /\/$/;
 const markdownExtensionPattern = /\.md$/;
-const trailingNewlinesPattern = /\n*$/;
 const frontmatterTitlePattern = /^---\r?\n(?:[\s\S]*?\r?\n)?title:\s*\S/;
 
 /** Dependencies of the site; the docs-specific ones carry the version a missing catalog entry is created with. */
@@ -67,9 +63,9 @@ const SITE_DEPENDENCIES = {
 	"@types/mdast": "^4.0.4",
 	"@types/mdx": "^2.0.14",
 	"@vitejs/plugin-react": undefined,
-	"fumadocs-core": "16.19.8",
-	"fumadocs-mdx": "15.6.4",
-	"fumadocs-ui": "16.19.8",
+	"fumadocs-core": "16.20.4",
+	"fumadocs-mdx": "16.1.2",
+	"fumadocs-ui": "16.20.4",
 	react: undefined,
 	"react-dom": undefined,
 	tailwindcss: undefined,
@@ -161,21 +157,9 @@ const createAppPackage = ({ base, designSystem, docsPath, projectName, projectRo
 		name: projectName,
 		targets: {
 			build: {
-				dependsOn: ["generate-source", "^build"],
+				dependsOn: ["^build"],
 				inputs: ["production", "^production", `{workspaceRoot}/${docsPath}/**/*.md`, { externalDependencies: ["vite"] }],
 				options: { command: "NODE_ENV=production vite build", cwd: projectRoot },
-			},
-			"generate-source": {
-				cache: true,
-				executor: "nx:run-commands",
-				inputs: [
-					"{projectRoot}/source.config.ts",
-					"{projectRoot}/site-pages.json",
-					`{workspaceRoot}/${docsPath}/**/*.md`,
-					{ externalDependencies: ["fumadocs-mdx"] },
-				],
-				options: { command: "fumadocs-mdx", cwd: projectRoot },
-				outputs: ["{projectRoot}/.source"],
 			},
 			"serve-pages": {
 				continuous: true,
@@ -185,7 +169,7 @@ const createAppPackage = ({ base, designSystem, docsPath, projectName, projectRo
 			},
 			test: { options: { command: "vitest run --passWithNoTests", cwd: projectRoot } },
 			typecheck: {
-				dependsOn: ["generate-source", "^typecheck"],
+				dependsOn: ["^typecheck"],
 				options: { command: "tsc --build tsconfig.app.json --emitDeclarationOnly", cwd: projectRoot },
 			},
 		},
@@ -208,7 +192,7 @@ const createTsConfig = (designSystem) => ({
 	},
 	exclude: ["dist", "out-tsc", "src/**/*.spec.*", "src/**/*.test.*", "vite.config.mts", "vitest.config.mts"],
 	extends: "../../tsconfig.base.json",
-	include: [".source/**/*.ts", "site-pages.json", "source.config.ts", "src/**/*.ts", "src/**/*.tsx"],
+	include: ["site-pages.json", "source.config.ts", "src/**/*.ts", "src/**/*.tsx"],
 	references: designSystem ? [{ path: `../../${designSystem.projectRoot}/tsconfig.lib.json` }] : [],
 });
 
@@ -254,7 +238,7 @@ const createApp = (tree, options) => {
 		`${projectRoot}/vitest.config.mts`,
 		`import { defineConfig } from "vitest/config";\n\nexport default defineConfig({ cacheDir: "../../node_modules/.vite/apps/${options.projectName}/test", root: import.meta.dirname, test: { environment: "node", include: ["src/**/*.spec.ts"] } });\n`
 	);
-	generateFiles(tree, path.join(FILES_DIR, "app"), projectRoot, options);
+	generateFiles(tree, path.join(FILES_DIR, "app"), projectRoot, { ...options, pages });
 	if (!search) {
 		tree.delete(`${projectRoot}/src/routes/api`);
 	}
@@ -327,7 +311,9 @@ const updateWorkspaceYaml = (tree, options, dependencies) => {
 		return;
 	}
 	const lines = tree.read(file, "utf8").split("\n");
-	const hasLine = (line) => lines.some((existing) => existing.trim() === line.trim());
+	// A formatter may have switched the quotes of a key, so compare with one quote style.
+	const normalized = (line) => line.trim().replaceAll('"', "'");
+	const hasLine = (line) => lines.some((existing) => normalized(existing) === normalized(line));
 	const insert = (key, entries) => {
 		const missing = entries.filter((entry) => !hasLine(entry));
 		if (missing.length === 0) {
@@ -378,21 +364,8 @@ const copyIfMissing = (tree, target, templatePath) => {
 	}
 };
 
-const insertTextOnce = (tree, file, anchor, line) => {
-	if (!tree.exists(file)) {
-		return;
-	}
-	const content = tree.read(file, "utf8");
-	if (!content.includes(line)) {
-		tree.write(
-			file,
-			content.replace(anchor, (match) => `${match}\n\t\t${line}`)
-		);
-	}
-};
-
 const updateRootFiles = (tree, options) => {
-	const { isRootBase, projectRoot } = options;
+	const { isRootBase } = options;
 	const dependencies = SITE_DEPENDENCIES;
 
 	updateRootPackageJson(tree, options);
@@ -403,13 +376,6 @@ const updateRootFiles = (tree, options) => {
 	for (const script of ["serve-static.mjs", "check-built-links.mjs", "lib/built-links.mjs", "lib/help.mjs"]) {
 		copyIfMissing(tree, `scripts/${script}`, `scripts/${script}`);
 	}
-	if (tree.exists(".gitignore") && !tree.read(".gitignore", "utf8").split("\n").includes("**/.source/")) {
-		tree.write(
-			".gitignore",
-			`${tree.read(".gitignore", "utf8").replace(trailingNewlinesPattern, "\n")}\n# Fumadocs MDX generated collections (docs site)\n**/.source/\n`
-		);
-	}
-	insertTextOnce(tree, "biome.jsonc", biomeIncludesPattern, `"!${projectRoot}/.source",`);
 	if (tree.exists(".fallowrc.json")) {
 		updateJson(tree, ".fallowrc.json", (config) => ({
 			...config,

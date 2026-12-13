@@ -17,10 +17,6 @@ updates:
         versions: [">=8"]
       - dependency-name: "@biomejs/biome"
         versions: [">=2.6"]
-      - dependency-name: fumadocs-mdx
-        versions: [">=16"]
-      - dependency-name: vite
-        versions: [">=8.3"]
       # Pinned to the version mongoose depends on; bump it together with mongoose.
       - dependency-name: mongodb
     groups:

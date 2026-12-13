@@ -31,7 +31,6 @@
     "targets": {
       "build": {
         "dependsOn": [
-          "generate-source",
           "^build"
         ],
         "inputs": [
@@ -50,28 +49,6 @@
           "command": "NODE_ENV=production vite build && node scripts/write-sitemap.mjs",
           "cwd": "apps/docs"
         }
-      },
-      "generate-source": {
-        "cache": true,
-        "executor": "nx:run-commands",
-        "inputs": [
-          "{projectRoot}/source.config.ts",
-          "{workspaceRoot}/docs/**/*.md",
-          "{workspaceRoot}/*/*/README.md",
-          "{workspaceRoot}/platforms/*/*/README.md",
-          {
-            "externalDependencies": [
-              "fumadocs-mdx"
-            ]
-          }
-        ],
-        "options": {
-          "command": "fumadocs-mdx",
-          "cwd": "apps/docs"
-        },
-        "outputs": [
-          "{projectRoot}/.source"
-        ]
       },
       "serve-pages": {
         "continuous": true,
@@ -92,7 +69,6 @@
       },
       "typecheck": {
         "dependsOn": [
-          "generate-source",
           "^typecheck"
         ],
         "options": {

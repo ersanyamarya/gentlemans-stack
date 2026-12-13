@@ -16,6 +16,8 @@ const DIFFERS = new Map([
 	["README.md", "site name and commands"],
 	["public/favicon.svg", "the site's own mark"],
 	["source.config.ts", "optional reference collection and site-specific lists"],
+	["src/lib/collections.spec.ts", "no reference collection"],
+	["src/lib/collections.ts", "no reference collection; the page list and docs folder are generated"],
 	["src/lib/remark-repo-links.ts", "GitHub URLs are optional in a generated site"],
 	["src/lib/remark-repo-links.spec.ts", "follows remark-repo-links.ts"],
 	["src/lib/source.ts", "no reference collection"],

@@ -20,7 +20,6 @@ pnpm nx run <%= projectName %>:dev               # run the site at http://localh
 pnpm nx run <%= projectName %>:test              # run the plugin specs
 pnpm nx run <%= projectName %>:typecheck         # type-check the app
 pnpm nx run <%= projectName %>:build             # prerender the site into apps/<%= projectName %>/dist/client
-pnpm nx run <%= projectName %>:generate-source   # write .source/ with fumadocs-mdx
 pnpm nx run <%= projectName %>:serve-pages       # build, then serve dist/client the way GitHub Pages does (folder URLs, 404.html for unknown paths)
 ```
 

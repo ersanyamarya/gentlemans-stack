@@ -135,7 +135,7 @@ holds no app data and every app gets the same output. The schema and an example 
 ### Fumadocs
 
 - What we chose. This site is `apps/docs`, a TanStack Start app using Fumadocs (`fumadocs-core` and `fumadocs-ui`
-  `16.20.4`, `fumadocs-mdx` `15.6.4`). The pages are plain Markdown under `docs/`, with frontmatter (`title`,
+  `16.20.4`, `fumadocs-mdx` `16.1.2`). The pages are plain Markdown under `docs/`, with frontmatter (`title`,
   `description`, and `status` set to `draft` or `verified`), read in place by AI agents and built into the site. Package
   READMEs appear under Reference. The site is prerendered to static files for GitHub Pages and searches offline.
 - Why we chose it. It built and ran on the repo's TanStack Start and nitro versions without pinning either, and it reads the
