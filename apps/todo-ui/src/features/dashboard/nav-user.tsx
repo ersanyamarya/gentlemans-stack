@@ -1,3 +1,4 @@
+import type { Theme } from "@gentlemans-stack/design-system";
 import {
 	Avatar,
 	AvatarFallback,
@@ -16,7 +17,6 @@ import {
 	SidebarMenu,
 	SidebarMenuButton,
 	SidebarMenuItem,
-	type Theme,
 	useSidebar,
 	useTheme,
 } from "@gentlemans-stack/design-system";
@@ -25,12 +25,13 @@ import { ChevronsUpDown, Languages, LogOut, Palette, Settings2 } from "lucide-re
 import { useCallback } from "react";
 import { authClient } from "../../lib/auth-client";
 import { m } from "../../paraglide/messages.js";
-import { getLocale, type Locale, locales, setLocale } from "../../paraglide/runtime.js";
+import type { Locale } from "../../paraglide/runtime.js";
+import { getLocale, locales, setLocale } from "../../paraglide/runtime.js";
 
 // Each language is named in itself, so it stays readable whichever language is active.
 const LANGUAGE_NAMES: Record<Locale, string> = { de: "Deutsch", en: "English" };
 
-const WHITESPACE = /\s+/;
+const WHITESPACE = /\s+/u;
 
 const initialsOf = (name: string) =>
 	name
@@ -69,7 +70,7 @@ export const NavUser = () => {
 							</Avatar>
 							<div className="grid flex-1 text-left text-sm leading-tight">
 								<span className="truncate font-medium">{name}</span>
-								<span className="truncate text-muted-foreground text-xs">{email}</span>
+								<span className="text-muted-foreground truncate text-xs">{email}</span>
 							</div>
 							<ChevronsUpDown className="ml-auto size-4" />
 						</SidebarMenuButton>
@@ -77,7 +78,7 @@ export const NavUser = () => {
 					<DropdownMenuContent align="end" className="min-w-56" side={isMobile ? "bottom" : "right"} sideOffset={8}>
 						<DropdownMenuLabel className="font-normal">
 							<span className="block truncate font-medium">{name}</span>
-							<span className="block truncate text-muted-foreground text-xs">{email}</span>
+							<span className="text-muted-foreground block truncate text-xs">{email}</span>
 						</DropdownMenuLabel>
 						<DropdownMenuSeparator />
 						<DropdownMenuItem asChild>

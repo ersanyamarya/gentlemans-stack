@@ -6,7 +6,8 @@
 import type { Device } from "./config.ts";
 import type { Context } from "./context.ts";
 import { deviceFrame, widthForHeight } from "./device-frame.ts";
-import { documentHead, MAC_BAR, macWindow, type Screens, titleHtml } from "./store-design.ts";
+import type { Screens } from "./store-design.ts";
+import { documentHead, MAC_BAR, macWindow, titleHtml } from "./store-design.ts";
 
 export type HeaderScreens = Partial<Record<Device, Screens>>;
 

@@ -1,6 +1,7 @@
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
-import { type RefObject, useEffect } from "react";
+import type { RefObject } from "react";
+import { useEffect } from "react";
 import { hatGreeting, hatLanding } from "./journey-motion";
 
 /** The headline rises word by word, then the quick start types itself out, one command at a time. */

@@ -1,6 +1,7 @@
 import type { AuditAction, AuditChanges, AuditContext, AuditOutcome, AuditTarget } from "@gentlemans-stack/audit-model";
 import { AUDIT_ACTIONS, AUDIT_OUTCOMES } from "@gentlemans-stack/audit-model";
-import mongoose, { type HydratedDocument, type Model } from "mongoose";
+import type { HydratedDocument, Model } from "mongoose";
+import mongoose from "mongoose";
 
 const { Schema } = mongoose;
 
@@ -49,9 +50,7 @@ const createAuditEventSchema = (retentionDays: number | undefined) => {
 	);
 
 	// The activity list: a workspace's newest events, optionally narrowed to one action or one actor.
-	// biome-ignore assist/source/useSortedKeys: workspaceId must lead the compound index
 	schema.index({ workspaceId: 1, at: -1 });
-	// biome-ignore assist/source/useSortedKeys: workspaceId must lead the compound index
 	schema.index({ workspaceId: 1, action: 1, at: -1 });
 	schema.index({ "actor.id": 1, at: -1 });
 	if (retentionDays !== undefined) {

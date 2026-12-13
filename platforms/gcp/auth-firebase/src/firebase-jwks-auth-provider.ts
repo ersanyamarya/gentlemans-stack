@@ -1,4 +1,5 @@
-import { createJwtAuthProvider, type JwtProfileClaims, type Principal } from "@gentlemans-stack/auth";
+import type { JwtProfileClaims, Principal } from "@gentlemans-stack/auth";
+import { createJwtAuthProvider } from "@gentlemans-stack/auth";
 
 /** Google's public keys for Firebase Auth ID tokens. */
 export const FIREBASE_JWKS_URL = "https://www.googleapis.com/service_accounts/v1/jwk/securetoken@system.gserviceaccount.com";

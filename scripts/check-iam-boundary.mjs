@@ -22,12 +22,13 @@ const root = resolve(args.find((arg) => !arg.startsWith("-")) ?? join(dirname(fi
 const AUTH_COLLECTIONS = "user|session|account|verification|twoFactor|passkey";
 // collection("user"), model("user"), `collection: "user"` in a schema option.
 const ACCESS = new RegExp(
-	`(?:collection|model)\\s*\\(\\s*["'\`](?:${AUTH_COLLECTIONS})["'\`]|collection\\s*:\\s*["'\`](?:${AUTH_COLLECTIONS})["'\`]`
+	`(?:collection|model)\\s*\\(\\s*["'\`](?:${AUTH_COLLECTIONS})["'\`]|collection\\s*:\\s*["'\`](?:${AUTH_COLLECTIONS})["'\`]`,
+	"u"
 );
 const ROOTS = ["services", "domains", "libs", "connectors", "platforms", "apps"];
 const SKIP = new Set(["node_modules", "dist", "out-tsc", "coverage", "build", ".nx", "iam-service"]);
-const SOURCE = /\.(?:ts|tsx|js|mjs)$/;
-const TEST = /\.(?:spec|test)\.[tj]sx?$/;
+const SOURCE = /\.(?:ts|tsx|js|mjs)$/u;
+const TEST = /\.(?:spec|test)\.[tj]sx?$/u;
 
 const walk = (dir) =>
 	readdirSync(dir).flatMap((name) => {

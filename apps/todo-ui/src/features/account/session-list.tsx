@@ -7,7 +7,7 @@ import { m } from "../../paraglide/messages.js";
 import { SessionsTable } from "../sessions/sessions-table";
 
 const SESSIONS_KEY = ["account", "sessions"];
-const NOT_FRESH = /not fresh/i;
+const NOT_FRESH = /not fresh/iu;
 
 /** `onReauth` runs after sign-out when the session is too old to list devices; the page sends the user to the login. */
 export const SessionList = ({ onReauth }: { onReauth: () => Promise<unknown> }) => {
@@ -35,7 +35,7 @@ export const SessionList = ({ onReauth }: { onReauth: () => Promise<unknown> }) 
 		if (NOT_FRESH.test(sessions.error.message)) {
 			return (
 				<div className="flex flex-col items-start gap-3">
-					<p className="max-w-prose text-pretty text-sm">{m.account_sessions_stale()}</p>
+					<p className="max-w-prose text-sm text-pretty">{m.account_sessions_stale()}</p>
 					<Button onClick={handleReauth} variant="outline">
 						{m.account_sessions_reauth()}
 					</Button>

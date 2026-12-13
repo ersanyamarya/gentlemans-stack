@@ -1,6 +1,7 @@
 import { Redis } from "ioredis";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { createRedisConnector, type RedisConfig } from "./redis-connector.js";
+import type { RedisConfig } from "./redis-connector.js";
+import { createRedisConnector } from "./redis-connector.js";
 
 vi.mock("ioredis", () => ({ Redis: vi.fn() }));
 

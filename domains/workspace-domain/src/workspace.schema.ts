@@ -1,5 +1,7 @@
-import { WORKSPACE_ROLES, type Workspace } from "@gentlemans-stack/workspace-model";
-import mongoose, { type HydratedDocument, type Model } from "mongoose";
+import type { Workspace } from "@gentlemans-stack/workspace-model";
+import { WORKSPACE_ROLES } from "@gentlemans-stack/workspace-model";
+import type { HydratedDocument, Model } from "mongoose";
+import mongoose from "mongoose";
 
 const { Schema } = mongoose;
 

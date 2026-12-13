@@ -1,4 +1,5 @@
-import { assertValidRateLimit, type RateLimiter, type RateLimitProvider } from "./rate-limit-provider.js";
+import type { RateLimiter, RateLimitProvider } from "./rate-limit-provider.js";
+import { assertValidRateLimit } from "./rate-limit-provider.js";
 
 /**
  * Fixed-window limiter. A key gets `limit` hits per `windowMs`, counted from its first hit in the window.

@@ -1,9 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import { createFirebaseAdminAuthProvider } from "./firebase-admin-auth-provider";
+
+// vi.mock is hoisted above the imports, so it can follow them.
 const { verifyIdToken } = vi.hoisted(() => ({ verifyIdToken: vi.fn() }));
 vi.mock("firebase-admin/auth", () => ({ getAuth: () => ({ verifyIdToken }) }));
-
-import { createFirebaseAdminAuthProvider } from "./firebase-admin-auth-provider";
 
 const OWNER = { firebaseAuthID: "firebase-uid", ownerId: "owner-1", plan: "free" };
 

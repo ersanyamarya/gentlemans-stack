@@ -1,5 +1,7 @@
-import { INVITABLE_ROLES, type InvitableRole } from "@gentlemans-stack/workspace-model";
-import mongoose, { type HydratedDocument, type Model, type Types } from "mongoose";
+import type { InvitableRole } from "@gentlemans-stack/workspace-model";
+import { INVITABLE_ROLES } from "@gentlemans-stack/workspace-model";
+import type { HydratedDocument, Model, Types } from "mongoose";
+import mongoose from "mongoose";
 
 const { Schema } = mongoose;
 
@@ -41,7 +43,6 @@ const invitationSchema = new Schema<InvitationPersistence, InvitationMongooseMod
 // Accept looks an invite up by its token hash; unique so one token can never name two invites.
 invitationSchema.index({ tokenHash: 1 }, { unique: true });
 // The pending list of one workspace, oldest first. Key order is the index order, so it is not sorted alphabetically.
-// biome-ignore assist/source/useSortedKeys: workspaceId must lead the compound index
 invitationSchema.index({ workspaceId: 1, createdAt: 1 });
 
 export const getInvitationModel = (mongooseConnection: mongoose.Connection): InvitationMongooseModel =>

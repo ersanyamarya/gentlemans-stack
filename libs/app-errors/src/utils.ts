@@ -1,4 +1,4 @@
-const STACK_TRACE_REGEX = /at\s+(?:.*\s+\()?(.+):\d+:\d+\)?/;
+const STACK_TRACE_REGEX = /at\s+(?:.*\s+\()?(?<file>.+):\d+:\d+\)?/u;
 
 export const extractWhereFromError = (error: Error): string | undefined => {
 	const { stack } = error;

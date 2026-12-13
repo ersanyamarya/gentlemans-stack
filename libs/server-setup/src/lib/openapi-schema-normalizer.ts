@@ -77,7 +77,7 @@ const applyComponentSchemaOverrides = (schemas: Record<string, JsonObject>, over
 // opposed to `Create*`/`Update*` input schemas, where "optional, server fills in the default" is correct)
 // the field is always present on a real stored document, so we restore `required` for them here. Empty by
 // default — a service lists its own through `defaultedEnumComponentNames`.
-const MUTATION_INPUT_SCHEMA_NAME_PATTERN = /^(Create|Update)/;
+const MUTATION_INPUT_SCHEMA_NAME_PATTERN = /^(?:Create|Update)/u;
 
 const defaultedEnumRef = (propertySchema: JsonValueMaybe, defaultedNames: ReadonlySet<string>): string | undefined => {
 	if (!isJsonObject(propertySchema) || typeof propertySchema.$ref !== "string") {
@@ -109,9 +109,9 @@ const requireDefaultedEnumProperties = (schemas: Record<string, JsonObject>, def
 // convention so generators that honor it (many do) can name enum members after these instead of
 // falling back to positional placeholders for values that aren't valid identifiers.
 const ENUM_VARNAME_EXTENSION = "x-enum-varnames";
-const VALID_IDENTIFIER_PATTERN = /^[A-Za-z_][A-Za-z0-9_]*$/;
+const VALID_IDENTIFIER_PATTERN = /^[A-Za-z_][A-Za-z0-9_]*$/u;
 
-const ENUM_VARNAME_SEPARATOR_PATTERN = /[:-]/;
+const ENUM_VARNAME_SEPARATOR_PATTERN = /[:-]/u;
 
 const toEnumVarName = (value: string): string =>
 	value

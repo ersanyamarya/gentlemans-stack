@@ -2,7 +2,7 @@ import { describe, expect, expectTypeOf, it } from "vitest";
 import { z } from "zod";
 import { createMutationResultSchema } from "./mutation-result";
 
-const TODO_ID_PATTERN = /^todo-/;
+const TODO_ID_PATTERN = /^todo-/u;
 
 describe("createMutationResultSchema", () => {
 	it("uses transport-neutral mutation fields and the injected ID schema", () => {

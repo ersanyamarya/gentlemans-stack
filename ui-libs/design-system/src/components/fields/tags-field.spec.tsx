@@ -1,7 +1,8 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { useCallback, useState } from "react";
 import { afterEach, describe, expect, it } from "vitest";
-import { TagsField, type TagsFieldProps } from "./tags-field";
+import type { TagsFieldProps } from "./tags-field";
+import { TagsField } from "./tags-field";
 
 afterEach(cleanup);
 

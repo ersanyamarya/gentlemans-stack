@@ -1,12 +1,10 @@
 import { describe, expect, expectTypeOf, it } from "vitest";
+import type { Workspace, WorkspaceIntent, WorkspaceRole } from "./workspace-model";
 import {
 	invitableRoleSchema,
 	invitationSchema,
 	isRoleAllowed,
 	ROLE_INTENTS,
-	type Workspace,
-	type WorkspaceIntent,
-	type WorkspaceRole,
 	workspaceIdSchema,
 	workspaceIntentSchema,
 	workspaceRoleSchema,

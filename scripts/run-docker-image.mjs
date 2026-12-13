@@ -33,7 +33,7 @@ accessSync(environmentFile, constants.R_OK);
 
 // A service listens on `<IMAGE_NAME>_API_PORT` from the env file (todo-service -> TODO_SERVICE_API_PORT); the web app image uses 3000.
 const portVariable = `${imageName.toUpperCase().replaceAll("-", "_")}_API_PORT`;
-const port = readFileSync(environmentFile, "utf8").match(new RegExp(`^${portVariable}=(\\d+)\\s*$`, "m"))?.[1] ?? "3000";
+const port = readFileSync(environmentFile, "utf8").match(new RegExp(`^${portVariable}=(\\d+)\\s*$`, "mu"))?.[1] ?? "3000";
 
 execFileSync("docker", ["run", "--rm", "--env-file", environmentFile, "--publish", `${port}:${port}`, imageName], {
 	stdio: "inherit",

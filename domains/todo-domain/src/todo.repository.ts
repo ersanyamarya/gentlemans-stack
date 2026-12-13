@@ -1,8 +1,10 @@
 import { AppError } from "@gentlemans-stack/app-errors";
-import { type Todo, todoSchema } from "@gentlemans-stack/todo-model";
+import type { Todo } from "@gentlemans-stack/todo-model";
+import { todoSchema } from "@gentlemans-stack/todo-model";
 import type { Log } from "evlog";
 import type { Connection } from "mongoose";
-import { getTodoModel, type TodoDocument } from "./todo.schema";
+import type { TodoDocument } from "./todo.schema";
+import { getTodoModel } from "./todo.schema";
 
 type TodoRef = { id: string; workspaceId: string };
 

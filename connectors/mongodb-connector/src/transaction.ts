@@ -2,7 +2,7 @@ import type { ClientSession, Connection } from "mongoose";
 
 // What a standalone mongod answers when a transaction starts; a replica set or mongos never does.
 const NO_TRANSACTION_SUPPORT =
-	/Transaction numbers are only allowed on a replica set member or mongos|deployment does not support/i;
+	/Transaction numbers are only allowed on a replica set member or mongos|deployment does not support/iu;
 
 /**
  * Runs `work` inside one MongoDB transaction (`session.withTransaction`): every write that passes `dbSession` commits together

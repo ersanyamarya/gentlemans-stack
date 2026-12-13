@@ -37,8 +37,8 @@ export const SidebarWorkspaceSwitcher = () => {
 						<SidebarMenuButton size="lg" tooltip={name}>
 							<Building2 />
 							<div className="grid flex-1 text-left leading-tight group-data-[collapsible=icon]:hidden">
-								<span className="truncate font-medium text-sm">{name}</span>
-								{role ? <span className="truncate text-muted-foreground text-xs">{roleLabel(role)}</span> : null}
+								<span className="truncate text-sm font-medium">{name}</span>
+								{role ? <span className="text-muted-foreground truncate text-xs">{roleLabel(role)}</span> : null}
 							</div>
 							<ChevronsUpDown className="ml-auto group-data-[collapsible=icon]:hidden" />
 						</SidebarMenuButton>

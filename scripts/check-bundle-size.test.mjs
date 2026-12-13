@@ -6,8 +6,8 @@ import { dirname, join } from "node:path";
 import { test } from "node:test";
 import { measureBudgets } from "./lib/bundle-size.mjs";
 
-const LARGEST_FILE = /assets\/a\.js/;
-const NO_MATCH = /matches no file/;
+const LARGEST_FILE = /assets\/a\.js/u;
+const NO_MATCH = /matches no file/u;
 
 // Random bytes do not compress, so the gzip size is close to the raw size.
 const incompressible = (bytes) => randomBytes(bytes);

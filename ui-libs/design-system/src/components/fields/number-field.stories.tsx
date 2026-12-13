@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useState } from "react";
-import { NumberField, type NumberFieldProps } from "./number-field";
+import type { NumberFieldProps } from "./number-field";
+import { NumberField } from "./number-field";
 
 const meta = {
 	args: { label: "Ban length (days)", min: 1, onChange: () => undefined, value: undefined },

@@ -19,7 +19,7 @@ if (isHelpRequested(args)) {
 
 const [dirArg = "apps/docs/dist/client", baseArg = "/"] = args;
 const distDir = resolve(dirArg);
-const trimmedBase = baseArg.replace(/^\/+|\/+$/g, "");
+const trimmedBase = baseArg.replace(/^\/+|\/+$/gu, "");
 const base = trimmedBase ? `/${trimmedBase}/` : "/";
 
 if (!statSync(distDir, { throwIfNoEntry: false })?.isDirectory()) {

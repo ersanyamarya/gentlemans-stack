@@ -75,7 +75,7 @@ if (app.swaggerParser) {
 				entry === "clients" ||
 				entry === "models" ||
 				entry === "export.dart" ||
-				/_client\.dart$/.test(entry);
+				/_client\.dart$/u.test(entry);
 			if (generated) {
 				rmSync(join(apiDir, entry), { force: true, recursive: true });
 			}

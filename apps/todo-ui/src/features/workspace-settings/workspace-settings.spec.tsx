@@ -2,7 +2,8 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { ActiveWorkspaceProvider } from "../workspaces/active-workspace";
-import { type WorkspaceSection, WorkspaceSettings } from "./workspace-settings";
+import type { WorkspaceSection } from "./workspace-settings";
+import { WorkspaceSettings } from "./workspace-settings";
 
 const { WORKSPACE_ID, mutation, profiles, query, state } = vi.hoisted(() => ({
 	mutation: () => ({ mutationOptions: () => ({ mutationFn: async () => ({}) }) }),

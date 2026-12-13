@@ -47,25 +47,25 @@ const dropExample = has("--drop-example");
 const skipInstall = has("--skip-install");
 const skipMobile = has("--skip-mobile") || skipInstall;
 
-const KEBAB = /^[a-z][a-z0-9-]*$/;
-const ORG_ID = /^[a-z][a-z0-9]*(\.[a-z][a-z0-9]*)+$/;
-const REPO = /^[\w.-]+\/[\w.-]+$/;
-const REGEX_CHARS = /[.*+?^${}()|[\]\\]/g;
-const LEFTOVER = /gentleman'?s?[-_ ]?stack|sanyamarya|ersanyamarya/i;
-const DOCS_REF = /apps\/docs|docs:(build|dev|deploy|check-links)|fumadocs|gh-pages/i;
-const DOCS_SCRIPT = /^docs:(build|check-links|deploy|deploy:dry|dev)$/;
-const HEADING_LINE = /^(#{1,6}) /;
-const TRAILING_COMMA = /,(\s*[\]}])/g;
-const TSCONFIG_DOCS_REF = /\s*\{\s*"path":\s*"\.\/apps\/docs"\s*\},?/;
-const README_SITE_SENTENCE = / ?The same Markdown builds the documentation site[^\n]*/;
+const KEBAB = /^[a-z][a-z0-9-]*$/u;
+const ORG_ID = /^[a-z][a-z0-9]*(?:\.[a-z][a-z0-9]*)+$/u;
+const REPO = /^[\w.-]+\/[\w.-]+$/u;
+const REGEX_CHARS = /[.*+?^${}()|[\]\\]/gu;
+const LEFTOVER = /gentleman'?s?[-_ ]?stack|sanyamarya|ersanyamarya/iu;
+const DOCS_REF = /apps\/docs|docs:(?:build|dev|deploy|check-links)|fumadocs|gh-pages/iu;
+const DOCS_SCRIPT = /^docs:(?:build|check-links|deploy|deploy:dry|dev)$/u;
+const HEADING_LINE = /^(?<hashes>#{1,6}) /u;
+const TRAILING_COMMA = /,(?<closing>\s*[\]}])/gu;
+const TSCONFIG_DOCS_REF = /\s*\{\s*"path":\s*"\.\/apps\/docs"\s*\},?/u;
+const README_SITE_SENTENCE = / ?The same Markdown builds the documentation site[^\n]*/u;
 // The share card under the README's title lives in apps/docs, which init removes.
-const README_SHARE_CARD = /^\[!\[[^\n]*apps\/docs\/public\/og-image\.png\)\]\([^\n]*\)\n\n/m;
-const TEMPLATE_SITE_SENTENCE = / Front matter belongs only on a page listed in `apps\/docs\/site-pages\.json`\./;
-const PATCH_PATH = /patches\/[^\s'"]+/;
-const NON_WORD = /[^A-Za-z0-9]+(.)?/g;
+const README_SHARE_CARD = /^\[!\[[^\n]*apps\/docs\/public\/og-image\.png\)\]\([^\n]*\)\n\n/mu;
+const TEMPLATE_SITE_SENTENCE = / Front matter belongs only on a page listed in `apps\/docs\/site-pages\.json`\./u;
+const PATCH_PATH = /patches\/[^\s'"]+/u;
+const NON_WORD = /[^A-Za-z0-9]+(?<letter>.)?/gu;
 const MAX_BUFFER = 268_435_456;
 // Never rewritten: this script (its rule table holds the old names) and the skill that wraps it.
-const SKIP_FILES = [/^scripts\/init-project\.mjs$/, /^\.claude\/skills\/setup-project\//, /^\.trail\/cache\//];
+const SKIP_FILES = [/^scripts\/init-project\.mjs$/u, /^\.claude\/skills\/setup-project\//u, /^\.trail\/cache\//u];
 const SKIP_DIRS = new Set([".git", ".nx", "node_modules", "dist", ".dart_tool", "coverage", "out-tsc", "test-results"]);
 
 const fail = (message) => {
@@ -77,7 +77,7 @@ if (!existsSync(join(root, "package.json"))) {
 	fail(`No package.json in ${root}.`);
 }
 const rootPackage = JSON.parse(readFileSync(join(root, "package.json"), "utf8"));
-const oldScope = /^@([^/]+)\//.exec(rootPackage.name)?.[1];
+const oldScope = /^@(?<scope>[^/]+)\//u.exec(rootPackage.name)?.[1];
 if (!oldScope) {
 	fail(`Root package.json name "${rootPackage.name}" has no @scope/ prefix; cannot detect the current scope.`);
 }
@@ -105,7 +105,7 @@ const slug = await answer(
 	"Project slug (kebab-case)",
 	basename(root)
 		.toLowerCase()
-		.replaceAll(/[^a-z0-9-]+/g, "-")
+		.replaceAll(/[^a-z0-9-]+/gu, "-")
 );
 if (!KEBAB.test(slug)) {
 	fail(`--slug must be kebab-case, got "${slug}".`);
@@ -185,12 +185,12 @@ const renameMobile = hasMobile && !dropExample && !skipMobile;
 const webName = `${slug}-web-app`;
 const mobileName = `${slug}-mobile`;
 
-const pascal = name.replace(NON_WORD, (_, char) => (char ? char.toUpperCase() : "")).replace(/^./, (char) => char.toUpperCase());
+const pascal = name.replace(NON_WORD, (_, char) => (char ? char.toUpperCase() : "")).replace(/^./u, (char) => char.toUpperCase());
 
 // Old text -> new text, one regex pass, longest first, so a replacement is never rewritten again.
 // An identity entry protects text the user chose to keep (`--repo none`).
 const detectRepo = () => {
-	const pattern = new RegExp(`github\\.com/[A-Za-z0-9_.-]+/${oldScope}`);
+	const pattern = new RegExp(`github\\.com/[A-Za-z0-9_.-]+/${oldScope}`, "u");
 	for (const file of eligible()) {
 		const found = readFileSync(join(root, file), "utf8").match(pattern);
 		if (found) {
@@ -225,7 +225,7 @@ const pattern = new RegExp(
 		.sort((a, b) => b.length - a.length)
 		.map(escapeRegex)
 		.join("|"),
-	"g"
+	"gu"
 );
 const counts = new Map();
 const rewrite = (text) =>
@@ -270,7 +270,7 @@ const scan = () => {
 	const changed = [];
 	const leftovers = [];
 	const exampleNames = exampleDirs.map((dir) => dir.split("/")[1]);
-	const exampleRe = exampleNames.length > 0 ? new RegExp(exampleNames.map(escapeRegex).join("|")) : undefined;
+	const exampleRe = exampleNames.length > 0 ? new RegExp(exampleNames.map(escapeRegex).join("|"), "u") : undefined;
 	const exampleRefs = [];
 	const docsRefs = [];
 	const docsRemoved = (file) => file.startsWith(`${DOCS_DIR}/`) || DOCS_FILES.includes(file);
@@ -399,8 +399,8 @@ const removeDocsSite = () => {
 		const dropEntry = (line) =>
 			dropped.some(
 				(dep) =>
-					new RegExp(`^\\s+['"]?${escapeRegex(dep)}(@[^'":]*)?['"]?:\\s`).test(line) ||
-					new RegExp(`^\\s*- ['"]?${escapeRegex(dep)}@`).test(line)
+					new RegExp(`^\\s+['"]?${escapeRegex(dep)}(@[^'":]*)?['"]?:\\s`, "u").test(line) ||
+					new RegExp(`^\\s*- ['"]?${escapeRegex(dep)}@`, "u").test(line)
 			);
 		for (const line of text.split("\n").filter((entry) => dropEntry(entry) && entry.includes("patches/"))) {
 			const patch = PATCH_PATH.exec(line)?.[0];

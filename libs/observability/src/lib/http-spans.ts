@@ -1,5 +1,5 @@
-const ID_SEGMENT = /^(?:\d+|[0-9a-f]{8}-[0-9a-f-]{27}|[\w-]{20,})$/i;
-const COLLECTOR_PATH = /^\/v1\/(?:logs|metrics|traces)\/?$/;
+const ID_SEGMENT = /^(?:\d+|[0-9a-f]{8}-[0-9a-f-]{27}|[\w-]{20,})$/iu;
+const COLLECTOR_PATH = /^\/v1\/(?:logs|metrics|traces)\/?$/u;
 
 /** `/workspaces/65f0…/members/abc` becomes `/workspaces/:id/members/:id`, so a span name never carries an identifier. */
 export const normalizeRoute = (url: string | undefined): string => {

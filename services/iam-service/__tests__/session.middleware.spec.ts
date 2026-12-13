@@ -1,13 +1,12 @@
 import { call, os } from "@orpc/server";
 import { MongoClient } from "mongodb";
 import { MongoMemoryReplSet } from "mongodb-memory-server";
-import { afterAll, beforeAll, describe, expect, it, type Mock, vi } from "vitest";
-import { createIamAuth, type IamAuth } from "../src/lib/auth";
-import {
-	type CreateSessionMiddlewareParams,
-	createSessionMiddleware,
-	type SessionMiddlewareContext,
-} from "../src/lib/session.middleware";
+import type { Mock } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+import type { IamAuth } from "../src/lib/auth";
+import { createIamAuth } from "../src/lib/auth";
+import type { CreateSessionMiddlewareParams, SessionMiddlewareContext } from "../src/lib/session.middleware";
+import { createSessionMiddleware } from "../src/lib/session.middleware";
 
 const metrics = vi.hoisted(() => ({ authFailures: { add: vi.fn() }, invitesAccepted: { add: vi.fn() } }));
 vi.mock("@gentlemans-stack/observability", () => ({ createMetrics: () => metrics, getTraceContext: () => undefined }));

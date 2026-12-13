@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useState } from "react";
-import { TextField, type TextFieldProps } from "./text-field";
+import type { TextFieldProps } from "./text-field";
+import { TextField } from "./text-field";
 
 const meta = {
 	args: { label: "Name", onChange: () => undefined, value: "" },

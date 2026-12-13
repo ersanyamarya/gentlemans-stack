@@ -1,10 +1,10 @@
 import type { SpanProcessor } from "@opentelemetry/sdk-trace";
 import { normalizeRoute } from "./http-spans";
 
-const QUERY_OR_FRAGMENT = /[?#].*$/;
-const URL_USER_INFO = /^([a-z][a-z0-9+.-]*:\/\/)[^/@]*@/i;
-const URL_IN_TEXT = /[a-z][a-z0-9+.-]*:\/\/[^\s"'<>)]+/gi;
-const REGEXP_SPECIAL = /[.*+?^${}()|[\]\\]/g;
+const QUERY_OR_FRAGMENT = /[?#].*$/u;
+const URL_USER_INFO = /^(?<scheme>[a-z][a-z0-9+.-]*:\/\/)[^/@]*@/iu;
+const URL_IN_TEXT = /[a-z][a-z0-9+.-]*:\/\/[^\s"'<>)]+/giu;
+const REGEXP_SPECIAL = /[.*+?^${}()|[\]\\]/gu;
 
 const MAX_MESSAGE_LENGTH = 200;
 
@@ -30,7 +30,7 @@ export const createOriginMatchers = (origins: readonly string[]): RegExp[] =>
 	origins.flatMap((value) => {
 		try {
 			const { origin } = new URL(value);
-			return origin === "null" ? [] : [new RegExp(`^${origin.replace(REGEXP_SPECIAL, "\\$&")}(?:[/?#]|$)`)];
+			return origin === "null" ? [] : [new RegExp(`^${origin.replace(REGEXP_SPECIAL, "\\$&")}(?:[/?#]|$)`, "u")];
 		} catch {
 			return [];
 		}

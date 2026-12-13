@@ -24,7 +24,7 @@ if (!(dirArg && baseArg)) {
 }
 
 const root = path.resolve(dirArg);
-const trimmedBase = baseArg.replace(/^\/+|\/+$/g, "");
+const trimmedBase = baseArg.replace(/^\/+|\/+$/gu, "");
 const base = trimmedBase ? `/${trimmedBase}/` : "/";
 const port = Number(process.env.PORT ?? 4410);
 

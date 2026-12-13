@@ -2,7 +2,7 @@ const DEFAULT_REDIRECT = "/dashboard";
 const ORIGIN = "http://placeholder.invalid";
 // Control characters (tab, newline, ...) are stripped by URL parsers, so "/\t/evil.example" would become "//evil.example".
 // biome-ignore lint/suspicious/noControlCharactersInRegex: matching control characters is the point
-const CONTROL_PATTERN = /[\u0000-\u001f\u007f\\]/;
+const CONTROL_PATTERN = /[\u0000-\u001f\u007f\\]/u;
 
 /**
  * Returns `value` only when it is a same-origin relative path; anything else (another origin, a protocol-relative

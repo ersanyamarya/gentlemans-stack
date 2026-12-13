@@ -3,7 +3,7 @@ import { createMetrics } from "@gentlemans-stack/observability";
 import { os } from "@orpc/server";
 import type { AuthProvider, Principal } from "./provider";
 
-const BEARER_PREFIX_REGEX = /Bearer\s+/gi;
+const BEARER_PREFIX_REGEX = /Bearer\s+/giu;
 
 /**
  * The credential a request carries: the bearer token when there is one, otherwise the whole `cookie` header (a browser

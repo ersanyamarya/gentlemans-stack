@@ -1,6 +1,7 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { FormDialog, type FormDialogProps } from "./form-dialog";
+import type { FormDialogProps } from "./form-dialog";
+import { FormDialog } from "./form-dialog";
 
 afterEach(cleanup);
 

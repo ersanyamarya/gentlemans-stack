@@ -1,5 +1,6 @@
 import type { Meter } from "@opentelemetry/api";
-import { type Metric, onCLS, onFCP, onINP, onLCP, onTTFB } from "web-vitals";
+import type { Metric } from "web-vitals";
+import { onCLS, onFCP, onINP, onLCP, onTTFB } from "web-vitals";
 
 /** Core Web Vitals as OTel histograms. Attributes are the rating and navigation type only: no URL, no user data. */
 export const recordWebVitals = (meter: Meter): void => {

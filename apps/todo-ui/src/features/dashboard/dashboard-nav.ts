@@ -1,4 +1,5 @@
-import { type AnyRoute, useRouteContext, useRouter, useRouterState } from "@tanstack/react-router";
+import type { AnyRoute } from "@tanstack/react-router";
+import { useRouteContext, useRouter, useRouterState } from "@tanstack/react-router";
 import type { LucideIcon } from "lucide-react";
 
 type DashboardNav = {

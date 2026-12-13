@@ -1,9 +1,10 @@
 import { MongoMemoryReplSet, MongoMemoryServer } from "mongodb-memory-server";
-import { type Connection, createConnection } from "mongoose";
+import type { Connection } from "mongoose";
+import { createConnection } from "mongoose";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { createRunInTransaction } from "./transaction.js";
 
-const REPLICA_SET_MESSAGE = /replica set/;
+const REPLICA_SET_MESSAGE = /replica set/u;
 
 describe("createRunInTransaction on a replica set", () => {
 	let connection: Connection;

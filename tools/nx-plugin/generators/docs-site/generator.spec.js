@@ -3,11 +3,11 @@ const { describe, it } = require("node:test");
 const { createTreeWithEmptyWorkspace } = require("@nx/devkit/testing");
 const { docsSiteGenerator } = require("./generator");
 
-const APP_EXISTS = /apps\/docs already exists/;
-const DOCS_PATH = /docsPath/;
-const OWNER_NAME = /owner\/name/;
-const DOMAIN = /domain/;
-const MISSING_DS = /Design system missing was not found/;
+const APP_EXISTS = /apps\/docs already exists/u;
+const DOCS_PATH = /docsPath/u;
+const OWNER_NAME = /owner\/name/u;
+const DOMAIN = /domain/u;
+const MISSING_DS = /Design system missing was not found/u;
 const PATCH = "patches/@tanstack__start-static-server-functions@1.167.45.patch";
 
 const WORKSPACE_YAML = `packages:

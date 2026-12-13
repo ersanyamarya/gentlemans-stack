@@ -1,8 +1,8 @@
 import { spawnSync } from "node:child_process";
 
-const PHONE_OR_TABLET = /iPhone|iPad/;
-const IPAD = /ipad/i;
-const DUO = /duo/i;
+const PHONE_OR_TABLET = /iPhone|iPad/u;
+const IPAD = /ipad/iu;
+const DUO = /duo/iu;
 
 export type Simulator = { readonly kind: "duo" | "ipad" | "iphone"; readonly name: string; readonly udid: string };
 

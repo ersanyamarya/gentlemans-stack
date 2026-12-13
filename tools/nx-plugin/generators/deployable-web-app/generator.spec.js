@@ -3,8 +3,8 @@ const { describe, it } = require("node:test");
 const { createTreeWithEmptyWorkspace } = require("@nx/devkit/testing");
 const { deployableWebAppGenerator } = require("./generator");
 
-const SERVICE_NAME = /serviceName: ["']customer-portal["']/;
-const WEB_IMPORT = /import\(["']@[\w-]+\/observability\/web["']\)/;
+const SERVICE_NAME = /serviceName: ["']customer-portal["']/u;
+const WEB_IMPORT = /import\(["']@[\w-]+\/observability\/web["']\)/u;
 
 const createWorkspaceTree = () => {
 	const tree = createTreeWithEmptyWorkspace();

@@ -1,7 +1,8 @@
 import type { AuditDomainRepository } from "@gentlemans-stack/audit-domain";
 import type { CacheStore } from "@gentlemans-stack/cache/cache-store";
 import type { RateLimiter } from "@gentlemans-stack/rate-limit/rate-limit-provider";
-import { type GetHealthData, serviceServerApp } from "@gentlemans-stack/server-setup/service-server";
+import type { GetHealthData } from "@gentlemans-stack/server-setup/service-server";
+import { serviceServerApp } from "@gentlemans-stack/server-setup/service-server";
 import type { InvitationDomainRepository, WorkspaceDomainRepository } from "@gentlemans-stack/workspace-domain";
 import type { IamAuth } from "./auth";
 import { createWorkspaceRouter } from "./handlers";

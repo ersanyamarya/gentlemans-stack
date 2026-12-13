@@ -7,7 +7,7 @@ import opentype from "opentype.js";
 import type { Identity } from "./identity.ts";
 import { markBody, markViewBox, swapFills } from "./mark.ts";
 
-const WHITESPACE = /\s+/;
+const WHITESPACE = /\s+/u;
 const HEIGHT = 64;
 const FONT_SIZE = 30;
 /** Puts the middle of the capitals on the middle of the mark. */

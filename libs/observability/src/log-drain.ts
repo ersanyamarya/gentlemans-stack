@@ -1,6 +1,7 @@
 import type { EvlogPlugin } from "evlog";
 import { createOTLPDrain } from "evlog/otlp";
-import { loadObservabilityConfig, type ObservabilityConfig, UNKNOWN_SERVICE } from "./lib/config";
+import type { ObservabilityConfig } from "./lib/config";
+import { loadObservabilityConfig, UNKNOWN_SERVICE } from "./lib/config";
 import { getTraceContext } from "./lib/trace-context";
 
 /**

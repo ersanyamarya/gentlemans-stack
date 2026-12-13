@@ -190,7 +190,7 @@ describe("UserSessionsDialog", () => {
 		admin.listUserSessions.mockResolvedValue({ data: { sessions: [] }, error: null });
 		renderWithQuery(<UserSessionsDialog onOpenChange={onOpenChange} open user={target} />);
 
-		await screen.findByText("No active sessions.");
+		expect(await screen.findByText("No active sessions.")).toBeTruthy();
 	});
 });
 
@@ -216,14 +216,14 @@ describe("UserActionsMenu", () => {
 
 		fireEvent.click(await screen.findByRole("menuitem", { name: "Change role" }));
 
-		await screen.findByText("Change role for target@example.com");
+		expect(await screen.findByText("Change role for target@example.com")).toBeTruthy();
 	});
 
 	it("offers unban for a banned user", async () => {
 		renderWithQuery(<UserActionsMenu user={{ ...target, banned: true }} />);
 		openMenu("target@example.com");
 
-		await screen.findByRole("menuitem", { name: "Unban user" });
+		expect(await screen.findByRole("menuitem", { name: "Unban user" })).toBeTruthy();
 	});
 });
 

@@ -1,5 +1,6 @@
 import { MongoMemoryServer } from "mongodb-memory-server";
-import { type Connection, createConnection } from "mongoose";
+import type { Connection } from "mongoose";
+import { createConnection } from "mongoose";
 import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
 import { createMongoRateLimitProvider, getRateLimitModel } from "./mongo-rate-limit-provider.js";
 

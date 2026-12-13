@@ -5,8 +5,8 @@ export const DEFAULT_SPEC_URLS = {
 	todo: "http://localhost:33002/openapi.json",
 };
 
-const NAMED_URL = /^([a-z][a-z0-9_]*)=(.+)$/;
-const SCHEMA_PATH = /schema_path:\s*['"]?schemes\/([a-z][a-z0-9_]*)\.json/g;
+const NAMED_URL = /^(?<name>[a-z][a-z0-9_]*)=(?<url>.+)$/u;
+const SCHEMA_PATH = /schema_path:\s*['"]?schemes\/(?<name>[a-z][a-z0-9_]*)\.json/gu;
 
 /** The spec names an app's swagger_parser.yaml reads (`schemes/<name>.json`), or `openapi` when it names none. */
 export const specNames = (swaggerParserYaml = "") => {

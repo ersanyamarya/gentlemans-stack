@@ -12,8 +12,8 @@ type PanelProps = Omit<HTMLAttributes<HTMLElement>, "title"> & {
  * props (data attributes for the motion code) land on the outer element.
  */
 export const Panel = ({ children, className, meta, title, ...rest }: PanelProps) => (
-	<figure className={`m-0 overflow-hidden rounded-xl border border-border bg-card shadow-md ${className ?? ""}`} {...rest}>
-		<figcaption className="flex min-h-10 items-center justify-between gap-3 border-border border-b bg-muted/60 px-4 py-2 font-mono text-muted-foreground text-xs">
+	<figure className={`border-border bg-card m-0 overflow-hidden rounded-xl border shadow-md ${className ?? ""}`} {...rest}>
+		<figcaption className="border-border bg-muted/60 text-muted-foreground flex min-h-10 items-center justify-between gap-3 border-b px-4 py-2 font-mono text-xs">
 			<span className="flex min-w-0 items-center gap-2 truncate">{title}</span>
 			{meta}
 		</figcaption>

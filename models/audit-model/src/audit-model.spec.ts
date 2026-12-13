@@ -1,9 +1,9 @@
 import { describe, expect, expectTypeOf, it } from "vitest";
+import type { AuditEvent } from "./audit-model";
 import {
 	AUDIT_ACTIONS,
 	AUDIT_CHANGE_FIELDS,
 	AUDIT_LIST_DEFAULT_LIMIT,
-	type AuditEvent,
 	auditEventSchema,
 	auditListQuerySchema,
 	pickAllowedChanges,

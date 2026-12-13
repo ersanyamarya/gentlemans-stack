@@ -38,7 +38,7 @@ const NameCard = ({ workspace }: { workspace: Workspace }) => {
 	return (
 		<section aria-label={m.ws_name_title()} className="flex flex-col gap-3 rounded-lg border p-5">
 			<div className="flex flex-col gap-0.5">
-				<h2 className="font-semibold text-base">{m.ws_name_title()}</h2>
+				<h2 className="text-base font-semibold">{m.ws_name_title()}</h2>
 				<p className="text-muted-foreground text-sm">{m.ws_name_description()}</p>
 			</div>
 			<form className="flex gap-2" onSubmit={handleSubmit}>
@@ -78,7 +78,7 @@ const TransferCard = ({ workspace }: { workspace: Workspace }) => {
 	return (
 		<section aria-label={m.ws_transfer_title()} className="flex flex-col gap-3 rounded-lg border p-5">
 			<div className="flex flex-col gap-0.5">
-				<h2 className="font-semibold text-base">{m.ws_transfer_title()}</h2>
+				<h2 className="text-base font-semibold">{m.ws_transfer_title()}</h2>
 				<p className="text-muted-foreground text-sm">{m.ws_transfer_description()}</p>
 			</div>
 			<div className="flex gap-2">
@@ -154,10 +154,10 @@ const DeleteCard = ({ workspace }: { workspace: Workspace }) => {
 	return (
 		<section
 			aria-label={m.ws_delete_title()}
-			className="flex items-center justify-between gap-6 rounded-lg border border-destructive/40 bg-destructive-container p-5"
+			className="border-destructive/40 bg-destructive-container flex items-center justify-between gap-6 rounded-lg border p-5"
 		>
 			<div className="flex flex-col gap-0.5">
-				<h2 className="font-semibold text-base">{m.ws_delete_title()}</h2>
+				<h2 className="text-base font-semibold">{m.ws_delete_title()}</h2>
 				<p className="text-muted-foreground text-sm">{m.ws_delete_description()}</p>
 			</div>
 			<Button onClick={handleOpen} variant="destructive">

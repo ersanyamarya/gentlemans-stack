@@ -10,7 +10,8 @@ import {
 	BoundTextField,
 	BoundToggleField,
 } from "./bound-fields";
-import { describeSchema, type SchemaInfo } from "./describe-schema";
+import type { SchemaInfo } from "./describe-schema";
+import { describeSchema } from "./describe-schema";
 import type { FormWidget } from "./form-meta";
 import type { SchemaFieldsLabels } from "./schema-fields-labels";
 

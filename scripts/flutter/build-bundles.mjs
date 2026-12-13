@@ -5,8 +5,8 @@ import { isHelpRequested, printHelp } from "../lib/help.mjs";
 import { DEFAULT_APP, REPO_ROOT, resolveApp } from "./lib/app.mjs";
 import { DRY_RUN, run, step } from "./lib/devices.mjs";
 
-const PRIVATE_HOST = /^https:\/\/(localhost|127\.|10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/;
-const BLANK_SIGNING_VALUE = /^(storePassword|keyPassword|keyAlias)=\s*$/m;
+const PRIVATE_HOST = /^https:\/\/(?:localhost|127\.|10\.|192\.168\.|172\.(?:1[6-9]|2\d|3[01])\.)/u;
+const BLANK_SIGNING_VALUE = /^(?:storePassword|keyPassword|keyAlias)=\s*$/mu;
 
 const HELP = {
 	description:

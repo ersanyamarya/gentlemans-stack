@@ -139,14 +139,14 @@ const HomePage = () => {
 						data-hero-backdrop
 					>
 						<div className="absolute inset-0" data-hero-grid />
-						<div className="-translate-1/2 absolute top-0 left-0 size-[34rem] rounded-full" data-hero-glow />
+						<div className="absolute top-0 left-0 size-[34rem] -translate-1/2 rounded-full" data-hero-glow />
 					</div>
 					<div className="mx-auto grid w-full max-w-6xl items-center gap-10 px-6 pt-10 pb-20 md:pt-14 lg:grid-cols-[1.1fr_1fr] lg:gap-14">
 						<div>
-							<p className="mb-5 font-mono text-primary text-sm uppercase tracking-[0.2em]" data-reveal>
+							<p className="text-primary mb-5 font-mono text-sm tracking-[0.2em] uppercase" data-reveal>
 								Vibing with values
 							</p>
-							<h1 className="max-w-3xl text-balance font-bold text-5xl leading-[1.04] tracking-tight md:text-6xl 2xl:text-7xl">
+							<h1 className="max-w-3xl text-5xl leading-[1.04] font-bold tracking-tight text-balance md:text-6xl 2xl:text-7xl">
 								{/* Each word is its key: keep the headline free of repeated words. */}
 								{HEADLINE.map((word) => (
 									<span key={word}>
@@ -158,7 +158,7 @@ const HomePage = () => {
 									</span>
 								))}
 							</h1>
-							<p className="mt-6 max-w-xl text-pretty text-lg text-muted-foreground md:text-xl" data-reveal>
+							<p className="text-muted-foreground mt-6 max-w-xl text-lg text-pretty md:text-xl" data-reveal>
 								A production-grade SaaS foundation: sign-in, an admin portal and workspaces, with web, mobile and APIs in one Nx
 								monorepo. Written rules, repo skills and build checks keep each change in the right place, whether a person or an
 								assistant made it. Name your project and one command makes it yours.
@@ -188,7 +188,7 @@ const HomePage = () => {
 						<h2 className={H2} id="principles-heading">
 							Opinions, written down
 						</h2>
-						<p className="mt-4 text-pretty text-lg text-muted-foreground">
+						<p className="text-muted-foreground mt-4 text-lg text-pretty">
 							One answer per choice, with the reason next to it. If you disagree, the reason tells you what to change.
 						</p>
 						<div className="mt-6 flex flex-col items-start gap-3">
@@ -208,27 +208,27 @@ const HomePage = () => {
 							</>
 						}
 					>
-						<dl className="divide-y divide-border">
+						<dl className="divide-border divide-y">
 							{PRINCIPLES.map(([slug, detail]) => (
 								<div className="grid gap-1.5 px-5 py-5" data-reveal key={slug}>
-									<dt className="flex items-center gap-2.5 font-medium font-mono text-sm">
-										<span aria-hidden="true" className="size-1.5 rounded-full bg-primary" />
+									<dt className="flex items-center gap-2.5 font-mono text-sm font-medium">
+										<span aria-hidden="true" className="bg-primary size-1.5 rounded-full" />
 										{slug}
 									</dt>
-									<dd className="text-pretty pl-4 text-muted-foreground">{detail}</dd>
+									<dd className="text-muted-foreground pl-4 text-pretty">{detail}</dd>
 								</div>
 							))}
 						</dl>
 					</Panel>
 				</section>
 
-				<section aria-labelledby="ai-heading" className="border-border border-y bg-muted/40">
+				<section aria-labelledby="ai-heading" className="border-border bg-muted/40 border-y">
 					<div className={`${SECTION} grid gap-10 md:grid-cols-2 md:items-center md:gap-14`}>
 						<div>
 							<h2 className={H2} id="ai-heading">
 								The docs are the assistant's rulebook
 							</h2>
-							<p className="mt-4 text-pretty text-lg text-muted-foreground">
+							<p className="text-muted-foreground mt-4 text-lg text-pretty">
 								An assistant writes code fast, and without rules that code runs but drifts from production grade: untested, loosely
 								typed, hard to change. Here the rules are written down. <code className="font-mono text-base">AGENTS.md</code> is
 								the file every AI coding tool reads, and these pages are the same Markdown files. Repo skills cover the recurring
@@ -242,7 +242,7 @@ const HomePage = () => {
 									<div className="relative p-1.5" data-read>
 										<div
 											aria-hidden="true"
-											className="pointer-events-none invisible absolute inset-x-1.5 top-0 rounded-md bg-muted opacity-0"
+											className="bg-muted pointer-events-none invisible absolute inset-x-1.5 top-0 rounded-md opacity-0"
 											data-read-highlight
 										/>
 										<ul className="font-mono text-sm">
@@ -259,7 +259,7 @@ const HomePage = () => {
 														)}
 														<span className="truncate">{file.name}</span>
 													</span>
-													<span className="hidden shrink-0 text-muted-foreground text-xs lg:inline">{file.note}</span>
+													<span className="text-muted-foreground hidden shrink-0 text-xs lg:inline">{file.note}</span>
 												</li>
 											))}
 										</ul>
@@ -276,19 +276,19 @@ const HomePage = () => {
 						What it is not
 					</h2>
 					<Panel className="mt-8" title="status">
-						<dl className="divide-y divide-border">
+						<dl className="divide-border divide-y">
 							{STATUS.map(([key, value, note]) => (
 								<div
 									className="grid gap-1 px-5 py-4 md:grid-cols-[9rem_14rem_1fr] md:items-baseline md:gap-6"
 									data-reveal
 									key={key}
 								>
-									<dt className="font-medium font-mono text-sm">{key}</dt>
-									<dd className="flex items-center gap-2 font-mono text-primary text-sm">
-										<span aria-hidden="true" className="size-1.5 rounded-full border border-primary" />
+									<dt className="font-mono text-sm font-medium">{key}</dt>
+									<dd className="text-primary flex items-center gap-2 font-mono text-sm">
+										<span aria-hidden="true" className="border-primary size-1.5 rounded-full border" />
 										{value}
 									</dd>
-									<dd className="text-pretty text-muted-foreground">{note}</dd>
+									<dd className="text-muted-foreground text-pretty">{note}</dd>
 								</div>
 							))}
 						</dl>
@@ -298,12 +298,12 @@ const HomePage = () => {
 					</Link>
 				</section>
 
-				<section aria-labelledby="start-heading" className="border-border border-t bg-muted/40" id="start">
+				<section aria-labelledby="start-heading" className="border-border bg-muted/40 border-t" id="start">
 					<div className={SECTION}>
 						<h2 className={`max-w-3xl ${H2}`} id="start-heading">
 							Name it, download it, then build on it.
 						</h2>
-						<p className="mt-4 max-w-2xl text-pretty text-lg text-muted-foreground">
+						<p className="text-muted-foreground mt-4 max-w-2xl text-lg text-pretty">
 							Type your project name and every command below follows it. The first one downloads the stack and renames it, so
 							nothing asks you a question afterwards.
 						</p>
@@ -316,7 +316,7 @@ const HomePage = () => {
 							>
 								Read the docs
 							</Link>
-							<a className={`${BUTTON} border border-border bg-card hover:bg-muted`} href={GITHUB_URL}>
+							<a className={`${BUTTON} border-border bg-card hover:bg-muted border`} href={GITHUB_URL}>
 								View on GitHub
 							</a>
 						</div>
@@ -326,15 +326,15 @@ const HomePage = () => {
 
 			<footer className="border-border border-t">
 				<div className="mx-auto w-full max-w-6xl overflow-x-clip px-6 pt-24 pb-4">
-					<p className="relative inline-block font-bold font-sans text-[min(9.5vw,7.5rem)] leading-none tracking-tight">
+					<p className="relative inline-block font-sans text-[min(9.5vw,7.5rem)] leading-none font-bold tracking-tight">
 						<HatStop className="top-[-0.8em] left-[-0.5em] size-[1.4em]" />
 						Gentleman's <span className="text-primary">Stack</span>
 					</p>
 				</div>
-				<div className="mx-auto flex w-full max-w-6xl flex-wrap items-center justify-between gap-3 px-6 py-8 text-muted-foreground text-sm">
+				<div className="text-muted-foreground mx-auto flex w-full max-w-6xl flex-wrap items-center justify-between gap-3 px-6 py-8 text-sm">
 					<span>
 						Gentleman's Stack, made by{" "}
-						<a className={`rounded-sm font-medium text-foreground hover:underline ${FOCUS}`} href={AUTHOR.url}>
+						<a className={`text-foreground rounded-sm font-medium hover:underline ${FOCUS}`} href={AUTHOR.url}>
 							Sanyam Arya
 						</a>
 						. License not chosen yet.

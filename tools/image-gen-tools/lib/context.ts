@@ -5,8 +5,10 @@
  */
 import path from "node:path";
 import { appsWithConfig } from "./cli.ts";
-import { type Config, type Device, loadConfig, type Tone } from "./config.ts";
-import { type Brand, loadBrand } from "./tokens.ts";
+import type { Config, Device, Tone } from "./config.ts";
+import { loadConfig } from "./config.ts";
+import type { Brand } from "./tokens.ts";
+import { loadBrand } from "./tokens.ts";
 
 /** The tool's own folder: tools/image-gen-tools. */
 const TOOL_DIR = path.resolve(import.meta.dirname, "..");

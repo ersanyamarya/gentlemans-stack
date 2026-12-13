@@ -8,7 +8,7 @@ import {
 	generateObjectId,
 } from "./test-support.js";
 
-const objectIdPattern = /^[0-9a-f]{24}$/;
+const objectIdPattern = /^[0-9a-f]{24}$/u;
 
 describe("test-support", () => {
 	it("creates fresh typed mocks for selected dependency methods", () => {

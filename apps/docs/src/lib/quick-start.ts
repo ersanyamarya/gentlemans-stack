@@ -28,13 +28,13 @@ export const MAX_SLUG = 50;
 const MAX_DISPLAY_NAME = 60;
 
 // The same patterns as scripts/init-project.mjs.
-const KEBAB = /^[a-z][a-z0-9-]*$/;
-const ORG_ID = /^[a-z][a-z0-9]*(\.[a-z][a-z0-9]*)+$/;
-const SHELL_SPECIAL = /[$`\\"!']/;
-const REPO = /^[\w.-]+\/[\w.-]+$/;
+const KEBAB = /^[a-z][a-z0-9-]*$/u;
+const ORG_ID = /^[a-z][a-z0-9]*(?:\.[a-z][a-z0-9]*)+$/u;
+const SHELL_SPECIAL = /[$`\\"!']/u;
+const REPO = /^[\w.-]+\/[\w.-]+$/u;
 
 /** Lowercase, and runs of whitespace become one dash. Nothing else is changed, so a bad character stays visible as an error. */
-export const normalizeSlug = (raw: string) => raw.trim().toLowerCase().replaceAll(/\s+/g, "-");
+export const normalizeSlug = (raw: string) => raw.trim().toLowerCase().replaceAll(/\s+/gu, "-");
 
 /** "my-app" becomes "My App", as the init script derives it. */
 export const defaultDisplayName = (slug: string) =>

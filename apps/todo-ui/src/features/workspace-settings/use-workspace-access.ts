@@ -1,4 +1,5 @@
-import { isRoleAllowed, type WorkspaceIntent, type WorkspaceRole } from "@gentlemans-stack/workspace-model";
+import type { WorkspaceIntent, WorkspaceRole } from "@gentlemans-stack/workspace-model";
+import { isRoleAllowed } from "@gentlemans-stack/workspace-model";
 import { authClient } from "../../lib/auth-client";
 import { useActiveWorkspace } from "../workspaces/active-workspace";
 

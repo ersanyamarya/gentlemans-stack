@@ -22,13 +22,15 @@ import fs from "node:fs";
 import path from "node:path";
 import readline from "node:readline";
 import { parseCli } from "./lib/cli.ts";
-import { DEVICES, type Device } from "./lib/config.ts";
-import { type Context, createContext } from "./lib/context.ts";
+import type { Device } from "./lib/config.ts";
+import { DEVICES } from "./lib/config.ts";
+import type { Context } from "./lib/context.ts";
+import { createContext } from "./lib/context.ts";
 import { captureWindow, resizeWindow, windowId } from "./lib/mac-window.ts";
 import { bootedSimulators } from "./lib/simulator.ts";
 
-const CAPTURE_SHOT = /CAPTURE_SHOT (\S+)/;
-const PRODUCT_NAME = /^PRODUCT_NAME\s*=\s*(.+)$/m;
+const CAPTURE_SHOT = /CAPTURE_SHOT (?<name>\S+)/u;
+const PRODUCT_NAME = /^PRODUCT_NAME\s*=\s*(?<name>.+)$/mu;
 
 const { app, positionals } = parseCli({
 	description: "Capture the app's screens in light and dark with flutter drive, on simulators and this Mac.",

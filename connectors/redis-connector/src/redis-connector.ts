@@ -1,5 +1,6 @@
 import type { ConnectorFactory, ConnectorInfo, HealthCheck, Status } from "@gentlemans-stack/connector-factory";
-import { Redis, type RedisOptions, type RedisStatus } from "ioredis";
+import type { RedisOptions, RedisStatus } from "ioredis";
+import { Redis } from "ioredis";
 
 export type RedisConfig = {
 	name?: string;

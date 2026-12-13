@@ -1,6 +1,7 @@
 import { MongoClient } from "mongodb";
 import { describe, expect, it } from "vitest";
-import { type CreateIamAuthParams, createIamAuth } from "../src/lib/auth";
+import type { CreateIamAuthParams } from "../src/lib/auth";
+import { createIamAuth } from "../src/lib/auth";
 
 // The client never connects: building the instance only reads the options.
 const client = new MongoClient("mongodb://localhost:27017");

@@ -1,7 +1,9 @@
-import { type AppErrorCode, appErrorDefinitions } from "@gentlemans-stack/app-error-model";
+import type { AppErrorCode } from "@gentlemans-stack/app-error-model";
+import { appErrorDefinitions } from "@gentlemans-stack/app-error-model";
 import { ORPCError, ValidationError } from "@orpc/server";
 import { z } from "zod";
-import { type AppError, isAppError } from "../app-errors";
+import type { AppError } from "../app-errors";
+import { isAppError } from "../app-errors";
 import { extractWhereFromError } from "../utils";
 
 export type InternalErrorCode = AppErrorCode | "MONGO_DB_ERROR" | "OUTPUT_VALIDATION_ERROR" | "UNKNOWN_ERROR";
@@ -48,7 +50,7 @@ const buildInputValidationErrorResult = (zodError: z.ZodError): ClassifiedError 
 	return {
 		appErrorCode: "INPUT_VALIDATION_ERROR",
 		data: { issues: validationIssues(zodError) },
-		errorMessage: z.prettifyError(zodError).replace(/\n/g, " "),
+		errorMessage: z.prettifyError(zodError).replace(/\n/gu, " "),
 		errorName: definition.name,
 		httpStatus: definition.status,
 		internalErrorCode: "INPUT_VALIDATION_ERROR",
@@ -95,7 +97,7 @@ export const allowedErrors: AllowedError[] = [
 				if (error.code === "INTERNAL_SERVER_ERROR") {
 					return buildInternalErrorResult("OUTPUT_VALIDATION_ERROR", {
 						issues: validationIssues(zodError),
-						validationMessage: z.prettifyError(zodError).replace(/\n/g, " "),
+						validationMessage: z.prettifyError(zodError).replace(/\n/gu, " "),
 					});
 				}
 			}

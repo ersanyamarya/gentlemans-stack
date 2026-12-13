@@ -14,7 +14,7 @@ export type RepoLinksOptions = {
 	siteUrl: (repoPath: string) => string | undefined;
 };
 
-const SCHEME = /^[a-z][a-z\d+.-]*:/i;
+const SCHEME = /^[a-z][a-z\d+.-]*:/iu;
 
 const rewrite = (href: string, fromDir: string, options: RepoLinksOptions, isImage = false) => {
 	if (SCHEME.test(href) || href.startsWith("#") || href.startsWith("/")) {

@@ -2,9 +2,9 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { DEFAULT_SPEC_URLS, resolveSpecUrls, specNames } from "./lib/api-specs.mjs";
 
-const SEVERAL_SPECS = /several specs/;
-const NO_SPEC_NAMED = /no spec named "billing"/;
-const NO_DEFAULT_URL = /No default URL for billing/;
+const SEVERAL_SPECS = /several specs/u;
+const NO_SPEC_NAMED = /no spec named "billing"/u;
+const NO_DEFAULT_URL = /No default URL for billing/u;
 
 const MULTI_YAML = `swagger_parser:
   inputs:

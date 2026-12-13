@@ -1,5 +1,6 @@
 import { ArrowDownIcon, ArrowUpIcon, GripVerticalIcon, PlusIcon, XIcon } from "lucide-react";
-import { type DragEvent, type ReactNode, useCallback, useRef } from "react";
+import type { DragEvent, ReactNode } from "react";
+import { useCallback, useRef } from "react";
 import { Button } from "../ui/button";
 import { FieldDescription, FieldError, FieldLegend, FieldSet } from "../ui/field";
 
@@ -157,7 +158,7 @@ const ArrayRow = ({
 				{canDrag ? (
 					<button
 						aria-label={dragLabel}
-						className="mt-2 cursor-grab text-muted-foreground active:cursor-grabbing"
+						className="text-muted-foreground mt-2 cursor-grab active:cursor-grabbing"
 						draggable
 						onDragEnd={onDragEnd}
 						onDragStart={handleDragStart}

@@ -7,8 +7,8 @@ const TITLES: Record<string, string> = {
 	"platforms/gcp/cloud-run/README.md": "platforms/gcp/cloud-run",
 };
 
-const README = /\/README\.md$/;
-const PARENT_FOLDERS = /^(\.\.\/)+/;
+const README = /\/README\.md$/u;
+const PARENT_FOLDERS = /^(?:\.\.\/)+/u;
 
 /** The title of a reference page, from the README's path relative to the repository root. */
 export const referenceTitle = (path: string): string => {

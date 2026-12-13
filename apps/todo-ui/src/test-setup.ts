@@ -1,13 +1,18 @@
 // jsdom polyfills for Radix and cmdk. Add one only when a failing test names it.
+// jsdom has no layout, so the stub only keeps track of what is observed and never calls back.
 class ResizeObserverStub {
+	private readonly targets = new Set<Element>();
+
 	disconnect() {
-		// jsdom has no layout, so there is nothing to observe.
+		this.targets.clear();
 	}
-	observe() {
-		// jsdom has no layout, so there is nothing to observe.
+
+	observe(target: Element) {
+		this.targets.add(target);
 	}
-	unobserve() {
-		// jsdom has no layout, so there is nothing to observe.
+
+	unobserve(target: Element) {
+		this.targets.delete(target);
 	}
 }
 

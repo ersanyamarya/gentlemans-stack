@@ -10,12 +10,12 @@ const {
 
 // biome-ignore lint/correctness/noGlobalDirnameFilename: this generator is CommonJS, where import.meta is a syntax error
 const FILES_DIR = path.join(__dirname, "files");
-const ENV_PREFIX_PATTERN = /^[A-Z][A-Z0-9]*(_[A-Z0-9]+)*$/;
-const IDENTIFIER_PATTERN = /^[A-Za-z_$][A-Za-z0-9_$]*$/;
-const MODULE_PATTERN = /^(@[a-z0-9][a-z0-9._-]*\/)?[a-z0-9][a-z0-9._-]*(\/[A-Za-z0-9._-]+)*$/;
-const API_URL_PATTERN = /^https?:\/\/[^\s"'`\\]+$/;
-const TRAILING_SLASHES = /\/+$/;
-const TRAILING_COMMA = /,$/;
+const ENV_PREFIX_PATTERN = /^[A-Z][A-Z0-9]*(?:_[A-Z0-9]+)*$/u;
+const IDENTIFIER_PATTERN = /^[A-Za-z_$][A-Za-z0-9_$]*$/u;
+const MODULE_PATTERN = /^(?:@[a-z0-9][a-z0-9._-]*\/)?[a-z0-9][a-z0-9._-]*(?:\/[A-Za-z0-9._-]+)*$/u;
+const API_URL_PATTERN = /^https?:\/\/[^\s"'`\\]+$/u;
+const TRAILING_SLASHES = /\/+$/u;
+const TRAILING_COMMA = /,$/u;
 const WORKSPACE_PARENTS = ["contracts", "models", "libs", "domains"];
 
 const DEFAULT_CONTRACT_EXPORT = "mainServiceContract";
@@ -130,7 +130,7 @@ const PACKAGE_JSON_KEY_ORDER = ["name", "version", "private", "dependencies", "d
 
 const toPackageJsonOrder = (packageJson) => Object.fromEntries(PACKAGE_JSON_KEY_ORDER.map((key) => [key, packageJson[key]]));
 
-const INLINE_STRING_ARRAY = /^( *)("[^"\n]*": )?\[\n((?: +"[^"\n]*",?\n)+) *\](,?)$/gm;
+const INLINE_STRING_ARRAY = /^(?<indent> *)(?<key>"[^"\n]*": )?\[\n(?<items>(?: +"[^"\n]*",?\n)+) *\](?<comma>,?)$/gmu;
 const JSON_LINE_WIDTH = 80;
 
 /** JSON as the formatter prints it: an array of strings that fits the line width stays on one line. */

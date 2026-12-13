@@ -1,12 +1,13 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { type ColumnDef, DataTable } from "./index";
+import type { ColumnDef } from "./index";
+import { DataTable } from "./index";
 
 afterEach(cleanup);
 
-const NAME_RE = /Name/;
-const ACTIONS_RE = /Actions/;
-const AGE_RE = /Age/;
+const NAME_RE = /Name/u;
+const ACTIONS_RE = /Actions/u;
+const AGE_RE = /Age/u;
 const rowId = (row: { id: string }) => row.id;
 
 type Person = { age: number; id: string; name: string };

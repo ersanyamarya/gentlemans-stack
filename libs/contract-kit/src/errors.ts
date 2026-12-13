@@ -1,5 +1,5 @@
+import type { AppErrorCode } from "@gentlemans-stack/app-error-model";
 import {
-	type AppErrorCode,
 	appErrorDefinitions,
 	unauthenticatedReasonSchema,
 	unauthorizedReasonSchema,

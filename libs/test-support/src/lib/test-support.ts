@@ -1,6 +1,7 @@
 import { os } from "@orpc/server";
 import { ObjectId } from "bson";
-import { type Mock, vi } from "vitest";
+import type { Mock } from "vitest";
+import { vi } from "vitest";
 
 type Callable = (...args: never[]) => unknown;
 

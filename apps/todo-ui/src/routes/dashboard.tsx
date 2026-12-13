@@ -77,7 +77,7 @@ const Breadcrumb = () => {
 			{title ? (
 				<>
 					{" / "}
-					<span className="font-medium text-foreground">{title}</span>
+					<span className="text-foreground font-medium">{title}</span>
 				</>
 			) : null}
 		</span>

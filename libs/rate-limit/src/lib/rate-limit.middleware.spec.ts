@@ -1,7 +1,8 @@
 import { call, os } from "@orpc/server";
 import { describe, expect, it, vi } from "vitest";
 import { createMemoryRateLimitProvider } from "./memory-rate-limit-provider.js";
-import { createRateLimitMiddleware, type RateLimitContext, type RateLimitMeta } from "./rate-limit.middleware.js";
+import type { RateLimitContext, RateLimitMeta } from "./rate-limit.middleware.js";
+import { createRateLimitMiddleware } from "./rate-limit.middleware.js";
 import { createRateLimiter } from "./rate-limiter.js";
 
 type TestContext = RateLimitContext & { ip: string | undefined };

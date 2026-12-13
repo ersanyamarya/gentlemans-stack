@@ -1,7 +1,9 @@
 import { call, os } from "@orpc/server";
-import { describe, expect, it, type Mock, vi } from "vitest";
+import type { Mock } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import type { Principal } from "./provider";
-import { createRequireIntent, type IntentMeta } from "./require-intent.middleware";
+import type { IntentMeta } from "./require-intent.middleware";
+import { createRequireIntent } from "./require-intent.middleware";
 
 type Intent = "workspace.delete" | "workspace.read";
 type Role = "owner" | "viewer";

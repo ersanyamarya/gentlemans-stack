@@ -1,13 +1,14 @@
 import type { AuditEventInput } from "@gentlemans-stack/audit-model";
 import { MongoMemoryReplSet } from "mongodb-memory-server";
-import { type Connection, createConnection } from "mongoose";
+import type { Connection } from "mongoose";
+import { createConnection } from "mongoose";
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { createAuditDomainRepository } from "./audit.repository";
 import { getAuditEventModel } from "./audit.schema";
 
 const WORKSPACE_ID = "64b7f0f2a1b2c3d4e5f60718";
 const OTHER_WORKSPACE_ID = "64b7f0f2a1b2c3d4e5f60799";
-const objectIdPattern = /^[0-9a-f]{24}$/;
+const objectIdPattern = /^[0-9a-f]{24}$/u;
 
 const event = (overrides: Partial<AuditEventInput> = {}): AuditEventInput => ({
 	action: "member.role_changed",

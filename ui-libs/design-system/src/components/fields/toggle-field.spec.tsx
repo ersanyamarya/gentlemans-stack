@@ -1,6 +1,7 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { ToggleField, type ToggleFieldProps } from "./toggle-field";
+import type { ToggleFieldProps } from "./toggle-field";
+import { ToggleField } from "./toggle-field";
 
 afterEach(cleanup);
 

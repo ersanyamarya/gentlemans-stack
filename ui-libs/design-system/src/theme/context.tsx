@@ -1,5 +1,7 @@
-import { createContext, type ReactNode, useCallback, useContext, useEffect, useMemo, useState } from "react";
-import { DEFAULT_THEME_STORAGE_KEY, PREFERS_DARK_QUERY, type ResolvedTheme, type Theme } from "./theme";
+import type { ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
+import type { ResolvedTheme, Theme } from "./theme";
+import { DEFAULT_THEME_STORAGE_KEY, PREFERS_DARK_QUERY } from "./theme";
 
 type ThemeContextValue = {
 	resolvedTheme: ResolvedTheme;

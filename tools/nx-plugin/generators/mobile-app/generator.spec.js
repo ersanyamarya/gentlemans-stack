@@ -3,11 +3,11 @@ const { describe, it } = require("node:test");
 const { createTreeWithEmptyWorkspace } = require("@nx/devkit/testing");
 const { mobileAppGenerator } = require("./generator");
 
-const LOWERCASE_ERROR = /lowercase/;
-const REVERSE_DOMAIN_ERROR = /reverse-domain/;
-const EXISTS_ERROR = /already exists/;
-const PLATFORM_ERROR = /platforms must be/;
-const PLATFORM_TARGET = /^build-(apk|ios|macos|web)$/;
+const LOWERCASE_ERROR = /lowercase/u;
+const REVERSE_DOMAIN_ERROR = /reverse-domain/u;
+const EXISTS_ERROR = /already exists/u;
+const PLATFORM_ERROR = /platforms must be/u;
+const PLATFORM_TARGET = /^build-(?:apk|ios|macos|web)$/u;
 
 const readJson = (tree, path) => JSON.parse(tree.read(path, "utf8"));
 

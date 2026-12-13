@@ -20,7 +20,7 @@ export const RemovableBadge = ({ disabled, label, onRemove, removeLabel, value }
 			{label}
 			<button
 				aria-label={`${removeLabel} ${label}`}
-				className="rounded-full p-0.5 hover:bg-muted disabled:pointer-events-none"
+				className="hover:bg-muted rounded-full p-0.5 disabled:pointer-events-none"
 				disabled={disabled}
 				onClick={handleRemove}
 				type="button"

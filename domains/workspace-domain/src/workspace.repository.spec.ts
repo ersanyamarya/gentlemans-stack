@@ -1,13 +1,14 @@
 import { isAppError } from "@gentlemans-stack/app-errors";
 import { workspaceSchema } from "@gentlemans-stack/workspace-model";
 import { MongoMemoryReplSet } from "mongodb-memory-server";
-import { type Connection, createConnection, Types } from "mongoose";
+import type { Connection } from "mongoose";
+import { createConnection, Types } from "mongoose";
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import type { MemberAuditHook } from "./audit-hook";
 import { createWorkspaceDomainRepository } from "./workspace.repository";
 import { getWorkspaceModel } from "./workspace.schema";
 
-const objectIdPattern = /^[0-9a-f]{24}$/;
+const objectIdPattern = /^[0-9a-f]{24}$/u;
 
 describe("createWorkspaceDomainRepository", () => {
 	let connection: Connection;

@@ -7,8 +7,10 @@ import path from "node:path";
 import sharp from "sharp";
 import { z } from "zod";
 import { withRenderer } from "../render.ts";
-import { type Identity, tokenFont } from "./identity.ts";
-import { type Lockup, lockupInline } from "./lockup.ts";
+import type { Identity } from "./identity.ts";
+import { tokenFont } from "./identity.ts";
+import type { Lockup } from "./lockup.ts";
+import { lockupInline } from "./lockup.ts";
 
 export const shareCardOptions = z.strictObject({
 	address: z.string(),

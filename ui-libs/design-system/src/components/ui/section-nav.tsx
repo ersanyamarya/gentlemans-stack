@@ -27,8 +27,8 @@ const SectionLink = <T extends string>({
 		<button
 			aria-current={active ? "page" : undefined}
 			className={cn(
-				"shrink-0 whitespace-nowrap rounded-md border border-transparent px-3 py-1.5 text-left text-sm outline-none transition-[color,background-color,box-shadow] duration-150 focus-visible:ring-[3px] focus-visible:ring-ring/50",
-				active ? "border-border bg-card font-medium text-foreground shadow-xs" : "text-muted-foreground hover:text-foreground"
+				"focus-visible:ring-ring/50 shrink-0 rounded-md border border-transparent px-3 py-1.5 text-left text-sm whitespace-nowrap transition-[color,background-color,box-shadow] duration-150 outline-none focus-visible:ring-[3px]",
+				active ? "border-border bg-card text-foreground font-medium shadow-xs" : "text-muted-foreground hover:text-foreground"
 			)}
 			onClick={handleClick}
 			type="button"

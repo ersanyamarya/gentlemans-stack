@@ -1,3 +1,4 @@
+import type { RowData, SortingState, ColumnDef as TanStackColumnDef } from "@tanstack/react-table";
 import {
 	columnFilteringFeature,
 	columnVisibilityFeature,
@@ -7,17 +8,15 @@ import {
 	filterFns,
 	flexRender,
 	globalFilteringFeature,
-	type RowData,
 	rowPaginationFeature,
 	rowSortingFeature,
-	type SortingState,
 	sortFns,
-	type ColumnDef as TanStackColumnDef,
 	tableFeatures,
 	useTable,
 } from "@tanstack/react-table";
 import { ArrowDownIcon, ArrowUpIcon } from "lucide-react";
-import { type ReactNode, useCallback } from "react";
+import type { ReactNode } from "react";
+import { useCallback } from "react";
 import { Button } from "../components/ui/button";
 import { Input } from "../components/ui/input";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "../components/ui/table";

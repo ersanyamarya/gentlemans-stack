@@ -1,13 +1,7 @@
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import {
-	MAX_LANGUAGES,
-	type Profile,
-	profileLabels,
-	profileLayout,
-	profileSchema,
-	profileStepsLayout,
-} from "./profile-form.fixture";
+import type { Profile } from "./profile-form.fixture";
+import { MAX_LANGUAGES, profileLabels, profileLayout, profileSchema, profileStepsLayout } from "./profile-form.fixture";
 import { schemaDefaults } from "./schema-defaults";
 import { SchemaFields } from "./schema-fields";
 import { useAppForm } from "./use-app-form";

@@ -2,8 +2,8 @@ import { describe, expect, it, vi } from "vitest";
 import { createCacheStore } from "./cache-store.js";
 import { createMemoryCacheProvider } from "./memory-cache-provider.js";
 
-const CACHE_KEY_ERROR = /Cache key/;
-const CACHE_TAG_ERROR = /Cache tag/;
+const CACHE_KEY_ERROR = /Cache key/u;
+const CACHE_TAG_ERROR = /Cache tag/u;
 
 describe("createCacheStore", () => {
 	it("serializes and restores JSON values", async () => {

@@ -25,7 +25,7 @@ export const DeletePanel = () => {
 
 	return (
 		<AccountBlock description={m.account_delete_description()} title={m.account_delete_title()}>
-			<div className="rounded-lg border border-destructive/40 bg-destructive-container/40 p-5">
+			<div className="border-destructive/40 bg-destructive-container/40 rounded-lg border p-5">
 				<PasswordConfirmForm onConfirm={handleConfirm} submitLabel={m.account_delete_submit()} variant="destructive" />
 			</div>
 		</AccountBlock>

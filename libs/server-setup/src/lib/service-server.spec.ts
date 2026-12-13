@@ -6,7 +6,8 @@ import type { RequestContext } from "./context";
 import { mergeOpenApiDocuments } from "./openapi-document-merge";
 import { createOpenApiNormalizer } from "./openapi-schema-normalizer";
 import { createOrpcServer } from "./orpc-server";
-import { type ServiceMount, serviceServerApp } from "./service-server";
+import type { ServiceMount } from "./service-server";
+import { serviceServerApp } from "./service-server";
 
 const base = os.$context<RequestContext>();
 const router = base.router({
@@ -273,6 +274,7 @@ describe("serviceServerApp corsOrigins", () => {
 				expect(ok.headers.get("access-control-allow-origin")).toBe(allowed);
 				expect(ok.headers.get("access-control-allow-credentials")).toBe("true");
 				if (preflight) {
+					// biome-ignore lint/suspicious/noConditionalExpect: only a preflight response carries allow-headers
 					expect(ok.headers.get("access-control-allow-headers")).toBe("authorization,content-type");
 				}
 				expect(denied.headers.get("access-control-allow-origin")).toBeNull();

@@ -25,7 +25,7 @@ export const referencePath = (readmePath: string) => {
 	return folders.length === 1 ? `reference/${group}/index.md` : `reference/${group}/${folders.at(-1)}.md`;
 };
 
-const TRAILING = /(\/index)?\.md$/;
+const TRAILING = /(?:\/index)?\.md$/u;
 
 // The page URL, without the router's base path.
 export const referenceUrl = (readmePath: string) => `/docs/${referencePath(readmePath).replace(TRAILING, "")}`;

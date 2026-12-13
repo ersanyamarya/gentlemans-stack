@@ -1,10 +1,12 @@
 import { AppError } from "@gentlemans-stack/app-errors";
 import { createRunInTransaction } from "@gentlemans-stack/mongodb-connector/transaction";
-import { type Workspace, type WorkspaceRole, workspaceSchema } from "@gentlemans-stack/workspace-model";
+import type { Workspace, WorkspaceRole } from "@gentlemans-stack/workspace-model";
+import { workspaceSchema } from "@gentlemans-stack/workspace-model";
 import type { Log } from "evlog";
 import type { ClientSession, Connection } from "mongoose";
 import type { MemberAuditHook } from "./audit-hook";
-import { getWorkspaceModel, type WorkspaceDocument } from "./workspace.schema";
+import type { WorkspaceDocument } from "./workspace.schema";
+import { getWorkspaceModel } from "./workspace.schema";
 
 const toWorkspace = (document: WorkspaceDocument): Workspace =>
 	workspaceSchema.parse({

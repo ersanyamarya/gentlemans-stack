@@ -1,4 +1,5 @@
-import { createRemoteJWKSet, type JWTVerifyGetKey, type JWTVerifyOptions, jwtVerify } from "jose";
+import type { JWTVerifyGetKey, JWTVerifyOptions } from "jose";
+import { createRemoteJWKSet, jwtVerify } from "jose";
 import type { Principal } from "./provider";
 
 export type JwtAuthProviderConfig = {

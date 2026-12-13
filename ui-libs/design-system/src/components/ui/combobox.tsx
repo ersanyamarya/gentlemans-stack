@@ -1,5 +1,6 @@
 import { CheckIcon, ChevronsUpDownIcon } from "lucide-react";
-import { type ComponentProps, useCallback, useState } from "react";
+import type { ComponentProps } from "react";
+import { useCallback, useState } from "react";
 import { cn } from "../../lib/utils";
 import { Button } from "./button";
 import { Command, CommandEmpty, CommandInput, CommandItem, CommandList } from "./command";

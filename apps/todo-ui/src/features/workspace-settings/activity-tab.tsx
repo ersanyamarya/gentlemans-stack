@@ -1,6 +1,8 @@
-import { type AuditAction, type AuditEventView, auditActionSchema } from "@gentlemans-stack/audit-model";
+import type { AuditAction, AuditEventView } from "@gentlemans-stack/audit-model";
+import { auditActionSchema } from "@gentlemans-stack/audit-model";
 import { Badge, Button, EmptyState, SelectField } from "@gentlemans-stack/design-system";
-import { type ColumnDef, DataTable } from "@gentlemans-stack/design-system/data-table";
+import type { ColumnDef } from "@gentlemans-stack/design-system/data-table";
+import { DataTable } from "@gentlemans-stack/design-system/data-table";
 import type { Workspace } from "@gentlemans-stack/workspace-model";
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { useCallback, useMemo, useState } from "react";
@@ -149,6 +151,7 @@ export const ActivityTab = ({ workspace }: { workspace: Workspace }) => {
 		],
 		[members.data]
 	);
+	// biome-ignore lint/suspicious/noUnnecessaryConditions: Biome cannot resolve this TanStack Query result type; tsc types `data` as possibly undefined, which it is until the first page loads
 	const events = useMemo(() => activity.data?.pages.flatMap((page) => page.items) ?? [], [activity.data]);
 	const handleMore = useCallback(() => activity.fetchNextPage(), [activity]);
 

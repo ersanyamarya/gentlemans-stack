@@ -25,11 +25,11 @@ const Swatch = ({ hex, label }: { hex: string; label: string }) => (
 export const TokenShowcase = ({ className }: { className?: string }) => (
 	<div className={cn("flex flex-col gap-10", className)}>
 		<section className="flex flex-col gap-3">
-			<h2 className="font-semibold text-lg">Colors</h2>
+			<h2 className="text-lg font-semibold">Colors</h2>
 			<ul className="grid gap-3 sm:grid-cols-2">
 				{colorNames.map((name) => (
-					<li className="flex flex-col gap-2 rounded-lg border bg-card p-3" key={name}>
-						<code className="font-medium text-sm">{name}</code>
+					<li className="bg-card flex flex-col gap-2 rounded-lg border p-3" key={name}>
+						<code className="text-sm font-medium">{name}</code>
 						<div className="flex flex-wrap gap-4">
 							<Swatch hex={color.light[name]} label="Light" />
 							<Swatch hex={color.dark[name]} label="Dark" />
@@ -40,25 +40,25 @@ export const TokenShowcase = ({ className }: { className?: string }) => (
 		</section>
 
 		<section className="flex flex-col gap-3">
-			<h2 className="font-semibold text-lg">Status</h2>
+			<h2 className="text-lg font-semibold">Status</h2>
 			<div className="grid gap-3 sm:grid-cols-2">
-				<p className="rounded-lg bg-destructive-container p-3 text-destructive-container-foreground text-sm">Danger container</p>
-				<p className="rounded-lg bg-info-container p-3 text-info-container-foreground text-sm">Info container</p>
-				<p className="rounded-lg bg-success-container p-3 text-sm text-success-container-foreground">Success container</p>
-				<p className="rounded-lg bg-warning-container p-3 text-sm text-warning-container-foreground">Warning container</p>
-				<p className="rounded-lg bg-destructive p-3 text-destructive-foreground text-sm">Danger</p>
-				<p className="rounded-lg bg-info p-3 text-info-foreground text-sm">Info</p>
-				<p className="rounded-lg bg-success p-3 text-sm text-success-foreground">Success</p>
-				<p className="rounded-lg bg-warning p-3 text-sm text-warning-foreground">Warning</p>
+				<p className="bg-destructive-container text-destructive-container-foreground rounded-lg p-3 text-sm">Danger container</p>
+				<p className="bg-info-container text-info-container-foreground rounded-lg p-3 text-sm">Info container</p>
+				<p className="bg-success-container text-success-container-foreground rounded-lg p-3 text-sm">Success container</p>
+				<p className="bg-warning-container text-warning-container-foreground rounded-lg p-3 text-sm">Warning container</p>
+				<p className="bg-destructive text-destructive-foreground rounded-lg p-3 text-sm">Danger</p>
+				<p className="bg-info text-info-foreground rounded-lg p-3 text-sm">Info</p>
+				<p className="bg-success text-success-foreground rounded-lg p-3 text-sm">Success</p>
+				<p className="bg-warning text-warning-foreground rounded-lg p-3 text-sm">Warning</p>
 			</div>
 		</section>
 
 		<section className="flex flex-col gap-3">
-			<h2 className="font-semibold text-lg">Radius and border</h2>
+			<h2 className="text-lg font-semibold">Radius and border</h2>
 			<div className="flex flex-wrap gap-6">
 				{(["control", "card"] as const).map((name) => (
 					<div className="flex flex-col items-start gap-2" key={name}>
-						<div className="size-20 border bg-card" style={{ borderRadius: radius[name], borderWidth: border.width }} />
+						<div className="bg-card size-20 border" style={{ borderRadius: radius[name], borderWidth: border.width }} />
 						<code className="text-xs">
 							{name} · {radius[name]}px
 						</code>
@@ -68,7 +68,7 @@ export const TokenShowcase = ({ className }: { className?: string }) => (
 		</section>
 
 		<section className="flex flex-col gap-3">
-			<h2 className="font-semibold text-lg">Type</h2>
+			<h2 className="text-lg font-semibold">Type</h2>
 			<p className="text-muted-foreground text-sm">
 				{font.sans.family}, weights {font.sans.files.map((f) => f.weight).join(" / ")}
 			</p>
@@ -80,7 +80,7 @@ export const TokenShowcase = ({ className }: { className?: string }) => (
 		</section>
 
 		<section className="flex flex-col gap-3">
-			<h2 className="font-semibold text-lg">Motion</h2>
+			<h2 className="text-lg font-semibold">Motion</h2>
 			<code className="text-sm">
 				{motion.durationMs}ms · cubic-bezier({motion.easing.join(", ")})
 			</code>

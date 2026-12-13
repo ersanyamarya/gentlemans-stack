@@ -37,12 +37,12 @@ const LAYERS = [
 const ImportArrow = () => (
 	<span
 		aria-hidden="true"
-		className="absolute bottom-full left-6 hidden h-14 items-center gap-2 font-mono text-muted-foreground text-xs md:flex"
+		className="text-muted-foreground absolute bottom-full left-6 hidden h-14 items-center gap-2 font-mono text-xs md:flex"
 		data-import-arrow
 	>
 		<svg
 			aria-hidden="true"
-			className="h-14 w-3 text-primary"
+			className="text-primary h-14 w-3"
 			fill="none"
 			stroke="currentColor"
 			strokeLinecap="round"
@@ -59,16 +59,16 @@ const ImportArrow = () => (
 export const LayerWalk = () => (
 	<section aria-labelledby="layers-heading" className="mx-auto w-full max-w-6xl px-6 py-24" data-layer-walk>
 		<div className="max-w-2xl">
-			<h2 className="text-balance font-bold text-3xl tracking-tight md:text-4xl" id="layers-heading">
+			<h2 className="text-3xl font-bold tracking-tight text-balance md:text-4xl" id="layers-heading">
 				Four layers, and dependencies point one way
 			</h2>
-			<p className="mt-4 text-pretty text-lg text-muted-foreground">
+			<p className="text-muted-foreground mt-4 text-lg text-pretty">
 				A change lands in the layer it belongs to, so an assistant or a new teammate knows where to look and what to leave alone.
 			</p>
 		</div>
 		<div className="relative mt-14 pl-8 md:pl-12">
-			<div aria-hidden="true" className="absolute top-2 bottom-2 left-0 w-px bg-border">
-				<div className="h-full w-full origin-top bg-primary" data-layer-rail />
+			<div aria-hidden="true" className="bg-border absolute top-2 bottom-2 left-0 w-px">
+				<div className="bg-primary h-full w-full origin-top" data-layer-rail />
 			</div>
 			<div className="absolute top-0 -left-5 z-10 hidden md:block" data-layer-rider>
 				<HatObject scale={0.2} />
@@ -78,17 +78,17 @@ export const LayerWalk = () => (
 					<li className="relative grid gap-5 md:grid-cols-[1fr_1.15fr] md:gap-12" data-layer key={layer.name}>
 						<span
 							aria-hidden="true"
-							className="absolute top-2 -left-[2.4rem] size-3 rounded-full border border-border bg-background md:-left-[3.4rem]"
+							className="border-border bg-background absolute top-2 -left-[2.4rem] size-3 rounded-full border md:-left-[3.4rem]"
 							data-layer-dot
 						/>
 						<div className="md:pt-1">
-							<p className="font-mono text-muted-foreground text-sm">{layer.path}</p>
-							<h3 className="mt-1 font-semibold text-2xl tracking-tight">{layer.name}</h3>
-							<p className="mt-2 text-pretty text-muted-foreground">{layer.summary}</p>
+							<p className="text-muted-foreground font-mono text-sm">{layer.path}</p>
+							<h3 className="mt-1 text-2xl font-semibold tracking-tight">{layer.name}</h3>
+							<p className="text-muted-foreground mt-2 text-pretty">{layer.summary}</p>
 						</div>
-						<div className="relative flex flex-col overflow-visible rounded-xl border border-border bg-card shadow-md">
+						<div className="border-border bg-card relative flex flex-col overflow-visible rounded-xl border shadow-md">
 							{i > 0 && <ImportArrow />}
-							<div className="flex min-h-10 items-center justify-between gap-3 rounded-t-xl border-border border-b bg-muted/60 px-4 py-2 font-mono text-muted-foreground text-xs">
+							<div className="border-border bg-muted/60 text-muted-foreground flex min-h-10 items-center justify-between gap-3 rounded-t-xl border-b px-4 py-2 font-mono text-xs">
 								<span className="flex min-w-0 items-center gap-2">
 									<FolderGlyph />
 									<span className="truncate whitespace-pre">{layer.path}</span>
@@ -102,7 +102,7 @@ export const LayerWalk = () => (
 									</li>
 								))}
 							</ul>
-							<p className="mt-auto rounded-b-xl border-border border-t px-4 py-2.5 text-foreground text-sm">{layer.imports}</p>
+							<p className="border-border text-foreground mt-auto rounded-b-xl border-t px-4 py-2.5 text-sm">{layer.imports}</p>
 						</div>
 					</li>
 				))}

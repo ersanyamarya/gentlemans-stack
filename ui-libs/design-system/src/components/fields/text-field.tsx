@@ -1,4 +1,5 @@
-import { type ChangeEvent, useCallback } from "react";
+import type { ChangeEvent } from "react";
+import { useCallback } from "react";
 import { Input } from "../ui/input";
 import { Textarea } from "../ui/textarea";
 import type { FieldBaseProps } from "./field-props";
@@ -85,7 +86,7 @@ export const TextField = ({
 					<>
 						{input}
 						{counterId ? (
-							<p className="text-end text-muted-foreground text-xs tabular-nums" id={counterId}>
+							<p className="text-muted-foreground text-end text-xs tabular-nums" id={counterId}>
 								{value.length} / {maxLength}
 							</p>
 						) : null}

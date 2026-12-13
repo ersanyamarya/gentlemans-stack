@@ -44,8 +44,8 @@ export const PendingInvitations = () => {
 	}
 
 	return (
-		<section aria-label={m.invite_pending_title()} className="flex flex-col rounded-lg border bg-card shadow-xs">
-			<h2 className="border-b px-4 py-2 font-medium text-sm">{m.invite_pending_title()}</h2>
+		<section aria-label={m.invite_pending_title()} className="bg-card flex flex-col rounded-lg border shadow-xs">
+			<h2 className="border-b px-4 py-2 text-sm font-medium">{m.invite_pending_title()}</h2>
 			<ul className="flex flex-col divide-y">
 				{invitations.data.map((invitation) => (
 					<InvitationRow invitation={invitation} key={invitation.id} onJoin={handleJoin} />

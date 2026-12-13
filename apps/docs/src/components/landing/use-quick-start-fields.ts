@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from "react";
-import { EMPTY_FIELDS, type Fields } from "../../lib/quick-start";
+import type { Fields } from "../../lib/quick-start";
+import { EMPTY_FIELDS } from "../../lib/quick-start";
 
 /** The quick start's fields, shared by the hero card and the full form so a name typed in one shows in the other. */
 let current: Fields = EMPTY_FIELDS;

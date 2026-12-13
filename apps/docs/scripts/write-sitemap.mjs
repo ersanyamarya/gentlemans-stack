@@ -8,7 +8,7 @@ import path from "node:path";
 
 const CLIENT_DIR = path.join(import.meta.dirname, "..", "dist", "client");
 const SITE_URL = "https://gentlemans-stack.sanyamarya.com";
-const CANONICAL = /<link href="([^"]+)" rel="canonical"\/?>/;
+const CANONICAL = /<link href="(?<href>[^"]+)" rel="canonical"\/?>/u;
 
 const urls = new Set();
 for (const file of globSync("**/index.html", { cwd: CLIENT_DIR })) {

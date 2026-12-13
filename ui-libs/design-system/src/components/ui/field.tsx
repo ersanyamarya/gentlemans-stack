@@ -1,4 +1,5 @@
-import { cva, type VariantProps } from "class-variance-authority";
+import type { VariantProps } from "class-variance-authority";
+import { cva } from "class-variance-authority";
 import { useMemo } from "react";
 import { cn } from "../../lib/utils";
 import { Label } from "./label";
@@ -46,7 +47,7 @@ function FieldGroup({ className, ...props }: React.ComponentProps<"div">) {
 	);
 }
 
-const fieldVariants = cva("group/field flex w-full gap-3 data-[invalid=true]:text-destructive", {
+const fieldVariants = cva("group/field data-[invalid=true]:text-destructive flex w-full gap-3", {
 	defaultVariants: {
 		orientation: "vertical",
 	},
@@ -58,7 +59,7 @@ const fieldVariants = cva("group/field flex w-full gap-3 data-[invalid=true]:tex
 				"has-[>[data-slot=field-content]]:items-start has-[>[data-slot=field-content]]:[&>[role=checkbox],[role=radio]]:mt-px",
 			],
 			responsive: [
-				"@md/field-group:flex-row flex-col @md/field-group:items-center @md/field-group:[&>*]:w-auto [&>*]:w-full [&>.sr-only]:w-auto",
+				"flex-col @md/field-group:flex-row @md/field-group:items-center [&>*]:w-full @md/field-group:[&>*]:w-auto [&>.sr-only]:w-auto",
 				"@md/field-group:[&>[data-slot=field-label]]:flex-auto",
 				"@md/field-group:has-[>[data-slot=field-content]]:items-start @md/field-group:has-[>[data-slot=field-content]]:[&>[role=checkbox],[role=radio]]:mt-px",
 			],
@@ -113,7 +114,7 @@ function FieldTitle({ className, ...props }: React.ComponentProps<"div">) {
 	return (
 		<div
 			className={cn(
-				"flex w-fit items-center gap-2 font-medium text-sm leading-snug group-data-[disabled=true]/field:opacity-50",
+				"flex w-fit items-center gap-2 text-sm leading-snug font-medium group-data-[disabled=true]/field:opacity-50",
 				className
 			)}
 			data-slot="field-label"
@@ -126,8 +127,8 @@ function FieldDescription({ className, ...props }: React.ComponentProps<"p">) {
 	return (
 		<p
 			className={cn(
-				"font-normal text-muted-foreground text-sm leading-normal group-has-[[data-orientation=horizontal]]/field:text-balance",
-				"nth-last-2:-mt-1 last:mt-0 [[data-variant=legend]+&]:-mt-1.5",
+				"text-muted-foreground text-sm leading-normal font-normal group-has-[[data-orientation=horizontal]]/field:text-balance",
+				"last:mt-0 nth-last-2:-mt-1 [[data-variant=legend]+&]:-mt-1.5",
 				"[&>a:hover]:text-primary [&>a]:underline [&>a]:underline-offset-4",
 				className
 			)}
@@ -153,7 +154,7 @@ function FieldSeparator({
 		>
 			<Separator className="absolute inset-0 top-1/2" />
 			{children ? (
-				<span className="relative mx-auto block w-fit bg-background px-2 text-muted-foreground" data-slot="field-separator-content">
+				<span className="bg-background text-muted-foreground relative mx-auto block w-fit px-2" data-slot="field-separator-content">
 					{children}
 				</span>
 			) : null}
@@ -196,7 +197,7 @@ function FieldError({
 	}
 
 	return (
-		<div className={cn("font-normal text-destructive text-sm", className)} data-slot="field-error" role="alert" {...props}>
+		<div className={cn("text-destructive text-sm font-normal", className)} data-slot="field-error" role="alert" {...props}>
 			{content}
 		</div>
 	);

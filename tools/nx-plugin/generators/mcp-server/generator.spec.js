@@ -3,11 +3,11 @@ const { describe, it } = require("node:test");
 const { createTreeWithEmptyWorkspace } = require("@nx/devkit/testing");
 const { mcpServerGenerator } = require("./generator");
 
-const LOWERCASE_ERROR = /lowercase/;
-const ENV_PREFIX_ERROR = /envPrefix must be/;
-const CONTRACTS_ERROR = /contractsPackage must be/;
-const URL_ERROR = /defaultApiUrl must be/;
-const EXISTS_ERROR = /already exists/;
+const LOWERCASE_ERROR = /lowercase/u;
+const ENV_PREFIX_ERROR = /envPrefix must be/u;
+const CONTRACTS_ERROR = /contractsPackage must be/u;
+const URL_ERROR = /defaultApiUrl must be/u;
+const EXISTS_ERROR = /already exists/u;
 
 const OPTIONS = {
 	accessPolicyImport: "@gentlemans-stack/rbac-model",

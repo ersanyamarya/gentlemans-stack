@@ -1,11 +1,11 @@
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { join, posix, sep } from "node:path";
 
-const ATTRIBUTE = /\s(?:href|src)="([^"]*)"/g;
-const ID_ATTRIBUTE = /\sid="([^"]*)"/g;
-const EXTERNAL = /^(?:[a-z][a-z\d+.-]*:|\/\/)/i;
-const INDEX_FILE = /(?:^|\/)index\.html$/;
-const FIRST_HASH = /#(.*)/s;
+const ATTRIBUTE = /\s(?:href|src)="(?<url>[^"]*)"/gu;
+const ID_ATTRIBUTE = /\sid="(?<id>[^"]*)"/gu;
+const EXTERNAL = /^(?:[a-z][a-z\d+.-]*:|\/\/)/iu;
+const INDEX_FILE = /(?:^|\/)index\.html$/u;
+const FIRST_HASH = /#(?<fragment>.*)/su;
 
 const htmlFiles = (dir) =>
 	readdirSync(dir, { recursive: true })

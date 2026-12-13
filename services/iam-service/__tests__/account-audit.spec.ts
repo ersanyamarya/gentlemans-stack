@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { type AccountAuditState, resolveAccountAction } from "../src/lib/account-audit";
+import type { AccountAuditState } from "../src/lib/account-audit";
+import { resolveAccountAction } from "../src/lib/account-audit";
 
 const state = (overrides: Partial<AccountAuditState>): AccountAuditState => ({
 	failed: false,

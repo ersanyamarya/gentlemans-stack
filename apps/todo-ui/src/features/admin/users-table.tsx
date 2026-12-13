@@ -1,5 +1,6 @@
 import { Badge, EmptyState, Input, SelectField } from "@gentlemans-stack/design-system";
-import { type ColumnDef, DataTable, type SortingState } from "@gentlemans-stack/design-system/data-table";
+import type { ColumnDef, SortingState } from "@gentlemans-stack/design-system/data-table";
+import { DataTable } from "@gentlemans-stack/design-system/data-table";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { useCallback, useState } from "react";
 import { authClient } from "../../lib/auth-client";

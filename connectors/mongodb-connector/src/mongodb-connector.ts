@@ -1,11 +1,7 @@
-import {
-	type ConnectorFactory,
-	type ConnectorInfo,
-	type HealthCheck,
-	STATUSES,
-	type Status,
-} from "@gentlemans-stack/connector-factory";
-import { type Connection, type ConnectOptions, createConnection } from "mongoose";
+import type { ConnectorFactory, ConnectorInfo, HealthCheck, Status } from "@gentlemans-stack/connector-factory";
+import { STATUSES } from "@gentlemans-stack/connector-factory";
+import type { Connection, ConnectOptions } from "mongoose";
+import { createConnection } from "mongoose";
 
 export type MongoDBConfig = {
 	name?: string;

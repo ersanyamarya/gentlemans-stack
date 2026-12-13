@@ -11,8 +11,8 @@ const FOCUS = "focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus
  * hover background.
  */
 export const AreaList = ({ areas }: { areas: readonly Area[] }) => (
-	<div className="relative mt-8 overflow-hidden rounded-xl border border-border bg-card shadow-md" data-signal-line>
-		<div className="flex min-h-11 items-center justify-between gap-3 border-border border-b bg-muted/60 px-4 py-2 font-mono text-muted-foreground text-xs">
+	<div className="border-border bg-card relative mt-8 overflow-hidden rounded-xl border shadow-md" data-signal-line>
+		<div className="border-border bg-muted/60 text-muted-foreground flex min-h-11 items-center justify-between gap-3 border-b px-4 py-2 font-mono text-xs">
 			<span className="flex items-center gap-2">
 				<SearchGlyph />
 				README.md
@@ -22,29 +22,29 @@ export const AreaList = ({ areas }: { areas: readonly Area[] }) => (
 		<div className="relative p-1.5" data-glide>
 			<div
 				aria-hidden="true"
-				className="pointer-events-none invisible absolute inset-x-1.5 top-0 rounded-lg bg-muted opacity-0"
+				className="bg-muted pointer-events-none invisible absolute inset-x-1.5 top-0 rounded-lg opacity-0"
 				data-glide-highlight
 			/>
 			<ul>
 				{areas.map((area) => (
 					<li className="relative" data-reveal key={area.key}>
 						<Link
-							className={`group grid items-baseline gap-1 rounded-lg px-4 py-3.5 transition-colors hover:bg-muted md:grid-cols-[11rem_1fr_auto] md:gap-6 ${FOCUS}`}
+							className={`group hover:bg-muted grid items-baseline gap-1 rounded-lg px-4 py-3.5 transition-colors md:grid-cols-[11rem_1fr_auto] md:gap-6 ${FOCUS}`}
 							data-glide-row
 							params={{ _splat: area.page }}
 							to="/docs/$"
 						>
-							<span className="flex items-center gap-2.5 font-medium font-mono text-sm">
+							<span className="flex items-center gap-2.5 font-mono text-sm font-medium">
 								<span
 									aria-hidden="true"
-									className="size-1.5 rounded-full bg-border transition-colors group-hover:bg-primary group-focus-visible:bg-primary"
+									className="bg-border group-hover:bg-primary group-focus-visible:bg-primary size-1.5 rounded-full transition-colors"
 								/>
 								{area.key}
 							</span>
-							<span className="text-pretty text-muted-foreground">{area.detail}</span>
+							<span className="text-muted-foreground text-pretty">{area.detail}</span>
 							<span
 								aria-hidden="true"
-								className="hidden items-center gap-1.5 font-mono text-muted-foreground text-xs transition-colors group-hover:text-foreground group-focus-visible:text-foreground md:inline-flex"
+								className="text-muted-foreground group-hover:text-foreground group-focus-visible:text-foreground hidden items-center gap-1.5 font-mono text-xs transition-colors md:inline-flex"
 							>
 								/docs/{area.page}
 								<ArrowGlyph className="size-3.5 transition-transform group-hover:translate-x-0.5" />

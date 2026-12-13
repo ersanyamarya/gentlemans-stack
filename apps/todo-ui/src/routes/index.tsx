@@ -19,7 +19,7 @@ const LandingPage = () => {
 
 	return (
 		<div className="flex min-h-screen flex-col">
-			<header className="sticky top-0 z-10 border-b bg-background/85 backdrop-blur">
+			<header className="bg-background/85 sticky top-0 z-10 border-b backdrop-blur">
 				<div className="mx-auto flex h-14 max-w-5xl items-center justify-between px-6">
 					<Link className="flex items-center gap-2 font-semibold" to="/">
 						<LogoMark className="size-7" />
@@ -36,8 +36,8 @@ const LandingPage = () => {
 			<main className="mx-auto flex w-full max-w-5xl flex-1 flex-col gap-16 px-6 py-16">
 				<section className="flex max-w-3xl flex-col items-start gap-6">
 					<Badge variant="secondary">{m.landing_eyebrow()}</Badge>
-					<h1 className="text-balance font-bold text-5xl tracking-tight md:text-6xl">{m.landing_title()}</h1>
-					<p className="max-w-xl text-pretty text-lg text-muted-foreground">{m.landing_intro()}</p>
+					<h1 className="text-5xl font-bold tracking-tight text-balance md:text-6xl">{m.landing_title()}</h1>
+					<p className="text-muted-foreground max-w-xl text-lg text-pretty">{m.landing_intro()}</p>
 					<div className="flex flex-wrap gap-3">
 						{session ? (
 							<Button asChild size="lg">
@@ -59,14 +59,14 @@ const LandingPage = () => {
 				</section>
 				<RebrandStage />
 				<section className="flex flex-col gap-2">
-					<h2 className="font-semibold text-xl tracking-tight">{m.landing_features_title()}</h2>
+					<h2 className="text-xl font-semibold tracking-tight">{m.landing_features_title()}</h2>
 					<ul className="flex flex-col">
 						{features().map(({ body, title }) => (
 							<li key={title}>
 								<Separator />
 								<div className="grid gap-1 py-5 md:grid-cols-[1fr_2fr] md:gap-8">
 									<h3 className="font-medium">{title}</h3>
-									<p className="text-pretty text-muted-foreground">{body}</p>
+									<p className="text-muted-foreground text-pretty">{body}</p>
 								</div>
 							</li>
 						))}

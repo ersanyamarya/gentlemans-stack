@@ -1,7 +1,8 @@
 import type { AuditProcedureMeta } from "@gentlemans-stack/audit-model";
 import { commonContractErrors, rateLimitContractError, resourceNotFoundContractError } from "@gentlemans-stack/contract-kit/errors";
 import { todoIdSchema, todoSchema } from "@gentlemans-stack/todo-model";
-import { type WorkspaceIntent, workspaceIdSchema } from "@gentlemans-stack/workspace-model";
+import type { WorkspaceIntent } from "@gentlemans-stack/workspace-model";
+import { workspaceIdSchema } from "@gentlemans-stack/workspace-model";
 import { oc } from "@orpc/contract";
 import { z } from "zod";
 

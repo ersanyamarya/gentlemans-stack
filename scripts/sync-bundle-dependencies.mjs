@@ -24,8 +24,8 @@ if (isHelpRequested(args)) {
 const check = args.includes("--check");
 const skipBuild = args.includes("--skip-build");
 const projectName = args.find((argument) => !argument.startsWith("--"));
-const catalogEntryPattern = /^ {2}(?:"([^"]+)"|([^:\s]+)):\s*.+$/;
-const requirePattern = /require\(["']([^"']+)["']\)/g;
+const catalogEntryPattern = /^ {2}(?:"(?<quoted>[^"]+)"|(?<bare>[^:\s]+)):\s*.+$/u;
+const requirePattern = /require\(["'](?<name>[^"']+)["']\)/gu;
 
 if (!projectName) {
 	throw new Error("Usage: pnpm sync:deploy-deps <nx-project-name> [--check] [--skip-build]");

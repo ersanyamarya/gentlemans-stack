@@ -1,6 +1,7 @@
 import { LogoMark } from "@gentlemans-stack/design-system";
 import gsap from "gsap";
-import { type CSSProperties, type MouseEvent, type ReactNode, useCallback, useEffect, useRef, useState } from "react";
+import type { CSSProperties, MouseEvent, ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { FileGlyph } from "./glyphs";
 
 const PALETTES = [
@@ -29,7 +30,7 @@ const DemoMark = ({ className }: { className: string }) => (
 const Swatch = ({ color }: { color: string }) => (
 	<span
 		aria-hidden="true"
-		className="mr-1.5 inline-block size-2.5 rounded-[3px] border border-border align-[-1px]"
+		className="border-border mr-1.5 inline-block size-2.5 rounded-[3px] border align-[-1px]"
 		style={{ background: color }}
 	/>
 );
@@ -41,10 +42,10 @@ const CodeLine = ({ children, kind, number }: { children: ReactNode; kind?: "add
 			kind === "added" ? "bg-[color-mix(in_oklab,var(--diff-accent,var(--demo-accent))_14%,transparent)]" : ""
 		} ${kind === "removed" ? "bg-muted/70 text-muted-foreground" : ""}`}
 	>
-		<span aria-hidden="true" className="select-none pr-2 text-right text-muted-foreground">
+		<span aria-hidden="true" className="text-muted-foreground pr-2 text-right select-none">
 			{number ?? ""}
 		</span>
-		<span aria-hidden="true" className="select-none text-muted-foreground">
+		<span aria-hidden="true" className="text-muted-foreground select-none">
 			{kind === "added" ? "+" : ""}
 			{kind === "removed" ? "-" : ""}
 		</span>
@@ -126,31 +127,31 @@ export const RebrandDemo = () => {
 	}, [palette, state.previous]);
 
 	return (
-		<section aria-labelledby="rebrand-heading" className="border-border border-y bg-muted/40" data-rebrand>
+		<section aria-labelledby="rebrand-heading" className="border-border bg-muted/40 border-y" data-rebrand>
 			<div className="mx-auto w-full max-w-6xl px-6 py-24">
 				<div className="max-w-2xl">
-					<h2 className="text-balance font-bold text-3xl tracking-tight md:text-4xl" id="rebrand-heading">
+					<h2 className="text-3xl font-bold tracking-tight text-balance md:text-4xl" id="rebrand-heading">
 						Edit one file. Web, Flutter and email follow.
 					</h2>
-					<p className="mt-4 text-pretty text-lg text-muted-foreground">
+					<p className="text-muted-foreground mt-4 text-lg text-pretty">
 						<code className="font-mono text-base">tokens.json</code> generates the web theme, every Flutter app's theme and the
 						email colors, and <code className="font-mono text-base">mark.svg</code> becomes the logo, the favicons and the app
 						icons. Pick a palette to see one change land in all three. The frames are simplified sketches, not screenshots.
 					</p>
 				</div>
 
-				<div className="mt-10 overflow-hidden rounded-xl border border-border bg-card shadow-lg" data-frames ref={bench}>
-					<div className="flex flex-wrap items-center justify-between gap-3 border-border border-b bg-muted/60 px-3 py-2">
-						<span className="flex items-center gap-2 px-1 font-mono text-muted-foreground text-xs">
+				<div className="border-border bg-card mt-10 overflow-hidden rounded-xl border shadow-lg" data-frames ref={bench}>
+					<div className="border-border bg-muted/60 flex flex-wrap items-center justify-between gap-3 border-b px-3 py-2">
+						<span className="text-muted-foreground flex items-center gap-2 px-1 font-mono text-xs">
 							<FileGlyph />
 							tokens.json
 						</span>
-						<fieldset className="m-0 flex min-w-0 flex-wrap items-center gap-1 rounded-lg border border-border bg-background p-0.5">
+						<fieldset className="border-border bg-background m-0 flex min-w-0 flex-wrap items-center gap-1 rounded-lg border p-0.5">
 							<legend className="sr-only">Palette</legend>
 							{PALETTES.map((item, i) => (
 								<button
 									aria-pressed={i === state.index}
-									className="inline-flex items-center gap-2 rounded-md px-3 py-1.5 font-medium text-muted-foreground text-sm transition-colors hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring focus-visible:outline-offset-2 aria-pressed:bg-card aria-pressed:text-foreground aria-pressed:shadow-xs"
+									className="text-muted-foreground hover:text-foreground focus-visible:outline-ring aria-pressed:bg-card aria-pressed:text-foreground inline-flex items-center gap-2 rounded-md px-3 py-1.5 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 aria-pressed:shadow-xs"
 									data-index={i}
 									key={item.name}
 									onClick={select}
@@ -164,8 +165,8 @@ export const RebrandDemo = () => {
 					</div>
 
 					<div className="grid lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
-						<div className="flex min-w-0 flex-col border-border border-b lg:border-r lg:border-b-0">
-							<p className="border-border border-b px-4 py-2 font-mono text-muted-foreground text-xs">
+						<div className="border-border flex min-w-0 flex-col border-b lg:border-r lg:border-b-0">
+							<p className="border-border text-muted-foreground border-b px-4 py-2 font-mono text-xs">
 								ui-libs/design-tokens/src/tokens.json
 							</p>
 							<pre className="overflow-x-auto py-3 font-mono text-[13px] leading-6">
@@ -182,10 +183,10 @@ export const RebrandDemo = () => {
 									<CodeLine>{"      ..."}</CodeLine>
 								</code>
 							</pre>
-							<div className="mt-auto border-border border-t bg-muted/40 px-4 py-3 font-mono text-xs leading-6">
+							<div className="border-border bg-muted/40 mt-auto border-t px-4 py-3 font-mono text-xs leading-6">
 								<p>
-									<span aria-hidden="true" className="select-none text-primary">
-										${" "}
+									<span aria-hidden="true" className="text-primary select-none">
+										{"$ "}
 									</span>
 									pnpm nx run design-tokens:generate
 								</p>
@@ -201,11 +202,11 @@ export const RebrandDemo = () => {
 
 						<div className="grid min-w-0 content-start gap-4 p-4 sm:grid-cols-[1fr_0.75fr] sm:p-5">
 							<figure
-								className="m-0 rounded-lg border border-border p-4 sm:col-span-2"
+								className="border-border m-0 rounded-lg border p-4 sm:col-span-2"
 								data-frame="web"
 								style={{ background: "var(--demo-ground)" }}
 							>
-								<figcaption className="mb-3 text-[#4F4B44] text-sm">Web, from todo-ui</figcaption>
+								<figcaption className="mb-3 text-sm text-[#4F4B44]">Web, from todo-ui</figcaption>
 								<div className="rounded-lg border border-[#D8D4CC] bg-white p-4 text-[#1B1A18]">
 									<div className="mb-3 flex items-center justify-between">
 										<span className="flex items-center gap-2 font-semibold">
@@ -213,7 +214,7 @@ export const RebrandDemo = () => {
 											Todos
 										</span>
 										<span
-											className="rounded-md px-3 py-1 font-medium text-sm text-white"
+											className="rounded-md px-3 py-1 text-sm font-medium text-white"
 											style={{ background: "var(--demo-accent)" }}
 										>
 											New todo
@@ -238,12 +239,12 @@ export const RebrandDemo = () => {
 							</figure>
 
 							<figure
-								className="m-0 rounded-lg border border-border p-4"
+								className="border-border m-0 rounded-lg border p-4"
 								data-frame="email"
 								style={{ background: "var(--demo-ground)" }}
 							>
-								<figcaption className="mb-3 text-[#4F4B44] text-sm">Email, the welcome template</figcaption>
-								<div className="rounded-lg border border-[#D8D4CC] bg-white p-4 text-[#1B1A18] text-sm">
+								<figcaption className="mb-3 text-sm text-[#4F4B44]">Email, the welcome template</figcaption>
+								<div className="rounded-lg border border-[#D8D4CC] bg-white p-4 text-sm text-[#1B1A18]">
 									<DemoMark className="mb-3 size-6" />
 									<p className="mb-3 font-semibold">Welcome aboard</p>
 									<p className="mb-4 text-[#66625A]">Your workspace is ready.</p>
@@ -257,13 +258,13 @@ export const RebrandDemo = () => {
 							</figure>
 
 							<figure
-								className="m-0 rounded-lg border border-border p-4"
+								className="border-border m-0 rounded-lg border p-4"
 								data-frame="flutter"
 								style={{ background: "var(--demo-ground)" }}
 							>
-								<figcaption className="mb-3 text-[#4F4B44] text-sm">Flutter, todo-mobile</figcaption>
+								<figcaption className="mb-3 text-sm text-[#4F4B44]">Flutter, todo-mobile</figcaption>
 								<div className="mx-auto w-32 rounded-2xl border border-[#D8D4CC] bg-white p-3 text-[#1B1A18]">
-									<div className="mb-2 flex items-center gap-2 font-semibold text-sm">
+									<div className="mb-2 flex items-center gap-2 text-sm font-semibold">
 										<span className="grid size-6 place-items-center rounded-md border border-[#D8D4CC]">
 											<DemoMark className="size-4" />
 										</span>

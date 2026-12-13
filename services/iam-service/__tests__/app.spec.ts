@@ -6,7 +6,8 @@ import { createRateLimiter } from "@gentlemans-stack/rate-limit/rate-limiter";
 import { createInvitationDomainRepository, createWorkspaceDomainRepository } from "@gentlemans-stack/workspace-domain";
 import { MongoClient } from "mongodb";
 import { MongoMemoryReplSet } from "mongodb-memory-server";
-import { type Connection, createConnection } from "mongoose";
+import type { Connection } from "mongoose";
+import { createConnection } from "mongoose";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { createIamAuth } from "../src/lib/auth";
 import { createIamServiceApp } from "../src/lib/create-app";
@@ -18,7 +19,7 @@ const PASSWORD = "a-test-password-12345";
 const ADMIN_EMAIL = "boss@example.com";
 const APP_NAME = "test-app";
 const logged: unknown[] = [];
-const SECRET_PATTERN = /token|http/i;
+const SECRET_PATTERN = /token|http/iu;
 
 let mongod: MongoMemoryReplSet;
 let client: MongoClient;

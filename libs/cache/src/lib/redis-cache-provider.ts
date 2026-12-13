@@ -1,5 +1,6 @@
 import type { Redis } from "ioredis";
-import { assertValidCacheTtl, type CacheProvider } from "./cache-provider.js";
+import type { CacheProvider } from "./cache-provider.js";
+import { assertValidCacheTtl } from "./cache-provider.js";
 
 const DEFAULT_SCAN_COUNT = 100;
 
@@ -8,7 +9,7 @@ export type RedisCacheProviderConfig = Readonly<{
 	scanCount: number | undefined;
 }>;
 
-const escapeRedisGlob = (value: string): string => value.replaceAll(/([\\*?[\]])/g, "\\$1");
+const escapeRedisGlob = (value: string): string => value.replaceAll(/(?<special>[\\*?[\]])/gu, "\\$1");
 
 export const createRedisCacheProvider = (
 	redis: Redis,

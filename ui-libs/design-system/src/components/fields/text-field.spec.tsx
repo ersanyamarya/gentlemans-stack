@@ -4,7 +4,7 @@ import { TextField } from "./text-field";
 
 afterEach(cleanup);
 
-const COUNTER_PATTERN = / \/ /;
+const COUNTER_PATTERN = / \/ /u;
 
 describe("TextField", () => {
 	it("labels the input and reports typed text", () => {

@@ -69,7 +69,7 @@ const LoginPage = () => {
 	return (
 		<main className="mx-auto flex min-h-screen max-w-md flex-col justify-center gap-6 px-6 py-16">
 			<LogoMark className="size-10" />
-			<h1 className="font-bold text-3xl tracking-tight">{isSignUp ? m.login_sign_up_title() : m.login_sign_in_title()}</h1>
+			<h1 className="text-3xl font-bold tracking-tight">{isSignUp ? m.login_sign_up_title() : m.login_sign_in_title()}</h1>
 			<Card className="p-6">
 				{needsCode ? (
 					<form className="flex flex-col gap-4" method="post" onSubmit={handleCode}>

@@ -12,7 +12,7 @@ const {
 
 const DEFAULT_ORG_ID = "com.gentlemansstack";
 const FALLBACK_DART_SDK = "3.9.0";
-const dartVersionPattern = /Dart SDK version: (\d+\.\d+\.\d+)/;
+const dartVersionPattern = /Dart SDK version: (?<version>\d+\.\d+\.\d+)/u;
 /** Each platform's build target and the `flutter build` subcommand behind it. */
 const PLATFORM_BUILDS = {
 	android: { build: "apk", target: "build-apk" },
@@ -116,7 +116,7 @@ async function mobileAppGenerator(tree, options) {
 	const projectRoot = joinPathFragments("apps", fileName);
 	assertProjectRootAvailable(tree, projectRoot);
 
-	const packageName = fileName.replace(/-/g, "_");
+	const packageName = fileName.replace(/-/gu, "_");
 	// biome-ignore lint/correctness/noGlobalDirnameFilename: this generator is CommonJS, where import.meta is a syntax error
 	generateFiles(tree, path.join(__dirname, "files"), projectRoot, {
 		className: `${className}App`,

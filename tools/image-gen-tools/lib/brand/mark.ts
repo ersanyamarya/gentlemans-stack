@@ -2,13 +2,13 @@
  * The brand mark (docs/brand/mark.svg) is flat: black for the shape and #FF0000 for the accent band. Every image, component
  * and file made from it swaps those two placeholder fills, so there is one drawing and no copies.
  */
-const BLACK_FILL = /fill="(?:black|#000(?:000)?)"/gi;
-const RED_FILL = /fill="(?:red|#f00|#ff0000)"/gi;
-const SVG_OPEN = /<svg[^>]*>/;
-const SVG_SIZE_ATTRS = /\s(width|height)="[^"]*"/g;
-const SVG_BODY = /<svg[^>]*>([\s\S]*)<\/svg>/;
-const SVG_TITLE = /<title>[\s\S]*?<\/title>/;
-const VIEW_BOX = /viewBox="([^"]+)"/;
+const BLACK_FILL = /fill="(?:black|#000(?:000)?)"/giu;
+const RED_FILL = /fill="(?:red|#f00|#ff0000)"/giu;
+const SVG_OPEN = /<svg[^>]*>/u;
+const SVG_SIZE_ATTRS = /\s(?:width|height)="[^"]*"/gu;
+const SVG_BODY = /<svg[^>]*>(?<body>[\s\S]*)<\/svg>/u;
+const SVG_TITLE = /<title>[\s\S]*?<\/title>/u;
+const VIEW_BOX = /viewBox="(?<box>[^"]+)"/u;
 
 /** Replaces the two placeholder fills with whole attributes, such as `fill="#fff"` or `class="ink"`. */
 export const swapFills = (svg: string, ink: string, accent: string): string =>

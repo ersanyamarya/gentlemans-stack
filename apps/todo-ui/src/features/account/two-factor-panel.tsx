@@ -15,7 +15,7 @@ import { PasswordConfirmForm } from "./password-confirm-form";
 type Setup = { backupCodes: string[]; totpURI: string };
 
 const TOTP_LENGTH = 6;
-const DIGITS = /^\d+$/;
+const DIGITS = /^\d+$/u;
 
 const codeSchema = z.object({
 	code: ui.text(
@@ -57,20 +57,20 @@ const VerifyCode = ({ onVerified }: { onVerified: () => void }) => {
 
 const SetupSteps = ({ onVerified, setup }: { onVerified: () => void; setup: Setup }) => (
 	<div className="flex flex-col gap-5">
-		<p className="max-w-prose text-pretty text-sm">{m.account_2fa_scan()}</p>
+		<p className="max-w-prose text-sm text-pretty">{m.account_2fa_scan()}</p>
 		<div className="flex flex-wrap items-center gap-5">
 			<div className="rounded-lg border bg-white p-3">
 				<QRCodeSVG size={132} value={setup.totpURI} />
 			</div>
 			<div className="flex flex-col gap-1">
 				<span className="text-muted-foreground text-xs">{m.account_2fa_secret()}</span>
-				<code className="break-all rounded-md bg-muted px-2 py-1 text-sm tabular-nums">{secretOf(setup.totpURI)}</code>
+				<code className="bg-muted rounded-md px-2 py-1 text-sm break-all tabular-nums">{secretOf(setup.totpURI)}</code>
 			</div>
 		</div>
 		<div className="flex flex-col gap-2">
-			<span className="font-medium text-sm">{m.account_2fa_backup()}</span>
-			<p className="max-w-prose text-pretty text-muted-foreground text-sm">{m.account_2fa_backup_hint()}</p>
-			<ul className="grid max-w-sm grid-cols-2 gap-1 rounded-md bg-muted p-3 font-mono text-sm tabular-nums">
+			<span className="text-sm font-medium">{m.account_2fa_backup()}</span>
+			<p className="text-muted-foreground max-w-prose text-sm text-pretty">{m.account_2fa_backup_hint()}</p>
+			<ul className="bg-muted grid max-w-sm grid-cols-2 gap-1 rounded-md p-3 font-mono text-sm tabular-nums">
 				{setup.backupCodes.map((code) => (
 					<li key={code}>{code}</li>
 				))}

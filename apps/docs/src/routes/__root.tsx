@@ -10,7 +10,7 @@ const SEARCH_OPTIONS = { options: { api: `${import.meta.env.BASE_URL}api/search.
 
 // Microsoft Clarity project ID, read at build time from VITE_CLARITY_ID. Unset means no tag is rendered.
 const CLARITY_ID = import.meta.env.VITE_CLARITY_ID?.trim() ?? "";
-const CLARITY_ID_PATTERN = /^[a-z0-9]{6,20}$/;
+const CLARITY_ID_PATTERN = /^[a-z0-9]{6,20}$/u;
 const clarityScript = (id: string) =>
 	`(function(c,l,a,r,i,t,y){c[a]=c[a]||function(){(c[a].q=c[a].q||[]).push(arguments)};t=l.createElement(r);t.async=1;t.src="https://www.clarity.ms/tag/"+i;y=l.getElementsByTagName(r)[0];y.parentNode.insertBefore(t,y);})(window,document,"clarity","script","${id}");`;
 

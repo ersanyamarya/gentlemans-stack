@@ -1,4 +1,5 @@
-import { type ReactNode, useId } from "react";
+import type { ReactNode } from "react";
+import { useId } from "react";
 import { Field, FieldDescription, FieldError, FieldLabel } from "../ui/field";
 
 /** What the control inside a `FieldShell` must spread on itself so the label, description and error are wired to it. */

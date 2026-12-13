@@ -1,5 +1,6 @@
 import type { RateLimitProvider } from "@gentlemans-stack/rate-limit/rate-limit-provider";
-import mongoose, { type Connection, type Model } from "mongoose";
+import type { Connection, Model } from "mongoose";
+import mongoose from "mongoose";
 
 const { Schema } = mongoose;
 

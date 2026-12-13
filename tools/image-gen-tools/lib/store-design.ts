@@ -44,7 +44,7 @@ export const escapeHtml = (text: string): string => text.replaceAll("&", "&amp;"
 /** Escapes, then turns `*word*` into the accent span and `\n` into a line break. */
 export const titleHtml = (ctx: Context, title: string, tone: Tone): string =>
 	escapeHtml(title)
-		.replace(/\*(.+?)\*/g, `<span style="color:${ctx.brand.palette[tone].accent}">$1</span>`)
+		.replace(/\*(?<emphasis>.+?)\*/gu, `<span style="color:${ctx.brand.palette[tone].accent}">$1</span>`)
 		.replaceAll("\n", "<br>");
 
 /** The card ground: an accent glow in a corner over a background-to-surface gradient. */

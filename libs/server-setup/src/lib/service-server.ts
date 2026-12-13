@@ -3,15 +3,18 @@ import type { RateLimiter } from "@gentlemans-stack/rate-limit/rate-limit-provid
 import { getRequestLogger } from "@gentlemans-stack/request-logger";
 import type { HttpBindings } from "@hono/node-server";
 import type { ContractRouter, Router } from "@orpc/server";
-import { type EvlogVariables, evlog as honoEvlog } from "evlog/hono";
+import type { EvlogVariables } from "evlog/hono";
+import { evlog as honoEvlog } from "evlog/hono";
 import { Hono } from "hono";
 import { compress } from "hono/compress";
 import { cors } from "hono/cors";
 import { secureHeaders } from "hono/secure-headers";
 import { brandFavicon } from "./brand-favicon.g";
 import type { RequestContext } from "./context";
-import { createOpenApiSpecLoader, type ExtraOpenApiDocument } from "./openapi-document-merge";
-import { createOrpcServer, type OrpcServerOptions } from "./orpc-server";
+import type { ExtraOpenApiDocument } from "./openapi-document-merge";
+import { createOpenApiSpecLoader } from "./openapi-document-merge";
+import type { OrpcServerOptions } from "./orpc-server";
+import { createOrpcServer } from "./orpc-server";
 export type GetHealthData = () => Record<string, unknown> | Promise<Record<string, unknown>>;
 
 /** A plain Fetch-API handler mounted beside the oRPC routes, for example Better Auth's `auth.handler` at `/api/auth`. */
@@ -38,7 +41,7 @@ export type ServiceServerOptions = Omit<OrpcServerOptions, "apiUrl"> & {
 };
 
 const API_PREFIX = "/api";
-const TRAILING_SLASHES_PATTERN = /\/+$/;
+const TRAILING_SLASHES_PATTERN = /\/+$/u;
 
 const resolveMountPath = ({ openApi, path }: ServiceMount): string => {
 	const mountPath = path.replace(TRAILING_SLASHES_PATTERN, "");

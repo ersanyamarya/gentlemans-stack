@@ -1,6 +1,7 @@
 import { AppError } from "@gentlemans-stack/app-errors";
 import type { AuthProvider } from "@gentlemans-stack/auth";
-import { type DecodedIdToken, getAuth } from "firebase-admin/auth";
+import type { DecodedIdToken } from "firebase-admin/auth";
+import { getAuth } from "firebase-admin/auth";
 
 export type FirebaseAdminAuthProviderConfig<TLogger, TOwner> = {
 	/**

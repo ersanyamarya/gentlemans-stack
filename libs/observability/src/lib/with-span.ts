@@ -1,4 +1,5 @@
-import { type Attributes, type Span, SpanStatusCode, trace } from "@opentelemetry/api";
+import type { Attributes, Span } from "@opentelemetry/api";
+import { SpanStatusCode, trace } from "@opentelemetry/api";
 
 const TRACER_NAME = "@gentlemans-stack/observability";
 

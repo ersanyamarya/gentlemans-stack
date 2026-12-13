@@ -1,12 +1,15 @@
 import { useStore } from "@tanstack/react-form";
-import { createContext, type ReactNode, useCallback, useContext, useEffect, useMemo, useRef } from "react";
+import type { ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef } from "react";
 import type { z } from "zod";
 import { FieldLegend, FieldSet } from "../components/ui/field";
 import { cn } from "../lib/utils";
 import { BoundArrayField, BoundSelectField } from "./bound-fields";
 import { fieldContext, useFormContext } from "./contexts";
-import { type AnyLayout, leafPaths } from "./define-layout";
-import { describeSchema, type SchemaInfo } from "./describe-schema";
+import type { AnyLayout } from "./define-layout";
+import { leafPaths } from "./define-layout";
+import type { SchemaInfo } from "./describe-schema";
+import { describeSchema } from "./describe-schema";
 import { FormWizard } from "./form-wizard";
 import { LEAF_CONTROLS } from "./schema-controls";
 import { defaultValueOf } from "./schema-defaults";

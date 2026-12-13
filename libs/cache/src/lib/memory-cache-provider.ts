@@ -1,4 +1,5 @@
-import { assertValidCacheTtl, type CacheProvider } from "./cache-provider.js";
+import type { CacheProvider } from "./cache-provider.js";
+import { assertValidCacheTtl } from "./cache-provider.js";
 
 type MemoryCacheEntry = Readonly<{
 	expiresAt: number | undefined;

@@ -1,4 +1,5 @@
-import { type ReactNode, useCallback, useState } from "react";
+import type { ReactNode } from "react";
+import { useCallback, useState } from "react";
 import { Button } from "../components/ui/button";
 import { cn } from "../lib/utils";
 import { useFormContext } from "./contexts";
@@ -60,14 +61,14 @@ export const FormWizard = ({ labels, onStepChange, steps }: FormWizardProps) => 
 					{steps.map((item, position) => (
 						<li
 							aria-current={position === index ? "step" : undefined}
-							className={cn("h-1.5 flex-1 rounded-full bg-muted", position <= index && "bg-primary")}
+							className={cn("bg-muted h-1.5 flex-1 rounded-full", position <= index && "bg-primary")}
 							key={item.id}
 							title={item.title}
 						/>
 					))}
 				</ol>
 				<p className="text-muted-foreground text-xs">{labels.step(index + 1, steps.length)}</p>
-				<h3 className="font-semibold text-base">{step.title}</h3>
+				<h3 className="text-base font-semibold">{step.title}</h3>
 				{step.description ? <p className="text-muted-foreground text-sm">{step.description}</p> : null}
 			</div>
 			{step.content}

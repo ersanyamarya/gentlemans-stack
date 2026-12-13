@@ -86,10 +86,10 @@ const getEnvValue = (rootSchema: ConfigSchema, path: string[]): string | undefin
 
 	return defaultValue;
 };
-const normalizeEnvValue = (value: string): string => value.replace(/^['"]|['"]$/g, "").trim();
+const normalizeEnvValue = (value: string): string => value.replace(/^['"]|['"]$/gu, "").trim();
 
 const interpolateEnvVariables = (envKey: string): string => {
-	const variablePattern = /\$(\w+)/g;
+	const variablePattern = /\$(?:\w+)/gu;
 	const matches = envKey.match(variablePattern);
 	if (!matches) {
 		return envKey;

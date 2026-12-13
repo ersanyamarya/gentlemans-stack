@@ -69,7 +69,7 @@ export function ThemeToggle({ className, labels = DEFAULT_LABELS }: { className?
 	return (
 		<fieldset
 			aria-label={labels.group}
-			className={cn("flex items-center gap-0.5 rounded-full border border-border/70 p-0.5", className)}
+			className={cn("border-border/70 flex items-center gap-0.5 rounded-full border p-0.5", className)}
 		>
 			{options.map((option) => (
 				<ThemeOption

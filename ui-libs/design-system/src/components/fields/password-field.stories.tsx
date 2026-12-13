@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useState } from "react";
-import { PasswordField, type PasswordFieldProps } from "./password-field";
+import type { PasswordFieldProps } from "./password-field";
+import { PasswordField } from "./password-field";
 
 const meta = {
 	args: {

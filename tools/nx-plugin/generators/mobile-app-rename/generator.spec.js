@@ -4,18 +4,18 @@ const { createTreeWithEmptyWorkspace } = require("@nx/devkit/testing");
 const { mobileAppGenerator } = require("../mobile-app/generator");
 const { mobileAppRenameGenerator } = require("./generator");
 
-const NOTHING_ERROR = /Nothing to rename/;
-const EXISTS_ERROR = /already exists/;
-const NOT_APP_ERROR = /not a Flutter app/;
-const REVERSE_DOMAIN_ERROR = /reverse-domain/;
+const NOTHING_ERROR = /Nothing to rename/u;
+const EXISTS_ERROR = /already exists/u;
+const NOT_APP_ERROR = /not a Flutter app/u;
+const REVERSE_DOMAIN_ERROR = /reverse-domain/u;
 
 /** The platform files `flutter create` would add, reduced to the lines the rename touches. */
 const createApp = async (name = "todo-mobile", orgId = "com.acme") => {
 	const tree = createTreeWithEmptyWorkspace();
 	tree.write(".fallowrc.json", '{"ignorePatterns":["keep"]}\n');
 	await mobileAppGenerator(tree, { name, orgId, skipFlutter: true });
-	const pkg = name.replace(/-/g, "_");
-	const camel = pkg.replace(/_(\w)/g, (_, c) => c.toUpperCase());
+	const pkg = name.replace(/-/gu, "_");
+	const camel = pkg.replace(/_(?<letter>\w)/gu, (_, c) => c.toUpperCase());
 	const root = `apps/${name}`;
 	tree.write(`${root}/android/app/build.gradle.kts`, `namespace = "${orgId}.${pkg}"\napplicationId = "${orgId}.${pkg}"\n`);
 	tree.write(`${root}/android/app/src/main/AndroidManifest.xml`, `<application android:label="${pkg}" />\n`);

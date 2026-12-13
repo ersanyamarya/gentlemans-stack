@@ -1,3 +1,4 @@
+import type { Theme } from "@gentlemans-stack/design-system";
 import {
 	Avatar,
 	AvatarFallback,
@@ -26,7 +27,6 @@ import {
 	SidebarMenuItem,
 	SidebarProvider,
 	SidebarTrigger,
-	type Theme,
 	useTheme,
 } from "@gentlemans-stack/design-system";
 import { ChevronsUpDown, Languages, ListTodo, LogOut, Palette, Shield, User } from "lucide-react";
@@ -86,7 +86,7 @@ export const SidebarSample = () => {
 										</Avatar>
 										<div className="grid flex-1 text-left text-sm leading-tight">
 											<span className="truncate font-medium">Sanyam Arya</span>
-											<span className="truncate text-muted-foreground text-xs">sanyam@example.com</span>
+											<span className="text-muted-foreground truncate text-xs">sanyam@example.com</span>
 										</div>
 										<ChevronsUpDown className="ml-auto size-4" />
 									</SidebarMenuButton>
@@ -94,7 +94,7 @@ export const SidebarSample = () => {
 								<DropdownMenuContent align="end" className="min-w-56" side="right" sideOffset={8}>
 									<DropdownMenuLabel className="font-normal">
 										<span className="block font-medium">Sanyam Arya</span>
-										<span className="block text-muted-foreground text-xs">sanyam@example.com</span>
+										<span className="text-muted-foreground block text-xs">sanyam@example.com</span>
 									</DropdownMenuLabel>
 									<DropdownMenuSeparator />
 									<DropdownMenuItem>

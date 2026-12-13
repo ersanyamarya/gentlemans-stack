@@ -48,7 +48,7 @@ const cardSchema = z.strictObject({
 	/** `ios-fold` only: also show the closed (outer display) phone beside the open one. */
 	closed: z.boolean().optional(),
 	cover: z.boolean().optional(),
-	name: z.string().regex(/^[a-z0-9-]+$/, "use lowercase letters, digits and dashes: it becomes part of the file name"),
+	name: z.string().regex(/^[a-z0-9-]+$/u, "use lowercase letters, digits and dashes: it becomes part of the file name"),
 	pair: z.boolean().optional(),
 	skip: z.array(z.enum(STORE_TARGETS)).optional(),
 	title: z.string().min(1),
@@ -57,7 +57,7 @@ const cardSchema = z.strictObject({
 
 const screenSchema = z.strictObject({
 	action: z.string().min(1).optional(),
-	name: z.string().regex(/^[a-z0-9_-]+$/i, "use letters, digits, dashes and underscores: it becomes a file name"),
+	name: z.string().regex(/^[a-z0-9_-]+$/iu, "use letters, digits, dashes and underscores: it becomes a file name"),
 	route: z.string().startsWith("/"),
 	waitMs: z.number().int().positive().optional(),
 });

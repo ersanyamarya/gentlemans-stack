@@ -1,7 +1,8 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useMemo, useState } from "react";
 import { EmptyState } from "../components/ui/empty-state";
-import { type ColumnDef, DataTable, type SortingState } from "./index";
+import type { ColumnDef, SortingState } from "./index";
+import { DataTable } from "./index";
 
 type Person = { email: string; name: string; role: string };
 

@@ -12,7 +12,8 @@
  * Usage: pnpm nx run image-gen-tools:cut-devices [-- name...]   (no names: every device)
  */
 import fs from "node:fs";
-import sharp, { type OverlayOptions, type Sharp } from "sharp";
+import type { OverlayOptions, Sharp } from "sharp";
+import sharp from "sharp";
 
 type Rgb = readonly [number, number, number];
 type Circle = { readonly r: number; readonly x: number; readonly y: number };

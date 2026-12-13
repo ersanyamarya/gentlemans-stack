@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useState } from "react";
-import { TagsField, type TagsFieldProps } from "./tags-field";
+import type { TagsFieldProps } from "./tags-field";
+import { TagsField } from "./tags-field";
 
 const meta = {
 	args: { label: "Labels", onChange: () => undefined, placeholder: "Type and press Enter", removeLabel: "Remove", value: [] },

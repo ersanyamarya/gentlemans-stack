@@ -13,7 +13,7 @@ vi.mock("../../lib/auth-client", () => ({
 	},
 }));
 
-const EMAIL_HEADER = /^Email/;
+const EMAIL_HEADER = /^Email/u;
 
 const user = (n: number, extra: Record<string, unknown> = {}) => ({
 	banned: false,
@@ -105,7 +105,7 @@ describe("UsersTable", () => {
 		auth.listUsers.mockResolvedValue({ data: null, error: { message: "nope" } });
 		renderTable();
 
-		await screen.findByText("Could not load the users.");
+		expect(await screen.findByText("Could not load the users.")).toBeTruthy();
 	});
 
 	it("renders in German", async () => {
@@ -113,7 +113,7 @@ describe("UsersTable", () => {
 		auth.listUsers.mockResolvedValue(page([user(1)]));
 		renderTable();
 
-		await screen.findByText("Seite 1 von 1 · 1 Nutzer");
+		expect(await screen.findByText("Seite 1 von 1 · 1 Nutzer")).toBeTruthy();
 	});
 });
 
@@ -154,6 +154,6 @@ describe("CreateUserDialog", () => {
 		fireEvent.change(screen.getByLabelText("Password"), { target: { value: "long-enough-1" } });
 		fireEvent.click(screen.getByRole("button", { name: "Create" }));
 
-		await screen.findByText("Could not create the user. The email may already be in use.");
+		expect(await screen.findByText("Could not create the user. The email may already be in use.")).toBeTruthy();
 	});
 });

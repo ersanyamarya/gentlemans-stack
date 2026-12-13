@@ -24,7 +24,7 @@ export type ExtraOpenApiDocument = MergePlacement & {
 type ResolvedExtraDocument = MergePlacement & { document: unknown };
 
 const HTTP_METHODS = new Set(["delete", "get", "head", "options", "patch", "post", "put", "trace"]);
-const COMPONENT_REF_PATTERN = /^#\/components\/([^/]+)\/(.+)$/;
+const COMPONENT_REF_PATTERN = /^#\/components\/(?<section>[^/]+)\/(?<name>.+)$/u;
 
 const isRecord = (value: unknown): value is JsonRecord => typeof value === "object" && value !== null && !Array.isArray(value);
 

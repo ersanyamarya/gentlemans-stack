@@ -1,6 +1,7 @@
 import { SectionNav } from "@gentlemans-stack/design-system";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import { type ReactNode, useCallback } from "react";
+import type { ReactNode } from "react";
+import { useCallback } from "react";
 import { AccountsPanel } from "../../features/account/accounts-panel";
 import { DeletePanel } from "../../features/account/delete-panel";
 import { ProfileForm } from "../../features/account/profile-form";

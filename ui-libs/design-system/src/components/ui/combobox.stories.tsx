@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useState } from "react";
-import { Combobox, type ComboboxProps } from "./combobox";
+import type { ComboboxProps } from "./combobox";
+import { Combobox } from "./combobox";
 
 const options = ["Berlin", "London", "Madrid", "Paris", "Rome", "Vienna", "Warsaw"].map((label) => ({
 	label,

@@ -33,7 +33,7 @@ const ProviderRow = ({
 	return (
 		<li className="flex items-center justify-between gap-3 py-3">
 			<div className="flex items-center gap-3">
-				<span className="font-medium text-sm">{provider.name}</span>
+				<span className="text-sm font-medium">{provider.name}</span>
 				<Badge variant={linked ? "default" : "secondary"}>{linked ? m.account_linked() : m.account_not_linked()}</Badge>
 			</div>
 			{linked ? (
@@ -81,9 +81,9 @@ export const AccountsPanel = () => {
 
 	return (
 		<AccountBlock description={m.account_accounts_description()} title={m.account_accounts_title()}>
-			<ul className="flex flex-col divide-y rounded-lg border bg-card px-4">
+			<ul className="bg-card flex flex-col divide-y rounded-lg border px-4">
 				<li className="flex items-center justify-between gap-3 py-3">
-					<span className="font-medium text-sm">{m.account_credential()}</span>
+					<span className="text-sm font-medium">{m.account_credential()}</span>
 					<Badge>{m.account_linked()}</Badge>
 				</li>
 				{PROVIDERS.map((provider) => (

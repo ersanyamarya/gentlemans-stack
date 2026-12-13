@@ -1,6 +1,8 @@
 import { createTransport } from "nodemailer";
-import { beforeEach, describe, expect, it, type Mock, vi } from "vitest";
-import { createSMTPEmailConnector, type SMTPEmailConfig } from "./smtp-email-connector.js";
+import type { Mock } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import type { SMTPEmailConfig } from "./smtp-email-connector.js";
+import { createSMTPEmailConnector } from "./smtp-email-connector.js";
 
 vi.mock("nodemailer", () => ({ createTransport: vi.fn() }));
 

@@ -17,9 +17,9 @@ const PasskeyRow = ({ onRemove, passkey }: { onRemove: (id: string) => Promise<u
 	return (
 		<li className="flex items-center justify-between gap-3 py-3">
 			<div className="flex items-center gap-3">
-				<KeyRound className="size-4 text-muted-foreground" />
+				<KeyRound className="text-muted-foreground size-4" />
 				<div className="flex flex-col">
-					<span className="font-medium text-sm">{passkey.name || m.account_passkeys_unnamed()}</span>
+					<span className="text-sm font-medium">{passkey.name || m.account_passkeys_unnamed()}</span>
 					{passkey.createdAt ? (
 						<span className="text-muted-foreground text-xs tabular-nums">{new Date(passkey.createdAt).toLocaleDateString()}</span>
 					) : null}
@@ -63,7 +63,7 @@ export const PasskeyPanel = () => {
 	return (
 		<AccountBlock description={m.account_passkeys_description()} title={m.account_passkeys_title()}>
 			{passkeys.data && passkeys.data.length > 0 ? (
-				<ul className="flex flex-col divide-y rounded-lg border bg-card px-4">
+				<ul className="bg-card flex flex-col divide-y rounded-lg border px-4">
 					{passkeys.data.map((passkey) => (
 						<PasskeyRow key={passkey.id} onRemove={remove.mutateAsync} passkey={passkey} />
 					))}

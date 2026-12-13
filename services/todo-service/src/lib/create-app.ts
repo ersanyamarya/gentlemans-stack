@@ -1,16 +1,20 @@
 import { AppError } from "@gentlemans-stack/app-errors";
-import { type AuditDomainRepository, createAuditMiddleware } from "@gentlemans-stack/audit-domain";
-import { type AuthProvider, createAuthenticateMiddleware, createRequireIntent, type Principal } from "@gentlemans-stack/auth";
+import type { AuditDomainRepository } from "@gentlemans-stack/audit-domain";
+import { createAuditMiddleware } from "@gentlemans-stack/audit-domain";
+import type { AuthProvider, Principal } from "@gentlemans-stack/auth";
+import { createAuthenticateMiddleware, createRequireIntent } from "@gentlemans-stack/auth";
 import { createCacheMiddleware } from "@gentlemans-stack/cache/cache.middleware";
 import type { CacheStore } from "@gentlemans-stack/cache/cache-store";
 import { createSpanMiddleware } from "@gentlemans-stack/observability/orpc-middleware";
 import type { RateLimiter } from "@gentlemans-stack/rate-limit/rate-limit-provider";
 import { createClientIpRateLimitMiddleware } from "@gentlemans-stack/server-setup/client-ip-rate-limit";
 import type { RequestContext } from "@gentlemans-stack/server-setup/context";
-import { type GetHealthData, serviceServerApp } from "@gentlemans-stack/server-setup/service-server";
+import type { GetHealthData } from "@gentlemans-stack/server-setup/service-server";
+import { serviceServerApp } from "@gentlemans-stack/server-setup/service-server";
 import { todoContract } from "@gentlemans-stack/todo-contracts";
 import type { TodoDomainRepository } from "@gentlemans-stack/todo-domain";
-import { isRoleAllowed, type WorkspaceIntent, type WorkspaceRole } from "@gentlemans-stack/workspace-model";
+import type { WorkspaceIntent, WorkspaceRole } from "@gentlemans-stack/workspace-model";
+import { isRoleAllowed } from "@gentlemans-stack/workspace-model";
 import { implement } from "@orpc/server";
 import { serviceOpenApiSchemas } from "./openapi-schemas";
 

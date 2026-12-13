@@ -1,7 +1,7 @@
 import defaultMdxComponents from "fumadocs-ui/mdx";
 import type { ComponentProps, ReactNode } from "react";
 
-const MARKER = /\s*\((built|planned|not started)\)\s*$/;
+const MARKER = /\s*\((?<badge>built|planned|not started)\)\s*$/u;
 
 const BADGE_CLASS: Record<string, string> = {
 	built: "border-emerald-500/40 text-emerald-600 dark:text-emerald-400",
@@ -29,7 +29,7 @@ const withBadge = (Tag: "h2" | "h3") => {
 				{children}
 				{badge ? (
 					<span
-						className={`ml-3 inline-block translate-y-[-0.15em] rounded-full border px-2 py-0.5 align-middle font-mono font-normal text-xs ${BADGE_CLASS[badge]}`}
+						className={`ml-3 inline-block translate-y-[-0.15em] rounded-full border px-2 py-0.5 align-middle font-mono text-xs font-normal ${BADGE_CLASS[badge]}`}
 					>
 						{badge}
 					</span>
@@ -45,7 +45,7 @@ export const docsMdxComponents = { ...defaultMdxComponents, h2: withBadge("h2"),
 
 /** Shown above a page whose frontmatter says `status: draft`. */
 export const DraftNotice = () => (
-	<p className="mb-6 rounded-lg border border-amber-500/40 bg-fd-card px-4 py-3 text-fd-muted-foreground text-sm">
-		<strong className="font-semibold text-fd-foreground">Draft.</strong> This page is not verified yet and may be out of date.
+	<p className="bg-fd-card text-fd-muted-foreground mb-6 rounded-lg border border-amber-500/40 px-4 py-3 text-sm">
+		<strong className="text-fd-foreground font-semibold">Draft.</strong> This page is not verified yet and may be out of date.
 	</p>
 );

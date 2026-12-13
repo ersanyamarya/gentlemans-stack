@@ -1,7 +1,7 @@
+import type { AuditProcedureMeta } from "@gentlemans-stack/audit-model";
 import {
 	AUDIT_LIST_DEFAULT_LIMIT,
 	AUDIT_LIST_MAX_LIMIT,
-	type AuditProcedureMeta,
 	auditListQuerySchema,
 	auditPageViewSchema,
 } from "@gentlemans-stack/audit-model";
@@ -11,13 +11,13 @@ import {
 	resourceConflictContractError,
 	resourceNotFoundContractError,
 } from "@gentlemans-stack/contract-kit/errors";
+import type { WorkspaceIntent } from "@gentlemans-stack/workspace-model";
 import {
 	INVITE_EMAIL_MAX_LENGTH,
 	invitableRoleSchema,
 	invitationIdSchema,
 	invitationSchema,
 	WORKSPACE_NAME_MAX_LENGTH,
-	type WorkspaceIntent,
 	workspaceIdSchema,
 	workspaceMemberSchema,
 	workspaceRoleSchema,
@@ -70,7 +70,7 @@ export const transferOwnerInputSchema = workspaceInput.extend({ userId: z.string
 /** An invite token: 32 random bytes, base64url without padding. */
 export const invitationTokenSchema = z
 	.string()
-	.regex(/^[A-Za-z0-9_-]{43}$/)
+	.regex(/^[A-Za-z0-9_-]{43}$/u)
 	.meta({ id: "InvitationToken" });
 export const createInvitationInputSchema = workspaceInput
 	.extend({ email: z.email().max(INVITE_EMAIL_MAX_LENGTH), role: invitableRoleSchema })

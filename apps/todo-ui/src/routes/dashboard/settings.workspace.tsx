@@ -3,7 +3,8 @@ import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { Plus } from "lucide-react";
 import { useCallback, useState } from "react";
 import { useWorkspaceAccess } from "../../features/workspace-settings/use-workspace-access";
-import { WORKSPACE_SECTIONS, type WorkspaceSection, WorkspaceSettings } from "../../features/workspace-settings/workspace-settings";
+import type { WorkspaceSection } from "../../features/workspace-settings/workspace-settings";
+import { WORKSPACE_SECTIONS, WorkspaceSettings } from "../../features/workspace-settings/workspace-settings";
 import { CreateWorkspaceDialog } from "../../features/workspaces/create-workspace-dialog";
 import { m } from "../../paraglide/messages.js";
 

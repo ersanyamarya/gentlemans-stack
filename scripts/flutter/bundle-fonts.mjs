@@ -48,19 +48,19 @@ const NAMES = {
 	900: "Black",
 };
 const DYNAMIC = new Set(["getFont", "getTextTheme", "asMap", "config", "pendingFonts", "families"]);
-const GF_USE = /GoogleFonts\.(\w+)/g;
-const GF_MENTION = /google_?fonts|GoogleFonts/i;
-const GF_IMPORT = /package:google_fonts\//;
-const SOURCE_FILE = /\.(dart|md|yaml|yml)$/;
-const CALL_OPEN = /^\s*\(/;
-const FONT_WEIGHT_ARG = /fontWeight\s*:\s*([^,\n)]+)/;
-const FONT_WEIGHT_NAME = /^FontWeight\.(\w+)$/;
-const GF_DEP_LINE = /^\s+google_fonts\s*:/;
-const ASSET_DECL = /asset:\s*(\S+)/g;
-const ASSET_ENTRY = /^\s*-\s*(\S*google_fonts\S*)\s*$/gm;
-const VARIANT_SPLIT = /[-[]/;
-const LICENSE_FILE = /^(OFL|LICENSE|UFL)\.txt$/i;
-const NON_ALNUM = /[^a-z0-9]/g;
+const GF_USE = /GoogleFonts\.(?<family>\w+)/gu;
+const GF_MENTION = /google_?fonts|GoogleFonts/iu;
+const GF_IMPORT = /package:google_fonts\//u;
+const SOURCE_FILE = /\.(?:dart|md|yaml|yml)$/u;
+const CALL_OPEN = /^\s*\(/u;
+const FONT_WEIGHT_ARG = /fontWeight\s*:\s*(?<weight>[^,\n)]+)/u;
+const FONT_WEIGHT_NAME = /^FontWeight\.(?<name>\w+)$/u;
+const GF_DEP_LINE = /^\s+google_fonts\s*:/u;
+const ASSET_DECL = /asset:\s*(?<path>\S+)/gu;
+const ASSET_ENTRY = /^\s*-\s*(?<path>\S*google_fonts\S*)\s*$/gmu;
+const VARIANT_SPLIT = /[-[]/u;
+const LICENSE_FILE = /^(?:OFL|LICENSE|UFL)\.txt$/iu;
+const NON_ALNUM = /[^a-z0-9]/gu;
 const RAW = "https://github.com/google/fonts/raw/main";
 const FLAGS_WITH_VALUE = new Set(["--family", "--weights"]);
 

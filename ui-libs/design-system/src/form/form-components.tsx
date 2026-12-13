@@ -1,7 +1,9 @@
 import { useStore } from "@tanstack/react-form";
-import { type ComponentProps, type FormEvent, useCallback } from "react";
+import type { ComponentProps, FormEvent } from "react";
+import { useCallback } from "react";
 import { ActionButton } from "../components/ui/action-button";
-import { FormDialog, type FormDialogProps } from "../components/ui/form-dialog";
+import type { FormDialogProps } from "../components/ui/form-dialog";
+import { FormDialog } from "../components/ui/form-dialog";
 import { useFormContext } from "./contexts";
 
 /** A `<form>` whose submit runs the TanStack form's own `handleSubmit`; native validation is off, the schema decides. */

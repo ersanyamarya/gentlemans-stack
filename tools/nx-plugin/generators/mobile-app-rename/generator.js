@@ -4,13 +4,13 @@ const { formatFiles, joinPathFragments, names, visitNotIgnoredFiles, workspaceRo
 const { ORG_ID_PATTERN, PROJECT_NAME_PATTERN, toTitle, updateFallowIgnore } = require("../shared/generator-utils");
 
 const textFilePattern =
-	/\.(dart|yaml|json|md|kt|kts|xml|plist|pbxproj|gradle|swift|xcconfig|properties|storyboard|xcscheme|entitlements)$/;
-const applicationIdPattern = /applicationId = "([^"]+)"/;
-const pubspecNamePattern = /^name: (\S+)/m;
+	/\.(?:dart|yaml|json|md|kt|kts|xml|plist|pbxproj|gradle|swift|xcconfig|properties|storyboard|xcscheme|entitlements)$/u;
+const applicationIdPattern = /applicationId = "(?<name>[^"]+)"/u;
+const pubspecNamePattern = /^name: (?<id>\S+)/mu;
 
-const escapeRegExp = (value) => value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+const escapeRegExp = (value) => value.replace(/[.*+?^${}()|[\]\\]/gu, "\\$&");
 /** Matches `value` only when it is not part of a longer identifier or kebab/snake name. */
-const standalone = (value) => new RegExp(`(?<![\\w.-])${escapeRegExp(value)}(?![\\w-])`, "g");
+const standalone = (value) => new RegExp(`(?<![\\w.-])${escapeRegExp(value)}(?![\\w-])`, "gu");
 
 const readApp = (tree, projectRoot) => {
 	const pubspec = tree.read(joinPathFragments(projectRoot, "pubspec.yaml"), "utf8");
@@ -40,14 +40,14 @@ const createRewrites = (before, after) => {
 		const oldCamel = names(before.packageName).propertyName;
 		const newCamel = names(after.packageName).propertyName;
 		rewrites.push(
-			[new RegExp(`(${escapeRegExp(after.orgId)}\\.)${escapeRegExp(before.packageName)}(?![\\w])`, "g"), `$1${after.packageName}`],
-			[new RegExp(`(${escapeRegExp(after.orgId)}\\.)${escapeRegExp(oldCamel)}(?![\\w])`, "g"), `$1${newCamel}`],
-			[new RegExp(`package:${escapeRegExp(before.packageName)}/`, "g"), `package:${after.packageName}/`],
-			[new RegExp(`^name: ${escapeRegExp(before.packageName)}$`, "m"), `name: ${after.packageName}`],
-			[new RegExp(`(?<=package \`)${escapeRegExp(before.packageName)}(?=\`)`, "g"), after.packageName],
-			[new RegExp(`android:label="${escapeRegExp(before.packageName)}"`, "g"), `android:label="${after.packageName}"`],
+			[new RegExp(`(${escapeRegExp(after.orgId)}\\.)${escapeRegExp(before.packageName)}(?![\\w])`, "gu"), `$1${after.packageName}`],
+			[new RegExp(`(${escapeRegExp(after.orgId)}\\.)${escapeRegExp(oldCamel)}(?![\\w])`, "gu"), `$1${newCamel}`],
+			[new RegExp(`package:${escapeRegExp(before.packageName)}/`, "gu"), `package:${after.packageName}/`],
+			[new RegExp(`^name: ${escapeRegExp(before.packageName)}$`, "mu"), `name: ${after.packageName}`],
+			[new RegExp(`(?<=package \`)${escapeRegExp(before.packageName)}(?=\`)`, "gu"), after.packageName],
+			[new RegExp(`android:label="${escapeRegExp(before.packageName)}"`, "gu"), `android:label="${after.packageName}"`],
 			[
-				new RegExp(`(<key>CFBundleName</key>\\s*<string>)${escapeRegExp(before.packageName)}(</string>)`, "g"),
+				new RegExp(`(<key>CFBundleName</key>\\s*<string>)${escapeRegExp(before.packageName)}(</string>)`, "gu"),
 				`$1${after.packageName}$2`,
 			]
 		);
@@ -56,14 +56,14 @@ const createRewrites = (before, after) => {
 		rewrites.push(
 			[standalone(before.className), after.className],
 			// Only the places the generator writes the project name: paths, project.json, `nx run <name>:` and "Nx project `<name>`".
-			[new RegExp(`(?<=apps/)${escapeRegExp(before.fileName)}(?![\\w-])`, "g"), after.fileName],
-			[new RegExp(`(?<="name": ")${escapeRegExp(before.fileName)}(?=")`, "g"), after.fileName],
-			[new RegExp(`(?<=nx run )${escapeRegExp(before.fileName)}(?=:)`, "g"), after.fileName],
-			[new RegExp(`(?<=Nx project \`)${escapeRegExp(before.fileName)}(?=\`)`, "g"), after.fileName]
+			[new RegExp(`(?<=apps/)${escapeRegExp(before.fileName)}(?![\\w-])`, "gu"), after.fileName],
+			[new RegExp(`(?<="name": ")${escapeRegExp(before.fileName)}(?=")`, "gu"), after.fileName],
+			[new RegExp(`(?<=nx run )${escapeRegExp(before.fileName)}(?=:)`, "gu"), after.fileName],
+			[new RegExp(`(?<=Nx project \`)${escapeRegExp(before.fileName)}(?=\`)`, "gu"), after.fileName]
 		);
 	}
 	if (before.title !== after.title) {
-		rewrites.push([new RegExp(escapeRegExp(before.title), "g"), after.title]);
+		rewrites.push([new RegExp(escapeRegExp(before.title), "gu"), after.title]);
 	}
 	return rewrites;
 };
@@ -142,7 +142,7 @@ async function mobileAppRenameGenerator(tree, options) {
 	const after = describeNames({
 		fileName: newFileName,
 		orgId: options.orgId ?? before.orgId,
-		packageName: newFileName.replace(/-/g, "_"),
+		packageName: newFileName.replace(/-/gu, "_"),
 		title: options.appName ?? (newFileName === oldFileName ? before.title : toTitle(newFileName)),
 	});
 	if (JSON.stringify(before) === JSON.stringify(after)) {

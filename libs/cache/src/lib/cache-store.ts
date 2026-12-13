@@ -1,4 +1,5 @@
-import { assertValidCacheTtl, type CacheProvider } from "./cache-provider.js";
+import type { CacheProvider } from "./cache-provider.js";
+import { assertValidCacheTtl } from "./cache-provider.js";
 
 const INTERNAL_KEY_PREFIX = "__cache_internal__:";
 const METADATA_KEY_PREFIX = `${INTERNAL_KEY_PREFIX}metadata:`;
@@ -53,7 +54,8 @@ const parseTags = (value: string | undefined): readonly string[] => {
 };
 
 const serialize = <Value>(value: Value): string => {
-	const serialized = JSON.stringify(value);
+	// `JSON.stringify` returns undefined for a value with no JSON form (undefined, a function, a symbol); its declared type says string.
+	const serialized: string | undefined = JSON.stringify(value);
 	if (serialized === undefined) {
 		throw new Error("Cache values must be JSON serializable");
 	}

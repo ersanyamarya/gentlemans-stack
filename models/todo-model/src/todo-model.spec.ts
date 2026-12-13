@@ -1,5 +1,6 @@
 import { describe, expect, expectTypeOf, it } from "vitest";
-import { type Todo, todoIdSchema, todoSchema } from "./todo-model";
+import type { Todo } from "./todo-model";
+import { todoIdSchema, todoSchema } from "./todo-model";
 
 const todo = {
 	createdAt: "2026-09-15T10:30:00.000Z",

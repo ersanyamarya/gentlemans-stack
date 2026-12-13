@@ -55,22 +55,22 @@ const STATUSES = new Set(["draft", "verified"]);
 const NOT_PLANNED = "Not planned";
 const BUILT = "Built";
 
-const FENCE = /^\s*(```|~~~)(.*)$/;
-const SHELL_LANG = /^(bash|sh|shell|zsh|)$/;
-const TRAILING_COMMENT = /\s+#\s.*$/;
-const PNPM_OR_NODE_COMMAND = /^(pnpm|node)\s/;
-const HEADING = /^(#{1,6})\s+(.*\S)\s*$/;
-const MARKDOWN_LINK = /\]\(([^)\s]+)\)/g;
-const INLINE_COMMAND = /`((?:pnpm|node) [^`]+)`/g;
-const WHITESPACE = /\s+/;
-const PLACEHOLDER = /[<>{}$|]/;
-const EXTERNAL_LINK = /^(https?:|mailto:|#|<)/;
-const LINK_PATH_END = /[#?]/;
-const FRONTMATTER = /^---\r?\n([\s\S]*?)\r?\n---(?:\r?\n|$)/;
-const FRONTMATTER_FIELD = /^([A-Za-z][\w-]*):\s*(.*)$/;
-const QUOTED = /^(["'])(.*)\1$/;
-const STATUS_MARKER = /\s\((built|planned|not started)\)$/;
-const LEARNING_DATE = /^(\d{4}-\d{2}-\d{2}) — \S/;
+const FENCE = /^\s*(?<marker>```|~~~)(?<language>.*)$/u;
+const SHELL_LANG = /^(?:bash|sh|shell|zsh|)$/u;
+const TRAILING_COMMENT = /\s+#\s.*$/u;
+const PNPM_OR_NODE_COMMAND = /^(?:pnpm|node)\s/u;
+const HEADING = /^(?<hashes>#{1,6})\s+(?<text>.*\S)\s*$/u;
+const MARKDOWN_LINK = /\]\((?<target>[^)\s]+)\)/gu;
+const INLINE_COMMAND = /`(?<command>(?:pnpm|node) [^`]+)`/gu;
+const WHITESPACE = /\s+/u;
+const PLACEHOLDER = /[<>{}$|]/u;
+const EXTERNAL_LINK = /^(?:https?:|mailto:|#|<)/u;
+const LINK_PATH_END = /[#?]/u;
+const FRONTMATTER = /^---\r?\n(?<body>[\s\S]*?)\r?\n---(?:\r?\n|$)/u;
+const FRONTMATTER_FIELD = /^(?<key>[A-Za-z][\w-]*):\s*(?<value>.*)$/u;
+const QUOTED = /^(?<quote>["'])(?<text>.*)\k<quote>$/u;
+const STATUS_MARKER = /\s\((?<marker>built|planned|not started)\)$/u;
+const LEARNING_DATE = /^(?<date>\d{4}-\d{2}-\d{2}) — \S/u;
 
 const walk = (dir, depth = 0, found = []) => {
 	if (depth > 5) {

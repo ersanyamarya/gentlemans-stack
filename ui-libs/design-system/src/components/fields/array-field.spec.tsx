@@ -1,7 +1,8 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { useCallback, useState } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { ArrayField, type ArrayFieldProps } from "./array-field";
+import type { ArrayFieldProps } from "./array-field";
+import { ArrayField } from "./array-field";
 
 afterEach(cleanup);
 

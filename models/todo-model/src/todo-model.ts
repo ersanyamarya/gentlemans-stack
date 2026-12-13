@@ -3,7 +3,7 @@ import { z } from "zod";
 
 export const todoIdSchema = z
 	.string()
-	.regex(/^[0-9a-fA-F]{24}$/)
+	.regex(/^[0-9a-fA-F]{24}$/u)
 	.meta({ id: "TodoId" });
 
 export const todoSchema = z

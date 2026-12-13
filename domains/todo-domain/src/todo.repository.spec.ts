@@ -1,12 +1,13 @@
 import { isAppError } from "@gentlemans-stack/app-errors";
 import { todoSchema } from "@gentlemans-stack/todo-model";
 import { MongoMemoryServer } from "mongodb-memory-server";
-import { type Connection, createConnection, Types } from "mongoose";
+import type { Connection } from "mongoose";
+import { createConnection, Types } from "mongoose";
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { createTodoDomainRepository } from "./todo.repository";
 import { getTodoModel } from "./todo.schema";
 
-const objectIdPattern = /^[0-9a-f]{24}$/;
+const objectIdPattern = /^[0-9a-f]{24}$/u;
 
 describe("createTodoDomainRepository", () => {
 	let connection: Connection;

@@ -27,11 +27,15 @@ import sharp from "sharp";
 import { bannerDocument } from "./lib/banner.ts";
 import { captureFile, dataUri, imageAspect, requireCaptures } from "./lib/captures.ts";
 import { parseCli } from "./lib/cli.ts";
-import { type Card, DEVICES, type Device, STORE_TARGETS, type StoreTarget, TARGET_DEVICE, type Tone } from "./lib/config.ts";
-import { type Context, createContext } from "./lib/context.ts";
-import { type HeaderScreens, headerDocument } from "./lib/header.ts";
+import type { Card, Device, StoreTarget, Tone } from "./lib/config.ts";
+import { DEVICES, STORE_TARGETS, TARGET_DEVICE } from "./lib/config.ts";
+import type { Context } from "./lib/context.ts";
+import { createContext } from "./lib/context.ts";
+import type { HeaderScreens } from "./lib/header.ts";
+import { headerDocument } from "./lib/header.ts";
 import { withRenderer } from "./lib/render.ts";
-import { CANVAS, cardDocument, type Screens } from "./lib/store-design.ts";
+import type { Screens } from "./lib/store-design.ts";
+import { CANVAS, cardDocument } from "./lib/store-design.ts";
 
 const { app, positionals } = parseCli({
 	description: "Render the store cards, the Play feature graphic, the App Store header and the store listing icons.",

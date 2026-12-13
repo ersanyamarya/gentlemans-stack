@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import { Body, Container, Head, Hr, Html, Link, Preview, Section, Text } from "react-email";
 import { emailClassNames, emailDarkModeStyles, emailStyles } from "./email-styles";
 
-const PROTOCOL_PREFIX_REGEX = /^https?:\/\//;
+const PROTOCOL_PREFIX_REGEX = /^https?:\/\//u;
 
 export type EmailLayoutProps = {
 	brandName: string;

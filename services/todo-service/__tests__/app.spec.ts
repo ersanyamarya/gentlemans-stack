@@ -8,7 +8,8 @@ import type { TodoDomainRepository } from "@gentlemans-stack/todo-domain";
 import type { WorkspaceRole } from "@gentlemans-stack/workspace-model";
 import { MongoServerError } from "mongodb";
 import { describe, expect, it, vi } from "vitest";
-import { createTodoServiceApp, type TodoServiceDomains } from "../src/lib/create-app";
+import type { TodoServiceDomains } from "../src/lib/create-app";
+import { createTodoServiceApp } from "../src/lib/create-app";
 
 const TODO_ID = "507f1f77bcf86cd799439011";
 const WORKSPACE_ID = "507f1f77bcf86cd799439022";

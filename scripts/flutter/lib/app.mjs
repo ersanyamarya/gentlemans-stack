@@ -6,19 +6,19 @@ import { isHelpRequested, printHelp } from "../../lib/help.mjs";
 export const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..", "..");
 export const DEFAULT_APP = "todo-mobile";
 
-const APPLICATION_ID = /applicationId\s*=\s*"([^"]+)"/;
-const DEBUG_ID_SUFFIX = /\bdebug\s*\{[^}]*?applicationIdSuffix\s*=\s*"([^"]*)"/;
-const NAMESPACE = /namespace\s*=\s*"([^"]+)"/;
-const ACTIVITY = /<activity\b[^>]*android:name="([^"]+)"[^>]*>([\s\S]*?)<\/activity>/g;
-const BUNDLE_ID = /PRODUCT_BUNDLE_IDENTIFIER = "?([^";\n]+)"?;/g;
-const TEST_BUNDLE_ID = /tests?$/i;
-const DEVELOPMENT_TEAM = /DEVELOPMENT_TEAM = "?([A-Z0-9]+)"?;/;
-const MACOS_PRODUCT_NAME = /^PRODUCT_NAME\s*=\s*(.+?)\s*$/m;
-const PUBSPEC_VERSION = /^version:\s*([^\s+]+)/m;
-const SWAGGER_PARSER = /^\s+swagger_parser:/m;
-const BUILD_RUNNER = /^\s+build_runner:/m;
-const ENV_LINE = /^([A-Z_][A-Z0-9_]*)=(.*)$/;
-const QUOTES = /^["']|["']$/g;
+const APPLICATION_ID = /applicationId\s*=\s*"(?<id>[^"]+)"/u;
+const DEBUG_ID_SUFFIX = /\bdebug\s*\{[^}]*?applicationIdSuffix\s*=\s*"(?<suffix>[^"]*)"/u;
+const NAMESPACE = /namespace\s*=\s*"(?<namespace>[^"]+)"/u;
+const ACTIVITY = /<activity\b[^>]*android:name="(?<name>[^"]+)"[^>]*>(?<body>[\s\S]*?)<\/activity>/gu;
+const BUNDLE_ID = /PRODUCT_BUNDLE_IDENTIFIER = "?(?<id>[^";\n]+)"?;/gu;
+const TEST_BUNDLE_ID = /tests?$/iu;
+const DEVELOPMENT_TEAM = /DEVELOPMENT_TEAM = "?(?<team>[A-Z0-9]+)"?;/u;
+const MACOS_PRODUCT_NAME = /^PRODUCT_NAME\s*=\s*(?<name>.+?)\s*$/mu;
+const PUBSPEC_VERSION = /^version:\s*(?<version>[^\s+]+)/mu;
+const SWAGGER_PARSER = /^\s+swagger_parser:/mu;
+const BUILD_RUNNER = /^\s+build_runner:/mu;
+const ENV_LINE = /^(?<key>[A-Z_][A-Z0-9_]*)=(?<value>.*)$/u;
+const QUOTES = /^["']|["']$/gu;
 
 const readText = (file) => (existsSync(file) ? readFileSync(file, "utf8") : undefined);
 

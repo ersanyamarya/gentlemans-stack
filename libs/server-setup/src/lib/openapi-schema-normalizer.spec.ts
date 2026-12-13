@@ -1,8 +1,8 @@
+import type { OperationSpec } from "@gentlemans-stack/contract-kit/openapi";
 import {
 	MUTATION_RESULT_RESPONSE_EXTENSION,
 	MUTATION_RESULT_RESPONSE_KIND,
 	NAMED_RESPONSE_SCHEMA_EXTENSION,
-	type OperationSpec,
 	withMutationResultSpec,
 	withResponseSchemaSpec,
 } from "@gentlemans-stack/contract-kit/openapi";

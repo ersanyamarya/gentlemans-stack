@@ -2,7 +2,7 @@ import { createHash } from "node:crypto";
 import { AppError } from "@gentlemans-stack/app-errors";
 import type { AuthProvider, Principal } from "./provider";
 
-const BEARER_REGEX = /^Bearer\s+(\S+)\s*$/i;
+const BEARER_REGEX = /^Bearer\s+(?<token>\S+)\s*$/iu;
 const MAX_CACHE_ENTRIES = 1000;
 const MAX_CACHE_TTL_MS = 300_000;
 

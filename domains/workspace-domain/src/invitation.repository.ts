@@ -1,9 +1,11 @@
 import { createRunInTransaction } from "@gentlemans-stack/mongodb-connector/transaction";
-import { type InvitableRole, type Invitation, invitationSchema } from "@gentlemans-stack/workspace-model";
+import type { InvitableRole, Invitation } from "@gentlemans-stack/workspace-model";
+import { invitationSchema } from "@gentlemans-stack/workspace-model";
 import type { Log } from "evlog";
 import type { Connection } from "mongoose";
 import type { MemberAuditHook } from "./audit-hook";
-import { getInvitationModel, type InvitationDocument } from "./invitation.schema";
+import type { InvitationDocument } from "./invitation.schema";
+import { getInvitationModel } from "./invitation.schema";
 import { getWorkspaceModel } from "./workspace.schema";
 
 const toInvitation = (document: InvitationDocument): Invitation =>

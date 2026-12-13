@@ -62,6 +62,13 @@
 @layer base {
 	* {
 		@apply border-border outline-ring/50;
+		scrollbar-color: color-mix(
+				in oklab,
+				var(--muted-foreground) 45%,
+				transparent
+			)
+			transparent;
+		scrollbar-width: thin;
 	}
 	body {
 		font-family: var(--font-sans);
@@ -71,15 +78,6 @@
 	/* Browser surfaces carry the palette too: selection, scrollbars and numerals in tables. */
 	::selection {
 		background: color-mix(in oklab, var(--primary) 28%, transparent);
-	}
-	* {
-		scrollbar-color: color-mix(
-				in oklab,
-				var(--muted-foreground) 45%,
-				transparent
-			)
-			transparent;
-		scrollbar-width: thin;
 	}
 	table {
 		font-variant-numeric: tabular-nums;
@@ -92,17 +90,7 @@
 	--shade-2: rgb(11 26 18 / 0.08);
 	--shade-3: rgb(11 26 18 / 0.16);
 	--shine: rgb(255 255 255 / 0.7);
-}
-
-.dark {
-	--shade-1: rgb(0 0 0 / 0.4);
-	--shade-2: rgb(0 0 0 / 0.4);
-	--shade-3: rgb(0 0 0 / 0.55);
-	--shine: rgb(255 255 255 / 0.05);
-}
-
-/* Sidebar roles alias existing tokens, so light and dark follow tokens.css (generated, never hand-edited). */
-:root {
+	/* Sidebar roles alias existing tokens, so light and dark follow tokens.css (generated, never hand-edited). */
 	--sidebar: var(--card);
 	--sidebar-accent: var(--accent);
 	--sidebar-accent-foreground: var(--accent-foreground);
@@ -111,4 +99,11 @@
 	--sidebar-primary: var(--primary);
 	--sidebar-primary-foreground: var(--primary-foreground);
 	--sidebar-ring: var(--ring);
+}
+
+.dark {
+	--shade-1: rgb(0 0 0 / 0.4);
+	--shade-2: rgb(0 0 0 / 0.4);
+	--shade-3: rgb(0 0 0 / 0.55);
+	--shine: rgb(255 255 255 / 0.05);
 }

@@ -1,17 +1,10 @@
-import {
-	type AuditEvent,
-	type AuditEventInput,
-	type AuditListQuery,
-	type AuditPage,
-	auditEventInputSchema,
-	auditEventSchema,
-	auditListQuerySchema,
-	pickAllowedChanges,
-} from "@gentlemans-stack/audit-model";
+import type { AuditEvent, AuditEventInput, AuditListQuery, AuditPage } from "@gentlemans-stack/audit-model";
+import { auditEventInputSchema, auditEventSchema, auditListQuerySchema, pickAllowedChanges } from "@gentlemans-stack/audit-model";
 import type { Log } from "evlog";
 import type { ClientSession, Connection } from "mongoose";
 import { Types } from "mongoose";
-import { type AuditEventDocument, getAuditEventModel } from "./audit.schema";
+import type { AuditEventDocument } from "./audit.schema";
+import { getAuditEventModel } from "./audit.schema";
 
 export type AuditRepositoryOptions = {
 	/** Rows older than this many days are deleted by a TTL index. Keep everything when omitted. */

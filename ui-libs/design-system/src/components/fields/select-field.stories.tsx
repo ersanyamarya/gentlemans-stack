@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useState } from "react";
-import { SelectField, type SelectFieldProps } from "./select-field";
+import type { SelectFieldProps } from "./select-field";
+import { SelectField } from "./select-field";
 
 const makeOptions = (count: number) =>
 	["Admin", "Editor", "Member", "Viewer", "Guest", "Billing", "Support", "Auditor"]

@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useState } from "react";
-import { MultiSelectField, type MultiSelectFieldProps } from "./multi-select-field";
+import type { MultiSelectFieldProps } from "./multi-select-field";
+import { MultiSelectField } from "./multi-select-field";
 
 const meta = {
 	args: {

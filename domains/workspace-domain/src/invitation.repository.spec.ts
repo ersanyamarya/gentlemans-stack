@@ -1,7 +1,8 @@
 import { createHash } from "node:crypto";
 import { invitationSchema } from "@gentlemans-stack/workspace-model";
 import { MongoMemoryReplSet } from "mongodb-memory-server";
-import { type Connection, createConnection, Types } from "mongoose";
+import type { Connection } from "mongoose";
+import { createConnection, Types } from "mongoose";
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import type { MemberAuditHook } from "./audit-hook";
 import { createInvitationDomainRepository } from "./invitation.repository";
@@ -9,7 +10,7 @@ import { getInvitationModel } from "./invitation.schema";
 import { createWorkspaceDomainRepository } from "./workspace.repository";
 import { getWorkspaceModel } from "./workspace.schema";
 
-const OBJECT_ID = /^[0-9a-f]{24}$/;
+const OBJECT_ID = /^[0-9a-f]{24}$/u;
 const DAY_MS = 24 * 60 * 60 * 1000;
 const NOW = new Date("2026-11-28T10:00:00.000Z");
 const IN_A_WEEK = new Date(NOW.getTime() + 7 * DAY_MS);

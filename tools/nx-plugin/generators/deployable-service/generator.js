@@ -7,7 +7,7 @@ const {
 	writeJson,
 } = require("../shared/generator-utils");
 
-const allowBuildsPattern = /^allowBuilds:\n(?: {2}.*\n?)*/m;
+const allowBuildsPattern = /^allowBuilds:\n(?: {2}.*\n?)*/mu;
 
 const getBuildPolicy = (tree) => {
 	const workspaceConfig = tree.read("pnpm-workspace.yaml", "utf8");

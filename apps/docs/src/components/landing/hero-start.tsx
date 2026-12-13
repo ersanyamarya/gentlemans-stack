@@ -1,6 +1,8 @@
 import { Link } from "@tanstack/react-router";
-import { type ChangeEvent, type FormEvent, useId, useRef } from "react";
-import { buildQuickStart, hasErrors, normalizeSlug, type QuickStart as QuickStartData, validate } from "../../lib/quick-start";
+import type { ChangeEvent, FormEvent } from "react";
+import { useId, useRef } from "react";
+import type { QuickStart as QuickStartData } from "../../lib/quick-start";
+import { buildQuickStart, hasErrors, normalizeSlug, validate } from "../../lib/quick-start";
 import { Panel } from "./panel";
 import { Field, INPUT } from "./quick-start";
 import { goToStart } from "./scroll-to-start";
@@ -60,7 +62,7 @@ export const HeroStart = () => {
 				</Field>
 				<div className="flex flex-wrap items-center gap-x-5 gap-y-3">
 					<button
-						className={`inline-flex items-center gap-2 rounded-lg bg-primary px-6 py-3 font-semibold text-base text-primary-foreground transition-colors enabled:hover:bg-primary/90 disabled:opacity-50 ${FOCUS}`}
+						className={`bg-primary text-primary-foreground enabled:hover:bg-primary/90 inline-flex items-center gap-2 rounded-lg px-6 py-3 text-base font-semibold transition-colors disabled:opacity-50 ${FOCUS}`}
 						disabled={stale}
 						type="submit"
 					>
@@ -76,7 +78,7 @@ export const HeroStart = () => {
 						</svg>
 					</button>
 					<Link
-						className={`rounded-sm text-muted-foreground text-sm underline decoration-border underline-offset-4 hover:text-foreground ${FOCUS}`}
+						className={`text-muted-foreground decoration-border hover:text-foreground rounded-sm text-sm underline underline-offset-4 ${FOCUS}`}
 						params={{ _splat: "overview" }}
 						to="/docs/$"
 					>

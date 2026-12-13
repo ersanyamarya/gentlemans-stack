@@ -1,6 +1,7 @@
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { resolveSelectVariant, SelectField, type SelectFieldProps } from "./select-field";
+import type { SelectFieldProps } from "./select-field";
+import { resolveSelectVariant, SelectField } from "./select-field";
 
 afterEach(cleanup);
 

@@ -1,4 +1,5 @@
-import { loader, type MetaData, type VirtualFile } from "fumadocs-core/source";
+import type { MetaData, VirtualFile } from "fumadocs-core/source";
+import { loader } from "fumadocs-core/source";
 import { docs, reference } from "./collections";
 import { REFERENCE_GROUPS, referencePath } from "./reference-path";
 

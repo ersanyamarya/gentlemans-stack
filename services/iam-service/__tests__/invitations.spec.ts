@@ -12,9 +12,11 @@ import {
 } from "@gentlemans-stack/workspace-domain";
 import { MongoClient } from "mongodb";
 import { MongoMemoryReplSet } from "mongodb-memory-server";
-import { type Connection, createConnection, Types } from "mongoose";
+import type { Connection } from "mongoose";
+import { createConnection, Types } from "mongoose";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
-import { createIamAuth, type IamAuth } from "../src/lib/auth";
+import type { IamAuth } from "../src/lib/auth";
+import { createIamAuth } from "../src/lib/auth";
 import { createIamServiceApp } from "../src/lib/create-app";
 
 const metrics = vi.hoisted(() => ({ authFailures: { add: vi.fn() }, invitesAccepted: { add: vi.fn() } }));
@@ -23,8 +25,8 @@ vi.mock("@gentlemans-stack/observability", () => ({ createMetrics: () => metrics
 const BASE_URL = "http://localhost:33001";
 const DB_NAME = "invitations-test";
 const PASSWORD = "a-test-password-12345";
-const OBJECT_ID = /^[0-9a-f]{24}$/;
-const TOKEN = /^[A-Za-z0-9_-]{43}$/;
+const OBJECT_ID = /^[0-9a-f]{24}$/u;
+const TOKEN = /^[A-Za-z0-9_-]{43}$/u;
 const SEVEN_DAYS_MS = 7 * 24 * 60 * 60 * 1000;
 
 let mongod: MongoMemoryReplSet;

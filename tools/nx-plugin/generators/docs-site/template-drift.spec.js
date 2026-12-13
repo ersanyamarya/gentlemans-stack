@@ -3,7 +3,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 const { describe, it } = require("node:test");
 
-const TEMPLATE_SUFFIX = /\.template$/;
+const TEMPLATE_SUFFIX = /\.template$/u;
 // require.resolve, not __dirname: the lint fixer rewrites __dirname to import.meta.dirname, which a CommonJS spec cannot use.
 const HERE = path.dirname(require.resolve("./generator.js"));
 const TEMPLATES = path.join(HERE, "files/app");

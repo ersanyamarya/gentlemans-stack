@@ -17,9 +17,9 @@ const SHARED_APP_SHELL_EXPORTS = [
 	"ThemeToggle",
 ];
 
-const localePattern = /^[a-z]{2}(?:-[A-Z]{2})?$/;
-const packageScopePattern = /^@gentlemans-stack\//;
-const projectNamePattern = /^[a-z][a-z0-9-]*$/;
+const localePattern = /^[a-z]{2}(?:-[A-Z]{2})?$/u;
+const packageScopePattern = /^@gentlemans-stack\//u;
+const projectNamePattern = /^[a-z][a-z0-9-]*$/u;
 
 const parseLocalization = (options) => {
 	if (options.localization && (options.baseLocale || options.locales)) {

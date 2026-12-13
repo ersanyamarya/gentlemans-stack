@@ -1,5 +1,6 @@
 import type { z } from "zod";
-import { type FormMeta, type FormWidget, readFormMeta } from "./form-meta";
+import type { FormMeta, FormWidget } from "./form-meta";
+import { readFormMeta } from "./form-meta";
 
 /** The slice of a Zod 4 schema definition the walker reads. Zod exposes it as `schema.def`, typed per schema class. */
 type Def = {
@@ -115,7 +116,7 @@ const OPTIONAL = new Set(["default", "nullable", "optional", "prefault"]);
 /** Walks in through the wrappers (optional, nullable, default, pipe, readonly) to the schema that has the type. */
 const unwrap = (schema: z.ZodType): Unwrapped => {
 	const out: Unwrapped = { defaultValue: undefined, format: undefined, hasDefault: false, meta: {}, node: schema, optional: false };
-	for (;;) {
+	while (true) {
 		out.meta = { ...readFormMeta(out.node), ...out.meta };
 		const def = defOf(out.node);
 		if (OPTIONAL.has(def.type) && def.innerType) {

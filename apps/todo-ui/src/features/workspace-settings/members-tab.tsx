@@ -1,5 +1,6 @@
 import { ActionButton, Avatar, AvatarFallback, Badge, SelectField, toast } from "@gentlemans-stack/design-system";
-import { type ColumnDef, DataTable } from "@gentlemans-stack/design-system/data-table";
+import type { ColumnDef } from "@gentlemans-stack/design-system/data-table";
+import { DataTable } from "@gentlemans-stack/design-system/data-table";
 import type { Workspace, WorkspaceRole } from "@gentlemans-stack/workspace-model";
 import { skipToken, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Trash2 } from "lucide-react";
@@ -40,10 +41,10 @@ const MemberCell = ({ member }: { member: Member }) => {
 				<AvatarFallback className="rounded-lg">{initialsOf(member)}</AvatarFallback>
 			</Avatar>
 			<div className="flex min-w-0 flex-col leading-tight">
-				<span className="truncate font-medium text-sm">
-					{label} {isSelf ? <span className="font-normal text-muted-foreground text-xs">{m.ws_members_you()}</span> : null}
+				<span className="truncate text-sm font-medium">
+					{label} {isSelf ? <span className="text-muted-foreground text-xs font-normal">{m.ws_members_you()}</span> : null}
 				</span>
-				{member.name ? <span className="truncate text-muted-foreground text-xs">{member.email}</span> : null}
+				{member.name ? <span className="text-muted-foreground truncate text-xs">{member.email}</span> : null}
 			</div>
 		</div>
 	);

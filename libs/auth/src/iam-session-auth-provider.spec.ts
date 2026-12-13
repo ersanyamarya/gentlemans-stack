@@ -1,11 +1,7 @@
 import { isAppError } from "@gentlemans-stack/app-errors";
 import { describe, expect, it, vi } from "vitest";
-import {
-	createIamSessionAuthProvider,
-	type IamSessionFetch,
-	type IamSessionLogger,
-	type IamSessionResponse,
-} from "./iam-session-auth-provider";
+import type { IamSessionFetch, IamSessionLogger, IamSessionResponse } from "./iam-session-auth-provider";
+import { createIamSessionAuthProvider } from "./iam-session-auth-provider";
 import { createAuthProviderChain } from "./provider-chain";
 
 const URL = "http://iam.test/api/auth/get-session";

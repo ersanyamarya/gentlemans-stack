@@ -2,7 +2,7 @@ import { z } from "zod";
 
 export const auditEventIdSchema = z
 	.string()
-	.regex(/^[0-9a-fA-F]{24}$/)
+	.regex(/^[0-9a-fA-F]{24}$/u)
 	.meta({ id: "AuditEventId" });
 
 /** Everything the audit log records. New actions are added here and, if they carry changes, in `AUDIT_CHANGE_FIELDS`. */
@@ -77,7 +77,7 @@ export const auditEventInputSchema = z
 		target: auditTargetSchema.optional(),
 		workspaceId: z
 			.string()
-			.regex(/^[0-9a-fA-F]{24}$/)
+			.regex(/^[0-9a-fA-F]{24}$/u)
 			.optional(),
 	})
 	.meta({ id: "AuditEventInput" });
@@ -103,7 +103,7 @@ export const auditListQuerySchema = z
 		actorId: z.string().min(1).optional(),
 		cursor: z.string().min(1).optional(),
 		limit: z.number().int().min(1).max(AUDIT_LIST_MAX_LIMIT).default(AUDIT_LIST_DEFAULT_LIMIT),
-		workspaceId: z.string().regex(/^[0-9a-fA-F]{24}$/),
+		workspaceId: z.string().regex(/^[0-9a-fA-F]{24}$/u),
 	})
 	.meta({ id: "AuditListQuery" });
 

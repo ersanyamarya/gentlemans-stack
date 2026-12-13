@@ -1,6 +1,6 @@
 export const DEFAULT_SAMPLE_RATIO = 0.1;
 
-const TRAILING_SLASHES = /\/+$/;
+const TRAILING_SLASHES = /\/+$/u;
 
 /** Development traces everything; elsewhere the given ratio (default 10%), clamped to 0..1, with a bad value meaning the default. */
 export const resolveSampleRatio = ({ dev, ratio }: { dev: boolean; ratio?: number }): number => {

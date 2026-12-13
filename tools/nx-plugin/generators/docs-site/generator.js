@@ -42,17 +42,17 @@ const SORTED_GENERATED_IGNORES = ["fumadocs-ui", START_STATIC];
 const DEFAULT_DESIGN_SYSTEM = "design-system";
 const EXCLUDED_DOCS = new Set(["DOC_TEMPLATE.md", "README.md"]);
 
-const projectNamePattern = /^[a-z][a-z0-9-]*$/;
-const docsPathPattern = /^(?!.*\.\.)[A-Za-z0-9._-]+(\/[A-Za-z0-9._-]+)*$/;
-const domainPattern = /^([a-z0-9]([a-z0-9-]*[a-z0-9])?\.)+[a-z]{2,}$/;
-const repoPattern = /^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/;
-const packageScopePattern = /^@gentlemans-stack\//;
-const commentLinePattern = /^\s*#/;
-const indentedLinePattern = /^\s/;
-const catalogLinePattern = /^ {2}"?([^":\s]+)"?:/;
-const trailingSlashPattern = /\/$/;
-const markdownExtensionPattern = /\.md$/;
-const frontmatterTitlePattern = /^---\r?\n(?:[\s\S]*?\r?\n)?title:\s*\S/;
+const projectNamePattern = /^[a-z][a-z0-9-]*$/u;
+const docsPathPattern = /^(?!.*\.\.)[A-Za-z0-9._-]+(?:\/[A-Za-z0-9._-]+)*$/u;
+const domainPattern = /^(?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.)+[a-z]{2,}$/u;
+const repoPattern = /^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/u;
+const packageScopePattern = /^@gentlemans-stack\//u;
+const commentLinePattern = /^\s*#/u;
+const indentedLinePattern = /^\s/u;
+const catalogLinePattern = /^ {2}"?(?<name>[^":\s]+)"?:/u;
+const trailingSlashPattern = /\/$/u;
+const markdownExtensionPattern = /\.md$/u;
+const frontmatterTitlePattern = /^---\r?\n(?:[\s\S]*?\r?\n)?title:\s*\S/u;
 
 /** Dependencies of the site; the docs-specific ones carry the version a missing catalog entry is created with. */
 const SITE_DEPENDENCIES = {

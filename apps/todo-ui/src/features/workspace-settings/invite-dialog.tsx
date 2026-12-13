@@ -10,7 +10,8 @@ import {
 	toast,
 } from "@gentlemans-stack/design-system";
 import { useAppForm } from "@gentlemans-stack/design-system/form";
-import { INVITABLE_ROLES, INVITE_EMAIL_MAX_LENGTH, type InvitableRole } from "@gentlemans-stack/workspace-model";
+import type { InvitableRole } from "@gentlemans-stack/workspace-model";
+import { INVITABLE_ROLES, INVITE_EMAIL_MAX_LENGTH } from "@gentlemans-stack/workspace-model";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Check, Copy } from "lucide-react";
 import { useCallback, useState } from "react";
@@ -119,7 +120,7 @@ export const InviteDialog = ({
 								<CreatedRow created={item} key={item.link} />
 							))}
 						</ul>
-						<ul className="flex flex-col gap-2 text-muted-foreground text-sm">
+						<ul className="text-muted-foreground flex flex-col gap-2 text-sm">
 							<li className="flex items-center gap-2">
 								<Check className="size-4" />
 								{m.ws_invite_rule_once()}

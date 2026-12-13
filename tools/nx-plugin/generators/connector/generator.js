@@ -10,7 +10,7 @@ const {
 } = require("../shared/generator-utils");
 
 const CONNECTOR_FACTORY = "connector-factory";
-const connectorSuffixPattern = /-connector$/;
+const connectorSuffixPattern = /-connector$/u;
 
 const normalizeDependencies = (dependencies = []) => [...new Set(dependencies)].sort();
 

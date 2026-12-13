@@ -6,7 +6,7 @@ const preview: Preview = {
 	decorators: [
 		(Story) => (
 			<ThemeProvider>
-				<div className="bg-background p-6 text-foreground">
+				<div className="bg-background text-foreground p-6">
 					<Story />
 				</div>
 			</ThemeProvider>

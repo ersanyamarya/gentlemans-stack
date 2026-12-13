@@ -81,6 +81,7 @@ export const TodoList = () => {
 				</ActionButton>
 			</form>
 
+			{/* biome-ignore lint/suspicious/noUnnecessaryConditions: Biome cannot resolve this TanStack Query result type; tsc types `isLoading` as boolean */}
 			{todosQuery.isLoading ? <p className="text-muted-foreground text-sm">{m.todo_loading()}</p> : null}
 			{todosQuery.isError ? <p className="text-destructive text-sm">{m.todo_service_error()}</p> : null}
 			{todosQuery.data?.length === 0 ? <EmptyState title={m.todo_empty()} /> : null}

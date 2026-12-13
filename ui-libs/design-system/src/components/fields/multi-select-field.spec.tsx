@@ -1,7 +1,8 @@
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { useCallback, useState } from "react";
 import { afterEach, describe, expect, it } from "vitest";
-import { MultiSelectField, type MultiSelectFieldProps } from "./multi-select-field";
+import type { MultiSelectFieldProps } from "./multi-select-field";
+import { MultiSelectField } from "./multi-select-field";
 
 afterEach(cleanup);
 

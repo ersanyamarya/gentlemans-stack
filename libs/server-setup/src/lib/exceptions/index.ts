@@ -1,4 +1,5 @@
-import { createError, type Log as Logger } from "evlog";
+import type { Log as Logger } from "evlog";
+import { createError } from "evlog";
 
 /**
  * Handles unhandled promise rejections by throwing the reason.

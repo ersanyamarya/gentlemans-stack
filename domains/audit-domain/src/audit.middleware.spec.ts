@@ -2,7 +2,8 @@ import { AppError } from "@gentlemans-stack/app-errors";
 import type { AuditEventInput, AuditProcedureMeta } from "@gentlemans-stack/audit-model";
 import { call, os } from "@orpc/server";
 import { describe, expect, it, vi } from "vitest";
-import { type AuditMiddlewareContext, createAuditMiddleware } from "./audit.middleware";
+import type { AuditMiddlewareContext } from "./audit.middleware";
+import { createAuditMiddleware } from "./audit.middleware";
 
 const WORKSPACE_ID = "64b7f0f2a1b2c3d4e5f60718";
 

@@ -4,13 +4,13 @@ import { createInterface } from "node:readline/promises";
 import { fileURLToPath } from "node:url";
 import { isHelpRequested, printHelp } from "./lib/help.mjs";
 
-const VERSION_FIELD = /"version":\s*"/;
-const PUBSPEC_LINE = /^version:.*$/m;
-const PACKAGE_VERSION = /("version":\s*")[^"]*(")/;
+const VERSION_FIELD = /"version":\s*"/u;
+const PUBSPEC_LINE = /^version:.*$/mu;
+const PACKAGE_VERSION = /(?<before>"version":\s*")[^"]*(?<after>")/u;
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const LEVELS = ["major", "minor", "patch"];
-const PUBSPEC_VERSION = /^version:\s*(\d+)\.(\d+)\.(\d+)\+(\d+)\s*$/m;
+const PUBSPEC_VERSION = /^version:\s*(?<major>\d+)\.(?<minor>\d+)\.(?<patch>\d+)\+(?<build>\d+)\s*$/mu;
 
 const HELP = {
 	description:
@@ -52,7 +52,7 @@ const flutterPubspecs = () =>
 /** The root package.json plus <dir>/<name>/package.json for each single-level `dir/*` glob in pnpm-workspace.yaml. */
 const workspacePackageJsons = () => {
 	const yaml = readFileSync(join(ROOT, "pnpm-workspace.yaml"), "utf8");
-	const globs = [...yaml.matchAll(/^\s*-\s*["']?([\w.-]+)\/\*["']?\s*$/gm)].map((match) => match[1]);
+	const globs = [...yaml.matchAll(/^\s*-\s*["']?(?<directory>[\w.-]+)\/\*["']?\s*$/gmu)].map((match) => match[1]);
 	const files = [join(ROOT, "package.json")];
 	for (const glob of globs) {
 		const base = join(ROOT, glob);
@@ -129,7 +129,7 @@ if (!(flags.has("--yes") || flags.has("-y"))) {
 	const rl = createInterface({ input: process.stdin, output: process.stdout });
 	const answer = await rl.question(`\nWrite ${edits.length} files? [y/N]: `);
 	rl.close();
-	if (!/^y/i.test(answer.trim())) {
+	if (!/^y/iu.test(answer.trim())) {
 		console.log("Aborted. Nothing written.");
 		process.exit(0);
 	}

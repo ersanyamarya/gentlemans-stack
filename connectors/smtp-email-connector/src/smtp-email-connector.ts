@@ -1,5 +1,6 @@
 import type { ConnectorFactory, ConnectorInfo, HealthCheck } from "@gentlemans-stack/connector-factory";
-import { createTransport, type SendMailOptions, type Transporter } from "nodemailer";
+import type { SendMailOptions, Transporter } from "nodemailer";
+import { createTransport } from "nodemailer";
 import type SMTPTransport from "nodemailer/lib/smtp-transport/index.js";
 
 export type SMTPEmailConfig = {

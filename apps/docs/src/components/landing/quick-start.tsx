@@ -1,15 +1,7 @@
-import { type ChangeEvent, type FormEvent, type ReactNode, type SyntheticEvent, useEffect, useId, useRef, useState } from "react";
-import {
-	buildQuickStart,
-	EMPTY_FIELDS,
-	type Errors,
-	type Fields,
-	hasErrors,
-	normalizeSlug,
-	type QuickStart as QuickStartData,
-	slugFromQuery,
-	validate,
-} from "../../lib/quick-start";
+import type { ChangeEvent, FormEvent, ReactNode, SyntheticEvent } from "react";
+import { useEffect, useId, useRef, useState } from "react";
+import type { Errors, Fields, QuickStart as QuickStartData } from "../../lib/quick-start";
+import { buildQuickStart, EMPTY_FIELDS, hasErrors, normalizeSlug, slugFromQuery, validate } from "../../lib/quick-start";
 import { Panel } from "./panel";
 import { Terminal } from "./terminal";
 import { setQuickStartFields, useQuickStartFields } from "./use-quick-start-fields";
@@ -35,14 +27,14 @@ export const Field = ({
 	label: string;
 }) => (
 	<div>
-		<label className="font-medium text-sm" htmlFor={id}>
+		<label className="text-sm font-medium" htmlFor={id}>
 			{label}
 		</label>
 		{children({ "aria-describedby": `${id}-note`, "aria-invalid": Boolean(error), id })}
 		{/* One polite region per field: an error replaces the hint, and a screen reader hears it once the typing pauses. */}
 		<p
 			aria-live="polite"
-			className={`mt-1.5 min-h-5 text-pretty text-sm ${error ? "text-destructive-container-foreground" : "text-muted-foreground"}`}
+			className={`mt-1.5 min-h-5 text-sm text-pretty ${error ? "text-destructive-container-foreground" : "text-muted-foreground"}`}
 			id={`${id}-note`}
 		>
 			{error ?? hint}
@@ -113,7 +105,7 @@ export const QuickStart = () => {
 						)}
 					</Field>
 					<details onToggle={toggle} open={open || moreInvalid}>
-						<summary className="w-fit cursor-pointer rounded-sm font-medium text-sm underline decoration-border underline-offset-4 hover:decoration-primary focus-visible:outline-2 focus-visible:outline-ring focus-visible:outline-offset-2">
+						<summary className="decoration-border hover:decoration-primary focus-visible:outline-ring w-fit cursor-pointer rounded-sm text-sm font-medium underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2">
 							More options
 						</summary>
 						<div className="mt-4 grid gap-5">
@@ -181,7 +173,7 @@ export const QuickStart = () => {
 
 			<div className="flex min-w-0 flex-col gap-4">
 				{stale && (
-					<p className="text-pretty text-muted-foreground text-sm">
+					<p className="text-muted-foreground text-sm text-pretty">
 						The commands below are for the last valid name. Fix the field to copy new ones.
 					</p>
 				)}

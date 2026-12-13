@@ -66,7 +66,7 @@ export const MultiSelectField = ({
 							<Button
 								{...control}
 								aria-expanded={open}
-								className="w-full justify-between font-normal text-muted-foreground"
+								className="text-muted-foreground w-full justify-between font-normal"
 								disabled={disabled}
 								role="combobox"
 								type="button"

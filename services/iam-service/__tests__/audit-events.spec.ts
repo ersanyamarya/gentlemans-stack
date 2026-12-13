@@ -10,9 +10,11 @@ import {
 } from "@gentlemans-stack/workspace-domain";
 import { MongoClient } from "mongodb";
 import { MongoMemoryReplSet } from "mongodb-memory-server";
-import { type Connection, createConnection } from "mongoose";
+import type { Connection } from "mongoose";
+import { createConnection } from "mongoose";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
-import { createIamAuth, type IamAuth } from "../src/lib/auth";
+import type { IamAuth } from "../src/lib/auth";
+import { createIamAuth } from "../src/lib/auth";
 import { createIamServiceApp } from "../src/lib/create-app";
 
 const BASE_URL = "http://localhost:33001";

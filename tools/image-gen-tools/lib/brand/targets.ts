@@ -4,7 +4,8 @@ import { faviconOutputs } from "./favicons.ts";
 import { tokenFont } from "./identity.ts";
 import { lockupSvg } from "./lockup.ts";
 import { logoComponents } from "./react.ts";
-import { type ShareCardOptions, shareCardPng } from "./share-card.ts";
+import type { ShareCardOptions } from "./share-card.ts";
+import { shareCardPng } from "./share-card.ts";
 import type { Output, TargetContext } from "./types.ts";
 
 const dark = (ctx: TargetContext) => ctx.identity.dark;

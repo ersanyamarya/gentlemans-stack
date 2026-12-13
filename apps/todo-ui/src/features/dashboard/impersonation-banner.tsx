@@ -21,7 +21,7 @@ export const ImpersonationBanner = () => {
 	}
 
 	return (
-		<div className="flex items-center justify-between gap-4 bg-warning px-4 py-2 text-sm text-warning-foreground" role="status">
+		<div className="bg-warning text-warning-foreground flex items-center justify-between gap-4 px-4 py-2 text-sm" role="status">
 			<span>{m.impersonation_banner({ name: data.user.name })}</span>
 			<ActionButton onAction={handleStop} size="sm" variant="outline">
 				{m.impersonation_stop()}

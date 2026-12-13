@@ -13,8 +13,8 @@ const tryOutput = (command, args) => {
 	}
 };
 
-const ANDROID_DEVICE_LINE = /^(\S+)\s+device$/;
-const FLUTTER_READY = /A Dart VM Service|Flutter run key commands/;
+const ANDROID_DEVICE_LINE = /^(?<serial>\S+)\s+device$/u;
+const FLUTTER_READY = /A Dart VM Service|Flutter run key commands/u;
 
 const readOr = (file, fallback = "") => (existsSync(file) ? readFileSync(file, "utf8") : fallback);
 

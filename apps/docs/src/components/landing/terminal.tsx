@@ -68,14 +68,14 @@ export const Terminal = ({
 
 	return (
 		<figure
-			className={`overflow-hidden rounded-xl border border-border bg-card shadow-sm ${className ?? ""}`}
+			className={`border-border bg-card overflow-hidden rounded-xl border shadow-sm ${className ?? ""}`}
 			data-terminal={typed ? "typed" : undefined}
 		>
-			<figcaption className="flex items-center justify-between border-border border-b bg-muted/60 px-4 py-2 font-mono text-muted-foreground text-xs">
+			<figcaption className="border-border bg-muted/60 text-muted-foreground flex items-center justify-between border-b px-4 py-2 font-mono text-xs">
 				<span>{title}</span>
 				<button
 					aria-label={`${label}, ${title}`}
-					className="rounded-md px-2 py-1 font-medium text-foreground transition-colors hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:text-muted-foreground disabled:hover:bg-transparent"
+					className="text-foreground hover:bg-muted focus-visible:outline-ring disabled:text-muted-foreground rounded-md px-2 py-1 font-medium transition-colors focus-visible:outline-2 disabled:cursor-not-allowed disabled:hover:bg-transparent"
 					disabled={disabled}
 					onClick={copy}
 					type="button"
@@ -87,17 +87,17 @@ export const Terminal = ({
 					{state === "failed" && `Could not copy ${title}. The text is selected: press Control C.`}
 				</span>
 			</figcaption>
-			<pre className="whitespace-pre-wrap break-all p-4 font-mono text-sm leading-7">
+			<pre className="p-4 font-mono text-sm leading-7 break-all whitespace-pre-wrap">
 				<code className={disabled ? "opacity-60" : undefined} ref={code}>
 					{lines.map((line) =>
 						line.comment ? (
-							<span className="block text-muted-foreground" data-type-line={typed ? "" : undefined} key={line.text}>
+							<span className="text-muted-foreground block" data-type-line={typed ? "" : undefined} key={line.text}>
 								<span data-type-text>{line.text}</span>
 							</span>
 						) : (
 							<span className="block" data-type-line={typed ? "" : undefined} key={line.text}>
-								<span aria-hidden="true" className="select-none text-primary">
-									${" "}
+								<span aria-hidden="true" className="text-primary select-none">
+									{"$ "}
 								</span>
 								<span data-type-text>{line.text}</span>
 							</span>

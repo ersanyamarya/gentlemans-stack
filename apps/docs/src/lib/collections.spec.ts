@@ -9,9 +9,9 @@ import { referenceTitle } from "./reference-title";
 const source = readFileSync(path.join(import.meta.dirname, "collections.ts"), "utf8");
 const REPO_ROOT = path.resolve(import.meta.dirname, "../../../..");
 
-const QUOTED = /"([^"]+)"/g;
-const DOCS_FILES = /docs: \{\s*files: \[([\s\S]*?)\]/;
-const REFERENCE_FILES = /reference = defineCollections\(\{[\s\S]*?files: \[([\s\S]*?)\]/;
+const QUOTED = /"(?<literal>[^"]+)"/gu;
+const DOCS_FILES = /docs: \{\s*files: \[(?<files>[\s\S]*?)\]/u;
+const REFERENCE_FILES = /reference = defineCollections\(\{[\s\S]*?files: \[(?<files>[\s\S]*?)\]/u;
 
 const literalsOf = (block: string) => [...block.matchAll(QUOTED)].map((match) => match[1]);
 

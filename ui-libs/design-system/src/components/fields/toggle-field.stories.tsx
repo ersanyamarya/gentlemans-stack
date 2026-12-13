@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useState } from "react";
-import { ToggleField, type ToggleFieldProps } from "./toggle-field";
+import type { ToggleFieldProps } from "./toggle-field";
+import { ToggleField } from "./toggle-field";
 
 const meta = {
 	args: { description: "Signs out every other device.", label: "Revoke other sessions", onChange: () => undefined, value: false },

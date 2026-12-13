@@ -1,8 +1,5 @@
-import {
-	type AppErrorCode,
-	appErrorDefinitions,
-	type AppErrorMetadata as PublicAppErrorMetadata,
-} from "@gentlemans-stack/app-error-model";
+import type { AppErrorCode, AppErrorMetadata as PublicAppErrorMetadata } from "@gentlemans-stack/app-error-model";
+import { appErrorDefinitions } from "@gentlemans-stack/app-error-model";
 
 export type AppErrorCodes = AppErrorCode;
 

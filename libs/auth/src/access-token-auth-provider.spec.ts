@@ -1,10 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
-import {
-	type AccessTokenAuthProviderConfig,
-	type AccessTokenLogger,
-	type AccessTokenRateLimiter,
-	createAccessTokenAuthProvider,
-} from "./access-token-auth-provider";
+import type { AccessTokenAuthProviderConfig, AccessTokenLogger, AccessTokenRateLimiter } from "./access-token-auth-provider";
+import { createAccessTokenAuthProvider } from "./access-token-auth-provider";
 
 type Scope = "read" | "write";
 type Intent = "todo:read" | "todo:create";

@@ -16,7 +16,7 @@ export const LocaleSwitcher = () => {
 			{localeLinks.map((link) => (
 				<a
 					aria-current={link.active ? "page" : undefined}
-					className="rounded-lg border px-3 py-1 font-medium text-sm hover:bg-muted"
+					className="hover:bg-muted rounded-lg border px-3 py-1 text-sm font-medium"
 					href={link.href}
 					key={link.locale}
 				>

@@ -3,17 +3,17 @@ const { describe, it } = require("node:test");
 const { createTreeWithEmptyWorkspace } = require("@nx/devkit/testing");
 const { deployableServiceGenerator } = require("./generator");
 
-const RUN_INSTRUMENTATION = /runInstrumentation\(\{ serviceName: ["']notifications-api["'] \}\)/;
-const SERVICE_SERVER_RATE_LIMITER_OPTION = /serviceServerApp\(router, \{[\s\S]*rateLimiter,/;
+const RUN_INSTRUMENTATION = /runInstrumentation\(\{ serviceName: ["']notifications-api["'] \}\)/u;
+const SERVICE_SERVER_RATE_LIMITER_OPTION = /serviceServerApp\(router, \{[\s\S]*rateLimiter,/u;
 
-const DEV_AUTH_PROVIDER = /createDevAuthProvider\(\)/;
-const AUTH_PROVIDER_PARAM = /authProvider: AuthProvider<RequestContext, unknown>/;
-const AUTHENTICATE_WITH_PROVIDER = /createAuthenticateMiddleware<RequestContext, unknown>\(authProvider\)/;
-const IAM_PROVIDER_CALL = /createIamSessionAuthProvider\(\{/;
-const GET_SESSION_PATH = /\/api\/auth\/get-session/;
-const IAM_URL_ENV = /NOTIFICATIONS_API_IAM_URL/;
-const IAM_TIMEOUT_ENV = /NOTIFICATIONS_API_IAM_TIMEOUT_MS/;
-const SPEC_DEV_PROVIDER = /authProvider: createDevAuthProvider\(\)/;
+const DEV_AUTH_PROVIDER = /createDevAuthProvider\(\)/u;
+const AUTH_PROVIDER_PARAM = /authProvider: AuthProvider<RequestContext, unknown>/u;
+const AUTHENTICATE_WITH_PROVIDER = /createAuthenticateMiddleware<RequestContext, unknown>\(authProvider\)/u;
+const IAM_PROVIDER_CALL = /createIamSessionAuthProvider\(\{/u;
+const GET_SESSION_PATH = /\/api\/auth\/get-session/u;
+const IAM_URL_ENV = /NOTIFICATIONS_API_IAM_URL/u;
+const IAM_TIMEOUT_ENV = /NOTIFICATIONS_API_IAM_TIMEOUT_MS/u;
+const SPEC_DEV_PROVIDER = /authProvider: createDevAuthProvider\(\)/u;
 
 const createWorkspaceTree = () => {
 	const tree = createTreeWithEmptyWorkspace();

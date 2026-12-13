@@ -1,7 +1,7 @@
 const { updateJson } = require("@nx/devkit");
 
-const PROJECT_NAME_PATTERN = /^[a-z][a-z0-9-]*$/;
-const ORG_ID_PATTERN = /^[a-z][a-z0-9]*(\.[a-z][a-z0-9]*)+$/;
+const PROJECT_NAME_PATTERN = /^[a-z][a-z0-9-]*$/u;
+const ORG_ID_PATTERN = /^[a-z][a-z0-9]*(?:\.[a-z][a-z0-9]*)+$/u;
 const FALLOW_CONFIG = ".fallowrc.json";
 
 const VITEST_TYPES = ["vitest/globals", "vitest/importMeta", "vite/client", "node", "vitest"];

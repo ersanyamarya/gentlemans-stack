@@ -145,7 +145,7 @@ describe("PasswordForm", () => {
 		fill("wrong-password", "new-password-1", "new-password-1");
 		fireEvent.click(screen.getByRole("button", { name: "Change password" }));
 
-		await screen.findByText("Could not change the password. Check the current one.");
+		expect(await screen.findByText("Could not change the password. Check the current one.")).toBeTruthy();
 	});
 
 	it("renders in German", () => {
@@ -213,6 +213,6 @@ describe("SessionList", () => {
 		auth.listSessions.mockResolvedValue({ data: sessionRows, error: null });
 		renderWithQuery(<SessionList onReauth={vi.fn()} />);
 
-		await screen.findByText("Dieses Gerät");
+		expect(await screen.findByText("Dieses Gerät")).toBeTruthy();
 	});
 });

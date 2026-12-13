@@ -4,7 +4,7 @@ import { initWebObservability } from "./web";
 
 const API = "http://api.test:3001";
 const COLLECTOR = "http://collector.test:4318";
-const TRACEPARENT = /^00-[0-9a-f]{32}-[0-9a-f]{16}-0[01]$/;
+const TRACEPARENT = /^00-[0-9a-f]{32}-[0-9a-f]{16}-0[01]$/u;
 
 const headersOf = (call: unknown[]): Headers => {
 	const [input, init] = call as [RequestInfo | URL, RequestInit | undefined];

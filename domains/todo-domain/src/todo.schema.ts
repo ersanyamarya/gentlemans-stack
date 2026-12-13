@@ -1,5 +1,6 @@
 import type { Todo } from "@gentlemans-stack/todo-model";
-import mongoose, { type HydratedDocument, type Model, type SchemaDefinitionProperty } from "mongoose";
+import type { HydratedDocument, Model, SchemaDefinitionProperty } from "mongoose";
+import mongoose from "mongoose";
 
 const { Schema } = mongoose;
 
@@ -30,7 +31,6 @@ const todoSchema = new Schema<TodoPersistence, TodoMongooseModel>(todoSchemaDefi
 });
 
 // Every query is scoped to one workspace and listed oldest first. Key order is the index order, so it is not sorted alphabetically.
-// biome-ignore assist/source/useSortedKeys: workspaceId must lead the compound index
 todoSchema.index({ workspaceId: 1, createdAt: 1 });
 
 export const getTodoModel = (mongooseConnection: mongoose.Connection): TodoMongooseModel =>

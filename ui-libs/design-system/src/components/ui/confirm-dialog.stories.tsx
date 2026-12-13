@@ -1,7 +1,8 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useCallback, useState } from "react";
 import { Button } from "./button";
-import { ConfirmDialog, type ConfirmDialogProps } from "./confirm-dialog";
+import type { ConfirmDialogProps } from "./confirm-dialog";
+import { ConfirmDialog } from "./confirm-dialog";
 
 const wait = () => new Promise((resolve) => setTimeout(resolve, 800));
 

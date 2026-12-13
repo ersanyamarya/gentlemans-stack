@@ -37,7 +37,7 @@ const cssVars = (c) => ({
 });
 // A status is any color that has a `<name>Container` sibling. danger keeps shadcn's `destructive` names; the rest are new variables.
 const colorKeys = Object.keys(tokens.color.light);
-const onPrefix = /^on[A-Z]/;
+const onPrefix = /^on[A-Z]/u;
 const cap = (word) => word[0].toUpperCase() + word.slice(1);
 const statuses = colorKeys.filter((k) => !onPrefix.test(k) && colorKeys.includes(`${k}Container`));
 const cssName = (status) => (status === "danger" ? "destructive" : status);
@@ -55,7 +55,7 @@ const block = (selector, vars) =>
 		.map(([k, v]) => `\t${k}: ${v};`)
 		.join("\n")}\n}\n`;
 
-const TTF = /\.ttf$/;
+const TTF = /\.ttf$/u;
 const toWoff2 = (file) => file.replace(TTF, ".woff2");
 const fonts = Object.values(tokens.font);
 const fontFaces = fonts
@@ -132,7 +132,7 @@ for (const mode of ["light", "dark"]) {
 		.map(([k, v]) => `  static const Color ${mode}${cap(k)} = ${dartHex(v)};`)
 		.join("\n")}\n\n`;
 }
-dart += `  static const fontFamily = '${tokens.font.sans.family.replace(/ /g, "")}';\n  static const monoFontFamily = '${tokens.font.mono.family.replace(/ /g, "")}';\n  static const controlRadius = ${tokens.radius.control}.0;\n  static const cardRadius = ${tokens.radius.card}.0;\n  static const borderWidth = ${tokens.border.width}.0;\n  static const motionDuration = Duration(milliseconds: ${durationMs});\n  static const motionCurve = Cubic(${easing.join(", ")});\n}\n`;
+dart += `  static const fontFamily = '${tokens.font.sans.family.replace(/ /gu, "")}';\n  static const monoFontFamily = '${tokens.font.mono.family.replace(/ /gu, "")}';\n  static const controlRadius = ${tokens.radius.control}.0;\n  static const cardRadius = ${tokens.radius.card}.0;\n  static const borderWidth = ${tokens.border.width}.0;\n  static const motionDuration = Duration(milliseconds: ${durationMs});\n  static const motionCurve = Cubic(${easing.join(", ")});\n}\n`;
 
 // Dart output goes through `dart format` so the committed file is stable under the app's format check.
 const formatDart = (source) => {

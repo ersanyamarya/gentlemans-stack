@@ -1,12 +1,14 @@
 import { AppError, handleError } from "@gentlemans-stack/app-errors";
 import { OpenAPIGenerator } from "@orpc/openapi";
 import { OpenAPIHandler } from "@orpc/openapi/fetch";
-import { type ContractRouter, ORPCError, onError, type Router } from "@orpc/server";
+import type { ContractRouter, Router } from "@orpc/server";
+import { ORPCError, onError } from "@orpc/server";
 import { RPCHandler } from "@orpc/server/fetch";
 import { CORSPlugin } from "@orpc/server/plugins";
 import { ZodToJsonSchemaConverter } from "@orpc/zod/zod4";
 import type { RequestContext } from "./context";
-import { createOpenApiNormalizer, type OpenApiNormalizerOptions } from "./openapi-schema-normalizer";
+import type { OpenApiNormalizerOptions } from "./openapi-schema-normalizer";
+import { createOpenApiNormalizer } from "./openapi-schema-normalizer";
 
 type OpenApiGeneratorOptions = NonNullable<Parameters<OpenAPIGenerator["generate"]>[1]>;
 

@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useCallback, useState } from "react";
-import { ArrayField, type ArrayFieldProps } from "./array-field";
+import type { ArrayFieldProps } from "./array-field";
+import { ArrayField } from "./array-field";
 import { TextField } from "./text-field";
 
 const meta = {

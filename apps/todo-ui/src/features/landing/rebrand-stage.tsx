@@ -1,6 +1,7 @@
 import { Badge, Button, Card, Input, Tabs, TabsList, TabsTrigger } from "@gentlemans-stack/design-system";
 import { Check, Mail, Plus, Smartphone } from "lucide-react";
-import { type CSSProperties, useCallback, useMemo, useState } from "react";
+import type { CSSProperties } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { m } from "../../paraglide/messages.js";
 
 const SIGNALS = [
@@ -25,7 +26,7 @@ const SignalButton = ({ active, item, onSelect }: { active: boolean; item: Signa
 		<button
 			aria-label={item.label()}
 			aria-pressed={active}
-			className="flex size-8 items-center justify-center rounded-full border border-foreground/20 outline-none ring-offset-2 ring-offset-card transition-shadow focus-visible:ring-2 focus-visible:ring-ring aria-pressed:ring-2 aria-pressed:ring-foreground"
+			className="border-foreground/20 ring-offset-card focus-visible:ring-ring aria-pressed:ring-foreground flex size-8 items-center justify-center rounded-full border ring-offset-2 transition-shadow outline-none focus-visible:ring-2 aria-pressed:ring-2"
 			onClick={handleClick}
 			style={{ background: item.hex }}
 			type="button"
@@ -51,18 +52,18 @@ const WebPreview = () => (
 /** A hand-drawn Flutter screen: the app bar, a list row and the action button read the same two tokens. */
 const PhonePreview = ({ radius, signal }: { radius: number; signal: string }) => (
 	<div
-		className="mx-auto flex h-72 w-44 flex-col overflow-hidden border-4 border-foreground/80 bg-background shadow-md"
+		className="border-foreground/80 bg-background mx-auto flex h-72 w-44 flex-col overflow-hidden border-4 shadow-md"
 		style={{ borderRadius: radius + 16 }}
 	>
-		<div className="flex h-10 items-center gap-2 px-3 text-white text-xs" style={{ background: signal }}>
+		<div className="flex h-10 items-center gap-2 px-3 text-xs text-white" style={{ background: signal }}>
 			<Smartphone className="size-3.5" />
 			<span className="font-medium">{m.landing_preview_title()}</span>
 		</div>
 		<div className="flex flex-1 flex-col gap-2 p-3">
 			{[0, 1].map((row) => (
-				<div className="flex items-center gap-2 border bg-card p-2" key={row} style={{ borderRadius: radius }}>
+				<div className="bg-card flex items-center gap-2 border p-2" key={row} style={{ borderRadius: radius }}>
 					<span className="size-5 shrink-0" style={{ background: signal, borderRadius: radius / 2 }} />
-					<span className="h-2 flex-1 rounded-full bg-muted-foreground/30" />
+					<span className="bg-muted-foreground/30 h-2 flex-1 rounded-full" />
 				</div>
 			))}
 		</div>
@@ -79,15 +80,15 @@ const PhonePreview = ({ radius, signal }: { radius: number; signal: string }) =>
 
 /** An email: literal hex values, because mail clients cannot read CSS variables. */
 const EmailPreview = ({ radius, signal }: { radius: number; signal: string }) => (
-	<div className="flex flex-col gap-3 border bg-card p-5 shadow-sm" style={{ borderRadius: radius + 4 }}>
-		<div className="flex items-center gap-2 text-muted-foreground text-xs">
+	<div className="bg-card flex flex-col gap-3 border p-5 shadow-sm" style={{ borderRadius: radius + 4 }}>
+		<div className="text-muted-foreground flex items-center gap-2 text-xs">
 			<Mail className="size-3.5" />
 			<span>{m.landing_rebrand_email()}</span>
 		</div>
 		<span className="font-semibold">{m.landing_preview_title()}</span>
 		<p className="text-muted-foreground text-sm">{m.landing_preview_body()}</p>
 		<span
-			className="inline-flex w-fit items-center px-4 py-2 font-medium text-sm text-white"
+			className="inline-flex w-fit items-center px-4 py-2 text-sm font-medium text-white"
 			style={{ background: signal, borderRadius: radius }}
 		>
 			{m.landing_preview_action()}
@@ -114,15 +115,15 @@ export const RebrandStage = () => {
 	return (
 		<section aria-labelledby="rebrand-title" className="flex flex-col gap-6">
 			<div className="flex flex-col gap-1">
-				<h2 className="font-semibold text-2xl tracking-tight" id="rebrand-title">
+				<h2 className="text-2xl font-semibold tracking-tight" id="rebrand-title">
 					{m.landing_rebrand_title()}
 				</h2>
 				<p className="text-muted-foreground">{m.landing_rebrand_hint()}</p>
 			</div>
-			<div className="grid gap-px overflow-hidden rounded-xl border bg-border lg:grid-cols-[18rem_1fr]" style={themed}>
-				<div className="flex flex-col gap-6 bg-card p-6">
+			<div className="bg-border grid gap-px overflow-hidden rounded-xl border lg:grid-cols-[18rem_1fr]" style={themed}>
+				<div className="bg-card flex flex-col gap-6 p-6">
 					<fieldset className="flex flex-col gap-3">
-						<legend className="mb-3 font-medium text-sm">{m.landing_rebrand_color()}</legend>
+						<legend className="mb-3 text-sm font-medium">{m.landing_rebrand_color()}</legend>
 						<div className="flex gap-2">
 							{SIGNALS.map((item) => (
 								<SignalButton active={item.id === signalId} item={item} key={item.id} onSelect={setSignalId} />
@@ -130,7 +131,7 @@ export const RebrandStage = () => {
 						</div>
 					</fieldset>
 					<div className="flex flex-col gap-3">
-						<span className="font-medium text-sm">{m.landing_rebrand_corners()}</span>
+						<span className="text-sm font-medium">{m.landing_rebrand_corners()}</span>
 						<Tabs onValueChange={handleCorner} value={corner}>
 							<TabsList>
 								<TabsTrigger value="sharp">{m.landing_rebrand_sharp()}</TabsTrigger>
@@ -140,14 +141,14 @@ export const RebrandStage = () => {
 						</Tabs>
 					</div>
 					<div className="flex flex-col gap-2">
-						<pre className="overflow-x-auto rounded-md bg-muted p-3 text-xs leading-relaxed">
+						<pre className="bg-muted overflow-x-auto rounded-md p-3 text-xs leading-relaxed">
 							<code>{`"accent": "${signal}",\n"radius": { "control": ${radius} }`}</code>
 						</pre>
 						<span className="text-muted-foreground text-xs">{m.landing_rebrand_command()}</span>
-						<code className="rounded-md bg-muted px-2 py-1.5 text-xs">pnpm nx run design-tokens:generate</code>
+						<code className="bg-muted rounded-md px-2 py-1.5 text-xs">pnpm nx run design-tokens:generate</code>
 					</div>
 				</div>
-				<div className="grid items-start gap-6 bg-muted/60 p-6 md:grid-cols-[1fr_11rem_1fr]">
+				<div className="bg-muted/60 grid items-start gap-6 p-6 md:grid-cols-[1fr_11rem_1fr]">
 					<WebPreview />
 					<PhonePreview radius={radius} signal={signal} />
 					<EmailPreview radius={radius} signal={signal} />

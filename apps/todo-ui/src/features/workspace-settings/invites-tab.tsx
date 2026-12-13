@@ -1,5 +1,6 @@
 import { ActionButton, Button, EmptyState, toast } from "@gentlemans-stack/design-system";
-import { type ColumnDef, DataTable } from "@gentlemans-stack/design-system/data-table";
+import type { ColumnDef } from "@gentlemans-stack/design-system/data-table";
+import { DataTable } from "@gentlemans-stack/design-system/data-table";
 import type { Workspace } from "@gentlemans-stack/workspace-model";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Plus } from "lucide-react";

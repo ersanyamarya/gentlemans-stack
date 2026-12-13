@@ -2,7 +2,7 @@ import { z } from "zod";
 
 export const workspaceIdSchema = z
 	.string()
-	.regex(/^[0-9a-fA-F]{24}$/)
+	.regex(/^[0-9a-fA-F]{24}$/u)
 	.meta({ id: "WorkspaceId" });
 
 /** Longest workspace name and invitation email the API accepts; the UI forms read the same numbers. */
@@ -49,7 +49,7 @@ export const workspaceSchema = z
 
 export const invitationIdSchema = z
 	.string()
-	.regex(/^[0-9a-fA-F]{24}$/)
+	.regex(/^[0-9a-fA-F]{24}$/u)
 	.meta({ id: "InvitationId" });
 
 /** Roles an invite can grant. Never `owner`: ownership moves only through a transfer. */

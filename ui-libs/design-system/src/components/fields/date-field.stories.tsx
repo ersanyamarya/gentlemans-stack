@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useState } from "react";
-import { DateField, type DateFieldProps } from "./date-field";
+import type { DateFieldProps } from "./date-field";
+import { DateField } from "./date-field";
 
 const meta = {
 	args: { label: "Expires on", onChange: () => undefined, placeholder: "Pick a day", value: undefined },
