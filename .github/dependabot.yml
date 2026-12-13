@@ -21,6 +21,8 @@ updates:
         versions: [">=16"]
       - dependency-name: vite
         versions: [">=8.3"]
+      # Pinned to the version mongoose depends on; bump it together with mongoose.
+      - dependency-name: mongodb
     groups:
       nx:
         patterns: ["nx", "@nx/*"]
