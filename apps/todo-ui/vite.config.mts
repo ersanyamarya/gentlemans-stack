@@ -8,12 +8,13 @@ import { defineConfig } from "vite";
 
 // From Vite 8.3 (Rolldown 1.4) the client build merges shared modules into one entry chunk, which was 255-320 KB gzip against the
 // 150 KB per-file budget in budget.json. A vendor group puts node_modules into chunks of its own (the largest is about 62 KB gzip).
-const vendorGroups = [{ maxSize: 700 * 1024, name: "vendor", test: /node_modules/ }];
+const vendorGroups = [{ maxSize: 700 * 1024, name: "vendor", test: /node_modules/u }];
 
 export default defineConfig({
 	cacheDir: "../../node_modules/.vite/apps/todo-ui",
 	plugins: [
-		tanstackStart(),
+		// Specs sit next to the routes they test; keep them out of the route tree (and its warning).
+		tanstackStart({ router: { routeFileIgnorePattern: "\\.spec\\." } }),
 		paraglideVitePlugin({
 			emitTsDeclarations: true,
 			outdir: "./src/paraglide",
