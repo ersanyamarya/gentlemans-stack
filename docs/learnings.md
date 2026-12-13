@@ -14,6 +14,26 @@ another doc states it or it stops being true.
 
 ---
 
+## 2026-12-13 — Updating every dependency: what was held back
+
+`pnpm update -r --latest`, then `pnpm verify` and the tests, found these. `.github/dependabot.yml` ignores the held versions,
+so remove its entry when a hold is lifted.
+
+- **`typescript` stays at `~6.0.3`.** 7.x is the native port and has no `readConfigFile`, so Nx's project graph fails.
+- **`ultracite` stays at 7.11.0 and `@biomejs/biome` at 2.5.12.** Ultracite 8 with Biome 2.6 reformats about 270 files
+  (including the `AGENTS.md` tables) and leaves hundreds of new findings; take it as its own change.
+- **`fumadocs-mdx` stays at 15.6.4.** 16.x moves `defineDocs` and `defineCollections` out of `source.config.ts` into a macro
+  that needs `dir` and `files` as literals, but `apps/docs` builds both from `site-pages.json` and a glob that `docs-lint` shares.
+  Moving means copying the page list into code.
+- **`mongodb` is pinned to the version `mongoose` depends on (7.9.1).** A newer catalog copy gives two `MongoClient` types.
+- **`@tanstack/react-table` is on 9.x.** `DataTable` declares its feature set once (`features`) and exports a `ColumnDef<T>`
+  that fills it in, so the apps still write `ColumnDef<Row>`. Row types must be objects or arrays (`RowData`).
+- **`@tanstack/start-static-server-functions` is on 1.167.45 with a new patch** (it still ignores the Vite base). Re-check on
+  each upgrade.
+- **oRPC 1.17 wraps a malformed-JSON `SyntaxError` in a `BAD_REQUEST` `ORPCError`.** `libs/server-setup` matches both forms,
+  or the public error code silently changes from `SYNTAX_ERROR`.
+- **A Playwright upgrade needs `pnpm nx run image-gen-tools:install-browser`**, or `pnpm brand` fails drawing the share card.
+
 ## 2026-12-13 — opentype.js `getPath` fails on Inter
 
 - **`font.getPath(text)` throws "substitutionType : 62 lookupType: 6 ... is not yet supported"** for Inter's contextual
@@ -202,7 +222,6 @@ The forms plans were deleted once finished (git history has them); what is not o
   so a strict blur rule would hide every error on an untouched form.
 - `ArrayField` drag uses native HTML5 drag and drop on a grip button (no library); it has no touch drag, so the arrow
   buttons stay the touch and keyboard path.
-- `@tanstack/react-table` is pinned to v8: v9 has a different `useTable` API.
 - `form.Form` and the login form post (`method="post"`): a submit before hydration must never put a password in the URL.
 - A `withFieldGroup` component (`NewPasswordFields`) needs `Bound` exported from `design-system/form`, or tsc reports
   TS2883 (a type that "cannot be named").

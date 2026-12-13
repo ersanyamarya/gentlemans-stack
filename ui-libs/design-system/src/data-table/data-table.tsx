@@ -1,12 +1,20 @@
 import {
-	type ColumnDef,
+	columnFilteringFeature,
+	columnVisibilityFeature,
+	createFilteredRowModel,
+	createPaginatedRowModel,
+	createSortedRowModel,
+	filterFns,
 	flexRender,
-	getCoreRowModel,
-	getFilteredRowModel,
-	getPaginationRowModel,
-	getSortedRowModel,
+	globalFilteringFeature,
+	type RowData,
+	rowPaginationFeature,
+	rowSortingFeature,
 	type SortingState,
-	useReactTable,
+	sortFns,
+	type ColumnDef as TanStackColumnDef,
+	tableFeatures,
+	useTable,
 } from "@tanstack/react-table";
 import { ArrowDownIcon, ArrowUpIcon } from "lucide-react";
 import { type ReactNode, useCallback } from "react";
@@ -14,6 +22,23 @@ import { Button } from "../components/ui/button";
 import { Input } from "../components/ui/input";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "../components/ui/table";
 import { useTableState } from "./use-table-state";
+
+/** The features every `DataTable` is built with. Kept outside the component so its reference is stable. */
+export const features = tableFeatures({
+	columnFilteringFeature,
+	columnVisibilityFeature,
+	filteredRowModel: createFilteredRowModel(),
+	filterFns,
+	globalFilteringFeature,
+	paginatedRowModel: createPaginatedRowModel(),
+	rowPaginationFeature,
+	rowSortingFeature,
+	sortedRowModel: createSortedRowModel(),
+	sortFns,
+});
+
+/** A column of a `DataTable` row type `T`, with the table's feature set filled in. */
+export type ColumnDef<T extends RowData, V = unknown> = TanStackColumnDef<typeof features, T, V>;
 
 export type DataTableFilter = { label: string; placeholder?: string };
 
@@ -32,7 +57,7 @@ export type DataTableManual = {
 	total: number;
 };
 
-export type DataTableProps<T> = {
+export type DataTableProps<T extends RowData> = {
 	// biome-ignore lint/suspicious/noExplicitAny: a column list mixes accessor types, as in TanStack's own examples
 	columns: ColumnDef<T, any>[];
 	data: T[];
@@ -57,7 +82,15 @@ const SortIcon = ({ direction }: { direction: false | "asc" | "desc" }) => {
  * in the browser (client mode); give it `manual` and one page of rows and it reports sorting and paging instead.
  * Columns opt out of sorting with `enableSorting: false`.
  */
-export const DataTable = <T,>({ columns, data, emptyState, filter, getRowId, manual, pagination }: DataTableProps<T>) => {
+export const DataTable = <T extends RowData>({
+	columns,
+	data,
+	emptyState,
+	filter,
+	getRowId,
+	manual,
+	pagination,
+}: DataTableProps<T>) => {
 	const pageSize = pagination?.pageSize ?? Number.MAX_SAFE_INTEGER;
 	const { currentPage, globalFilter, onFilterChange, onPaginationChange, onSortingChange, sorting } = useTableState({
 		manual,
@@ -68,15 +101,12 @@ export const DataTable = <T,>({ columns, data, emptyState, filter, getRowId, man
 		[onFilterChange]
 	);
 
-	const table = useReactTable({
+	const table = useTable({
 		columns,
 		data,
 		enableSortingRemoval: false,
-		getCoreRowModel: getCoreRowModel(),
-		getFilteredRowModel: manual ? undefined : getFilteredRowModel(),
-		getPaginationRowModel: pagination && !manual ? getPaginationRowModel() : undefined,
+		features,
 		getRowId,
-		getSortedRowModel: manual ? undefined : getSortedRowModel(),
 		manualFiltering: Boolean(manual),
 		manualPagination: Boolean(manual),
 		manualSorting: Boolean(manual),

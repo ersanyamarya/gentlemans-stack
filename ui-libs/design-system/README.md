@@ -10,7 +10,7 @@ Add components with the shadcn CLI, always pointed at this package: `pnpm dlx sh
 
 ## Forms
 
-`@gentlemans-stack/design-system/data-table` is a separate entry point too (it loads `@tanstack/react-table` v8, which the root export never does). `DataTable<T>` takes `columns` (`ColumnDef<T>[]`, re-exported with `createColumnHelper` and `SortingState`), `data`, `getRowId`, an `emptyState` node and optional `filter` and `pagination` (all labels are props). Client mode sorts, filters and pages the rows it is given. Pass `manual` (`pageIndex`, `total`, `sorting`, `onPageChange`, `onSortingChange`) and one page of rows for server mode: the table only reports clicks. Columns opt out of sorting with `enableSorting: false`.
+`@gentlemans-stack/design-system/data-table` is a separate entry point too (it loads `@tanstack/react-table` v9, which the root export never does). `DataTable<T>` takes `columns` (`ColumnDef<T>[]`, which fills in the table's `features`; `createColumnHelper` and `SortingState` are re-exported from TanStack), `data`, `getRowId`, an `emptyState` node and optional `filter` and `pagination` (all labels are props). Client mode sorts, filters and pages the rows it is given. Pass `manual` (`pageIndex`, `total`, `sorting`, `onPageChange`, `onSortingChange`) and one page of rows for server mode: the table only reports clicks. Columns opt out of sorting with `enableSorting: false`.
 
 `@gentlemans-stack/design-system/form` is a separate entry point, so only apps that import it load `@tanstack/react-form`; the root export never does. It exports `useAppForm` (TanStack Form's `useForm` plus the fields below), `withForm`, `useFieldContext`, `useFormContext` and `useFieldError`.
 

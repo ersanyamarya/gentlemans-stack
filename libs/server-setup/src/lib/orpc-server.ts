@@ -91,13 +91,29 @@ export const createOrpcServer = <T extends { [k: string]: ContractRouter<Record<
 			throw toPublicError(error, context.logger, path.join("/"));
 		}),
 	];
-	// A body that is not JSON fails while oRPC decodes the input, before any procedure (and the interceptors above) runs.
-	// Anything else reaching this level is already an ORPCError from a procedure, or one oRPC made itself. SYNTAX_ERROR is in
-	// contract-kit's `transportContractErrors`, which every contract declares, so the error is marked as defined.
+	// A body that is not JSON fails while oRPC decodes the input, before any procedure (and the interceptors above) runs. oRPC
+	// 1.17 wraps that SyntaxError in a BAD_REQUEST ORPCError (earlier versions threw it bare), so both forms are matched. Input
+	// validation is also a BAD_REQUEST, but its cause is a ValidationError, so it is left alone. Anything else reaching this
+	// level is already an ORPCError from a procedure, or one oRPC made itself. SYNTAX_ERROR is in contract-kit's
+	// `transportContractErrors`, which every contract declares, so the error is marked as defined.
+	const syntaxErrorOf = (error: unknown): SyntaxError | undefined => {
+		if (error instanceof SyntaxError) {
+			return error;
+		}
+		return error instanceof ORPCError && error.code === "BAD_REQUEST" && error.cause instanceof SyntaxError
+			? error.cause
+			: undefined;
+	};
 	const createInterceptors = (): OrpcHandlerOptions["interceptors"] => [
 		onError((error, { context, request }) => {
-			if (error instanceof SyntaxError) {
-				throw toPublicError(new AppError("SYNTAX_ERROR", { cause: error.message }), context.logger, request.url.pathname, true);
+			const syntaxError = syntaxErrorOf(error);
+			if (syntaxError) {
+				throw toPublicError(
+					new AppError("SYNTAX_ERROR", { cause: syntaxError.message }),
+					context.logger,
+					request.url.pathname,
+					true
+				);
 			}
 		}),
 	];

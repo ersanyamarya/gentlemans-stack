@@ -9,6 +9,16 @@ updates:
     cooldown:
       default-days: 7
     open-pull-requests-limit: 10
+    # Held back on purpose; see docs/learnings.md (Updating every dependency). Remove an entry when the hold is lifted.
+    ignore:
+      - dependency-name: typescript
+        versions: [">=7"]
+      - dependency-name: ultracite
+        versions: [">=8"]
+      - dependency-name: "@biomejs/biome"
+        versions: [">=2.6"]
+      - dependency-name: fumadocs-mdx
+        versions: [">=16"]
     groups:
       nx:
         patterns: ["nx", "@nx/*"]

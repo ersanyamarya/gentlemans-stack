@@ -135,14 +135,13 @@ holds no app data and every app gets the same output. The schema and an example 
 ### Fumadocs
 
 - What we chose. This site is `apps/docs`, a TanStack Start app using Fumadocs (`fumadocs-core` and `fumadocs-ui`
-  `16.19.8`, `fumadocs-mdx` `15.6.4`). The pages are plain Markdown under `docs/`, with frontmatter (`title`,
+  `16.20.4`, `fumadocs-mdx` `15.6.4`). The pages are plain Markdown under `docs/`, with frontmatter (`title`,
   `description`, and `status` set to `draft` or `verified`), read in place by AI agents and built into the site. Package
   READMEs appear under Reference. The site is prerendered to static files for GitHub Pages and searches offline.
 - Why we chose it. It built and ran on the repo's TanStack Start and nitro versions without pinning either, and it reads the
   same Markdown that GitHub renders, so the docs stay one set of files. Maintainer to confirm.
 - Other options. Docusaurus, VitePress, Starlight (Astro), Nextra.
-- Trade-off. `@tanstack/start-static-server-functions` is pinned to `1.167.33` with a pnpm patch, because its prerendered
+- Trade-off. `@tanstack/start-static-server-functions` is pinned to `1.167.45` with a pnpm patch, because its prerendered
   loader data was fetched without the base path. Re-check the patch on every upgrade of that package. React logs one
-  hydration error on the 404 page. The static search option in use is deprecated upstream. `fumadocs-core` and
-  `fumadocs-ui` `16.19.8` are in `minimumReleaseAgeExclude`.
+  hydration error on the 404 page. The static search option in use is deprecated upstream.
 - Status. Built and live at gentlemans-stack.sanyamarya.com. GitHub Actions publishes it on every push to `main` that changes the docs (see [CI and CD](ci-cd.md)).
