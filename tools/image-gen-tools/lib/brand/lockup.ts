@@ -113,7 +113,8 @@ export const lockupInline = (lockup: Lockup, colors: { readonly accent: string; 
 export const wordmarkSvg = (identity: Identity, lockup: Lockup): string => {
 	const signalFill = lockup.inkPath ? "#FF0000" : "#000000";
 	const capTop = BASELINE - Math.ceil(FONT_SIZE * 0.75);
-	const height = Math.ceil(FONT_SIZE * 0.75) + 2;
+	// Cap height above the baseline and a descender's depth below it, so a q, g or y is not cut off.
+	const height = Math.ceil(FONT_SIZE * 0.75) + Math.ceil(FONT_SIZE * 0.25) + 2;
 	const width = lockup.width - lockup.nameX - PAD_RIGHT;
 	return `<svg viewBox="${lockup.nameX} ${capTop} ${width} ${height}" xmlns="http://www.w3.org/2000/svg">
 	<title>${identity.name}</title>
