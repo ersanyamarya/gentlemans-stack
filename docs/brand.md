@@ -34,6 +34,8 @@ Only two kinds of file are made by hand. Everything else is generated, including
 | `shareCard` | A 1200 x 630 share image with the lockup and a headline | `apps/docs` |
 | `banner` | One or more banners of any size: the lockup with an optional eyebrow above and tagline below (a TV banner, a store graphic, a social header) | none yet |
 | `react` | `LogoMark` and `LogoLockup`, exported from the design system | `ui-libs/design-system` |
+| `flutterMark` | A `*.g.dart` `StatelessWidget` that draws the mark with `CustomPaint`, one `Color` parameter per colour role (options `name`, `out`) | none yet |
+| `composeMark` | A Kotlin `ImageVector` function of the mark, one `SolidColor` per role taken as a parameter (options `name`, `out`, `package`) | none yet |
 | `storybook` | The sidebar lockup, the favicon and the token font CSS | `ui-libs/design-system` |
 | `apiDocs` | The favicon of the services' API reference page, as a constant | `libs/server-setup` |
 | `flutter` | Launcher icons and the native splash with the wordmark | `apps/todo-mobile` |
@@ -132,7 +134,8 @@ Any other project, whatever its stack, adopts the tool by syncing it. The recipe
    a filled one first (offset the stroke, or trace it), and a rectangular drawing gets a square viewBox centred on the art.
 4. **Targets.** A `brand.config.json` next to each consumer: `flutter` for a Flutter app (add `flutter_launcher_icons` and
    `flutter_native_splash` as dev dependencies and a `brand-icons.config.json`), `favicons` and `shareCard` for a web app,
-   `react` and `storybook` for a design system, `apiDocs` for a service.
+   `react` and `storybook` for a design system, `apiDocs` for a service, `flutterMark` for a Dart widget of the mark and
+   `composeMark` for a Compose `ImageVector`, so no app keeps a hand-drawn copy of the logo.
 5. **Run it.** `pnpm brand`, then `pnpm brand --check`, then the project's own build. Add the project's formatter ignores for the
    generated `docs/brand/*.svg`, the synced files and `tools/image-gen-tools/flutter`, because their exact text is compared.
 
