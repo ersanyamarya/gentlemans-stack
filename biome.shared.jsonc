@@ -17,28 +17,12 @@
   "linter": {
     "rules": {
       "style": {
-        // The stack declares object shapes with `type`, not `interface`.
+        // The stack declares object shapes with `type`, not `interface`. Ultracite's default is the opposite, so this is the one rule
+        // the shared config retunes; everything else applies as shipped.
         "useConsistentTypeDefinitions": {
           "level": "error",
           "options": { "style": "type" }
         }
-      },
-      "suspicious": {
-        // Progressive enhancement, always with a fallback after it: `ui-sans-serif` leads a system font stack, and
-        // `scrollbar-color`, `scrollbar-width` and `::selection` only restyle browser chrome.
-        // Every other feature outside Baseline is still an error.
-        "useBaseline": {
-          "level": "error",
-          "options": {
-            "allowProperties": ["scrollbar-color", "scrollbar-width"],
-            "allowPropertyValues": { "font-family": ["ui-sans-serif"] },
-            "allowSelectors": ["selection"]
-          }
-        }
-      },
-      "performance": {
-        // Barrel files are allowed for intentional package entry points (AGENTS.md, Conventions).
-        "noBarrelFile": "off"
       }
     }
   }

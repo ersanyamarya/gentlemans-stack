@@ -29,39 +29,10 @@
   },
   "overrides": [
     {
-      // shadcn-generated sources: regenerate them with the shadcn CLI instead of reshaping them for these rules
-      "includes": [
-        "ui-libs/design-system/src/components/ui/dialog.tsx",
-        "ui-libs/design-system/src/components/ui/dropdown-menu.tsx",
-        "ui-libs/design-system/src/components/ui/field.tsx",
-        "ui-libs/design-system/src/components/ui/select.tsx",
-        "ui-libs/design-system/src/components/ui/sidebar.tsx",
-        "ui-libs/design-system/src/hooks/use-mobile.ts"
-      ],
-      "linter": {
-        "rules": {
-          "a11y": { "noLabelWithoutControl": "off" },
-          "correctness": { "useExhaustiveDependencies": "off" },
-          "performance": { "noJsxPropsBind": "off" },
-          "suspicious": {
-            "noDocumentCookie": "off",
-            "noLeakedRender": "off",
-            "noShadow": "off"
-          }
-        }
-      }
-    },
-    {
-      // Playwright specs call `test` inside `test.describe`, where Vitest's rule wants `it`
+      // Playwright has no it(): its tests are test() inside test.describe(), which the Vitest preset's useConsistentTestIt rejects
+      // (Ultracite's own playwright preset leaves the rule out for the same reason). Scoped to the e2e folder so Vitest tests keep it.
       "includes": ["apps/todo-ui/e2e/**"],
       "linter": { "rules": { "style": { "useConsistentTestIt": "off" } } }
-    },
-    {
-      // the form spec defines a throwaway component inside each test to render one schema
-      "includes": ["ui-libs/design-system/src/form/form.spec.tsx"],
-      "linter": {
-        "rules": { "correctness": { "noComponentHookFactories": "off" } }
-      }
     }
   ]
 }
