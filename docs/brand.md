@@ -86,9 +86,42 @@ with the mark.
 
 ## Using it in another project
 
-A project built on the stack keeps the same layout. Replace `docs/brand/mark.svg` and `docs/brand/brand.config.json`, add a
+A project built on the stack keeps the same layout: replace `docs/brand/mark.svg` and `docs/brand/brand.config.json`, add a
 `brand.config.json` to each app that needs files, and run `pnpm brand`. `node scripts/init-project.mjs` renames the project's
 text but does not redraw the logo, so replacing the mark is the step that makes the project look like yours.
+
+Any other project, whatever its stack, adopts the tool by syncing it. The recipe, proven on twelve projects (see the
+[rollout plan](brand-rollout-plan.md)):
+
+1. **Sync.** A `stack-sync.json` with `paths` `scripts/lib/help.mjs`, `scripts/sync-from-stack.mjs` and `tools/image-gen-tools`,
+   `exclude` `tools/image-gen-tools/assets/source/**`, `replace` `"@gentlemans-stack/"` to the project's scope, and `stack` as the
+   relative path to the stack checkout. Copy the two scripts by hand once, then `node scripts/sync-from-stack.mjs`. After that
+   `--check` shows drift and the tool arrives as an unedited copy (the Flutter icon generator included).
+2. **Tokens.** `ui-libs/design-tokens/src/tokens.json` with `color.light` and `color.dark` (at least `accent`, `background`, `ink`,
+   `text`) and one `font` whose TTF files sit in `ui-libs/design-tokens/fonts/`. Take the values from the project's own palette.
+   A font the project cannot bundle (SF Pro) is replaced by an open one for the lockup, and the project says so in the tokens.
+3. **Mark.** `docs/brand/mark.svg` and `docs/brand/brand.config.json` (name, font token, the two colour token names, the mark).
+   The mark is flat: black for the shape, `#FF0000` for the accent, a square viewBox, no strokes. A stroked drawing becomes
+   a filled one first (offset the stroke, or trace it), and a rectangular drawing gets a square viewBox centred on the art.
+4. **Targets.** A `brand.config.json` next to each consumer: `flutter` for a Flutter app (add `flutter_launcher_icons` and
+   `flutter_native_splash` as dev dependencies and a `brand-icons.config.json`), `favicons` and `shareCard` for a web app,
+   `react` and `storybook` for a design system, `apiDocs` for a service.
+5. **Run it.** `pnpm brand`, then `pnpm brand --check`, then the project's own build. Add the project's formatter ignores for the
+   generated `docs/brand/*.svg`, the synced files and `tools/image-gen-tools/flutter`, because their exact text is compared.
+
+**Not a pnpm project.** Put the tool's five dependencies (`sharp`, `opentype.js`, `zod`, `playwright-core`, `@types/node`) in the
+root `package.json` at the stack's versions, with no `catalog:` and no `workspaces` field, and run `node
+tools/image-gen-tools/brand.ts` from a `brand` script. Bun and npm both leave their lockfile consistent. The nested
+`tools/image-gen-tools/package.json` is never installed.
+
+**Targets the tool does not have.** Android resources, an Xcode asset catalog, a VS Code extension icon, a Gatsby manifest icon
+and a browser extension's PNGs are written by one small script in the project (`scripts/export-*.mjs`), run by the same `brand`
+script, reading `docs/brand/mark.svg` and the tokens, and naming every file it writes in its header comment. The project
+never keeps a second hand-made logo.
+
+**When not to adopt.** A project that already draws all its assets from one source SVG and whose mark has more than two colours
+or outlined strokes (nearpane's two screens) keeps its own generator; the stack's two-colour mark would lose detail. Say so in
+the project's brand doc.
 
 ## Why it's this way
 
