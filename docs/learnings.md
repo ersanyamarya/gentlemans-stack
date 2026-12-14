@@ -14,6 +14,37 @@ another doc states it or it stops being true.
 
 ---
 
+## 2026-12-14 — React Email 6 deprecated `@react-email/components`: import from `react-email`
+
+npm marks `@react-email/components` deprecated ("Package no longer supported"). Since React Email 6 every component, and `render`,
+is exported from the one `react-email` package; the preview server moved to `@react-email/ui`. The templates here already import
+from `react-email`, so the old package was only an unused line in the root `package.json`, the pnpm catalog and the fallow ignore
+list, and it kept showing up in `pnpm outdated`. It is removed. `@react-email/render` is not deprecated and stays: `libs/email`
+is a small kit library, and importing `render` from `react-email` would make it depend on the whole component package. A new
+template imports its primitives from `react-email`, never from `@react-email/components`.
+
+## 2026-12-14 — A kit file that `pnpm brand` regenerates must be excluded from the sync
+
+`libs/server-setup/src/lib/brand-favicon.g.ts` is a kit file and also the backend favicon `pnpm brand` draws from each project's own
+mark. After a project ran `pnpm brand`, the sync saw it as hand-edited, and a forced sync would have put the stack's favicon back.
+List it under `exclude` in the project's `stack-sync.json`. A file excluded after an earlier sync still has a lock entry; the sync
+used to plan its deletion, and no longer does (`scripts/sync-from-stack.mjs` skips excluded paths). In a project synced before that
+fix, delete the file's entry from `stack-sync.lock.json` once.
+
+## 2026-12-14 — Web, Windows and macOS icons need `desktopTile`
+
+`flutter_launcher_icons` draws the icon for web, Windows and macOS as given, with no background or mask, so the transparent
+`light.png` shows as a bare mark. Set `"desktopTile": true` in `brand-icons.config.json` and the generator also writes
+`desktop.png`, a rounded tile in `background.light` with the mark at about two thirds of the tile, and points those three
+platforms at it. The proportions match the tile squadcred drew by hand (824px tile on a 1024px canvas, radius 22.4%).
+
+## 2026-12-14 — Run `pnpm install` before the first sync, not after
+
+The first sync of a project on an older Ultracite runs its formatter against the new shared Biome config and fails, so the lock
+records unformatted text and `--check` later flags files as hand-edited. Update the catalog and install first (Ultracite 8
+and Biome 2.6 from this repo's `pnpm-workspace.yaml`), then sync. If it already happened, `--force` over exactly the files
+`--check` names re-records the lock; their content does not change.
+
 ## 2026-12-14 — The Flutter icon generator was an untracked symlink, so nothing could sync it
 
 - `pnpm brand` ran `.claude/skills/flutter-brand-icons/assets/tool/generate-brand-icons.mjs`, and in this repo that folder is a
