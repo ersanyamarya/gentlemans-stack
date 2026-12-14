@@ -31,7 +31,6 @@
     "@orpc/otel",
     "@orpc/tanstack-query",
     "@orpc/zod",
-    "@react-email/components",
     "@react-email/render",
     "@react-email/ui",
     "@tanstack/react-form",

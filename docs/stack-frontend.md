@@ -86,7 +86,7 @@ The clients of the stack: the web app, the mobile app and email templates. Each 
 ### React Email
 
 - What we chose. `libs/email` has `sendEmail(sender, { to, subject, template, props })`, which renders a React Email
-  component (`react-email` `6.9.3`) and hands delivery to an injected sender. `connectors/smtp-email-connector` is the
+  component (`react-email` `6.11.20`) and hands delivery to an injected sender. `connectors/smtp-email-connector` is the
   default delivery adapter. `apps/email-templates` is the design-time workspace, using react-email's own dev server,
   where templates live.
 - Why we chose it. The library does not depend on a connector or prescribe delivery metadata, and it takes a rendered

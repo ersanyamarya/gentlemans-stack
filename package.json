@@ -60,7 +60,6 @@
     "@orpc/tanstack-query": "catalog:",
     "@orpc/zod": "catalog:",
     "@playwright/test": "catalog:",
-    "@react-email/components": "catalog:",
     "@react-email/render": "catalog:",
     "@react-email/ui": "catalog:",
     "@storybook/addon-docs": "catalog:",

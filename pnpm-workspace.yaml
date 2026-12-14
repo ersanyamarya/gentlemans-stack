@@ -110,7 +110,6 @@ catalog:
 
   # Email
   react-email: 6.11.20
-  "@react-email/components": ^1.0.12
   "@react-email/render": ^2.3.2
   "@react-email/ui": ^6.11.20
 
