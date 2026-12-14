@@ -114,7 +114,8 @@ for (const [path, content] of expected) {
 	}
 }
 for (const path of Object.keys(lock.files)) {
-	if (!expected.has(path) && existsSync(join(root, path))) {
+	// An excluded file belongs to the project (for example a favicon `pnpm brand` draws from its own mark): never delete it.
+	if (!(expected.has(path) || isExcluded(path)) && existsSync(join(root, path))) {
 		changes.push({ action: "delete", path });
 	}
 }
