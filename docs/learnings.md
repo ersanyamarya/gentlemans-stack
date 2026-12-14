@@ -29,6 +29,15 @@ another doc states it or it stops being true.
   a stroke.
 - `pnpm brand --check` on a project whose `brand` script chains an export passes `--check` only to the last command. Give such a
   project a `brand:check` script that runs the tool alone.
+- The Flutter splash tool leaves whitespace-only churn in `web/index.html` (squadcred, mqtizer5); revert it after a run.
+- Multi-repo scripts in zsh: a loop over an unquoted `$repos` string does not word-split (use an array), and
+  `source file | tail` runs in a subshell, so variables the file sets are lost (murmur built unsigned that way).
+- macOS icon checks: `iconutil -c iconset` and `qlmanage -t` can hang on a built app. Read the asset catalog with
+  `xcrun assetutil --info Assets.car` and render the icon with `NSWorkspace.shared.icon(forFile:)` instead.
+- An app installed from a `.pkg` (murmur) is root-owned in `/Applications`; replacing it needs the user's `sudo`. Stage the
+  signed build in a git-ignored folder and hand over the command.
+- Plans that finish are deleted, with their links, once their lessons are in this file or in `trail`; a plan left behind goes
+  stale and gets cited as current.
 
 ---
 

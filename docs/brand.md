@@ -118,8 +118,7 @@ A project built on the stack keeps the same layout: replace `docs/brand/mark.svg
 `brand.config.json` to each app that needs files, and run `pnpm brand`. `node scripts/init-project.mjs` renames the project's
 text but does not redraw the logo, so replacing the mark is the step that makes the project look like yours.
 
-Any other project, whatever its stack, adopts the tool by syncing it. The recipe, proven on thirteen projects (see the
-[rollout plan](brand-rollout-plan.md)):
+Any other project, whatever its stack, adopts the tool by syncing it. The recipe, proven on thirteen projects:
 
 1. **Sync.** A `stack-sync.json` with `paths` `scripts/lib/help.mjs`, `scripts/sync-from-stack.mjs` and `tools/image-gen-tools`,
    `exclude` `tools/image-gen-tools/assets/source/**`, `replace` `"@gentlemans-stack/"` to the project's scope, and `stack` as the
