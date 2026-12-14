@@ -14,6 +14,30 @@ another doc states it or it stops being true.
 
 ---
 
+## 2026-12-14 — Standard rules, with one retuned: object shapes are `type`s
+
+`biome.shared.jsonc` keeps one rule retune, `useConsistentTypeDefinitions: type` (Ultracite's own default is `interface`). It briefly
+went to the default and came back, because the user wants types. Everything else it used to retune is gone, and the code was fixed.
+
+- **`useConsistentTypeDefinitions` autofix and declaration merging.** `biome lint --only=style/useConsistentTypeDefinitions --write
+  --unsafe` converts interfaces to types, and plain `ultracite fix` does not apply it. It would also rewrite the
+  `interface Register` inside `declare module "@tanstack/react-router"`, which only works as an interface (declaration merging).
+  Those keep a `biome-ignore ... declaration merging requires an interface` (in the apps, and in the generators' templates and
+  their twins, which Biome does not lint). Run the fix on named files, or check `git diff` for `declare module` blocks.
+- **`noBarrelFile` was already `off` in Ultracite's preset**, so the old override did nothing.
+- **`useBaseline` has no allow-list.** A property goes inside `@supports (scrollbar-width: thin) { ... }`, which Biome reads;
+  `::selection` and `::view-transition` are pseudo-elements it does not read inside `@supports`, so those carry a one-line
+  `biome-ignore`. `ui-sans-serif` left the font stacks (the diagrams, the tokens, the image tool); `system-ui` follows it anyway.
+- **The shadcn override shrank to nothing.** `noLeakedRender` (a ternary), `noShadow` (a rename), `noJsxPropsBind` (`useCallback`),
+  `useExhaustiveDependencies` (drop a stable setter from the list) were fixed in the files, and the three `Label`s that are not form
+  labels, the `document.cookie` write and the `useSemanticElements` case carry a `biome-ignore`. Regenerating a shadcn component
+  brings those findings back; fix them again or restore the ignore.
+- **Components defined inside a `describe` (`noComponentHookFactories`) move to module level.**
+- **A handler in a JSX prop is a `useCallback`** (or a small per-item component for a loop), never an inline arrow:
+  `noJsxPropsBind` is on for all app code.
+- **Playwright's `useConsistentTestIt` override stays**, scoped to `apps/todo-ui/e2e`: Ultracite's own playwright preset leaves the
+  rule out because Playwright has no `it()`, and a global `off` would also switch it off for the Vitest tests.
+
 ## 2026-12-14 — React Email 6 deprecated `@react-email/components`: import from `react-email`
 
 npm marks `@react-email/components` deprecated ("Package no longer supported"). Since React Email 6 every component, and `render`,
@@ -80,9 +104,9 @@ the stack's HEAD SHA, so it can look older than the synced content while the sta
   instead. Class sorting is a safe fix there (`pnpm fix` applies it), `useImportType` wants separate `import type` lines, and
   `useUnicodeRegex` is an unsafe fix that `pnpm fix` leaves alone: `biome lint --only=style/useUnicodeRegex --write --unsafe`
   adds the `u` flag where it compiles, and `new RegExp(...)` calls need `"u"` by hand.
-- **Exceptions are narrow and named in the config:** `useBaseline` allows `scrollbar-color`, `scrollbar-width`, `::selection` and
-  the `ui-sans-serif` keyword; six rules are off for the generated shadcn files; `useConsistentTestIt` is off for the Playwright
-  specs (`test` inside `test.describe`); `noComponentHookFactories` is off for `form.spec.tsx`.
+- **Exceptions were narrow and named in the config** (the `useBaseline` allow-list, six rules off for the shadcn files,
+  `noComponentHookFactories` for `form.spec.tsx`); the 2026-12-14 entry above removed all of them except Playwright's
+  `useConsistentTestIt`.
 - **Biome's type inference is weaker than `tsc`'s for some libraries.** `noUnnecessaryConditions` called TanStack Query's
   `isLoading` always falsy and `data?.` unnecessary, where `tsc` types them `boolean` and `... | undefined`. Following it would
   have crashed `activity-tab.tsx` before its first load, so those two lines carry a `biome-ignore` with the reason.

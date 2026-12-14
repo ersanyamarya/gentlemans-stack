@@ -35,7 +35,8 @@ The tools that build, check, generate and document the code. Each choice has fiv
   `platforms/gcp/cloud-run`, which wraps the `gcloud` CLI. Anywhere else, shell logic is a signal to reach for an
   installed dependency or the standard library. Maintainer to confirm.
 - Other options. ESLint with Prettier, Oxlint, Husky for hooks.
-- Trade-off. Ultracite's rules apply as shipped, with named exceptions in `biome.shared.jsonc` and `biome.jsonc` (see
+- Trade-off. Ultracite's rules apply as shipped: `biome.shared.jsonc` retunes one rule (`useConsistentTypeDefinitions`: object shapes are `type`s), and `biome.jsonc` has one override (the
+  Playwright e2e files, where `useConsistentTestIt` cannot apply). Exceptions are `biome-ignore` comments with a reason (see
   [learnings](learnings.md)). Biome 2.6 also formats Markdown, YAML and SVG; the stack formats code only, because it re-escapes
   `<name>` in the Markdown that agents read raw. Biome's config is shared: `biome.shared.jsonc`, `.editorconfig` and every Flutter app's
   `analysis_options.yaml` are identical across Gentleman's Stack projects, so they change in the stack. Type-aware rules

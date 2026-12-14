@@ -92,8 +92,8 @@ Each entry has a rule, the place in the repo that shows it, how to spot a violat
 - Rule. Use a barrel for a package's public entry point, and subpath exports for distinct concerns.
 - In this repo. `libs/cache/package.json` exports `./*` from `src/lib`, so code imports
   `@gentlemans-stack/cache/cache-store` and `@gentlemans-stack/cache/cache.middleware` and loads only what it uses.
-  `libs/contract-kit/package.json` exports `./errors` for the error helpers. Barrels are allowed (`noBarrelFile` is off in
-  `biome.shared.jsonc`), for example the `index.ts` of `models/todo-model`.
+  `libs/contract-kit/package.json` exports `./errors` for the error helpers. Barrels are allowed (Ultracite's preset leaves `noBarrelFile`
+  off), for example the `index.ts` of `models/todo-model`.
 - How to spot a violation. A barrel that re-exports a whole package so that importing one function loads a vendor SDK it
   does not need.
 - What to do instead. Add a subpath export for the separate concern, as `platforms/gcp/auth-firebase` does.

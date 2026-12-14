@@ -78,8 +78,11 @@ New endpoint: model, then contract, then repository method, then handler, then t
 - **Formatting**: tabs, 132-char lines, Biome via ultracite. A `lefthook` pre-commit hook runs
   `pnpm fix` automatically. Do not hand-format.
 - **Shared lint and format config**: `biome.shared.jsonc`, `.editorconfig` and every Flutter app's `analysis_options.yaml`
-  (`lint/strict`) are identical across gentlemans-stack projects; change them in the stack. `biome.jsonc` keeps only this
-  repo's ignores and overrides, and lists the ultracite presets itself (Biome doesn't follow an `extends` inside an extended file).
+  (`lint/strict`) are identical across gentlemans-stack projects; change them in the stack. Ultracite's rules apply as shipped:
+  `biome.shared.jsonc` holds the formatter (tabs, 132 columns, code files only) and one retuned rule, `useConsistentTypeDefinitions`
+  set to `type`, so an object shape is a `type`, not an `interface`. `biome.jsonc` keeps only this repo's ignores for generated files, the Playwright
+  `useConsistentTestIt` override and the presets it lists itself (Biome doesn't follow an `extends` inside an extended file). A
+  rule Biome gets wrong is silenced on that line with `biome-ignore` and the reason, never in the config.
 - **Logging** via `evlog` only, with no `console.log`. Request-scoped logger from context; module-level
   `topLogger` at startup.
 - **External dependencies** used by any workspace package must also be listed in the root
