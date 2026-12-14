@@ -19,6 +19,8 @@ export const bannerOptions = z.strictObject({
 	height: z.number().int().positive(),
 	layout: z.enum(["centre", "left"]).default("centre"),
 	out: z.string().min(1),
+	/** The lockup's height as a share of the banner's (0.3 by default); the text keeps its size. */
+	size: z.number().min(0.1).max(0.8).default(0.3),
 	tagline: z.string().min(1).optional(),
 	tone: z.enum(["dark", "light"]).default("dark"),
 	width: z.number().int().positive(),
@@ -27,7 +29,6 @@ export type BannerOptions = z.infer<typeof bannerOptions>;
 
 /** Rendered at twice the size and scaled down, so the edges are smooth. */
 const SCALE = 2;
-const LOCKUP_SHARE = 0.3;
 const MAX_LOCKUP_WIDTH = 0.84;
 const EYEBROW_SHARE = 0.055;
 const TAGLINE_SHARE = 0.06;
@@ -43,7 +44,7 @@ export const bannerPng = async (args: {
 	readonly repoRoot: string;
 }): Promise<Buffer> => {
 	const { identity, lockup, options, repoRoot } = args;
-	const { height, layout, tone, width } = options;
+	const { height, layout, size, tone, width } = options;
 	// The tagline and eyebrow use the mono font and the rest the sans one; a brand with only one of them uses it for both.
 	const fontOr = (key: string, fallback: string): ReturnType<typeof tokenFont> => {
 		try {
@@ -59,7 +60,7 @@ export const bannerPng = async (args: {
 	};
 	const palette = identity[tone];
 	const muted = tokens.color[tone].textSecondary ?? tokens.color[tone].text ?? palette.ink;
-	const lockupHeight = Math.min(height * LOCKUP_SHARE, (width * MAX_LOCKUP_WIDTH * lockup.height) / lockup.width);
+	const lockupHeight = Math.min(height * size, (width * MAX_LOCKUP_WIDTH * lockup.height) / lockup.width);
 	const gap = height * GAP_SHARE;
 	const align = layout === "left" ? "flex-start" : "center";
 	const text = (className: string, content: string | undefined): string =>

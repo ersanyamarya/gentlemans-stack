@@ -69,7 +69,8 @@ object or a list, each with a size, so one config makes every banner an app or s
 }
 ```
 
-`layout` is `centre` (the default) or `left`, and `tone` is `dark` (the default) or `light`. The eyebrow is the accent colour in the
+`layout` is `centre` (the default) or `left`, `tone` is `dark` (the default) or `light`, and `size` is the lockup's share of the
+height (0.3 by default). The eyebrow is the accent colour in the
 `mono` token font, the tagline the secondary text colour, and every size follows the banner's height. The banner is opaque
 because the places that show one (the Android TV launcher, a store) need a ground. The share card is the same idea with a
 headline and a footer at one fixed size.
