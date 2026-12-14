@@ -20,11 +20,12 @@ using it. If a task seems to need a commit, stop and ask.
 
 - One phase per coordinator session, in order. Within Phases 2 to 5, do one project at a time and finish its row group
   before starting the next. Tick a task's box (`[ ]` → `[x]`) in this file when the task finishes; the file stays uncommitted like everything else.
-- Branching (changed 2026-12-14): each project is its own git repo. The `brand-from-stack` branches are merged and deleted. One
-  branch per repo for all remaining phases (decided later the same day): `git checkout main && git pull`, then `git checkout -b brand-rollout`. **Never commit, push or
-  merge unprompted** (see the hard rule above). Every project's last step: show the diff (`git status`, `git diff --stat`, and the
-  changed images), the user approves the work, then commit in logical pieces when the user says so. When the user asks to push
-  and merge: push the branch, fast-forward `main` (`git merge --ff-only`), push `main`, delete the branch locally and on the remote.
+- Branching (final rule, 2026-12-14): each project is its own git repo, and the whole plan lives on one branch per repo,
+  `brand-rollout`, cut from an up-to-date `main` (`git checkout main && git pull`, then `git checkout -b brand-rollout`). Commit in
+  logical pieces on that branch as work is done, with the user's go-ahead for each phase. **Do not merge any `brand-rollout`
+  branch into `main` until every phase of this plan is complete and the user says so**; until then `main` stays as it was.
+  Nothing is pushed unless the user asks. When the plan is complete and the user asks: push each branch, fast-forward `main`
+  (`git merge --ff-only`), push `main`, and delete the branch locally and on the remote.
 - **Model column:** `claude-agent/haiku` mechanical, `claude-agent/sonnet` normal implementation, `claude-agent/opus` only for:
   - Phase 2, squadcred sync: 141 kit files are behind and `--force` overwrites hand edits. A project change lost in a large
     diff is hard to spot in review and hard to undo after more work lands.
@@ -214,7 +215,7 @@ approved the mark and the regenerated icons, and the work stays uncommitted for 
 need no private copy of the generator.
 **Done when:** in each project, `pnpm install`, `pnpm brand`, `pnpm brand --check`, `node scripts/sync-from-stack.mjs
 --check` and `flutter analyze` pass, and `.claude/skills/flutter-brand-icons` is gone. The user has approved the icons, and
-each branch is committed once approved (pushed and merged only when the user asks).
+each branch is committed on the project's `brand-rollout` branch once approved (merged to `main` only when the whole plan is complete).
 
 | Done | Task | Model |
 |---|---|---|
@@ -229,7 +230,7 @@ each branch is committed once approved (pushed and merged only when the user ask
 without changing their package manager or their other tooling.
 **Done when:** in each project, the brand script runs and its `--check` passes, `node scripts/sync-from-stack.mjs --check`
 passes, and the project's own recorded build command still passes. The user has approved the favicons, and each branch is
-committed once approved (pushed and merged only when the user asks). arya-folio and nisha-portfolio change nothing but brand files.
+committed on the project's `brand-rollout` branch once approved (merged to `main` only when the whole plan is complete). arya-folio and nisha-portfolio change nothing but brand files.
 
 | Done | Task | Model |
 |---|---|---|
@@ -247,7 +248,7 @@ footprint, even though the tool does not write Gradle or Xcode asset files.
 **Done when:** in each project, `pnpm brand --check` and `node scripts/sync-from-stack.mjs --check` pass, and the project's
 recorded build command passes. **A person has opened the app in Android Studio or Xcode, checked the icon at every size
 the platform shows (launcher, adaptive and round on Android, the Dock and Finder on macOS), and approved it.** Each branch is
-committed once approved (pushed and merged only when the user asks). This is the riskiest phase: an icon set can build cleanly and still look wrong.
+committed on the project's `brand-rollout` branch once approved (merged to `main` only when the whole plan is complete). This is the riskiest phase: an icon set can build cleanly and still look wrong.
 
 | Done | Task | Model |
 |---|---|---|
@@ -342,3 +343,4 @@ Generator copies: the stack's `tools/image-gen-tools/flutter/generate-brand-icon
 | 2026-12-14 | Decisions at the Phase 4 and 5 gates (the user): arya-folio is traced and adopted; nisha-portfolio's NK is outlined from Playfair Display (SIL OFL) and adopted; agentry-labs is not adopted (no root `package.json` there); the native export design is approved; nearpane first kept its own generator (adopted later the same day, see below). |
 | 2026-12-14 | netwrite's lint was moved to Ultracite's standard rules (no overrides; the code fixed, 9 commits) because the dependency update had made it red; commit-gpt's `tsconfig.json` got `"include": ["src"]` so the brand tool's TypeScript is not compiled into the extension. |
 | 2026-12-14 | The user asked for both extensions after the rollout: a secondary (`#0000FF`) and tertiary (`#00FF00`) colour role in the mark with token names in `brand.config.json`, and a `banner` target (the lockup with an optional eyebrow and tagline, any size, one or a list) with `size`, `layout` and `tone`; plus `accentName: false` for a brand whose name is not coloured. Output for two-colour marks is byte-identical, so the 11 adopted projects only took a sync commit. nearpane moved onto the tool (above) and OpenCouch's TV banner is now a `banner` with the tagline Home · Services · Entities. |
+| 2026-12-14 | Final branching rule (the user): every repo keeps one `brand-rollout` branch for the whole plan, commits go only there, and nothing is merged to `main` until all phases are done and the user says so. The earlier rule of merging after each phase is withdrawn. Open before the merge: the user's own check of the OpenCouch launcher in Android Studio and the murmur icon in Xcode (at every size the platform shows). |
