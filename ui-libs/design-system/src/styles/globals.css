@@ -62,13 +62,17 @@
 @layer base {
 	* {
 		@apply border-border outline-ring/50;
-		scrollbar-color: color-mix(
-				in oklab,
-				var(--muted-foreground) 45%,
-				transparent
-			)
-			transparent;
-		scrollbar-width: thin;
+	}
+	@supports (scrollbar-width: thin) {
+		* {
+			scrollbar-color: color-mix(
+					in oklab,
+					var(--muted-foreground) 45%,
+					transparent
+				)
+				transparent;
+			scrollbar-width: thin;
+		}
 	}
 	body {
 		font-family: var(--font-sans);
@@ -76,6 +80,7 @@
 		@apply bg-background text-foreground antialiased;
 	}
 	/* Browser surfaces carry the palette too: selection, scrollbars and numerals in tables. */
+	/* biome-ignore lint/suspicious/useBaseline: only recolours the selection, and the browser default shows without it */
 	::selection {
 		background: color-mix(in oklab, var(--primary) 28%, transparent);
 	}

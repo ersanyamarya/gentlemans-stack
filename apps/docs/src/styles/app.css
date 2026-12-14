@@ -20,12 +20,15 @@ h3 {
 }
 
 /* Browser surfaces: selection, focus and scrollbars carry the signal color instead of browser defaults. */
+/* biome-ignore lint/suspicious/useBaseline: only recolours the selection, and the browser default shows without it */
 ::selection {
 	background: color-mix(in oklab, var(--primary) 28%, transparent);
 }
 
-html {
-	scrollbar-color: var(--border) transparent;
+@supports (scrollbar-color: auto) {
+	html {
+		scrollbar-color: var(--border) transparent;
+	}
 }
 
 :focus-visible {

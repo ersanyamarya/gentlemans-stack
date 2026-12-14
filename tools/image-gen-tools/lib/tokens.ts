@@ -71,7 +71,7 @@ export const loadBrand = (repoRoot: string, brand: Config["brand"]): Brand => {
 
 	return {
 		fontFaces,
-		fontFamily: `"${font.family}", ui-sans-serif, system-ui, sans-serif`,
+		fontFamily: `"${font.family}", system-ui, sans-serif`,
 		palette: { dark: toneColors("dark"), light: toneColors("light") },
 	};
 };
