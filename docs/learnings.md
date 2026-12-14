@@ -12,7 +12,7 @@ one approach beat another go to trail (`trail note`, saved in `.trail/learnings/
 New entries go at the top. Keep each one short: what was learned, and why it matters. Delete an entry once the code or
 another doc states it or it stops being true.
 
-## 2026-12-14 — Adopting the brand tool in twelve projects
+## 2026-12-14 — Adopting the brand tool in thirteen projects
 
 - A formatter run is not a no-op in another repo: `ultracite fix` on netwrite rewrote 39 workflows, docs and html files. When a
   project adopts the tool, run Biome only on files you meant to change, or revert the rest, and keep the synced files and the
@@ -24,6 +24,9 @@ another doc states it or it stops being true.
   side with the original. A variable font outlines at a chosen weight with opentype.js (`font.variation.set({ wght: 800 })`).
 - `bun`, `npm` and `pnpm` all accept the tool with plain pinned dependencies. `bun add` can re-hoist unrelated packages in the
   lockfile (`ajv-keywords` in nisha-portfolio), which is harmless if the build passes.
+- A brand whose name is not coloured (nearpane's white `nearpane`) sets `"accentName": false`; and a mark with an outline in a
+  colour that vanishes on the dark ground (ink on ink) gives the outline its own role with `#00FF00` and a token, rather than
+  a stroke.
 - `pnpm brand --check` on a project whose `brand` script chains an export passes `--check` only to the last command. Give such a
   project a `brand:check` script that runs the tool alone.
 

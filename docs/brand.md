@@ -118,7 +118,7 @@ A project built on the stack keeps the same layout: replace `docs/brand/mark.svg
 `brand.config.json` to each app that needs files, and run `pnpm brand`. `node scripts/init-project.mjs` renames the project's
 text but does not redraw the logo, so replacing the mark is the step that makes the project look like yours.
 
-Any other project, whatever its stack, adopts the tool by syncing it. The recipe, proven on twelve projects (see the
+Any other project, whatever its stack, adopts the tool by syncing it. The recipe, proven on thirteen projects (see the
 [rollout plan](brand-rollout-plan.md)):
 
 1. **Sync.** A `stack-sync.json` with `paths` `scripts/lib/help.mjs`, `scripts/sync-from-stack.mjs` and `tools/image-gen-tools`,
@@ -147,9 +147,10 @@ and a browser extension's PNGs are written by one small script in the project (`
 script, reading `docs/brand/mark.svg` and the tokens, and naming every file it writes in its header comment. The project
 never keeps a second hand-made logo.
 
-**When not to adopt.** A project that already draws all its assets from one source SVG and whose mark has more than two colours
-or outlined strokes (nearpane's two screens) keeps its own generator; the stack's two-colour mark would lose detail. Say so in
-the project's brand doc.
+**When not to adopt.** A mark with gradients, photographic detail or more than four flat colours cannot be recoloured by the
+tool. A project with such a mark and its own generator that already draws everything from one source keeps it, and says so in its
+brand doc. Outlined strokes are not a reason: draw the outline as filled shapes in a third colour (nearpane's two screens and
+their outline), and a banner or a splash with a tagline comes from the `banner` target.
 
 ## Why it's this way
 
