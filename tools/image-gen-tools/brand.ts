@@ -74,7 +74,7 @@ for (const { data, file } of outputs) {
 }
 
 const flutterAvailable = spawnSync("flutter", ["--version"], { stdio: "ignore" }).status === 0;
-const generator = path.join(REPO_ROOT, ".claude/skills/flutter-brand-icons/assets/tool/generate-brand-icons.mjs");
+const generator = path.join(REPO_ROOT, "tools/image-gen-tools/flutter/generate-brand-icons.mjs");
 for (const config of args.has("--skip-flutter") ? [] : flutterConfigs) {
 	const result = spawnSync("node", [generator, "--config", config, ...(flutterAvailable ? [] : ["--skip-flutter"])], {
 		cwd: REPO_ROOT,

@@ -14,7 +14,7 @@ the steps to change anything, is [brand.md](../brand.md), published on the docs 
 
 ```bash
 pnpm brand                    # write every file; also the Flutter icons and splash when the Flutter SDK is installed
-pnpm brand --skip-flutter     # leave the Flutter assets alone
+pnpm brand --skip-flutter     # leave the Flutter assets alone (the generator is tools/image-gen-tools/flutter/)
 pnpm brand --check            # write nothing; fail if a generated text file differs from what is committed
 ```
 

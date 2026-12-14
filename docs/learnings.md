@@ -14,6 +14,22 @@ another doc states it or it stops being true.
 
 ---
 
+## 2026-12-14 — The Flutter icon generator was an untracked symlink, so nothing could sync it
+
+- `pnpm brand` ran `.claude/skills/flutter-brand-icons/assets/tool/generate-brand-icons.mjs`, and in this repo that folder is a
+  symlink into a personal skill shelf. Git does not track what is behind a symlink, so `sync-from-stack` never delivered it:
+  `pnpm brand` worked on one machine only, and a project that synced `tools/image-gen-tools` had no Flutter step.
+- The script now lives in `tools/image-gen-tools/flutter/`, a copy of the agentry-labs skill's script with an origin comment. The
+  skill stays self-contained (other people use it outside this stack), so it is the source: fix the script there, then copy it
+  here. Biome ignores the copy: `ultracite fix` reformatted it (quotes, import order), so it stopped matching its source.
+  A project that syncs the tool needs the same `!tools/image-gen-tools/flutter` ignore in its `biome.jsonc`.
+
+## 2026-12-14 — A new stack file is invisible to `sync-from-stack` until git knows it
+
+`sync-from-stack` lists files with `git ls-files`, then reads them from disk. An edited tracked file syncs with its uncommitted
+content, but a new untracked file does not appear until `git add -N` (it records the file, stages nothing). The lock file records
+the stack's HEAD SHA, so it can look older than the synced content while the stack is uncommitted.
+
 ## 2026-12-13 — The e2e deletes the accounts it creates
 
 - **Every run used to leave its users, workspaces and todos in MongoDB** (a local database held 160 throwaway accounts and 300

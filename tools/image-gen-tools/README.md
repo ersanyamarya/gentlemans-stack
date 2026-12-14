@@ -17,7 +17,7 @@ Node (type stripping runs `.ts` files directly, no build step). The reasoning is
 | You need | Where | Notes |
 | --- | --- | --- |
 | Config | `apps/<app>/image-gen.config.json` | Schema and an example: [Config](#config). `todo-mobile` has one. |
-| App icon PNGs | `apps/<app>/assets/icon/light.png`, `dark.png` | Made by `flutter-brand-icons`; read only here. |
+| App icon PNGs | `apps/<app>/assets/icon/light.png`, `dark.png` | Made by `pnpm brand` (the `flutter-brand-icons` generator); read only here. |
 | Logo SVG | `docs/brand/mark.svg` (set `app.icon.logo` to its path from the app) | A square with no padding and two flat fills. `website` draws the favicons from it. |
 | Capture test files | `integration_test/capture_test.dart`, `test_driver/integration_test.dart` | Written by the `mobile-app` generator (a later step). |
 | Simulators, Mac | Booted iPhone and iPad simulators; Xcode; Flutter | `capture` drives each device in `capture.devices`. |
@@ -119,7 +119,9 @@ has.
 ## Not covered
 
 - Android video (`record-android.ts`) stays in mqtizer.
-- Brand icons and splash: `flutter-brand-icons` owns them, and `pnpm brand` runs it.
+- Brand icons and splash: `flutter/generate-brand-icons.mjs` makes them and `pnpm brand` runs it. That file is a copy of the
+  agentry-labs `flutter-brand-icons` skill's script, kept identical to its source and excluded from Biome. Fix the skill's script
+  first, then copy it here.
 - The capture test files (`mobile-app` generator) and the skills that run this tool.
 
 ## Commands

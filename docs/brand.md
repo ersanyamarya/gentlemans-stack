@@ -99,4 +99,7 @@ text but does not redraw the logo, so replacing the mark is the step that makes 
 
 - `docs/brand/` holds the sources and the generated SVGs; its [README](brand/README.md) is the short reference.
 - `tools/image-gen-tools/brand.ts` is the orchestrator, with one generator per target in `tools/image-gen-tools/lib/brand/`.
+- `tools/image-gen-tools/flutter/generate-brand-icons.mjs` draws the Flutter launcher icons and native splash. It is a tracked copy of
+  the agentry-labs `flutter-brand-icons` skill's script, so `sync-from-stack` delivers it to every project that syncs
+  `tools/image-gen-tools`. The skill is the source; fix it there first, then copy it here.
 - The visual direction is in the root [DESIGN.md](../DESIGN.md) and the voice in [voice.md](brand/voice.md).
