@@ -97,6 +97,7 @@ function FieldContent({ className, ...props }: React.ComponentProps<"div">) {
 
 function FieldLabel({ className, ...props }: React.ComponentProps<typeof Label>) {
 	return (
+		// biome-ignore lint/a11y/noLabelWithoutControl: the caller passes `htmlFor` or wraps a control through the props
 		<Label
 			className={cn(
 				"group/field-label peer/field-label flex w-fit gap-2 leading-snug group-data-[disabled=true]/field:opacity-50",

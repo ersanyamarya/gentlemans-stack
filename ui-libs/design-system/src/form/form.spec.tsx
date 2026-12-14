@@ -16,7 +16,13 @@ const schema = z.object({
 	role: z.string().min(1, "Pick a role"),
 });
 
-type Values = { accepted: boolean; age: number | undefined; email: string; password: string; role: string };
+type Values = {
+	accepted: boolean;
+	age: number | undefined;
+	email: string;
+	password: string;
+	role: string;
+};
 
 const defaultValues: Values = { accepted: false, age: undefined, email: "", password: "", role: "member" };
 const roles = [
@@ -109,28 +115,28 @@ describe("useAppForm", () => {
 	});
 });
 
+const emailSchema = z.object({ email: z.email("Enter a valid email") });
+const fieldValidators = { onBlur: z.email("Field says invalid") };
+
+const EmailForm = ({ fieldLevel = false, showErrors }: { fieldLevel?: boolean; showErrors?: ShowErrors }) => {
+	const form = useAppForm({
+		defaultValues: { email: "" },
+		validators: fieldLevel ? undefined : { onChange: emailSchema },
+	});
+
+	return (
+		<form.AppForm>
+			<form.Form>
+				<form.AppField name="email" validators={fieldLevel ? fieldValidators : undefined}>
+					{(field) => <field.Text label="Email" showErrors={showErrors} />}
+				</form.AppField>
+				<form.SubmitButton>Save</form.SubmitButton>
+			</form.Form>
+		</form.AppForm>
+	);
+};
+
 describe("showErrors", () => {
-	const emailSchema = z.object({ email: z.email("Enter a valid email") });
-	const fieldValidators = { onBlur: z.email("Field says invalid") };
-
-	const EmailForm = ({ fieldLevel = false, showErrors }: { fieldLevel?: boolean; showErrors?: ShowErrors }) => {
-		const form = useAppForm({
-			defaultValues: { email: "" },
-			validators: fieldLevel ? undefined : { onChange: emailSchema },
-		});
-
-		return (
-			<form.AppForm>
-				<form.Form>
-					<form.AppField name="email" validators={fieldLevel ? fieldValidators : undefined}>
-						{(field) => <field.Text label="Email" showErrors={showErrors} />}
-					</form.AppField>
-					<form.SubmitButton>Save</form.SubmitButton>
-				</form.Form>
-			</form.AppForm>
-		);
-	};
-
 	const typeInvalid = () => {
 		fireEvent.change(screen.getByLabelText("Email"), { target: { value: "nope" } });
 	};
@@ -188,56 +194,58 @@ describe("showErrors", () => {
 	});
 });
 
-describe("field.Array", () => {
-	const inviteSchema = z.object({
-		invites: z
-			.array(z.object({ email: z.email("Enter a valid email"), role: z.string() }))
-			.min(1, "Add at least one invite")
-			.max(3),
+const inviteSchema = z.object({
+	invites: z
+		.array(z.object({ email: z.email("Enter a valid email"), role: z.string() }))
+		.min(1, "Add at least one invite")
+		.max(3),
+});
+type Invites = {
+	invites: { email: string; role: string }[];
+};
+const newInvite = { email: "", role: "member" };
+
+const Invite = ({ initial, onSubmit }: { initial: Invites["invites"]; onSubmit: (values: Invites) => void }) => {
+	const form = useAppForm({
+		defaultValues: { invites: initial },
+		onSubmit: ({ value }) => onSubmit(value),
+		validators: { onChange: inviteSchema },
 	});
-	type Invites = { invites: { email: string; role: string }[] };
-	const newInvite = { email: "", role: "member" };
 
-	const Invite = ({ initial, onSubmit }: { initial: Invites["invites"]; onSubmit: (values: Invites) => void }) => {
-		const form = useAppForm({
-			defaultValues: { invites: initial },
-			onSubmit: ({ value }) => onSubmit(value),
-			validators: { onChange: inviteSchema },
-		});
+	return (
+		<form.AppForm>
+			<form.Form>
+				<form.AppField mode="array" name="invites">
+					{(field) => (
+						<field.Array
+							addLabel="Add invite"
+							label="Invites"
+							max={3}
+							moveDownLabel="Move down"
+							moveUpLabel="Move up"
+							newItem={newInvite}
+							removeLabel="Remove"
+						>
+							{(index) => (
+								<>
+									<form.AppField name={`invites[${index}].email`}>
+										{(f) => <f.Text hideLabel label={`Email ${index + 1}`} />}
+									</form.AppField>
+									<form.AppField name={`invites[${index}].role`}>
+										{(f) => <f.Select hideLabel label={`Role ${index + 1}`} options={roles} variant="select" />}
+									</form.AppField>
+								</>
+							)}
+						</field.Array>
+					)}
+				</form.AppField>
+				<form.SubmitButton>Send</form.SubmitButton>
+			</form.Form>
+		</form.AppForm>
+	);
+};
 
-		return (
-			<form.AppForm>
-				<form.Form>
-					<form.AppField mode="array" name="invites">
-						{(field) => (
-							<field.Array
-								addLabel="Add invite"
-								label="Invites"
-								max={3}
-								moveDownLabel="Move down"
-								moveUpLabel="Move up"
-								newItem={newInvite}
-								removeLabel="Remove"
-							>
-								{(index) => (
-									<>
-										<form.AppField name={`invites[${index}].email`}>
-											{(f) => <f.Text hideLabel label={`Email ${index + 1}`} />}
-										</form.AppField>
-										<form.AppField name={`invites[${index}].role`}>
-											{(f) => <f.Select hideLabel label={`Role ${index + 1}`} options={roles} variant="select" />}
-										</form.AppField>
-									</>
-								)}
-							</field.Array>
-						)}
-					</form.AppField>
-					<form.SubmitButton>Send</form.SubmitButton>
-				</form.Form>
-			</form.AppForm>
-		);
-	};
-
+describe("field.Array", () => {
 	it("adds object rows, edits them, reorders and submits the values in order", async () => {
 		const onSubmit = vi.fn();
 		render(<Invite initial={[{ email: "a@example.com", role: "member" }]} onSubmit={onSubmit} />);
@@ -279,42 +287,42 @@ describe("field.Array", () => {
 	});
 });
 
-describe("field.MultiSelect and field.Tags", () => {
-	const listSchema = z.object({
-		labels: z.array(z.string()).min(1, "Add a label"),
-		roles: z.array(z.string()).min(1, "Pick a role"),
+const listSchema = z.object({
+	labels: z.array(z.string()).min(1, "Add a label"),
+	roles: z.array(z.string()).min(1, "Pick a role"),
+});
+const lists = { labels: [] as string[], roles: [] as string[] };
+
+const Lists = ({ onSubmit }: { onSubmit: (values: typeof lists) => void }) => {
+	const form = useAppForm({
+		defaultValues: lists,
+		onSubmit: ({ value }) => onSubmit(value),
+		validators: { onChange: listSchema },
 	});
-	const lists = { labels: [] as string[], roles: [] as string[] };
 
-	const Lists = ({ onSubmit }: { onSubmit: (values: typeof lists) => void }) => {
-		const form = useAppForm({
-			defaultValues: lists,
-			onSubmit: ({ value }) => onSubmit(value),
-			validators: { onChange: listSchema },
-		});
+	return (
+		<form.AppForm>
+			<form.Form>
+				<form.AppField name="roles">
+					{(field) => (
+						<field.MultiSelect
+							emptyLabel="None"
+							label="Roles"
+							options={roles}
+							placeholder="Choose roles"
+							removeLabel="Remove"
+							searchPlaceholder="Search roles"
+						/>
+					)}
+				</form.AppField>
+				<form.AppField name="labels">{(field) => <field.Tags label="Labels" removeLabel="Remove tag" />}</form.AppField>
+				<form.SubmitButton>Save</form.SubmitButton>
+			</form.Form>
+		</form.AppForm>
+	);
+};
 
-		return (
-			<form.AppForm>
-				<form.Form>
-					<form.AppField name="roles">
-						{(field) => (
-							<field.MultiSelect
-								emptyLabel="None"
-								label="Roles"
-								options={roles}
-								placeholder="Choose roles"
-								removeLabel="Remove"
-								searchPlaceholder="Search roles"
-							/>
-						)}
-					</form.AppField>
-					<form.AppField name="labels">{(field) => <field.Tags label="Labels" removeLabel="Remove tag" />}</form.AppField>
-					<form.SubmitButton>Save</form.SubmitButton>
-				</form.Form>
-			</form.AppForm>
-		);
-	};
-
+describe("field.MultiSelect and field.Tags", () => {
 	it("shows both fields' errors on submit, then submits the chosen values", async () => {
 		const onSubmit = vi.fn();
 		render(<Lists onSubmit={onSubmit} />);

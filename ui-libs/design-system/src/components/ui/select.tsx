@@ -82,6 +82,7 @@ function SelectContent({
 
 function SelectLabel({ className, ...props }: React.ComponentProps<typeof SelectPrimitive.Label>) {
 	return (
+		// biome-ignore lint/a11y/noLabelWithoutControl: Radix renders a group heading here, not a form label
 		<SelectPrimitive.Label
 			className={cn("text-muted-foreground px-2 py-1.5 text-xs", className)}
 			data-slot="select-label"

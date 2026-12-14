@@ -22,12 +22,12 @@ const SIDEBAR_WIDTH_ICON = "3rem";
 const SIDEBAR_KEYBOARD_SHORTCUT = "b";
 
 type SidebarContextProps = {
-	state: "expanded" | "collapsed";
-	open: boolean;
-	setOpen: (open: boolean) => void;
-	openMobile: boolean;
-	setOpenMobile: (open: boolean) => void;
 	isMobile: boolean;
+	open: boolean;
+	openMobile: boolean;
+	setOpen: (open: boolean) => void;
+	setOpenMobile: (open: boolean) => void;
+	state: "expanded" | "collapsed";
 	toggleSidebar: () => void;
 };
 
@@ -72,6 +72,7 @@ function SidebarProvider({
 			}
 
 			// This sets the cookie to keep the sidebar state.
+			// biome-ignore lint/suspicious/noDocumentCookie: the Cookie Store API is missing in Firefox, and a plain cookie is all the server needs
 			document.cookie = `${SIDEBAR_COOKIE_NAME}=${openState}; path=/; max-age=${SIDEBAR_COOKIE_MAX_AGE}`;
 		},
 		[setOpenProp, open]
@@ -79,8 +80,8 @@ function SidebarProvider({
 
 	// Helper to toggle the sidebar.
 	const toggleSidebar = React.useCallback(
-		() => (isMobile ? setOpenMobile((open) => !open) : setOpen((open) => !open)),
-		[isMobile, setOpen, setOpenMobile]
+		() => (isMobile ? setOpenMobile((current) => !current) : setOpen((current) => !current)),
+		[isMobile, setOpen]
 	);
 
 	// Adds a keyboard shortcut to toggle the sidebar.
@@ -110,7 +111,7 @@ function SidebarProvider({
 			state,
 			toggleSidebar,
 		}),
-		[state, open, setOpen, isMobile, openMobile, setOpenMobile, toggleSidebar]
+		[state, open, setOpen, isMobile, openMobile, toggleSidebar]
 	);
 
 	return (
@@ -236,16 +237,20 @@ function Sidebar({
 
 function SidebarTrigger({ className, onClick, ...props }: React.ComponentProps<typeof Button>) {
 	const { toggleSidebar } = useSidebar();
+	const handleClick = React.useCallback(
+		(event: React.MouseEvent<HTMLButtonElement>) => {
+			onClick?.(event);
+			toggleSidebar();
+		},
+		[onClick, toggleSidebar]
+	);
 
 	return (
 		<Button
 			className={cn("size-7", className)}
 			data-sidebar="trigger"
 			data-slot="sidebar-trigger"
-			onClick={(event) => {
-				onClick?.(event);
-				toggleSidebar();
-			}}
+			onClick={handleClick}
 			size="icon"
 			variant="ghost"
 			{...props}
@@ -536,7 +541,7 @@ function SidebarMenuSkeleton({
 			data-slot="sidebar-menu-skeleton"
 			{...props}
 		>
-			{showIcon && <Skeleton className="size-4 rounded-md" data-sidebar="menu-skeleton-icon" />}
+			{showIcon ? <Skeleton className="size-4 rounded-md" data-sidebar="menu-skeleton-icon" /> : null}
 			<Skeleton
 				className="h-4 max-w-(--skeleton-width) flex-1"
 				data-sidebar="menu-skeleton-text"
