@@ -44,7 +44,7 @@ catalog:
   storybook: ^11.0.5
   "@storybook/react-vite": ^11.0.5
   "@storybook/addon-docs": ^11.0.5
-  jsdom: ^31.2.0
+  jsdom: ^31.3.0
   mongodb-memory-server: ^12.0.0
   "@testing-library/react": ^16.3.3
   "@testing-library/dom": ^10.4.2
@@ -54,7 +54,7 @@ catalog:
   "@babel/preset-react": ^8.1.5
   jiti: ^2.7.0
   esbuild: ^0.28.2
-  rimraf: ^6.1.4
+  rimraf: ^6.1.5
   "@types/node": ^26.6.12
 
   # Backend runtime
@@ -130,7 +130,7 @@ catalog:
 
   # Design system
   date-fns: ^4.4.0
-  react-day-picker: ^10.0.2
+  react-day-picker: ^10.0.3
   tailwindcss: ^4.3.5
   "@tailwindcss/vite": ^4.3.5
   radix-ui: ^1.8.4
@@ -143,9 +143,9 @@ catalog:
   sonner: ^2.0.8
 
   # Docs site
-  fumadocs-core: 16.20.4
+  fumadocs-core: 16.20.5
   fumadocs-mdx: ^16.1.2
-  fumadocs-ui: 16.20.4
+  fumadocs-ui: 16.20.5
   gh-pages: 6.3.0
   gsap: 3.15.1
   "@types/mdx": ^2.0.14
@@ -163,6 +163,6 @@ catalog:
   typescript: ~6.0.3
   lefthook: ^2.3.2
   ioredis: ^6.1.1
-  opentype.js: ^2.0.1
+  opentype.js: 2.0.1
 patchedDependencies:
   "@tanstack/start-static-server-functions@1.167.45": patches/@tanstack__start-static-server-functions@1.167.45.patch

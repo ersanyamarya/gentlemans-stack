@@ -12,6 +12,17 @@ one approach beat another go to trail (`trail note`, saved in `.trail/learnings/
 New entries go at the top. Keep each one short: what was learned, and why it matters. Delete an entry once the code or
 another doc states it or it stops being true.
 
+## 2026-12-14 — Held-back packages after the follow-ups update
+
+- `opentype.js` stays at exactly `2.0.1`. `2.0.2` outlines the brand name with different path data, so `pnpm brand --check` fails on
+  `lockup.svg`, `wordmark.svg` and the React logo, and every adopted project would regenerate its lockups. Bump it only together
+  with a `pnpm brand` run in the stack and a re-sync of the 13 projects.
+- TypeScript stays at `~6.0.3` in Nx projects: Nx 24.1.1 declares `typescript` `^5.8 || ^6.0`, so 7.x is unsupported there. Projects
+  without Nx may use 7.
+- `mongodb` stays with mongoose (see `.github/dependabot.yml`).
+
+---
+
 ## 2026-12-14 — Adopting the brand tool in thirteen projects
 
 - A formatter run is not a no-op in another repo: `ultracite fix` on netwrite rewrote 39 workflows, docs and html files. When a
