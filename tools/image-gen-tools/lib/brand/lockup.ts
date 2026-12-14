@@ -106,15 +106,19 @@ export const lockupInline = (lockup: Lockup, colors: { readonly accent: string; 
 	return `<svg viewBox="0 0 ${lockup.width} ${lockup.height}" xmlns="http://www.w3.org/2000/svg">${body}<path d="${lockup.inkPath}" fill="${colors.ink}"/><path d="${lockup.signalPath}" fill="${colors.accent}"/></svg>`;
 };
 
-/** docs/brand/wordmark.svg: the name alone, flat like the mark (black, and red for the accent word), for the Flutter splash. */
+/**
+ * docs/brand/wordmark.svg: the name alone, flat like the mark (black, and red for the accent word), for the Flutter splash.
+ * A one-word name has no accent word, so all of it is black: the splash then draws it in one colour, not in the accent's.
+ */
 export const wordmarkSvg = (identity: Identity, lockup: Lockup): string => {
+	const signalFill = lockup.inkPath ? "#FF0000" : "#000000";
 	const capTop = BASELINE - Math.ceil(FONT_SIZE * 0.75);
 	const height = Math.ceil(FONT_SIZE * 0.75) + 2;
 	const width = lockup.width - lockup.nameX - PAD_RIGHT;
 	return `<svg viewBox="${lockup.nameX} ${capTop} ${width} ${height}" xmlns="http://www.w3.org/2000/svg">
 	<title>${identity.name}</title>
 	<path d="${lockup.inkPath}" fill="#000000" />
-	<path d="${lockup.signalPath}" fill="#FF0000" />
+	<path d="${lockup.signalPath}" fill="${signalFill}" />
 </svg>
 `;
 };

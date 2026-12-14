@@ -51,7 +51,8 @@ Only two kinds of file are made by hand. Everything else is generated, including
 ## The wordmark and the lockup
 
 You do not draw either. They are the name from `brand.config.json`, set in the font the `sans` token names and outlined to paths,
-so they look the same without the font installed. The last word takes the accent colour.
+so they look the same without the font installed. The last word takes the accent colour. A one-word name is all accent in the
+lockup and all ink in the wordmark, so the splash draws it in a single colour.
 
 - The **lockup** is the mark plus the name, for headers, the share card and Storybook.
 - The **wordmark** is the name alone, used under the icon on the Flutter splash.
