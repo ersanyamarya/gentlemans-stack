@@ -44,14 +44,16 @@ export const bannerPng = async (args: {
 }): Promise<Buffer> => {
 	const { identity, lockup, options, repoRoot } = args;
 	const { height, layout, tone, width } = options;
-	const sans = tokenFont(repoRoot, "sans");
-	const mono = (() => {
+	// The tagline and eyebrow use the mono font and the rest the sans one; a brand with only one of them uses it for both.
+	const fontOr = (key: string, fallback: string): ReturnType<typeof tokenFont> => {
 		try {
-			return tokenFont(repoRoot, "mono");
+			return tokenFont(repoRoot, key);
 		} catch {
-			return sans;
+			return tokenFont(repoRoot, fallback);
 		}
-	})();
+	};
+	const sans = fontOr("sans", "mono");
+	const mono = fontOr("mono", "sans");
 	const tokens = JSON.parse(fs.readFileSync(path.join(repoRoot, "ui-libs/design-tokens/src/tokens.json"), "utf8")) as {
 		color: Record<"dark" | "light", Record<string, string>>;
 	};
