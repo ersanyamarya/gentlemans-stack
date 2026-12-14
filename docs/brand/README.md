@@ -5,8 +5,8 @@ the steps to change anything, is [brand.md](../brand.md), published on the docs 
 
 | File | What it is | Edited by |
 | --- | --- | --- |
-| `mark.svg` | The mark: a square with no padding and a transparent background, flat, with two placeholder fills. | A person |
-| `brand.config.json` | The brand's name, the mark file, the font and the two colours, as token names. | A person |
+| `mark.svg` | The mark: a square with no padding and a transparent background, flat, with up to four placeholder fills (black, red, blue, green). | A person |
+| `brand.config.json` | The brand's name, the mark file, the font and the colours (ink and accent, and a secondary and tertiary when the mark uses them), as token names. | A person |
 | `logo.svg` | The mark rendered in the brand's light colours, with plain fills and no CSS, for external systems (store listings, chat apps, slide tools). | `pnpm brand` |
 | `lockup.svg` | The mark with the name beside it, the name outlined from the token font. | `pnpm brand` |
 | `wordmark.svg` | The name alone, for the Flutter splash. | `pnpm brand` |

@@ -32,6 +32,7 @@ Only two kinds of file are made by hand. Everything else is generated, including
 | --- | --- | --- |
 | `favicons` | `favicon.svg`, `favicon.ico`, `apple-touch-icon.png` | `apps/docs`, `apps/todo-ui` |
 | `shareCard` | A 1200 x 630 share image with the lockup and a headline | `apps/docs` |
+| `banner` | One or more banners of any size: the lockup with an optional eyebrow above and tagline below (a TV banner, a store graphic, a social header) | none yet |
 | `react` | `LogoMark` and `LogoLockup`, exported from the design system | `ui-libs/design-system` |
 | `storybook` | The sidebar lockup, the favicon and the token font CSS | `ui-libs/design-system` |
 | `apiDocs` | The favicon of the services' API reference page, as a constant | `libs/server-setup` |
@@ -44,9 +45,34 @@ Only two kinds of file are made by hand. Everything else is generated, including
   an error when the box is not square.
 - **No tile, no background, no margin.** Whatever needs breathing room or a ground adds it: the favicon tile, the Flutter
   icons, the lockup. A mark that carries its own padding is padded twice.
-- **Flat, two colours.** One fill for the shape and one for the accent. The generators swap each for a token colour, light or
-  dark, so the mark follows the theme.
+- **Flat, two to four colours.** Black is the ink and `#FF0000` the accent. A mark that needs more adds `#0000FF` for a
+  secondary colour and `#00FF00` for a tertiary one, and names a token for each in `brand.config.json`
+  (`"colors": { "accent": ..., "ink": ..., "secondary": ..., "tertiary": ... }`). The generators swap every placeholder for a
+  token colour, light or dark, so the mark follows the theme, and stop with an error when the mark uses a placeholder the config
+  does not name. A Flutter app lists the extra placeholders in `recolor` and their colours in `roles`. Outlined strokes must be
+  drawn as filled shapes. A drawing with gradients, photos or more than four colours cannot be recoloured: keep its own generator.
 - **Never copy it into an app.** An app's `brand.config.json` points at the shared file.
+
+## Banners
+
+The `banner` target draws the lockup on the brand's ground with an optional eyebrow above it and tagline below. It takes one
+object or a list, each with a size, so one config makes every banner an app or store wants:
+
+```json
+{
+  "targets": {
+    "banner": [
+      { "height": 360, "out": "app/src/main/res/drawable-nodpi/tv_banner.png", "tagline": "Home · Services · Entities", "width": 640 },
+      { "eyebrow": "Free and open", "height": 500, "layout": "left", "out": "docs/assets/store/feature-graphic.png", "tagline": "Your Mac, on any screen", "width": 1024 }
+    ]
+  }
+}
+```
+
+`layout` is `centre` (the default) or `left`, and `tone` is `dark` (the default) or `light`. The eyebrow is the accent colour in the
+`mono` token font, the tagline the secondary text colour, and every size follows the banner's height. The banner is opaque
+because the places that show one (the Android TV launcher, a store) need a ground. The share card is the same idea with a
+headline and a footer at one fixed size.
 
 ## The wordmark and the lockup
 
