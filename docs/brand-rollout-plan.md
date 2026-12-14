@@ -12,7 +12,7 @@ every phase is done, each project's icons come from its own mark through the sam
 Every "then stop" below means: leave the changes in the working tree, show the diff, and wait. Finishing a phase, getting a
 review approval, or passing a check is not permission to commit. A person who says "looks good" has approved the work, not a
 commit. This covers `git commit`, `git push`, `git stash`, `git reset`, `git rebase` and `git merge`, and it covers this plan
-file. Creating the phase branch (`brand/phase-N`, see "How to use this plan") and `git switch` are allowed, because they move no work. `git add -N` (record that a
+file. Creating the phase branch (`brand-rollout`, see "How to use this plan") and `git switch` are allowed, because they move no work. `git add -N` (record that a
 new file exists, no content staged) is needed so `sync-from-stack` can see new stack files; ask the user once, in Phase 1, before
 using it. If a task seems to need a commit, stop and ask.
 
@@ -20,8 +20,8 @@ using it. If a task seems to need a commit, stop and ask.
 
 - One phase per coordinator session, in order. Within Phases 2 to 5, do one project at a time and finish its row group
   before starting the next. Tick a task's box (`[ ]` → `[x]`) in this file when the task finishes; the file stays uncommitted like everything else.
-- Branching (changed 2026-12-14): each project is its own git repo. The `brand-from-stack` branches are merged and deleted. For
-  each phase, in each repo, `git checkout main && git pull`, then `git checkout -b brand/phase-<N>`. **Never commit, push or
+- Branching (changed 2026-12-14): each project is its own git repo. The `brand-from-stack` branches are merged and deleted. One
+  branch per repo for all remaining phases (decided later the same day): `git checkout main && git pull`, then `git checkout -b brand-rollout`. **Never commit, push or
   merge unprompted** (see the hard rule above). Every project's last step: show the diff (`git status`, `git diff --stat`, and the
   changed images), the user approves the work, then commit in logical pieces when the user says so. When the user asks to push
   and merge: push the branch, fast-forward `main` (`git merge --ff-only`), push `main`, delete the branch locally and on the remote.
@@ -171,7 +171,7 @@ On the same day the user had the seven topic branches (all but the stack and hei
 and on the remote, together with nisha-portfolio's merged `design/insta`; each of those repos now has `main` equal to `origin/main`, and a
 fresh local `brand-from-stack` branch from it. The topic branches were created from local `main`, so they carried each repo's earlier unpushed commits (nearpane 7, netwrite 14,
 router_radar 2, mqtizer5 1). (Superseded: every `brand-from-stack` branch was later merged into `main` and deleted, and each phase now
-uses its own `brand/phase-<N>` branch, see "How to use this plan".)
+uses one `brand-rollout` branch per repo, see "How to use this plan".)
 
 ## Phase 1: Vendor the Flutter icon generator into the stack
 
@@ -218,7 +218,7 @@ each branch is committed once approved (pushed and merged only when the user ask
 
 | Done | Task | Model |
 |---|---|---|
-| [ ] | **heimstream** (`~/ws/aryantriki/heimstream`, branch `brand/phase-3` from `main`; the pilot is already merged): delete the copied `.claude/skills/flutter-brand-icons/`, re-run `node scripts/sync-from-stack.mjs` so the vendored generator arrives, and run `pnpm install`, `pnpm brand` and `pnpm brand --check`. Confirm with sharp that the icons still match the pilot's output. | claude-agent/sonnet |
+| [ ] | **heimstream** (`~/ws/aryantriki/heimstream`, branch `brand-rollout` from `main`; the pilot is already merged): delete the copied `.claude/skills/flutter-brand-icons/`, re-run `node scripts/sync-from-stack.mjs` so the vendored generator arrives, and run `pnpm install`, `pnpm brand` and `pnpm brand --check`. Confirm with sharp that the icons still match the pilot's output. | claude-agent/sonnet |
 | [ ] | heimstream: check that `README.md` and `PRODUCT.md` no longer mention `tool/brand_icons` or `assets/icon/source/logo.svg`, run `flutter analyze`, and list the pilot's whole diff for the user (removed old tool, `store-icons/` moved to the root, new footprint). Get approval, then stop with it uncommitted. | claude-agent/haiku |
 | [ ] | **router_radar** (`~/ws/aryantriki/router_radar`): read `README.md` and `CLAUDE.md`, record the build and test commands, and find the current icon source (any `flutter_launcher_icons` config or art in `assets/`). | claude-agent/haiku |
 | [ ] | router_radar: add the minimal brand footprint from "Ground rules" (stack `../gentlemans-stack`, scope `@router-radar/`). Write `tokens.json` from the app's theme colours, convert or draw `docs/brand/mark.svg`, and add the root `brand.config.json` with a `flutter` target and `brand-icons.config.json`. Remove any old icon tool the same way heimstream did. Run the phase's checks, show the icons and diff, get approval, then stop with it uncommitted. | claude-agent/sonnet |
@@ -308,4 +308,4 @@ permission.
 | 2026-12-13 | This plan is not listed in `apps/docs/site-pages.json`, so it is not published on the docs site, and docs-lint does not check it as a site page. |
 | 2026-12-14 | mqtizer5 Phase 2 synced and verified (uncommitted on `brand-from-stack`): kit synced from d3a8438, catalog aligned, Ultracite 8 rules fixed in its own code, mark taken from the website logo (`docs/brand/mark.svg`, viewBox `0 0 960 960`, one colour), brand configs added, `not_a_member` added to the model, the spec and Dart client. The mark and icons await the user's approval. DeskMate's two rows are ticked: it was synced, branded and deployed on 2026-12-14. |
 | 2026-12-14 | squadcred finished: `scripts/export-brand-assets.mjs` and `docs/brand/logo/` (placeholder mark and wordmark, seven colour variants) are deleted, and the splash wordmark and the website favicons are drawn by `pnpm brand` from `mark.svg`. Moving the wordmark exposed two stack bugs, both fixed: a one-word name was painted entirely in the accent role (now plain ink), and the wordmark's box cut off descenders (now includes them). The Squiggle mascot was unused (no screen, no asset, no code), so `docs/brand/mascot/` and its Brand.md section are deleted rather than kept as an unbuilt spec. DeskMate's `docs/logo/cube-mascot.svg` is deleted too. `.impeccable` is in every repo's `.gitignore`. Rule for the remaining projects: a project is done when `docs/brand/` holds only `mark.svg`, `brand.config.json` and what `pnpm brand` writes. |
-| 2026-12-14 | Branching changed: the `brand-from-stack` branches were merged into `main`, pushed and deleted in every repo (netwrite's last, with its dependency update). Each remaining phase uses `brand/phase-<N>` per repo, cut from an up-to-date `main`, committed in logical pieces after the user approves the marks and icons, and pushed, fast-forwarded into `main` and deleted only when the user asks. The "Hard rule" still applies to commit, push and merge: they happen on request, not on phase completion. |
+| 2026-12-14 | Branching changed: the `brand-from-stack` branches were merged into `main`, pushed and deleted in every repo (netwrite's last, with its dependency update). All remaining phases use one `brand-rollout` branch per repo, cut from an up-to-date `main`, committed in logical pieces after the user approves the marks and icons, and pushed, fast-forwarded into `main` and deleted only when the user asks. The "Hard rule" still applies to commit, push and merge: they happen on request, not on phase completion. |
