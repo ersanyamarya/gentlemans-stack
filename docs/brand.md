@@ -78,7 +78,8 @@ headline and a footer at one fixed size.
 
 You do not draw either. They are the name from `brand.config.json`, set in the font the `sans` token names and outlined to paths,
 so they look the same without the font installed. The last word takes the accent colour. A one-word name is all accent in the
-lockup and all ink in the wordmark, so the splash draws it in a single colour.
+lockup and all ink in the wordmark, so the splash draws it in a single colour. Set `"accentName": false` in
+`brand.config.json` to keep the whole name in the ink, for a brand whose name is not coloured.
 
 - The **lockup** is the mark plus the name, for headers, the share card and Storybook.
 - The **wordmark** is the name alone, used under the icon on the Flutter splash.

@@ -63,9 +63,11 @@ export const buildLockup = (identity: Identity): Lockup => {
 	}
 	const font = parseFont(identity.fontFile);
 	const words = identity.name.split(" ");
-	const accentWord = words.pop() ?? "";
+	const accentWord = identity.accentName ? (words.pop() ?? "") : "";
 	const nameX = HEIGHT + GAP;
-	const lead = outline(font, words.length > 0 ? `${words.join(" ")} ` : "", nameX);
+	const leadWords = words.length > 0 ? `${words.join(" ")} ` : "";
+	const leadText = identity.accentName ? leadWords : identity.name;
+	const lead = outline(font, leadText, nameX);
 	const accent = outline(font, accentWord, lead.end);
 	const body = markBody(identity.mark);
 	return {

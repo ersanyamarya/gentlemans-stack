@@ -10,6 +10,7 @@ import { usedRoles } from "./mark.ts";
 export const BRAND_DIR = "docs/brand";
 
 const identitySchema = z.strictObject({
+	accentName: z.boolean().default(true),
 	colors: z.strictObject({
 		accent: z.string().min(1),
 		ink: z.string().min(1),
@@ -38,6 +39,8 @@ export type Tone = {
 };
 
 export type Identity = {
+	/** Whether the last word of the name takes the accent colour (the default) or the whole name stays in the ink. */
+	readonly accentName: boolean;
 	readonly dark: Tone;
 	/** Absolute path of the bold font file the name is drawn with. */
 	readonly fontFile: string;
@@ -109,6 +112,7 @@ export const readIdentity = (repoRoot: string): Identity => {
 		throw new Error(`${config.mark} uses the tertiary placeholder (#00FF00) but brand.config.json has no colors.tertiary.`);
 	}
 	return {
+		accentName: config.accentName,
 		dark: tone("dark"),
 		fontFile: path.join(repoRoot, "ui-libs/design-tokens/fonts", bold?.file ?? ""),
 		light: tone("light"),
