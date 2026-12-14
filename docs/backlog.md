@@ -99,6 +99,33 @@ The static site at gentlemans-stack.sanyamarya.com, with status badges on roadma
 
 ## IAM follow-ups
 
+### One identity story: Better Auth or Firebase (not started)
+
+The stack ships two ways to sign people in, and they do not share a contract. This is the roadmap item to make them one, or to
+let a project choose.
+
+- **Better Auth** runs in `services/iam-service`: sessions, workspaces and intent-based roles. Other services resolve callers
+  through `createIamSessionAuthProvider` (`--auth=iam`) and check roles with `createRequireIntent` ([identity.md](identity.md)).
+- **Firebase** is `platforms/gcp/auth-firebase`, an admin-SDK provider added by `--platform=gcp`. It verifies ID tokens and knows
+  nothing about workspaces or roles.
+- **The projects built on the stack went three ways.** squadcred verifies Firebase ID tokens with its own provider (the JWT
+  provider against Google's keys) and its own roles. mqtizer5 uses the `auth-firebase` package and its own roles. DeskMate keeps a
+  frozen copy of `libs/auth` with no Firebase or IAM, and pairs phones by PIN.
+- **Where it hurts.** `libs/auth` mixes the contract (`AuthProvider`, `Principal`) with IAM-shaped parts: `createRequireIntent`,
+  the `not_a_member` cause every project's `UnauthorizedReason` must list, the IAM session provider, and a dependency on
+  `libs/observability`. `libs/server-setup` imports `libs/auth`, so a project that never uses IAM still compiles all of it.
+  Every Firebase project writes its own workspace and role code, and [identity.md](identity.md) describes only the Better Auth path.
+- **Options for the proposal.**
+  1. Split `libs/auth` first, whichever way follows: a core with the provider contract and the principal, and optional packages
+     for IAM sessions and intent guards (`auth-iam`) and for Firebase (`auth-firebase`), so a project syncs only what it uses and
+     the core needs no `not_a_member` or observability.
+  2. Unify: one membership and role model behind the same contract, with Better Auth and Firebase as two providers of it, so a
+     handler's role checks are written once. Firebase would need a workspace store the stack owns.
+  3. Choose: an `--identity=better-auth|firebase|none` choice in `init-project` and the generators that picks the providers, the
+     libraries to sync and the docs, with each choice complete on its own.
+- **Done when** a new project picks its identity at creation and compiles with only that choice, `identity.md` covers both, and
+  squadcred, mqtizer5 and DeskMate can run on the stack's packages instead of their own copies.
+
 ### Known gaps from the IAM security review (planned)
 
 - The shared Mongo user can still read Better Auth's collections until production sets `IAM_SERVICE_AUTH_DATABASE_NAME` and
