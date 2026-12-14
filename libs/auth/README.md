@@ -40,6 +40,13 @@ Types: `AuthenticateContext`, `AuthenticateRequestContext`, `AuthenticateRequest
 `createJwtAuthProvider` and `createDevAuthProvider` are typed as a one-argument `verifyToken` that always returns a
 principal, so a vendor provider can wrap them; both still fit any `AuthProvider` slot.
 
+## What a project's error model must contain
+
+The middleware throws `USER_UNAUTHORIZED` with two causes, so every project's `UnauthorizedReason` (in its own
+`models/app-error-model`) must list both `insufficient_role` and `not_a_member`, or the kit stops compiling. This holds even for
+a project that never calls `createRequireIntent` (a Firebase project, for example): `not_a_member` is only thrown there, and a
+value nothing throws does no harm. A project adds its own causes beside them, such as `insufficient_plan_tier`.
+
 ## Access tokens
 
 The token is hashed (`hashToken`) and looked up (`findActiveByHash`); it is never sent to an identity provider. The order is.
