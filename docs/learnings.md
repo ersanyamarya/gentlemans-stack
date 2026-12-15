@@ -19,6 +19,12 @@ another doc states it or it stops being true.
   `pnpm-workspace.yaml` (npm: `overrides` in `package.json`) set a patched version for the whole tree; `pnpm audit` and
   `npm audit` then report nothing. Run the full tests after: a major-version override (`glob` 13 to 15, `minimatch` 10 to 11,
   `@azure/msal-node` 6 to 7) is a bet that the parent only uses the stable API. Remove an override once its parents ship the fix.
+- In a bun project, `overrides` keys can carry a version selector (`"minimatch@^9.0.0": "11.0.13"`); bun compares it with the range
+  each parent declares. A bare name (`"glob": "..."`) or `name@<fixed` also hits parents that need an older, unaffected major
+  (`minimatch@<11` broke `glob` 7, which needs `minimatch` 3), so scope each rule to the vulnerable major. Parcel packages must
+  move together: overriding only `@parcel/reporter-dev-server` makes Gatsby refuse to start.
+- Gatsby 5 needs `glob` 7 (`glob.sync` in its own code) and no 7.x release is patched, so that one advisory stays in arya-folio and
+  nisha-portfolio until Gatsby moves on. Overriding it to 14 fails the build with `Cannot read properties of undefined (reading 'sync')`.
 - Dependabot alerts are enabled only on the stack and commit-gpt. The other repos show "Dependabot alerts are disabled".
 
 ---
