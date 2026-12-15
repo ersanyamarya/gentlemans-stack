@@ -12,6 +12,20 @@ one approach beat another go to trail (`trail note`, saved in `.trail/learnings/
 New entries go at the top. Keep each one short: what was learned, and why it matters. Delete an entry once the code or
 another doc states it or it stops being true.
 
+## 2026-12-15 — Ultracite 8 and TypeScript 7 in the non-Nx projects
+
+- Biome's safe autofix for `noGlobalDirnameFilename` rewrites `__dirname` to `import.meta.dirname`. It breaks Gatsby config files and
+  code that tsc compiles to CommonJS (the value is undefined). Keep `__dirname` with a one-line `biome-ignore` and the reason.
+- `bun update` can bump a transitive package past what a tool accepts: `@lezer/lr` 1.4.14 broke Gatsby's config build in two repos
+  (`Undefined dialect json`). Hold it with an override and update the rest.
+- TypeScript 7 ships only the native compiler: `ts-loader` and anything else that needs the compiler API fails (commit-gpt's
+  webpack build). `tsc` itself, bundlers with their own transpiler and Gatsby 5 work. It removed `moduleResolution: node` and
+  `baseUrl`.
+- Turning ESLint or Prettier into Biome is mostly mechanical, but the lint fixes change behaviour in small ways (zoom triggers
+  became buttons, an iframe gained `sandbox`, share-button props moved): drive the built site once before merging.
+
+---
+
 ## 2026-12-15 — One package manager per project, declared in `package.json`
 
 - Every project declares its manager in `packageManager` (`pnpm@12.29.0`, `bun@1.4.5`, `npm@11.19.0`) and keeps one lockfile.
