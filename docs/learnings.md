@@ -34,7 +34,7 @@ another doc states it or it stops being true.
   (`Undefined dialect json`). Hold it with an override and update the rest.
 - TypeScript 7 ships only the native compiler: `ts-loader` and anything else that needs the compiler API fails (commit-gpt's
   webpack build). `tsc` itself, bundlers with their own transpiler and Gatsby 5 work. It removed `moduleResolution: node` and
-  `baseUrl`.
+  `baseUrl`. commit-gpt now uses `esbuild-loader` (types checked by `tsc` in `compile-tests`) and runs TypeScript 7.0.2.
 - Turning ESLint or Prettier into Biome is mostly mechanical, but the lint fixes change behaviour in small ways (zoom triggers
   became buttons, an iframe gained `sandbox`, share-button props moved): drive the built site once before merging.
 
