@@ -137,5 +137,6 @@
     "wawoff2": "catalog:",
     "web-vitals": "catalog:",
     "zod": "catalog:"
-  }
+  },
+  "packageManager": "pnpm@12.29.0"
 }

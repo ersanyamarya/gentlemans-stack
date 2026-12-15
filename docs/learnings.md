@@ -12,6 +12,20 @@ one approach beat another go to trail (`trail note`, saved in `.trail/learnings/
 New entries go at the top. Keep each one short: what was learned, and why it matters. Delete an entry once the code or
 another doc states it or it stops being true.
 
+## 2026-12-15 — One package manager per project, declared in `package.json`
+
+- Every project declares its manager in `packageManager` (`pnpm@12.29.0`, `bun@1.4.5`, `npm@11.19.0`) and keeps one lockfile.
+  Stray `pnpm install` runs had left an untracked `pnpm-lock.yaml` in arya-folio, a tracked one beside `bun.lock` in netwrite, and a
+  `node_modules/.pnpm` folder in the bun and npm projects. Delete the `node_modules`, then `pnpm|bun install --frozen-lockfile` or
+  `npm ci`: it fails when the lockfile and `package.json` disagree.
+- The pnpm version in `package.json`, the `setup` action, the three `_*.yml` workflow defaults, the service Dockerfiles
+  (`PNPM_VERSION`) and the `deployable-service` generator must all be the same; change them together.
+- `fallow dead-code` lists scripts run by command, synced kit files, build inputs (netwrite's CSS partials), framework route files
+  and Docker init scripts as unused. Trace a file with a grep for its import before deleting it. A parked file with a comment
+  that says how to bring it back (mqtizer5's `language-switcher.tsx`) is not dead.
+
+---
+
 ## 2026-12-14 — Held-back packages after the follow-ups update
 
 - `opentype.js` stays at exactly `2.0.1`. `2.0.2` outlines the brand name with different path data, so `pnpm brand --check` fails on

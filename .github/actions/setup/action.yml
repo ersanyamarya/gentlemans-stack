@@ -4,7 +4,7 @@ description: Install pnpm and Node, restore the pnpm store and the Nx cache, and
 inputs:
   pnpm-version:
     description: pnpm version. Keep it equal to PNPM_VERSION in the service Dockerfiles.
-    default: "12.23.0"
+    default: "12.29.0"
   node-version:
     description: Node.js major version.
     default: "26"

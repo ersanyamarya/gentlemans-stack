@@ -10,7 +10,7 @@ on:
         default: false
       pnpm-version:
         type: string
-        default: "12.23.0"
+        default: "12.29.0"
       node-version:
         type: string
         default: "26"

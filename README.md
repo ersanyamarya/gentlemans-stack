@@ -39,7 +39,7 @@ Every choice, and why it beat the alternatives, is in [docs/stack.md](docs/stack
 ## Requirements
 
 - Node.js 26 (the Docker images use `node:26-alpine`; no `engines` field is pinned and `@types/node` targets v26)
-- pnpm (the Docker images install 12.23.0 with npm, because Node 26 no longer ships corepack; install it with Homebrew, mise or npm)
+- pnpm (the Docker images install 12.29.0 with npm, because Node 26 no longer ships corepack; install it with Homebrew, mise or npm)
 - Docker, for the local MongoDB (a replica set, because Better Auth uses transactions), Redis and Grafana
 - Flutter SDK (only for `apps/todo-mobile` and other mobile apps; `flutter` and `dart` on PATH)
 
