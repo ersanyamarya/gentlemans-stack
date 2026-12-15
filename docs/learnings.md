@@ -12,6 +12,20 @@ one approach beat another go to trail (`trail note`, saved in `.trail/learnings/
 New entries go at the top. Keep each one short: what was learned, and why it matters. Delete an entry once the code or
 another doc states it or it stops being true.
 
+## 2026-12-15 — Updating Gradle and Compose in the Android projects
+
+- Java in the Gradle wrapper could not open the download for a new Gradle version here, though `curl` could. Download the zip with
+  `curl -L`, compare it with `<url>.sha256`, put the new checksum in `distributionSha256Sum`, then unpack it into
+  `~/.gradle/wrapper/dists/gradle-<version>-bin/<hash>/` with a `.ok` marker file. Dependencies then resolved normally.
+- A new library release raises the `compileSdk` it needs. Gradle's message names the minimum; install the platform with
+  `sdkmanager "platforms;android-NN.M"`. Raise `compileSdk` only; `targetSdk` opts into runtime behaviour.
+- Newer Compose lint makes `LocalContext.current.getString` (use `LocalResources.current`) and `Locale.getDefault()` in a composable
+  (use `LocalLocale.current.platformLocale`) errors. A `sed` on a `key = ...` line also matches the same name in `[libraries]`: edit
+  the version table by line number.
+- `ComponentActivity.dispatchKeyEvent` is reported as `RestrictedApi`. It is the public `Activity` method; suppress it on the function.
+
+---
+
 ## 2026-12-15 — Ultracite 8 and TypeScript 7 in the non-Nx projects
 
 - Biome's safe autofix for `noGlobalDirnameFilename` rewrites `__dirname` to `import.meta.dirname`. It breaks Gatsby config files and
