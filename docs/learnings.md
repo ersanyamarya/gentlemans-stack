@@ -12,6 +12,17 @@ one approach beat another go to trail (`trail note`, saved in `.trail/learnings/
 New entries go at the top. Keep each one short: what was learned, and why it matters. Delete an entry once the code or
 another doc states it or it stops being true.
 
+## 2026-12-15 — Dependabot alerts on dev-only transitive packages: `overrides`
+
+- The alerts on `glob`, `minimatch` and `qs` came from packages that pin an old version (`@nx/devkit` pins `minimatch` exactly,
+  `express@5.3.0` pins `qs`, `jest-config` and `mocha` use older `glob`). A normal update cannot move them. `overrides` in
+  `pnpm-workspace.yaml` (npm: `overrides` in `package.json`) set a patched version for the whole tree; `pnpm audit` and
+  `npm audit` then report nothing. Run the full tests after: a major-version override (`glob` 13 to 15, `minimatch` 10 to 11,
+  `@azure/msal-node` 6 to 7) is a bet that the parent only uses the stable API. Remove an override once its parents ship the fix.
+- Dependabot alerts are enabled only on the stack and commit-gpt. The other repos show "Dependabot alerts are disabled".
+
+---
+
 ## 2026-12-15 — Updating Gradle and Compose in the Android projects
 
 - Java in the Gradle wrapper could not open the download for a new Gradle version here, though `curl` could. Download the zip with

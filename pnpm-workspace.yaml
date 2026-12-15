@@ -166,3 +166,11 @@ catalog:
   opentype.js: 2.0.1
 patchedDependencies:
   "@tanstack/start-static-server-functions@1.167.45": patches/@tanstack__start-static-server-functions@1.167.45.patch
+
+# Dev-only transitive packages with advisories whose parents pin an older version (Nx, express, jest-config).
+overrides:
+  glob: ^15.0.5
+  minimatch: ^11.0.13
+  qs: ^6.17.2
+minimumReleaseAgeExclude:
+  - glob@15.0.5
