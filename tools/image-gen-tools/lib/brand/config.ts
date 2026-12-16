@@ -10,6 +10,7 @@ import { composeMarkOptions } from "./compose-mark.ts";
 import { flutterMarkOptions } from "./flutter-mark.ts";
 import { BRAND_DIR } from "./identity.ts";
 import { shareCardOptions } from "./share-card.ts";
+import { storybookOptions } from "./storybook-head.ts";
 
 const dir = z.strictObject({ dir: z.string().min(1) });
 const out = z.strictObject({ out: z.string().min(1) });
@@ -24,7 +25,7 @@ export const consumerSchema = z.strictObject({
 		flutterMark: flutterMarkOptions.optional(),
 		react: out.optional(),
 		shareCard: shareCardOptions.optional(),
-		storybook: dir.optional(),
+		storybook: storybookOptions.optional(),
 	}),
 });
 export type Consumer = { readonly config: z.infer<typeof consumerSchema>; readonly dir: string };

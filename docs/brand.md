@@ -36,7 +36,7 @@ Only two kinds of file are made by hand. Everything else is generated, including
 | `react` | `LogoMark` and `LogoLockup`, exported from the design system | `ui-libs/design-system` |
 | `flutterMark` | A `*.g.dart` `StatelessWidget` that draws the mark with `CustomPaint`, one `Color` parameter per colour role (options `name`, `out`) | none yet |
 | `composeMark` | A Kotlin `ImageVector` function of the mark, one `SolidColor` per role taken as a parameter (options `name`, `out`, `package`) | none yet |
-| `storybook` | The sidebar lockup, the favicon and the token font CSS | `ui-libs/design-system` |
+| `storybook` | The sidebar lockup, the favicon, the token font CSS (relative paths, so it works under a subpath), and the description, canonical link and link-preview tags; options `dir`, `description`, `image` and `url` (the last two absolute). The tab title comes from `title` in `.storybook/main.ts` and the suffix fix in `manager.ts` | `ui-libs/design-system` |
 | `apiDocs` | The favicon of the services' API reference page, as a constant | `libs/server-setup` |
 | `flutter` | Launcher icons and the native splash with the wordmark | `apps/todo-mobile` |
 

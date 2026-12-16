@@ -1,6 +1,11 @@
 {
   "targets": {
     "react": { "out": "src/components/logo.g.tsx" },
-    "storybook": { "dir": ".storybook" }
+    "storybook": {
+      "description": "The Gentleman's Stack design system: React components, schema-driven form fields and design tokens, each with live examples.",
+      "dir": ".storybook",
+      "image": "https://gentlemans-stack.sanyamarya.com/og-image.png",
+      "url": "https://gentlemans-stack.sanyamarya.com/storybook/"
+    }
   }
 }
