@@ -23,7 +23,7 @@ site. A Cloud Run deploy is a manual workflow that waits for a reviewer.
 | `security.yml` | pull request, push to `main`, Mondays | Calls `_security.yml`. |
 | `docs.yml` | pull request and push to `main`, when docs files change | Builds the docs, checks its links, and on `main` deploys to GitHub Pages. |
 | `deploy-cloud-run.yml` | manual (`workflow_dispatch`) | Deploys one service to Cloud Run after approval. |
-| `.github/dependabot.yml` | weekly | Grouped updates for the pnpm workspace (catalog included) and for GitHub Actions. |
+| `.github/dependabot.yml` | weekly | Grouped updates for the pnpm workspace (catalog included) and for GitHub Actions. Named groups first, then a catch-all for minor and patch bumps and one group for security updates, so a week's updates arrive as a few pull requests, not one per package. |
 
 The reusable workflows start with `_` and are called from the entry workflows: GitHub loads workflows only from the top of
 `.github/workflows/`, so there is no `templates/` folder. Shared steps live in two composite actions:

@@ -32,6 +32,15 @@ updates:
         patterns: ["fumadocs-*"]
       react:
         patterns: ["react", "react-dom", "@types/react", "@types/react-dom"]
+      # Catch-alls come last: a dependency joins the first group it matches, so the named groups above keep theirs.
+      # Everything else that is a minor or patch bump arrives as one pull request; a major bump stays its own pull request.
+      minor-and-patch:
+        patterns: ["*"]
+        update-types: ["minor", "patch"]
+      # Security fixes for any package arrive together as one pull request instead of one per advisory.
+      security:
+        applies-to: security-updates
+        patterns: ["*"]
   - package-ecosystem: github-actions
     directory: /
     schedule:
