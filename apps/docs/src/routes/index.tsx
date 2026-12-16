@@ -12,7 +12,7 @@ import { QuickStart } from "../components/landing/quick-start";
 import { RebrandDemo } from "../components/landing/rebrand-demo";
 import { Terminal } from "../components/landing/terminal";
 import { useLandingMotion } from "../components/landing/use-landing-motion";
-import { AUTHOR, GITHUB_URL, pageHead, SITE_DESCRIPTION, SITE_NAME, SITE_URL, STORYBOOK_URL } from "../lib/seo";
+import { AUTHOR, DESIGNER, GITHUB_URL, pageHead, SITE_DESCRIPTION, SITE_NAME, SITE_URL, STORYBOOK_URL } from "../lib/seo";
 
 const FOCUS = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
 const BUTTON = `inline-flex items-center rounded-lg px-5 py-2.5 font-medium transition-colors ${FOCUS}`;
@@ -339,6 +339,10 @@ const HomePage = () => {
 						Gentleman's Stack, made by{" "}
 						<a className={`text-foreground rounded-sm font-medium hover:underline ${FOCUS}`} href={AUTHOR.url}>
 							Sanyam Arya
+						</a>{" "}
+						and designed by{" "}
+						<a className={`text-foreground rounded-sm font-medium hover:underline ${FOCUS}`} href={DESIGNER.url}>
+							{DESIGNER.name}
 						</a>
 						. License not chosen yet.
 					</span>

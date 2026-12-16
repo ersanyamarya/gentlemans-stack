@@ -7,6 +7,7 @@ export const GITHUB_URL = "https://github.com/ersanyamarya/gentlemans-stack";
 export const SITE_DESCRIPTION =
 	"A SaaS foundation for teams that build with AI: web, mobile and APIs in one Nx monorepo, with sign-in, an admin portal, workspaces and written rules that assistants follow.";
 export const AUTHOR = { name: "Sanyam Arya", url: "https://sanyamarya.com" };
+export const DESIGNER = { name: "Nisha Kumari", url: "https://www.nishakumari.art/" };
 
 /** Rendered by `pnpm nx run image-gen-tools:docs-card`. */
 const OG_IMAGE = {
