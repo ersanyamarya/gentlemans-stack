@@ -8,6 +8,7 @@ on:
       - "apps/docs/**"
       - "**/README.md"
       - "ui-libs/design-tokens/**"
+      - "ui-libs/design-system/**"
       - "pnpm-lock.yaml"
       - ".github/workflows/docs.yml"
       - ".github/actions/**"
@@ -18,6 +19,7 @@ on:
       - "apps/docs/**"
       - "**/README.md"
       - "ui-libs/design-tokens/**"
+      - "ui-libs/design-system/**"
       - "pnpm-lock.yaml"
       - ".github/workflows/docs.yml"
       - ".github/actions/**"
@@ -45,6 +47,11 @@ jobs:
           # The Microsoft Clarity project ID is public (it ships in every page). A repository variable keeps it out of git.
           VITE_CLARITY_ID: ${{ vars.VITE_CLARITY_ID }}
         run: pnpm docs:check-links
+      # Storybook is part of the same site, at /storybook/. Its build uses relative paths, so it works under a subpath.
+      - name: Build Storybook into the site
+        run: |
+          pnpm nx run design-system:build-storybook
+          cp -R dist/storybook/design-system apps/docs/dist/client/storybook
       - uses: ./.github/actions/save-caches
         with:
           nx-key: ${{ steps.setup.outputs.nx-key }}

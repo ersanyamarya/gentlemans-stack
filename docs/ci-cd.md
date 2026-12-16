@@ -21,7 +21,7 @@ site. A Cloud Run deploy is a manual workflow that waits for a reviewer.
 | --- | --- | --- |
 | `ci.yml` | pull request, push to `main` | Calls `_verify.yml` and `_budgets.yml`. |
 | `security.yml` | pull request, push to `main`, Mondays | Calls `_security.yml`. |
-| `docs.yml` | pull request and push to `main`, when docs files change | Builds the docs, checks its links, and on `main` deploys to GitHub Pages. |
+| `docs.yml` | pull request and push to `main`, when docs or design-system files change | Builds the docs and Storybook, checks the docs links, and on `main` deploys both to GitHub Pages (Storybook at `/storybook/`). |
 | `deploy-cloud-run.yml` | manual (`workflow_dispatch`) | Deploys one service to Cloud Run after approval. |
 | `.github/dependabot.yml` | weekly | Grouped updates for the pnpm workspace (catalog included) and for GitHub Actions. Named groups first, then a catch-all for minor and patch bumps and one group for security updates, so a week's updates arrive as a few pull requests, not one per package. |
 
@@ -93,7 +93,8 @@ projects. Making more of `pnpm verify` cacheable is the way to shorten it furthe
 ### The docs site
 
 `docs.yml` builds the site with `pnpm docs:check-links` and, on `main`, uploads `apps/docs/dist/client` as a Pages artifact
-and deploys it. The Microsoft Clarity project ID comes from the repository variable `VITE_CLARITY_ID`. In Settings, Pages,
+and deploys it. The same job also builds the design system's Storybook (`design-system:build-storybook`) and copies it into the artifact
+at `/storybook/`, so it is served from the docs domain; a change under `ui-libs/design-system/` triggers the workflow. The Microsoft Clarity project ID comes from the repository variable `VITE_CLARITY_ID`. In Settings, Pages,
 the source must be GitHub Actions and the custom domain `gentlemans-stack.sanyamarya.com` is set there (the artifact needs
 no `CNAME` file). The old manual `pnpm docs:deploy` script is gone; the `gh-pages` branch is left in place as a rollback and can be deleted.
 
