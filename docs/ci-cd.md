@@ -94,7 +94,7 @@ projects. Making more of `pnpm verify` cacheable is the way to shorten it furthe
 
 `docs.yml` builds the site with `pnpm docs:check-links` and, on `main`, uploads `apps/docs/dist/client` as a Pages artifact
 and deploys it. The same job also builds the design system's Storybook (`design-system:build-storybook`) and copies it into the artifact
-at `/storybook/`, so it is served from the docs domain; a change under `ui-libs/design-system/` triggers the workflow. The Microsoft Clarity project ID comes from the repository variable `VITE_CLARITY_ID`. In Settings, Pages,
+at `/storybook/` and writes the sitemap again so it lists that page, so it is served from the docs domain (the landing page and the docs navigation link to it, and its logo links back to the site); a change under `ui-libs/design-system/` triggers the workflow. The Microsoft Clarity project ID comes from the repository variable `VITE_CLARITY_ID`. In Settings, Pages,
 the source must be GitHub Actions and the custom domain `gentlemans-stack.sanyamarya.com` is set there (the artifact needs
 no `CNAME` file). The old manual `pnpm docs:deploy` script is gone; the `gh-pages` branch is left in place as a rollback and can be deleted.
 

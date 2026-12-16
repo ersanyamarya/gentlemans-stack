@@ -8,11 +8,14 @@ import path from "node:path";
 
 const CLIENT_DIR = path.join(import.meta.dirname, "..", "dist", "client");
 const SITE_URL = "https://gentlemans-stack.sanyamarya.com";
-const CANONICAL = /<link href="(?<href>[^"]+)" rel="canonical"\/?>/u;
+// The attributes come in either order: the docs pages write href first, Storybook's page writes rel first.
+const CANONICAL_TAG = /<link\b[^>]*\brel="canonical"[^>]*>/u;
+const HREF = /\bhref="(?<href>[^"]+)"/u;
 
 const urls = new Set();
 for (const file of globSync("**/index.html", { cwd: CLIENT_DIR })) {
-	const href = CANONICAL.exec(readFileSync(path.join(CLIENT_DIR, file), "utf8"))?.[1];
+	const tag = CANONICAL_TAG.exec(readFileSync(path.join(CLIENT_DIR, file), "utf8"))?.[0];
+	const href = tag ? HREF.exec(tag)?.[1] : undefined;
 	if (href?.startsWith(SITE_URL)) {
 		urls.add(href);
 	}

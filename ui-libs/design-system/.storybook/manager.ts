@@ -6,6 +6,9 @@ addons.setConfig({
 	theme: create({
 		base: "light",
 		brandImage: "./lockup.svg",
+		// The logo links back to the site that serves this Storybook (the docs site at the root), whichever address it has.
+		brandTarget: "_self",
+		brandUrl: "../",
 		brandTitle: brand.name,
 		fontBase: brand.fontBase,
 		fontCode: brand.fontCode,

@@ -12,7 +12,7 @@ import { QuickStart } from "../components/landing/quick-start";
 import { RebrandDemo } from "../components/landing/rebrand-demo";
 import { Terminal } from "../components/landing/terminal";
 import { useLandingMotion } from "../components/landing/use-landing-motion";
-import { AUTHOR, GITHUB_URL, pageHead, SITE_DESCRIPTION, SITE_NAME, SITE_URL } from "../lib/seo";
+import { AUTHOR, GITHUB_URL, pageHead, SITE_DESCRIPTION, SITE_NAME, SITE_URL, STORYBOOK_URL } from "../lib/seo";
 
 const FOCUS = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
 const BUTTON = `inline-flex items-center rounded-lg px-5 py-2.5 font-medium transition-colors ${FOCUS}`;
@@ -123,6 +123,9 @@ const HomePage = () => {
 					<Link className={`rounded-sm hover:underline ${FOCUS}`} params={{ _splat: "backlog" }} to="/docs/$">
 						Roadmap
 					</Link>
+					<a className={`rounded-sm hover:underline ${FOCUS}`} href={STORYBOOK_URL}>
+						Storybook
+					</a>
 					<a className={`rounded-sm hover:underline ${FOCUS}`} href={GITHUB_URL}>
 						GitHub
 					</a>
@@ -343,6 +346,9 @@ const HomePage = () => {
 						<Link className={`rounded-sm hover:underline ${FOCUS}`} params={{ _splat: "overview" }} to="/docs/$">
 							Docs
 						</Link>
+						<a className={`rounded-sm hover:underline ${FOCUS}`} href={STORYBOOK_URL}>
+							Storybook
+						</a>
 						<a className={`rounded-sm hover:underline ${FOCUS}`} href={GITHUB_URL}>
 							Source on GitHub
 						</a>

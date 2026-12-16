@@ -1,6 +1,8 @@
 /** The site's public address. Canonical links and Open Graph URLs start from it; scripts/write-sitemap.mjs and public/robots.txt repeat it. */
 export const SITE_URL = "https://gentlemans-stack.sanyamarya.com";
 export const SITE_NAME = "Gentleman's Stack";
+/** The design system's Storybook, copied into the site by the docs workflow. It is outside this app, so links to it use the full address. */
+export const STORYBOOK_URL = `${SITE_URL}/storybook/`;
 export const GITHUB_URL = "https://github.com/ersanyamarya/gentlemans-stack";
 export const SITE_DESCRIPTION =
 	"A SaaS foundation for teams that build with AI: web, mobile and APIs in one Nx monorepo, with sign-in, an admin portal, workspaces and written rules that assistants follow.";

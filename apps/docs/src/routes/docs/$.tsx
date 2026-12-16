@@ -8,7 +8,7 @@ import { DocsBody, DocsDescription, DocsPage, DocsTitle } from "fumadocs-ui/layo
 import { use } from "react";
 import { DraftNotice, docsMdxComponents } from "../../components/status-heading";
 import { docsClient, referenceClient } from "../../lib/collections";
-import { pageHead, SITE_NAME } from "../../lib/seo";
+import { pageHead, SITE_NAME, STORYBOOK_URL } from "../../lib/seo";
 import { source } from "../../lib/source";
 
 // Prerendering writes each result to a static JSON file, which the client fetches on navigation instead of a server.
@@ -71,10 +71,12 @@ const NAV_TITLE = (
 	</span>
 );
 
+const STORYBOOK_LINKS = [{ external: true, text: "Storybook", url: STORYBOOK_URL }];
+
 const DocsRoutePage = () => {
 	const { pageTree, ...info } = useFumadocsLoader(Route.useLoaderData());
 	return (
-		<DocsLayout nav={{ title: NAV_TITLE }} tree={pageTree}>
+		<DocsLayout links={STORYBOOK_LINKS} nav={{ title: NAV_TITLE }} tree={pageTree}>
 			<PageContent {...info} />
 		</DocsLayout>
 	);

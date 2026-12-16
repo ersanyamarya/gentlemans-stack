@@ -52,6 +52,8 @@ jobs:
         run: |
           pnpm nx run design-system:build-storybook
           cp -R dist/storybook/design-system apps/docs/dist/client/storybook
+          # The sitemap was written before Storybook was in the site; write it again so it lists /storybook/.
+          node apps/docs/scripts/write-sitemap.mjs
       - uses: ./.github/actions/save-caches
         with:
           nx-key: ${{ steps.setup.outputs.nx-key }}
