@@ -6,14 +6,14 @@
 import type { SchemaName } from "./schemas.ts";
 
 const SCHEMA = "The JSON Schema this file follows. Only the editor reads it; the tool ignores it.";
-const OUT = "The file to write, relative to the folder of this file.";
+const FILE = "The file to write, relative to the folder of this file.";
 
 const brandConfig: Record<string, string> = {
 	$schema: SCHEMA,
 	accentName: "Whether the last word of the name takes the accent colour (the default) or the whole name stays in the ink colour.",
 	colors: "Colour tokens (names from `tokens.json`) for each colour role of the mark.",
 	"colors.accent": "Token of the accent colour: the mark's red (`#FF0000`) shapes and the accent word of the name, such as `ring`.",
-	"colors.ink": "Token of the ink colour: the mark's black shapes and the name, such as `text`.",
+	"colors.text": "Token of the text colour: the mark's black shapes (its ink) and the name, such as `text`.",
 	"colors.secondary": "Token for the mark's blue (`#0000FF`) placeholder. Needed only when `mark.svg` uses that colour.",
 	"colors.tertiary": "Token for the mark's green (`#00FF00`) placeholder. Needed only when `mark.svg` uses that colour.",
 	font: "Font token (a key under `font` in `tokens.json`) the name is drawn with, such as `sans`. Fonts come from the bundled files, never a CDN.",
@@ -26,20 +26,20 @@ const brandTargets: Record<string, string> = {
 	targets: "The brand outputs this app or library wants. List only the ones it needs; `pnpm brand` writes them.",
 	"targets.apiDocs":
 		"A TypeScript file holding the favicon as a `data:` URI, for an API reference page a service serves without a static folder.",
-	"targets.apiDocs.out": OUT,
+	"targets.apiDocs.file": FILE,
 	"targets.banner":
 		"A banner image: the lockup with an optional eyebrow above and tagline below, at any size. One banner or a list of them.",
 	"targets.banner.eyebrow": "A short line above the lockup, in the accent colour and the mono font.",
 	"targets.banner.height": "Height in pixels. Every element scales with it.",
 	"targets.banner.layout": "`centre` puts the lockup in the middle; `left` aligns it to the left edge.",
-	"targets.banner.out": OUT,
+	"targets.banner.file": FILE,
 	"targets.banner.size": "The lockup's height as a share of the banner's height (0.3 by default). The text keeps its size.",
 	"targets.banner.tagline": "A line below the lockup, in the secondary text colour.",
-	"targets.banner.tone": "Which ground to draw on: `dark` (the default) or `light`.",
+	"targets.banner.theme": "Which ground to draw on: `dark` (the default) or `light`.",
 	"targets.banner.width": "Width in pixels.",
 	"targets.composeMark": "The mark as a Jetpack Compose `ImageVector` (Kotlin), one `Color` parameter per colour role of the mark.",
-	"targets.composeMark.name": "The Kotlin function's name, which is also the vector's name, such as `brandMark`.",
-	"targets.composeMark.out": "The `.kt` file to write, relative to the folder of this file.",
+	"targets.composeMark.functionName": "The Kotlin function's name, which is also the vector's name, such as `brandMark`.",
+	"targets.composeMark.file": "The `.kt` file to write, relative to the folder of this file.",
 	"targets.composeMark.package": "The Kotlin package of the file, such as `com.example.ui`.",
 	"targets.favicons": "The web favicons: `favicon.svg`, `favicon.ico`, the PNG sizes and `apple-touch-icon.png`.",
 	"targets.favicons.dir": "The folder to write them to, relative to this folder, such as `public`.",
@@ -47,12 +47,12 @@ const brandTargets: Record<string, string> = {
 		"The Flutter launcher icons and native splash. Needs `flutter_launcher_icons` and `flutter_native_splash` in the app's `pubspec.yaml`. Colours come from the brand, never from this file.",
 	"targets.flutterIcons.androidAdaptiveInset":
 		"How far the Android adaptive icon's foreground is inset, in percent (16 by default).",
-	"targets.flutterIcons.brandingImages": "Ready-made splash wordmark PNGs. Without them, `wordmark` is drawn into `outputDir`.",
+	"targets.flutterIcons.brandingImages": "Ready-made splash wordmark PNGs. Without them, `wordmark` is drawn into `dir`.",
 	"targets.flutterIcons.brandingImages.dark": "The wordmark PNG for the dark splash, relative to the app.",
 	"targets.flutterIcons.brandingImages.light": "The wordmark PNG for the light splash, relative to the app.",
 	"targets.flutterIcons.desktopTile":
 		"Web, Windows and macOS draw the icon as given. When true (and one of them is on) a rounded tile `desktop.png` is made for them.",
-	"targets.flutterIcons.outputDir": "Where the icon and splash PNGs go, relative to the app (`assets/icon` by default).",
+	"targets.flutterIcons.dir": "Where the icon and splash PNGs go, relative to the app (`assets/icon` by default).",
 	"targets.flutterIcons.platforms": "Which platforms get icons and a splash. All are off until set.",
 	"targets.flutterIcons.platforms.android": "Android launcher icon (adaptive and monochrome) and splash.",
 	"targets.flutterIcons.platforms.ios": "iOS icon (light, dark and tinted) and splash.",
@@ -68,16 +68,16 @@ const brandTargets: Record<string, string> = {
 		"An SVG drawn under the splash mark, relative to the app, such as `../../docs/brand/wordmark.svg`.",
 	"targets.flutterMark":
 		"The mark as a Flutter widget (Dart `CustomPaint`), one `Color` parameter per colour role, so the app needs no SVG package.",
-	"targets.flutterMark.name": "The widget's class name, such as `BrandMark`.",
-	"targets.flutterMark.out": "The `.g.dart` file to write, relative to the folder of this file.",
+	"targets.flutterMark.className": "The widget's class name, such as `BrandMark`.",
+	"targets.flutterMark.file": "The `.g.dart` file to write, relative to the folder of this file.",
 	"targets.react": "The React components `LogoMark` and `LogoLockup`, for a design system.",
-	"targets.react.out": OUT,
+	"targets.react.file": FILE,
 	"targets.shareCard": "A 1200x630 share card PNG: the lockup, an eyebrow, a headline and a footer on the dark ground.",
 	"targets.shareCard.address": "The address shown in the footer, such as the site's host name.",
 	"targets.shareCard.eyebrow": "The small line above the headline.",
 	"targets.shareCard.facts": "The line of facts in the footer.",
 	"targets.shareCard.headline": "The main text of the card.",
-	"targets.shareCard.out": OUT,
+	"targets.shareCard.file": FILE,
 	"targets.storybook":
 		"Storybook's static folder: the lockup for the sidebar, the favicon and the manager page head (font faces, description and link-preview tags).",
 	"targets.storybook.description": "A sentence for search results and link previews.",

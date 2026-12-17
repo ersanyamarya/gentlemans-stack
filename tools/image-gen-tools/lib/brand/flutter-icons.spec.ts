@@ -19,7 +19,7 @@ describe("flutterIconsOptions", () => {
 		expect(flutterIconsOptions.parse({})).toEqual({
 			androidAdaptiveInset: 16,
 			desktopTile: false,
-			outputDir: "assets/icon",
+			dir: "assets/icon",
 			platforms: { android: false, ios: false, macos: false, web: false, windows: false },
 			splash: { brandingBottomPadding: 24, fullscreen: false },
 			tinted: "#999898",

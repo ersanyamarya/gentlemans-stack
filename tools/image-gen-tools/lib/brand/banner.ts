@@ -18,11 +18,11 @@ export const bannerOptions = z.strictObject({
 	eyebrow: z.string().min(1).optional(),
 	height: z.number().int().positive(),
 	layout: z.enum(["centre", "left"]).default("centre"),
-	out: z.string().min(1),
+	file: z.string().min(1),
 	/** The lockup's height as a share of the banner's (0.3 by default); the text keeps its size. */
 	size: z.number().min(0.1).max(0.8).default(0.3),
 	tagline: z.string().min(1).optional(),
-	tone: z.enum(["dark", "light"]).default("dark"),
+	theme: z.enum(["dark", "light"]).default("dark"),
 	width: z.number().int().positive(),
 });
 export type BannerOptions = z.infer<typeof bannerOptions>;
@@ -44,7 +44,7 @@ export const bannerPng = async (args: {
 	readonly repoRoot: string;
 }): Promise<Buffer> => {
 	const { identity, lockup, options, repoRoot } = args;
-	const { height, layout, size, tone, width } = options;
+	const { height, layout, size, theme: tone, width } = options;
 	// The tagline and eyebrow use the mono font and the rest the sans one; a brand with only one of them uses it for both.
 	const fontOr = (key: string, fallback: string): ReturnType<typeof tokenFont> => {
 		try {

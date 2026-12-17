@@ -2,7 +2,7 @@
   "$schema": "../../tools/image-gen-tools/schemas/brand-targets.schema.json",
   "targets": {
     "react": {
-      "out": "src/components/logo.g.tsx"
+      "file": "src/components/logo.g.tsx"
     },
     "storybook": {
       "description": "The Gentleman's Stack design system: React components, schema-driven form fields and design tokens, each with live examples.",

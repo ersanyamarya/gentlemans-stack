@@ -50,7 +50,7 @@ Only two kinds of file are made by hand. Everything else is generated, including
   icons, the lockup. A mark that carries its own padding is padded twice.
 - **Flat, two to four colours.** Black is the ink and `#FF0000` the accent. A mark that needs more adds `#0000FF` for a
   secondary colour and `#00FF00` for a tertiary one, and names a token for each in `brand.identity.json`
-  (`"colors": { "accent": ..., "ink": ..., "secondary": ..., "tertiary": ... }`). The generators swap every placeholder for a
+  (`"colors": { "accent": ..., "text": ..., "secondary": ..., "tertiary": ... }`). The generators swap every placeholder for a
   token colour, light or dark, so the mark follows the theme, and stop with an error when the mark uses a placeholder the config
   does not name. A Flutter app lists the extra placeholders in `recolor` and their colours in `roles`. Outlined strokes must be
   drawn as filled shapes. A drawing with gradients, photos or more than four colours cannot be recoloured: keep its own generator.
@@ -72,7 +72,7 @@ object or a list, each with a size, so one config makes every banner an app or s
 }
 ```
 
-`layout` is `centre` (the default) or `left`, `tone` is `dark` (the default) or `light`, and `size` is the lockup's share of the
+`layout` is `centre` (the default) or `left`, `theme` is `dark` (the default) or `light`, and `size` is the lockup's share of the
 height (0.3 by default). The eyebrow is the accent colour in the
 `mono` token font, the tagline the secondary text colour, and every size follows the banner's height. The banner is opaque
 because the places that show one (the Android TV launcher, a store) need a ground. The share card is the same idea with a
@@ -130,7 +130,7 @@ Any other project, whatever its stack, adopts the tool by syncing it. The recipe
    `exclude` `tools/image-gen-tools/assets/source/**`, `replace` `"@gentlemans-stack/"` to the project's scope, and `stack` as the
    relative path to the stack checkout. Copy the two scripts by hand once, then `node scripts/sync-from-stack.mjs`. After that
    `--check` shows drift and the tool arrives as an unedited copy (the Flutter icon generator included).
-2. **Tokens.** `ui-libs/design-tokens/src/tokens.json` with `color.light` and `color.dark` (at least `accent`, `background`, `ink`,
+2. **Tokens.** `ui-libs/design-tokens/src/tokens.json` with `color.light` and `color.dark` (at least `accent`, `background` and
    `text`) and one `font` whose TTF files sit in `ui-libs/design-tokens/fonts/`. Take the values from the project's own palette.
    A font the project cannot bundle (SF Pro) is replaced by an open one for the lockup, and the project says so in the tokens.
 3. **Mark.** `docs/brand/mark.svg` and `docs/brand/brand.identity.json` (name, font token, the two colour token names, the mark).

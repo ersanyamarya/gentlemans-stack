@@ -35,8 +35,8 @@ describe("flutterMarkDart", () => {
 	});
 
 	it("only accepts a Dart class name and a .g.dart file", () => {
-		expect(flutterMarkOptions.safeParse({ name: "brandMark", out: "lib/brand_mark.g.dart" }).success).toBe(false);
-		expect(flutterMarkOptions.safeParse({ name: "BrandMark", out: "lib/brand_mark.dart" }).success).toBe(false);
-		expect(flutterMarkOptions.safeParse({ name: "BrandMark", out: "lib/brand_mark.g.dart" }).success).toBe(true);
+		expect(flutterMarkOptions.safeParse({ className: "brandMark", file: "lib/brand_mark.g.dart" }).success).toBe(false);
+		expect(flutterMarkOptions.safeParse({ className: "BrandMark", file: "lib/brand_mark.dart" }).success).toBe(false);
+		expect(flutterMarkOptions.safeParse({ className: "BrandMark", file: "lib/brand_mark.g.dart" }).success).toBe(true);
 	});
 });

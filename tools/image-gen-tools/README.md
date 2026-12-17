@@ -6,7 +6,7 @@ favicons, share card and screenshots. The brand files (logo, favicons, icons, sh
 `pnpm brand`, described in [brand and logo](https://github.com/ersanyamarya/gentlemans-stack/blob/main/docs/brand.md). Every image is HTML/CSS rendered in Playwright's Chromium (or resized with `sharp`),
 so re-run a command after a UI or brand change.
 
-The brand command's `flutterMark` and `composeMark` targets write the mark as source code. `flutterMark` takes `{ "name": "BrandMark", "out": "lib/ui/brand_mark.g.dart" }`: the class name and a path ending in `.g.dart`. `composeMark` takes `{ "name": "brandMark", "out": "app/src/main/java/.../BrandMark.kt", "package": "com.example.ui" }`: a lowerCamel function name, a `.kt` path and a Kotlin package. Both take one colour parameter per role the mark uses.
+The brand command's `flutterMark` and `composeMark` targets write the mark as source code. `flutterMark` takes `{ "className": "BrandMark", "file": "lib/ui/brand_mark.g.dart" }`: the class name and a path ending in `.g.dart`. `composeMark` takes `{ "functionName": "brandMark", "file": "app/src/main/java/.../BrandMark.kt", "package": "com.example.ui" }`: a lowerCamel function name, a `.kt` path and a Kotlin package. Both take one colour parameter per role the mark uses.
 
 ## API
 
@@ -26,6 +26,21 @@ Node (type stripping runs `.ts` files directly, no build step). The reasoning is
 | Chromium | `pnpm nx run image-gen-tools:install-browser` (once) | Not run by any other target. |
 
 `--app=<name>` picks the app under `apps/`; it can be left out while only one app has a config.
+
+## Words used here
+
+| Word | Means |
+| --- | --- |
+| mark | The icon alone: `docs/brand/mark.svg`, drawn once. `mark.svg` uses black for the text colour and `#FF0000` for the accent |
+| lockup | The mark with the brand name beside it (`lockup.svg`) |
+| wordmark | The name alone, outlined from the font (`wordmark.svg`) |
+| logo | The generated plain-fill copy of the mark for systems outside the repo (`logo.svg`), and the name of the React components `LogoMark` and `LogoLockup` |
+| target | One brand output an app asks for in `brand.targets.json` (`favicons`, `react`, `flutterIcons`...) |
+| slot | One App Store or Play screenshot size in `store.slots` (`ios`, `android`, `ipad`, `macos`...) |
+| screen | One captured app screen, named in `capture.screens`. Cards, shots and graphics point at it with `screen` or `screens` |
+| theme | `light` or `dark` |
+| position | Where a card's device sits: `left`, `center` or `right` |
+| `file` and `dir` | A file to write and a folder to write into, both relative to the file that names them |
 
 ## Config
 
@@ -103,7 +118,7 @@ Schema: `schemas/brand-identity.schema.json`.
 | `accentName` | boolean | `true` | Whether the last word of the name takes the accent colour (the default) or the whole name stays in the ink colour. |
 | `colors` | object | required | Colour tokens (names from `tokens.json`) for each colour role of the mark. |
 | `colors.accent` | string | required | Token of the accent colour: the mark's red (`#FF0000`) shapes and the accent word of the name, such as `ring`. |
-| `colors.ink` | string | required | Token of the ink colour: the mark's black shapes and the name, such as `text`. |
+| `colors.text` | string | required | Token of the text colour: the mark's black shapes (its ink) and the name, such as `text`. |
 | `colors.secondary` | string | optional | Token for the mark's blue (`#0000FF`) placeholder. Needed only when `mark.svg` uses that colour. |
 | `colors.tertiary` | string | optional | Token for the mark's green (`#00FF00`) placeholder. Needed only when `mark.svg` uses that colour. |
 | `font` | string | required | Font token (a key under `font` in `tokens.json`) the name is drawn with, such as `sans`. Fonts come from the bundled files, never a CDN. |
@@ -119,29 +134,29 @@ Schema: `schemas/brand-targets.schema.json`.
 | `$schema` | string | optional | The JSON Schema this file follows. Only the editor reads it; the tool ignores it. |
 | `targets` | object | required | The brand outputs this app or library wants. List only the ones it needs; `pnpm brand` writes them. |
 | `targets.apiDocs` | object | optional | A TypeScript file holding the favicon as a `data:` URI, for an API reference page a service serves without a static folder. |
-| `targets.apiDocs.out` | string | required | The file to write, relative to the folder of this file. |
+| `targets.apiDocs.file` | string | required | The file to write, relative to the folder of this file. |
 | `targets.banner` | object \\| list of object | optional | A banner image: the lockup with an optional eyebrow above and tagline below, at any size. One banner or a list of them. |
 | `targets.banner.eyebrow` | string | optional | A short line above the lockup, in the accent colour and the mono font. |
 | `targets.banner.height` | integer | required | Height in pixels. Every element scales with it. |
 | `targets.banner.layout` | `"centre"` \\| `"left"` | `"centre"` | `centre` puts the lockup in the middle; `left` aligns it to the left edge. |
-| `targets.banner.out` | string | required | The file to write, relative to the folder of this file. |
+| `targets.banner.file` | string | required | The file to write, relative to the folder of this file. |
 | `targets.banner.size` | number | `0.3` | The lockup's height as a share of the banner's height (0.3 by default). The text keeps its size. |
 | `targets.banner.tagline` | string | optional | A line below the lockup, in the secondary text colour. |
-| `targets.banner.tone` | `"dark"` \\| `"light"` | `"dark"` | Which ground to draw on: `dark` (the default) or `light`. |
+| `targets.banner.theme` | `"dark"` \\| `"light"` | `"dark"` | Which ground to draw on: `dark` (the default) or `light`. |
 | `targets.banner.width` | integer | required | Width in pixels. |
 | `targets.composeMark` | object | optional | The mark as a Jetpack Compose `ImageVector` (Kotlin), one `Color` parameter per colour role of the mark. |
-| `targets.composeMark.name` | string | required | The Kotlin function's name, which is also the vector's name, such as `brandMark`. |
-| `targets.composeMark.out` | string | required | The `.kt` file to write, relative to the folder of this file. |
+| `targets.composeMark.functionName` | string | required | The Kotlin function's name, which is also the vector's name, such as `brandMark`. |
+| `targets.composeMark.file` | string | required | The `.kt` file to write, relative to the folder of this file. |
 | `targets.composeMark.package` | string | required | The Kotlin package of the file, such as `com.example.ui`. |
 | `targets.favicons` | object | optional | The web favicons: `favicon.svg`, `favicon.ico`, the PNG sizes and `apple-touch-icon.png`. |
 | `targets.favicons.dir` | string | required | The folder to write them to, relative to this folder, such as `public`. |
 | `targets.flutterIcons` | object | optional | The Flutter launcher icons and native splash. Needs `flutter_launcher_icons` and `flutter_native_splash` in the app's `pubspec.yaml`. Colours come from the brand, never from this file. |
 | `targets.flutterIcons.androidAdaptiveInset` | integer | `16` | How far the Android adaptive icon's foreground is inset, in percent (16 by default). |
-| `targets.flutterIcons.brandingImages` | object | optional | Ready-made splash wordmark PNGs. Without them, `wordmark` is drawn into `outputDir`. |
+| `targets.flutterIcons.brandingImages` | object | optional | Ready-made splash wordmark PNGs. Without them, `wordmark` is drawn into `dir`. |
 | `targets.flutterIcons.brandingImages.dark` | string | required | The wordmark PNG for the dark splash, relative to the app. |
 | `targets.flutterIcons.brandingImages.light` | string | required | The wordmark PNG for the light splash, relative to the app. |
 | `targets.flutterIcons.desktopTile` | boolean | `false` | Web, Windows and macOS draw the icon as given. When true (and one of them is on) a rounded tile `desktop.png` is made for them. |
-| `targets.flutterIcons.outputDir` | string | `"assets/icon"` | Where the icon and splash PNGs go, relative to the app (`assets/icon` by default). |
+| `targets.flutterIcons.dir` | string | `"assets/icon"` | Where the icon and splash PNGs go, relative to the app (`assets/icon` by default). |
 | `targets.flutterIcons.platforms` | object | `{}` | Which platforms get icons and a splash. All are off until set. |
 | `targets.flutterIcons.platforms.android` | boolean | `false` | Android launcher icon (adaptive and monochrome) and splash. |
 | `targets.flutterIcons.platforms.ios` | boolean | `false` | iOS icon (light, dark and tinted) and splash. |
@@ -154,16 +169,16 @@ Schema: `schemas/brand-targets.schema.json`.
 | `targets.flutterIcons.tinted` | string | `"#999898"` | The one colour of the monochrome icon (Android themed icons, iOS tinted), as `#rrggbb` (`#999898` by default). |
 | `targets.flutterIcons.wordmark` | string | optional | An SVG drawn under the splash mark, relative to the app, such as `../../docs/brand/wordmark.svg`. |
 | `targets.flutterMark` | object | optional | The mark as a Flutter widget (Dart `CustomPaint`), one `Color` parameter per colour role, so the app needs no SVG package. |
-| `targets.flutterMark.name` | string | required | The widget's class name, such as `BrandMark`. |
-| `targets.flutterMark.out` | string | required | The `.g.dart` file to write, relative to the folder of this file. |
+| `targets.flutterMark.className` | string | required | The widget's class name, such as `BrandMark`. |
+| `targets.flutterMark.file` | string | required | The `.g.dart` file to write, relative to the folder of this file. |
 | `targets.react` | object | optional | The React components `LogoMark` and `LogoLockup`, for a design system. |
-| `targets.react.out` | string | required | The file to write, relative to the folder of this file. |
+| `targets.react.file` | string | required | The file to write, relative to the folder of this file. |
 | `targets.shareCard` | object | optional | A 1200x630 share card PNG: the lockup, an eyebrow, a headline and a footer on the dark ground. |
 | `targets.shareCard.address` | string | required | The address shown in the footer, such as the site's host name. |
 | `targets.shareCard.eyebrow` | string | required | The small line above the headline. |
 | `targets.shareCard.facts` | string | required | The line of facts in the footer. |
 | `targets.shareCard.headline` | string | required | The main text of the card. |
-| `targets.shareCard.out` | string | required | The file to write, relative to the folder of this file. |
+| `targets.shareCard.file` | string | required | The file to write, relative to the folder of this file. |
 | `targets.storybook` | object | optional | Storybook's static folder: the lockup for the sidebar, the favicon and the manager page head (font faces, description and link-preview tags). |
 | `targets.storybook.description` | string | optional | A sentence for search results and link previews. |
 | `targets.storybook.dir` | string | required | The `.storybook` folder, relative to this folder. |

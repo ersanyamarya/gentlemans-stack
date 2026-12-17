@@ -2,7 +2,7 @@
   "$schema": "../../tools/image-gen-tools/schemas/brand-identity.schema.json",
   "colors": {
     "accent": "ring",
-    "ink": "text"
+    "text": "text"
   },
   "font": "sans",
   "mark": "mark.svg",

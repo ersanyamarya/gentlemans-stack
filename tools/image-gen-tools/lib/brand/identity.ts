@@ -15,7 +15,7 @@ export const identitySchema = z.strictObject({
 	accentName: z.boolean().default(true),
 	colors: z.strictObject({
 		accent: z.string().min(1),
-		ink: z.string().min(1),
+		text: z.string().min(1),
 		secondary: z.string().min(1).optional(),
 		tertiary: z.string().min(1).optional(),
 	}),
@@ -104,7 +104,7 @@ export const readIdentity = (repoRoot: string): Identity => {
 		return {
 			accent: pick(config.colors.accent),
 			background: pick("background"),
-			ink: pick(config.colors.ink),
+			ink: pick(config.colors.text),
 			...(config.colors.secondary && { secondary: pick(config.colors.secondary) }),
 			...(config.colors.tertiary && { tertiary: pick(config.colors.tertiary) }),
 		};

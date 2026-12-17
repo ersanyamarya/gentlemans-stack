@@ -19,10 +19,10 @@
 					"minLength": 1,
 					"description": "Token of the accent colour: the mark's red (`#FF0000`) shapes and the accent word of the name, such as `ring`."
 				},
-				"ink": {
+				"text": {
 					"type": "string",
 					"minLength": 1,
-					"description": "Token of the ink colour: the mark's black shapes and the name, such as `text`."
+					"description": "Token of the text colour: the mark's black shapes (its ink) and the name, such as `text`."
 				},
 				"secondary": {
 					"type": "string",
@@ -37,7 +37,7 @@
 			},
 			"required": [
 				"accent",
-				"ink"
+				"text"
 			],
 			"additionalProperties": false,
 			"description": "Colour tokens (names from `tokens.json`) for each colour role of the mark."

@@ -2,7 +2,7 @@
   "$schema": "../../tools/image-gen-tools/schemas/brand-targets.schema.json",
   "targets": {
     "apiDocs": {
-      "out": "src/lib/brand-favicon.g.ts"
+      "file": "src/lib/brand-favicon.g.ts"
     }
   }
 }

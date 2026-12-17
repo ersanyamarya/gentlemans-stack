@@ -10,12 +10,12 @@ import { formatNumber, markGeometry } from "./mark-paths.ts";
 
 export const flutterMarkOptions = z.strictObject({
 	/** The widget's class name. */
-	name: z
+	className: z
 		.string()
 		.max(40)
 		.regex(/^[A-Z][A-Za-z0-9]*$/u, "must be a Dart class name such as BrandMark"),
 	/** The file to write, relative to the folder of brand.targets.json. */
-	out: z.string().regex(/\.g\.dart$/u, "must end in .g.dart"),
+	file: z.string().regex(/\.g\.dart$/u, "must end in .g.dart"),
 });
 export type FlutterMarkOptions = z.infer<typeof flutterMarkOptions>;
 

@@ -19,7 +19,7 @@ export const flutterIconsOptions = z.strictObject({
 	/** Web, Windows and macOS draw the icon as given, so give them a rounded tile (`desktop.png`) instead. */
 	desktopTile: z.boolean().default(false),
 	/** Where the icon and splash PNGs go, relative to the app. */
-	outputDir: path.default("assets/icon"),
+	dir: path.default("assets/icon"),
 	platforms: z.strictObject({ android: platform, ios: platform, macos: platform, web: platform, windows: platform }).prefault({}),
 	splash: z
 		.strictObject({
@@ -52,7 +52,7 @@ export const hasBranding = (options: FlutterIconsOptions): boolean => Boolean(op
 export const usesDesktopTile = (options: FlutterIconsOptions): boolean =>
 	options.desktopTile && DESKTOP_PLATFORMS.some((name) => options.platforms[name]);
 
-const assetPath = (options: FlutterIconsOptions, file: string): string => `${options.outputDir}/${file}`;
+const assetPath = (options: FlutterIconsOptions, file: string): string => `${options.dir}/${file}`;
 
 export const launcherIconsYaml = ({ light, options }: FlutterIconsYamlInput): string => {
 	const { platforms } = options;

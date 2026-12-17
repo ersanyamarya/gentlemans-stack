@@ -3,7 +3,7 @@
   "targets": {
     "flutterIcons": {
       "androidAdaptiveInset": 16,
-      "outputDir": "assets/icon",
+      "dir": "assets/icon",
       "platforms": {
         "android": true,
         "ios": true

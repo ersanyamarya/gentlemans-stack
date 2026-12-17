@@ -27,10 +27,10 @@ describe("composeMarkKotlin", () => {
 	});
 
 	it("only accepts a Kotlin function name, a package and a .kt file", () => {
-		const valid = { name: "brandMark", out: "app/src/main/java/com/example/ui/BrandMark.kt", package: "com.example.ui" };
+		const valid = { functionName: "brandMark", file: "app/src/main/java/com/example/ui/BrandMark.kt", package: "com.example.ui" };
 		expect(composeMarkOptions.safeParse(valid).success).toBe(true);
 		expect(composeMarkOptions.safeParse({ ...valid, name: "BrandMark" }).success).toBe(false);
 		expect(composeMarkOptions.safeParse({ ...valid, package: "Com.Example" }).success).toBe(false);
-		expect(composeMarkOptions.safeParse({ ...valid, out: "BrandMark.java" }).success).toBe(false);
+		expect(composeMarkOptions.safeParse({ ...valid, file: "BrandMark.java" }).success).toBe(false);
 	});
 });

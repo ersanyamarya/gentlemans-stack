@@ -132,7 +132,7 @@ const revertWhitespaceOnly = (cwd: string, file: string): void => {
 /** Writes the icon and splash PNGs and both YAML files, then runs the Dart generators unless `skipDart`. */
 export const generateFlutterIcons = async (job: FlutterIconsJob): Promise<void> => {
 	const { appDir, options } = job;
-	const outDir = path.join(appDir, options.outputDir);
+	const outDir = path.join(appDir, options.dir);
 	const rel = (file: string): string => path.relative(job.repoRoot, file);
 	const write = async (file: string, data: Buffer | string, dir = outDir): Promise<void> => {
 		fs.mkdirSync(dir, { recursive: true });

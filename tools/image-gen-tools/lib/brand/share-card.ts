@@ -17,7 +17,7 @@ export const shareCardOptions = z.strictObject({
 	eyebrow: z.string(),
 	facts: z.string(),
 	headline: z.string(),
-	out: z.string(),
+	file: z.string(),
 });
 export type ShareCardOptions = z.infer<typeof shareCardOptions>;
 

@@ -13,19 +13,19 @@ import { shareCardOptions } from "./share-card.ts";
 import { storybookOptions } from "./storybook-head.ts";
 
 const dir = z.strictObject({ dir: z.string().min(1) });
-const out = z.strictObject({ out: z.string().min(1) });
+const fileOption = z.strictObject({ file: z.string().min(1) });
 
 export const consumerSchema = z.strictObject({
 	/** The JSON Schema this file follows; only the editor reads it. */
 	$schema: z.string().optional(),
 	targets: z.strictObject({
-		apiDocs: out.optional(),
+		apiDocs: fileOption.optional(),
 		banner: z.union([bannerOptions, z.array(bannerOptions).min(1)]).optional(),
 		composeMark: composeMarkOptions.optional(),
 		favicons: dir.optional(),
 		flutterIcons: flutterIconsOptions.optional(),
 		flutterMark: flutterMarkOptions.optional(),
-		react: out.optional(),
+		react: fileOption.optional(),
 		shareCard: shareCardOptions.optional(),
 		storybook: storybookOptions.optional(),
 	}),
