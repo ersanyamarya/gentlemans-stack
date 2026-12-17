@@ -10,7 +10,7 @@ the steps to change anything, is [brand.md](../brand.md), published on the docs 
 | `logo.svg` | The mark rendered in the brand's light colours, with plain fills and no CSS, for external systems (store listings, chat apps, slide tools). | `pnpm brand` |
 | `lockup.svg` | The mark with the name beside it, the name outlined from the token font. | `pnpm brand` |
 | `wordmark.svg` | The name alone, for the Flutter splash. | `pnpm brand` |
-| `*.g.dart`, `*.kt` (in an app) | The mark as a Flutter widget (`flutterMark`) or a Compose `ImageVector` (`composeMark`), at the path in the app's `brand.config.json`. | `pnpm brand` |
+| `*.g.dart`, `*.kt` (in an app) | The mark as a Flutter widget (`flutterMark`) or a Compose `ImageVector` (`composeMark`), at the path in the app's `brand.targets.json`. | `pnpm brand` |
 | `voice.md` | How copy about the project sounds, and the words to use and avoid. | A person |
 
 ```bash

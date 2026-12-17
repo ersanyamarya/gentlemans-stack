@@ -30,7 +30,7 @@ fs.mkdirSync(outDir, { recursive: true });
 const appIcon = (file: string): string => {
 	const absolute = ctx.appFile(file);
 	if (!fs.existsSync(absolute)) {
-		throw new Error(`Missing apps/${ctx.app}/${file}: run the flutter-brand-icons skill (or your icon tool) first.`);
+		throw new Error(`Missing apps/${ctx.app}/${file}: run "pnpm brand" first.`);
 	}
 	return absolute;
 };

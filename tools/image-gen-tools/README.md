@@ -19,7 +19,7 @@ Node (type stripping runs `.ts` files directly, no build step). The reasoning is
 | You need | Where | Notes |
 | --- | --- | --- |
 | Config | `apps/<app>/image-gen.config.json` | Schema and an example: [Config](#config). `todo-mobile` has one. |
-| App icon PNGs | `apps/<app>/assets/icon/light.png`, `dark.png` | Made by `pnpm brand` (the `flutter-brand-icons` generator); read only here. |
+| App icon PNGs | `apps/<app>/assets/icon/light.png`, `dark.png` | Made by `pnpm brand` (`lib/brand/flutter-icons-render.ts`); read only here. |
 | Logo SVG | `docs/brand/mark.svg` (set `app.icon.logo` to its path from the app) | A square with no padding and two flat fills. `website` draws the favicons from it. |
 | Capture test files | `integration_test/capture_test.dart`, `test_driver/integration_test.dart` | Written by the `mobile-app` generator (a later step). |
 | Simulators, Mac | Booted iPhone and iPad simulators; Xcode; Flutter | `capture` drives each device in `capture.devices`. |
@@ -121,9 +121,8 @@ has.
 ## Not covered
 
 - Android video (`record-android.ts`) stays in mqtizer.
-- Brand icons and splash: `flutter/generate-brand-icons.mjs` makes them and `pnpm brand` runs it. That file is a copy of the
-  agentry-labs `flutter-brand-icons` skill's script, kept identical to its source and excluded from Biome. Fix the skill's script
-  first, then copy it here.
+- Brand icons and splash: `pnpm brand` makes them from `docs/brand/mark.svg` and the tokens (`lib/brand/flutter-icons.ts` is the
+  schema of the app's `brand-icons.config.json`).
 - The capture test files (`mobile-app` generator) and the skills that run this tool.
 
 ## Commands
@@ -134,7 +133,7 @@ Run from the repo root as `pnpm nx run image-gen-tools:<command> [-- --app=<name
 pnpm nx run image-gen-tools:install-browser   # once: download Playwright's Chromium (writes Playwright's cache)
 pnpm nx run image-gen-tools:capture           # optionally name devices (iphone ipad duo macos): run the capture test with flutter drive on each booted simulator and on this Mac, light then dark (writes dist/<app>/captures/<device>/[dark/]<screen>.png)
 pnpm nx run image-gen-tools:store             # optionally name targets to render only their cards: cards for each store.targets entry, the feature graphic, the App Store header (with appleHeader) and the listing icons (writes dist/<app>/store/)
-pnpm brand                                    # the brand files of every app that has a brand.config.json: lockup, favicons, share cards, React logo, Storybook and API-docs icons, Flutter icons (see docs/brand.md); --check compares the text files
+pnpm brand                                    # the brand files of every app that has a brand.targets.json: lockup, favicons, share cards, React logo, Storybook and API-docs icons, Flutter icons (see docs/brand.md); --check compares the text files
 pnpm nx run image-gen-tools:website           # favicon.svg, favicon.ico, apple-touch-icon.png, og-default.png and shots/<device>-<screen>-<light|dark>.webp (writes website.publicDir)
 pnpm nx run image-gen-tools:youtube           # profile-picture-800.png, watermark-150.png and, with youtube.banner, banner-2048x1152.png, from lib/youtube.ts (writes dist/<app>/youtube/)
 pnpm nx run image-gen-tools:cut-devices       # optionally name entries: rebuild the device frames from the photos in assets/source/ (overlay PNG, screen mask, devices.json); needed only when a photo or its entry in cut-devices.ts changes (writes assets/)

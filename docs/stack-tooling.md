@@ -112,7 +112,7 @@ holds no app data and every app gets the same output. The schema and an example 
   state and demo data. Demo data is app code behind a `capture.dartDefines` flag, never in the tool.
 - Other options. Rejected in the repo: `simctl` deep links (iOS only, a URL scheme per app just for screenshots, and it
   cannot set state, so two capture paths would drift), a tool copy per app or per skill (colors copied by hand), brand
-  icons and splash in the tool (`flutter-brand-icons` owns them), per-app HTML templates (the tool becomes app-specific
+  icons and splash in the tool (`pnpm brand` owns them), per-app HTML templates (the tool becomes app-specific
   again).
 - Trade-off. Layouts are a fixed set in `lib/store-design.ts`, so a new layout is a tool change for every app. iPad, Mac
   and Play tablet are optional `store.targets`. Android video (adb, scrcpy, a foreground-service flow) is out of scope.
@@ -121,7 +121,7 @@ holds no app data and every app gets the same output. The schema and an example 
 ### Brand assets from one mark
 
 - What we chose. One hand-made square `docs/brand/mark.svg` and a `brand.config.json`; `pnpm brand`
-  (`tools/image-gen-tools/brand.ts`) finds every `brand.config.json` and writes the lockup, wordmark, favicons, share card,
+  (`tools/image-gen-tools/brand.ts`) finds every `brand.targets.json` and writes the lockup, wordmark, favicons, share card,
   the React `LogoMark` and `LogoLockup`, the Storybook and API-reference icons and the Flutter icons and splash. The name is
   outlined to SVG paths with `opentype.js` from the font files in `ui-libs/design-tokens/fonts`.
 - Why we chose it. A rebrand is one drawing and one command, so no app keeps its own logo. Outlined text looks the same

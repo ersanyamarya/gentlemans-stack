@@ -70,7 +70,7 @@ Every generated app has these three targets (no flag), each a one-line call to a
 
 | Target | Script | Runs | Needs |
 | ------ | ------ | ---- | ----- |
-| `generate-assets` | `scripts/flutter/generate-assets.mjs` | `flutter_launcher_icons` and `flutter_native_splash` | The two YAML files (generated, same shape as the `flutter-brand-icons` skill writes) and `assets/icon/light.png` |
+| `generate-assets` | `scripts/flutter/generate-assets.mjs` | `flutter_launcher_icons` and `flutter_native_splash` | The two YAML files (written by `pnpm brand`) and `assets/icon/light.png` |
 | `capture` | `scripts/flutter/capture.mjs` | `image-gen-tools:capture` (`flutter drive` on `integration_test/capture_test.dart`) | `apps/<app>/image-gen.config.json`; booted simulators or this Mac |
 | `store-assets` | `scripts/flutter/store-assets.mjs` | `image-gen-tools:store` (cards, feature graphic, listing icons into `dist/<app>/store/`) | The config and the captures |
 
@@ -79,7 +79,7 @@ overwrites committed platform files, so run it when the artwork changes, not on 
 the capture harness (`integration_test/capture_test.dart`, `test_driver/integration_test.dart`, an empty
 `integration_test/capture_actions.dart`) and adds `flutter_launcher_icons`, `flutter_native_splash` and
 `integration_test` to the dev dependencies. Colors in the YAML are placeholders; `pnpm brand` regenerates both files and
-the PNGs from the logo (`docs/brand/mark.svg`) and the theme, by running the `flutter-brand-icons` generator (see
+the PNGs from the logo (`docs/brand/mark.svg`) and the theme (see
 [brand and logo](brand.md)).
 
 ## Why a script, not a shell line

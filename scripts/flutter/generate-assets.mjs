@@ -28,14 +28,14 @@ const steps = [
 	},
 ];
 
-// The YAML comes from the mobile-app generator or the flutter-brand-icons skill; without it there is nothing to run.
+// The YAML comes from the mobile-app generator or `pnpm brand`; without it there is nothing to run.
 const ready = steps.filter(({ config }) => existsSync(join(app.root, config)));
 if (ready.length === 0) {
 	step(`apps/${app.name} has no flutter_launcher_icons.yaml or flutter_native_splash.yaml; nothing to generate.`);
 	process.exit(0);
 }
 if (!(DRY_RUN || existsSync(join(app.root, "assets/icon/light.png")))) {
-	throw new Error(`apps/${app.name} has no assets/icon/light.png. Create the artwork first (the flutter-brand-icons skill).`);
+	throw new Error(`apps/${app.name} has no assets/icon/light.png. Create the artwork first (pnpm brand).`);
 }
 
 for (const { args: stepArgs, label } of ready) {

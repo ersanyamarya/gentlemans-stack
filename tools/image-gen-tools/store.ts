@@ -15,7 +15,7 @@
  * - store-icons/app-store-icon-1024.png and play-store-icon-512.png   the light icon on the light background token
  *   (the App Store icon has no alpha, Apple rejects one with alpha).
  *
- * Everything lands in dist/<app>/store/. The icons are read from `app.icon` (made by flutter-brand-icons), never made here.
+ * Everything lands in dist/<app>/store/. The icons are read from `app.icon` (made by `pnpm brand`), never made here.
  *
  * Usage: pnpm nx run image-gen-tools:store [-- --app=<name>] [target...]
  * Naming one or more targets renders only their cards; with none it renders every configured target, the feature graphic
@@ -64,7 +64,7 @@ const requestedTargets = positionals.map((name) => {
 const appIcon = (file: string): string => {
 	const absolute = ctx.appFile(file);
 	if (!fs.existsSync(absolute)) {
-		throw new Error(`Missing apps/${ctx.app}/${file}: run the flutter-brand-icons skill (or your icon tool) first.`);
+		throw new Error(`Missing apps/${ctx.app}/${file}: run "pnpm brand" first.`);
 	}
 	return absolute;
 };

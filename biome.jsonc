@@ -21,10 +21,7 @@
       "!docs/brand/wordmark.svg",
       "!apps/*/public/favicon.svg",
       "!ui-libs/design-system/.storybook/static",
-      "!ui-libs/design-system/.storybook/manager-head.html",
-      // A copy of the agentry-labs flutter-brand-icons script, kept identical to its source so a fix there can be copied here
-      // unchanged. Its style is not this repo's; every project that syncs tools/image-gen-tools needs the same ignore.
-      "!tools/image-gen-tools/flutter"
+      "!ui-libs/design-system/.storybook/manager-head.html"
     ]
   },
   "overrides": [

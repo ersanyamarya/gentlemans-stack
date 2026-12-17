@@ -20,13 +20,14 @@ Only two kinds of file are made by hand. Everything else is generated, including
 | File | Where | Made by |
 | --- | --- | --- |
 | `mark.svg` | `docs/brand/` | You. The icon on its own. |
-| `brand.config.json` | `docs/brand/`, and one in each app or library that needs brand files | You. The name, the colours and which outputs the app wants. |
+| `brand.config.json` | `docs/brand/` | You. The name, the font and the two colours, as token names. |
+| `brand.targets.json` | Each app or library that needs brand files | You. Which outputs it wants. |
 | `logo.svg` | `docs/brand/` | `pnpm brand`. The mark in the brand's light colours, plain fills, 512 x 512, for systems outside the repo. |
 | `lockup.svg` | `docs/brand/` | `pnpm brand`. The mark with the name beside it. |
 | `wordmark.svg` | `docs/brand/` | `pnpm brand`. The name alone, outlined from the token font. |
 | `voice.md` | `docs/brand/` | You. How copy about the project sounds. |
 
-`pnpm brand` finds every `brand.config.json` in the repo and runs the targets each one lists.
+`pnpm brand` finds every `brand.targets.json` in the repo and runs the targets each one lists.
 
 | Target | Writes | In this repo |
 | --- | --- | --- |
@@ -53,7 +54,7 @@ Only two kinds of file are made by hand. Everything else is generated, including
   token colour, light or dark, so the mark follows the theme, and stop with an error when the mark uses a placeholder the config
   does not name. A Flutter app lists the extra placeholders in `recolor` and their colours in `roles`. Outlined strokes must be
   drawn as filled shapes. A drawing with gradients, photos or more than four colours cannot be recoloured: keep its own generator.
-- **Never copy it into an app.** An app's `brand.config.json` points at the shared file.
+- **Never copy it into an app.** An app's `brand.targets.json` points at the shared file.
 
 ## Banners
 
@@ -101,15 +102,16 @@ CI never runs `pnpm brand`; a person does, then reviews the result.
 
 ## Adding it to an app
 
-Put a `brand.config.json` next to the app's `package.json` and list only the targets it needs. The next `pnpm brand` finds it.
+Put a `brand.targets.json` next to the app's `package.json` and list only the targets it needs. The next `pnpm brand` finds it.
 
 ```json
 { "targets": { "favicons": { "dir": "public" } } }
 ```
 
 A Flutter app lists `{ "flutter": { "config": "brand-icons.config.json" } }` and keeps `flutter_launcher_icons` and
-`flutter_native_splash` in its `pubspec.yaml`. Its `brand-icons.config.json` points at `../../docs/brand/mark.svg` and
-`../../docs/brand/wordmark.svg`, so the app holds no copy of the logo.
+`flutter_native_splash` in its `pubspec.yaml`. Its `brand-icons.config.json` holds only Flutter choices (platforms, adaptive icon
+inset, splash, desktop tile, the `wordmark` path); the mark and every colour come from `docs/brand/` and the tokens, so the app
+holds no copy of the logo and no hex values. Its schema is `flutterIconsOptions` in `lib/brand/flutter-icons.ts`.
 
 In React code, import `LogoMark` or `LogoLockup` from `@gentlemans-stack/design-system`. They are generated, so they stay in step
 with the mark.
@@ -117,7 +119,7 @@ with the mark.
 ## Using it in another project
 
 A project built on the stack keeps the same layout: replace `docs/brand/mark.svg` and `docs/brand/brand.config.json`, add a
-`brand.config.json` to each app that needs files, and run `pnpm brand`. `node scripts/init-project.mjs` renames the project's
+`brand.targets.json` to each app that needs files, and run `pnpm brand`. `node scripts/init-project.mjs` renames the project's
 text but does not redraw the logo, so replacing the mark is the step that makes the project look like yours.
 
 Any other project, whatever its stack, adopts the tool by syncing it. The recipe, proven on thirteen projects:
@@ -132,7 +134,7 @@ Any other project, whatever its stack, adopts the tool by syncing it. The recipe
 3. **Mark.** `docs/brand/mark.svg` and `docs/brand/brand.config.json` (name, font token, the two colour token names, the mark).
    The mark is flat: black for the shape, `#FF0000` for the accent, a square viewBox, no strokes. A stroked drawing becomes
    a filled one first (offset the stroke, or trace it), and a rectangular drawing gets a square viewBox centred on the art.
-4. **Targets.** A `brand.config.json` next to each consumer: `flutter` for a Flutter app (add `flutter_launcher_icons` and
+4. **Targets.** A `brand.targets.json` next to each consumer: `flutter` for a Flutter app (add `flutter_launcher_icons` and
    `flutter_native_splash` as dev dependencies and a `brand-icons.config.json`), `favicons` and `shareCard` for a web app,
    `react` and `storybook` for a design system, `apiDocs` for a service, `flutterMark` for a Dart widget of the mark and
    `composeMark` for a Compose `ImageVector`, so no app keeps a hand-drawn copy of the logo.
@@ -164,7 +166,7 @@ their outline), and a banner or a splash with a tagline comes from the `banner` 
 
 - `docs/brand/` holds the sources and the generated SVGs; its [README](brand/README.md) is the short reference.
 - `tools/image-gen-tools/brand.ts` is the orchestrator, with one generator per target in `tools/image-gen-tools/lib/brand/`.
-- `tools/image-gen-tools/flutter/generate-brand-icons.mjs` draws the Flutter launcher icons and native splash. It is a tracked copy of
-  the agentry-labs `flutter-brand-icons` skill's script, so `sync-from-stack` delivers it to every project that syncs
-  `tools/image-gen-tools`. The skill is the source; fix it there first, then copy it here.
+- `tools/image-gen-tools/lib/brand/flutter-icons.ts` is the schema of an app's `brand-icons.config.json` and the two YAML builders;
+  `flutter-icons-render.ts` draws the icon and splash PNGs and runs the Dart generators. Both ship with `tools/image-gen-tools`,
+  so `sync-from-stack` delivers them to every project that syncs it.
 - The visual direction is in the root [DESIGN.md](../DESIGN.md) and the voice in [voice.md](brand/voice.md).

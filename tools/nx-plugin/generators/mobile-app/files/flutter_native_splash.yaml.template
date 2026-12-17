@@ -1,5 +1,5 @@
-# Native splash for flutter_native_splash, same shape as the flutter-brand-icons skill writes. That skill regenerates
-# this file and the PNGs in assets/icon/ from the logo SVG and the brand colors; replace these colors there, not by hand.
+# Native splash for flutter_native_splash, same shape as `pnpm brand` writes. `pnpm brand` regenerates
+# this file and the PNGs in assets/icon/ from docs/brand/mark.svg and the design tokens; change the colors there, not by hand.
 # `pnpm nx run <%= projectName %>:generate-assets` runs it once assets/icon/light.png exists.
 flutter_native_splash:
   color: "#FFFFFF"
