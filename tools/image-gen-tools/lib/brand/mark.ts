@@ -1,7 +1,7 @@
 /**
  * The brand mark (docs/brand/mark.svg) is flat: black for the shape and #FF0000 for the accent band, and optionally #0000FF for a
  * secondary colour and #00FF00 for a tertiary one. Every image, component and file made from it swaps those placeholder fills, so
- * there is one drawing and no copies. A secondary or tertiary placeholder needs its token name in brand.config.json.
+ * there is one drawing and no copies. A secondary or tertiary placeholder needs its token name in brand.identity.json.
  */
 const BLACK_FILL = /fill="(?:black|#000(?:000)?)"/giu;
 const RED_FILL = /fill="(?:red|#f00|#ff0000)"/giu;

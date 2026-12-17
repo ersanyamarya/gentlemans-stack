@@ -28,7 +28,7 @@ export type Context = {
 	readonly captureDir: (device: Device, tone: Tone) => string;
 	readonly config: Config;
 	readonly dist: string;
-	/** The brand's identity (docs/brand/brand.config.json): its name, mark and token names. */
+	/** The brand's identity (docs/brand/brand.identity.json): its name, mark and token names. */
 	readonly identity: Identity;
 };
 

@@ -1,6 +1,6 @@
 /**
  * What each consumer asks of `pnpm brand`: a `brand.targets.json` next to the app or library that needs brand files. The
- * brand itself (name, mark, font, colours) lives once in docs/brand/brand.config.json.
+ * brand itself (name, mark, font, colours) lives once in docs/brand/brand.identity.json.
  */
 import fs from "node:fs";
 import path from "node:path";
@@ -23,7 +23,7 @@ export const consumerSchema = z.strictObject({
 		banner: z.union([bannerOptions, z.array(bannerOptions).min(1)]).optional(),
 		composeMark: composeMarkOptions.optional(),
 		favicons: dir.optional(),
-		flutter: flutterIconsOptions.optional(),
+		flutterIcons: flutterIconsOptions.optional(),
 		flutterMark: flutterMarkOptions.optional(),
 		react: out.optional(),
 		shareCard: shareCardOptions.optional(),

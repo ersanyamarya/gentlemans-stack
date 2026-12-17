@@ -13,14 +13,14 @@ mark once, run `pnpm brand`, and every app picks it up.
 
 ## How it works
 
-![A person edits mark.svg and brand.config.json, pnpm brand runs, and it writes the lockup and wordmark, the web favicons and share card, the React logo components, the API reference favicon and the Flutter icons](diagrams/brand-pipeline.svg)
+![A person edits mark.svg and brand.identity.json, pnpm brand runs, and it writes the lockup and wordmark, the web favicons and share card, the React logo components, the API reference favicon and the Flutter icons](diagrams/brand-pipeline.svg)
 
 Only two kinds of file are made by hand. Everything else is generated, including the wordmark, and is never edited.
 
 | File | Where | Made by |
 | --- | --- | --- |
 | `mark.svg` | `docs/brand/` | You. The icon on its own. |
-| `brand.config.json` | `docs/brand/` | You. The name, the font and the two colours, as token names. |
+| `brand.identity.json` | `docs/brand/` | You. The name, the font and the two colours, as token names. |
 | `brand.targets.json` | Each app or library that needs brand files | You. Which outputs it wants. |
 | `logo.svg` | `docs/brand/` | `pnpm brand`. The mark in the brand's light colours, plain fills, 512 x 512, for systems outside the repo. |
 | `lockup.svg` | `docs/brand/` | `pnpm brand`. The mark with the name beside it. |
@@ -49,7 +49,7 @@ Only two kinds of file are made by hand. Everything else is generated, including
 - **No tile, no background, no margin.** Whatever needs breathing room or a ground adds it: the favicon tile, the Flutter
   icons, the lockup. A mark that carries its own padding is padded twice.
 - **Flat, two to four colours.** Black is the ink and `#FF0000` the accent. A mark that needs more adds `#0000FF` for a
-  secondary colour and `#00FF00` for a tertiary one, and names a token for each in `brand.config.json`
+  secondary colour and `#00FF00` for a tertiary one, and names a token for each in `brand.identity.json`
   (`"colors": { "accent": ..., "ink": ..., "secondary": ..., "tertiary": ... }`). The generators swap every placeholder for a
   token colour, light or dark, so the mark follows the theme, and stop with an error when the mark uses a placeholder the config
   does not name. A Flutter app lists the extra placeholders in `recolor` and their colours in `roles`. Outlined strokes must be
@@ -80,19 +80,19 @@ headline and a footer at one fixed size.
 
 ## The wordmark and the lockup
 
-You do not draw either. They are the name from `brand.config.json`, set in the font the `sans` token names and outlined to paths,
+You do not draw either. They are the name from `brand.identity.json`, set in the font the `sans` token names and outlined to paths,
 so they look the same without the font installed. The last word takes the accent colour. A one-word name is all accent in the
 lockup and all ink in the wordmark, so the splash draws it in a single colour. Set `"accentName": false` in
-`brand.config.json` to keep the whole name in the ink, for a brand whose name is not coloured.
+`brand.identity.json` to keep the whole name in the ink, for a brand whose name is not coloured.
 
 - The **lockup** is the mark plus the name, for headers, the share card and Storybook.
 - The **wordmark** is the name alone, used under the icon on the Flutter splash.
-- To change the name, change `name` in `docs/brand/brand.config.json`. To change the font or colours, change the token they name
+- To change the name, change `name` in `docs/brand/brand.identity.json`. To change the font or colours, change the token they name
   in [design tokens](tokens.md), not the brand file.
 
 ## Changing it
 
-1. Edit `docs/brand/mark.svg`, keeping the box square, or the `name` in `docs/brand/brand.config.json`.
+1. Edit `docs/brand/mark.svg`, keeping the box square, or the `name` in `docs/brand/brand.identity.json`.
 2. Run `pnpm brand`. It writes every output; `pnpm brand --skip-flutter` leaves the Flutter assets alone, and
    `pnpm brand --check` writes nothing and fails when a generated text file differs from what is committed.
 3. Look at the favicon, the lockup and the app icon. Images are not compared by `--check`, so review them by eye.
@@ -108,7 +108,7 @@ Put a `brand.targets.json` next to the app's `package.json` and list only the ta
 { "targets": { "favicons": { "dir": "public" } } }
 ```
 
-A Flutter app adds a `flutter` target and keeps `flutter_launcher_icons` and `flutter_native_splash` in its `pubspec.yaml`. The
+A Flutter app adds a `flutterIcons` target and keeps `flutter_launcher_icons` and `flutter_native_splash` in its `pubspec.yaml`. The
 target holds only Flutter choices (platforms, adaptive icon inset, splash, desktop tile, the `wordmark` path); the mark and every
 colour come from `docs/brand/` and the tokens, so the app holds no copy of the logo and no hex values. Its schema is
 `flutterIconsOptions` in `lib/brand/flutter-icons.ts`. Each config file can name its JSON Schema in `$schema`
@@ -120,7 +120,7 @@ with the mark.
 
 ## Using it in another project
 
-A project built on the stack keeps the same layout: replace `docs/brand/mark.svg` and `docs/brand/brand.config.json`, add a
+A project built on the stack keeps the same layout: replace `docs/brand/mark.svg` and `docs/brand/brand.identity.json`, add a
 `brand.targets.json` to each app that needs files, and run `pnpm brand`. `node scripts/init-project.mjs` renames the project's
 text but does not redraw the logo, so replacing the mark is the step that makes the project look like yours.
 
@@ -133,10 +133,10 @@ Any other project, whatever its stack, adopts the tool by syncing it. The recipe
 2. **Tokens.** `ui-libs/design-tokens/src/tokens.json` with `color.light` and `color.dark` (at least `accent`, `background`, `ink`,
    `text`) and one `font` whose TTF files sit in `ui-libs/design-tokens/fonts/`. Take the values from the project's own palette.
    A font the project cannot bundle (SF Pro) is replaced by an open one for the lockup, and the project says so in the tokens.
-3. **Mark.** `docs/brand/mark.svg` and `docs/brand/brand.config.json` (name, font token, the two colour token names, the mark).
+3. **Mark.** `docs/brand/mark.svg` and `docs/brand/brand.identity.json` (name, font token, the two colour token names, the mark).
    The mark is flat: black for the shape, `#FF0000` for the accent, a square viewBox, no strokes. A stroked drawing becomes
    a filled one first (offset the stroke, or trace it), and a rectangular drawing gets a square viewBox centred on the art.
-4. **Targets.** A `brand.targets.json` next to each consumer: `flutter` for a Flutter app (add `flutter_launcher_icons` and
+4. **Targets.** A `brand.targets.json` next to each consumer: `flutterIcons` for a Flutter app (add `flutter_launcher_icons` and
    `flutter_native_splash` as dev dependencies), `favicons` and `shareCard` for a web app,
    `react` and `storybook` for a design system, `apiDocs` for a service, `flutterMark` for a Dart widget of the mark and
    `composeMark` for a Compose `ImageVector`, so no app keeps a hand-drawn copy of the logo.
@@ -168,7 +168,7 @@ their outline), and a banner or a splash with a tagline comes from the `banner` 
 
 - `docs/brand/` holds the sources and the generated SVGs; its [README](brand/README.md) is the short reference.
 - `tools/image-gen-tools/brand.ts` is the orchestrator, with one generator per target in `tools/image-gen-tools/lib/brand/`.
-- `tools/image-gen-tools/lib/brand/flutter-icons.ts` is the schema of an app's `flutter` target and the two YAML builders;
+- `tools/image-gen-tools/lib/brand/flutter-icons.ts` is the schema of an app's `flutterIcons` target and the two YAML builders;
   `flutter-icons-render.ts` draws the icon and splash PNGs and runs the Dart generators. Both ship with `tools/image-gen-tools`,
   so `sync-from-stack` delivers them to every project that syncs it.
 - The visual direction is in the root [DESIGN.md](../DESIGN.md) and the voice in [voice.md](brand/voice.md).

@@ -42,7 +42,7 @@
 		"appleHeader": {
 			"type": "object",
 			"properties": {
-				"captures": {
+				"screens": {
 					"type": "object",
 					"propertyNames": {
 						"type": "string",
@@ -67,7 +67,7 @@
 				}
 			},
 			"required": [
-				"captures",
+				"screens",
 				"title"
 			],
 			"additionalProperties": false,
@@ -155,7 +155,7 @@
 							"macos"
 						]
 					},
-					"description": "Which devices to capture: `iphone`, `ipad`, `duo`, `duo-closed`, `macos`. `iphone` is required. Each store target needs its device here."
+					"description": "Which devices to capture: `iphone`, `ipad`, `duo`, `duo-closed`, `macos`. `iphone` is required. Each store slot needs its device here."
 				},
 				"screens": {
 					"minItems": 1,
@@ -171,7 +171,7 @@
 							"name": {
 								"type": "string",
 								"pattern": "^[a-z0-9_-]+$",
-								"description": "The screen's name. It becomes the file name and what cards and shots refer to."
+								"description": "The screen's name. It becomes the file name, and cards, shots and graphics refer to it."
 							},
 							"route": {
 								"type": "string",
@@ -204,7 +204,7 @@
 		"featureGraphic": {
 			"type": "object",
 			"properties": {
-				"captures": {
+				"screens": {
 					"minItems": 1,
 					"maxItems": 2,
 					"type": "array",
@@ -221,7 +221,7 @@
 				}
 			},
 			"required": [
-				"captures",
+				"screens",
 				"title"
 			],
 			"additionalProperties": false,
@@ -239,15 +239,15 @@
 							"body": {
 								"type": "string",
 								"minLength": 1,
-								"description": "The line under the title. Variants `bodyTablet` and `bodyDesktop` replace it on those targets."
+								"description": "The line under the title. `bodyTablet` and `bodyDesktop` replace it on those slots."
 							},
 							"bodyDesktop": {
 								"type": "string",
-								"description": "The body on the `macos` target, where the phone wording would overclaim."
+								"description": "The body on the `macos` slot, where the phone wording would overclaim."
 							},
 							"bodyTablet": {
 								"type": "string",
-								"description": "The body on the `ipad` and `android-tablet` targets."
+								"description": "The body on the `ipad` and `android-tablet` slots."
 							},
 							"callout": {
 								"type": "object",
@@ -309,7 +309,7 @@
 								"additionalProperties": false,
 								"description": "A crop of the capture shown in front of the phone. All values are fractions from 0 to 1."
 							},
-							"capture": {
+							"screen": {
 								"type": "string",
 								"minLength": 1,
 								"description": "The screen to show, a name from `capture.screens`."
@@ -345,14 +345,14 @@
 										"macos"
 									]
 								},
-								"description": "Store targets this card is left out of."
+								"description": "Store slots this card is left out of."
 							},
 							"title": {
 								"type": "string",
 								"minLength": 1,
 								"description": "The headline. `\\n` breaks a line and `*word*` takes the accent colour."
 							},
-							"variant": {
+							"position": {
 								"type": "string",
 								"enum": [
 									"center",
@@ -364,16 +364,16 @@
 						},
 						"required": [
 							"body",
-							"capture",
+							"screen",
 							"name",
 							"title",
-							"variant"
+							"position"
 						],
 						"additionalProperties": false
 					},
 					"description": "The cards, rendered in order. They alternate a dark and a light ground by position."
 				},
-				"targets": {
+				"slots": {
 					"default": [
 						"ios",
 						"android"
@@ -430,7 +430,7 @@
 					"items": {
 						"type": "object",
 						"properties": {
-							"capture": {
+							"screen": {
 								"type": "string",
 								"minLength": 1,
 								"description": "The screen to show, a name from `capture.screens`."
@@ -455,7 +455,7 @@
 							}
 						},
 						"required": [
-							"capture",
+							"screen",
 							"width"
 						],
 						"additionalProperties": false
@@ -475,7 +475,7 @@
 				"banner": {
 					"type": "object",
 					"properties": {
-						"captures": {
+						"screens": {
 							"minItems": 1,
 							"maxItems": 2,
 							"type": "array",
@@ -492,7 +492,7 @@
 						}
 					},
 					"required": [
-						"captures",
+						"screens",
 						"title"
 					],
 					"additionalProperties": false,

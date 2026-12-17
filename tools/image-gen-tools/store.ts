@@ -1,12 +1,12 @@
 /**
  * The store assets for one app, rendered from the captures (run `capture` first; this never captures anything):
  *
- * - store-assets/<target>/NN-<name>.png   one card per `store.cards` entry for each of `store.targets` (layouts and
+ * - store-assets/<slot>/NN-<name>.png   one card per `store.cards` entry for each of `store.slots` (layouts and
  *   canvases in lib/store-design.ts). ios 1320x2868 (6.9"), ios-6.3 1206x2622 (6.1"/6.3"), android 1080x1920, ipad and android-tablet 2064x2752, macos
  *   2880x1800. Android shows the iPhone captures and android-tablet the iPad ones: Flutter renders the same UI.
  *   Cards are flattened to opaque RGB, since the stores reject transparency.
  * - feature-graphic/play-feature-graphic.png   1024x500, no alpha: the lockup and `featureGraphic.title` beside the
- *   `featureGraphic.captures` screens. Rendered at 2x and downscaled with Lanczos so the screens stay sharp.
+ *   `featureGraphic.screens` screens. Rendered at 2x and downscaled with Lanczos so the screens stay sharp.
  * - apple-header/apple-header-21x9.png (3840x1646) and apple-header-16x9.png (5244x2950)   only with `appleHeader`: the
  *   App Store product page header, `appleHeader.title` over one screen per device kind (lib/header.ts). The 16:9 file
  *   also serves the search result slot. Opaque RGB, rendered at 2x.
@@ -17,8 +17,8 @@
  *
  * Everything lands in dist/<app>/store/. The icons are read from `app.icon` (made by `pnpm brand`), never made here.
  *
- * Usage: pnpm nx run image-gen-tools:store [-- --app=<name>] [target...]
- * Naming one or more targets renders only their cards; with none it renders every configured target, the feature graphic
+ * Usage: pnpm nx run image-gen-tools:store [-- --app=<name>] [slot...]
+ * Naming one or more slots renders only their cards; with none it renders every configured slot, the feature graphic
  * and the icons.
  */
 import fs from "node:fs";
@@ -27,8 +27,8 @@ import sharp from "sharp";
 import { bannerDocument } from "./lib/banner.ts";
 import { captureFile, dataUri, imageAspect, requireCaptures } from "./lib/captures.ts";
 import { parseCli } from "./lib/cli.ts";
-import type { Card, Device, StoreTarget, Tone } from "./lib/config.ts";
-import { DEVICES, STORE_TARGETS, TARGET_DEVICE } from "./lib/config.ts";
+import type { Card, Device, StoreSlot, Tone } from "./lib/config.ts";
+import { DEVICES, SLOT_DEVICE, STORE_SLOTS } from "./lib/config.ts";
 import type { Context } from "./lib/context.ts";
 import { createContext } from "./lib/context.ts";
 import type { HeaderScreens } from "./lib/header.ts";
@@ -41,22 +41,22 @@ const { app, positionals } = parseCli({
 	description: "Render the store cards, the Play feature graphic, the App Store header and the store listing icons.",
 	options: [
 		{
-			description: `Only these cards: ${STORE_TARGETS.join(", ")}. Default: all configured, plus graphic and icons.`,
-			flag: "[target...]",
+			description: `Only these cards: ${STORE_SLOTS.join(", ")}. Default: all configured, plus graphic and icons.`,
+			flag: "[slot...]",
 		},
 	],
-	usage: "pnpm nx run image-gen-tools:store [-- --app=<name>] [target...]",
+	usage: "pnpm nx run image-gen-tools:store [-- --app=<name>] [slot...]",
 });
 const ctx = createContext(app);
 const storeDir = path.join(ctx.dist, "store");
 
 const requestedTargets = positionals.map((name) => {
-	const target = STORE_TARGETS.find((candidate) => candidate === name);
+	const target = STORE_SLOTS.find((candidate) => candidate === name);
 	if (!target) {
-		throw new Error(`Unknown target "${name}". Use ${STORE_TARGETS.join(", ")}.`);
+		throw new Error(`Unknown slot "${name}". Use ${STORE_SLOTS.join(", ")}.`);
 	}
-	if (!ctx.config.store.targets.includes(target)) {
-		throw new Error(`"${target}" is not in store.targets of apps/${ctx.app}/image-gen.config.json.`);
+	if (!ctx.config.store.slots.includes(target)) {
+		throw new Error(`"${target}" is not in store.slots of apps/${ctx.app}/image-gen.config.json.`);
 	}
 	return target;
 });
@@ -81,14 +81,14 @@ const screensOf = async (device: Device, capture: string, closed?: Screens): Pro
 
 /** The card's capture, with the closed phone's capture of the same screen when the card shows one. */
 const cardScreens = async (device: Device, card: Card, withClosed: boolean): Promise<Screens> =>
-	screensOf(device, card.capture, withClosed ? await screensOf("duo-closed", card.capture) : undefined);
+	screensOf(device, card.screen, withClosed ? await screensOf("duo-closed", card.screen) : undefined);
 
-const renderCards = async (context: Context, target: StoreTarget): Promise<void> => {
+const renderCards = async (context: Context, target: StoreSlot): Promise<void> => {
 	const cards = context.config.store.cards.filter((card) => !card.skip?.includes(target));
-	const device = TARGET_DEVICE[target];
-	requireCaptures(context, device, [...new Set(cards.map((card) => card.capture))]);
+	const device = SLOT_DEVICE[target];
+	requireCaptures(context, device, [...new Set(cards.map((card) => card.screen))]);
 	const closedCards = target === "ios-fold" ? cards.filter((card) => card.closed || card.cover) : [];
-	requireCaptures(context, "duo-closed", [...new Set(closedCards.map((card) => card.capture))]);
+	requireCaptures(context, "duo-closed", [...new Set(closedCards.map((card) => card.screen))]);
 	// Dark ground then light, by position, so the rhythm survives a target skipping a card.
 	const logos = { dark: dataUri(appIcon(context.config.app.icon.dark)), light: dataUri(appIcon(context.config.app.icon.light)) };
 
@@ -112,11 +112,11 @@ const renderCards = async (context: Context, target: StoreTarget): Promise<void>
 };
 
 const renderFeatureGraphic = async (context: Context): Promise<void> => {
-	const { captures, title } = context.config.featureGraphic;
-	requireCaptures(context, "iphone", captures);
-	const [first, second = first] = captures;
+	const { screens: featureScreens, title } = context.config.featureGraphic;
+	requireCaptures(context, "iphone", featureScreens);
+	const [first, second = first] = featureScreens;
 	if (!(first && second)) {
-		throw new Error("featureGraphic.captures needs at least one screen.");
+		throw new Error("featureGraphic.screens needs at least one screen.");
 	}
 	const html = bannerDocument(context, {
 		aspect: await imageAspect(captureFile(context, "iphone", first, "light")),
@@ -156,7 +156,7 @@ const renderAppleHeaders = async (context: Context): Promise<void> => {
 	}
 	const screens: HeaderScreens = {};
 	for (const device of DEVICES) {
-		const capture = header.captures[device];
+		const capture = header.screens[device];
 		if (capture) {
 			requireCaptures(context, device, [capture]);
 			// biome-ignore lint/performance/noAwaitInLoops: at most three small reads
@@ -206,7 +206,7 @@ const renderIcons = async (context: Context): Promise<void> => {
 	);
 };
 
-for (const target of requestedTargets.length > 0 ? requestedTargets : ctx.config.store.targets) {
+for (const target of requestedTargets.length > 0 ? requestedTargets : ctx.config.store.slots) {
 	// biome-ignore lint/performance/noAwaitInLoops: the targets share the dist folder, so they run in order
 	await renderCards(ctx, target);
 }

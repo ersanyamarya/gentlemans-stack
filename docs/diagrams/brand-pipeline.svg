@@ -101,7 +101,7 @@
 	<text class="n" text-anchor="middle" x="108" y="154">mark.svg</text>
 	<text class="s" text-anchor="middle" x="108" y="174">square, transparent</text>
 	<rect class="box" height="72" rx="6" width="168" x="24" y="244" />
-	<text class="n" text-anchor="middle" x="108" y="274">brand.config.json</text>
+	<text class="n" text-anchor="middle" x="108" y="274">brand.identity.json</text>
 	<text class="s" text-anchor="middle" x="108" y="294">name, colours, targets</text>
 	<rect class="box" height="96" rx="6" width="160" x="288" y="172" />
 	<text class="n" text-anchor="middle" x="368" y="204">pnpm brand</text>

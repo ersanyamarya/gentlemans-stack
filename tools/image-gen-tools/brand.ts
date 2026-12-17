@@ -36,9 +36,9 @@ const lockup = buildLockup(identity);
 const flutterApps: { dir: string; options: FlutterIconsOptions }[] = [];
 const jobs = findConsumers(REPO_ROOT).flatMap(({ config, dir }) => {
 	const ctx = { dir, identity, lockup, repoRoot: REPO_ROOT };
-	const { apiDocs, banner, composeMark, favicons, flutter, flutterMark, react, shareCard, storybook } = config.targets;
-	if (flutter) {
-		flutterApps.push({ dir, options: flutter });
+	const { apiDocs, banner, composeMark, favicons, flutterIcons, flutterMark, react, shareCard, storybook } = config.targets;
+	if (flutterIcons) {
+		flutterApps.push({ dir, options: flutterIcons });
 	}
 	return [
 		apiDocs && buildApiDocs(ctx, apiDocs),

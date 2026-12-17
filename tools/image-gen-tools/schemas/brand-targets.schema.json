@@ -201,7 +201,7 @@
 					"additionalProperties": false,
 					"description": "The web favicons: `favicon.svg`, `favicon.ico`, the PNG sizes and `apple-touch-icon.png`."
 				},
-				"flutter": {
+				"flutterIcons": {
 					"type": "object",
 					"properties": {
 						"androidAdaptiveInset": {

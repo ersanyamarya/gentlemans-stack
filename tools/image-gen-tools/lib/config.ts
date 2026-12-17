@@ -1,6 +1,6 @@
 /**
  * The schema of apps/<app>/image-gen.config.json and its loader. Everything app-specific (copy, screens, card order,
- * store targets, capture defines, website output) is validated here, once, so a generator never meets a half-valid
+ * store slots, capture defines, website output) is validated here, once, so a generator never meets a half-valid
  * config. Colours and the font are design-token names, resolved in tokens.ts.
  */
 import fs from "node:fs";
@@ -13,14 +13,14 @@ export type Tone = (typeof TONES)[number];
 export const DEVICES = ["iphone", "ipad", "duo", "duo-closed", "macos"] as const;
 export type Device = (typeof DEVICES)[number];
 
-export const STORE_TARGETS = ["ios", "ios-6.3", "ios-fold", "android", "ipad", "android-tablet", "macos"] as const;
-export type StoreTarget = (typeof STORE_TARGETS)[number];
+export const STORE_SLOTS = ["ios", "ios-6.3", "ios-fold", "android", "ipad", "android-tablet", "macos"] as const;
+export type StoreSlot = (typeof STORE_SLOTS)[number];
 
 /** The capture device whose screenshots a store target shows. Android shows the iPhone and iPad captures; `ios-6.3` is
  * the App Store's 6.1"/6.3" iPhone slot, the same iPhone captures on a 1206x2622 canvas.
  * `ios-fold` is the App Store's iPhone Duo (foldable) slot: the unfolded Duo (`duo`, landscape) with, on cards that ask
  * for it, the closed phone (`duo-closed`, the outer display) on a 2853x2007 canvas. */
-export const TARGET_DEVICE: Readonly<Record<StoreTarget, Device>> = {
+export const SLOT_DEVICE: Readonly<Record<StoreSlot, Device>> = {
 	android: "iphone",
 	"android-tablet": "ipad",
 	ios: "iphone",
@@ -44,15 +44,15 @@ const cardSchema = z.strictObject({
 	bodyDesktop: z.string().optional(),
 	bodyTablet: z.string().optional(),
 	callout: calloutSchema.optional(),
-	capture: z.string().min(1),
+	screen: z.string().min(1),
 	/** `ios-fold` only: also show the closed (outer display) phone beside the open one. */
 	closed: z.boolean().optional(),
 	cover: z.boolean().optional(),
 	name: z.string().regex(/^[a-z0-9-]+$/u, "use lowercase letters, digits and dashes: it becomes part of the file name"),
 	pair: z.boolean().optional(),
-	skip: z.array(z.enum(STORE_TARGETS)).optional(),
+	skip: z.array(z.enum(STORE_SLOTS)).optional(),
 	title: z.string().min(1),
-	variant: z.enum(["center", "left", "right"]),
+	position: z.enum(["center", "left", "right"]),
 });
 
 const screenSchema = z.strictObject({
@@ -66,7 +66,7 @@ const screenSchema = z.strictObject({
 const DEFAULT_TOKENS_FILE = "ui-libs/design-tokens/src/tokens.json";
 
 const colorsSchema = z.strictObject({
-	/** The accent colour token. Defaults to the brand's accent (docs/brand/brand.config.json). */
+	/** The accent colour token. Defaults to the brand's accent (docs/brand/brand.identity.json). */
 	accent: z.string().min(1).optional(),
 	background: z.string().default("background"),
 	body: z.string().default("textSecondary"),
@@ -94,11 +94,11 @@ export const configSchema = z
 		/** The App Store product page header (21:9 and 16:9): one screen per device kind, side by side. */
 		appleHeader: z
 			.strictObject({
-				captures: z.partialRecord(z.enum(DEVICES), z.string().min(1)),
+				screens: z.partialRecord(z.enum(DEVICES), z.string().min(1)),
 				title: z.string().min(1),
 			})
 			.optional(),
-		/** Every key defaults to the brand's own (docs/brand/brand.config.json), so most apps leave this out. */
+		/** Every key defaults to the brand's own (docs/brand/brand.identity.json), so most apps leave this out. */
 		brand: z
 			.strictObject({
 				colors: colorsSchema.prefault({}),
@@ -111,10 +111,10 @@ export const configSchema = z
 			devices: z.array(z.enum(DEVICES)).min(1).default(["iphone"]),
 			screens: z.array(screenSchema).min(1),
 		}),
-		featureGraphic: z.strictObject({ captures: z.array(z.string().min(1)).min(1).max(2), title: z.string().min(1) }),
+		featureGraphic: z.strictObject({ screens: z.array(z.string().min(1)).min(1).max(2), title: z.string().min(1) }),
 		store: z.strictObject({
 			cards: z.array(cardSchema).min(1),
-			targets: z.array(z.enum(STORE_TARGETS)).min(1).default(["ios", "android"]),
+			slots: z.array(z.enum(STORE_SLOTS)).min(1).default(["ios", "android"]),
 		}),
 		website: z.strictObject({
 			publicDir: z.string().min(1),
@@ -122,7 +122,7 @@ export const configSchema = z
 			shots: z
 				.array(
 					z.strictObject({
-						capture: z.string().min(1),
+						screen: z.string().min(1),
 						device: z.enum(DEVICES).default("iphone"),
 						width: z.number().int().positive(),
 					})
@@ -132,7 +132,7 @@ export const configSchema = z
 		/** The YouTube channel banner (2048x1152): one or two screens, the title beside them. Optional: the profile picture and watermark need no config. */
 		youtube: z
 			.strictObject({
-				banner: z.strictObject({ captures: z.array(z.string().min(1)).min(1).max(2), title: z.string().min(1) }).optional(),
+				banner: z.strictObject({ screens: z.array(z.string().min(1)).min(1).max(2), title: z.string().min(1) }).optional(),
 			})
 			.optional(),
 	})
@@ -149,38 +149,38 @@ export const configSchema = z
 				issue(pathParts, `"${name}" is not a screen in capture.screens`);
 			}
 		};
-		for (const [i, name] of config.featureGraphic.captures.entries()) {
-			known(["featureGraphic", "captures", i], name);
+		for (const [i, name] of config.featureGraphic.screens.entries()) {
+			known(["featureGraphic", "screens", i], name);
 		}
-		for (const [i, name] of (config.youtube?.banner?.captures ?? []).entries()) {
-			known(["youtube", "banner", "captures", i], name);
+		for (const [i, name] of (config.youtube?.banner?.screens ?? []).entries()) {
+			known(["youtube", "banner", "screens", i], name);
 		}
-		for (const [device, name] of Object.entries(config.appleHeader?.captures ?? {})) {
-			known(["appleHeader", "captures", device], name);
+		for (const [device, name] of Object.entries(config.appleHeader?.screens ?? {})) {
+			known(["appleHeader", "screens", device], name);
 			if (!config.capture.devices.includes(device as Device)) {
-				issue(["appleHeader", "captures", device], `"${device}" is not in capture.devices`);
+				issue(["appleHeader", "screens", device], `"${device}" is not in capture.devices`);
 			}
 		}
-		if (config.appleHeader && Object.keys(config.appleHeader.captures).length === 0) {
-			issue(["appleHeader", "captures"], "name a screen for at least one device");
+		if (config.appleHeader && Object.keys(config.appleHeader.screens).length === 0) {
+			issue(["appleHeader", "screens"], "name a screen for at least one device");
 		}
 		for (const [i, shot] of config.website.shots.entries()) {
-			known(["website", "shots", i, "capture"], shot.capture);
+			known(["website", "shots", i, "screen"], shot.screen);
 			if (!config.capture.devices.includes(shot.device)) {
 				issue(["website", "shots", i, "device"], `"${shot.device}" is not in capture.devices`);
 			}
 		}
 		const names = new Set<string>();
 		for (const [i, card] of config.store.cards.entries()) {
-			known(["store", "cards", i, "capture"], card.capture);
+			known(["store", "cards", i, "screen"], card.screen);
 			if (names.has(card.name)) {
 				issue(["store", "cards", i, "name"], `duplicate card name "${card.name}"`);
 			}
 			names.add(card.name);
 		}
-		for (const [i, target] of config.store.targets.entries()) {
-			if (!config.capture.devices.includes(TARGET_DEVICE[target])) {
-				issue(["store", "targets", i], `"${target}" needs "${TARGET_DEVICE[target]}" in capture.devices`);
+		for (const [i, target] of config.store.slots.entries()) {
+			if (!config.capture.devices.includes(SLOT_DEVICE[target])) {
+				issue(["store", "slots", i], `"${target}" needs "${SLOT_DEVICE[target]}" in capture.devices`);
 			}
 		}
 		if (!config.capture.devices.includes("iphone")) {
@@ -190,7 +190,7 @@ export const configSchema = z
 
 export type Config = z.infer<typeof configSchema>;
 export type Card = Config["store"]["cards"][number];
-export type Variant = Card["variant"];
+export type Position = Card["position"];
 
 const CONFIG_FILE = "image-gen.config.json";
 

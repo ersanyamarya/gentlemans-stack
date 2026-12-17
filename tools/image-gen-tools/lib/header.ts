@@ -1,6 +1,6 @@
 /**
  * The App Store product page header (and search result) artwork: a short headline over the app on every device kind in
- * `appleHeader.captures`, side by side and centred. Apple crops these per device and orientation, so the focal point
+ * `appleHeader.screens`, side by side and centred. Apple crops these per device and orientation, so the focal point
  * stays in the middle and the edges carry only the ground.
  */
 import type { Device } from "./config.ts";

@@ -1,7 +1,7 @@
 /**
  * The Flutter launcher icons and native splash of one app: the schema of the `flutter` target in its `brand.targets.json` and the two YAML files
  * (`flutter_launcher_icons.yaml`, `flutter_native_splash.yaml`) that the Dart packages of those names read. The config holds only
- * Flutter choices. Every colour comes from the brand's identity (docs/brand/brand.config.json and tokens.json), never from hex
+ * Flutter choices. Every colour comes from the brand's identity (docs/brand/brand.identity.json and tokens.json), never from hex
  * written here, so a token change reaches the icons on the next `pnpm brand`.
  */
 import { z } from "zod";

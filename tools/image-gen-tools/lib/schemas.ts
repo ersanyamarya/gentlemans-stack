@@ -13,7 +13,7 @@ import { SCHEMA_DOCS } from "./schema-docs.ts";
 
 /** File name (without `.schema.json`) to the file it describes and its Zod schema. */
 export const SCHEMAS = {
-	"brand-config": { describes: "docs/brand/brand.config.json", schema: identitySchema },
+	"brand-identity": { describes: "docs/brand/brand.identity.json", schema: identitySchema },
 	"brand-targets": { describes: "apps/<app>/brand.targets.json", schema: consumerSchema },
 	"image-gen-config": { describes: "apps/<app>/image-gen.config.json", schema: configSchema },
 } as const;

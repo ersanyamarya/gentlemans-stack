@@ -23,43 +23,43 @@
     ]
   },
   "featureGraphic": {
-    "captures": ["home", "design-tokens"],
-    "title": "Plan the day\n*one list at a time.*"
+    "title": "Plan the day\n*one list at a time.*",
+    "screens": ["home", "design-tokens"]
   },
   "store": {
     "cards": [
       {
         "body": "Add tasks, check them off, and see what is left, on every device.",
-        "capture": "home",
         "cover": true,
         "name": "cover",
         "title": "Plan the day\n*one list at a time.*",
-        "variant": "center"
+        "screen": "home",
+        "position": "center"
       },
       {
         "body": "Type a task, tap it when it is done. The list keeps your place.",
-        "capture": "home",
         "name": "tasks",
         "title": "Add a task,\n*check it off.*",
-        "variant": "left"
+        "screen": "home",
+        "position": "left"
       },
       {
         "body": "Colours, type and radius come from one JSON file, shared by the web and Flutter apps.",
-        "capture": "design-tokens",
         "name": "design-tokens",
         "title": "One set of tokens,\n*every platform.*",
-        "variant": "right"
+        "screen": "design-tokens",
+        "position": "right"
       },
       {
         "body": "The same screens in both themes.",
-        "capture": "home",
         "name": "themes",
         "pair": true,
         "title": "Light and dark,\n*on every screen.*",
-        "variant": "center"
+        "screen": "home",
+        "position": "center"
       }
     ],
-    "targets": ["ios", "android"]
+    "slots": ["ios", "android"]
   },
   "website": {
     "publicDir": "../todo-ui/public",
@@ -68,9 +68,9 @@
     },
     "shots": [
       {
-        "capture": "home",
         "device": "iphone",
-        "width": 640
+        "width": 640,
+        "screen": "home"
       }
     ]
   }

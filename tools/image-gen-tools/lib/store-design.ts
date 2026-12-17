@@ -1,6 +1,6 @@
 /**
  * The store-listing design: one self-contained card per screenshot, rendered from HTML/CSS in Chromium. The layouts are a
- * fixed set shared by every app (a new layout is a change here, never a per-app template): `variant` left/center/right,
+ * fixed set shared by every app (a new layout is a change here, never a per-app template): `position` left/center/right,
  * `cover` (brand lockup, two devices), `pair` (both themes) and `callout` (a crop of the capture in front of a phone),
  * on a phone, tablet or Mac window frame.
  *
@@ -11,16 +11,16 @@
  * Design canvas, in points: iPhone 440x956 @3x, Android 360x640 @3x, iPad 1032x1376 @2x, iPhone Duo 951x669 @3x, Mac 1440x900 @2x. Every
  * number below is in canvas points, so a card renders the same at any output scale.
  */
-import type { Card, StoreTarget, Tone, Variant } from "./config.ts";
+import type { Card, Position, StoreSlot, Tone } from "./config.ts";
 import type { Context } from "./context.ts";
 import { deviceFrame } from "./device-frame.ts";
 
 /** iPad and the Play tablet sets share a layout: both show the iPad captures in a tablet frame. */
-const isTablet = (target: StoreTarget): boolean => target === "ipad" || target === "android-tablet";
+const isTablet = (target: StoreSlot): boolean => target === "ipad" || target === "android-tablet";
 
 type Canvas = { readonly h: number; readonly scale: number; readonly w: number };
 
-export const CANVAS: Readonly<Record<StoreTarget, Canvas>> = {
+export const CANVAS: Readonly<Record<StoreSlot, Canvas>> = {
 	android: { h: 640, scale: 3, w: 360 },
 	"android-tablet": { h: 1376, scale: 2, w: 1032 },
 	ios: { h: 956, scale: 3, w: 440 },
@@ -103,7 +103,7 @@ export const macWindow = (
 	</div>`;
 };
 
-const deviceKind = (target: StoreTarget): "ipad" | "iphone" | "punch" | "tablet" => {
+const deviceKind = (target: StoreSlot): "ipad" | "iphone" | "punch" | "tablet" => {
 	if (target === "ipad") {
 		return "ipad";
 	}
@@ -115,19 +115,19 @@ const deviceKind = (target: StoreTarget): "ipad" | "iphone" | "punch" | "tablet"
 
 type Placed = { left: number; tilt: number; top: number; width: number; z: number };
 
-const TILT: Readonly<Record<Variant, number>> = { center: 0, left: -3, right: 3 };
+const TILT: Readonly<Record<Position, number>> = { center: 0, left: -3, right: 3 };
 
 /** Left edge in canvas points: centred, or towards the right or left edge. The margin leaves room for the tilt, so the
  * device (and the app on it) stays whole on the canvas. */
-const placedLeft = (variant: Variant, w: number, width: number): number => {
-	if (variant === "center") {
+const placedLeft = (position: Position, w: number, width: number): number => {
+	if (position === "center") {
 		return (w - width) / 2;
 	}
-	return variant === "right" ? w * 0.95 - width : w * 0.05;
+	return position === "right" ? w * 0.95 - width : w * 0.05;
 };
 
 /** Where a single device starts, as a share of the canvas height. */
-const DEVICE_TOP: Readonly<Record<StoreTarget, number>> = {
+const DEVICE_TOP: Readonly<Record<StoreSlot, number>> = {
 	android: 0.33,
 	"android-tablet": 0.43,
 	ios: 0.3,
@@ -138,7 +138,7 @@ const DEVICE_TOP: Readonly<Record<StoreTarget, number>> = {
 };
 
 /** The cover headline is longer than the others, so each canvas sets it smaller to stay on two lines. */
-const COVER_TITLE_SCALE: Readonly<Record<StoreTarget, number>> = {
+const COVER_TITLE_SCALE: Readonly<Record<StoreSlot, number>> = {
 	android: 0.7,
 	"android-tablet": 0.6,
 	ios: 0.86,
@@ -149,14 +149,14 @@ const COVER_TITLE_SCALE: Readonly<Record<StoreTarget, number>> = {
 };
 
 /** Device placement for the single-device cards, in canvas points. */
-const place = (target: StoreTarget, variant: Variant): Placed => {
+const place = (target: StoreSlot, position: Position): Placed => {
 	const { h, w } = CANVAS[target];
 	const width = Math.round(w * (isTablet(target) ? 0.92 : 0.8));
 	const top = Math.round(h * DEVICE_TOP[target]);
-	return { left: placedLeft(variant, w, width), tilt: TILT[variant], top, width, z: 3 };
+	return { left: placedLeft(position, w, width), tilt: TILT[position], top, width, z: 3 };
 };
 
-const frameHtml = (target: StoreTarget, src: string, aspect: number, p: Placed): string =>
+const frameHtml = (target: StoreSlot, src: string, aspect: number, p: Placed): string =>
 	deviceFrame(src, {
 		aspect,
 		kind: deviceKind(target),
@@ -170,7 +170,7 @@ const frameHtml = (target: StoreTarget, src: string, aspect: number, p: Placed):
 type CopyMetrics = { bodySize: number; k: number; pad: number; titleSize: number; top: number };
 
 /** Type sizes and offsets for a target's copy, in canvas points. The Mac canvas uses fixed sizes; the others scale from 440 pt. */
-const copyMetrics = (card: Card, target: StoreTarget): CopyMetrics => {
+const copyMetrics = (card: Card, target: StoreSlot): CopyMetrics => {
 	if (target === "macos") {
 		return { bodySize: 24, k: 1, pad: 88, titleSize: 66, top: 76 };
 	}
@@ -183,7 +183,7 @@ const copyMetrics = (card: Card, target: StoreTarget): CopyMetrics => {
 };
 
 /** The wording for a target: tablet and desktop variants where the phone copy would overclaim. */
-const bodyFor = (card: Card, target: StoreTarget): string => {
+const bodyFor = (card: Card, target: StoreSlot): string => {
 	if (isTablet(target) && card.bodyTablet) {
 		return card.bodyTablet;
 	}
@@ -210,7 +210,7 @@ const FOLD_COPY_WIDTH = 380;
 
 /** The unfolded Duo (a landscape tablet frame, bleeding off the bottom right) and, when asked, the closed phone in front. */
 const foldDevices = (
-	target: StoreTarget,
+	target: StoreSlot,
 	shown: string,
 	aspect: number,
 	closed: string | undefined,
@@ -235,7 +235,7 @@ const foldDevices = (
 	);
 };
 
-const copyBlock = (ctx: Context, card: Card, tone: Tone, target: StoreTarget, logoSrc: string): string => {
+const copyBlock = (ctx: Context, card: Card, tone: Tone, target: StoreSlot, logoSrc: string): string => {
 	const mac = target === "macos";
 	const { bodySize, k, pad, titleSize, top } = copyMetrics(card, target);
 	const colors = ctx.brand.palette[tone];
@@ -251,7 +251,7 @@ const copyBlock = (ctx: Context, card: Card, tone: Tone, target: StoreTarget, lo
 };
 
 /** The cover and pair layout: the same screen twice, in both themes, overlapping. */
-const coverDevices = (ctx: Context, target: StoreTarget, screens: Screens): string => {
+const coverDevices = (ctx: Context, target: StoreSlot, screens: Screens): string => {
 	const { h, w } = CANVAS[target];
 	if (target === "macos") {
 		return (
@@ -269,7 +269,7 @@ const coverDevices = (ctx: Context, target: StoreTarget, screens: Screens): stri
 /** A complete HTML document for one card at one size. `tone` picks the ground; the device shows the other theme. */
 export const cardDocument = (
 	ctx: Context,
-	target: StoreTarget,
+	target: StoreSlot,
 	card: Card,
 	tone: Tone,
 	screens: Screens,
@@ -293,7 +293,7 @@ export const cardDocument = (
 	} else if (target === "macos") {
 		devices = macWindow(ctx, shown, screens.aspect, shownTheme, { left: 88, top: 330, width: 1264, z: 3 });
 	} else {
-		devices = frameHtml(target, shown, screens.aspect, place(target, card.variant));
+		devices = frameHtml(target, shown, screens.aspect, place(target, card.position));
 	}
 	// A callout is a crop of the device's own capture, so it shows the theme opposite to the ground. Phones only.
 	const callout =

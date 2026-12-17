@@ -74,18 +74,18 @@ const writeShot = async (device: Device, capture: string, tone: Tone, width: num
 
 const writeShots = async (): Promise<void> => {
 	const jobs = ctx.config.website.shots.flatMap((shot) => {
-		requireCaptures(ctx, shot.device, [shot.capture]);
-		return (["light", "dark"] as const).map((tone) => writeShot(shot.device, shot.capture, tone, shot.width));
+		requireCaptures(ctx, shot.device, [shot.screen]);
+		return (["light", "dark"] as const).map((tone) => writeShot(shot.device, shot.screen, tone, shot.width));
 	});
 	await Promise.all(jobs);
 };
 
 const shareCardPng = async (): Promise<Buffer> => {
-	const { captures, title } = ctx.config.featureGraphic;
-	requireCaptures(ctx, "iphone", captures);
-	const [first, second = first] = captures;
+	const { screens: featureScreens, title } = ctx.config.featureGraphic;
+	requireCaptures(ctx, "iphone", featureScreens);
+	const [first, second = first] = featureScreens;
 	if (!(first && second)) {
-		throw new Error("featureGraphic.captures needs at least one screen for the share card.");
+		throw new Error("featureGraphic.screens needs at least one screen for the share card.");
 	}
 	const html = bannerDocument(ctx, {
 		aspect: await imageAspect(captureFile(ctx, "iphone", first, "light")),

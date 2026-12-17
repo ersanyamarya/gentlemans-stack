@@ -1,7 +1,7 @@
 {
   "$schema": "../../tools/image-gen-tools/schemas/brand-targets.schema.json",
   "targets": {
-    "flutter": {
+    "flutterIcons": {
       "androidAdaptiveInset": 16,
       "outputDir": "assets/icon",
       "platforms": {

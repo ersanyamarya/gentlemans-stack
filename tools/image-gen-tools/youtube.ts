@@ -48,11 +48,11 @@ console.log("wrote youtube/watermark-150.png (150x150, alpha)");
 
 const banner = ctx.config.youtube?.banner;
 if (banner) {
-	const [first, second = first] = banner.captures;
+	const [first, second = first] = banner.screens;
 	if (!(first && second)) {
-		throw new Error("youtube.banner.captures needs at least one screen.");
+		throw new Error("youtube.banner.screens needs at least one screen.");
 	}
-	requireCaptures(ctx, "iphone", banner.captures);
+	requireCaptures(ctx, "iphone", banner.screens);
 	const html = youtubeBannerDocument(ctx, {
 		aspect: await imageAspect(captureFile(ctx, "iphone", first, "light")),
 		back: dataUri(captureFile(ctx, "iphone", second, "dark")),

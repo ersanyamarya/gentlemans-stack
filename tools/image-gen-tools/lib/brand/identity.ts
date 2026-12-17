@@ -1,5 +1,5 @@
 /**
- * The brand's identity, read once from docs/brand/brand.config.json: its name, its mark, the font of the name and the two
+ * The brand's identity, read once from docs/brand/brand.identity.json: its name, its mark, the font of the name and the two
  * colours, as token names. Everything the generators draw comes from here and from ui-libs/design-tokens.
  */
 import fs from "node:fs";
@@ -85,11 +85,11 @@ export const tokenFont = (repoRoot: string, key: string): TokenFont => {
 const readJson = (file: string): unknown => JSON.parse(fs.readFileSync(file, "utf8"));
 
 export const readIdentity = (repoRoot: string): Identity => {
-	const config = identitySchema.parse(readJson(path.join(repoRoot, BRAND_DIR, "brand.config.json")));
+	const config = identitySchema.parse(readJson(path.join(repoRoot, BRAND_DIR, "brand.identity.json")));
 	const tokens = tokensSchema.parse(readJson(path.join(repoRoot, "ui-libs/design-tokens/src/tokens.json")));
 	const family = tokens.font[config.font];
 	if (!family) {
-		throw new Error(`brand.config.json: font "${config.font}" is not in tokens.json (${Object.keys(tokens.font).join(", ")}).`);
+		throw new Error(`brand.identity.json: font "${config.font}" is not in tokens.json (${Object.keys(tokens.font).join(", ")}).`);
 	}
 	const [bold] = [...family.files].sort((a, b) => b.weight - a.weight);
 	const tone = (name: "dark" | "light"): Tone => {
@@ -97,7 +97,7 @@ export const readIdentity = (repoRoot: string): Identity => {
 		const pick = (key: string): string => {
 			const value = colors[key];
 			if (!value) {
-				throw new Error(`brand.config.json: colour "${key}" is not in tokens.json (${Object.keys(colors).join(", ")}).`);
+				throw new Error(`brand.identity.json: colour "${key}" is not in tokens.json (${Object.keys(colors).join(", ")}).`);
 			}
 			return value;
 		};
@@ -112,10 +112,10 @@ export const readIdentity = (repoRoot: string): Identity => {
 	const markSvg = fs.readFileSync(path.join(repoRoot, BRAND_DIR, config.mark), "utf8");
 	const used = usedRoles(markSvg);
 	if (used.secondary && !config.colors.secondary) {
-		throw new Error(`${config.mark} uses the secondary placeholder (#0000FF) but brand.config.json has no colors.secondary.`);
+		throw new Error(`${config.mark} uses the secondary placeholder (#0000FF) but brand.identity.json has no colors.secondary.`);
 	}
 	if (used.tertiary && !config.colors.tertiary) {
-		throw new Error(`${config.mark} uses the tertiary placeholder (#00FF00) but brand.config.json has no colors.tertiary.`);
+		throw new Error(`${config.mark} uses the tertiary placeholder (#00FF00) but brand.identity.json has no colors.tertiary.`);
 	}
 	return {
 		accentName: config.accentName,

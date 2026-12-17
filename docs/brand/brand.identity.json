@@ -1,5 +1,5 @@
 {
-  "$schema": "../../tools/image-gen-tools/schemas/brand-config.schema.json",
+  "$schema": "../../tools/image-gen-tools/schemas/brand-identity.schema.json",
   "colors": {
     "accent": "ring",
     "ink": "text"
