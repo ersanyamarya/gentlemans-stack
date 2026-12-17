@@ -19,18 +19,18 @@ import { createContext } from "./lib/context.ts";
 import { withRenderer } from "./lib/render.ts";
 import { BANNER, youtubeBannerDocument } from "./lib/youtube.ts";
 
-const { app } = parseCli({
+const { app, root } = parseCli({
 	description: "Render the YouTube profile picture, watermark and channel banner.",
-	usage: "pnpm nx run image-gen-tools:youtube [-- --app=<name>]",
+	usage: "image-gen youtube [--app=<name>]",
 });
-const ctx = createContext(app);
+const ctx = createContext(app, root);
 const outDir = path.join(ctx.dist, "youtube");
 fs.mkdirSync(outDir, { recursive: true });
 
 const appIcon = (file: string): string => {
 	const absolute = ctx.appFile(file);
 	if (!fs.existsSync(absolute)) {
-		throw new Error(`Missing apps/${ctx.app}/${file}: run "pnpm brand" first.`);
+		throw new Error(`Missing apps/${ctx.app}/${file}: run "image-gen brand" first.`);
 	}
 	return absolute;
 };

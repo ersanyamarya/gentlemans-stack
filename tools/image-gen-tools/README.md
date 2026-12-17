@@ -10,8 +10,8 @@ The brand command's `flutterMark` and `composeMark` targets write the mark as so
 
 ## API
 
-This package exports no library API. It is a CLI; its commands are under [Commands](#commands). The tool is an Nx project in `tools/image-gen-tools` and runs as plain
-Node (type stripping runs `.ts` files directly, no build step). The reasoning is in
+This package exports no library API. It is a CLI; its commands are under [Commands](#commands). Inside the stack it is an Nx project in `tools/image-gen-tools` and runs as plain
+Node (type stripping runs `.ts` files directly, no build step). Published to npm, the `image-gen` bin runs compiled JavaScript from `dist-npm`. The reasoning is in
 [docs/stack-tooling.md](https://github.com/ersanyamarya/gentlemans-stack/blob/main/docs/stack-tooling.md#store-and-website-images).
 
 ## Before you start
@@ -313,7 +313,17 @@ has.
 
 ## Commands
 
-Run from the repo root as `pnpm nx run image-gen-tools:<command> [-- --app=<name>]`. The normal loop is `capture`, then `store`, `website` and `youtube`.
+In another project, install it and run `image-gen <command>`:
+
+```bash
+pnpm add -D @gentlemans-stack/image-gen-tools
+pnpm exec image-gen brand       # or capture, store, website, youtube
+npx @gentlemans-stack/image-gen-tools brand   # without installing
+```
+
+The project root is the folder holding `docs/brand/brand.identity.json` at or above the current directory, or `--root=<path>`, or `IMAGE_GEN_ROOT`. `--app=<name>` picks the app under `apps/` when several have a config.
+
+Inside this repo, run it from the repo root as `pnpm nx run image-gen-tools:<command> [-- --app=<name>]` or `pnpm brand`. The normal loop is `capture`, then `store`, `website` and `youtube`. `schemas` and `cut-devices` are maintainer commands and only run here.
 
 ```bash
 pnpm nx run image-gen-tools:install-browser   # once: download Playwright's Chromium (writes Playwright's cache)
@@ -325,4 +335,6 @@ pnpm nx run image-gen-tools:youtube           # profile-picture-800.png, waterma
 pnpm nx run image-gen-tools:cut-devices       # optionally name entries: rebuild the device frames from the photos in assets/source/ (overlay PNG, screen mask, devices.json); needed only when a photo or its entry in cut-devices.ts changes (writes assets/)
 pnpm nx run image-gen-tools:schemas           # write schemas/*.schema.json from the Zod schemas; -- --check fails when one is out of date
 pnpm nx run image-gen-tools:typecheck         # type-check the tool
+pnpm nx run image-gen-tools:build-npm         # compile into dist-npm/ with its generated package.json
+pnpm nx run image-gen-tools:publish-npm       # build-npm, then `npm publish --dry-run`; --configuration=release publishes for real
 ```

@@ -1,9 +1,9 @@
 /**
- * `pnpm brand`: draws every brand file from docs/brand/mark.svg. It writes docs/brand/logo.svg and lockup.svg, then finds each
- * `brand.targets.json` in the repo and runs the targets it lists (favicons, shareCard, react, storybook, apiDocs, flutter,
- * flutterMark, composeMark).
+ * `image-gen brand` (also `pnpm brand` in this repo): draws every brand file from docs/brand/mark.svg. It writes
+ * docs/brand/logo.svg and lockup.svg, then finds each `brand.targets.json` in the repo and runs the targets it lists
+ * (favicons, shareCard, react, storybook, apiDocs, flutterIcons, flutterMark, composeMark).
  *
- * Usage: pnpm brand [--check] [--skip-flutter]
+ * Usage: image-gen brand [--check] [--skip-flutter] [--root=<path>]
  *   --check         write nothing; fail if a generated text file differs from the file on disk (images are not compared)
  *   --skip-flutter  leave the Flutter icons and splash alone (they also need the Flutter SDK, so they are skipped without it)
  */
@@ -27,9 +27,28 @@ import {
 	storybook as buildStorybook,
 } from "./lib/brand/targets.ts";
 import type { Output } from "./lib/brand/types.ts";
-import { REPO_ROOT } from "./lib/context.ts";
+import { resolveRepoRoot } from "./lib/context.ts";
 
-const args = new Set(process.argv.slice(2));
+const argv = process.argv.slice(2);
+if (argv.includes("--help") || argv.includes("-h")) {
+	console.log(
+		[
+			"Draw every brand file from docs/brand/mark.svg and run each brand.targets.json in the repo.",
+			"",
+			"Usage: image-gen brand [--check] [--skip-flutter] [--root=<path>]",
+			"",
+			"Options:",
+			"  --check                write nothing; fail if a generated text file differs from the file on disk",
+			"  --skip-flutter         leave the Flutter icons and splash alone",
+			"  --root=<path>          project folder (default: IMAGE_GEN_ROOT, else the folder with docs/brand/brand.identity.json above the cwd)",
+			"  --help, -h             show this help message",
+		].join("\n")
+	);
+	process.exit(0);
+}
+const args = new Set(argv.filter((arg) => !arg.startsWith("--root")));
+const rootArg = argv.find((arg) => arg.startsWith("--root="))?.slice("--root=".length);
+const REPO_ROOT = resolveRepoRoot(rootArg);
 const check = args.has("--check");
 const identity = readIdentity(REPO_ROOT);
 const lockup = buildLockup(identity);
@@ -69,7 +88,7 @@ if (check) {
 		console.error(`out of date: ${rel(file)}`);
 	}
 	if (stale.length > 0) {
-		console.error("Run `pnpm brand` and review the changes.");
+		console.error("Run `image-gen brand` and review the changes.");
 		process.exit(1);
 	}
 	console.log(`brand: ${outputs.length} files checked, the text files match mark.svg`);

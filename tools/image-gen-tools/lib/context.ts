@@ -3,6 +3,7 @@
  * and the output folders. Every generator starts from `createContext`, so nothing else hardcodes an app name, a colour,
  * a route or a path.
  */
+import fs from "node:fs";
 import path from "node:path";
 import type { Identity } from "./brand/identity.ts";
 import { readIdentity } from "./brand/identity.ts";
@@ -12,9 +13,31 @@ import { loadConfig } from "./config.ts";
 import type { Brand } from "./tokens.ts";
 import { loadBrand } from "./tokens.ts";
 
-/** The tool's own folder: tools/image-gen-tools. */
-const TOOL_DIR = path.resolve(import.meta.dirname, "..");
-export const REPO_ROOT = path.resolve(TOOL_DIR, "..", "..");
+const IDENTITY = path.join("docs", "brand", "brand.identity.json");
+
+/**
+ * The project root: `root` (from `--root`), else `IMAGE_GEN_ROOT`, else the first folder at or above the working
+ * directory that holds docs/brand/brand.identity.json. The tool may live in node_modules, so its own path says nothing.
+ */
+export const resolveRepoRoot = (root?: string): string => {
+	const explicit = root ?? process.env.IMAGE_GEN_ROOT;
+	if (explicit) {
+		const dir = path.resolve(explicit);
+		if (!fs.existsSync(path.join(dir, IDENTITY))) {
+			throw new Error(`No ${IDENTITY} in ${dir}. Pass --root to the project folder.`);
+		}
+		return dir;
+	}
+	let dir = process.cwd();
+	while (!fs.existsSync(path.join(dir, IDENTITY))) {
+		const parent = path.dirname(dir);
+		if (parent === dir) {
+			throw new Error(`No ${IDENTITY} above ${process.cwd()}. Run inside the project, or pass --root=<folder>.`);
+		}
+		dir = parent;
+	}
+	return dir;
+};
 
 export type Context = {
 	readonly app: string;
@@ -28,16 +51,18 @@ export type Context = {
 	readonly captureDir: (device: Device, tone: Tone) => string;
 	readonly config: Config;
 	readonly dist: string;
+	/** The project the tool runs in (docs/brand and apps/<app> live under it). */
+	readonly repoRoot: string;
 	/** The brand's identity (docs/brand/brand.identity.json): its name, mark and token names. */
 	readonly identity: Identity;
 };
 
 /** The app is `--app`, or the only one under apps/ that has an image-gen.config.json. */
-const resolveApp = (requested: string | undefined): string => {
+const resolveApp = (requested: string | undefined, root: string): string => {
 	if (requested) {
 		return requested;
 	}
-	const found = appsWithConfig(path.join(REPO_ROOT, "apps"));
+	const found = appsWithConfig(path.join(root, "apps"));
 	const [only] = found;
 	if (found.length !== 1 || !only) {
 		throw new Error(
@@ -49,23 +74,25 @@ const resolveApp = (requested: string | undefined): string => {
 	return only;
 };
 
-export const createContext = (requested: string | undefined): Context => {
-	const app = resolveApp(requested);
-	const appRoot = path.join(REPO_ROOT, "apps", app);
+export const createContext = (requested: string | undefined, root?: string): Context => {
+	const repoRoot = resolveRepoRoot(root);
+	const app = resolveApp(requested, repoRoot);
+	const appRoot = path.join(repoRoot, "apps", app);
 	const config = loadConfig(appRoot);
-	const identity = readIdentity(REPO_ROOT);
-	const dist = path.join(REPO_ROOT, "dist", app);
+	const identity = readIdentity(repoRoot);
+	const dist = path.join(repoRoot, "dist", app);
 	const captures = path.join(dist, "captures");
 	return {
 		app,
 		appFile: (relative) => path.join(appRoot, relative),
 		appRoot,
-		brand: loadBrand(REPO_ROOT, config.brand, identity),
+		brand: loadBrand(repoRoot, config.brand, identity),
 		brandName: config.app.brandName ?? identity.name,
 		captureDir: (device, tone) => (tone === "dark" ? path.join(captures, device, "dark") : path.join(captures, device)),
 		captures,
 		config,
 		dist,
 		identity,
+		repoRoot,
 	};
 };

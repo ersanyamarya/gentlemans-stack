@@ -24,6 +24,7 @@ const root = resolve(args.find((arg) => !arg.startsWith("-")) ?? join(dirname(fi
 const SKIP_DIRS = new Set([
 	"node_modules",
 	"dist",
+	"dist-npm",
 	"out-tsc",
 	"build",
 	"coverage",

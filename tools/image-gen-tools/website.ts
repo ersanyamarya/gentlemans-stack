@@ -18,14 +18,14 @@ import { writeFavicons } from "./lib/brand/favicons.ts";
 import { captureFile, dataUri, imageAspect, requireCaptures } from "./lib/captures.ts";
 import { parseCli } from "./lib/cli.ts";
 import type { Device, Tone } from "./lib/config.ts";
-import { createContext, REPO_ROOT } from "./lib/context.ts";
+import { createContext } from "./lib/context.ts";
 import { withRenderer } from "./lib/render.ts";
 
-const { app } = parseCli({
+const { app, root } = parseCli({
 	description: "Write the website's favicons, touch icon, share card and screenshots into its public folder.",
-	usage: "pnpm nx run image-gen-tools:website [-- --app=<name>]",
+	usage: "image-gen website [--app=<name>]",
 });
-const ctx = createContext(app);
+const ctx = createContext(app, root);
 const { palette } = ctx.brand;
 
 const OG = { height: 630, scale: 2, width: 1200 };
@@ -41,7 +41,7 @@ fs.mkdirSync(shotsDir, { recursive: true });
 const writePublic = (name: string, data: Buffer | string): void => {
 	const target = path.join(publicDir, name);
 	fs.writeFileSync(target, data);
-	console.log(`wrote ${path.relative(REPO_ROOT, target)} (${(fs.statSync(target).size / 1024).toFixed(1)} KB)`);
+	console.log(`wrote ${path.relative(ctx.repoRoot, target)} (${(fs.statSync(target).size / 1024).toFixed(1)} KB)`);
 };
 
 /** A Mac capture under a plain title bar in the app's surface colour, flattened to one image. The capture is the window's
@@ -69,7 +69,7 @@ const writeShot = async (device: Device, capture: string, tone: Tone, width: num
 	const target = path.join(shotsDir, `${device}-${capture}-${tone}.webp`);
 	// withoutEnlargement keeps a small capture at its own size instead of blurring it up.
 	await input.resize({ width, withoutEnlargement: true }).webp({ quality: WEBP_QUALITY }).toFile(target);
-	console.log(`wrote ${path.relative(REPO_ROOT, target)}`);
+	console.log(`wrote ${path.relative(ctx.repoRoot, target)}`);
 };
 
 const writeShots = async (): Promise<void> => {

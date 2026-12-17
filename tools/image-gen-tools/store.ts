@@ -37,7 +37,7 @@ import { withRenderer } from "./lib/render.ts";
 import type { Screens } from "./lib/store-design.ts";
 import { CANVAS, cardDocument } from "./lib/store-design.ts";
 
-const { app, positionals } = parseCli({
+const { app, positionals, root } = parseCli({
 	description: "Render the store cards, the Play feature graphic, the App Store header and the store listing icons.",
 	options: [
 		{
@@ -45,9 +45,9 @@ const { app, positionals } = parseCli({
 			flag: "[slot...]",
 		},
 	],
-	usage: "pnpm nx run image-gen-tools:store [-- --app=<name>] [slot...]",
+	usage: "image-gen store [--app=<name>] [slot...]",
 });
-const ctx = createContext(app);
+const ctx = createContext(app, root);
 const storeDir = path.join(ctx.dist, "store");
 
 const requestedTargets = positionals.map((name) => {
@@ -64,7 +64,7 @@ const requestedTargets = positionals.map((name) => {
 const appIcon = (file: string): string => {
 	const absolute = ctx.appFile(file);
 	if (!fs.existsSync(absolute)) {
-		throw new Error(`Missing apps/${ctx.app}/${file}: run "pnpm brand" first.`);
+		throw new Error(`Missing apps/${ctx.app}/${file}: run "image-gen brand" first.`);
 	}
 	return absolute;
 };

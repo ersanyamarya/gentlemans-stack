@@ -15,9 +15,7 @@ export const requireCaptures = (ctx: Context, device: Device, captures: readonly
 		.filter((file) => !fs.existsSync(file));
 	if (missing.length > 0) {
 		const list = missing.map((file) => `  - ${path.relative(ctx.dist, file)}`).join("\n");
-		throw new Error(
-			`Missing ${missing.length} capture(s) for ${device}:\n${list}\nRun \`pnpm nx run image-gen-tools:capture\` first.`
-		);
+		throw new Error(`Missing ${missing.length} capture(s) for ${device}:\n${list}\nRun \`image-gen capture\` first.`);
 	}
 };
 

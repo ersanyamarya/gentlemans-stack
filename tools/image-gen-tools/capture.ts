@@ -32,7 +32,7 @@ import { bootedSimulators } from "./lib/simulator.ts";
 const CAPTURE_SHOT = /CAPTURE_SHOT (?<name>\S+)/u;
 const PRODUCT_NAME = /^PRODUCT_NAME\s*=\s*(?<name>.+)$/mu;
 
-const { app, positionals } = parseCli({
+const { app, positionals, root } = parseCli({
 	description: "Capture the app's screens in light and dark with flutter drive, on simulators and this Mac.",
 	options: [
 		{
@@ -40,9 +40,9 @@ const { app, positionals } = parseCli({
 			flag: "[device...]",
 		},
 	],
-	usage: "pnpm nx run image-gen-tools:capture [-- --app=<name>] [iphone ipad duo duo-closed macos]",
+	usage: "image-gen capture [--app=<name>] [iphone ipad duo duo-closed macos]",
 });
-const ctx = createContext(app);
+const ctx = createContext(app, root);
 
 const requested = positionals.map((name) => {
 	const device = DEVICES.find((candidate) => candidate === name);
@@ -171,4 +171,4 @@ if (failures.length > 0) {
 	console.error(`\nCapture failed on: ${failures.join(", ")}`);
 	process.exit(1);
 }
-console.log("\nDone. Run `pnpm nx run image-gen-tools:store` and `:website` to render from these captures.");
+console.log("\nDone. Run `image-gen store` and `image-gen website` to render from these captures.");
