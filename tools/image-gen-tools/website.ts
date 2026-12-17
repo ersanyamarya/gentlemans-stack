@@ -6,7 +6,7 @@
  * - shots/<device>-<screen>-<light|dark>.webp  each `website.shots` capture resized for the page's device frames. A Mac
  *   capture's own title bar is replaced with one in the surface colour.
  *
- * Needs the logo SVG (`app.icon.logo`), the dark icon and the captures. Run `capture` first.
+ * Needs the brand mark (docs/brand/mark.svg), the dark icon and the captures. Run `capture` first.
  *
  * Usage: pnpm nx run image-gen-tools:website [-- --app=<name>]
  */
@@ -33,11 +33,7 @@ const WEBP_QUALITY = 82;
 /** The title bar drawn above a Mac capture, at 2x. */
 const MAC_BAR_PX = 56;
 
-const logoPath = ctx.appFile(ctx.config.app.icon.logo);
-if (!fs.existsSync(logoPath)) {
-	throw new Error(`Missing ${path.relative(REPO_ROOT, logoPath)}: the logo SVG is the source of every website icon.`);
-}
-const svg = fs.readFileSync(logoPath, "utf8");
+const svg = ctx.identity.mark;
 const publicDir = path.resolve(ctx.appRoot, ctx.config.website.publicDir);
 const shotsDir = path.join(publicDir, "shots");
 fs.mkdirSync(shotsDir, { recursive: true });
@@ -108,7 +104,7 @@ await writeFavicons({
 	colors: { accent: palette.dark.accent, background: palette.dark.background, ink: palette.dark.text },
 	mark: svg,
 	outDir: publicDir,
-	title: ctx.config.app.brandName,
+	title: ctx.brandName,
 });
 writePublic(
 	"og-default.png",

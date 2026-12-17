@@ -202,7 +202,7 @@ export const lockup = (
 ): string =>
 	`<div style="display:flex;align-items:center;gap:${size.gap}px">
 		${img(logoSrc, `width:${size.icon}px;height:${size.icon}px;border-radius:${size.radius}px`)}
-		<span style="font-size:${size.text}px;font-weight:700;letter-spacing:0.14em;color:${ctx.brand.palette[tone].text}">${escapeHtml(ctx.config.app.brandName.toUpperCase())}</span>
+		<span style="font-size:${size.text}px;font-weight:700;letter-spacing:0.14em;color:${ctx.brand.palette[tone].text}">${escapeHtml(ctx.brandName.toUpperCase())}</span>
 	</div>`;
 
 /** The copy column of an `ios-fold` card, in canvas points: the devices stand to its right and below it. */

@@ -5,6 +5,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { z } from "zod";
+import type { Identity } from "./brand/identity.ts";
 import type { Config, Tone } from "./config.ts";
 
 const FONTS_DIR = "ui-libs/design-tokens/fonts";
@@ -37,7 +38,7 @@ export type Brand = {
 };
 
 /** Reads the palette and font the config names. A token name that does not exist fails with the names that do. */
-export const loadBrand = (repoRoot: string, brand: Config["brand"]): Brand => {
+export const loadBrand = (repoRoot: string, brand: Config["brand"], identity: Identity): Brand => {
 	const tokensFile = brand.tokens;
 	const tokens = tokensSchema.parse(JSON.parse(fs.readFileSync(path.join(repoRoot, tokensFile), "utf8")));
 
@@ -51,16 +52,17 @@ export const loadBrand = (repoRoot: string, brand: Config["brand"]): Brand => {
 		return value;
 	};
 	const toneColors = (tone: Tone): ToneColors => ({
-		accent: colorOf(tone, "accent", brand.colors.accent),
+		accent: colorOf(tone, "accent", brand.colors.accent ?? identity.accentToken),
 		background: colorOf(tone, "background", brand.colors.background),
 		body: colorOf(tone, "body", brand.colors.body),
 		surface: colorOf(tone, "surface", brand.colors.surface),
 		text: colorOf(tone, "text", brand.colors.text),
 	});
 
-	const font = tokens.font[brand.font];
+	const fontToken = brand.font ?? identity.fontToken;
+	const font = tokens.font[fontToken];
 	if (!font) {
-		throw new Error(`brand.font: no font token "${brand.font}" in ${tokensFile}. Known: ${Object.keys(tokens.font).join(", ")}.`);
+		throw new Error(`brand.font: no font token "${fontToken}" in ${tokensFile}. Known: ${Object.keys(tokens.font).join(", ")}.`);
 	}
 	const fontFaces = font.files
 		.map(({ file, weight }) => {

@@ -9,7 +9,9 @@ import { usedRoles } from "./mark.ts";
 
 export const BRAND_DIR = "docs/brand";
 
-const identitySchema = z.strictObject({
+export const identitySchema = z.strictObject({
+	/** The JSON Schema this file follows; only the editor reads it. */
+	$schema: z.string().optional(),
 	accentName: z.boolean().default(true),
 	colors: z.strictObject({
 		accent: z.string().min(1),
@@ -39,9 +41,13 @@ export type Tone = {
 };
 
 export type Identity = {
+	/** The accent colour's token name, such as `ring`. */
+	readonly accentToken: string;
 	/** Whether the last word of the name takes the accent colour (the default) or the whole name stays in the ink. */
 	readonly accentName: boolean;
 	readonly dark: Tone;
+	/** The font's token name, such as `sans`. */
+	readonly fontToken: string;
 	/** Absolute path of the bold font file the name is drawn with. */
 	readonly fontFile: string;
 	readonly light: Tone;
@@ -113,7 +119,9 @@ export const readIdentity = (repoRoot: string): Identity => {
 	}
 	return {
 		accentName: config.accentName,
+		accentToken: config.colors.accent,
 		dark: tone("dark"),
+		fontToken: config.font,
 		fontFile: path.join(repoRoot, "ui-libs/design-tokens/fonts", bold?.file ?? ""),
 		light: tone("light"),
 		mark: markSvg,

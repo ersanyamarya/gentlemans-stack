@@ -1,1 +1,18 @@
-{ "targets": { "flutter": { "config": "brand-icons.config.json" } } }
+{
+  "$schema": "../../tools/image-gen-tools/schemas/brand-targets.schema.json",
+  "targets": {
+    "flutter": {
+      "androidAdaptiveInset": 16,
+      "outputDir": "assets/icon",
+      "platforms": {
+        "android": true,
+        "ios": true
+      },
+      "splash": {
+        "brandingBottomPadding": 24,
+        "fullscreen": false
+      },
+      "wordmark": "../../docs/brand/wordmark.svg"
+    }
+  }
+}

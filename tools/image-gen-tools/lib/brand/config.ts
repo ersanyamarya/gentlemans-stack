@@ -7,6 +7,7 @@ import path from "node:path";
 import { z } from "zod";
 import { bannerOptions } from "./banner.ts";
 import { composeMarkOptions } from "./compose-mark.ts";
+import { flutterIconsOptions } from "./flutter-icons.ts";
 import { flutterMarkOptions } from "./flutter-mark.ts";
 import { shareCardOptions } from "./share-card.ts";
 import { storybookOptions } from "./storybook-head.ts";
@@ -15,12 +16,14 @@ const dir = z.strictObject({ dir: z.string().min(1) });
 const out = z.strictObject({ out: z.string().min(1) });
 
 export const consumerSchema = z.strictObject({
+	/** The JSON Schema this file follows; only the editor reads it. */
+	$schema: z.string().optional(),
 	targets: z.strictObject({
 		apiDocs: out.optional(),
 		banner: z.union([bannerOptions, z.array(bannerOptions).min(1)]).optional(),
 		composeMark: composeMarkOptions.optional(),
 		favicons: dir.optional(),
-		flutter: z.strictObject({ config: z.string().min(1) }).optional(),
+		flutter: flutterIconsOptions.optional(),
 		flutterMark: flutterMarkOptions.optional(),
 		react: out.optional(),
 		shareCard: shareCardOptions.optional(),

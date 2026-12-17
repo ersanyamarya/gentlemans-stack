@@ -66,19 +66,31 @@ const screenSchema = z.strictObject({
 const DEFAULT_TOKENS_FILE = "ui-libs/design-tokens/src/tokens.json";
 
 const colorsSchema = z.strictObject({
-	accent: z.string().min(1),
+	/** The accent colour token. Defaults to the brand's accent (docs/brand/brand.config.json). */
+	accent: z.string().min(1).optional(),
 	background: z.string().default("background"),
 	body: z.string().default("textSecondary"),
 	surface: z.string().default("surface"),
 	text: z.string().default("text"),
 });
 
-const configSchema = z
+export const configSchema = z
 	.strictObject({
-		app: z.strictObject({
-			brandName: z.string().min(1),
-			icon: z.strictObject({ dark: z.string().min(1), light: z.string().min(1), logo: z.string().min(1) }),
-		}),
+		/** The JSON Schema this file follows; only the editor reads it. */
+		$schema: z.string().optional(),
+		app: z
+			.strictObject({
+				/** The name drawn on cards and the website. Defaults to the brand's name. */
+				brandName: z.string().min(1).optional(),
+				/** The app icon PNGs `pnpm brand` makes (the Flutter target's output folder); read, never made here. */
+				icon: z
+					.strictObject({
+						dark: z.string().min(1).default("assets/icon/dark.png"),
+						light: z.string().min(1).default("assets/icon/light.png"),
+					})
+					.prefault({}),
+			})
+			.prefault({}),
 		/** The App Store product page header (21:9 and 16:9): one screen per device kind, side by side. */
 		appleHeader: z
 			.strictObject({
@@ -86,11 +98,14 @@ const configSchema = z
 				title: z.string().min(1),
 			})
 			.optional(),
-		brand: z.strictObject({
-			colors: colorsSchema,
-			font: z.string().default("sans"),
-			tokens: z.string().min(1).default(DEFAULT_TOKENS_FILE),
-		}),
+		/** Every key defaults to the brand's own (docs/brand/brand.config.json), so most apps leave this out. */
+		brand: z
+			.strictObject({
+				colors: colorsSchema.prefault({}),
+				font: z.string().min(1).optional(),
+				tokens: z.string().min(1).default(DEFAULT_TOKENS_FILE),
+			})
+			.prefault({}),
 		capture: z.strictObject({
 			dartDefines: z.record(z.string(), z.string()).default({}),
 			devices: z.array(z.enum(DEVICES)).min(1).default(["iphone"]),

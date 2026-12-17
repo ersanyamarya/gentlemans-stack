@@ -1,28 +1,25 @@
 {
+  "$schema": "../../tools/image-gen-tools/schemas/image-gen-config.schema.json",
   "app": {
-    "brandName": "Todo",
-    "icon": {
-      "dark": "assets/icon/dark.png",
-      "light": "assets/icon/light.png",
-      "logo": "../../docs/brand/mark.svg"
-    }
+    "brandName": "Todo"
   },
   "brand": {
     "colors": {
-      "accent": "info",
-      "background": "background",
-      "body": "textSecondary",
-      "surface": "surface",
-      "text": "text"
-    },
-    "font": "sans"
+      "accent": "info"
+    }
   },
   "capture": {
     "dartDefines": {},
     "devices": ["iphone"],
     "screens": [
-      { "name": "home", "route": "/" },
-      { "name": "design-tokens", "route": "/design-tokens" }
+      {
+        "name": "home",
+        "route": "/"
+      },
+      {
+        "name": "design-tokens",
+        "route": "/design-tokens"
+      }
     ]
   },
   "featureGraphic": {
@@ -66,7 +63,15 @@
   },
   "website": {
     "publicDir": "../todo-ui/public",
-    "shareCard": { "title": "Plan the day, one list at a time." },
-    "shots": [{ "capture": "home", "device": "iphone", "width": 640 }]
+    "shareCard": {
+      "title": "Plan the day, one list at a time."
+    },
+    "shots": [
+      {
+        "capture": "home",
+        "device": "iphone",
+        "width": 640
+      }
+    ]
   }
 }

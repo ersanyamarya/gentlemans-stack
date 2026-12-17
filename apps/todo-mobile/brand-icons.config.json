@@ -1,7 +1,0 @@
-{
-  "androidAdaptiveInset": 16,
-  "outputDir": "assets/icon",
-  "platforms": { "android": true, "ios": true },
-  "splash": { "brandingBottomPadding": 24, "fullscreen": false },
-  "wordmark": "../../docs/brand/wordmark.svg"
-}

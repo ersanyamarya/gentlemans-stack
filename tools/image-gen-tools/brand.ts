@@ -11,7 +11,7 @@ import { spawnSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 import { findConsumers } from "./lib/brand/config.ts";
-import { readFlutterIconsOptions } from "./lib/brand/flutter-icons.ts";
+import type { FlutterIconsOptions } from "./lib/brand/flutter-icons.ts";
 import { generateFlutterIcons } from "./lib/brand/flutter-icons-render.ts";
 import { BRAND_DIR, readIdentity } from "./lib/brand/identity.ts";
 import { buildLockup, lockupSvg, wordmarkSvg } from "./lib/brand/lockup.ts";
@@ -33,12 +33,12 @@ const args = new Set(process.argv.slice(2));
 const check = args.has("--check");
 const identity = readIdentity(REPO_ROOT);
 const lockup = buildLockup(identity);
-const flutterConfigs: { dir: string; file: string }[] = [];
+const flutterApps: { dir: string; options: FlutterIconsOptions }[] = [];
 const jobs = findConsumers(REPO_ROOT).flatMap(({ config, dir }) => {
 	const ctx = { dir, identity, lockup, repoRoot: REPO_ROOT };
 	const { apiDocs, banner, composeMark, favicons, flutter, flutterMark, react, shareCard, storybook } = config.targets;
 	if (flutter) {
-		flutterConfigs.push({ dir, file: path.join(dir, flutter.config) });
+		flutterApps.push({ dir, options: flutter });
 	}
 	return [
 		apiDocs && buildApiDocs(ctx, apiDocs),
@@ -83,14 +83,14 @@ for (const { data, file } of outputs) {
 }
 
 const flutterAvailable = spawnSync("flutter", ["--version"], { stdio: "ignore" }).status === 0;
-for (const { dir, file } of args.has("--skip-flutter") ? [] : flutterConfigs) {
+for (const { dir, options } of args.has("--skip-flutter") ? [] : flutterApps) {
 	// biome-ignore lint/performance/noAwaitInLoops: each app runs the Dart generators in its own folder, one app at a time
 	await generateFlutterIcons({
 		appDir: dir,
 		dark: identity.dark,
 		light: identity.light,
 		mark: identity.mark,
-		options: readFlutterIconsOptions(file),
+		options,
 		repoRoot: REPO_ROOT,
 		skipDart: !flutterAvailable,
 	});
