@@ -1,24 +1,7 @@
 {
-  "themeSource": ["ui-libs/design-tokens/src/tokens.json"],
-  "projectRoot": ".",
-  "mark": "../../docs/brand/mark.svg",
-  "wordmark": "../../docs/brand/wordmark.svg",
-  "brandingImages": null,
-  "outputDir": "assets/icon",
-  "recolor": { "#000000": "mark", "#FF0000": "accent" },
-  "roles": {
-    "mark": { "light": "#0B1A12", "dark": "#E3EEE8" },
-    "accent": { "light": "#0A7A3C", "dark": "#62F59D" }
-  },
-  "tinted": "#999898",
-  "background": { "light": "#F3F7F4", "dark": "#020705" },
-  "platforms": {
-    "android": true,
-    "ios": true,
-    "web": false,
-    "macos": false,
-    "windows": false
-  },
   "androidAdaptiveInset": 16,
-  "splash": { "fullscreen": false, "brandingBottomPadding": 24 }
+  "outputDir": "assets/icon",
+  "platforms": { "android": true, "ios": true },
+  "splash": { "brandingBottomPadding": 24, "fullscreen": false },
+  "wordmark": "../../docs/brand/wordmark.svg"
 }

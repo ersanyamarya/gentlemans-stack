@@ -1,6 +1,6 @@
 /**
  * `pnpm brand`: draws every brand file from docs/brand/mark.svg. It writes docs/brand/logo.svg and lockup.svg, then finds each
- * `brand.config.json` in the repo and runs the targets it lists (favicons, shareCard, react, storybook, apiDocs, flutter,
+ * `brand.targets.json` in the repo and runs the targets it lists (favicons, shareCard, react, storybook, apiDocs, flutter,
  * flutterMark, composeMark).
  *
  * Usage: pnpm brand [--check] [--skip-flutter]
@@ -11,6 +11,8 @@ import { spawnSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 import { findConsumers } from "./lib/brand/config.ts";
+import { readFlutterIconsOptions } from "./lib/brand/flutter-icons.ts";
+import { generateFlutterIcons } from "./lib/brand/flutter-icons-render.ts";
 import { BRAND_DIR, readIdentity } from "./lib/brand/identity.ts";
 import { buildLockup, lockupSvg, wordmarkSvg } from "./lib/brand/lockup.ts";
 import { logoSvg } from "./lib/brand/mark.ts";
@@ -31,12 +33,12 @@ const args = new Set(process.argv.slice(2));
 const check = args.has("--check");
 const identity = readIdentity(REPO_ROOT);
 const lockup = buildLockup(identity);
-const flutterConfigs: string[] = [];
+const flutterConfigs: { dir: string; file: string }[] = [];
 const jobs = findConsumers(REPO_ROOT).flatMap(({ config, dir }) => {
 	const ctx = { dir, identity, lockup, repoRoot: REPO_ROOT };
 	const { apiDocs, banner, composeMark, favicons, flutter, flutterMark, react, shareCard, storybook } = config.targets;
 	if (flutter) {
-		flutterConfigs.push(path.join(dir, flutter.config));
+		flutterConfigs.push({ dir, file: path.join(dir, flutter.config) });
 	}
 	return [
 		apiDocs && buildApiDocs(ctx, apiDocs),
@@ -81,13 +83,15 @@ for (const { data, file } of outputs) {
 }
 
 const flutterAvailable = spawnSync("flutter", ["--version"], { stdio: "ignore" }).status === 0;
-const generator = path.join(REPO_ROOT, "tools/image-gen-tools/flutter/generate-brand-icons.mjs");
-for (const config of args.has("--skip-flutter") ? [] : flutterConfigs) {
-	const result = spawnSync("node", [generator, "--config", config, ...(flutterAvailable ? [] : ["--skip-flutter"])], {
-		cwd: REPO_ROOT,
-		stdio: "inherit",
+for (const { dir, file } of args.has("--skip-flutter") ? [] : flutterConfigs) {
+	// biome-ignore lint/performance/noAwaitInLoops: each app runs the Dart generators in its own folder, one app at a time
+	await generateFlutterIcons({
+		appDir: dir,
+		dark: identity.dark,
+		light: identity.light,
+		mark: identity.mark,
+		options: readFlutterIconsOptions(file),
+		repoRoot: REPO_ROOT,
+		skipDart: !flutterAvailable,
 	});
-	if (result.status !== 0) {
-		throw new Error(`The Flutter icon generator failed for ${rel(config)}.`);
-	}
 }
