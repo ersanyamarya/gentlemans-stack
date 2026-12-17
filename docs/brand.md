@@ -108,10 +108,12 @@ Put a `brand.targets.json` next to the app's `package.json` and list only the ta
 { "targets": { "favicons": { "dir": "public" } } }
 ```
 
-A Flutter app lists `{ "flutter": { "config": "brand-icons.config.json" } }` and keeps `flutter_launcher_icons` and
-`flutter_native_splash` in its `pubspec.yaml`. Its `brand-icons.config.json` holds only Flutter choices (platforms, adaptive icon
-inset, splash, desktop tile, the `wordmark` path); the mark and every colour come from `docs/brand/` and the tokens, so the app
-holds no copy of the logo and no hex values. Its schema is `flutterIconsOptions` in `lib/brand/flutter-icons.ts`.
+A Flutter app adds a `flutter` target and keeps `flutter_launcher_icons` and `flutter_native_splash` in its `pubspec.yaml`. The
+target holds only Flutter choices (platforms, adaptive icon inset, splash, desktop tile, the `wordmark` path); the mark and every
+colour come from `docs/brand/` and the tokens, so the app holds no copy of the logo and no hex values. Its schema is
+`flutterIconsOptions` in `lib/brand/flutter-icons.ts`. Each config file can name its JSON Schema in `$schema`
+(`tools/image-gen-tools/schemas/`) for editor autocomplete and inline errors. Every key of every config file is explained in the
+[config reference](../tools/image-gen-tools/README.md#config-reference).
 
 In React code, import `LogoMark` or `LogoLockup` from `@gentlemans-stack/design-system`. They are generated, so they stay in step
 with the mark.
@@ -135,7 +137,7 @@ Any other project, whatever its stack, adopts the tool by syncing it. The recipe
    The mark is flat: black for the shape, `#FF0000` for the accent, a square viewBox, no strokes. A stroked drawing becomes
    a filled one first (offset the stroke, or trace it), and a rectangular drawing gets a square viewBox centred on the art.
 4. **Targets.** A `brand.targets.json` next to each consumer: `flutter` for a Flutter app (add `flutter_launcher_icons` and
-   `flutter_native_splash` as dev dependencies and a `brand-icons.config.json`), `favicons` and `shareCard` for a web app,
+   `flutter_native_splash` as dev dependencies), `favicons` and `shareCard` for a web app,
    `react` and `storybook` for a design system, `apiDocs` for a service, `flutterMark` for a Dart widget of the mark and
    `composeMark` for a Compose `ImageVector`, so no app keeps a hand-drawn copy of the logo.
 5. **Run it.** `pnpm brand`, then `pnpm brand --check`, then the project's own build. Add the project's formatter ignores for the
@@ -166,7 +168,7 @@ their outline), and a banner or a splash with a tagline comes from the `banner` 
 
 - `docs/brand/` holds the sources and the generated SVGs; its [README](brand/README.md) is the short reference.
 - `tools/image-gen-tools/brand.ts` is the orchestrator, with one generator per target in `tools/image-gen-tools/lib/brand/`.
-- `tools/image-gen-tools/lib/brand/flutter-icons.ts` is the schema of an app's `brand-icons.config.json` and the two YAML builders;
+- `tools/image-gen-tools/lib/brand/flutter-icons.ts` is the schema of an app's `flutter` target and the two YAML builders;
   `flutter-icons-render.ts` draws the icon and splash PNGs and runs the Dart generators. Both ship with `tools/image-gen-tools`,
   so `sync-from-stack` delivers them to every project that syncs it.
 - The visual direction is in the root [DESIGN.md](../DESIGN.md) and the voice in [voice.md](brand/voice.md).

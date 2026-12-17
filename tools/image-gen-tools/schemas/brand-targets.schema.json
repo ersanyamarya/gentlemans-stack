@@ -1,0 +1,425 @@
+{
+	"$schema": "https://json-schema.org/draft/2020-12/schema",
+	"type": "object",
+	"properties": {
+		"$schema": {
+			"type": "string",
+			"description": "The JSON Schema this file follows. Only the editor reads it; the tool ignores it."
+		},
+		"targets": {
+			"type": "object",
+			"properties": {
+				"apiDocs": {
+					"type": "object",
+					"properties": {
+						"out": {
+							"type": "string",
+							"minLength": 1,
+							"description": "The file to write, relative to the folder of this file."
+						}
+					},
+					"required": [
+						"out"
+					],
+					"additionalProperties": false,
+					"description": "A TypeScript file holding the favicon as a `data:` URI, for an API reference page a service serves without a static folder."
+				},
+				"banner": {
+					"anyOf": [
+						{
+							"type": "object",
+							"properties": {
+								"eyebrow": {
+									"type": "string",
+									"minLength": 1,
+									"description": "A short line above the lockup, in the accent colour and the mono font."
+								},
+								"height": {
+									"type": "integer",
+									"exclusiveMinimum": 0,
+									"maximum": 9007199254740991,
+									"description": "Height in pixels. Every element scales with it."
+								},
+								"layout": {
+									"default": "centre",
+									"type": "string",
+									"enum": [
+										"centre",
+										"left"
+									],
+									"description": "`centre` puts the lockup in the middle; `left` aligns it to the left edge."
+								},
+								"out": {
+									"type": "string",
+									"minLength": 1,
+									"description": "The file to write, relative to the folder of this file."
+								},
+								"size": {
+									"default": 0.3,
+									"type": "number",
+									"minimum": 0.1,
+									"maximum": 0.8,
+									"description": "The lockup's height as a share of the banner's height (0.3 by default). The text keeps its size."
+								},
+								"tagline": {
+									"type": "string",
+									"minLength": 1,
+									"description": "A line below the lockup, in the secondary text colour."
+								},
+								"tone": {
+									"default": "dark",
+									"type": "string",
+									"enum": [
+										"dark",
+										"light"
+									],
+									"description": "Which ground to draw on: `dark` (the default) or `light`."
+								},
+								"width": {
+									"type": "integer",
+									"exclusiveMinimum": 0,
+									"maximum": 9007199254740991,
+									"description": "Width in pixels."
+								}
+							},
+							"required": [
+								"height",
+								"out",
+								"width"
+							],
+							"additionalProperties": false
+						},
+						{
+							"minItems": 1,
+							"type": "array",
+							"items": {
+								"type": "object",
+								"properties": {
+									"eyebrow": {
+										"type": "string",
+										"minLength": 1,
+										"description": "A short line above the lockup, in the accent colour and the mono font."
+									},
+									"height": {
+										"type": "integer",
+										"exclusiveMinimum": 0,
+										"maximum": 9007199254740991,
+										"description": "Height in pixels. Every element scales with it."
+									},
+									"layout": {
+										"default": "centre",
+										"type": "string",
+										"enum": [
+											"centre",
+											"left"
+										],
+										"description": "`centre` puts the lockup in the middle; `left` aligns it to the left edge."
+									},
+									"out": {
+										"type": "string",
+										"minLength": 1,
+										"description": "The file to write, relative to the folder of this file."
+									},
+									"size": {
+										"default": 0.3,
+										"type": "number",
+										"minimum": 0.1,
+										"maximum": 0.8,
+										"description": "The lockup's height as a share of the banner's height (0.3 by default). The text keeps its size."
+									},
+									"tagline": {
+										"type": "string",
+										"minLength": 1,
+										"description": "A line below the lockup, in the secondary text colour."
+									},
+									"tone": {
+										"default": "dark",
+										"type": "string",
+										"enum": [
+											"dark",
+											"light"
+										],
+										"description": "Which ground to draw on: `dark` (the default) or `light`."
+									},
+									"width": {
+										"type": "integer",
+										"exclusiveMinimum": 0,
+										"maximum": 9007199254740991,
+										"description": "Width in pixels."
+									}
+								},
+								"required": [
+									"height",
+									"out",
+									"width"
+								],
+								"additionalProperties": false
+							}
+						}
+					],
+					"description": "A banner image: the lockup with an optional eyebrow above and tagline below, at any size. One banner or a list of them."
+				},
+				"composeMark": {
+					"type": "object",
+					"properties": {
+						"name": {
+							"type": "string",
+							"pattern": "^[a-z][A-Za-z0-9]*$",
+							"description": "The Kotlin function's name, which is also the vector's name, such as `brandMark`."
+						},
+						"out": {
+							"type": "string",
+							"pattern": "\\.kt$",
+							"description": "The `.kt` file to write, relative to the folder of this file."
+						},
+						"package": {
+							"type": "string",
+							"pattern": "^[a-z][a-z0-9_]*(?:\\.[a-z][a-z0-9_]*)*$",
+							"description": "The Kotlin package of the file, such as `com.example.ui`."
+						}
+					},
+					"required": [
+						"name",
+						"out",
+						"package"
+					],
+					"additionalProperties": false,
+					"description": "The mark as a Jetpack Compose `ImageVector` (Kotlin), one `Color` parameter per colour role of the mark."
+				},
+				"favicons": {
+					"type": "object",
+					"properties": {
+						"dir": {
+							"type": "string",
+							"minLength": 1,
+							"description": "The folder to write them to, relative to this folder, such as `public`."
+						}
+					},
+					"required": [
+						"dir"
+					],
+					"additionalProperties": false,
+					"description": "The web favicons: `favicon.svg`, `favicon.ico`, the PNG sizes and `apple-touch-icon.png`."
+				},
+				"flutter": {
+					"type": "object",
+					"properties": {
+						"androidAdaptiveInset": {
+							"default": 16,
+							"type": "integer",
+							"minimum": 0,
+							"maximum": 50,
+							"description": "How far the Android adaptive icon's foreground is inset, in percent (16 by default)."
+						},
+						"brandingImages": {
+							"type": "object",
+							"properties": {
+								"dark": {
+									"type": "string",
+									"minLength": 1,
+									"description": "The wordmark PNG for the dark splash, relative to the app."
+								},
+								"light": {
+									"type": "string",
+									"minLength": 1,
+									"description": "The wordmark PNG for the light splash, relative to the app."
+								}
+							},
+							"required": [
+								"dark",
+								"light"
+							],
+							"additionalProperties": false,
+							"description": "Ready-made splash wordmark PNGs. Without them, `wordmark` is drawn into `outputDir`."
+						},
+						"desktopTile": {
+							"default": false,
+							"type": "boolean",
+							"description": "Web, Windows and macOS draw the icon as given. When true (and one of them is on) a rounded tile `desktop.png` is made for them."
+						},
+						"outputDir": {
+							"default": "assets/icon",
+							"type": "string",
+							"minLength": 1,
+							"description": "Where the icon and splash PNGs go, relative to the app (`assets/icon` by default)."
+						},
+						"platforms": {
+							"default": {},
+							"type": "object",
+							"properties": {
+								"android": {
+									"default": false,
+									"type": "boolean",
+									"description": "Android launcher icon (adaptive and monochrome) and splash."
+								},
+								"ios": {
+									"default": false,
+									"type": "boolean",
+									"description": "iOS icon (light, dark and tinted) and splash."
+								},
+								"macos": {
+									"default": false,
+									"type": "boolean",
+									"description": "macOS icon."
+								},
+								"web": {
+									"default": false,
+									"type": "boolean",
+									"description": "Web icons and splash."
+								},
+								"windows": {
+									"default": false,
+									"type": "boolean",
+									"description": "Windows icon."
+								}
+							},
+							"additionalProperties": false,
+							"description": "Which platforms get icons and a splash. All are off until set."
+						},
+						"splash": {
+							"default": {},
+							"type": "object",
+							"properties": {
+								"brandingBottomPadding": {
+									"default": 24,
+									"type": "integer",
+									"minimum": 0,
+									"maximum": 9007199254740991,
+									"description": "Space below the splash wordmark, in logical pixels (24 by default)."
+								},
+								"fullscreen": {
+									"default": false,
+									"type": "boolean",
+									"description": "Hide the status bar during the splash (false by default)."
+								}
+							},
+							"additionalProperties": false,
+							"description": "Native splash options."
+						},
+						"tinted": {
+							"default": "#999898",
+							"type": "string",
+							"pattern": "^#[0-9a-f]{6}$",
+							"description": "The one colour of the monochrome icon (Android themed icons, iOS tinted), as `#rrggbb` (`#999898` by default)."
+						},
+						"wordmark": {
+							"type": "string",
+							"minLength": 1,
+							"description": "An SVG drawn under the splash mark, relative to the app, such as `../../docs/brand/wordmark.svg`."
+						}
+					},
+					"additionalProperties": false,
+					"description": "The Flutter launcher icons and native splash. Needs `flutter_launcher_icons` and `flutter_native_splash` in the app's `pubspec.yaml`. Colours come from the brand, never from this file."
+				},
+				"flutterMark": {
+					"type": "object",
+					"properties": {
+						"name": {
+							"type": "string",
+							"maxLength": 40,
+							"pattern": "^[A-Z][A-Za-z0-9]*$",
+							"description": "The widget's class name, such as `BrandMark`."
+						},
+						"out": {
+							"type": "string",
+							"pattern": "\\.g\\.dart$",
+							"description": "The `.g.dart` file to write, relative to the folder of this file."
+						}
+					},
+					"required": [
+						"name",
+						"out"
+					],
+					"additionalProperties": false,
+					"description": "The mark as a Flutter widget (Dart `CustomPaint`), one `Color` parameter per colour role, so the app needs no SVG package."
+				},
+				"react": {
+					"type": "object",
+					"properties": {
+						"out": {
+							"type": "string",
+							"minLength": 1,
+							"description": "The file to write, relative to the folder of this file."
+						}
+					},
+					"required": [
+						"out"
+					],
+					"additionalProperties": false,
+					"description": "The React components `LogoMark` and `LogoLockup`, for a design system."
+				},
+				"shareCard": {
+					"type": "object",
+					"properties": {
+						"address": {
+							"type": "string",
+							"description": "The address shown in the footer, such as the site's host name."
+						},
+						"eyebrow": {
+							"type": "string",
+							"description": "The small line above the headline."
+						},
+						"facts": {
+							"type": "string",
+							"description": "The line of facts in the footer."
+						},
+						"headline": {
+							"type": "string",
+							"description": "The main text of the card."
+						},
+						"out": {
+							"type": "string",
+							"description": "The file to write, relative to the folder of this file."
+						}
+					},
+					"required": [
+						"address",
+						"eyebrow",
+						"facts",
+						"headline",
+						"out"
+					],
+					"additionalProperties": false,
+					"description": "A 1200x630 share card PNG: the lockup, an eyebrow, a headline and a footer on the dark ground."
+				},
+				"storybook": {
+					"type": "object",
+					"properties": {
+						"description": {
+							"type": "string",
+							"minLength": 1,
+							"description": "A sentence for search results and link previews."
+						},
+						"dir": {
+							"type": "string",
+							"minLength": 1,
+							"description": "The `.storybook` folder, relative to this folder."
+						},
+						"image": {
+							"type": "string",
+							"format": "uri",
+							"description": "The absolute URL of a share image, 1200 x 630."
+						},
+						"url": {
+							"type": "string",
+							"format": "uri",
+							"description": "The absolute public address of the Storybook, with a trailing slash."
+						}
+					},
+					"required": [
+						"dir"
+					],
+					"additionalProperties": false,
+					"description": "Storybook's static folder: the lockup for the sidebar, the favicon and the manager page head (font faces, description and link-preview tags)."
+				}
+			},
+			"additionalProperties": false,
+			"description": "The brand outputs this app or library wants. List only the ones it needs; `pnpm brand` writes them."
+		}
+	},
+	"required": [
+		"targets"
+	],
+	"additionalProperties": false,
+	"description": "Schema of apps/<app>/brand.targets.json. Generated by image-gen-tools; do not edit."
+}

@@ -1,5 +1,9 @@
 {
-  "colors": { "accent": "ring", "ink": "text" },
+  "$schema": "../../tools/image-gen-tools/schemas/brand-config.schema.json",
+  "colors": {
+    "accent": "ring",
+    "ink": "text"
+  },
   "font": "sans",
   "mark": "mark.svg",
   "name": "Gentleman's Stack"

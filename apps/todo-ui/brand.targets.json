@@ -1,1 +1,8 @@
-{ "targets": { "favicons": { "dir": "public" } } }
+{
+  "$schema": "../../tools/image-gen-tools/schemas/brand-targets.schema.json",
+  "targets": {
+    "favicons": {
+      "dir": "public"
+    }
+  }
+}

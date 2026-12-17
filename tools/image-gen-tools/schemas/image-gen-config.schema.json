@@ -1,0 +1,514 @@
+{
+	"$schema": "https://json-schema.org/draft/2020-12/schema",
+	"type": "object",
+	"properties": {
+		"$schema": {
+			"type": "string",
+			"description": "The JSON Schema this file follows. Only the editor reads it; the tool ignores it."
+		},
+		"app": {
+			"default": {},
+			"type": "object",
+			"properties": {
+				"brandName": {
+					"type": "string",
+					"minLength": 1,
+					"description": "The name drawn on cards and the website. Defaults to the brand's name."
+				},
+				"icon": {
+					"default": {},
+					"type": "object",
+					"properties": {
+						"dark": {
+							"default": "assets/icon/dark.png",
+							"type": "string",
+							"minLength": 1,
+							"description": "The dark icon, relative to the app (`assets/icon/dark.png` by default)."
+						},
+						"light": {
+							"default": "assets/icon/light.png",
+							"type": "string",
+							"minLength": 1,
+							"description": "The light icon, relative to the app (`assets/icon/light.png` by default)."
+						}
+					},
+					"additionalProperties": false,
+					"description": "The app icon PNGs that `pnpm brand` makes. They are read here, never made."
+				}
+			},
+			"additionalProperties": false,
+			"description": "App details. Every key defaults to the brand's own, so this block can be left out."
+		},
+		"appleHeader": {
+			"type": "object",
+			"properties": {
+				"captures": {
+					"type": "object",
+					"propertyNames": {
+						"type": "string",
+						"enum": [
+							"iphone",
+							"ipad",
+							"duo",
+							"duo-closed",
+							"macos"
+						]
+					},
+					"additionalProperties": {
+						"type": "string",
+						"minLength": 1
+					},
+					"description": "Which screen to show per device, as `{ \"iphone\": \"<screen>\", \"ipad\": \"<screen>\", \"macos\": \"<screen>\" }`. Any subset; each device must be in `capture.devices`."
+				},
+				"title": {
+					"type": "string",
+					"minLength": 1,
+					"description": "The title centred over the devices. Keep it short: Apple crops the header per device."
+				}
+			},
+			"required": [
+				"captures",
+				"title"
+			],
+			"additionalProperties": false,
+			"description": "The App Store product page header (21:9 and 16:9) and search image: one screen per device kind, side by side."
+		},
+		"brand": {
+			"default": {},
+			"type": "object",
+			"properties": {
+				"colors": {
+					"default": {},
+					"type": "object",
+					"properties": {
+						"accent": {
+							"type": "string",
+							"minLength": 1,
+							"description": "Token of the accent colour that marks the key word of a headline. Defaults to the brand's accent."
+						},
+						"background": {
+							"default": "background",
+							"type": "string",
+							"description": "Token of the card ground (`background` by default)."
+						},
+						"body": {
+							"default": "textSecondary",
+							"type": "string",
+							"description": "Token of the body text (`textSecondary` by default)."
+						},
+						"surface": {
+							"default": "surface",
+							"type": "string",
+							"description": "Token of raised surfaces (`surface` by default)."
+						},
+						"text": {
+							"default": "text",
+							"type": "string",
+							"description": "Token of headline text (`text` by default)."
+						}
+					},
+					"additionalProperties": false,
+					"description": "Colour tokens (names from `tokens.json`) the cards use."
+				},
+				"font": {
+					"type": "string",
+					"minLength": 1,
+					"description": "Font token for the cards. Defaults to the brand's font."
+				},
+				"tokens": {
+					"default": "ui-libs/design-tokens/src/tokens.json",
+					"type": "string",
+					"minLength": 1,
+					"description": "The design-token file, relative to the repository root (`ui-libs/design-tokens/src/tokens.json` by default)."
+				}
+			},
+			"additionalProperties": false,
+			"description": "Colours and font for the images. Every key defaults to the brand's own, so most apps leave this out."
+		},
+		"capture": {
+			"type": "object",
+			"properties": {
+				"dartDefines": {
+					"default": {},
+					"type": "object",
+					"propertyNames": {
+						"type": "string"
+					},
+					"additionalProperties": {
+						"type": "string"
+					},
+					"description": "Extra `--dart-define` values for the capture run, such as `{ \"DEMO\": \"true\" }`. Demo data is app code behind a flag, never in the tool."
+				},
+				"devices": {
+					"default": [
+						"iphone"
+					],
+					"minItems": 1,
+					"type": "array",
+					"items": {
+						"type": "string",
+						"enum": [
+							"iphone",
+							"ipad",
+							"duo",
+							"duo-closed",
+							"macos"
+						]
+					},
+					"description": "Which devices to capture: `iphone`, `ipad`, `duo`, `duo-closed`, `macos`. `iphone` is required. Each store target needs its device here."
+				},
+				"screens": {
+					"minItems": 1,
+					"type": "array",
+					"items": {
+						"type": "object",
+						"properties": {
+							"action": {
+								"type": "string",
+								"minLength": 1,
+								"description": "The name of an entry in `integration_test/capture_actions.dart` to run once the route is open, such as opening a dialog."
+							},
+							"name": {
+								"type": "string",
+								"pattern": "^[a-z0-9_-]+$",
+								"description": "The screen's name. It becomes the file name and what cards and shots refer to."
+							},
+							"route": {
+								"type": "string",
+								"format": "starts_with",
+								"pattern": "^\\/.*",
+								"description": "The route to open, starting with `/`."
+							},
+							"waitMs": {
+								"type": "integer",
+								"exclusiveMinimum": 0,
+								"maximum": 9007199254740991,
+								"description": "Milliseconds to wait before the screenshot, when the screen needs time to settle."
+							}
+						},
+						"required": [
+							"name",
+							"route"
+						],
+						"additionalProperties": false
+					},
+					"description": "The screens to capture, in order. Each is captured in light and dark."
+				}
+			},
+			"required": [
+				"screens"
+			],
+			"additionalProperties": false,
+			"description": "How the app's screens are captured by `flutter drive`."
+		},
+		"featureGraphic": {
+			"type": "object",
+			"properties": {
+				"captures": {
+					"minItems": 1,
+					"maxItems": 2,
+					"type": "array",
+					"items": {
+						"type": "string",
+						"minLength": 1
+					},
+					"description": "One or two screen names from `capture.screens`."
+				},
+				"title": {
+					"type": "string",
+					"minLength": 1,
+					"description": "The title. `\\n` breaks a line and `*word*` takes the accent colour."
+				}
+			},
+			"required": [
+				"captures",
+				"title"
+			],
+			"additionalProperties": false,
+			"description": "The Play Store feature graphic (1024x500): the lockup and a title beside one or two screens."
+		},
+		"store": {
+			"type": "object",
+			"properties": {
+				"cards": {
+					"minItems": 1,
+					"type": "array",
+					"items": {
+						"type": "object",
+						"properties": {
+							"body": {
+								"type": "string",
+								"minLength": 1,
+								"description": "The line under the title. Variants `bodyTablet` and `bodyDesktop` replace it on those targets."
+							},
+							"bodyDesktop": {
+								"type": "string",
+								"description": "The body on the `macos` target, where the phone wording would overclaim."
+							},
+							"bodyTablet": {
+								"type": "string",
+								"description": "The body on the `ipad` and `android-tablet` targets."
+							},
+							"callout": {
+								"type": "object",
+								"properties": {
+									"left": {
+										"type": "number",
+										"minimum": 0,
+										"maximum": 1,
+										"description": "Left edge of the crop on the canvas."
+									},
+									"rect": {
+										"type": "array",
+										"prefixItems": [
+											{
+												"type": "number",
+												"minimum": 0,
+												"maximum": 1
+											},
+											{
+												"type": "number",
+												"minimum": 0,
+												"maximum": 1
+											},
+											{
+												"type": "number",
+												"minimum": 0,
+												"maximum": 1
+											},
+											{
+												"type": "number",
+												"minimum": 0,
+												"maximum": 1
+											}
+										],
+										"items": false,
+										"minItems": 4,
+										"maxItems": 4,
+										"description": "The crop of the capture as `[x, y, width, height]`."
+									},
+									"top": {
+										"type": "number",
+										"minimum": 0,
+										"maximum": 1,
+										"description": "Top edge of the crop on the canvas."
+									},
+									"width": {
+										"type": "number",
+										"minimum": 0,
+										"maximum": 1,
+										"description": "Width of the crop on the canvas."
+									}
+								},
+								"required": [
+									"left",
+									"rect",
+									"top",
+									"width"
+								],
+								"additionalProperties": false,
+								"description": "A crop of the capture shown in front of the phone. All values are fractions from 0 to 1."
+							},
+							"capture": {
+								"type": "string",
+								"minLength": 1,
+								"description": "The screen to show, a name from `capture.screens`."
+							},
+							"closed": {
+								"type": "boolean",
+								"description": "`ios-fold` only: also show the closed (outer display) phone beside the open one."
+							},
+							"cover": {
+								"type": "boolean",
+								"description": "The cover card: the brand lockup and two devices."
+							},
+							"name": {
+								"type": "string",
+								"pattern": "^[a-z0-9-]+$",
+								"description": "A lowercase name with digits and dashes. It becomes part of the file name and must be unique."
+							},
+							"pair": {
+								"type": "boolean",
+								"description": "Show both themes of the screen side by side."
+							},
+							"skip": {
+								"type": "array",
+								"items": {
+									"type": "string",
+									"enum": [
+										"ios",
+										"ios-6.3",
+										"ios-fold",
+										"android",
+										"ipad",
+										"android-tablet",
+										"macos"
+									]
+								},
+								"description": "Store targets this card is left out of."
+							},
+							"title": {
+								"type": "string",
+								"minLength": 1,
+								"description": "The headline. `\\n` breaks a line and `*word*` takes the accent colour."
+							},
+							"variant": {
+								"type": "string",
+								"enum": [
+									"center",
+									"left",
+									"right"
+								],
+								"description": "Where the device sits: `left`, `center` or `right`."
+							}
+						},
+						"required": [
+							"body",
+							"capture",
+							"name",
+							"title",
+							"variant"
+						],
+						"additionalProperties": false
+					},
+					"description": "The cards, rendered in order. They alternate a dark and a light ground by position."
+				},
+				"targets": {
+					"default": [
+						"ios",
+						"android"
+					],
+					"minItems": 1,
+					"type": "array",
+					"items": {
+						"type": "string",
+						"enum": [
+							"ios",
+							"ios-6.3",
+							"ios-fold",
+							"android",
+							"ipad",
+							"android-tablet",
+							"macos"
+						]
+					},
+					"description": "The store slots to render: `ios`, `ios-6.3`, `ios-fold`, `android`, `ipad`, `android-tablet`, `macos` (`ios` and `android` by default)."
+				}
+			},
+			"required": [
+				"cards"
+			],
+			"additionalProperties": false,
+			"description": "The App Store and Play screenshot cards."
+		},
+		"website": {
+			"type": "object",
+			"properties": {
+				"publicDir": {
+					"type": "string",
+					"minLength": 1,
+					"description": "The web app's public folder, relative to the app. Favicons, the share card and the shots are written there."
+				},
+				"shareCard": {
+					"type": "object",
+					"properties": {
+						"title": {
+							"type": "string",
+							"minLength": 1,
+							"description": "The card's title."
+						}
+					},
+					"required": [
+						"title"
+					],
+					"additionalProperties": false,
+					"description": "A 1200x630 share card (`og-default.png`)."
+				},
+				"shots": {
+					"default": [],
+					"type": "array",
+					"items": {
+						"type": "object",
+						"properties": {
+							"capture": {
+								"type": "string",
+								"minLength": 1,
+								"description": "The screen to show, a name from `capture.screens`."
+							},
+							"device": {
+								"default": "iphone",
+								"type": "string",
+								"enum": [
+									"iphone",
+									"ipad",
+									"duo",
+									"duo-closed",
+									"macos"
+								],
+								"description": "The device frame to draw it in (`iphone` by default). It must be in `capture.devices`."
+							},
+							"width": {
+								"type": "integer",
+								"exclusiveMinimum": 0,
+								"maximum": 9007199254740991,
+								"description": "The image's width in pixels."
+							}
+						},
+						"required": [
+							"capture",
+							"width"
+						],
+						"additionalProperties": false
+					},
+					"description": "Screenshots for the website, written as `shots/<device>-<screen>-<light|dark>.webp`."
+				}
+			},
+			"required": [
+				"publicDir"
+			],
+			"additionalProperties": false,
+			"description": "Images for the app's website."
+		},
+		"youtube": {
+			"type": "object",
+			"properties": {
+				"banner": {
+					"type": "object",
+					"properties": {
+						"captures": {
+							"minItems": 1,
+							"maxItems": 2,
+							"type": "array",
+							"items": {
+								"type": "string",
+								"minLength": 1
+							},
+							"description": "One or two iPhone screens from `capture.screens`, kept at the edges."
+						},
+						"title": {
+							"type": "string",
+							"minLength": 1,
+							"description": "The title, placed in the centre area."
+						}
+					},
+					"required": [
+						"captures",
+						"title"
+					],
+					"additionalProperties": false,
+					"description": "The channel banner (2048x1152). Only the centre 1235x338 px shows on phones."
+				}
+			},
+			"additionalProperties": false,
+			"description": "The YouTube channel images. The profile picture and watermark need no config."
+		}
+	},
+	"required": [
+		"capture",
+		"featureGraphic",
+		"store",
+		"website"
+	],
+	"additionalProperties": false,
+	"description": "Schema of apps/<app>/image-gen.config.json. Generated by image-gen-tools; do not edit."
+}

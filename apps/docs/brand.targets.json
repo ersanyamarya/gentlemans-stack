@@ -1,6 +1,9 @@
 {
+  "$schema": "../../tools/image-gen-tools/schemas/brand-targets.schema.json",
   "targets": {
-    "favicons": { "dir": "public" },
+    "favicons": {
+      "dir": "public"
+    },
     "shareCard": {
       "address": "gentlemans-stack.sanyamarya.com",
       "eyebrow": "Vibing with values",

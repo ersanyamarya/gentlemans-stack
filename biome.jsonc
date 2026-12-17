@@ -21,7 +21,8 @@
       "!docs/brand/wordmark.svg",
       "!apps/*/public/favicon.svg",
       "!ui-libs/design-system/.storybook/static",
-      "!ui-libs/design-system/.storybook/manager-head.html"
+      "!ui-libs/design-system/.storybook/manager-head.html",
+      "!tools/image-gen-tools/schemas"
     ]
   },
   "overrides": [
