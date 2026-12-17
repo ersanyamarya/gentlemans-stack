@@ -106,7 +106,7 @@
 	<rect class="box" height="96" rx="6" width="160" x="288" y="172" />
 	<text class="n" text-anchor="middle" x="368" y="204">pnpm brand</text>
 	<text class="s" text-anchor="middle" x="368" y="226">finds every</text>
-	<text class="s" text-anchor="middle" x="368" y="242">brand.config.json</text>
+	<text class="s" text-anchor="middle" x="368" y="242">brand.targets.json</text>
 	<rect class="store" height="56" rx="6" width="232" x="544" y="48" />
 	<text class="n" text-anchor="middle" x="660" y="70">logo · lockup · wordmark</text>
 	<text class="s" text-anchor="middle" x="660" y="90">docs/brand/*.svg</text>

@@ -10,7 +10,7 @@ import { formatNumber, markGeometry } from "./mark-paths.ts";
 export const composeMarkOptions = z.strictObject({
 	/** The function's name, which is also the vector's name. */
 	name: z.string().regex(/^[a-z][A-Za-z0-9]*$/u, "must be a Kotlin function name such as brandMark"),
-	/** The file to write, relative to the folder of brand.config.json. */
+	/** The file to write, relative to the folder of brand.targets.json. */
 	out: z.string().regex(/\.kt$/u, "must end in .kt"),
 	/** The Kotlin package of the file. */
 	package: z.string().regex(/^[a-z][a-z0-9_]*(?:\.[a-z][a-z0-9_]*)*$/u, "must be a Kotlin package such as com.example.ui"),

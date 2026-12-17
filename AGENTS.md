@@ -67,7 +67,7 @@ New endpoint: model, then contract, then repository method, then handler, then t
   Pull requests restore caches and only `main` saves them ([docs/ci-cd.md](docs/ci-cd.md)).
 - **Factory functions, never classes**. Write `createX(deps) => ({ …methods })`, with dependencies as a
   single named-params object.
-- **Brand source files live in `docs/brand/`**: `mark.svg` (a square with no padding) and `brand.config.json` are the only hand-made brand files. `pnpm brand` draws the lockup, favicons, share cards, the React `LogoMark` and `LogoLockup`, the Storybook and API-reference icons and the Flutter icons from them, for every app that has a `brand.config.json`; run it by hand, never in CI. Never edit a generated file, keep a copy of the logo in an app, or write a font name in code ([docs/brand/README.md](docs/brand/README.md)).
+- **Brand source files live in `docs/brand/`**: `mark.svg` (a square with no padding) and `brand.config.json` are the only hand-made brand files. `pnpm brand` draws the lockup, favicons, share cards, the React `LogoMark` and `LogoLockup`, the Storybook and API-reference icons and the Flutter icons from them, for every app that has a `brand.targets.json`; run it by hand, never in CI. Never edit a generated file, keep a copy of the logo in an app, or write a font name in code ([docs/brand/README.md](docs/brand/README.md)).
 - **Fonts ship inside the app, never from a CDN.** Every typeface is a font file in `ui-libs/design-tokens/fonts/`, declared in
   `tokens.json` and bundled by the generator (WOFF2 for web, TTF copied into each Flutter app). No Google Fonts, Typekit or other
   hosted `<link>`, `@import` or package; a new web app or Flutter app gets its fonts from the tokens, never from a URL.

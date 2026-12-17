@@ -1,4 +1,4 @@
-/** One function per target of a consumer's brand.config.json. Each returns the files it wants written. */
+/** One function per target of a consumer's brand.targets.json. Each returns the files it wants written. */
 import path from "node:path";
 import type { BannerOptions } from "./banner.ts";
 import { bannerPng } from "./banner.ts";
