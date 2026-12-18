@@ -1,14 +1,16 @@
 {
   "name": "@gentlemans-stack/image-gen-tools",
-  "version": "0.0.1",
-  "private": true,
+  "version": "0.1.0",
+  "private": false,
   "type": "module",
-  "devDependencies": {
-    "@types/node": "catalog:",
+  "dependencies": {
     "opentype.js": "catalog:",
     "playwright-core": "catalog:",
     "sharp": "catalog:",
-    "vitest": "catalog:",
     "zod": "catalog:"
+  },
+  "devDependencies": {
+    "@types/node": "catalog:",
+    "vitest": "catalog:"
   }
 }

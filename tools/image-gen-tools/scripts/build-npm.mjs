@@ -19,7 +19,11 @@ const installed = (name) => {
 	return JSON.parse(readFileSync(file, "utf8")).version;
 };
 
-const RUNTIME = ["opentype.js", "playwright-core", "sharp", "zod"];
+// The runtime dependencies are the package.json `dependencies`; dev-only tools stay out of the published manifest.
+const RUNTIME = Object.keys(manifest.dependencies ?? {});
+if (RUNTIME.length === 0) {
+	throw new Error("package.json lists no dependencies, so the published package would not run.");
+}
 
 rmSync(outDir, { force: true, recursive: true });
 mkdirSync(outDir, { recursive: true });
@@ -40,14 +44,22 @@ chmodSync(entry, 0o755);
 
 const publishManifest = {
 	bin: { "image-gen": "image-gen.js" },
+	bugs: { url: "https://github.com/ersanyamarya/gentlemans-stack/issues" },
 	// Exact versions: the generated SVGs come from opentype.js glyph paths, and `brand --check` compares them byte for byte.
 	dependencies: Object.fromEntries(RUNTIME.map((name) => [name, installed(name)])),
 	description: "Generates brand files, Flutter icons and store, website and YouTube images from docs/brand and each app's config",
 	engines: { node: ">=22.18" },
+	files: ["*.js", "assets", "lib", "schemas", "README.md", "LICENSE"],
+	homepage: "https://github.com/ersanyamarya/gentlemans-stack/tree/main/tools/image-gen-tools#readme",
 	keywords: ["brand", "images", "app-store", "screenshots", "flutter"],
 	license: "MIT",
 	name: manifest.name,
 	publishConfig: { access: "public" },
+	repository: {
+		directory: "tools/image-gen-tools",
+		type: "git",
+		url: "git+https://github.com/ersanyamarya/gentlemans-stack.git",
+	},
 	type: "module",
 	version: manifest.version,
 };

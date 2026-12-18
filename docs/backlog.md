@@ -87,6 +87,9 @@ The static site at gentlemans-stack.sanyamarya.com, with status badges on roadma
 
 ## Packaging (not started)
 
+- **Publish `image-gen-tools`.** The package is built (`pnpm nx run image-gen-tools:build-npm`) and installs and runs from an empty
+  folder. Left: a publish workflow on `v*` tags (`publish-npm` with `NODE_AUTH_TOKEN`), a `.release.json` and changelog for the
+  first release, and a README written for the npm page.
 - **Publish the libs.** Publish `@gentlemans-stack/*` to npm and replace `sync-from-stack` with versioned dependencies.
   This also decides whether `design-tokens` and the web and mobile UI kits become standalone packages.
 - **A `gentlemans-stack` CLI** (init, add, update, doctor) that wraps the Nx generators and replaces the shell installer.
