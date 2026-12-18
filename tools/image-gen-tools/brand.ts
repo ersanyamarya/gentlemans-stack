@@ -13,6 +13,7 @@ import path from "node:path";
 import { findConsumers } from "./lib/brand/config.ts";
 import type { FlutterIconsOptions } from "./lib/brand/flutter-icons.ts";
 import { generateFlutterIcons } from "./lib/brand/flutter-icons-render.ts";
+import { stampGenerated } from "./lib/brand/generated.ts";
 import { BRAND_DIR, readIdentity } from "./lib/brand/identity.ts";
 import { buildLockup, lockupSvg, wordmarkSvg } from "./lib/brand/lockup.ts";
 import { logoSvg } from "./lib/brand/mark.ts";
@@ -70,12 +71,13 @@ const jobs = findConsumers(REPO_ROOT).flatMap(({ config, dir }) => {
 		storybook && buildStorybook(ctx, storybook),
 	].filter((job): job is NonNullable<typeof job> => Boolean(job));
 });
-const outputs: Output[] = [
+const unstamped: Output[] = [
 	{ data: logoSvg(identity.mark, identity.light), file: path.join(REPO_ROOT, BRAND_DIR, "logo.svg") },
 	{ data: lockupSvg(identity, lockup), file: path.join(REPO_ROOT, BRAND_DIR, "lockup.svg") },
 	{ data: wordmarkSvg(identity, lockup), file: path.join(REPO_ROOT, BRAND_DIR, "wordmark.svg") },
 	...(await Promise.all(jobs)).flat(),
 ];
+const outputs: Output[] = unstamped.map(({ data, file }) => ({ data: stampGenerated(file, data), file }));
 
 const rel = (file: string): string => path.relative(REPO_ROOT, file);
 const isText = (data: Buffer | string): data is string => typeof data === "string";
