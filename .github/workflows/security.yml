@@ -21,3 +21,5 @@ jobs:
       contents: read
       pull-requests: write
     uses: ./.github/workflows/_security.yml
+    with:
+      audit-blocking: true

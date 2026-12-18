@@ -41,12 +41,11 @@ The reusable workflows start with `_` and are called from the entry workflows: G
 | `stack-sync` | `node scripts/sync-from-stack.mjs --check` | Does nothing in the stack itself: only a project synced from the stack has `stack-sync.json`. |
 | `budgets` | `scripts/check-bundle-size.mjs`, then Lighthouse CI | Budgets are in `apps/todo-ui/budget.json` and `lighthouserc.json`; the report is uploaded as an artifact. |
 | `gitleaks` | gitleaks over the whole history | `.gitleaks.toml` allow-lists one known false positive by path. |
-| `audit` | `pnpm audit --prod --audit-level=high` | A warning for now (see below). |
+| `audit` | `pnpm audit --prod --audit-level=high` | Fails on a high or critical advisory in production dependencies (`audit-blocking: true`). |
 | `dependency-review` | `actions/dependency-review-action` | Pull requests only; fails on a new high advisory. |
 
-`pnpm audit` finds high and critical advisories in production dependencies today, mostly transitive. The `audit` job
-prints them as a warning and does not fail, until they are fixed and `_security.yml` is called with
-`audit-blocking: true`.
+`pnpm audit --prod --audit-level=high` reports no advisories today, so `security.yml` calls `_security.yml` with
+`audit-blocking: true` and the `audit` job fails on a new high or critical one. Set it to `false` to report a warning only.
 
 ### Caching
 

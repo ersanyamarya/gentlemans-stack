@@ -79,9 +79,6 @@ The static site at gentlemans-stack.sanyamarya.com, with status badges on roadma
 
 ## CI follow-ups (planned)
 
-- **Dependency advisories.** `pnpm audit --prod --audit-level=high` reports high and critical advisories today, mostly
-  transitive (for example `next` through `evlog`, and `firebase-admin`'s dependencies). The security workflow reports them
-  as a warning. Fix or override them, then pass `audit-blocking: true` to `_security.yml`.
 - **Shorter runs.** Warm runs are not faster than cold ones for `verify` and `e2e` ([ci-cd.md](ci-cd.md#timings)). Find which
   tasks Nx does not cache (the builds, `ultracite check`) and cache them, or split `pnpm verify` into parallel jobs.
 - **Delete the `gh-pages` branch** once you are sure the Actions deploy is the only publisher, and the unused `gh-pages`
