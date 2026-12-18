@@ -5,12 +5,11 @@
  * text colour. The size of every element follows the banner's height.
  */
 import fs from "node:fs";
-import path from "node:path";
 import sharp from "sharp";
 import { z } from "zod";
 import { withRenderer } from "../render.ts";
 import type { Identity } from "./identity.ts";
-import { tokenFont } from "./identity.ts";
+import { tokenFont, tokenPaths } from "./identity.ts";
 import type { Lockup } from "./lockup.ts";
 import { lockupInline } from "./lockup.ts";
 
@@ -55,7 +54,7 @@ export const bannerPng = async (args: {
 	};
 	const sans = fontOr("sans", "mono");
 	const mono = fontOr("mono", "sans");
-	const tokens = JSON.parse(fs.readFileSync(path.join(repoRoot, "ui-libs/design-tokens/src/tokens.json"), "utf8")) as {
+	const tokens = JSON.parse(fs.readFileSync(tokenPaths(repoRoot).file, "utf8")) as {
 		color: Record<"dark" | "light", Record<string, string>>;
 	};
 	const palette = identity[tone];

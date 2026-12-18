@@ -66,7 +66,9 @@ The tool holds no app data. Everything app-specific is in `apps/<app>/image-gen.
 [lib/config.ts](lib/config.ts) (screens, copy, card order, store slots, capture defines, website output). Colours
 and the font are design-token *names*: [lib/tokens.ts](lib/tokens.ts) reads their values from
 `ui-libs/design-tokens/src/tokens.json` and embeds the font's bundled files from `ui-libs/design-tokens/fonts`, so a
-render never reaches Google Fonts.
+render never reaches Google Fonts. Those two paths are the defaults of `tokens.file` and `tokens.fonts` in
+`docs/brand/brand.identity.json`; a project that keeps its tokens elsewhere sets them there (see
+[Using it outside the stack](#using-it-outside-the-stack)).
 
 `apps/<app>/image-gen.config.json` is validated by [lib/config.ts](lib/config.ts). Paths are app-relative;
 colour values are token names; `font` is a key under `font` in `tokens.json`. Everything in `app` and `brand` is optional and
@@ -101,6 +103,35 @@ defaults to the brand (`docs/brand/brand.identity.json`): `app.brandName` is the
 }
 ```
 
+## Using it outside the stack
+
+Install it (`npm i -D @gentlemans-stack/image-gen-tools`) and run `npx image-gen brand` from the project, or from anywhere with
+`--root=<path>` or `IMAGE_GEN_ROOT`. The tool needs these files under the project root:
+
+| File | What for |
+| --- | --- |
+| `docs/brand/mark.svg` | The mark: a square with flat fills and no padding. |
+| `docs/brand/brand.identity.json` | The name, the font and the two colours, as token names. |
+| a `tokens.json` | The colours and fonts those names refer to: `{ "color": { "dark": {…}, "light": {…} }, "font": { "sans": { "family": "Inter", "files": [{ "file": "Inter-Bold.ttf", "weight": 700 }] } } }`. |
+| a folder of font files | The TTFs that `tokens.json` lists. They are embedded in every render, never loaded from a CDN. |
+| `brand.targets.json` | In each app or package that wants outputs. |
+
+A Gentleman's Stack project keeps the tokens in `ui-libs/design-tokens/src/tokens.json` and the fonts in
+`ui-libs/design-tokens/fonts`, and needs no setting. Anywhere else, say where they are in `docs/brand/brand.identity.json`:
+
+```json
+{
+  "name": "Acme",
+  "mark": "mark.svg",
+  "font": "sans",
+  "colors": { "accent": "primary", "text": "foreground" },
+  "tokens": { "file": "design/tokens.json", "fonts": "design/fonts" }
+}
+```
+
+Both paths are relative to the project root and must stay inside it. A missing file fails with the key to set. An app's
+`image-gen.config.json` can point that app at another tokens file with `brand.tokens`.
+
 ## Config reference
 
 Every key of the three files. Paths are dotted; a list adds no segment, so a card's title is `store.cards.title`. Colours and fonts are
@@ -124,6 +155,9 @@ Schema: `schemas/brand-identity.schema.json`.
 | `font` | string | required | Font token (a key under `font` in `tokens.json`) the name is drawn with, such as `sans`. Fonts come from the bundled files, never a CDN. |
 | `mark` | string | required | The mark SVG, relative to `docs/brand/`. Flat fills, a square viewBox, no strokes. |
 | `name` | string | required | The brand's name. It is drawn in the lockup and the wordmark. |
+| `tokens` | object | `{}` | Where the design tokens are, relative to the project root. Leave it out in a Gentleman's Stack project; set it when your tokens live elsewhere. |
+| `tokens.file` | string | `"ui-libs/design-tokens/src/tokens.json"` | The tokens.json with the `color` and `font` tokens the names above refer to. Default `ui-libs/design-tokens/src/tokens.json`. |
+| `tokens.fonts` | string | `"ui-libs/design-tokens/fonts"` | The folder with the font files that tokens.json lists under each font's `files`. Default `ui-libs/design-tokens/fonts`. |
 
 ### `apps/<app>/brand.targets.json`
 
@@ -208,7 +242,7 @@ Schema: `schemas/image-gen-config.schema.json`.
 | `brand.colors.surface` | string | `"surface"` | Token of raised surfaces (`surface` by default). |
 | `brand.colors.text` | string | `"text"` | Token of headline text (`text` by default). |
 | `brand.font` | string | optional | Font token for the cards. Defaults to the brand's font. |
-| `brand.tokens` | string | `"ui-libs/design-tokens/src/tokens.json"` | The design-token file, relative to the repository root (`ui-libs/design-tokens/src/tokens.json` by default). |
+| `brand.tokens` | string | optional | A tokens.json for this app only, relative to the project root. Leave it out to use the project's (`tokens.file` in `docs/brand/brand.identity.json`). |
 | `capture` | object | required | How the app's screens are captured by `flutter drive`. |
 | `capture.dartDefines` | object | `{}` | Extra `--dart-define` values for the capture run, such as `{ "DEMO": "true" }`. Demo data is app code behind a flag, never in the tool. |
 | `capture.devices` | list of `"iphone"` \\| `"ipad"` \\| `"duo"` \\| `"duo-closed"` \\| `"macos"` | `["iphone"]` | Which devices to capture: `iphone`, `ipad`, `duo`, `duo-closed`, `macos`. `iphone` is required. Each store slot needs its device here. |

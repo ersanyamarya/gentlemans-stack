@@ -116,10 +116,9 @@
 					"description": "Font token for the cards. Defaults to the brand's font."
 				},
 				"tokens": {
-					"default": "ui-libs/design-tokens/src/tokens.json",
 					"type": "string",
 					"minLength": 1,
-					"description": "The design-token file, relative to the repository root (`ui-libs/design-tokens/src/tokens.json` by default)."
+					"description": "A tokens.json for this app only, relative to the project root. Leave it out to use the project's (`tokens.file` in `docs/brand/brand.identity.json`)."
 				}
 			},
 			"additionalProperties": false,

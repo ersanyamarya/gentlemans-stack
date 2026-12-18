@@ -1,14 +1,13 @@
 /**
- * Brand colours and the font, read from ui-libs/design-tokens by token name. The font is embedded as base64 @font-face
- * rules built from the token's bundled files (ui-libs/design-tokens/fonts), so a render never reaches for Google Fonts.
+ * Brand colours and the font, read from the project's tokens.json by token name. The font is embedded as base64 @font-face
+ * rules built from the token's bundled files (the `tokens.fonts` folder of brand.identity.json), so a render never reaches for Google Fonts.
  */
 import fs from "node:fs";
 import path from "node:path";
 import { z } from "zod";
 import type { Identity } from "./brand/identity.ts";
+import { tokenPaths } from "./brand/identity.ts";
 import type { Config, Tone } from "./config.ts";
-
-const FONTS_DIR = "ui-libs/design-tokens/fonts";
 
 const tokensSchema = z.object({
 	color: z.object({ dark: z.record(z.string(), z.string()), light: z.record(z.string(), z.string()) }),
@@ -39,8 +38,11 @@ export type Brand = {
 
 /** Reads the palette and font the config names. A token name that does not exist fails with the names that do. */
 export const loadBrand = (repoRoot: string, brand: Config["brand"], identity: Identity): Brand => {
-	const tokensFile = brand.tokens;
-	const tokens = tokensSchema.parse(JSON.parse(fs.readFileSync(path.join(repoRoot, tokensFile), "utf8")));
+	const paths = tokenPaths(repoRoot);
+	// `brand.tokens` in an app's config points that app at another tokens file; the fonts folder stays the project's.
+	const tokensPath = brand.tokens ? path.join(repoRoot, brand.tokens) : paths.file;
+	const tokensFile = path.relative(repoRoot, tokensPath);
+	const tokens = tokensSchema.parse(JSON.parse(fs.readFileSync(tokensPath, "utf8")));
 
 	const colorOf = (tone: Tone, role: string, token: string): string => {
 		const value = tokens.color[tone][token];
@@ -66,7 +68,7 @@ export const loadBrand = (repoRoot: string, brand: Config["brand"], identity: Id
 	}
 	const fontFaces = font.files
 		.map(({ file, weight }) => {
-			const data = fs.readFileSync(path.join(repoRoot, FONTS_DIR, file)).toString("base64");
+			const data = fs.readFileSync(path.join(paths.fonts, file)).toString("base64");
 			return `@font-face{font-family:"${font.family}";font-style:normal;font-weight:${weight};src:url(data:font/ttf;base64,${data}) format("truetype")}`;
 		})
 		.join("\n");

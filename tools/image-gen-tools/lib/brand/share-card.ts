@@ -3,12 +3,11 @@
  * bundled fonts named by the `sans` and `mono` tokens. The lockup is the brand's own, drawn from docs/brand/mark.svg.
  */
 import fs from "node:fs";
-import path from "node:path";
 import sharp from "sharp";
 import { z } from "zod";
 import { withRenderer } from "../render.ts";
 import type { Identity } from "./identity.ts";
-import { tokenFont } from "./identity.ts";
+import { tokenFont, tokenPaths } from "./identity.ts";
 import type { Lockup } from "./lockup.ts";
 import { lockupInline } from "./lockup.ts";
 
@@ -32,7 +31,7 @@ export const shareCardPng = async (args: {
 	const { identity, lockup, options, repoRoot } = args;
 	const sans = tokenFont(repoRoot, "sans");
 	const mono = tokenFont(repoRoot, "mono");
-	const tokens = JSON.parse(fs.readFileSync(path.join(repoRoot, "ui-libs/design-tokens/src/tokens.json"), "utf8")) as {
+	const tokens = JSON.parse(fs.readFileSync(tokenPaths(repoRoot).file, "utf8")) as {
 		color: { dark: Record<string, string> };
 	};
 	const { border, textSecondary } = tokens.color.dark;

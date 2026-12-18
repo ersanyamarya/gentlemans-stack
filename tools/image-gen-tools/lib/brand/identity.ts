@@ -9,6 +9,10 @@ import { usedRoles } from "./mark.ts";
 
 export const BRAND_DIR = "docs/brand";
 
+/** Where the design tokens live in a Gentleman's Stack project. A project elsewhere sets `tokens` in brand.identity.json. */
+export const DEFAULT_TOKENS_FILE = "ui-libs/design-tokens/src/tokens.json";
+export const DEFAULT_FONTS_DIR = "ui-libs/design-tokens/fonts";
+
 export const identitySchema = z.strictObject({
 	/** The JSON Schema this file follows; only the editor reads it. */
 	$schema: z.string().optional(),
@@ -22,6 +26,13 @@ export const identitySchema = z.strictObject({
 	font: z.string().min(1),
 	mark: z.string().min(1),
 	name: z.string().min(1),
+	/** Where the design tokens are, relative to the project root. Both keys default to the stack's layout. */
+	tokens: z
+		.strictObject({
+			file: z.string().min(1).default(DEFAULT_TOKENS_FILE),
+			fonts: z.string().min(1).default(DEFAULT_FONTS_DIR),
+		})
+		.prefault({}),
 });
 
 const tokensSchema = z.object({
@@ -60,22 +71,56 @@ export type TokenFont = {
 	/** `@font-face` rules for every bundled weight, files inlined, so a render never reaches for a hosted font. */
 	readonly css: string;
 	readonly family: string;
-	/** The bundled weights, as file names in ui-libs/design-tokens/fonts (TTF; the WOFF2 sits beside each). */
+	/** The bundled weights, as file names in the tokens fonts folder (TTF; the WOFF2 sits beside each). */
 	readonly files: readonly { readonly file: string; readonly weight: number }[];
 };
 
-const FONTS_DIR = "ui-libs/design-tokens/fonts";
+export type TokenPaths = {
+	/** Absolute path of tokens.json. */
+	readonly file: string;
+	/** Absolute path of the folder with the font files tokens.json names. */
+	readonly fonts: string;
+};
+
+/** One path from brand.identity.json, checked to stay inside the project and to exist, with the key to fix when it does not. */
+const insideRoot = (repoRoot: string, key: string, value: string, kind: "file" | "directory"): string => {
+	const absolute = path.resolve(repoRoot, value);
+	const relative = path.relative(repoRoot, absolute);
+	if (relative.startsWith("..") || path.isAbsolute(relative)) {
+		throw new Error(`brand.identity.json: tokens.${key} "${value}" is outside the project. Use a path relative to ${repoRoot}.`);
+	}
+	const found = fs.existsSync(absolute) && (kind === "file" ? fs.statSync(absolute).isFile() : fs.statSync(absolute).isDirectory());
+	if (!found) {
+		throw new Error(
+			`brand.identity.json: tokens.${key} "${value}" is not a ${kind} under ${repoRoot}. Set tokens.${key} in ${BRAND_DIR}/brand.identity.json (default "${key === "file" ? DEFAULT_TOKENS_FILE : DEFAULT_FONTS_DIR}").`
+		);
+	}
+	return absolute;
+};
+
+/** The tokens.json and the fonts folder this project uses: `tokens` in brand.identity.json, else the stack's layout. */
+export const tokenPaths = (repoRoot: string): TokenPaths => {
+	const identityFile = path.join(repoRoot, BRAND_DIR, "brand.identity.json");
+	const { tokens } = identitySchema.parse(readJson(identityFile));
+	return {
+		file: insideRoot(repoRoot, "file", tokens.file, "file"),
+		fonts: insideRoot(repoRoot, "fonts", tokens.fonts, "directory"),
+	};
+};
+
+/** The parsed tokens.json. */
+const readTokens = (repoRoot: string): z.infer<typeof tokensSchema> => tokensSchema.parse(readJson(tokenPaths(repoRoot).file));
 
 /** A font from tokens.json by its token name (`sans`, `mono`), never by a family name written in code. */
 export const tokenFont = (repoRoot: string, key: string): TokenFont => {
-	const tokens = tokensSchema.parse(readJson(path.join(repoRoot, "ui-libs/design-tokens/src/tokens.json")));
+	const tokens = readTokens(repoRoot);
 	const font = tokens.font[key];
 	if (!font) {
 		throw new Error(`No font token "${key}" in tokens.json (${Object.keys(tokens.font).join(", ")}).`);
 	}
 	const css = font.files
 		.map(({ file, weight }) => {
-			const data = fs.readFileSync(path.join(repoRoot, FONTS_DIR, file)).toString("base64");
+			const data = fs.readFileSync(path.join(tokenPaths(repoRoot).fonts, file)).toString("base64");
 			return `@font-face{font-family:"${font.family}";font-weight:${weight};src:url(data:font/ttf;base64,${data}) format("truetype")}`;
 		})
 		.join("\n");
@@ -86,7 +131,7 @@ const readJson = (file: string): unknown => JSON.parse(fs.readFileSync(file, "ut
 
 export const readIdentity = (repoRoot: string): Identity => {
 	const config = identitySchema.parse(readJson(path.join(repoRoot, BRAND_DIR, "brand.identity.json")));
-	const tokens = tokensSchema.parse(readJson(path.join(repoRoot, "ui-libs/design-tokens/src/tokens.json")));
+	const tokens = readTokens(repoRoot);
 	const family = tokens.font[config.font];
 	if (!family) {
 		throw new Error(`brand.identity.json: font "${config.font}" is not in tokens.json (${Object.keys(tokens.font).join(", ")}).`);
@@ -122,7 +167,7 @@ export const readIdentity = (repoRoot: string): Identity => {
 		accentToken: config.colors.accent,
 		dark: tone("dark"),
 		fontToken: config.font,
-		fontFile: path.join(repoRoot, "ui-libs/design-tokens/fonts", bold?.file ?? ""),
+		fontFile: path.join(tokenPaths(repoRoot).fonts, bold?.file ?? ""),
 		light: tone("light"),
 		mark: markSvg,
 		name: config.name,

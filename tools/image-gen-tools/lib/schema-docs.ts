@@ -19,6 +19,12 @@ const brandConfig: Record<string, string> = {
 	font: "Font token (a key under `font` in `tokens.json`) the name is drawn with, such as `sans`. Fonts come from the bundled files, never a CDN.",
 	mark: "The mark SVG, relative to `docs/brand/`. Flat fills, a square viewBox, no strokes.",
 	name: "The brand's name. It is drawn in the lockup and the wordmark.",
+	tokens:
+		"Where the design tokens are, relative to the project root. Leave it out in a Gentleman's Stack project; set it when your tokens live elsewhere.",
+	"tokens.file":
+		"The tokens.json with the `color` and `font` tokens the names above refer to. Default `ui-libs/design-tokens/src/tokens.json`.",
+	"tokens.fonts":
+		"The folder with the font files that tokens.json lists under each font's `files`. Default `ui-libs/design-tokens/fonts`.",
 };
 
 const brandTargets: Record<string, string> = {
@@ -105,7 +111,8 @@ const imageGenConfig: Record<string, string> = {
 	"brand.colors.surface": "Token of raised surfaces (`surface` by default).",
 	"brand.colors.text": "Token of headline text (`text` by default).",
 	"brand.font": "Font token for the cards. Defaults to the brand's font.",
-	"brand.tokens": "The design-token file, relative to the repository root (`ui-libs/design-tokens/src/tokens.json` by default).",
+	"brand.tokens":
+		"A tokens.json for this app only, relative to the project root. Leave it out to use the project's (`tokens.file` in `docs/brand/brand.identity.json`).",
 	capture: "How the app's screens are captured by `flutter drive`.",
 	"capture.dartDefines":
 		'Extra `--dart-define` values for the capture run, such as `{ "DEMO": "true" }`. Demo data is app code behind a flag, never in the tool.',

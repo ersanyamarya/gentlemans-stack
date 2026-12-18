@@ -62,9 +62,6 @@ const screenSchema = z.strictObject({
 	waitMs: z.number().int().positive().optional(),
 });
 
-/** The design-token file brand colours and the font are read from, unless `brand.tokens` names a brand file. */
-const DEFAULT_TOKENS_FILE = "ui-libs/design-tokens/src/tokens.json";
-
 const colorsSchema = z.strictObject({
 	/** The accent colour token. Defaults to the brand's accent (docs/brand/brand.identity.json). */
 	accent: z.string().min(1).optional(),
@@ -103,7 +100,8 @@ export const configSchema = z
 			.strictObject({
 				colors: colorsSchema.prefault({}),
 				font: z.string().min(1).optional(),
-				tokens: z.string().min(1).default(DEFAULT_TOKENS_FILE),
+				/** Another tokens.json for this app only. Defaults to the project's (`tokens.file` in docs/brand/brand.identity.json). */
+				tokens: z.string().min(1).optional(),
 			})
 			.prefault({}),
 		capture: z.strictObject({
