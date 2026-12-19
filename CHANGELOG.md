@@ -4,4 +4,18 @@ What each release of the stack contains, newest first; the text under a version 
 format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/). Every publishable package keeps its own
 `CHANGELOG.md` and is published only when it has an entry for the release version (see [docs/ci-cd.md](docs/ci-cd.md#releasing)).
 
-## [Unreleased]
+## 1.1.0 (2026-12-19)
+
+First tagged release of the stack.
+
+### Added
+
+- Sign-in and workspaces: IAM on Better Auth with sessions, two-factor and passkeys, and workspaces with intent-based roles and invitations.
+- An append-only audit log and the Activity tab in `todo-ui`.
+- Fixed-window rate limits driven by contract metadata, with memory, Redis and MongoDB stores.
+- OpenTelemetry traces and metrics over OTLP to a local Collector and Grafana.
+- Schema-driven forms, design tokens for web and Flutter from one `tokens.json`, and Nx generators for models, contracts, domains, services, web apps and mobile apps.
+- `todo-mobile`: email and password sign-in against IAM, then workspaces and read-only todos.
+- CI that runs `pnpm verify`, the affected tests, the `todo-ui` e2e, the Flutter checks and `trail check`, with supply-chain checks, size, Lighthouse and axe budgets, a Content-Security-Policy, approval-gated Cloud Run deploys and the docs site.
+- `@gentlemans-stack/brand-assets`: brand files, store cards, favicons and Flutter icons from a mark and the design tokens. It is the only package published to npm in this release; the other packages share the version and have no changelog entry.
+- Releases: one `v*` tag publishes the packages that have a changelog entry and creates this page, and git hooks check docs, workflows and release tags and run `pnpm verify` and the affected tests before a push.

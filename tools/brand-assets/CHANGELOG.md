@@ -4,7 +4,7 @@ All notable changes to `@gentlemans-stack/brand-assets` are listed here, newest 
 [Keep a Changelog](https://keepachangelog.com/en/1.0.0/). A release publishes this package only when it has an entry for
 the release version.
 
-## [Unreleased]
+## 1.1.0 (2026-12-19)
 
 ### Added
 
