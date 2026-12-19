@@ -1,0 +1,97 @@
+{
+  "$schema": "../../node_modules/nx/schemas/project-schema.json",
+  "name": "brand-assets",
+  "projectType": "application",
+  "sourceRoot": "tools/brand-assets",
+  "tags": ["type:tool"],
+  "targets": {
+    "typecheck": {
+      "executor": "nx:run-commands",
+      "cache": true,
+      "inputs": ["default", "{workspaceRoot}/tsconfig.base.json"],
+      "options": {
+        "command": "tsc --noEmit -p tsconfig.json",
+        "cwd": "{projectRoot}"
+      }
+    },
+    "install-browser": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "playwright-core install chromium",
+        "cwd": "{projectRoot}"
+      }
+    },
+    "capture": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "node capture.ts {args}",
+        "cwd": "{projectRoot}"
+      }
+    },
+    "store": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "node store.ts {args}",
+        "cwd": "{projectRoot}"
+      }
+    },
+    "brand": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "node brand.ts {args}",
+        "cwd": "{projectRoot}"
+      }
+    },
+    "website": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "node website.ts {args}",
+        "cwd": "{projectRoot}"
+      }
+    },
+    "cut-devices": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "node cut-devices.ts {args}",
+        "cwd": "{projectRoot}"
+      }
+    },
+    "youtube": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "node youtube.ts {args}",
+        "cwd": "{projectRoot}"
+      }
+    },
+    "schemas": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "node schemas.ts {args}",
+        "cwd": "{projectRoot}"
+      }
+    },
+    "build-npm": {
+      "executor": "nx:run-commands",
+      "inputs": ["production", "^production"],
+      "outputs": ["{projectRoot}/dist-npm"],
+      "options": {
+        "command": "node tools/brand-assets/scripts/build-npm.mjs"
+      }
+    },
+    "publish-npm": {
+      "executor": "nx:run-commands",
+      "dependsOn": ["build-npm"],
+      "defaultConfiguration": "dry-run",
+      "configurations": {
+        "dry-run": {},
+        "release": {
+          "command": "npm publish"
+        }
+      },
+      "options": {
+        "command": "npm publish --dry-run",
+        "cwd": "{projectRoot}/dist-npm"
+      }
+    }
+  }
+}

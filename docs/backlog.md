@@ -87,15 +87,15 @@ The static site at gentlemans-stack.sanyamarya.com, with status badges on roadma
   publish job installs dependencies it never uses. Add a filter input to `.github/actions/setup`
   (`--filter "<package>..."`), or run the jobs in a custom container image with the toolchain and dependencies baked in
   instead of the base Ubuntu runner.
-- **Publish more than one package.** `publish-image-gen-tools.yml` handles one package. When a second one becomes publishable,
+- **Publish more than one package.** `publish-brand-assets.yml` handles one package. When a second one becomes publishable,
   turn it into a matrix over the projects that have a `publish-npm` target (the tag `<project>-v<version>` picks one); at
   three or more, consider `nx release`. Once the package exists on npm, replace `NPM_TOKEN` with npm trusted publishing
-  (OIDC; [ci-cd.md](ci-cd.md#publishing-image-gen-tools)).
+  (OIDC; [ci-cd.md](ci-cd.md#publishing-brand-assets)).
 - **A non-Google deploy workflow.** [deploy-fly.md](deploy-fly.md) is an example guide only, not a supported target.
 
 ## Packaging (not started)
 
-- **Publish `image-gen-tools`.** The package is built (`pnpm nx run image-gen-tools:build-npm`) and installs and runs from an empty
+- **Publish `brand-assets`.** The package is built (`pnpm nx run brand-assets:build-npm`) and installs and runs from an empty
   folder. Left: a publish workflow on `v*` tags (`publish-npm` with `NODE_AUTH_TOKEN`), a `.release.json` and changelog for the
   first release, and a README written for the npm page.
 - **Publish the libs.** Publish `@gentlemans-stack/*` to npm and replace `sync-from-stack` with versioned dependencies.

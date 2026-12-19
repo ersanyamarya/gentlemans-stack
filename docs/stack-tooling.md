@@ -96,10 +96,10 @@ The tools that build, check, generate and document the code. Each choice has fiv
 
 ### Store and website images
 
-`tools/image-gen-tools` is the only implementation of screen capture, store cards, the Play feature graphic, the store
-listing icons and the website images. Everything app-specific lives in each app's `image-gen.config.json`, so the tool
+`tools/brand-assets` is the only implementation of screen capture, store cards, the Play feature graphic, the store
+listing icons and the website images. Everything app-specific lives in each app's `brand-assets.config.json`, so the tool
 holds no app data and every app gets the same output. The schema and an example are in the
-[tool's README](../tools/image-gen-tools/README.md#config).
+[tool's README](../tools/brand-assets/README.md#config).
 
 - What we chose. One tool in the stack, configured per app and run by skills. It reaches products through
   `sync-from-stack` like any kit path. `mobile-app` always generates the three targets (`generate-assets`, `capture`,
@@ -121,7 +121,7 @@ holds no app data and every app gets the same output. The schema and an example 
 ### Brand assets from one mark
 
 - What we chose. One hand-made square `docs/brand/mark.svg` and a `brand.identity.json`; `pnpm brand`
-  (`tools/image-gen-tools/brand.ts`) finds every `brand.targets.json` and writes the lockup, wordmark, favicons, share card,
+  (`tools/brand-assets/brand.ts`) finds every `brand.targets.json` and writes the lockup, wordmark, favicons, share card,
   the React `LogoMark` and `LogoLockup`, the Storybook and API-reference icons and the Flutter icons and splash. The name is
   outlined to SVG paths with `opentype.js` from the font files in `ui-libs/design-tokens/fonts`.
 - Why we chose it. A rebrand is one drawing and one command, so no app keeps its own logo. Outlined text looks the same

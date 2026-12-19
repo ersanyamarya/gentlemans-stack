@@ -2,7 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 /// Named steps a capture screen can run after its route opens, for a state a
 /// route cannot reach (open a sheet, focus a field). Reference one from
-/// `capture.screens` in `image-gen.config.json` with `"action": "<name>"`.
+/// `capture.screens` in `brand-assets.config.json` with `"action": "<name>"`.
 ///
 /// Example, for `{ "action": "openFirstTask", "name": "task", "route": "/" }`:
 ///

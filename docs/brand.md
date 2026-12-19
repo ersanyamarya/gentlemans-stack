@@ -112,8 +112,8 @@ A Flutter app adds a `flutterIcons` target and keeps `flutter_launcher_icons` an
 target holds only Flutter choices (platforms, adaptive icon inset, splash, desktop tile, the `wordmark` path); the mark and every
 colour come from `docs/brand/` and the tokens, so the app holds no copy of the logo and no hex values. Its schema is
 `flutterIconsOptions` in `lib/brand/flutter-icons.ts`. Each config file can name its JSON Schema in `$schema`
-(`tools/image-gen-tools/schemas/`) for editor autocomplete and inline errors. Every key of every config file is explained in the
-[config reference](../tools/image-gen-tools/README.md#config-reference).
+(`tools/brand-assets/schemas/`) for editor autocomplete and inline errors. Every key of every config file is explained in the
+[config reference](../tools/brand-assets/README.md#config-reference).
 
 In React code, import `LogoMark` or `LogoLockup` from `@gentlemans-stack/design-system`. They are generated, so they stay in step
 with the mark.
@@ -126,8 +126,8 @@ text but does not redraw the logo, so replacing the mark is the step that makes 
 
 Any other project, whatever its stack, adopts the tool by syncing it. The recipe, proven on thirteen projects:
 
-1. **Sync.** A `stack-sync.json` with `paths` `scripts/lib/help.mjs`, `scripts/sync-from-stack.mjs` and `tools/image-gen-tools`,
-   `exclude` `tools/image-gen-tools/assets/source/**`, `replace` `"@gentlemans-stack/"` to the project's scope, and `stack` as the
+1. **Sync.** A `stack-sync.json` with `paths` `scripts/lib/help.mjs`, `scripts/sync-from-stack.mjs` and `tools/brand-assets`,
+   `exclude` `tools/brand-assets/assets/source/**`, `replace` `"@gentlemans-stack/"` to the project's scope, and `stack` as the
    relative path to the stack checkout. Copy the two scripts by hand once, then `node scripts/sync-from-stack.mjs`. After that
    `--check` shows drift and the tool arrives as an unedited copy (the Flutter icon generator included).
 2. **Tokens.** `ui-libs/design-tokens/src/tokens.json` with `color.light` and `color.dark` (at least `accent`, `background` and
@@ -141,12 +141,12 @@ Any other project, whatever its stack, adopts the tool by syncing it. The recipe
    `react` and `storybook` for a design system, `apiDocs` for a service, `flutterMark` for a Dart widget of the mark and
    `composeMark` for a Compose `ImageVector`, so no app keeps a hand-drawn copy of the logo.
 5. **Run it.** `pnpm brand`, then `pnpm brand --check`, then the project's own build. Add the project's formatter ignores for the
-   generated `docs/brand/*.svg`, the synced files and `tools/image-gen-tools/flutter`, because their exact text is compared.
+   generated `docs/brand/*.svg`, the synced files and `tools/brand-assets/flutter`, because their exact text is compared.
 
 **Not a pnpm project.** Put the tool's five dependencies (`sharp`, `opentype.js`, `zod`, `playwright-core`, `@types/node`) in the
 root `package.json` at the stack's versions, with no `catalog:` and no `workspaces` field, and run `node
-tools/image-gen-tools/brand.ts` from a `brand` script. Bun and npm both leave their lockfile consistent. The nested
-`tools/image-gen-tools/package.json` is never installed.
+tools/brand-assets/brand.ts` from a `brand` script. Bun and npm both leave their lockfile consistent. The nested
+`tools/brand-assets/package.json` is never installed.
 
 **Targets the tool does not have.** Android resources, an Xcode asset catalog, a VS Code extension icon, a Gatsby manifest icon
 and a browser extension's PNGs are written by one small script in the project (`scripts/export-*.mjs`), run by the same `brand`
@@ -167,8 +167,8 @@ their outline), and a banner or a splash with a tagline comes from the `banner` 
 ## In the code
 
 - `docs/brand/` holds the sources and the generated SVGs; its [README](brand/README.md) is the short reference.
-- `tools/image-gen-tools/brand.ts` is the orchestrator, with one generator per target in `tools/image-gen-tools/lib/brand/`.
-- `tools/image-gen-tools/lib/brand/flutter-icons.ts` is the schema of an app's `flutterIcons` target and the two YAML builders;
-  `flutter-icons-render.ts` draws the icon and splash PNGs and runs the Dart generators. Both ship with `tools/image-gen-tools`,
+- `tools/brand-assets/brand.ts` is the orchestrator, with one generator per target in `tools/brand-assets/lib/brand/`.
+- `tools/brand-assets/lib/brand/flutter-icons.ts` is the schema of an app's `flutterIcons` target and the two YAML builders;
+  `flutter-icons-render.ts` draws the icon and splash PNGs and runs the Dart generators. Both ship with `tools/brand-assets`,
   so `sync-from-stack` delivers them to every project that syncs it.
 - The visual direction is in the root [DESIGN.md](../DESIGN.md) and the voice in [voice.md](brand/voice.md).

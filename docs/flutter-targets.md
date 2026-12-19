@@ -71,8 +71,8 @@ Every generated app has these three targets (no flag), each a one-line call to a
 | Target | Script | Runs | Needs |
 | ------ | ------ | ---- | ----- |
 | `generate-assets` | `scripts/flutter/generate-assets.mjs` | `flutter_launcher_icons` and `flutter_native_splash` | The two YAML files (written by `pnpm brand`) and `assets/icon/light.png` |
-| `capture` | `scripts/flutter/capture.mjs` | `image-gen-tools:capture` (`flutter drive` on `integration_test/capture_test.dart`) | `apps/<app>/image-gen.config.json`; booted simulators or this Mac |
-| `store-assets` | `scripts/flutter/store-assets.mjs` | `image-gen-tools:store` (cards, feature graphic, listing icons into `dist/<app>/store/`) | The config and the captures |
+| `capture` | `scripts/flutter/capture.mjs` | `brand-assets:capture` (`flutter drive` on `integration_test/capture_test.dart`) | `apps/<app>/brand-assets.config.json`; booted simulators or this Mac |
+| `store-assets` | `scripts/flutter/store-assets.mjs` | `brand-assets:store` (cards, feature graphic, listing icons into `dist/<app>/store/`) | The config and the captures |
 
 `generate-assets` skips a step whose YAML is missing and exits 0, so an app without icons yet is not an error. It
 overwrites committed platform files, so run it when the artwork changes, not on every build. The generator also writes

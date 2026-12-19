@@ -1,0 +1,374 @@
+# brand-assets
+
+The one implementation of store and website images for a Flutter app: screen capture, the App Store and Play screenshot
+cards (iPhone, iPad, Mac, Play phone, Play tablet), the Play feature graphic, the store listing icons and the website's
+favicons, share card and screenshots. The brand files (logo, favicons, icons, share card of the docs site) are a separate command,
+`pnpm brand`, described in [brand and logo](https://github.com/ersanyamarya/gentlemans-stack/blob/main/docs/brand.md). Every image is HTML/CSS rendered in Playwright's Chromium (or resized with `sharp`),
+so re-run a command after a UI or brand change.
+
+The brand command's `flutterMark` and `composeMark` targets write the mark as source code. `flutterMark` takes `{ "className": "BrandMark", "file": "lib/ui/brand_mark.g.dart" }`: the class name and a path ending in `.g.dart`. `composeMark` takes `{ "functionName": "brandMark", "file": "app/src/main/java/.../BrandMark.kt", "package": "com.example.ui" }`: a lowerCamel function name, a `.kt` path and a Kotlin package. Both take one colour parameter per role the mark uses.
+
+## API
+
+This package exports no library API. It is a CLI; its commands are under [Commands](#commands). Inside the stack it is an Nx project in `tools/brand-assets` and runs as plain
+Node (type stripping runs `.ts` files directly, no build step). Published to npm, the `brand-assets` bin runs compiled JavaScript from `dist-npm`. The reasoning is in
+[docs/stack-tooling.md](https://github.com/ersanyamarya/gentlemans-stack/blob/main/docs/stack-tooling.md#store-and-website-images).
+
+## Before you start
+
+| You need | Where | Notes |
+| --- | --- | --- |
+| Config | `apps/<app>/brand-assets.config.json` | Schema and an example: [Config](#config). `todo-mobile` has one. |
+| App icon PNGs | `apps/<app>/assets/icon/light.png`, `dark.png` | Made by `pnpm brand` (`lib/brand/flutter-icons-render.ts`); read only here. |
+| Logo SVG | `docs/brand/mark.svg` | Read from the brand identity, not the app config. `website` draws the favicons from it. |
+| Capture test files | `integration_test/capture_test.dart`, `test_driver/integration_test.dart` | Written by the `mobile-app` generator (a later step). |
+| Simulators, Mac | Booted iPhone and iPad simulators; Xcode; Flutter | `capture` drives each device in `capture.devices`. |
+| Chromium | `pnpm nx run brand-assets:install-browser` (once) | Not run by any other target. |
+
+`--app=<name>` picks the app under `apps/`; it can be left out while only one app has a config.
+
+## Words used here
+
+| Word | Means |
+| --- | --- |
+| mark | The icon alone: `docs/brand/mark.svg`, drawn once. `mark.svg` uses black for the text colour and `#FF0000` for the accent |
+| lockup | The mark with the brand name beside it (`lockup.svg`) |
+| wordmark | The name alone, outlined from the font (`wordmark.svg`) |
+| logo | The generated plain-fill copy of the mark for systems outside the repo (`logo.svg`), and the name of the React components `LogoMark` and `LogoLockup` |
+| target | One brand output an app asks for in `brand.targets.json` (`favicons`, `react`, `flutterIcons`...) |
+| slot | One App Store or Play screenshot size in `store.slots` (`ios`, `android`, `ipad`, `macos`...) |
+| screen | One captured app screen, named in `capture.screens`. Cards, shots and graphics point at it with `screen` or `screens` |
+| theme | `light` or `dark` |
+| position | Where a card's device sits: `left`, `center` or `right` |
+| `file` and `dir` | A file to write and a folder to write into, both relative to the file that names them |
+
+## Config
+
+Three kinds of JSON file hold everything, and each one answers one question:
+
+| File | How many | It answers |
+| --- | --- | --- |
+| `docs/brand/brand.identity.json` | one per repository | What is the brand? Its name, mark, font and colours, as design-token names. |
+| `apps/<app>/brand.targets.json` | one per app or library | Which brand files does this app want (favicons, React logo, Flutter icons and splash, share card...)? Run by `pnpm brand`. |
+| `apps/<app>/brand-assets.config.json` | one per Flutter app | What do its store and website images say and show? Screens, card copy, store slots. Run by `capture`, `store`, `website` and `youtube`. |
+
+The brand itself (the mark and how `pnpm brand` uses it) is explained on the gentlemans-stack docs site:
+[Brand and logo](https://gentlemans-stack.sanyamarya.com/docs/brand/), also in the repository as
+[docs/brand.md](https://github.com/ersanyamarya/gentlemans-stack/blob/main/docs/brand.md). The key-by-key meaning of all three
+files is in the [config reference](#config-reference) below.
+
+Every file can name its JSON Schema in a first `"$schema"` key (the files are in [schemas/](schemas/), for example
+`"$schema": "../../tools/brand-assets/schemas/brand-targets.schema.json"`), and the editor then gives autocomplete, hover
+text from the reference and inline errors. The tool accepts and ignores `$schema`. The schemas and the reference are made from the
+Zod schemas by `pnpm nx run brand-assets:schemas` (`-- --check` fails when they are stale).
+
+The tool holds no app data. Everything app-specific is in `apps/<app>/brand-assets.config.json`, validated with Zod in
+[lib/config.ts](lib/config.ts) (screens, copy, card order, store slots, capture defines, website output). Colours
+and the font are design-token *names*: [lib/tokens.ts](lib/tokens.ts) reads their values from
+`ui-libs/design-tokens/src/tokens.json` and embeds the font's bundled files from `ui-libs/design-tokens/fonts`, so a
+render never reaches Google Fonts. Those two paths are the defaults of `tokens.file` and `tokens.fonts` in
+`docs/brand/brand.identity.json`; a project that keeps its tokens elsewhere sets them there (see
+[Using it outside the stack](#using-it-outside-the-stack)).
+
+`apps/<app>/brand-assets.config.json` is validated by [lib/config.ts](lib/config.ts). Paths are app-relative;
+colour values are token names; `font` is a key under `font` in `tokens.json`. Everything in `app` and `brand` is optional and
+defaults to the brand (`docs/brand/brand.identity.json`): `app.brandName` is the brand's name, `app.icon` is
+`assets/icon/{light,dark}.png`, `brand.colors.accent` is the brand's accent and `brand.font` its font; the other colours default to
+`background`, `textSecondary`, `surface` and `text`. The example sets only what differs. Each store slot needs its device in
+`capture.devices`.
+
+```json
+{
+  "app": { "brandName": "Todo" },
+  "brand": { "colors": { "accent": "info" } },
+  "capture": {
+    "dartDefines": { "DEMO": "true" },
+    "devices": ["iphone", "ipad", "macos"],
+    "screens": [{ "name": "home", "route": "/" }, { "action": "openTask", "name": "task", "route": "/", "waitMs": 2000 }]
+  },
+  "featureGraphic": { "screens": ["home", "task"], "title": "Plan the day\n*one list at a time.*" },
+  "store": {
+    "cards": [
+      { "body": "Add tasks and check them off.", "screen": "home", "cover": true, "name": "cover", "title": "Plan the day\n*one list at a time.*", "position": "center" },
+      { "body": "Tap a task to finish it.", "bodyDesktop": "Click a task to finish it.", "callout": { "left": 0.2, "rect": [0.04, 0.36, 0.92, 0.12], "top": 0.6, "width": 0.76 }, "screen": "task", "name": "tasks", "skip": ["android"], "title": "Add a task,\n*check it off.*", "position": "left" },
+      { "body": "The same screens in both themes.", "screen": "home", "name": "themes", "pair": true, "title": "Light and dark,\n*on every screen.*", "variant": "center" }
+    ],
+    "slots": ["ios", "android", "ipad", "macos"]
+  },
+  "website": {
+    "publicDir": "../todo-ui/public",
+    "shareCard": { "title": "Plan the day, one list at a time." },
+    "shots": [{ "screen": "home", "device": "iphone", "width": 640 }, { "screen": "home", "device": "macos", "width": 1800 }]
+  }
+}
+```
+
+## Using it outside the stack
+
+Install it (`npm i -D @gentlemans-stack/brand-assets`) and run `npx brand-assets brand` from the project, or from anywhere with
+`--root=<path>` or `BRAND_ASSETS_ROOT`. The tool needs these files under the project root:
+
+| File | What for |
+| --- | --- |
+| `docs/brand/mark.svg` | The mark: a square with flat fills and no padding. |
+| `docs/brand/brand.identity.json` | The name, the font and the two colours, as token names. |
+| a `tokens.json` | The colours and fonts those names refer to: `{ "color": { "dark": {…}, "light": {…} }, "font": { "sans": { "family": "Inter", "files": [{ "file": "Inter-Bold.ttf", "weight": 700 }] } } }`. |
+| a folder of font files | The TTFs that `tokens.json` lists. They are embedded in every render, never loaded from a CDN. |
+| `brand.targets.json` | In each app or package that wants outputs. |
+
+A Gentleman's Stack project keeps the tokens in `ui-libs/design-tokens/src/tokens.json` and the fonts in
+`ui-libs/design-tokens/fonts`, and needs no setting. Anywhere else, say where they are in `docs/brand/brand.identity.json`:
+
+```json
+{
+  "name": "Acme",
+  "mark": "mark.svg",
+  "font": "sans",
+  "colors": { "accent": "primary", "text": "foreground" },
+  "tokens": { "file": "design/tokens.json", "fonts": "design/fonts" }
+}
+```
+
+Both paths are relative to the project root and must stay inside it. A missing file fails with the key to set. An app's
+`brand-assets.config.json` can point that app at another tokens file with `brand.tokens`.
+
+## Config reference
+
+Every key of the three files. Paths are dotted; a list adds no segment, so a card's title is `store.cards.title`. Colours and fonts are
+design-token names, never hex values or family names.
+
+<!-- config-reference:start (generated by `pnpm nx run brand-assets:schemas`; do not edit) -->
+
+### `docs/brand/brand.identity.json`
+
+Schema: `schemas/brand-identity.schema.json`.
+
+| Key | Type | Required or default | Meaning |
+| --- | --- | --- | --- |
+| `$schema` | string | optional | The JSON Schema this file follows. Only the editor reads it; the tool ignores it. |
+| `accentName` | boolean | `true` | Whether the last word of the name takes the accent colour (the default) or the whole name stays in the ink colour. |
+| `colors` | object | required | Colour tokens (names from `tokens.json`) for each colour role of the mark. |
+| `colors.accent` | string | required | Token of the accent colour: the mark's red (`#FF0000`) shapes and the accent word of the name, such as `ring`. |
+| `colors.text` | string | required | Token of the text colour: the mark's black shapes (its ink) and the name, such as `text`. |
+| `colors.secondary` | string | optional | Token for the mark's blue (`#0000FF`) placeholder. Needed only when `mark.svg` uses that colour. |
+| `colors.tertiary` | string | optional | Token for the mark's green (`#00FF00`) placeholder. Needed only when `mark.svg` uses that colour. |
+| `font` | string | required | Font token (a key under `font` in `tokens.json`) the name is drawn with, such as `sans`. Fonts come from the bundled files, never a CDN. |
+| `mark` | string | required | The mark SVG, relative to `docs/brand/`. Flat fills, a square viewBox, no strokes. |
+| `name` | string | required | The brand's name. It is drawn in the lockup and the wordmark. |
+| `tokens` | object | `{}` | Where the design tokens are, relative to the project root. Leave it out in a Gentleman's Stack project; set it when your tokens live elsewhere. |
+| `tokens.file` | string | `"ui-libs/design-tokens/src/tokens.json"` | The tokens.json with the `color` and `font` tokens the names above refer to. Default `ui-libs/design-tokens/src/tokens.json`. |
+| `tokens.fonts` | string | `"ui-libs/design-tokens/fonts"` | The folder with the font files that tokens.json lists under each font's `files`. Default `ui-libs/design-tokens/fonts`. |
+
+### `apps/<app>/brand.targets.json`
+
+Schema: `schemas/brand-targets.schema.json`.
+
+| Key | Type | Required or default | Meaning |
+| --- | --- | --- | --- |
+| `$schema` | string | optional | The JSON Schema this file follows. Only the editor reads it; the tool ignores it. |
+| `targets` | object | required | The brand outputs this app or library wants. List only the ones it needs; `pnpm brand` writes them. |
+| `targets.apiDocs` | object | optional | A TypeScript file holding the favicon as a `data:` URI, for an API reference page a service serves without a static folder. |
+| `targets.apiDocs.file` | string | required | The file to write, relative to the folder of this file. |
+| `targets.banner` | object \\| list of object | optional | A banner image: the lockup with an optional eyebrow above and tagline below, at any size. One banner or a list of them. |
+| `targets.banner.eyebrow` | string | optional | A short line above the lockup, in the accent colour and the mono font. |
+| `targets.banner.height` | integer | required | Height in pixels. Every element scales with it. |
+| `targets.banner.layout` | `"centre"` \\| `"left"` | `"centre"` | `centre` puts the lockup in the middle; `left` aligns it to the left edge. |
+| `targets.banner.file` | string | required | The file to write, relative to the folder of this file. |
+| `targets.banner.size` | number | `0.3` | The lockup's height as a share of the banner's height (0.3 by default). The text keeps its size. |
+| `targets.banner.tagline` | string | optional | A line below the lockup, in the secondary text colour. |
+| `targets.banner.theme` | `"dark"` \\| `"light"` | `"dark"` | Which ground to draw on: `dark` (the default) or `light`. |
+| `targets.banner.width` | integer | required | Width in pixels. |
+| `targets.composeMark` | object | optional | The mark as a Jetpack Compose `ImageVector` (Kotlin), one `Color` parameter per colour role of the mark. |
+| `targets.composeMark.functionName` | string | required | The Kotlin function's name, which is also the vector's name, such as `brandMark`. |
+| `targets.composeMark.file` | string | required | The `.kt` file to write, relative to the folder of this file. |
+| `targets.composeMark.package` | string | required | The Kotlin package of the file, such as `com.example.ui`. |
+| `targets.favicons` | object | optional | The web favicons: `favicon.svg`, `favicon.ico`, the PNG sizes and `apple-touch-icon.png`. |
+| `targets.favicons.dir` | string | required | The folder to write them to, relative to this folder, such as `public`. |
+| `targets.flutterIcons` | object | optional | The Flutter launcher icons and native splash. Needs `flutter_launcher_icons` and `flutter_native_splash` in the app's `pubspec.yaml`. Colours come from the brand, never from this file. |
+| `targets.flutterIcons.androidAdaptiveInset` | integer | `16` | How far the Android adaptive icon's foreground is inset, in percent (16 by default). |
+| `targets.flutterIcons.brandingImages` | object | optional | Ready-made splash wordmark PNGs. Without them, `wordmark` is drawn into `dir`. |
+| `targets.flutterIcons.brandingImages.dark` | string | required | The wordmark PNG for the dark splash, relative to the app. |
+| `targets.flutterIcons.brandingImages.light` | string | required | The wordmark PNG for the light splash, relative to the app. |
+| `targets.flutterIcons.desktopTile` | boolean | `false` | Web, Windows and macOS draw the icon as given. When true (and one of them is on) a rounded tile `desktop.png` is made for them. |
+| `targets.flutterIcons.dir` | string | `"assets/icon"` | Where the icon and splash PNGs go, relative to the app (`assets/icon` by default). |
+| `targets.flutterIcons.platforms` | object | `{}` | Which platforms get icons and a splash. All are off until set. |
+| `targets.flutterIcons.platforms.android` | boolean | `false` | Android launcher icon (adaptive and monochrome) and splash. |
+| `targets.flutterIcons.platforms.ios` | boolean | `false` | iOS icon (light, dark and tinted) and splash. |
+| `targets.flutterIcons.platforms.macos` | boolean | `false` | macOS icon. |
+| `targets.flutterIcons.platforms.web` | boolean | `false` | Web icons and splash. |
+| `targets.flutterIcons.platforms.windows` | boolean | `false` | Windows icon. |
+| `targets.flutterIcons.splash` | object | `{}` | Native splash options. |
+| `targets.flutterIcons.splash.brandingBottomPadding` | integer | `24` | Space below the splash wordmark, in logical pixels (24 by default). |
+| `targets.flutterIcons.splash.fullscreen` | boolean | `false` | Hide the status bar during the splash (false by default). |
+| `targets.flutterIcons.tinted` | string | `"#999898"` | The one colour of the monochrome icon (Android themed icons, iOS tinted), as `#rrggbb` (`#999898` by default). |
+| `targets.flutterIcons.wordmark` | string | optional | An SVG drawn under the splash mark, relative to the app, such as `../../docs/brand/wordmark.svg`. |
+| `targets.flutterMark` | object | optional | The mark as a Flutter widget (Dart `CustomPaint`), one `Color` parameter per colour role, so the app needs no SVG package. |
+| `targets.flutterMark.className` | string | required | The widget's class name, such as `BrandMark`. |
+| `targets.flutterMark.file` | string | required | The `.g.dart` file to write, relative to the folder of this file. |
+| `targets.react` | object | optional | The React components `LogoMark` and `LogoLockup`, for a design system. |
+| `targets.react.file` | string | required | The file to write, relative to the folder of this file. |
+| `targets.shareCard` | object | optional | A 1200x630 share card PNG: the lockup, an eyebrow, a headline and a footer on the dark ground. |
+| `targets.shareCard.address` | string | required | The address shown in the footer, such as the site's host name. |
+| `targets.shareCard.eyebrow` | string | required | The small line above the headline. |
+| `targets.shareCard.facts` | string | required | The line of facts in the footer. |
+| `targets.shareCard.headline` | string | required | The main text of the card. |
+| `targets.shareCard.file` | string | required | The file to write, relative to the folder of this file. |
+| `targets.storybook` | object | optional | Storybook's static folder: the lockup for the sidebar, the favicon and the manager page head (font faces, description and link-preview tags). |
+| `targets.storybook.description` | string | optional | A sentence for search results and link previews. |
+| `targets.storybook.dir` | string | required | The `.storybook` folder, relative to this folder. |
+| `targets.storybook.image` | string (uri) | optional | The absolute URL of a share image, 1200 x 630. |
+| `targets.storybook.url` | string (uri) | optional | The absolute public address of the Storybook, with a trailing slash. |
+
+### `apps/<app>/brand-assets.config.json`
+
+Schema: `schemas/brand-assets-config.schema.json`.
+
+| Key | Type | Required or default | Meaning |
+| --- | --- | --- | --- |
+| `$schema` | string | optional | The JSON Schema this file follows. Only the editor reads it; the tool ignores it. |
+| `app` | object | `{}` | App details. Every key defaults to the brand's own, so this block can be left out. |
+| `app.brandName` | string | optional | The name drawn on cards and the website. Defaults to the brand's name. |
+| `app.icon` | object | `{}` | The app icon PNGs that `pnpm brand` makes. They are read here, never made. |
+| `app.icon.dark` | string | `"assets/icon/dark.png"` | The dark icon, relative to the app (`assets/icon/dark.png` by default). |
+| `app.icon.light` | string | `"assets/icon/light.png"` | The light icon, relative to the app (`assets/icon/light.png` by default). |
+| `appleHeader` | object | optional | The App Store product page header (21:9 and 16:9) and search image: one screen per device kind, side by side. |
+| `appleHeader.screens` | object | required | Which screen to show per device, as `{ "iphone": "<screen>", "ipad": "<screen>", "macos": "<screen>" }`. Any subset; each device must be in `capture.devices`. |
+| `appleHeader.title` | string | required | The title centred over the devices. Keep it short: Apple crops the header per device. |
+| `brand` | object | `{}` | Colours and font for the images. Every key defaults to the brand's own, so most apps leave this out. |
+| `brand.colors` | object | `{}` | Colour tokens (names from `tokens.json`) the cards use. |
+| `brand.colors.accent` | string | optional | Token of the accent colour that marks the key word of a headline. Defaults to the brand's accent. |
+| `brand.colors.background` | string | `"background"` | Token of the card ground (`background` by default). |
+| `brand.colors.body` | string | `"textSecondary"` | Token of the body text (`textSecondary` by default). |
+| `brand.colors.surface` | string | `"surface"` | Token of raised surfaces (`surface` by default). |
+| `brand.colors.text` | string | `"text"` | Token of headline text (`text` by default). |
+| `brand.font` | string | optional | Font token for the cards. Defaults to the brand's font. |
+| `brand.tokens` | string | optional | A tokens.json for this app only, relative to the project root. Leave it out to use the project's (`tokens.file` in `docs/brand/brand.identity.json`). |
+| `capture` | object | required | How the app's screens are captured by `flutter drive`. |
+| `capture.dartDefines` | object | `{}` | Extra `--dart-define` values for the capture run, such as `{ "DEMO": "true" }`. Demo data is app code behind a flag, never in the tool. |
+| `capture.devices` | list of `"iphone"` \\| `"ipad"` \\| `"duo"` \\| `"duo-closed"` \\| `"macos"` | `["iphone"]` | Which devices to capture: `iphone`, `ipad`, `duo`, `duo-closed`, `macos`. `iphone` is required. Each store slot needs its device here. |
+| `capture.screens` | list of object | required | The screens to capture, in order. Each is captured in light and dark. |
+| `capture.screens.action` | string | optional | The name of an entry in `integration_test/capture_actions.dart` to run once the route is open, such as opening a dialog. |
+| `capture.screens.name` | string | required | The screen's name. It becomes the file name, and cards, shots and graphics refer to it. |
+| `capture.screens.route` | string (starts_with) | required | The route to open, starting with `/`. |
+| `capture.screens.waitMs` | integer | optional | Milliseconds to wait before the screenshot, when the screen needs time to settle. |
+| `featureGraphic` | object | required | The Play Store feature graphic (1024x500): the lockup and a title beside one or two screens. |
+| `featureGraphic.screens` | list of string | required | One or two screen names from `capture.screens`. |
+| `featureGraphic.title` | string | required | The title. `\n` breaks a line and `*word*` takes the accent colour. |
+| `store` | object | required | The App Store and Play screenshot cards. |
+| `store.cards` | list of object | required | The cards, rendered in order. They alternate a dark and a light ground by position. |
+| `store.cards.body` | string | required | The line under the title. `bodyTablet` and `bodyDesktop` replace it on those slots. |
+| `store.cards.bodyDesktop` | string | optional | The body on the `macos` slot, where the phone wording would overclaim. |
+| `store.cards.bodyTablet` | string | optional | The body on the `ipad` and `android-tablet` slots. |
+| `store.cards.callout` | object | optional | A crop of the capture shown in front of the phone. All values are fractions from 0 to 1. |
+| `store.cards.callout.left` | number | required | Left edge of the crop on the canvas. |
+| `store.cards.callout.rect` | [number, number, number, number] | required | The crop of the capture as `[x, y, width, height]`. |
+| `store.cards.callout.top` | number | required | Top edge of the crop on the canvas. |
+| `store.cards.callout.width` | number | required | Width of the crop on the canvas. |
+| `store.cards.screen` | string | required | The screen to show, a name from `capture.screens`. |
+| `store.cards.closed` | boolean | optional | `ios-fold` only: also show the closed (outer display) phone beside the open one. |
+| `store.cards.cover` | boolean | optional | The cover card: the brand lockup and two devices. |
+| `store.cards.name` | string | required | A lowercase name with digits and dashes. It becomes part of the file name and must be unique. |
+| `store.cards.pair` | boolean | optional | Show both themes of the screen side by side. |
+| `store.cards.skip` | list of `"ios"` \\| `"ios-6.3"` \\| `"ios-fold"` \\| `"android"` \\| `"ipad"` \\| `"android-tablet"` \\| `"macos"` | optional | Store slots this card is left out of. |
+| `store.cards.title` | string | required | The headline. `\n` breaks a line and `*word*` takes the accent colour. |
+| `store.cards.position` | `"center"` \\| `"left"` \\| `"right"` | required | Where the device sits: `left`, `center` or `right`. |
+| `store.slots` | list of `"ios"` \\| `"ios-6.3"` \\| `"ios-fold"` \\| `"android"` \\| `"ipad"` \\| `"android-tablet"` \\| `"macos"` | `["ios","android"]` | The store slots to render: `ios`, `ios-6.3`, `ios-fold`, `android`, `ipad`, `android-tablet`, `macos` (`ios` and `android` by default). |
+| `website` | object | required | Images for the app's website. |
+| `website.publicDir` | string | required | The web app's public folder, relative to the app. Favicons, the share card and the shots are written there. |
+| `website.shareCard` | object | optional | A 1200x630 share card (`og-default.png`). |
+| `website.shareCard.title` | string | required | The card's title. |
+| `website.shots` | list of object | `[]` | Screenshots for the website, written as `shots/<device>-<screen>-<light\|dark>.webp`. |
+| `website.shots.screen` | string | required | The screen to show, a name from `capture.screens`. |
+| `website.shots.device` | `"iphone"` \\| `"ipad"` \\| `"duo"` \\| `"duo-closed"` \\| `"macos"` | `"iphone"` | The device frame to draw it in (`iphone` by default). It must be in `capture.devices`. |
+| `website.shots.width` | integer | required | The image's width in pixels. |
+| `youtube` | object | optional | The YouTube channel images. The profile picture and watermark need no config. |
+| `youtube.banner` | object | optional | The channel banner (2048x1152). Only the centre 1235x338 px shows on phones. |
+| `youtube.banner.screens` | list of string | required | One or two iPhone screens from `capture.screens`, kept at the edges. |
+| `youtube.banner.title` | string | required | The title, placed in the centre area. |
+
+<!-- config-reference:end -->
+
+## YouTube
+
+`youtube` makes the channel's profile picture (800x800) and video watermark (150x150) from `app.icon.light`, with no config.
+The banner (2048x1152) needs `youtube.banner`: `{ "title": "...", "screens": ["<screen>", "<screen>"] }`, one or two iPhone
+screens. Only the centre 1235x338 px shows on phones, so the title sits there and the phones stay at the edges.
+
+## Capture
+
+`capture` passes the screen list as `--dart-define=CAPTURE_PLAN=<json>` (`[{ action?, name, route, waitMs? }]`, copied from
+`capture.screens`), every `capture.dartDefines` entry, and the output folder in the `CAPTURE_DIR` environment variable. The
+test opens each route and writes `<name>.png` then `dark/<name>.png` there. A screen's `action` names an entry in
+`integration_test/capture_actions.dart`. Demo data is app code behind a `capture.dartDefines` flag, never in the tool.
+
+On the Mac, Flutter cannot screenshot, so the run adds `--dart-define=CAPTURE_DESKTOP=true`; the test prints
+`CAPTURE_SHOT <name>` and holds still while the tool resizes the window to 1440x900 pt and grabs it with `screencapture`.
+That needs Screen Recording permission (and Accessibility for the resize) for the terminal. The window is found by
+`PRODUCT_NAME` in `macos/Runner/Configs/AppInfo.xcconfig`. With several simulators of one kind booted, the first is used.
+
+## Cards
+
+Cards render in array order, alternating a dark and a light ground by position. Keys: `name`, `title` (`\n` breaks a
+line, `*word*` is the accent colour), `body` (optional `bodyTablet`, `bodyDesktop`), `screen` (a screen name from `capture.screens`), `position`
+(`left`, `center`, `right`), and the optional `cover` (brand lockup, two devices), `pair` (both themes), `callout`
+(a crop of the capture in front of a phone; `rect` is `[x, y, w, h]` of the capture, `left`/`top`/`width` of the canvas,
+all fractions) and `skip` (store slots). The layouts are a fixed set in [lib/store-design.ts](lib/store-design.ts): a
+new layout is a change there for every app, not a per-app template.
+
+| Slot | Shows | Output |
+| --- | --- | --- |
+| `ios` | iPhone captures, iPhone frame | 1320x2868 |
+| `ios-6.3` | iPhone captures, iPhone frame (the App Store's 6.1"/6.3" slot) | 1206x2622 |
+| `android` | iPhone captures, CSS Android phone frame | 1080x1920 |
+| `ios-fold` | iPhone Duo captures, open Duo frame, closed Duo on some cards (the App Store iPhone Duo slot) | 2007x2853 |
+| `ipad` | iPad captures, iPad frame | 2064x2752 |
+| `android-tablet` | iPad captures, CSS tablet frame | 2064x2752 |
+| `macos` | Mac captures, window frame | 2880x1800 |
+
+## App Store header
+
+With an `appleHeader` entry (`{ "title": "...", "screens": { "iphone": "<screen>", "ipad": "<screen>", "macos": "<screen>" } }`,
+any subset of devices, each in `capture.devices`), `store` also writes the App Store Connect product page header in both sizes.
+`apple-header/apple-header-21x9.png` (3840x1646), `apple-header-16x9.png` (5244x2950, which also fits the search result
+slot) and `apple-search-3x2.png` (3840x2560, the search result slot). The title sits centred over the devices, the Mac in the middle in the light theme and the tablet and phone in front
+of its corners in the dark one ([lib/header.ts](lib/header.ts)). Apple crops these per device and orientation, so keep the
+title short. Both are opaque RGB.
+
+Each target needs its device (`iphone`, `ipad`, `macos`) in `capture.devices`. The feature graphic (1024x500) and share
+card (1200x630) are flattened to opaque RGB, like every card; the App Store icon (1024) has no alpha, the Play icon (512)
+has.
+
+## Not covered
+
+- Android video (`record-android.ts`) stays in mqtizer.
+- Brand icons and splash: `pnpm brand` makes them from `docs/brand/mark.svg` and the tokens (`lib/brand/flutter-icons.ts` is the
+  schema of the `flutterIcons` target in the app's `brand.targets.json`).
+- The capture test files (`mobile-app` generator) and the skills that run this tool.
+
+## Commands
+
+In another project, install it and run `brand-assets <command>`:
+
+```bash
+pnpm add -D @gentlemans-stack/brand-assets
+pnpm exec brand-assets brand       # or capture, store, website, youtube
+npx @gentlemans-stack/brand-assets brand   # without installing
+```
+
+The project root is the folder holding `docs/brand/brand.identity.json` at or above the current directory, or `--root=<path>`, or `BRAND_ASSETS_ROOT`. `--app=<name>` picks the app under `apps/` when several have a config. A configuration or usage mistake prints one line, `brand-assets <command>: <message>`, and exits 1; set `BRAND_ASSETS_DEBUG=1` to print the stack as well.
+
+Inside this repo, run it from the repo root as `pnpm nx run brand-assets:<command> [-- --app=<name>]` or `pnpm brand`. The normal loop is `capture`, then `store`, `website` and `youtube`. `schemas` and `cut-devices` are maintainer commands and only run here.
+
+```bash
+pnpm nx run brand-assets:install-browser   # once: download Playwright's Chromium (writes Playwright's cache)
+pnpm nx run brand-assets:capture           # optionally name devices (iphone ipad duo macos): run the capture test with flutter drive on each booted simulator and on this Mac, light then dark (writes dist/<app>/captures/<device>/[dark/]<screen>.png)
+pnpm nx run brand-assets:store             # optionally name slots to render only their cards: cards for each store.slots entry, the feature graphic, the App Store header (with appleHeader) and the listing icons (writes dist/<app>/store/)
+pnpm brand                                    # the brand files of every app that has a brand.targets.json: lockup, favicons, share cards, React logo, Storybook and API-docs icons, Flutter icons (see docs/brand.md); --check compares the text files
+pnpm nx run brand-assets:website           # favicon.svg, favicon.ico, apple-touch-icon.png, og-default.png and shots/<device>-<screen>-<light|dark>.webp (writes website.publicDir)
+pnpm nx run brand-assets:youtube           # profile-picture-800.png, watermark-150.png and, with youtube.banner, banner-2048x1152.png, from lib/youtube.ts (writes dist/<app>/youtube/)
+pnpm nx run brand-assets:cut-devices       # optionally name entries: rebuild the device frames from the photos in assets/source/ (overlay PNG, screen mask, devices.json); needed only when a photo or its entry in cut-devices.ts changes (writes assets/)
+pnpm nx run brand-assets:schemas           # write schemas/*.schema.json from the Zod schemas; -- --check fails when one is out of date
+pnpm nx run brand-assets:typecheck         # type-check the tool
+pnpm nx run brand-assets:build-npm         # compile into dist-npm/ with its generated package.json
+pnpm nx run brand-assets:publish-npm       # build-npm, then `npm publish --dry-run`; --configuration=release publishes for real
+```

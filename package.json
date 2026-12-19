@@ -4,7 +4,7 @@
   "private": true,
   "license": "MIT",
   "scripts": {
-    "brand": "node tools/image-gen-tools/brand.ts",
+    "brand": "node tools/brand-assets/brand.ts",
     "bump": "node scripts/bump-version.mjs",
     "check": "ultracite check",
     "check:iam-boundary": "node scripts/check-iam-boundary.mjs",

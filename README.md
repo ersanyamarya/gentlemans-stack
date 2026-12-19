@@ -113,7 +113,7 @@ service into Mongo. Optional env vars: `OTEL_EXPORTER_OTLP_ENDPOINT`, `OTEL_SDK_
    A project takes only the kit it needs: `paths` in `stack-sync.json` lists the libraries, `exclude` drops one it replaces. Three
    link in a chain: `libs/server-setup` imports `libs/auth`, and `libs/auth` imports `libs/observability` and needs
    `insufficient_role` and `not_a_member` in the project's `UnauthorizedReason`. A project with no backend takes none of them
-   (a brand-only project needs only `tools/image-gen-tools`). A backend with its own sign-in keeps its own `libs/auth` with the
+   (a brand-only project needs only `tools/brand-assets`). A backend with its own sign-in keeps its own `libs/auth` with the
    same exports and excludes the stack's, as DeskMate does, which also leaves `libs/observability` out.
 3. Rebrand the web and Flutter themes in `ui-libs/design-tokens/src/tokens.json`, then `pnpm nx run design-tokens:generate`.
    Replace the logo by redrawing `docs/brand/mark.svg`, then `pnpm brand` ([brand and logo](docs/brand.md)).
@@ -221,7 +221,7 @@ apps/todo-ui         TanStack Start app consuming the contracts via @orpc/tansta
 apps/todo-mobile     Flutter app themed from design-tokens: sign-in against IAM, workspaces and read-only todos
 apps/email-templates React Email authoring/preview workspace (welcome/notification examples)
 tools/nx-plugin      Generators: connector, model, contract, domain, deployable-service, deployable-web-app, mcp-server, mobile-app, docs-site
-tools/image-gen-tools Store screenshots, icons and website images rendered from HTML (Playwright + sharp)
+tools/brand-assets Store screenshots, icons and website images rendered from HTML (Playwright + sharp)
 docs/               Architecture, guides, principles, stack, learnings, backlog, design tokens and Flutter targets (map: docs/README.md)
 scripts/             Node (.mjs) scripts: Docker build/run, dependency sync, IAM boundary check, version bump, kit sync into projects, docs lint,
                      scripts/flutter/ device and release builds

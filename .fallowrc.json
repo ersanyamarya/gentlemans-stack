@@ -5,8 +5,8 @@
     "src/main.{ts,tsx,js,jsx}",
     "**/src/instrument.{ts,js}",
     "scripts/**/*.mjs",
-    "tools/image-gen-tools/image-gen.ts",
-    "tools/image-gen-tools/scripts/*.mjs",
+    "tools/brand-assets/brand-assets.ts",
+    "tools/brand-assets/scripts/*.mjs",
     "LOCAL_INFRA/mongo/init/*.js"
   ],
   "ignorePatterns": [

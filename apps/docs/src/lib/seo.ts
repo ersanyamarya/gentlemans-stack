@@ -9,7 +9,7 @@ export const SITE_DESCRIPTION =
 export const AUTHOR = { name: "Sanyam Arya", url: "https://sanyamarya.com" };
 export const DESIGNER = { name: "Nisha Kumari", url: "https://www.nishakumari.art/" };
 
-/** Rendered by `pnpm nx run image-gen-tools:docs-card`. */
+/** Rendered by `pnpm nx run brand-assets:docs-card`. */
 const OG_IMAGE = {
 	alt: "Gentleman's Stack: Good manners for AI-native code. Vibing with values.",
 	height: "630",

@@ -1,11 +1,11 @@
 import { isHelpRequested, printHelp } from "../lib/help.mjs";
 import { DEFAULT_APP, resolveApp } from "./lib/app.mjs";
+import { runBrandAssets, splitArgs } from "./lib/brand-assets.mjs";
 import { step } from "./lib/devices.mjs";
-import { runImageGen, splitArgs } from "./lib/image-gen.mjs";
 
 const HELP = {
 	description:
-		"Capture the app's configured screens (light and dark) with flutter drive on booted simulators and this Mac, through image-gen-tools. Reads apps/<app>/image-gen.config.json and runs integration_test/capture_test.dart.",
+		"Capture the app's configured screens (light and dark) with flutter drive on booted simulators and this Mac, through brand-assets. Reads apps/<app>/brand-assets.config.json and runs integration_test/capture_test.dart.",
 	options: [
 		{ description: "Show this help message.", flag: "--help, -h" },
 		{ description: `Flutter app under apps/ (default: ${DEFAULT_APP}).`, flag: "[app]" },
@@ -24,4 +24,4 @@ if (isHelpRequested(args)) {
 const { app: name, extra } = splitArgs(args, DEFAULT_APP);
 const app = resolveApp(name);
 step(`Capturing screens for apps/${app.name}...`);
-runImageGen("capture", app.name, extra);
+runBrandAssets("capture", app.name, extra);
