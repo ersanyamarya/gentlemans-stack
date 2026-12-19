@@ -3,7 +3,7 @@
   "name": "brand-assets",
   "projectType": "application",
   "sourceRoot": "tools/brand-assets",
-  "tags": ["type:tool"],
+  "tags": ["type:tool", "publish:npm"],
   "targets": {
     "typecheck": {
       "executor": "nx:run-commands",

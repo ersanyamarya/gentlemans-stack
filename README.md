@@ -199,7 +199,8 @@ pnpm clean                                                    # reset Nx cache +
 pnpm verify                                                   # typecheck + check + IAM boundary + build + deploy-dep check
 ```
 
-Formatting runs automatically on commit via a `lefthook` pre-commit hook.
+Formatting runs automatically on commit via a `lefthook` pre-commit hook, which also runs `docs-lint` on staged markdown and
+`actionlint` on staged workflows. A pre-push hook checks any `v*` tag you push before it leaves your machine.
 
 ## Project layout
 

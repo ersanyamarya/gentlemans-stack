@@ -1,3 +1,4 @@
+# Fast feedback only: CI runs the full gate. Skip a hook once with `git commit --no-verify` or `git push --no-verify`.
 pre-commit:
   jobs:
     - run: pnpm exec ultracite fix
@@ -10,3 +11,19 @@ pre-commit:
         - "**/*.jsonc"
         - "**/*.css"
       stage_fixed: true
+    - name: docs-lint
+      run: node scripts/docs-lint.mjs
+      glob: "**/*.md"
+    # actionlint is not an npm package: install it once (`brew install actionlint`); without it this job is skipped.
+    - name: actionlint
+      run: actionlint
+      glob: ".github/**/*.{yml,yaml}"
+      skip:
+        - run: "! which actionlint"
+
+pre-push:
+  jobs:
+    # Reads the refs git is about to push and checks every v* tag against its versions and changelogs.
+    - name: release tag
+      run: node scripts/release-plan.mjs --from-push
+      use_stdin: true

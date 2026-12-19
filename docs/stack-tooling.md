@@ -29,7 +29,7 @@ The tools that build, check, generate and document the code. Each choice has fiv
 ### Biome and ultracite
 
 - What we chose. Biome (`2.6.11`) with the ultracite preset (`8.3.2`) is the only linter and formatter, with no ESLint
-  and no Prettier. lefthook (`^2.1.12`) runs the git hooks, currently pre-commit. Scripts are Node (`.mjs`) or root
+  and no Prettier. lefthook (`^2.1.12`) runs the git hooks: pre-commit (format, docs-lint, actionlint) and pre-push (the release tag check). Scripts are Node (`.mjs`) or root
   `package.json` one-liners backed by an installed dependency such as `rimraf`.
 - Why we chose it. Hooks run through installed tooling, not hand-rolled shell. The only bash is the Cloud Run deploy kit in
   `platforms/gcp/cloud-run`, which wraps the `gcloud` CLI. Anywhere else, shell logic is a signal to reach for an
