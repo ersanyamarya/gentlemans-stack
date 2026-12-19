@@ -92,8 +92,6 @@ The static site at gentlemans-stack.sanyamarya.com, with status badges on roadma
   is tagged. Add it after the first release, when the root and package versions agree.
 - **Warn about a forgotten changelog entry.** When two or more packages are published, warn when a skipped package has file
   changes since the previous `v*` tag. With one package, a forgotten entry already fails the plan.
-- **Publish with npm trusted publishing (OIDC)** once the packages exist on npm, so `release.yml` needs no `NPM_TOKEN`
-  ([ci-cd.md](ci-cd.md#releasing)).
 - **A non-Google deploy workflow.** [deploy-fly.md](deploy-fly.md) is an example guide only, not a supported target.
 
 ## Packaging (not started)

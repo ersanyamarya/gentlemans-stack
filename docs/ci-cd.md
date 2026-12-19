@@ -39,11 +39,13 @@ something to say: its own `CHANGELOG.md` has an entry for the release version. A
 One-time setup:
 
 1. On npmjs.com, make sure the `@gentlemans-stack` scope is an npm user or organization you can publish under.
-2. Create the token: avatar, Access Tokens, Generate New Token, Granular Access Token. Give it a name, set an expiry, check
-   Bypass two-factor authentication (a CI run cannot answer a 2FA prompt), and under Packages and scopes choose Read and write
-   for the `@gentlemans-stack` scope. Copy the token; npm shows it once.
-3. Add it to GitHub: the repository, Settings, Secrets and variables, Actions, New repository secret, name `NPM_TOKEN`
-   (or `gh secret set NPM_TOKEN`, which prompts for the value).
+2. For each publishable package, on its npmjs.com page: Settings, Trusted Publisher, GitHub Actions. Enter the owner
+   (`ersanyamarya`), the repository (`gentlemans-stack`) and the workflow filename (`release.yml`), and leave Environment
+   empty. Check "Allow `npm publish`" (unchecked, the publisher may only stage) and leave "Allow `npm dist-tag`" unchecked: the
+   workflow never runs it. There is no token and no repository secret: the `publish` job has `id-token: write`, and pnpm 12 trades GitHub's
+   OIDC token for a short-lived publish token. A package must already exist on npm to have a trusted publisher, so a new
+   package's first version is published by hand with `npm publish --access public` from `dist-npm/`.
+3. Optionally, on the same page, set Publishing access to "Require two-factor authentication and disallow tokens".
 
 Each release:
 
@@ -68,13 +70,11 @@ What `release.yml` does with the tag:
 To rehearse without a tag, run the workflow by hand (Actions, Release, Run workflow, a tag name such as `v1.2.0`): it plans,
 builds and does a dry run, and publishes nothing. Locally, `act workflow_dispatch -W .github/workflows/release.yml -j publish -e event.json`
 with `{"inputs":{"tag":"v1.2.0"}}` in `event.json` does the same (Docker running; about 5 minutes for the install; run one `act` at a time, a second
-one removes the first one's container). `nx release publish` uses `pnpm publish` here, and the token reaches it through `NPM_CONFIG_USERCONFIG`.
+one removes the first one's container). `nx release publish` uses `pnpm publish` here. The rehearsal never reaches the OIDC exchange, which works only on GitHub.
 
 A package version in `package.json` can be ahead of what npm has: lockstep bumps every package, and only packages with an
 entry are published. If package A is published and depends on package B, give B an entry too, even "Version bump only", so the
-version A requires exists on npm. Once a package exists on npm, npm's trusted publishing (OIDC) can replace the token; it needs
-npm CLI 11.5.1 or later and is set up on the package's settings page.
-
+version A requires exists on npm.
 ### Pull-request jobs
 
 | Job | Runs | Notes |
