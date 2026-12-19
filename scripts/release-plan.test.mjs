@@ -156,3 +156,26 @@ test("the usage error is clear with no tag", () => {
 	assert.notEqual(result.status, 0);
 	assert.ok(result.stderr.includes("Usage: node scripts/release-plan.mjs"), result.stderr);
 });
+
+const NOTES = "# Changelog\n\n## [Unreleased]\n\n## [1.2.3] - 2026-12-19\n\n### Added\n\n- Something.\n\n## [1.2.2]\n\n- Older.\n";
+
+test("--notes prints the root entry of the tag and nothing of its neighbours", () => {
+	const result = run(makeRepo({ ...GOOD, rootChangelog: NOTES }), ["v1.2.3", "--notes"]);
+	assert.equal(result.status, 0, result.stderr);
+	assert.equal(result.stdout, "### Added\n\n- Something.\n");
+});
+
+test("--notes fails when the entry is missing or empty", () => {
+	const missing = run(makeRepo({ ...GOOD, rootChangelog: ENTRY("1.2.2") }), ["v1.2.3", "--notes"]);
+	assert.equal(missing.status, 1);
+	assert.ok(missing.stderr.includes("has no entry for 1.2.3"), missing.stderr);
+	const empty = run(makeRepo({ ...GOOD, rootChangelog: "## [1.2.3]\n\n## [1.2.2]\n- x\n" }), ["v1.2.3", "--notes"]);
+	assert.equal(empty.status, 1);
+	assert.ok(empty.stderr.includes("is empty"), empty.stderr);
+});
+
+test("--notes cannot be combined with --json", () => {
+	const result = run(makeRepo(GOOD), ["v1.2.3", "--notes", "--json"]);
+	assert.notEqual(result.status, 0);
+	assert.ok(result.stderr.includes("Usage: node scripts/release-plan.mjs"), result.stderr);
+});

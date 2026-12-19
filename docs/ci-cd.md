@@ -22,7 +22,7 @@ site. A Cloud Run deploy is a manual workflow that waits for a reviewer.
 | `ci.yml` | pull request, push to `main` | Calls `_verify.yml` and `_budgets.yml`. |
 | `security.yml` | pull request, push to `main`, Mondays | Calls `_security.yml`. |
 | `docs.yml` | pull request and push to `main`, when docs or design-system files change | Builds the docs and Storybook, checks the docs links, and on `main` deploys both to GitHub Pages (Storybook at `/storybook/`). |
-| `publish-brand-assets.yml` | push of a tag `brand-assets-v<version>` | Checks the tag against `tools/brand-assets/package.json`, runs its typecheck and tests, then publishes it to npm with the `NPM_TOKEN` secret. |
+| `release.yml` | push of a tag `v<version>`; manual (rehearsal) | The `publish` job plans the release with `scripts/release-plan.mjs`, then typechecks, tests, builds and publishes the packages that have a changelog entry for the version, with the `NPM_TOKEN` secret. The `github-release` job then creates the release page from the root `CHANGELOG.md`. See [Releasing](#releasing). |
 | `deploy-cloud-run.yml` | manual (`workflow_dispatch`) | Deploys one service to Cloud Run after approval. |
 | `.github/dependabot.yml` | weekly | Grouped updates for the pnpm workspace (catalog included) and for GitHub Actions. Named groups first, then a catch-all for minor and patch bumps and one group for security updates, so a week's updates arrive as a few pull requests, not one per package. |
 
@@ -30,9 +30,11 @@ The reusable workflows start with `_` and are called from the entry workflows: G
 `.github/workflows/`, so there is no `templates/` folder. Shared steps live in two composite actions:
 `.github/actions/setup` (pnpm, Node, install, cache restores) and `.github/actions/save-caches` (the saves).
 
-### Publishing brand-assets
+### Releasing
 
-`publish-brand-assets.yml` publishes `@gentlemans-stack/brand-assets` when a tag `brand-assets-v<version>` is pushed.
+One tag releases everything. All publishable packages share the stack's version, and a package is published only when it has
+something to say: its own `CHANGELOG.md` has an entry for the release version. A publishable package is an Nx project with the tag
+`publish:npm`, a `build` target that writes `dist-npm/`, and a `package.json`.
 
 One-time setup:
 
@@ -45,19 +47,39 @@ One-time setup:
 
 Each release:
 
-1. Set `version` in `tools/brand-assets/package.json` and move the `Unreleased` notes in `CHANGELOG.md` under it.
-2. Run `pnpm verify`, then commit.
-3. `git tag brand-assets-v<version>` and `git push origin brand-assets-v<version>`.
+1. `pnpm bump patch` (or `minor`, `major`) sets one version in the root and every workspace `package.json` and in the Flutter
+   apps; `pnpm bump --dry-run` shows the plan.
+2. Run the `release-prep` skill. It drafts the root `CHANGELOG.md` entry (the release page) and one entry per package that
+   changed. A package you leave out is not published. Headings are `## [1.2.0] - 2026-12-19` or `## 1.2.0`.
+3. `node scripts/release-plan.mjs v1.2.0 --ref HEAD` shows what the release would do. Fix what it reports, then commit.
+4. `git tag v1.2.0` and `git push origin main v1.2.0`. The pre-push hook checks the tag first.
 
-The job fails before it publishes if the tag and `package.json` disagree. `pnpm nx run brand-assets:publish-npm` (no
-configuration) runs `npm publish --dry-run` locally. Once the package exists on npm, npm's trusted publishing (OIDC) can replace
-the token; it needs npm CLI 11.5.1 or later and is set up on the package's settings page.
+What `release.yml` does with the tag:
+
+- **Plan** (before the install, so a bad tag fails in seconds): the tag, the root and every publishable `package.json` carry
+  the same version; the root changelog has an entry for it; at least one package has an entry; packages whose version is already
+  on npm are skipped, so re-running a half-failed release publishes only what is missing.
+- **Publish:** one `pnpm install`, then typecheck, test and build for the planned packages, then `nx release publish --projects`
+  from each package's `dist-npm`. The build is its own step because `--projects` skips the build that `nx-release-publish`
+  depends on.
+- **GitHub release:** a second job with `contents: write` and no install creates the release from the root changelog entry
+  (a version with a `-` is marked as a pre-release), only after the publish job succeeded.
+
+To rehearse without a tag, run the workflow by hand (Actions, Release, Run workflow, a tag name such as `v1.2.0`): it plans,
+builds and does a dry run, and publishes nothing. Locally, `act workflow_dispatch -W .github/workflows/release.yml -j publish -e event.json`
+with `{"inputs":{"tag":"v1.2.0"}}` in `event.json` does the same (Docker running; about 5 minutes for the install; run one `act` at a time, a second
+one removes the first one's container). `nx release publish` uses `pnpm publish` here, and the token reaches it through `NPM_CONFIG_USERCONFIG`.
+
+A package version in `package.json` can be ahead of what npm has: lockstep bumps every package, and only packages with an
+entry are published. If package A is published and depends on package B, give B an entry too, even "Version bump only", so the
+version A requires exists on npm. Once a package exists on npm, npm's trusted publishing (OIDC) can replace the token; it needs
+npm CLI 11.5.1 or later and is set up on the package's settings page.
 
 ### Pull-request jobs
 
 | Job | Runs | Notes |
 | --- | --- | --- |
-| `verify` | `pnpm verify` | Typecheck, `ultracite check`, `check:iam-boundary`, every build, `sync-deploy-deps`. Tests are not part of it. |
+| `verify` | `pnpm verify` | Typecheck, `ultracite check`, `check:iam-boundary`, every build, `sync-deploy-deps`. Tests are not part of it. The CI job then runs `pnpm test:scripts`, the `node:test` suites in `scripts/`. |
 | `test` | `pnpm nx affected -t test --exclude=tag:platform:flutter` | Domain specs start `MongoMemoryReplSet`, so the mongod binary is cached. |
 | `e2e` | `pnpm nx e2e todo-ui`, then the CSP spec against the production build | MongoDB and Redis come from `LOCAL_INFRA/docker-compose.yml`; Playwright starts iam-service, todo-service and todo-ui. The run writes a throwaway `.env` and a random `E2E_PASSWORD`; a repository secret of that name overrides it. |
 | `changes` and `flutter` | `format-check`, `analyze` and `test` on `tag:platform:flutter` projects | Runs only when `apps/todo-mobile`, the design tokens or the lockfile change. |

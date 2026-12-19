@@ -70,27 +70,12 @@
         "cwd": "{projectRoot}"
       }
     },
-    "build-npm": {
+    "build": {
       "executor": "nx:run-commands",
       "inputs": ["production", "^production"],
       "outputs": ["{projectRoot}/dist-npm"],
       "options": {
         "command": "node tools/brand-assets/scripts/build-npm.mjs"
-      }
-    },
-    "publish-npm": {
-      "executor": "nx:run-commands",
-      "dependsOn": ["build-npm"],
-      "defaultConfiguration": "dry-run",
-      "configurations": {
-        "dry-run": {},
-        "release": {
-          "command": "npm publish"
-        }
-      },
-      "options": {
-        "command": "npm publish --dry-run",
-        "cwd": "{projectRoot}/dist-npm"
       }
     }
   }

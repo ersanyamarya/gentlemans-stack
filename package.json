@@ -18,6 +18,7 @@
     "infra:up": "docker compose -f LOCAL_INFRA/docker-compose.yml up -d",
     "prepare": "lefthook install",
     "sync:deploy-deps": "node scripts/sync-bundle-dependencies.mjs",
+    "test:scripts": "node --test \"scripts/**/*.test.mjs\"",
     "typecheck": "pnpm nx run-many -t typecheck --parallel --maxParallel=4",
     "verify": "pnpm typecheck && pnpm check && pnpm check:iam-boundary && pnpm nx run-many -t build --all && pnpm nx run-many -t sync-deploy-deps --all"
   },

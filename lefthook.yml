@@ -33,6 +33,10 @@ pre-push:
     - name: verify
       run: pnpm verify
       glob: "**/*"
+    # The node:test suites next to the scripts (scripts/*.test.mjs): about 5 seconds, only when a push touches scripts/.
+    - name: script tests
+      run: pnpm test:scripts
+      glob: "scripts/**"
     # Only the projects the push affects, against origin/main. A fresh clone has no origin/main yet, so it falls back to the
     # first commit and tests everything. Flutter, e2e and Mongo-backed suites follow CI's own exclusions.
     - name: affected tests

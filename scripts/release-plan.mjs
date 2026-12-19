@@ -11,10 +11,12 @@ const HELP = {
 		{ description: "Show this help message.", flag: "--help, -h" },
 		{ description: "Read the refs git passes to a pre-push hook on stdin and check each pushed v* tag.", flag: "--from-push" },
 		{ description: "Print the plan as JSON (one tag only).", flag: "--json" },
+		{ description: "Print the root CHANGELOG.md entry for the tag: the text of the GitHub release page.", flag: "--notes" },
 		{ description: "Read the files from this git ref, not from the tag: a dry run before tagging.", flag: "--ref <ref>" },
 		{ description: "Skip packages whose version is already on npm (needs network).", flag: "--registry" },
 	],
-	usage: "node scripts/release-plan.mjs <v-tag> [--ref <ref>] [--registry] [--json]  |  node scripts/release-plan.mjs --from-push",
+	usage:
+		"node scripts/release-plan.mjs <v-tag> [--ref <ref>] [--registry] [--json]  |  node scripts/release-plan.mjs <v-tag> --notes  |  node scripts/release-plan.mjs --from-push",
 };
 
 const PUBLISH_TAG = "publish:npm";
@@ -37,9 +39,30 @@ const readAt = (ref, file) => {
 
 const inDir = (dir, file) => (dir === "." ? file : `${dir}/${file}`);
 
-/** Whether a changelog has a `## 1.2.3` or `## [1.2.3]` heading for `version`. */
-const hasEntry = (changelog, version) =>
-	changelog !== undefined && new RegExp(`^##\\s+\\[?${version.replace(REGEX_SPECIALS, "\\$&")}\\]?(?:\\s|$)`, "mu").test(changelog);
+/** Whether `line` is the `## 1.2.3` or `## [1.2.3]` heading of `version`. */
+const isHeading = (line, version) =>
+	new RegExp(`^##\\s+\\[?${version.replace(REGEX_SPECIALS, "\\$&")}\\]?(?:\\s|$)`, "u").test(line);
+
+const hasEntry = (changelog, version) => changelog?.split("\n").some((line) => isHeading(line, version)) === true;
+
+/** The lines of the `version` entry, from after its heading to the next `## ` heading. */
+const releaseNotes = (ref, version) => {
+	const lines = (readAt(ref, "CHANGELOG.md") ?? "").split("\n");
+	const start = lines.findIndex((line) => isHeading(line, version));
+	if (start === -1) {
+		throw new Error(`CHANGELOG.md has no entry for ${version} at ${ref}.`);
+	}
+	const body = lines.slice(start + 1);
+	const end = body.findIndex((line) => line.startsWith("## "));
+	const notes = body
+		.slice(0, end === -1 ? body.length : end)
+		.join("\n")
+		.trim();
+	if (notes === "") {
+		throw new Error(`The CHANGELOG.md entry for ${version} is empty, so the release page would be blank.`);
+	}
+	return notes;
+};
 
 /** Every Nx project tagged publish:npm at `ref`, with its package.json name and version and its CHANGELOG.md text. */
 const publishablePackages = (ref) =>
@@ -147,17 +170,29 @@ const { positionals, values } = parseArgs({
 	options: {
 		"from-push": { type: "boolean" },
 		json: { type: "boolean" },
+		notes: { type: "boolean" },
 		ref: { type: "string" },
 		registry: { type: "boolean" },
 	},
 });
-if (values["from-push"] ? positionals.length > 0 || values.json : positionals.length !== 1) {
+const badUsage = values["from-push"]
+	? positionals.length > 0 || values.json || values.notes
+	: positionals.length !== 1 || (values.json && values.notes);
+if (badUsage) {
 	throw new Error(`Usage: ${HELP.usage}`);
 }
 if (values["from-push"] && process.stdin.isTTY) {
 	throw new Error(
 		"--from-push reads the refs git passes to a pre-push hook on stdin, so it waits forever in a terminal. To check a tag by hand, run: node scripts/release-plan.mjs <v-tag> [--ref HEAD]"
 	);
+}
+if (values.notes) {
+	const match = RELEASE_TAG.exec(positionals[0]);
+	if (!match) {
+		throw new Error(`"${positionals[0]}" is not a release tag. Use v<major>.<minor>.<patch>, such as v1.2.0.`);
+	}
+	console.log(releaseNotes(values.ref ?? `refs/tags/${positionals[0]}`, match.groups.version));
+	process.exit(0);
 }
 const tags = values["from-push"] ? pushedTags(readFileSync(0, "utf8")) : positionals;
 const plans = tags.map((tag) => planRelease({ ref: values.ref ?? `refs/tags/${tag}`, registry: values.registry === true, tag }));

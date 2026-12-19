@@ -369,6 +369,6 @@ pnpm nx run brand-assets:youtube           # profile-picture-800.png, watermark-
 pnpm nx run brand-assets:cut-devices       # optionally name entries: rebuild the device frames from the photos in assets/source/ (overlay PNG, screen mask, devices.json); needed only when a photo or its entry in cut-devices.ts changes (writes assets/)
 pnpm nx run brand-assets:schemas           # write schemas/*.schema.json from the Zod schemas; -- --check fails when one is out of date
 pnpm nx run brand-assets:typecheck         # type-check the tool
-pnpm nx run brand-assets:build-npm         # compile into dist-npm/ with its generated package.json
-pnpm nx run brand-assets:publish-npm       # build-npm, then `npm publish --dry-run`; --configuration=release publishes for real
+pnpm nx run brand-assets:build             # compile into dist-npm/ with its generated package.json
+pnpm nx release publish --dry-run          # build, then show what `npm publish` would send; a release workflow does the real publish
 ```

@@ -1,0 +1,109 @@
+name: Release
+
+# Push a tag v<version> to publish every publishable package that has a CHANGELOG.md entry for that version and to create
+# the GitHub release page from the root CHANGELOG.md. The tag must equal the version in the root and in every publishable
+# package.json (`pnpm bump`). scripts/release-plan.mjs decides what is published; the same script checks the tag in the
+# pre-push hook. Run it by hand (Actions, Run workflow, a tag name) to rehearse: it plans, builds and does a dry run, and
+# publishes nothing. Needs the repository secret NPM_TOKEN; see "Releasing" in docs/ci-cd.md.
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: The release tag to rehearse, such as v1.2.0. Its files are read from the branch you run this on.
+        required: true
+        type: string
+
+# A second run for the same tag waits for the first and never cancels a publish halfway.
+concurrency:
+  group: release-${{ inputs.tag || github.ref_name }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  publish:
+    name: publish
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      # Before the install, so a tag that is not ready fails in seconds. Needs only git and node.
+      - id: plan
+        name: Plan the release
+        env:
+          DISPATCH: ${{ github.event_name == 'workflow_dispatch' }}
+          TAG: ${{ inputs.tag || github.ref_name }}
+        run: |
+          flags=(--registry)
+          if [ "$DISPATCH" = "true" ]; then
+            flags+=(--ref HEAD)
+          fi
+          status=0
+          node scripts/release-plan.mjs "$TAG" "${flags[@]}" > "$RUNNER_TEMP/plan.txt" 2>&1 || status=$?
+          cat "$RUNNER_TEMP/plan.txt"
+          { echo '```'; cat "$RUNNER_TEMP/plan.txt"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          if [ "$status" -ne 0 ]; then
+            exit "$status"
+          fi
+          node scripts/release-plan.mjs "$TAG" "${flags[@]}" --json > "$RUNNER_TEMP/plan.json"
+          projects=$(node -p 'JSON.parse(require("fs").readFileSync(process.argv[1], "utf8")).selected.map((p) => p.project).join(",")' "$RUNNER_TEMP/plan.json")
+          echo "projects=$projects" >> "$GITHUB_OUTPUT"
+          if [ -z "$projects" ]; then
+            echo "Every package for $TAG is already on npm, so there is nothing to publish."
+          fi
+      - if: steps.plan.outputs.projects != ''
+        uses: ./.github/actions/setup
+        with:
+          nx-cache: false
+          scope: release
+      # `nx release publish --projects` does not run the build the target depends on, so the build is its own step.
+      - if: steps.plan.outputs.projects != ''
+        name: Typecheck, test and build the packages
+        env:
+          PROJECTS: ${{ steps.plan.outputs.projects }}
+        run: pnpm nx run-many -t typecheck,test,build -p "$PROJECTS"
+      - if: steps.plan.outputs.projects != '' && github.event_name == 'workflow_dispatch'
+        name: Dry run
+        env:
+          PROJECTS: ${{ steps.plan.outputs.projects }}
+        run: pnpm nx release publish --projects="$PROJECTS" --dry-run
+      - if: steps.plan.outputs.projects != '' && github.event_name == 'push'
+        name: Publish to npm
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+          PROJECTS: ${{ steps.plan.outputs.projects }}
+        run: |
+          echo "//registry.npmjs.org/:_authToken=${NODE_AUTH_TOKEN}" > "$RUNNER_TEMP/.npmrc"
+          NPM_CONFIG_USERCONFIG="$RUNNER_TEMP/.npmrc" pnpm nx release publish --projects="$PROJECTS"
+
+  # A separate job, so the one that holds the npm token keeps contents: read, and it runs only after npm has the packages: a
+  # release page for something nobody can install would be wrong. It needs no install.
+  github-release:
+    name: github release
+    needs: publish
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+      - name: Create the release page
+        env:
+          GH_REPO: ${{ github.repository }}
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          if gh release view "$TAG" > /dev/null 2>&1; then
+            echo "The release $TAG already exists."
+            exit 0
+          fi
+          node scripts/release-plan.mjs "$TAG" --notes > "$RUNNER_TEMP/notes.md"
+          flags=()
+          case "$TAG" in
+            *-*) flags+=(--prerelease) ;;
+          esac
+          gh release create "$TAG" --title "$TAG" --notes-file "$RUNNER_TEMP/notes.md" --verify-tag "${flags[@]}"

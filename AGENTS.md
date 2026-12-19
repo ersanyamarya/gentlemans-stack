@@ -12,6 +12,7 @@ pnpm nx test <project>            # one project's tests
 pnpm nx affected -t typecheck,test
 pnpm verify                       # typecheck, check, IAM boundary check, build, bundle-dependency sync
 node scripts/docs-lint.mjs        # after any docs change
+pnpm test:scripts                 # the node:test suites in scripts/ (CI runs them after pnpm verify)
 node scripts/release-plan.mjs v1.2.0 --ref HEAD   # dry run of a release: versions, changelogs, packages it would publish
 pnpm docs:build                   # the static docs site in apps/docs (docs:dev to preview; the maintainer publishes it)
 node scripts/init-project.mjs --help   # turn a fresh download into your own project (README, Getting started)
@@ -81,8 +82,9 @@ New endpoint: model, then contract, then repository method, then handler, then t
 - **Git hooks** (`lefthook.yml`) give fast feedback and CI stays the gate; `--no-verify` skips them. Pre-commit runs
   `pnpm fix`, `docs-lint` when markdown is staged and `actionlint` when a workflow is staged (install it with
   `brew install actionlint`; the job is skipped without it). Pre-push runs `scripts/release-plan.mjs --from-push`, which
-  rejects a pushed `v*` tag whose versions or changelogs are not ready, then `pnpm verify`, then the tests of the projects the
-  push affects (`nx affected` against `origin/main`). All three check the working tree and take about 15 seconds.
+  rejects a pushed `v*` tag whose versions or changelogs are not ready, then `pnpm verify`, then the script tests when `scripts/` changed,
+  then the tests of the projects the push affects (`nx affected` against `origin/main`). They check the working tree and take
+  about 15 seconds.
 - **Shared lint and format config**: `biome.shared.jsonc`, `.editorconfig` and every Flutter app's `analysis_options.yaml`
   (`lint/strict`) are identical across gentlemans-stack projects; change them in the stack. Ultracite's rules apply as shipped:
   `biome.shared.jsonc` holds the formatter (tabs, 132 columns, code files only) and one retuned rule, `useConsistentTypeDefinitions`
