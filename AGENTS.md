@@ -81,7 +81,8 @@ New endpoint: model, then contract, then repository method, then handler, then t
 - **Git hooks** (`lefthook.yml`) give fast feedback and CI stays the gate; `--no-verify` skips them. Pre-commit runs
   `pnpm fix`, `docs-lint` when markdown is staged and `actionlint` when a workflow is staged (install it with
   `brew install actionlint`; the job is skipped without it). Pre-push runs `scripts/release-plan.mjs --from-push`, which
-  rejects a pushed `v*` tag whose versions or changelogs are not ready.
+  rejects a pushed `v*` tag whose versions or changelogs are not ready, then `pnpm verify`, then the tests of the projects the
+  push affects (`nx affected` against `origin/main`). All three check the working tree and take about 15 seconds.
 - **Shared lint and format config**: `biome.shared.jsonc`, `.editorconfig` and every Flutter app's `analysis_options.yaml`
   (`lint/strict`) are identical across gentlemans-stack projects; change them in the stack. Ultracite's rules apply as shipped:
   `biome.shared.jsonc` holds the formatter (tabs, 132 columns, code files only) and one retuned rule, `useConsistentTypeDefinitions`

@@ -200,7 +200,7 @@ pnpm verify                                                   # typecheck + chec
 ```
 
 Formatting runs automatically on commit via a `lefthook` pre-commit hook, which also runs `docs-lint` on staged markdown and
-`actionlint` on staged workflows. A pre-push hook checks any `v*` tag you push before it leaves your machine.
+`actionlint` on staged workflows. A pre-push hook checks any `v*` tag you push, runs `pnpm verify` and tests the projects your push affects, before anything leaves your machine.
 
 ## Project layout
 

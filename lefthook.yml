@@ -21,9 +21,20 @@ pre-commit:
       skip:
         - run: "! which actionlint"
 
+# Pre-push checks the working tree, like CI does for a pull request: stash or commit loose changes first.
 pre-push:
+  piped: true
   jobs:
     # Reads the refs git is about to push and checks every v* tag against its versions and changelogs.
     - name: release tag
       run: node scripts/release-plan.mjs --from-push
       use_stdin: true
+    # Typecheck, Biome, IAM boundary, every build. About 25 seconds from a clean start, 5 with a warm Nx cache.
+    - name: verify
+      run: pnpm verify
+      glob: "**/*"
+    # Only the projects the push affects, against origin/main. A fresh clone has no origin/main yet, so it falls back to the
+    # first commit and tests everything. Flutter, e2e and Mongo-backed suites follow CI's own exclusions.
+    - name: affected tests
+      run: pnpm nx affected -t test --exclude='tag:platform:flutter' --head=HEAD --base="$(git rev-parse --verify -q origin/main || git rev-list --max-parents=0 HEAD | tail -1)"
+      glob: "**/*"
