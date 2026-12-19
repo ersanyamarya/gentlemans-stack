@@ -2,6 +2,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import sharp from "sharp";
+import { stampGenerated } from "./generated.ts";
 import type { MarkColors } from "./mark.ts";
 import { markBody, markViewBox, recolor } from "./mark.ts";
 import type { Output } from "./types.ts";
@@ -68,10 +69,10 @@ export const faviconOutputs = async (args: {
 	];
 };
 
-/** The same files, written (used by the `website` command). */
+/** The same files, stamped like `image-gen brand` stamps them, and written (used by the `website` command). */
 export const writeFavicons = async (args: Parameters<typeof faviconOutputs>[0]): Promise<void> => {
 	fs.mkdirSync(args.outDir, { recursive: true });
 	for (const { data, file } of await faviconOutputs(args)) {
-		fs.writeFileSync(file, data);
+		fs.writeFileSync(file, stampGenerated(file, data));
 	}
 };

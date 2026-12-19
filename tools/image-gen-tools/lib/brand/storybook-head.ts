@@ -20,7 +20,7 @@ export type StorybookOptions = z.infer<typeof storybookOptions>;
 const escapeHtml = (text: string): string =>
 	text.replaceAll("&", "&amp;").replaceAll('"', "&quot;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
 
-type Face = { readonly family: string; readonly file: string; readonly weight: number };
+export type Face = { readonly family: string; readonly file: string; readonly weight: number };
 
 /** manager-head.html: a `<style>` with the font faces, then the meta and link tags. */
 export const storybookHead = ({

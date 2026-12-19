@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { flutterIconsOptions, launcherIconsYaml, nativeSplashYaml, usesDesktopTile } from "./flutter-icons.ts";
-import type { Tone } from "./identity.ts";
+import type { IdentityColors } from "./identity.ts";
 
-const light: Tone = { accent: "#0A7A3C", background: "#F3F7F4", ink: "#0B1A12" };
-const dark: Tone = { accent: "#62F59D", background: "#020705", ink: "#E3EEE8" };
+const light: IdentityColors = { accent: "#0A7A3C", background: "#F3F7F4", ink: "#0B1A12" };
+const dark: IdentityColors = { accent: "#62F59D", background: "#020705", ink: "#E3EEE8" };
 
 const phone = flutterIconsOptions.parse({ platforms: { android: true, ios: true }, wordmark: "../../docs/brand/wordmark.svg" });
 const everywhere = flutterIconsOptions.parse({

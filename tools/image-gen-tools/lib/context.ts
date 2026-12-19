@@ -42,6 +42,8 @@ export const resolveRepoRoot = (root?: string): string => {
 export type Context = {
 	readonly app: string;
 	readonly appFile: (relative: string) => string;
+	/** An app icon from `app.icon`, which `image-gen brand` makes: its absolute path, or an error that says to run it. */
+	readonly appIcon: (file: string) => string;
 	readonly appRoot: string;
 	readonly brand: Brand;
 	/** The name drawn on cards and the website: `app.brandName`, else the brand's name. */
@@ -85,6 +87,13 @@ export const createContext = (requested: string | undefined, root?: string): Con
 	return {
 		app,
 		appFile: (relative) => path.join(appRoot, relative),
+		appIcon: (file) => {
+			const absolute = path.join(appRoot, file);
+			if (!fs.existsSync(absolute)) {
+				throw new Error(`Missing apps/${app}/${file}: run "image-gen brand" first.`);
+			}
+			return absolute;
+		},
 		appRoot,
 		brand: loadBrand(repoRoot, config.brand, identity),
 		brandName: config.app.brandName ?? identity.name,

@@ -47,7 +47,8 @@ export const findConsumers = (repoRoot: string): readonly Consumer[] => {
 				const file = path.join(dirPath, FILE);
 				const parsed = consumerSchema.safeParse(JSON.parse(fs.readFileSync(file, "utf8")));
 				if (!parsed.success) {
-					throw new Error(`${path.relative(repoRoot, file)}: ${parsed.error.message}`);
+					const lines = parsed.error.issues.map((issue) => `  - ${issue.path.join(".") || "(root)"}: ${issue.message}`);
+					throw new Error(`${path.relative(repoRoot, file)} is not valid:\n${lines.join("\n")}`);
 				}
 				found.push({ config: parsed.data, dir: dirPath });
 			}

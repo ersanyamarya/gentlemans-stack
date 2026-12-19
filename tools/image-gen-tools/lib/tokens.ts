@@ -4,29 +4,23 @@
  */
 import fs from "node:fs";
 import path from "node:path";
-import { z } from "zod";
 import type { Identity } from "./brand/identity.ts";
-import { tokenPaths } from "./brand/identity.ts";
+import { tokenPaths, tokensSchema } from "./brand/identity.ts";
 import type { Config, Tone } from "./config.ts";
 
-const tokensSchema = z.object({
-	color: z.object({ dark: z.record(z.string(), z.string()), light: z.record(z.string(), z.string()) }),
-	font: z.record(
-		z.string(),
-		z.object({ family: z.string(), files: z.array(z.object({ file: z.string(), weight: z.number() })).min(1) })
-	),
-});
-
-/** Colours one ground needs. `accent` marks the key word of a headline. */
+/** Colours one ground needs. `accent` marks the key word of a headline; `ink` is the mark's black shapes. */
 export type ToneColors = {
 	readonly accent: string;
 	readonly background: string;
 	readonly body: string;
+	readonly ink?: string;
 	readonly surface: string;
 	readonly text: string;
+	readonly secondary?: string;
+	readonly tertiary?: string;
 };
 
-export type Palette = Readonly<Record<Tone, ToneColors>>;
+export type Palette = Readonly<{ dark: ToneColors; light: ToneColors }>;
 
 export type Brand = {
 	/** `@font-face` rules for every bundled weight, files inlined. */

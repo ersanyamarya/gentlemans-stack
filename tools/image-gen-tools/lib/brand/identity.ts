@@ -35,7 +35,8 @@ export const identitySchema = z.strictObject({
 		.prefault({}),
 });
 
-const tokensSchema = z.object({
+/** The shape of tokens.json. Exported for re-use by other modules. */
+export const tokensSchema = z.object({
 	color: z.object({ dark: z.record(z.string(), z.string()), light: z.record(z.string(), z.string()) }),
 	font: z.record(
 		z.string(),
@@ -43,7 +44,8 @@ const tokensSchema = z.object({
 	),
 });
 
-export type Tone = {
+/** The colours one theme of the brand mark uses. */
+export type IdentityColors = {
 	readonly accent: string;
 	readonly background: string;
 	readonly ink: string;
@@ -56,12 +58,12 @@ export type Identity = {
 	readonly accentToken: string;
 	/** Whether the last word of the name takes the accent colour (the default) or the whole name stays in the ink. */
 	readonly accentName: boolean;
-	readonly dark: Tone;
+	readonly dark: IdentityColors;
 	/** The font's token name, such as `sans`. */
 	readonly fontToken: string;
 	/** Absolute path of the bold font file the name is drawn with. */
 	readonly fontFile: string;
-	readonly light: Tone;
+	readonly light: IdentityColors;
 	/** The mark's SVG source. */
 	readonly mark: string;
 	readonly name: string;
@@ -137,7 +139,7 @@ export const readIdentity = (repoRoot: string): Identity => {
 		throw new Error(`brand.identity.json: font "${config.font}" is not in tokens.json (${Object.keys(tokens.font).join(", ")}).`);
 	}
 	const [bold] = [...family.files].sort((a, b) => b.weight - a.weight);
-	const tone = (name: "dark" | "light"): Tone => {
+	const tone = (name: "dark" | "light"): IdentityColors => {
 		const colors = tokens.color[name];
 		const pick = (key: string): string => {
 			const value = colors[key];

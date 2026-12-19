@@ -18,7 +18,7 @@ import { deviceFrame } from "./device-frame.ts";
 /** iPad and the Play tablet sets share a layout: both show the iPad captures in a tablet frame. */
 const isTablet = (target: StoreSlot): boolean => target === "ipad" || target === "android-tablet";
 
-type Canvas = { readonly h: number; readonly scale: number; readonly w: number };
+export type Canvas = { readonly h: number; readonly scale: number; readonly w: number };
 
 export const CANVAS: Readonly<Record<StoreSlot, Canvas>> = {
 	android: { h: 640, scale: 3, w: 360 },
@@ -39,11 +39,12 @@ export type Screens = {
 	readonly light: string;
 };
 
-export const escapeHtml = (text: string): string => text.replaceAll("&", "&amp;").replaceAll("<", "&lt;");
+/** Escapes HTML special characters for the given text. */
+const escapeHtmlSimple = (text: string): string => text.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
 
 /** Escapes, then turns `*word*` into the accent span and `\n` into a line break. */
 export const titleHtml = (ctx: Context, title: string, tone: Tone): string =>
-	escapeHtml(title)
+	escapeHtmlSimple(title)
 		.replace(/\*(?<emphasis>.+?)\*/gu, `<span style="color:${ctx.brand.palette[tone].accent}">$1</span>`)
 		.replaceAll("\n", "<br>");
 
@@ -202,7 +203,7 @@ export const lockup = (
 ): string =>
 	`<div style="display:flex;align-items:center;gap:${size.gap}px">
 		${img(logoSrc, `width:${size.icon}px;height:${size.icon}px;border-radius:${size.radius}px`)}
-		<span style="font-size:${size.text}px;font-weight:700;letter-spacing:0.14em;color:${ctx.brand.palette[tone].text}">${escapeHtml(ctx.brandName.toUpperCase())}</span>
+		<span style="font-size:${size.text}px;font-weight:700;letter-spacing:0.14em;color:${ctx.brand.palette[tone].text}">${escapeHtmlSimple(ctx.brandName.toUpperCase())}</span>
 	</div>`;
 
 /** The copy column of an `ios-fold` card, in canvas points: the devices stand to its right and below it. */
@@ -246,7 +247,7 @@ const copyBlock = (ctx: Context, card: Card, tone: Tone, target: StoreSlot, logo
 	return `<div id="copy" style="position:absolute;left:${pad}px;top:${top}px;width:${mac ? 760 : copyWidth}px;z-index:7">
 		${mark}
 		<h1 style="margin:0;font-size:${titleSize}px;line-height:1.05;font-weight:700;letter-spacing:-0.025em;color:${colors.text}">${titleHtml(ctx, card.title, tone)}</h1>
-		<p style="margin:${mac ? 20 : 14 * k}px 0 0;max-width:${mac ? 640 : 360 * k}px;font-size:${bodySize}px;line-height:1.42;font-weight:600;color:${colors.body}">${escapeHtml(bodyFor(card, target))}</p>
+		<p style="margin:${mac ? 20 : 14 * k}px 0 0;max-width:${mac ? 640 : 360 * k}px;font-size:${bodySize}px;line-height:1.42;font-weight:600;color:${colors.body}">${escapeHtmlSimple(bodyFor(card, target))}</p>
 	</div>`;
 };
 

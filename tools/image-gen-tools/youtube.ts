@@ -27,13 +27,7 @@ const ctx = createContext(app, root);
 const outDir = path.join(ctx.dist, "youtube");
 fs.mkdirSync(outDir, { recursive: true });
 
-const appIcon = (file: string): string => {
-	const absolute = ctx.appFile(file);
-	if (!fs.existsSync(absolute)) {
-		throw new Error(`Missing apps/${ctx.app}/${file}: run "image-gen brand" first.`);
-	}
-	return absolute;
-};
+const { appIcon } = ctx;
 
 const light = appIcon(ctx.config.app.icon.light);
 await sharp(light)

@@ -5,6 +5,8 @@
     "src/main.{ts,tsx,js,jsx}",
     "**/src/instrument.{ts,js}",
     "scripts/**/*.mjs",
+    "tools/image-gen-tools/image-gen.ts",
+    "tools/image-gen-tools/scripts/*.mjs",
     "LOCAL_INFRA/mongo/init/*.js"
   ],
   "ignorePatterns": [
@@ -54,6 +56,7 @@
     "mongoose",
     "nodemailer",
     "openapi-types",
+    "opentype.js",
     "radix-ui",
     "react-day-picker",
     "sonner",

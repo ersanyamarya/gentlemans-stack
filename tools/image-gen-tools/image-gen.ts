@@ -15,6 +15,7 @@
  */
 import fs from "node:fs";
 import path from "node:path";
+import { z } from "zod";
 
 const COMMANDS = {
 	brand: () => import("./brand.ts"),
@@ -83,4 +84,20 @@ if (!isCommand(command)) {
 
 // The command modules parse their own arguments from process.argv, so drop the subcommand name first.
 process.argv = [process.argv[0] ?? "node", process.argv[1] ?? "image-gen", ...rest];
-await COMMANDS[command]();
+const describe = (error: unknown): string => {
+	if (error instanceof z.ZodError) {
+		return z.prettifyError(error);
+	}
+	return error instanceof Error ? error.message : String(error);
+};
+
+try {
+	await COMMANDS[command]();
+} catch (error) {
+	// A config or usage mistake is the user's to fix: print the message, not a stack. IMAGE_GEN_DEBUG=1 prints the stack too.
+	console.error(`image-gen ${command}: ${describe(error)}`);
+	if (process.env.IMAGE_GEN_DEBUG && error instanceof Error) {
+		console.error(error.stack);
+	}
+	process.exit(1);
+}

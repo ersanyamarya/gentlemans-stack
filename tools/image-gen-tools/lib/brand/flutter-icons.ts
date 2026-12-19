@@ -6,7 +6,7 @@
  */
 import { z } from "zod";
 import { generatedHeader } from "./generated.ts";
-import type { Tone } from "./identity.ts";
+import type { IdentityColors } from "./identity.ts";
 
 const hex = z.string().regex(/^#[0-9a-f]{6}$/iu, "must be a #rrggbb colour");
 const path = z.string().min(1);
@@ -36,8 +36,8 @@ export const flutterIconsOptions = z.strictObject({
 export type FlutterIconsOptions = z.infer<typeof flutterIconsOptions>;
 
 export type FlutterIconsYamlInput = {
-	readonly dark: Tone;
-	readonly light: Tone;
+	readonly dark: IdentityColors;
+	readonly light: IdentityColors;
 	readonly options: FlutterIconsOptions;
 };
 
@@ -46,7 +46,7 @@ const HEADER = generatedHeader("flutter.yaml");
 const DESKTOP_PLATFORMS = ["web", "windows", "macos"] as const;
 
 /** The splash wordmark is drawn from `wordmark` or taken from `brandingImages`. */
-export const hasBranding = (options: FlutterIconsOptions): boolean => Boolean(options.wordmark ?? options.brandingImages);
+const hasBranding = (options: FlutterIconsOptions): boolean => Boolean(options.wordmark ?? options.brandingImages);
 
 /** Whether the desktop tile is made and used: it is asked for and a desktop platform is on. */
 export const usesDesktopTile = (options: FlutterIconsOptions): boolean =>

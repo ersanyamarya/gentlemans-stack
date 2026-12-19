@@ -101,10 +101,11 @@ const shareCardPng = async (): Promise<Buffer> => {
 
 await writeShots();
 await writeFavicons({
-	colors: { accent: palette.dark.accent, background: palette.dark.background, ink: palette.dark.text },
+	// The same colours and title as the `favicons` target of `image-gen brand`, so the two never disagree on these files.
+	colors: ctx.identity.dark,
 	mark: svg,
 	outDir: publicDir,
-	title: ctx.brandName,
+	title: ctx.identity.name,
 });
 writePublic(
 	"og-default.png",

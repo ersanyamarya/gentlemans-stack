@@ -3,7 +3,7 @@ import fs from "node:fs";
 /** A device around one screenshot: a photo-real PNG overlay with the screen cut out, or (Android tablet) a bezel drawn in CSS. */
 
 /** The photo-real overlays (assets/, made by `cut-devices.ts`) plus `tablet`, the CSS frame for Android tablets. */
-type DeviceKind = "fold" | "folded" | "ipad" | "iphone" | "punch" | "tablet";
+export type DeviceKind = "fold" | "folded" | "ipad" | "iphone" | "punch" | "tablet";
 
 export type DeviceFrame = {
 	readonly kind: DeviceKind;

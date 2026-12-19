@@ -13,7 +13,7 @@ import path from "node:path";
 import sharp from "sharp";
 import type { FlutterIconsOptions } from "./flutter-icons.ts";
 import { launcherIconsYaml, nativeSplashYaml, usesDesktopTile } from "./flutter-icons.ts";
-import type { Tone } from "./identity.ts";
+import type { IdentityColors } from "./identity.ts";
 import { markViewBox, recolor } from "./mark.ts";
 
 const CANVAS = 1152;
@@ -36,8 +36,8 @@ type Variant = "dark" | "light" | "tinted";
 export type FlutterIconsJob = {
 	/** The app's folder: the options' paths and the two YAML files are relative to it. */
 	readonly appDir: string;
-	readonly dark: Tone;
-	readonly light: Tone;
+	readonly dark: IdentityColors;
+	readonly light: IdentityColors;
 	readonly mark: string;
 	readonly options: FlutterIconsOptions;
 	readonly repoRoot: string;

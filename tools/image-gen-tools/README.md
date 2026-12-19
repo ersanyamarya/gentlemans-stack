@@ -355,7 +355,7 @@ pnpm exec image-gen brand       # or capture, store, website, youtube
 npx @gentlemans-stack/image-gen-tools brand   # without installing
 ```
 
-The project root is the folder holding `docs/brand/brand.identity.json` at or above the current directory, or `--root=<path>`, or `IMAGE_GEN_ROOT`. `--app=<name>` picks the app under `apps/` when several have a config.
+The project root is the folder holding `docs/brand/brand.identity.json` at or above the current directory, or `--root=<path>`, or `IMAGE_GEN_ROOT`. `--app=<name>` picks the app under `apps/` when several have a config. A configuration or usage mistake prints one line, `image-gen <command>: <message>`, and exits 1; set `IMAGE_GEN_DEBUG=1` to print the stack as well.
 
 Inside this repo, run it from the repo root as `pnpm nx run image-gen-tools:<command> [-- --app=<name>]` or `pnpm brand`. The normal loop is `capture`, then `store`, `website` and `youtube`. `schemas` and `cut-devices` are maintainer commands and only run here.
 

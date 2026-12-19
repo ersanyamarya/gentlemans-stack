@@ -61,13 +61,7 @@ const requestedTargets = positionals.map((name) => {
 	return target;
 });
 
-const appIcon = (file: string): string => {
-	const absolute = ctx.appFile(file);
-	if (!fs.existsSync(absolute)) {
-		throw new Error(`Missing apps/${ctx.app}/${file}: run "image-gen brand" first.`);
-	}
-	return absolute;
-};
+const { appIcon } = ctx;
 
 const screensOf = async (device: Device, capture: string, closed?: Screens): Promise<Screens> => {
 	const dark = captureFile(ctx, device, capture, "dark");
