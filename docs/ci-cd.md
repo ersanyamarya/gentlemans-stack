@@ -22,12 +22,36 @@ site. A Cloud Run deploy is a manual workflow that waits for a reviewer.
 | `ci.yml` | pull request, push to `main` | Calls `_verify.yml` and `_budgets.yml`. |
 | `security.yml` | pull request, push to `main`, Mondays | Calls `_security.yml`. |
 | `docs.yml` | pull request and push to `main`, when docs or design-system files change | Builds the docs and Storybook, checks the docs links, and on `main` deploys both to GitHub Pages (Storybook at `/storybook/`). |
+| `publish-image-gen-tools.yml` | push of a tag `image-gen-tools-v<version>` | Checks the tag against `tools/image-gen-tools/package.json`, runs its typecheck and tests, then publishes it to npm with the `NPM_TOKEN` secret. |
 | `deploy-cloud-run.yml` | manual (`workflow_dispatch`) | Deploys one service to Cloud Run after approval. |
 | `.github/dependabot.yml` | weekly | Grouped updates for the pnpm workspace (catalog included) and for GitHub Actions. Named groups first, then a catch-all for minor and patch bumps and one group for security updates, so a week's updates arrive as a few pull requests, not one per package. |
 
 The reusable workflows start with `_` and are called from the entry workflows: GitHub loads workflows only from the top of
 `.github/workflows/`, so there is no `templates/` folder. Shared steps live in two composite actions:
 `.github/actions/setup` (pnpm, Node, install, cache restores) and `.github/actions/save-caches` (the saves).
+
+### Publishing image-gen-tools
+
+`publish-image-gen-tools.yml` publishes `@gentlemans-stack/image-gen-tools` when a tag `image-gen-tools-v<version>` is pushed.
+
+One-time setup:
+
+1. On npmjs.com, make sure the `@gentlemans-stack` scope is an npm user or organization you can publish under.
+2. Create the token: avatar, Access Tokens, Generate New Token, Granular Access Token. Give it a name, set an expiry, check
+   Bypass two-factor authentication (a CI run cannot answer a 2FA prompt), and under Packages and scopes choose Read and write
+   for the `@gentlemans-stack` scope. Copy the token; npm shows it once.
+3. Add it to GitHub: the repository, Settings, Secrets and variables, Actions, New repository secret, name `NPM_TOKEN`
+   (or `gh secret set NPM_TOKEN`, which prompts for the value).
+
+Each release:
+
+1. Set `version` in `tools/image-gen-tools/package.json` and move the `Unreleased` notes in `CHANGELOG.md` under it.
+2. Run `pnpm verify`, then commit.
+3. `git tag image-gen-tools-v<version>` and `git push origin image-gen-tools-v<version>`.
+
+The job fails before it publishes if the tag and `package.json` disagree. `pnpm nx run image-gen-tools:publish-npm` (no
+configuration) runs `npm publish --dry-run` locally. Once the package exists on npm, npm's trusted publishing (OIDC) can replace
+the token; it needs npm CLI 11.5.1 or later and is set up on the package's settings page.
 
 ### Pull-request jobs
 

@@ -1,0 +1,38 @@
+name: Publish image-gen-tools
+
+# A tag `image-gen-tools-v<version>` publishes @gentlemans-stack/image-gen-tools to npm. The tag must match the version in
+# tools/image-gen-tools/package.json. Needs the repository secret NPM_TOKEN (an npm automation token).
+on:
+  push:
+    tags: ["image-gen-tools-v*"]
+
+permissions:
+  contents: read
+
+jobs:
+  publish:
+    name: publish / image-gen-tools
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/setup
+        with:
+          nx-cache: false
+          scope: publish
+      - name: Check the tag matches package.json
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          version=$(node -p "require('./tools/image-gen-tools/package.json').version")
+          if [ "$TAG" != "image-gen-tools-v$version" ]; then
+            echo "Tag $TAG does not match package.json version $version" >&2
+            exit 1
+          fi
+      - run: pnpm nx run-many -t typecheck,test -p image-gen-tools
+      - name: Publish to npm
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+        run: |
+          echo "//registry.npmjs.org/:_authToken=${NODE_AUTH_TOKEN}" > "$RUNNER_TEMP/.npmrc"
+          NPM_CONFIG_USERCONFIG="$RUNNER_TEMP/.npmrc" pnpm nx run image-gen-tools:publish-npm --configuration=release

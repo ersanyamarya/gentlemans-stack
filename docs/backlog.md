@@ -83,6 +83,14 @@ The static site at gentlemans-stack.sanyamarya.com, with status badges on roadma
   tasks Nx does not cache (the builds, `ultracite check`) and cache them, or split `pnpm verify` into parallel jobs.
 - **Delete the `gh-pages` branch** once you are sure the Actions deploy is the only publisher, and the unused `gh-pages`
   dependency if no generated project needs it.
+- **Install less in jobs that need little.** `pnpm install --frozen-lockfile` links every workspace package, so even the
+  publish job installs dependencies it never uses. Add a filter input to `.github/actions/setup`
+  (`--filter "<package>..."`), or run the jobs in a custom container image with the toolchain and dependencies baked in
+  instead of the base Ubuntu runner.
+- **Publish more than one package.** `publish-image-gen-tools.yml` handles one package. When a second one becomes publishable,
+  turn it into a matrix over the projects that have a `publish-npm` target (the tag `<project>-v<version>` picks one); at
+  three or more, consider `nx release`. Once the package exists on npm, replace `NPM_TOKEN` with npm trusted publishing
+  (OIDC; [ci-cd.md](ci-cd.md#publishing-image-gen-tools)).
 - **A non-Google deploy workflow.** [deploy-fly.md](deploy-fly.md) is an example guide only, not a supported target.
 
 ## Packaging (not started)
