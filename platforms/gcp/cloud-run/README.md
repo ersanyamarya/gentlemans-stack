@@ -2,7 +2,7 @@
 
 Deploy a stack service to Google Cloud Run. Bash scripts around `gcloud`, run from a checkout; this is not an Nx project
 and not a pnpm package (no `package.json`), so it has no build, no tests and nothing imports it. The core stays
-cloud-free: images are built by the core `docker:build` Nx target (`scripts/build-docker-image.mjs`), and these scripts only
+cloud-free: images are built by the core `docker:build` Nx target (`scripts/docker/build-docker-image.mjs`), and these scripts only
 log in to Artifact Registry, push, and deploy.
 
 | File | Purpose |

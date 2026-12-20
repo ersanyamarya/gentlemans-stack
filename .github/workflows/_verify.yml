@@ -208,4 +208,4 @@ jobs:
         with:
           node-version: ${{ inputs.node-version }}
       - if: steps.has-config.outputs.found == 'true'
-        run: node scripts/sync-from-stack.mjs --check
+        run: node scripts/project/sync-from-stack.mjs --check

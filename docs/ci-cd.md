@@ -7,7 +7,7 @@ description: What GitHub Actions runs on every pull request, how the caches keep
 
 ## What it does
 
-Every pull request runs the same gate: `pnpm verify` (typecheck, Biome, the IAM boundary check, builds), the affected
+Every pull request runs the same gate: `pnpm verify` (typecheck, Biome, the IAM boundary check, the scripts page check, builds), the affected
 tests, the todo-ui end-to-end test against a real MongoDB, a size budget, Lighthouse and an axe scan. A Flutter job runs
 only when mobile files change, and `trail check` compares the diff with the repo's learnings. A second workflow scans for
 committed secrets and vulnerable dependencies. A push to `main` runs the same jobs, saves the caches and publishes the docs
@@ -22,7 +22,7 @@ site. A Cloud Run deploy is a manual workflow that waits for a reviewer.
 | `ci.yml` | pull request, push to `main` | Calls `_verify.yml` and `_budgets.yml`. |
 | `security.yml` | pull request, push to `main`, Mondays | Calls `_security.yml`. |
 | `docs.yml` | pull request and push to `main`, when docs or design-system files change | Builds the docs and Storybook, checks the docs links, and on `main` deploys both to GitHub Pages (Storybook at `/storybook/`). |
-| `release.yml` | push of a tag `v<version>`; manual (rehearsal) | The `publish` job plans the release with `scripts/release-plan.mjs`, then typechecks, tests, builds and publishes the packages that have a changelog entry for the version, with the `NPM_TOKEN` secret. The `github-release` job then creates the release page from the root `CHANGELOG.md`. See [Releasing](#releasing). |
+| `release.yml` | push of a tag `v<version>`; manual (rehearsal) | The `publish` job plans the release with `scripts/release/release-plan.mjs`, then typechecks, tests, builds and publishes the packages that have a changelog entry for the version, with the `NPM_TOKEN` secret. The `github-release` job then creates the release page from the root `CHANGELOG.md`. See [Releasing](#releasing). |
 | `deploy-cloud-run.yml` | manual (`workflow_dispatch`) | Deploys one service to Cloud Run after approval. |
 | `.github/dependabot.yml` | weekly | Grouped updates for the pnpm workspace (catalog included) and for GitHub Actions. Named groups first, then a catch-all for minor and patch bumps and one group for security updates, so a week's updates arrive as a few pull requests, not one per package. |
 
@@ -53,7 +53,7 @@ Each release:
    apps; `pnpm bump --dry-run` shows the plan.
 2. Run the `release-prep` skill. It drafts the root `CHANGELOG.md` entry (the release page) and one entry per package that
    changed. A package you leave out is not published. Headings are `## [1.2.0] - 2026-12-19` or `## 1.2.0`.
-3. `node scripts/release-plan.mjs v1.2.0 --ref HEAD` shows what the release would do. Fix what it reports, then commit.
+3. `node scripts/release/release-plan.mjs v1.2.0 --ref HEAD` shows what the release would do. Fix what it reports, then commit.
 4. `git tag v1.2.0` and `git push origin main v1.2.0`. The pre-push hook checks the tag first.
 
 What `release.yml` does with the tag:
@@ -79,13 +79,13 @@ version A requires exists on npm.
 
 | Job | Runs | Notes |
 | --- | --- | --- |
-| `verify` | `pnpm verify` | Typecheck, `ultracite check`, `check:iam-boundary`, every build, `sync-deploy-deps`. Tests are not part of it. The CI job then runs `pnpm test:scripts`, the `node:test` suites in `scripts/`. |
+| `verify` | `pnpm verify` | Typecheck, `ultracite check`, `check:iam-boundary`, `check:scripts-doc`, every build, `sync-deploy-deps`. Tests are not part of it. The CI job then runs `pnpm test:scripts`, the `node:test` suites in `scripts/`. |
 | `test` | `pnpm nx affected -t test --exclude=tag:platform:flutter` | Domain specs start `MongoMemoryReplSet`, so the mongod binary is cached. |
 | `e2e` | `pnpm nx e2e todo-ui`, then the CSP spec against the production build | MongoDB and Redis come from `LOCAL_INFRA/docker-compose.yml`; Playwright starts iam-service, todo-service and todo-ui. The run writes a throwaway `.env` and a random `E2E_PASSWORD`; a repository secret of that name overrides it. |
 | `changes` and `flutter` | `format-check`, `analyze` and `test` on `tag:platform:flutter` projects | Runs only when `apps/todo-mobile`, the design tokens or the lockfile change. |
 | `trail` | `trail check --base origin/main` | Pull requests only. |
-| `stack-sync` | `node scripts/sync-from-stack.mjs --check` | Does nothing in the stack itself: only a project synced from the stack has `stack-sync.json`. |
-| `budgets` | `scripts/check-bundle-size.mjs`, then Lighthouse CI | Budgets are in `apps/todo-ui/budget.json` and `lighthouserc.json`; the report is uploaded as an artifact. |
+| `stack-sync` | `node scripts/project/sync-from-stack.mjs --check` | Does nothing in the stack itself: only a project synced from the stack has `stack-sync.json`. |
+| `budgets` | `scripts/checks/check-bundle-size.mjs`, then Lighthouse CI | Budgets are in `apps/todo-ui/budget.json` and `lighthouserc.json`; the report is uploaded as an artifact. |
 | `gitleaks` | gitleaks over the whole history | `.gitleaks.toml` allow-lists one known false positive by path. |
 | `audit` | `pnpm audit --prod --audit-level=high` | Fails on a high or critical advisory in production dependencies (`audit-blocking: true`). |
 | `dependency-review` | `actions/dependency-review-action` | Pull requests only; fails on a new high advisory. |

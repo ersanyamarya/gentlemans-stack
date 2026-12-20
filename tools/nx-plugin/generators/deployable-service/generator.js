@@ -85,12 +85,12 @@ const getTargets = (projectName, projectRoot, usesCloudRun, usesOtel) => ({
 			}
 		: {}),
 	"docker:build": {
-		command: `node ../../scripts/build-docker-image.mjs ${projectName}`,
+		command: `node ../../scripts/docker/build-docker-image.mjs ${projectName}`,
 		dependsOn: ["build", "prune"],
 		options: { cwd: projectRoot },
 	},
 	"docker:run": {
-		command: `node ../../scripts/run-docker-image.mjs ${projectName}`,
+		command: `node ../../scripts/docker/run-docker-image.mjs ${projectName}`,
 		options: { cwd: projectRoot },
 	},
 	prune: { dependsOn: ["prune-lockfile", "copy-workspace-modules"], executor: "nx:noop" },
@@ -117,7 +117,7 @@ const getTargets = (projectName, projectRoot, usesCloudRun, usesOtel) => ({
 		},
 	},
 	"sync-deploy-deps": {
-		command: `node scripts/sync-bundle-dependencies.mjs ${projectName} --check --skip-build`,
+		command: `node scripts/docker/sync-bundle-dependencies.mjs ${projectName} --check --skip-build`,
 		dependsOn: ["build"],
 	},
 });

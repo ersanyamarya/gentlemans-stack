@@ -72,7 +72,7 @@ Teardown problems are printed as a warning and do not fail the run.
   fails on serious or critical violations. A sidebar button keeps the visible name (its `aria-label` was dropped), because
   an accessible name that does not contain the visible text fails `label-content-name-mismatch`.
 - **Size.** `budget.json` caps the gzip size of the built JavaScript and CSS under `.output/public`. `pnpm nx build todo-ui`
-  then `node scripts/check-bundle-size.mjs todo-ui` prints each budget and exits non-zero over one. To raise a budget on
+  then `node scripts/checks/check-bundle-size.mjs todo-ui` prints each budget and exits non-zero over one. To raise a budget on
   purpose, edit the number and say why in the pull request. `lighthouserc.json` sets the Lighthouse floors CI enforces on
   the landing page (accessibility, best practices and SEO at 0.9; performance warns below 0.5).
 - **Content-Security-Policy.** The root route's `headers` send a per-request nonce policy (`src/lib/csp.ts`) plus

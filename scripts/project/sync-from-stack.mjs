@@ -1,9 +1,18 @@
+/**
+ * Copy the stack's kit paths into a project that follows the stack.
+ *
+ * The paths come from the project's `stack-sync.json`, and the npm package scope is rewritten on the way. `--check` exits
+ * non-zero when a kit file was hand-edited or is behind the stack and writes nothing; `--dry-run` lists what would change;
+ * `--force` overwrites files that were edited by hand.
+ *
+ * Used by: the `stack-sync` job of `.github/workflows/_verify.yml` (with `--check`), and you, in a synced project.
+ */
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join, matchesGlob, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { isHelpRequested, printHelp } from "./lib/help.mjs";
+import { isHelpRequested, printHelp } from "../lib/help.mjs";
 
 const HELP = {
 	description: "Copy the gentlemans-stack kit paths listed in stack-sync.json into this project, rewriting the package scope.",
@@ -14,7 +23,7 @@ const HELP = {
 		{ description: "Overwrite or delete kit files even when they were hand-edited since the last sync.", flag: "--force" },
 		{ description: "Path to the stack checkout (default: `stack` in stack-sync.json).", flag: "--stack <dir>" },
 	],
-	usage: "node scripts/sync-from-stack.mjs [--check | --dry-run] [--force] [--stack <dir>]",
+	usage: "node scripts/project/sync-from-stack.mjs [--check | --dry-run] [--force] [--stack <dir>]",
 };
 
 const args = process.argv.slice(2);
@@ -29,7 +38,7 @@ const dryRun = args.includes("--dry-run");
 const force = args.includes("--force");
 const stackArg = args.includes("--stack") ? args[args.indexOf("--stack") + 1] : undefined;
 
-const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
+const root = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..");
 const configPath = join(root, "stack-sync.json");
 const lockPath = join(root, "stack-sync.lock.json");
 
@@ -42,7 +51,7 @@ if (!existsSync(configPath)) {
 const config = JSON.parse(readFileSync(configPath, "utf8"));
 const lock = existsSync(lockPath) ? JSON.parse(readFileSync(lockPath, "utf8")) : { files: {} };
 const stackRoot = resolve(root, stackArg ?? config.stack ?? "");
-const hasStack = existsSync(join(stackRoot, "scripts/sync-from-stack.mjs"));
+const hasStack = existsSync(join(stackRoot, "scripts/project/sync-from-stack.mjs"));
 
 const sha = (buffer) => createHash("sha256").update(buffer).digest("hex");
 const readIfExists = (path) => (existsSync(path) ? readFileSync(path) : undefined);

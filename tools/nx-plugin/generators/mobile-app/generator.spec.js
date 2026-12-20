@@ -76,8 +76,8 @@ describe("mobileAppGenerator", () => {
 
 		const { targets } = readJson(tree, "apps/demo/project.json");
 		assert.equal(targets["generate-assets"].command, "node scripts/flutter/generate-assets.mjs {projectName} {args}");
-		assert.equal(targets.capture.command, "node scripts/flutter/capture.mjs {projectName} {args}");
-		assert.equal(targets["store-assets"].command, "node scripts/flutter/store-assets.mjs {projectName} {args}");
+		assert.equal(targets.capture.command, "pnpm nx run brand-assets:capture -- --app={projectName} {args}");
+		assert.equal(targets["store-assets"].command, "pnpm nx run brand-assets:store -- --app={projectName} {args}");
 
 		const capture = tree.read("apps/demo/integration_test/capture_test.dart", "utf8");
 		assert.ok(capture.includes("package:demo/main.dart"));

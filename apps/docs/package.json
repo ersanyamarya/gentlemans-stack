@@ -57,7 +57,7 @@
         ],
         "executor": "nx:run-commands",
         "options": {
-          "command": "node ../../scripts/serve-static.mjs dist/client /",
+          "command": "node ../../scripts/checks/serve-static.mjs dist/client /",
           "cwd": "apps/docs"
         }
       },

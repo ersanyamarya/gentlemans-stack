@@ -1,3 +1,8 @@
+/**
+ * Finds broken internal links and assets in a built static site: `findBrokenLinks` and `formatBroken`.
+ *
+ * Used by: `checks/check-built-links.mjs`.
+ */
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { join, posix, sep } from "node:path";
 

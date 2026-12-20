@@ -1,3 +1,11 @@
+/**
+ * Claude Code Stop hook that tidies the Flutter code an agent just changed.
+ *
+ * Finds the Flutter apps under `apps/` with uncommitted `.dart` changes, runs `dart format` and `dart fix` on the changed files
+ * only, then `flutter analyze` for that app. It never blocks the agent: problems are printed to stderr.
+ *
+ * Used by: the Stop hook in `.claude/settings.json`.
+ */
 import { spawnSync } from "node:child_process";
 import { existsSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";

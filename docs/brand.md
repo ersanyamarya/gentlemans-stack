@@ -121,14 +121,14 @@ with the mark.
 ## Using it in another project
 
 A project built on the stack keeps the same layout: replace `docs/brand/mark.svg` and `docs/brand/brand.identity.json`, add a
-`brand.targets.json` to each app that needs files, and run `pnpm brand`. `node scripts/init-project.mjs` renames the project's
+`brand.targets.json` to each app that needs files, and run `pnpm brand`. `node scripts/project/init-project.mjs` renames the project's
 text but does not redraw the logo, so replacing the mark is the step that makes the project look like yours.
 
 Any other project, whatever its stack, adopts the tool by syncing it. The recipe, proven on thirteen projects:
 
-1. **Sync.** A `stack-sync.json` with `paths` `scripts/lib/help.mjs`, `scripts/sync-from-stack.mjs` and `tools/brand-assets`,
+1. **Sync.** A `stack-sync.json` with `paths` `scripts/lib/help.mjs`, `scripts/project/sync-from-stack.mjs` and `tools/brand-assets`,
    `exclude` `tools/brand-assets/assets/source/**`, `replace` `"@gentlemans-stack/"` to the project's scope, and `stack` as the
-   relative path to the stack checkout. Copy the two scripts by hand once, then `node scripts/sync-from-stack.mjs`. After that
+   relative path to the stack checkout. Copy the two scripts by hand once, then `node scripts/project/sync-from-stack.mjs`. After that
    `--check` shows drift and the tool arrives as an unedited copy (the Flutter icon generator included).
 2. **Tokens.** `ui-libs/design-tokens/src/tokens.json` with `color.light` and `color.dark` (at least `accent`, `background` and
    `text`) and one `font` whose TTF files sit in `ui-libs/design-tokens/fonts/`. Take the values from the project's own palette.

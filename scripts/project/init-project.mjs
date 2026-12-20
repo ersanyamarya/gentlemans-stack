@@ -1,14 +1,23 @@
 #!/usr/bin/env node
 
-// Turn a fresh download of the stack into your own project: rename the scope, slug, display name, bundle id
-// and repo URLs, rename the two example apps, install, format and `git init`.
-//   npx tiged ersanyamarya/gentlemans-stack my-app && node my-app/scripts/init-project.mjs
+/**
+ * Turn a fresh download of the stack into your own project.
+ *
+ * Renames the scope, slug, display name, bundle id and repo URLs, renames the two example apps (or drops them), installs,
+ * formats and runs `git init`. It prompts for anything not given as a flag. For standalone projects only: renaming the scope ends
+ * `sync-from-stack` updates.
+ *
+ * Run it once, right after the download:
+ * `npx tiged ersanyamarya/gentlemans-stack my-app && node my-app/scripts/project/init-project.mjs`
+ *
+ * Used by: you, once, and the `setup-project` skill.
+ */
 import { execFileSync, spawnSync } from "node:child_process";
 import { existsSync, lstatSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { basename, dirname, join, resolve } from "node:path";
 import { createInterface } from "node:readline/promises";
 import { fileURLToPath } from "node:url";
-import { isHelpRequested, printHelp } from "./lib/help.mjs";
+import { isHelpRequested, printHelp } from "../lib/help.mjs";
 
 const HELP = {
 	description:
@@ -30,7 +39,7 @@ const HELP = {
 		{ description: "Print the plan and write nothing.", flag: "--dry-run" },
 		{ description: "Project root (default: the folder this script lives in).", flag: "--root <dir>" },
 	],
-	usage: "node scripts/init-project.mjs [--slug <s>] [--scope <s>] [--name <n>] [--org-id <id>] [--repo <o/n>] [--yes]",
+	usage: "node scripts/project/init-project.mjs [--slug <s>] [--scope <s>] [--name <n>] [--org-id <id>] [--repo <o/n>] [--yes]",
 };
 
 const args = process.argv.slice(2);
@@ -41,7 +50,7 @@ if (isHelpRequested(args)) {
 
 const flag = (option) => (args.includes(option) ? args[args.indexOf(option) + 1] : undefined);
 const has = (option) => args.includes(option);
-const root = resolve(flag("--root") ?? join(dirname(fileURLToPath(import.meta.url)), ".."));
+const root = resolve(flag("--root") ?? join(dirname(fileURLToPath(import.meta.url)), "..", ".."));
 const dryRun = has("--dry-run");
 const dropExample = has("--drop-example");
 const skipInstall = has("--skip-install");
@@ -65,7 +74,7 @@ const PATCH_PATH = /patches\/[^\s'"]+/u;
 const NON_WORD = /[^A-Za-z0-9]+(?<letter>.)?/gu;
 const MAX_BUFFER = 268_435_456;
 // Never rewritten: this script (its rule table holds the old names) and the skill that wraps it.
-const SKIP_FILES = [/^scripts\/init-project\.mjs$/u, /^\.claude\/skills\/setup-project\//u, /^\.trail\/cache\//u];
+const SKIP_FILES = [/^scripts\/project\/init-project\.mjs$/u, /^\.claude\/skills\/setup-project\//u, /^\.trail\/cache\//u];
 const SKIP_DIRS = new Set([".git", ".nx", "node_modules", "dist", ".dart_tool", "coverage", "out-tsc", "test-results"]);
 
 const fail = (message) => {
@@ -172,9 +181,9 @@ const eligible = () => listFiles().filter((file) => !SKIP_FILES.some((re) => re.
 
 const DOCS_DIR = "apps/docs";
 const DOCS_FILES = [
-	"scripts/serve-static.mjs",
-	"scripts/check-built-links.mjs",
-	"scripts/built-links.test.mjs",
+	"scripts/checks/serve-static.mjs",
+	"scripts/checks/check-built-links.mjs",
+	"scripts/checks/built-links.test.mjs",
 	"scripts/lib/built-links.mjs",
 	".github/workflows/docs.yml",
 ];
@@ -550,7 +559,7 @@ if (!skipInstall) {
 	fixed = run("pnpm", ["fix"]).status === 0 ? "ok" : "failed";
 }
 step("docs-lint");
-docsLint = run("node", ["scripts/docs-lint.mjs"]).status === 0 ? "ok" : "failed";
+docsLint = run("node", ["scripts/checks/docs-lint.mjs"]).status === 0 ? "ok" : "failed";
 if (has("--verify") && !skipInstall) {
 	step("pnpm typecheck");
 	typecheck = run("pnpm", ["typecheck"]).status === 0 ? "ok" : "failed";

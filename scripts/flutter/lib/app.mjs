@@ -1,3 +1,10 @@
+/**
+ * Resolves a Flutter app under `apps/` (folder, bundle ids, platforms) from its own files, so no script hardcodes an app.
+ *
+ * Also exports `REPO_ROOT`, `DEFAULT_APP`, `parseEnv` and `parseApp`.
+ *
+ * Used by: every script in `scripts/flutter/`.
+ */
 import { existsSync, readFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";

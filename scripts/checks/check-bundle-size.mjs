@@ -1,14 +1,22 @@
+/**
+ * Check an app's built files against its gzip size budget.
+ *
+ * Reads `apps/<app>/budget.json` (`{ dir, budgets: [{ name, glob, maxGzipKb, scope? }] }`, where `dir` is relative to the app).
+ * `scope` is `total` (the default: the files that match the glob are summed) or `each` (every file has its own limit).
+ *
+ * Used by: the budgets job of `.github/workflows/_budgets.yml`.
+ */
 import { existsSync, readFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { formatRows, measureBudgets } from "./lib/bundle-size.mjs";
-import { isHelpRequested, printHelp } from "./lib/help.mjs";
+import { formatRows, measureBudgets } from "../lib/bundle-size.mjs";
+import { isHelpRequested, printHelp } from "../lib/help.mjs";
 
 const HELP = {
 	description:
 		"Check an app's built files against its gzip size budget. Reads apps/<app>/budget.json: { dir, budgets: [{ name, glob, maxGzipKb, scope? }] }, where dir is relative to the app and scope is `total` (default) or `each`.",
 	options: [{ description: "Show this help message.", flag: "--help, -h" }],
-	usage: "node scripts/check-bundle-size.mjs <app>",
+	usage: "node scripts/checks/check-bundle-size.mjs <app>",
 };
 
 const args = process.argv.slice(2);
@@ -21,10 +29,10 @@ if (isHelpRequested(args)) {
 const [app] = args;
 
 if (!app) {
-	throw new Error("Usage: node scripts/check-bundle-size.mjs <app>");
+	throw new Error("Usage: node scripts/checks/check-bundle-size.mjs <app>");
 }
 
-const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
+const root = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..");
 const appDir = join(root, "apps", app);
 const budgetFile = join(appDir, "budget.json");
 

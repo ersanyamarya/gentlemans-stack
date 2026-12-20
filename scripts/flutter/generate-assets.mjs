@@ -1,3 +1,11 @@
+/**
+ * Regenerate a Flutter app's launcher icons and native splash screens from its artwork.
+ *
+ * Reads `assets/icon/`, `flutter_launcher_icons.yaml` and `flutter_native_splash.yaml`. It overwrites the committed platform
+ * files, so run it when the artwork changes, not on every build. A step whose YAML file is missing is skipped.
+ *
+ * Used by: the `generate-assets` target of every generated Flutter app.
+ */
 import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { DEFAULT_APP, parseApp } from "./lib/app.mjs";

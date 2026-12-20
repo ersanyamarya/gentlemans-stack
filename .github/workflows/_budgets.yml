@@ -32,7 +32,7 @@ jobs:
           node-version: ${{ inputs.node-version }}
           pnpm-version: ${{ inputs.pnpm-version }}
       - run: pnpm nx build ${{ inputs.app }}
-      - run: node scripts/check-bundle-size.mjs ${{ inputs.app }}
+      - run: node scripts/checks/check-bundle-size.mjs ${{ inputs.app }}
       - uses: treosh/lighthouse-ci-action@v13
         with:
           configPath: apps/${{ inputs.app }}/lighthouserc.json

@@ -1,14 +1,22 @@
+/**
+ * Bump one version across the monorepo in lockstep.
+ *
+ * Updates every Flutter app's `pubspec.yaml` (`x.y.z+build`, the build number goes up by one) and the root and every workspace
+ * `package.json` (`x.y.z`). The Flutter apps are the source of truth for the current version.
+ *
+ * Used by: `pnpm bump`, the first step of a release (see `docs/ci-cd.md`).
+ */
 import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, relative, resolve } from "node:path";
 import { createInterface } from "node:readline/promises";
 import { fileURLToPath } from "node:url";
-import { isHelpRequested, printHelp } from "./lib/help.mjs";
+import { isHelpRequested, printHelp } from "../lib/help.mjs";
 
 const VERSION_FIELD = /"version":\s*"/u;
 const PUBSPEC_LINE = /^version:.*$/mu;
 const PACKAGE_VERSION = /(?<before>"version":\s*")[^"]*(?<after>")/u;
 
-const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
+const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..");
 const LEVELS = ["major", "minor", "patch"];
 const PUBSPEC_VERSION = /^version:\s*(?<major>\d+)\.(?<minor>\d+)\.(?<patch>\d+)\+(?<build>\d+)\s*$/mu;
 

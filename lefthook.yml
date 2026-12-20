@@ -12,8 +12,12 @@ pre-commit:
         - "**/*.css"
       stage_fixed: true
     - name: docs-lint
-      run: node scripts/docs-lint.mjs
+      run: node scripts/checks/docs-lint.mjs
       glob: "**/*.md"
+    # docs/scripts.md is built from the header comment of every script.
+    - name: scripts-doc
+      run: node scripts/checks/scripts-doc.mjs
+      glob: "{scripts/**/*.mjs,docs/scripts.md}"
     # actionlint is not an npm package: install it once (`brew install actionlint`); without it this job is skipped.
     - name: actionlint
       run: actionlint
@@ -27,7 +31,7 @@ pre-push:
   jobs:
     # Reads the refs git is about to push and checks every v* tag against its versions and changelogs.
     - name: release tag
-      run: node scripts/release-plan.mjs --from-push
+      run: node scripts/release/release-plan.mjs --from-push
       use_stdin: true
     # Typecheck, Biome, IAM boundary, every build. About 25 seconds from a clean start, 5 with a warm Nx cache.
     - name: verify

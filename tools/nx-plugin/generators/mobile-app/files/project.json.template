@@ -84,12 +84,12 @@
       "dependsOn": ["pub-get"]
     },
     "capture": {
-      "command": "node scripts/flutter/capture.mjs {projectName} {args}",
+      "command": "pnpm nx run brand-assets:capture -- --app={projectName} {args}",
       "options": { "cwd": "{workspaceRoot}" },
       "dependsOn": ["pub-get", "design-tokens:generate"]
     },
     "store-assets": {
-      "command": "node scripts/flutter/store-assets.mjs {projectName} {args}",
+      "command": "pnpm nx run brand-assets:store -- --app={projectName} {args}",
       "options": { "cwd": "{workspaceRoot}" }
     },
     "rename-app": {

@@ -1,3 +1,10 @@
+/**
+ * Debug-build every platform a Flutter app has, to prove it still compiles.
+ *
+ * Builds the Android APK, iOS without codesigning, macOS and web, and stops at the first failure.
+ *
+ * Used by: the `build-check` target of every generated Flutter app.
+ */
 import { DEFAULT_APP, parseApp } from "./lib/app.mjs";
 import { run, step } from "./lib/devices.mjs";
 

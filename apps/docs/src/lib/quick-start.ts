@@ -1,6 +1,6 @@
 /**
  * The landing page's quick start: turn a project name into the commands that download and run the stack. Pure functions, so the
- * rules mirror `scripts/init-project.mjs` (its KEBAB, ORG_ID and REPO patterns and its defaults) and are easy to test.
+ * rules mirror `scripts/project/init-project.mjs` (its KEBAB, ORG_ID and REPO patterns and its defaults) and are easy to test.
  */
 
 export type Line = { comment?: boolean; text: string };
@@ -27,7 +27,7 @@ export const EMPTY_FIELDS: Fields = { displayName: "", orgId: "", repo: "", slug
 export const MAX_SLUG = 50;
 const MAX_DISPLAY_NAME = 60;
 
-// The same patterns as scripts/init-project.mjs.
+// The same patterns as scripts/project/init-project.mjs.
 const KEBAB = /^[a-z][a-z0-9-]*$/u;
 const ORG_ID = /^[a-z][a-z0-9]*(?:\.[a-z][a-z0-9]*)+$/u;
 const SHELL_SPECIAL = /[$`\\"!']/u;
@@ -95,7 +95,7 @@ export const buildQuickStart = (fields: Fields): QuickStart | undefined => {
 	const repo = fields.repo.trim();
 
 	const init = [
-		`node ${slug}/scripts/init-project.mjs --yes --slug ${slug} --name ${shellQuote(displayName)} --org-id ${orgId}`,
+		`node ${slug}/scripts/project/init-project.mjs --yes --slug ${slug} --name ${shellQuote(displayName)} --org-id ${orgId}`,
 		repo ? `--repo ${repo}` : "",
 	]
 		.filter(Boolean)

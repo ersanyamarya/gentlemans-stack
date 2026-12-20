@@ -41,7 +41,7 @@ jobs:
         with:
           save-store: true
           scope: docs
-      - run: node scripts/docs-lint.mjs
+      - run: node scripts/checks/docs-lint.mjs
       - name: Build the site and check its links
         env:
           # The Microsoft Clarity project ID is public (it ships in every page). A repository variable keeps it out of git.

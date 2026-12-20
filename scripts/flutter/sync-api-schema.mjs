@@ -1,3 +1,12 @@
+/**
+ * Fetch the backend OpenAPI documents a Flutter app reads and write them into the app.
+ *
+ * Drops the website-only operations (tag "Web") and writes `schemes/<name>.json`. The names come from the app's
+ * `swagger_parser.yaml`; without one it writes `schemes/openapi.json`. If the app uses `swagger_parser`, it also regenerates the
+ * Dart clients. The backends must be running.
+ *
+ * Used by: the opt-in `sync-api` target (the `--syncApi` flag of the `mobile-app` generator).
+ */
 import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { isHelpRequested, printHelp } from "../lib/help.mjs";

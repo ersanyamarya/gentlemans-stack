@@ -50,12 +50,12 @@ and GitHub repo, renames everything (the two example apps become `<name>-web-app
 stack's own docs site, installs, formats and starts a fresh git repository:
 
 ```bash
-npx tiged ersanyamarya/gentlemans-stack my-app && node my-app/scripts/init-project.mjs
+npx tiged ersanyamarya/gentlemans-stack my-app && node my-app/scripts/project/init-project.mjs
 ```
 
 Pass flags to skip the questions (`--slug`, `--scope`, `--name`, `--org-id`, `--repo`, or `--yes` for defaults),
 `--drop-example` to delete the Todo example instead, and `--dry-run` to print the plan first
-(`node scripts/init-project.mjs --help`). The [docs site](https://gentlemans-stack.sanyamarya.com/) has a version that
+(`node scripts/project/init-project.mjs --help`). The [docs site](https://gentlemans-stack.sanyamarya.com/) has a version that
 fills in the exact command for your project name. A `git clone` of the stack loses its history too (the script deletes
 `.git` when `origin` is the stack's repo; `--keep-git` and `--reset-git` override that). The project's own docs site
 comes back with `pnpm nx g @gentlemans-stack/nx-plugin:docs-site`. The result is a standalone project: renaming the
@@ -107,7 +107,7 @@ service into Mongo. Optional env vars: `OTEL_EXPORTER_OTLP_ENDPOINT`, `OTEL_SDK_
 1. Run the one-liner in Getting started for a standalone project, or clone this repo (or use it as a template) to stay
    synced with the stack.
 2. To stay synced, keep the `@gentlemans-stack/*` scope. Shared code reaches a product through
-   `node scripts/sync-from-stack.mjs --check` and the same command without `--check`; renaming the scope would cut that
+   `node scripts/project/sync-from-stack.mjs --check` and the same command without `--check`; renaming the scope would cut that
    link. The one-liner (or the `setup-project` skill) renames it for you, so it suits projects that take no further stack
    updates.
    A project takes only the kit it needs: `paths` in `stack-sync.json` lists the libraries, `exclude` drops one it replaces. Three
@@ -172,7 +172,7 @@ pnpm typecheck                                                # typecheck every 
 pnpm nx test <project>                                        # run a project's Vitest suite
 pnpm exec playwright install chromium                         # once per machine, for the e2e target
 pnpm nx run todo-ui:e2e                                       # Playwright e2e (needs Mongo, Redis, E2E_PASSWORD; it starts iam-service, todo-service and todo-ui); CI runs it on every pull request
-node scripts/check-bundle-size.mjs todo-ui                    # gzip size of the built todo-ui against its budget (after pnpm nx build todo-ui)
+node scripts/checks/check-bundle-size.mjs todo-ui                    # gzip size of the built todo-ui against its budget (after pnpm nx build todo-ui)
 pnpm nx build <project>                                       # build a service/app
 pnpm nx docker:build <service>                                # build the container image
 pnpm nx docker:run <service>                                  # run it locally (reads root .env)
@@ -191,8 +191,9 @@ pnpm nx run design-tokens:generate                            # regenerate web C
 pnpm nx run <mobile-app>:analyze|test|run                      # Flutter tasks run through Nx too
 pnpm sync:deploy-deps <project> [--check]                     # sync bundle-retained deps for a service
 pnpm check:iam-boundary                                       # fail if code outside iam-service reads Better Auth's collections
-node scripts/sync-from-stack.mjs [--check|--dry-run]          # in a project: copy kit paths from the stack (stack-sync.json)
-node scripts/docs-lint.mjs                                    # check doc headings, relative links and pnpm/node commands (template: docs/DOC_TEMPLATE.md)
+pnpm docs:scripts                                             # rebuild docs/scripts.md from the header comment of each script (pnpm check:scripts-doc checks it)
+node scripts/project/sync-from-stack.mjs [--check|--dry-run]          # in a project: copy kit paths from the stack (stack-sync.json)
+node scripts/checks/docs-lint.mjs                                    # check doc headings, relative links and pnpm/node commands (template: docs/DOC_TEMPLATE.md)
 pnpm check                                                    # Biome (ultracite) lint/format check
 pnpm fix                                                      # apply lint/format fixes
 pnpm clean                                                    # reset Nx cache + build/output dirs
@@ -224,8 +225,9 @@ apps/email-templates React Email authoring/preview workspace (welcome/notificati
 tools/nx-plugin      Generators: connector, model, contract, domain, deployable-service, deployable-web-app, mcp-server, mobile-app, docs-site
 tools/brand-assets Store screenshots, icons and website images rendered from HTML (Playwright + sharp)
 docs/               Architecture, guides, principles, stack, learnings, backlog, design tokens and Flutter targets (map: docs/README.md)
-scripts/             Node (.mjs) scripts: Docker build/run, dependency sync, IAM boundary check, version bump, kit sync into projects, docs lint,
-                     scripts/flutter/ device and release builds
+scripts/             Node (.mjs) scripts in folders: release/ (version bump, release plan), checks/ (docs lint, IAM boundary, bundle size,
+                     built links), docker/ (build, run, dependency sync), project/ (init, kit sync into projects), flutter/ (device and
+                     release builds), agent-hooks/ and lib/ (shared helpers)
 ```
 
 ## Deployment

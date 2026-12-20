@@ -6,7 +6,7 @@ argument-hint: "[project-slug]"
 
 # Set up a project from the stack
 
-The repo script `scripts/init-project.mjs` does the work: rename, example apps, install, format, `git init`. This skill
+The repo script `scripts/project/init-project.mjs` does the work: rename, example apps, install, format, `git init`. This skill
 asks the questions, runs it with flags (so it never prompts), and finishes what it reports. Humans without an agent run
 the same script from the one-liner in `README.md`.
 
@@ -28,7 +28,7 @@ the same script from the one-liner in `README.md`.
    - Never invent an org id or repo. Use `none` where the user has none.
 
 3. **Dry-run**
-   - Execute `node scripts/init-project.mjs --dry-run --slug <s> --scope <s> --name "<n>" --org-id <id> --repo <o/n> [--drop-example]`.
+   - Execute `node scripts/project/init-project.mjs --dry-run --slug <s> --scope <s> --name "<n>" --org-id <id> --repo <o/n> [--drop-example]`.
    - Read `replacements` (hits per rule), `leftovers` and `warnings`. Show the rules and counts, then ask for a go-ahead.
 
 4. **Run it**

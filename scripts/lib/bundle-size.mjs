@@ -1,3 +1,8 @@
+/**
+ * Measures the gzip size of built files against budgets: `measureBudgets` and `formatRows`.
+ *
+ * Used by: `checks/check-bundle-size.mjs`.
+ */
 import { globSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { gzipSync } from "node:zlib";

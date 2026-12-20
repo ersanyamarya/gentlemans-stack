@@ -1,13 +1,21 @@
+/**
+ * Fail when code outside `services/iam-service` reads Better Auth's collections.
+ *
+ * The collections are user, session, account, verification, twoFactor and passkey. Every other service asks IAM who the caller
+ * is instead (see `docs/identity.md`).
+ *
+ * Used by: `pnpm check:iam-boundary`, which `pnpm verify` runs.
+ */
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { isHelpRequested, printHelp } from "./lib/help.mjs";
+import { isHelpRequested, printHelp } from "../lib/help.mjs";
 
 const HELP = {
 	description:
 		"Fail when code outside services/iam-service reads Better Auth's collections (user, session, account, verification, twoFactor, passkey). Other services ask IAM who the caller is.",
 	options: [{ description: "Show this help message.", flag: "--help, -h" }],
-	usage: "node scripts/check-iam-boundary.mjs [root]",
+	usage: "node scripts/checks/check-iam-boundary.mjs [root]",
 };
 
 const args = process.argv.slice(2);
@@ -17,7 +25,7 @@ if (isHelpRequested(args)) {
 	process.exit(0);
 }
 
-const root = resolve(args.find((arg) => !arg.startsWith("-")) ?? join(dirname(fileURLToPath(import.meta.url)), ".."));
+const root = resolve(args.find((arg) => !arg.startsWith("-")) ?? join(dirname(fileURLToPath(import.meta.url)), "..", ".."));
 
 const AUTH_COLLECTIONS = "user|session|account|verification|twoFactor|passkey";
 // collection("user"), model("user"), `collection: "user"` in a schema option.

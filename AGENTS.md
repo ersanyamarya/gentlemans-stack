@@ -10,12 +10,13 @@ pnpm fix                          # format and lint (Biome via ultracite); a pre
 pnpm typecheck                    # all projects
 pnpm nx test <project>            # one project's tests
 pnpm nx affected -t typecheck,test
-pnpm verify                       # typecheck, check, IAM boundary check, build, bundle-dependency sync
-node scripts/docs-lint.mjs        # after any docs change
+pnpm verify                       # typecheck, check, IAM boundary check, scripts page check, build, bundle-dependency sync
+node scripts/checks/docs-lint.mjs        # after any docs change
+pnpm docs:scripts                 # rebuild docs/scripts.md after you add or change a script's header comment
 pnpm test:scripts                 # the node:test suites in scripts/ (CI runs them after pnpm verify)
-node scripts/release-plan.mjs v1.2.0 --ref HEAD   # dry run of a release: versions, changelogs, packages it would publish
+node scripts/release/release-plan.mjs v1.2.0 --ref HEAD   # dry run of a release: versions, changelogs, packages it would publish
 pnpm docs:build                   # the static docs site in apps/docs (docs:dev to preview; the maintainer publishes it)
-node scripts/init-project.mjs --help   # turn a fresh download into your own project (README, Getting started)
+node scripts/project/init-project.mjs --help   # turn a fresh download into your own project (README, Getting started)
 ```
 
 Run tasks through `pnpm nx`, and ask a generator before hand-copying code
@@ -67,6 +68,8 @@ New endpoint: model, then contract, then repository method, then handler, then t
   at the top of `.github/workflows/` (GitHub loads no subfolders), and thin entry workflows that call them. Every workflow
   sets `permissions: contents: read` and widens it per job; never use `pull_request_target`. Run `actionlint` before pushing.
   Pull requests restore caches and only `main` saves them ([docs/ci-cd.md](docs/ci-cd.md)).
+- **Commit messages**: `type(scope): Summary` (`feat`, `fix`, `docs`, `refactor`, `test`, `chore`, `ci`), imperative, first word
+  capitalized, no trailing period, and no emoji. Older commits start with one; new ones do not.
 - **Factory functions, never classes**. Write `createX(deps) => ({ …methods })`, with dependencies as a
   single named-params object.
 - **Brand source files live in `docs/brand/`**: `mark.svg` (a square with no padding) and `brand.identity.json` are the only hand-made brand files. `pnpm brand` draws the lockup, favicons, share cards, the React `LogoMark` and `LogoLockup`, the Storybook and API-reference icons and the Flutter icons from them, for every app that has a `brand.targets.json`; run it by hand, never in CI. Never edit a generated file, keep a copy of the logo in an app, or write a font name in code ([docs/brand/README.md](docs/brand/README.md)).
@@ -80,8 +83,8 @@ New endpoint: model, then contract, then repository method, then handler, then t
 - **Formatting**: tabs, 132-char lines, Biome via ultracite. A `lefthook` pre-commit hook runs
   `pnpm fix` automatically. Do not hand-format.
 - **Git hooks** (`lefthook.yml`) give fast feedback and CI stays the gate; `--no-verify` skips them. Pre-commit runs
-  `pnpm fix`, `docs-lint` when markdown is staged and `actionlint` when a workflow is staged (install it with
-  `brew install actionlint`; the job is skipped without it). Pre-push runs `scripts/release-plan.mjs --from-push`, which
+  `pnpm fix`, `docs-lint` when markdown is staged, `scripts-doc` when a script is staged and `actionlint` when a workflow is staged (install it with
+  `brew install actionlint`; the job is skipped without it). Pre-push runs `scripts/release/release-plan.mjs --from-push`, which
   rejects a pushed `v*` tag whose versions or changelogs are not ready, then `pnpm verify`, then the script tests when `scripts/` changed,
   then the tests of the projects the push affects (`nx affected` against `origin/main`). They check the working tree and take
   about 15 seconds.
@@ -124,6 +127,7 @@ Documentation is part of the change, not a follow-up:
 | `docs/ci-cd.md`               | A workflow, a job, a cache or a required check changes |
 | `docs/brand.md`, `docs/brand/README.md` | A brand source file or `pnpm brand` target is added, moved or removed, or the logo regeneration steps change |
 | `docs/generators.md`          | A generator or a generator flag is added or changed |
+| `docs/scripts.md`             | Never by hand: it is built from the header comment of each script under `scripts/`. Add or change the comment, then run `pnpm docs:scripts` |
 | `docs/adding-an-endpoint.md`  | The endpoint recipe changes |
 | `docs/adding-a-mobile-app.md` | The mobile-app generator or the rename steps change |
 | `README.md`                   | Setup steps, required env vars, commands, or the project layout changes           |
@@ -136,7 +140,7 @@ Documentation is part of the change, not a follow-up:
 State only what you have verified in the repo, with no invented version floors or commands. A stale
 instruction is worse than a missing one; delete rather than leave it dangling.
 
-Before you finish a docs change, run `node scripts/docs-lint.mjs` (required headings, relative links, and `pnpm` and `node` commands that still exist).
+Before you finish a docs change, run `node scripts/checks/docs-lint.mjs` (required headings, relative links, and `pnpm` and `node` commands that still exist).
 
 # General Guidelines for working with Nx
 

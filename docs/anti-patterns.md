@@ -22,7 +22,7 @@ Each entry has a rule, the place in the repo that shows it, how to spot a violat
 
 - Rule. One database is shared, but each domain owns its collections, and only IAM writes Better Auth's.
 - In this repo. Every service uses one `MONGO_URI` and one `gentlemans-stack` database, so a domain package owns the
-  collections for its entity and nothing else (see `domains/todo-domain`). `scripts/check-iam-boundary.mjs` fails when
+  collections for its entity and nothing else (see `domains/todo-domain`). `scripts/checks/check-iam-boundary.mjs` fails when
   another service names Better Auth's collections.
 - How to spot a violation. Two services write the same collection, or one domain package reads another's schema.
 - What to do instead. Ask the owner. Other services learn who the caller is through `createIamSessionAuthProvider`, which

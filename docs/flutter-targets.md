@@ -66,13 +66,14 @@ The three existing apps run the same `.mjs` scripts as the stack. Each keeps its
 
 ## Assets and store images
 
-Every generated app has these three targets (no flag), each a one-line call to a script that takes `--dry-run`:
+Every generated app has these three targets (no flag). `generate-assets` is a script that takes `--dry-run`; `capture` and
+`store-assets` call the `brand-assets` tool for the app, and the tool has no dry run:
 
-| Target | Script | Runs | Needs |
-| ------ | ------ | ---- | ----- |
+| Target | Command | Runs | Needs |
+| ------ | ------- | ---- | ----- |
 | `generate-assets` | `scripts/flutter/generate-assets.mjs` | `flutter_launcher_icons` and `flutter_native_splash` | The two YAML files (written by `pnpm brand`) and `assets/icon/light.png` |
-| `capture` | `scripts/flutter/capture.mjs` | `brand-assets:capture` (`flutter drive` on `integration_test/capture_test.dart`) | `apps/<app>/brand-assets.config.json`; booted simulators or this Mac |
-| `store-assets` | `scripts/flutter/store-assets.mjs` | `brand-assets:store` (cards, feature graphic, listing icons into `dist/<app>/store/`) | The config and the captures |
+| `capture` | `pnpm nx run brand-assets:capture -- --app=<app>` | `tools/brand-assets/capture.ts` (`flutter drive` on `integration_test/capture_test.dart`) | `apps/<app>/brand-assets.config.json`; booted simulators or this Mac |
+| `store-assets` | `pnpm nx run brand-assets:store -- --app=<app>` | `tools/brand-assets/store.ts` (cards, feature graphic, listing icons into `dist/<app>/store/`) | The config and the captures |
 
 `generate-assets` skips a step whose YAML is missing and exits 0, so an app without icons yet is not an error. It
 overwrites committed platform files, so run it when the artwork changes, not on every build. The generator also writes

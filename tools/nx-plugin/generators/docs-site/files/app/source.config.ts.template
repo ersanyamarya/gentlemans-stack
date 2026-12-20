@@ -8,7 +8,7 @@ import { remarkStripTitle } from "./src/lib/remark-strip-title";
 const REPO_ROOT = path.resolve("../..");
 const DOCS_DIR = <%- JSON.stringify(docsPath) %>;
 
-// The pages of <%= docsPath %>/ that go on the site, one list shared with scripts/docs-lint.mjs. Every listed page needs a
+// The pages of <%= docsPath %>/ that go on the site, one list shared with scripts/checks/docs-lint.mjs. Every listed page needs a
 // `title` and `description` in its frontmatter. src/lib/collections.ts repeats the list, because the Fumadocs macros need it
 // as literals; collections.spec.ts keeps the two equal.
 const DOCS_PAGES: string[] = sitePages;

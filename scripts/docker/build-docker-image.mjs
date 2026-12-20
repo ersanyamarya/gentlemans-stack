@@ -1,6 +1,15 @@
+/**
+ * Build, and optionally push, a service's Docker image.
+ *
+ * Tags the image `latest` and with the package version. Environment variables: `DOCKER_IMAGE_NAME` (the registry image name,
+ * which also enables pushing), `DOCKER_PUSH` (`true` to push), `DOCKER_PLATFORMS` (default `linux/amd64`) and `DOCKER_EXTRA_TAG`
+ * (one more tag, such as a commit SHA).
+ *
+ * Used by: the `docker:build` target of `todo-service`, `iam-service` and `todo-ui`.
+ */
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
-import { isHelpRequested, printHelp } from "./lib/help.mjs";
+import { isHelpRequested, printHelp } from "../lib/help.mjs";
 
 const HELP = {
 	description: "Build (and optionally push) a service's Docker image, tagged with `latest` and the package version.",
@@ -14,7 +23,7 @@ const HELP = {
 			flag: "DOCKER_EXTRA_TAG",
 		},
 	],
-	usage: "node scripts/build-docker-image.mjs <image-name>",
+	usage: "node scripts/docker/build-docker-image.mjs <image-name>",
 };
 
 if (isHelpRequested(process.argv.slice(2))) {
@@ -30,7 +39,7 @@ const extraTag = process.env.DOCKER_EXTRA_TAG;
 const multiPlatformBuilder = "gentlemans-stack-multiarch";
 
 if (!imageName) {
-	throw new Error("Usage: node scripts/build-docker-image.mjs <image-name>");
+	throw new Error("Usage: node scripts/docker/build-docker-image.mjs <image-name>");
 }
 
 if (shouldPush && !process.env.DOCKER_IMAGE_NAME) {

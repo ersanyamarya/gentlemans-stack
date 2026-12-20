@@ -1,8 +1,16 @@
+/**
+ * Keep a deployable project's `package.json` dependencies equal to what its build output actually requires.
+ *
+ * Reads the external modules the build output requires and writes any that are missing to `package.json`. `--check` exits
+ * non-zero instead of writing; `--skip-build` uses the existing build output instead of running `nx build`.
+ *
+ * Used by: `pnpm sync:deploy-deps <project>`, and the `sync-deploy-deps` target of the services, which `pnpm verify` runs.
+ */
 import { execFileSync } from "node:child_process";
 import { readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { builtinModules } from "node:module";
 import { join } from "node:path";
-import { isHelpRequested, printHelp } from "./lib/help.mjs";
+import { isHelpRequested, printHelp } from "../lib/help.mjs";
 
 const HELP = {
 	description: "Sync an Nx project's package.json dependencies with the external modules its build output actually requires.",

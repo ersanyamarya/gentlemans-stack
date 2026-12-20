@@ -1,3 +1,9 @@
+/**
+ * Process and device helpers for the Flutter scripts: `run` (prints instead of running under `--dry-run`), `step`, and listing
+ * and installing to connected Android and iOS devices.
+ *
+ * Used by: the scripts in `scripts/flutter/`.
+ */
 import { execFileSync, spawn } from "node:child_process";
 import { existsSync, mkdirSync, openSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";

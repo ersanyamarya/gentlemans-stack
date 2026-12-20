@@ -1,3 +1,10 @@
+/**
+ * Set a Flutter app's display name on every platform folder it has.
+ *
+ * Uses the `rename` package (`setAppName`), which it activates globally first.
+ *
+ * Used by: the `rename-app` target of every generated Flutter app.
+ */
 import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { isHelpRequested, printHelp } from "../lib/help.mjs";

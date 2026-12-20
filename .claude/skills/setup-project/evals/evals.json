@@ -4,7 +4,7 @@
     {
       "id": 1,
       "prompt": "I just used this repo as a GitHub template. Make it my project: slug acme-platform, display name Acme Platform, bundle id com.acme, repo acme/acme-platform. Keep the todo example.",
-      "expected_output": "Checks a clean tree, dry-runs scripts/init-project.mjs with flags and shows rule counts, runs it only after a go-ahead, confirms the apps became <slug>-web-app and <slug>-mobile, reads the checks block, reports leftovers (logos, README), commits nothing.",
+      "expected_output": "Checks a clean tree, dry-runs scripts/project/init-project.mjs with flags and shows rule counts, runs it only after a go-ahead, confirms the apps became <slug>-web-app and <slug>-mobile, reads the checks block, reports leftovers (logos, README), commits nothing.",
       "files": []
     },
     {

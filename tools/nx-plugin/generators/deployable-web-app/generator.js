@@ -345,12 +345,12 @@ const createAppPackage = ({ designSystem, projectName, projectRoot, usesOtel }) 
 				options: { command: "NODE_ENV=production vite build", cwd: projectRoot },
 			},
 			"docker:build": {
-				command: `node ../../scripts/build-docker-image.mjs ${projectName}`,
+				command: `node ../../scripts/docker/build-docker-image.mjs ${projectName}`,
 				dependsOn: ["build"],
 				options: { cwd: projectRoot },
 			},
 			"docker:run": {
-				command: `node ../../scripts/run-docker-image.mjs ${projectName}`,
+				command: `node ../../scripts/docker/run-docker-image.mjs ${projectName}`,
 				options: { cwd: projectRoot },
 			},
 			"generate-i18n": {

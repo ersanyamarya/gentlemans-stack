@@ -1,3 +1,10 @@
+/**
+ * Regenerate a Flutter app's Dart code once with `build_runner`.
+ *
+ * Covers `json_serializable` and similar generators. Needs `build_runner` in the app's `pubspec.yaml`.
+ *
+ * Used by: the opt-in `codegen` target (the `--codegen` flag of the `mobile-app` generator).
+ */
 import { DEFAULT_APP, parseApp } from "./lib/app.mjs";
 import { run, step } from "./lib/devices.mjs";
 

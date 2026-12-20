@@ -30,4 +30,4 @@ Generic skills come from agentry-labs, so this repo records the stack facts they
   `python3 ${CLAUDE_SKILL_DIR}/scripts/audit_logging.py apps/todo-mobile docs .claude/skills`.
 - **sync-docs-from-diff**: the "Keeping the docs current" table in `AGENTS.md` is the doc-ownership map it follows.
 - **run-fallow**: config is `.fallowrc.json`. Its `ignoreDependencies` are packages a service bundle keeps (see
-  `docs/learnings.md`); run `node scripts/sync-bundle-dependencies.mjs <service> --check` before removing one.
+  `docs/learnings.md`); run `node scripts/docker/sync-bundle-dependencies.mjs <service> --check` before removing one.

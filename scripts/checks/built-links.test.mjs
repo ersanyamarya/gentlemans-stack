@@ -3,7 +3,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { test } from "node:test";
-import { findBrokenLinks } from "./lib/built-links.mjs";
+import { findBrokenLinks } from "../lib/built-links.mjs";
 
 const BASE = "/gentlemans-stack/";
 

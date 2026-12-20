@@ -1,3 +1,11 @@
+/**
+ * Build the release store artifacts of a Flutter app.
+ *
+ * Builds an Android App Bundle (`.aab`), an iOS IPA and/or a Mac App Store package (`.pkg`), all obfuscated with split debug
+ * info. The artifacts are copied to `dist/<app>/release` and the symbols go to `dist/<app>/symbols`.
+ *
+ * Used by: the `bundle` target of every generated Flutter app.
+ */
 import { execFileSync } from "node:child_process";
 import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";

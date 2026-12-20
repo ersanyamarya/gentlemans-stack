@@ -1,0 +1,385 @@
+---
+title: Scripts
+description: Every script under scripts/, what it does, how to run it and what calls it, built from the comment at the top of each script.
+---
+
+# Scripts
+
+Every script under `scripts/` is plain Node (`.mjs`). Run it with `node <path>`, through the `pnpm` or Nx target named under
+"Used by", or with `--help` to see its options. A script that changes files takes `--dry-run` when a dry run makes sense.
+
+This page is generated from the comment at the top of each script. Edit that comment, then run `pnpm docs:scripts`;
+`pnpm verify` fails when the page is out of date.
+
+## All scripts
+
+| Group | Script | What it does |
+| ----- | ------ | ------------ |
+| Checks | [`check-built-links.mjs`](#scriptscheckscheck-built-linksmjs) | Fail when a built docs site has an internal link or asset that would answer 404 on GitHub Pages. |
+|  | [`check-bundle-size.mjs`](#scriptscheckscheck-bundle-sizemjs) | Check an app's built files against its gzip size budget. |
+|  | [`check-iam-boundary.mjs`](#scriptscheckscheck-iam-boundarymjs) | Fail when code outside `services/iam-service` reads Better Auth's collections. |
+|  | [`docs-lint.mjs`](#scriptschecksdocs-lintmjs) | Check that the docs keep the shared shape. |
+|  | [`scripts-doc.mjs`](#scriptschecksscripts-docmjs) | Build `docs/scripts.md`, the docs page that lists every script, from the comment at the top of each script. |
+|  | [`serve-static.mjs`](#scriptschecksserve-staticmjs) | Serve a static build under a base path the way GitHub Pages does. |
+| Release | [`bump-version.mjs`](#scriptsreleasebump-versionmjs) | Bump one version across the monorepo in lockstep. |
+|  | [`release-plan.mjs`](#scriptsreleaserelease-planmjs) | Check that a release tag is ready to publish and say which packages it publishes. |
+| Docker | [`build-docker-image.mjs`](#scriptsdockerbuild-docker-imagemjs) | Build, and optionally push, a service's Docker image. |
+|  | [`run-docker-image.mjs`](#scriptsdockerrun-docker-imagemjs) | Run a service's Docker image locally. |
+|  | [`sync-bundle-dependencies.mjs`](#scriptsdockersync-bundle-dependenciesmjs) | Keep a deployable project's `package.json` dependencies equal to what its build output actually requires. |
+| Project setup | [`init-project.mjs`](#scriptsprojectinit-projectmjs) | Turn a fresh download of the stack into your own project. |
+|  | [`sync-from-stack.mjs`](#scriptsprojectsync-from-stackmjs) | Copy the stack's kit paths into a project that follows the stack. |
+| Flutter | [`build-bundles.mjs`](#scriptsflutterbuild-bundlesmjs) | Build the release store artifacts of a Flutter app. |
+|  | [`build-check.mjs`](#scriptsflutterbuild-checkmjs) | Debug-build every platform a Flutter app has, to prove it still compiles. |
+|  | [`build-release.mjs`](#scriptsflutterbuild-releasemjs) | Build, install and launch a release build of a Flutter app on every connected device. |
+|  | [`bundle-fonts.mjs`](#scriptsflutterbundle-fontsmjs) | Replace the `google_fonts` package with fonts bundled in a Flutter app. |
+|  | [`codegen.mjs`](#scriptsfluttercodegenmjs) | Regenerate a Flutter app's Dart code once with `build_runner`. |
+|  | [`filter-app-spec.mjs`](#scriptsflutterfilter-app-specmjs) | Write an OpenAPI document without the website-only parts. |
+|  | [`generate-assets.mjs`](#scriptsfluttergenerate-assetsmjs) | Regenerate a Flutter app's launcher icons and native splash screens from its artwork. |
+|  | [`rename-app.mjs`](#scriptsflutterrename-appmjs) | Set a Flutter app's display name on every platform folder it has. |
+|  | [`run-all.mjs`](#scriptsflutterrun-allmjs) | Build, install and launch a debug build of a Flutter app on every connected device. |
+|  | [`sync-api-schema.mjs`](#scriptsfluttersync-api-schemamjs) | Fetch the backend OpenAPI documents a Flutter app reads and write them into the app. |
+| Agent hooks | [`flutter-stop.mjs`](#scriptsagent-hooksflutter-stopmjs) | Claude Code Stop hook that tidies the Flutter code an agent just changed. |
+
+## Checks
+
+Fail-fast checks that run in the git hooks and in CI.
+
+### `scripts/checks/check-built-links.mjs`
+
+Fail when a built docs site has an internal link or asset that would answer 404 on GitHub Pages.
+
+Walks the build output and reports a missing file or folder index, a path outside the base path, or a `#hash` with no matching
+id on the target page. External links are not checked. Run it after `pnpm docs:build`.
+
+```bash
+node scripts/checks/check-built-links.mjs [dist-dir] [base-path]
+```
+
+**Used by:** `pnpm docs:check-links`, which builds first. The docs-site generator copies it into new docs sites.
+
+### `scripts/checks/check-bundle-size.mjs`
+
+Check an app's built files against its gzip size budget.
+
+Reads `apps/<app>/budget.json` (`{ dir, budgets: [{ name, glob, maxGzipKb, scope? }] }`, where `dir` is relative to the app).
+`scope` is `total` (the default: the files that match the glob are summed) or `each` (every file has its own limit).
+
+```bash
+node scripts/checks/check-bundle-size.mjs <app>
+```
+
+**Used by:** the budgets job of `.github/workflows/_budgets.yml`.
+
+### `scripts/checks/check-iam-boundary.mjs`
+
+Fail when code outside `services/iam-service` reads Better Auth's collections.
+
+The collections are user, session, account, verification, twoFactor and passkey. Every other service asks IAM who the caller
+is instead (see `docs/identity.md`).
+
+```bash
+node scripts/checks/check-iam-boundary.mjs [root]
+```
+
+**Used by:** `pnpm check:iam-boundary`, which `pnpm verify` runs.
+
+### `scripts/checks/docs-lint.mjs`
+
+Check that the docs keep the shared shape.
+
+Checks the required headings in order (`docs/DOC_TEMPLATE.md`), that relative links resolve, and that the `pnpm` and `node`
+commands the docs mention still exist. Pages listed in an `apps/<app>/site-pages.json` also need frontmatter with `title` and
+`description`, and every item heading in `docs/backlog.md` must end in `(built)`, `(planned)` or `(not started)`.
+
+```bash
+node scripts/checks/docs-lint.mjs [root]
+```
+
+**Used by:** the pre-commit hook when markdown is staged, and the Docs workflow.
+
+### `scripts/checks/scripts-doc.mjs`
+
+Build `docs/scripts.md`, the docs page that lists every script, from the comment at the top of each script.
+
+The first paragraph of the comment is the summary, a final `Used by:` paragraph says who runs the script, and the usage line
+comes from the script's `usage:` help text. Without `--write` it only checks: it fails when the page is out of date, when a
+runnable script has no header comment, or when a script sits outside a known folder. Files in `lib/` and `*.test.mjs` are
+not listed.
+
+```bash
+node scripts/checks/scripts-doc.mjs [--write] [root]
+```
+
+**Used by:** `pnpm docs:scripts` (writes), `pnpm check:scripts-doc` (checks), `pnpm verify` and the pre-commit hook.
+
+### `scripts/checks/serve-static.mjs`
+
+Serve a static build under a base path the way GitHub Pages does.
+
+For local checks before a deploy: links and assets that work on the dev server can still fail under the base path. The port
+comes from `PORT` (default 4410).
+
+```bash
+node scripts/checks/serve-static.mjs <dir> <base-path>
+```
+
+**Used by:** the `serve-pages` target of `apps/docs`.
+
+## Release
+
+Version bump and release readiness.
+
+### `scripts/release/bump-version.mjs`
+
+Bump one version across the monorepo in lockstep.
+
+Updates every Flutter app's `pubspec.yaml` (`x.y.z+build`, the build number goes up by one) and the root and every workspace
+`package.json` (`x.y.z`). The Flutter apps are the source of truth for the current version.
+
+```bash
+pnpm bump [major|minor|patch] [--dry-run] [--yes]
+```
+
+**Used by:** `pnpm bump`, the first step of a release (see `docs/ci-cd.md`).
+
+### `scripts/release/release-plan.mjs`
+
+Check that a release tag is ready to publish and say which packages it publishes.
+
+Every publishable package (an Nx project tagged `publish:npm`) and the root `package.json` must carry the tag's version, and
+the root `CHANGELOG.md` must have an entry for it. A package is published when its own `CHANGELOG.md` has an entry for that
+version. Files are read from the git tag, not from the working tree.
+
+```bash
+node scripts/release/release-plan.mjs <v-tag> [--ref <ref>] [--registry] [--json]  |  node scripts/release/release-plan.mjs <v-tag> --notes  |  node scripts/release/release-plan.mjs --from-push
+```
+
+**Used by:** the pre-push hook (`--from-push`) and the Release workflow.
+
+## Docker
+
+Build and run service images, and keep their dependencies in sync.
+
+### `scripts/docker/build-docker-image.mjs`
+
+Build, and optionally push, a service's Docker image.
+
+Tags the image `latest` and with the package version. Environment variables: `DOCKER_IMAGE_NAME` (the registry image name,
+which also enables pushing), `DOCKER_PUSH` (`true` to push), `DOCKER_PLATFORMS` (default `linux/amd64`) and `DOCKER_EXTRA_TAG`
+(one more tag, such as a commit SHA).
+
+```bash
+node scripts/docker/build-docker-image.mjs <image-name>
+```
+
+**Used by:** the `docker:build` target of `todo-service`, `iam-service` and `todo-ui`.
+
+### `scripts/docker/run-docker-image.mjs`
+
+Run a service's Docker image locally.
+
+Publishes the service port (`<NAME>_API_PORT` from `.env`, else 3000) and loads the environment variables from `.env`.
+
+```bash
+node scripts/docker/run-docker-image.mjs <image-name>
+```
+
+**Used by:** the `docker:run` target of `todo-service`, `iam-service` and `todo-ui`.
+
+### `scripts/docker/sync-bundle-dependencies.mjs`
+
+Keep a deployable project's `package.json` dependencies equal to what its build output actually requires.
+
+Reads the external modules the build output requires and writes any that are missing to `package.json`. `--check` exits
+non-zero instead of writing; `--skip-build` uses the existing build output instead of running `nx build`.
+
+```bash
+pnpm sync:deploy-deps <nx-project-name> [--check] [--skip-build]
+```
+
+**Used by:** `pnpm sync:deploy-deps <project>`, and the `sync-deploy-deps` target of the services, which `pnpm verify` runs.
+
+## Project setup
+
+For a project made from the stack.
+
+### `scripts/project/init-project.mjs`
+
+Turn a fresh download of the stack into your own project.
+
+Renames the scope, slug, display name, bundle id and repo URLs, renames the two example apps (or drops them), installs,
+formats and runs `git init`. It prompts for anything not given as a flag. For standalone projects only: renaming the scope ends
+`sync-from-stack` updates.
+
+Run it once, right after the download:
+`npx tiged ersanyamarya/gentlemans-stack my-app && node my-app/scripts/project/init-project.mjs`
+
+```bash
+node scripts/project/init-project.mjs [--slug <s>] [--scope <s>] [--name <n>] [--org-id <id>] [--repo <o/n>] [--yes]
+```
+
+**Used by:** you, once, and the `setup-project` skill.
+
+### `scripts/project/sync-from-stack.mjs`
+
+Copy the stack's kit paths into a project that follows the stack.
+
+The paths come from the project's `stack-sync.json`, and the npm package scope is rewritten on the way. `--check` exits
+non-zero when a kit file was hand-edited or is behind the stack and writes nothing; `--dry-run` lists what would change;
+`--force` overwrites files that were edited by hand.
+
+```bash
+node scripts/project/sync-from-stack.mjs [--check | --dry-run] [--force] [--stack <dir>]
+```
+
+**Used by:** the `stack-sync` job of `.github/workflows/_verify.yml` (with `--check`), and you, in a synced project.
+
+## Flutter
+
+Targets of every generated Flutter app, run through Nx.
+
+### `scripts/flutter/build-bundles.mjs`
+
+Build the release store artifacts of a Flutter app.
+
+Builds an Android App Bundle (`.aab`), an iOS IPA and/or a Mac App Store package (`.pkg`), all obfuscated with split debug
+info. The artifacts are copied to `dist/<app>/release` and the symbols go to `dist/<app>/symbols`.
+
+```bash
+node scripts/flutter/build-bundles.mjs [app] [--appbundle] [--ipa] [--macos] [--all] [--dry-run]
+```
+
+**Used by:** the `bundle` target of every generated Flutter app.
+
+### `scripts/flutter/build-check.mjs`
+
+Debug-build every platform a Flutter app has, to prove it still compiles.
+
+Builds the Android APK, iOS without codesigning, macOS and web, and stops at the first failure.
+
+```bash
+node scripts/flutter/build-check.mjs [app] [--dry-run]
+```
+
+**Used by:** the `build-check` target of every generated Flutter app.
+
+### `scripts/flutter/build-release.mjs`
+
+Build, install and launch a release build of a Flutter app on every connected device.
+
+Targets every connected Android phone, iPhone and this Mac. A release build runs standalone, so you can unplug afterwards.
+macOS is installed to `~/Applications`, replacing any earlier copy.
+
+```bash
+node scripts/flutter/build-release.mjs [app]
+```
+
+**Used by:** the `build-release` target of every generated Flutter app.
+
+### `scripts/flutter/bundle-fonts.mjs`
+
+Replace the `google_fonts` package with fonts bundled in a Flutter app.
+
+Three commands: `scan` lists the `GoogleFonts` usages and weights as JSON; `fetch` downloads static TTFs from
+github.com/google/fonts into `assets/fonts` and prints the pubspec `fonts:` block; `verify` exits 1 while a `google_fonts`
+reference or a missing font asset remains. Editing the Dart files and the pubspec is left to the caller. Fonts the design tokens
+declare are copied by `design-tokens:generate`, not by this script.
+
+```bash
+node scripts/flutter/bundle-fonts.mjs <scan|fetch|verify> [app] [--family <dir> --weights 400,700 --italic]
+```
+
+**Used by:** you, or the `flutter-bundle-google-fonts` skill. It is not an Nx target.
+
+### `scripts/flutter/codegen.mjs`
+
+Regenerate a Flutter app's Dart code once with `build_runner`.
+
+Covers `json_serializable` and similar generators. Needs `build_runner` in the app's `pubspec.yaml`.
+
+```bash
+node scripts/flutter/codegen.mjs [app] [--dry-run]
+```
+
+**Used by:** the opt-in `codegen` target (the `--codegen` flag of the `mobile-app` generator).
+
+### `scripts/flutter/filter-app-spec.mjs`
+
+Write an OpenAPI document without the website-only parts.
+
+Drops the operations tagged "Web" and the schemas only they used, so a mobile app does not generate clients for them. The
+function `filterAppSpec` is also exported.
+
+```bash
+node scripts/flutter/filter-app-spec.mjs <input.json> <output.json>
+```
+
+**Used by:** `sync-api-schema.mjs`.
+
+### `scripts/flutter/generate-assets.mjs`
+
+Regenerate a Flutter app's launcher icons and native splash screens from its artwork.
+
+Reads `assets/icon/`, `flutter_launcher_icons.yaml` and `flutter_native_splash.yaml`. It overwrites the committed platform
+files, so run it when the artwork changes, not on every build. A step whose YAML file is missing is skipped.
+
+```bash
+node scripts/flutter/generate-assets.mjs [app] [--dry-run]
+```
+
+**Used by:** the `generate-assets` target of every generated Flutter app.
+
+### `scripts/flutter/rename-app.mjs`
+
+Set a Flutter app's display name on every platform folder it has.
+
+Uses the `rename` package (`setAppName`), which it activates globally first.
+
+```bash
+node scripts/flutter/rename-app.mjs [app] --name "<name>" [--dry-run]
+```
+
+**Used by:** the `rename-app` target of every generated Flutter app.
+
+### `scripts/flutter/run-all.mjs`
+
+Build, install and launch a debug build of a Flutter app on every connected device.
+
+Android goes through `adb`, iOS keeps `flutter run` alive in the background, and macOS opens the debug `.app`.
+
+```bash
+node scripts/flutter/run-all.mjs [app]
+```
+
+**Used by:** the `run-all` target of every generated Flutter app.
+
+### `scripts/flutter/sync-api-schema.mjs`
+
+Fetch the backend OpenAPI documents a Flutter app reads and write them into the app.
+
+Drops the website-only operations (tag "Web") and writes `schemes/<name>.json`. The names come from the app's
+`swagger_parser.yaml`; without one it writes `schemes/openapi.json`. If the app uses `swagger_parser`, it also regenerates the
+Dart clients. The backends must be running.
+
+```bash
+node scripts/flutter/sync-api-schema.mjs [app] [--url <name>=<url>]...
+```
+
+**Used by:** the opt-in `sync-api` target (the `--syncApi` flag of the `mobile-app` generator).
+
+## Agent hooks
+
+Hooks that coding agents run.
+
+### `scripts/agent-hooks/flutter-stop.mjs`
+
+Claude Code Stop hook that tidies the Flutter code an agent just changed.
+
+Finds the Flutter apps under `apps/` with uncommitted `.dart` changes, runs `dart format` and `dart fix` on the changed files
+only, then `flutter analyze` for that app. It never blocks the agent: problems are printed to stderr.
+
+```bash
+node scripts/agent-hooks/flutter-stop.mjs
+```
+
+**Used by:** the Stop hook in `.claude/settings.json`.

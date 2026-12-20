@@ -58,7 +58,7 @@ after(() => {
 test("--help prints the usage and exits 0", () => {
 	const result = run(process.cwd(), ["--help"]);
 	assert.equal(result.status, 0);
-	assert.ok(result.stdout.includes("Usage: node scripts/release-plan.mjs"), result.stdout);
+	assert.ok(result.stdout.includes("Usage: node scripts/release/release-plan.mjs"), result.stdout);
 });
 
 test("a ready release lists the package it publishes", () => {
@@ -154,7 +154,7 @@ test("--from-push fails the push when a pushed tag is not ready", () => {
 test("the usage error is clear with no tag", () => {
 	const result = run(makeRepo(GOOD), []);
 	assert.notEqual(result.status, 0);
-	assert.ok(result.stderr.includes("Usage: node scripts/release-plan.mjs"), result.stderr);
+	assert.ok(result.stderr.includes("Usage: node scripts/release/release-plan.mjs"), result.stderr);
 });
 
 const NOTES = "# Changelog\n\n## [Unreleased]\n\n## [1.2.3] - 2026-12-19\n\n### Added\n\n- Something.\n\n## [1.2.2]\n\n- Older.\n";
@@ -177,5 +177,5 @@ test("--notes fails when the entry is missing or empty", () => {
 test("--notes cannot be combined with --json", () => {
 	const result = run(makeRepo(GOOD), ["v1.2.3", "--notes", "--json"]);
 	assert.notEqual(result.status, 0);
-	assert.ok(result.stderr.includes("Usage: node scripts/release-plan.mjs"), result.stderr);
+	assert.ok(result.stderr.includes("Usage: node scripts/release/release-plan.mjs"), result.stderr);
 });

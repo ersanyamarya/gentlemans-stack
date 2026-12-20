@@ -25,7 +25,7 @@ no `.git`, so it only gets `git init`. Deleting `.git` cannot be undone, so neve
 
 ## What the script rewrites
 
-Tracked and new text files (never `pnpm-lock.yaml`, binaries, `.trail/cache`, `scripts/init-project.mjs` or this skill). One pass, longest match first:
+Tracked and new text files (never `pnpm-lock.yaml`, binaries, `.trail/cache`, `scripts/project/init-project.mjs` or this skill). One pass, longest match first:
 
 | Old text | New text |
 | --- | --- |

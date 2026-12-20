@@ -84,7 +84,7 @@ const STATUS = [
 const AI_COMMANDS = [
 	{ text: "pnpm nx g @gentlemans-stack/nx-plugin:<generator> --dry-run" },
 	{ text: "pnpm verify" },
-	{ text: "node scripts/docs-lint.mjs" },
+	{ text: "node scripts/checks/docs-lint.mjs" },
 ] as const;
 
 /** The files an assistant reads, as they sit in the repo. The notes repeat the copy beside them. */

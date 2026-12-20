@@ -32,7 +32,7 @@
 #   ./deploy-cloud-run.sh --dry-run todo-service
 #
 # Notes:
-#   - Images come from the core `docker:build` Nx target (scripts/build-docker-image.mjs); this script only pushes and deploys.
+#   - Images come from the core `docker:build` Nx target (scripts/docker/build-docker-image.mjs); this script only pushes and deploys.
 #   - Cloud Run publishes linux/amd64 only; multi-platform builds remain opt-in elsewhere.
 #   - Service configuration is a bash file that sets SERVICE_PORT, SERVICE_ALLOW_UNAUTHENTICATED, SERVICE_ENV_VARS,
 #     SERVICE_SECRET_REFS, SERVICE_FILE_SECRETS, SERVICE_ENV_SECRET_VALUES, SERVICE_SECRET_LABELS and SERVICE_SECRET_TAGS

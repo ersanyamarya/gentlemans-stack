@@ -62,7 +62,7 @@ The tools that build, check, generate and document the code. Each choice has fiv
   `platforms/` package, and only `services/` and `apps/` import a platform.
 - Other options. dependency-cruiser, Nx module boundary lint rules.
 - Trade-off. `.fallowrc.json` lists `ignoreDependencies` that a service bundle keeps, so check them with
-  `node scripts/sync-bundle-dependencies.mjs <service> --check` before removing one.
+  `node scripts/docker/sync-bundle-dependencies.mjs <service> --check` before removing one.
 - Status. Built.
 
 ### GitHub Actions

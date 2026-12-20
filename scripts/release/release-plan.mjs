@@ -1,8 +1,17 @@
+/**
+ * Check that a release tag is ready to publish and say which packages it publishes.
+ *
+ * Every publishable package (an Nx project tagged `publish:npm`) and the root `package.json` must carry the tag's version, and
+ * the root `CHANGELOG.md` must have an entry for it. A package is published when its own `CHANGELOG.md` has an entry for that
+ * version. Files are read from the git tag, not from the working tree.
+ *
+ * Used by: the pre-push hook (`--from-push`) and the Release workflow.
+ */
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { posix } from "node:path";
 import { parseArgs } from "node:util";
-import { isHelpRequested, printHelp } from "./lib/help.mjs";
+import { isHelpRequested, printHelp } from "../lib/help.mjs";
 
 const HELP = {
 	description:
@@ -16,7 +25,7 @@ const HELP = {
 		{ description: "Skip packages whose version is already on npm (needs network).", flag: "--registry" },
 	],
 	usage:
-		"node scripts/release-plan.mjs <v-tag> [--ref <ref>] [--registry] [--json]  |  node scripts/release-plan.mjs <v-tag> --notes  |  node scripts/release-plan.mjs --from-push",
+		"node scripts/release/release-plan.mjs <v-tag> [--ref <ref>] [--registry] [--json]  |  node scripts/release/release-plan.mjs <v-tag> --notes  |  node scripts/release/release-plan.mjs --from-push",
 };
 
 const PUBLISH_TAG = "publish:npm";
@@ -183,7 +192,7 @@ if (badUsage) {
 }
 if (values["from-push"] && process.stdin.isTTY) {
 	throw new Error(
-		"--from-push reads the refs git passes to a pre-push hook on stdin, so it waits forever in a terminal. To check a tag by hand, run: node scripts/release-plan.mjs <v-tag> [--ref HEAD]"
+		"--from-push reads the refs git passes to a pre-push hook on stdin, so it waits forever in a terminal. To check a tag by hand, run: node scripts/release/release-plan.mjs <v-tag> [--ref HEAD]"
 	);
 }
 if (values.notes) {

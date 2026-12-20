@@ -1,14 +1,23 @@
+/**
+ * Check that the docs keep the shared shape.
+ *
+ * Checks the required headings in order (`docs/DOC_TEMPLATE.md`), that relative links resolve, and that the `pnpm` and `node`
+ * commands the docs mention still exist. Pages listed in an `apps/<app>/site-pages.json` also need frontmatter with `title` and
+ * `description`, and every item heading in `docs/backlog.md` must end in `(built)`, `(planned)` or `(not started)`.
+ *
+ * Used by: the pre-commit hook when markdown is staged, and the Docs workflow.
+ */
 import { execFileSync } from "node:child_process";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { dirname, join, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
-import { isHelpRequested, printHelp } from "./lib/help.mjs";
+import { isHelpRequested, printHelp } from "../lib/help.mjs";
 
 const HELP = {
 	description:
 		"Check the shared doc shape from DOC_TEMPLATE.md: required headings in order, relative links that resolve, and pnpm/node commands that still exist. Pages listed in any apps/*/site-pages.json also need frontmatter with title and description (and a status of draft or verified when present), and every item heading in docs/backlog.md must end in (built), (planned) or (not started).",
 	options: [{ description: "Show this help message.", flag: "--help, -h" }],
-	usage: "node scripts/docs-lint.mjs [root]",
+	usage: "node scripts/checks/docs-lint.mjs [root]",
 };
 
 const args = process.argv.slice(2);
@@ -18,7 +27,7 @@ if (isHelpRequested(args)) {
 	process.exit(0);
 }
 
-const root = resolve(args.find((arg) => !arg.startsWith("-")) ?? join(dirname(fileURLToPath(import.meta.url)), ".."));
+const root = resolve(args.find((arg) => !arg.startsWith("-")) ?? join(dirname(fileURLToPath(import.meta.url)), "..", ".."));
 
 // Package READMEs live beside a package.json; apps under apps/ get the H1 check only.
 const SKIP_DIRS = new Set([

@@ -87,7 +87,7 @@ The static site at gentlemans-stack.sanyamarya.com, with status badges on roadma
   publish job installs dependencies it never uses. Add a filter input to `.github/actions/setup`
   (`--filter "<package>..."`), or run the jobs in a custom container image with the toolchain and dependencies baked in
   instead of the base Ubuntu runner.
-- **Check release readiness on pull requests.** `scripts/release-plan.mjs` already runs on a tag and in the pre-push hook. A
+- **Check release readiness on pull requests.** `scripts/release/release-plan.mjs` already runs on a tag and in the pre-push hook. A
   job that runs it for `v<root version>` when a pull request changes a version or a changelog would catch a bad bump before it
   is tagged. Add it after the first release, when the root and package versions agree.
 - **Warn about a forgotten changelog entry.** When two or more packages are published, warn when a skipped package has file
@@ -102,7 +102,7 @@ The static site at gentlemans-stack.sanyamarya.com, with status badges on roadma
 - **Publish the libs.** Publish `@gentlemans-stack/*` to npm and replace `sync-from-stack` with versioned dependencies.
   This also decides whether `design-tokens` and the web and mobile UI kits become standalone packages.
 - **A `gentlemans-stack` CLI** (init, add, update, doctor) that wraps the Nx generators and replaces the shell installer.
-  A `create-` wrapper would only download the stack and call `scripts/init-project.mjs`, which the README one-liner
+  A `create-` wrapper would only download the stack and call `scripts/project/init-project.mjs`, which the README one-liner
   already runs through `tiged`; wait until that one-liner has been used on a real project.
 - **More clouds.** `platforms/aws` and `platforms/azure`, and more `--deploy` targets. Only `platforms/gcp` exists.
 

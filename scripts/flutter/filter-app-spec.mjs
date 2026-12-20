@@ -1,3 +1,11 @@
+/**
+ * Write an OpenAPI document without the website-only parts.
+ *
+ * Drops the operations tagged "Web" and the schemas only they used, so a mobile app does not generate clients for them. The
+ * function `filterAppSpec` is also exported.
+ *
+ * Used by: `sync-api-schema.mjs`.
+ */
 import { readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { isHelpRequested, printHelp } from "../lib/help.mjs";

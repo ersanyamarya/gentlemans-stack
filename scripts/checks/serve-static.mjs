@@ -1,7 +1,15 @@
+/**
+ * Serve a static build under a base path the way GitHub Pages does.
+ *
+ * For local checks before a deploy: links and assets that work on the dev server can still fail under the base path. The port
+ * comes from `PORT` (default 4410).
+ *
+ * Used by: the `serve-pages` target of `apps/docs`.
+ */
 import { createReadStream, statSync } from "node:fs";
 import { createServer } from "node:http";
 import path from "node:path";
-import { isHelpRequested, printHelp } from "./lib/help.mjs";
+import { isHelpRequested, printHelp } from "../lib/help.mjs";
 
 const HELP = {
 	description: "Serve a static build under a base path the way GitHub Pages does, for local checks before a deploy.",
@@ -9,7 +17,7 @@ const HELP = {
 		{ description: "Show this help message.", flag: "--help, -h" },
 		{ description: "Port to listen on (default 4410).", flag: "PORT" },
 	],
-	usage: "node scripts/serve-static.mjs <dir> <base-path>",
+	usage: "node scripts/checks/serve-static.mjs <dir> <base-path>",
 };
 
 if (isHelpRequested(process.argv.slice(2))) {
@@ -20,11 +28,11 @@ if (isHelpRequested(process.argv.slice(2))) {
 const [, , dirArg, baseArg] = process.argv;
 
 if (!(dirArg && baseArg)) {
-	throw new Error("Usage: node scripts/serve-static.mjs <dir> <base-path>");
+	throw new Error("Usage: node scripts/checks/serve-static.mjs <dir> <base-path>");
 }
 
 const root = path.resolve(dirArg);
-const trimmedBase = baseArg.replace(/^\/+|\/+$/g, "");
+const trimmedBase = baseArg.replace(/^\/+|\/+$/gu, "");
 const base = trimmedBase ? `/${trimmedBase}/` : "/";
 const port = Number(process.env.PORT ?? 4410);
 

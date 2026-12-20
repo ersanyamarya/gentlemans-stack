@@ -40,7 +40,7 @@ and do not describe an endpoint as safe to retry unless you have checked it.
 
 - Rule. Each service and each user gets access to the data it needs and nothing more.
 - In this repo. Better Auth's collections hold password hashes, and only `services/iam-service` reads them. `pnpm
-  check:iam-boundary` runs `scripts/check-iam-boundary.mjs`, which fails when code outside that service names those
+  check:iam-boundary` runs `scripts/checks/check-iam-boundary.mjs`, which fails when code outside that service names those
   collections. `IAM_SERVICE_AUTH_DATABASE_NAME`, read in `services/iam-service/src/lib/config/index.ts`, puts them in their
   own database, so other services can be given a Mongo user with no access to it. When it is unset, everything shares one
   database, as the [IAM service README](../services/iam-service/README.md) says.

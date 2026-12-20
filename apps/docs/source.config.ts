@@ -9,7 +9,7 @@ import { remarkStripTitle } from "./src/lib/remark-strip-title";
 // Nx and Vite both run from apps/docs.
 const REPO_ROOT = path.resolve("../..");
 
-// The pages of docs/ that go on the site, one list shared with scripts/docs-lint.mjs. The plan, the template and the docs
+// The pages of docs/ that go on the site, one list shared with scripts/checks/docs-lint.mjs. The plan, the template and the docs
 // map stay off; every listed page needs a `title` and `description` in its frontmatter. src/lib/collections.ts repeats the list,
 // because the Fumadocs macros need it as literals; collections.spec.ts keeps the two equal.
 const DOCS_PAGES: string[] = sitePages;

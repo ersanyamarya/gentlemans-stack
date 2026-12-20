@@ -161,7 +161,7 @@ template imports its primitives from `react-email`, never from `@react-email/com
 `libs/server-setup/src/lib/brand-favicon.g.ts` is a kit file and also the backend favicon `pnpm brand` draws from each project's own
 mark. After a project ran `pnpm brand`, the sync saw it as hand-edited, and a forced sync would have put the stack's favicon back.
 List it under `exclude` in the project's `stack-sync.json`. A file excluded after an earlier sync still has a lock entry; the sync
-used to plan its deletion, and no longer does (`scripts/sync-from-stack.mjs` skips excluded paths). In a project synced before that
+used to plan its deletion, and no longer does (`scripts/project/sync-from-stack.mjs` skips excluded paths). In a project synced before that
 fix, delete the file's entry from `stack-sync.lock.json` once.
 
 ## 2026-12-14 — Web, Windows and macOS icons need `desktopTile`
@@ -350,13 +350,13 @@ so remove its entry when a hold is lifted. The `ultracite` 8 and Biome 2.6 hold 
 
 - **`title: Stack: tooling` breaks the docs site, and `docs-lint` still passes.** Fumadocs parses frontmatter as YAML, and
   an unquoted `: ` inside a value is a nested mapping, so every page of the dev server answers 500 with a
-  `YAMLParseError`. `scripts/docs-lint.mjs` reads frontmatter with a line regex, not a YAML parser, so it does not catch
+  `YAMLParseError`. `scripts/checks/docs-lint.mjs` reads frontmatter with a line regex, not a YAML parser, so it does not catch
   it. Write `title: "Stack: tooling"`.
 
 ## 2026-12-01 — Renaming the project: rewrite `pnpm-lock.yaml` too
 
 - **A renamed scope with the old lockfile makes pnpm re-resolve, and it picks older versions.** The install after
-  `scripts/init-project.mjs` renamed the scope took zod 4.5.4 instead of the locked 4.6.7, and `tsc` on the web app ran
+  `scripts/project/init-project.mjs` renamed the scope took zod 4.5.4 instead of the locked 4.6.7, and `tsc` on the web app ran
   out of memory (4 GB heap). With the lockfile rewritten the versions match and the typecheck passes. The script now rewrites the lockfile with the same rules and installs with
   `--frozen-lockfile`, so the versions stay exactly as locked.
 - **Removing the docs site makes pnpm re-resolve, and a hand-pruned lockfile does not fix it.** With the docs site's
@@ -525,7 +525,7 @@ Checked against better-auth 1.7.28.
 ## 2026-10-27 — Device frames: Duo captures and syncing new assets
 
 A Duo simulator has two displays, so `capture duo` and `capture duo-closed` both run on it: unfold or fold it first.
-`scripts/sync-from-stack.mjs` copies git-tracked files only: `git add -N` new assets before syncing.
+`scripts/project/sync-from-stack.mjs` copies git-tracked files only: `git add -N` new assets before syncing.
 
 ## 2026-10-19 — Tilted store cards are not byte-stable
 
@@ -540,7 +540,7 @@ Store cards with a tilted device (`variant` `left` or `right`) differ between ru
 
 ## 2026-10-19 — Docs lint skips `node ../` commands
 
-`scripts/docs-lint.mjs` skips `node` paths starting with `../` because they resolve from a `cd` earlier in the same
+`scripts/checks/docs-lint.mjs` skips `node` paths starting with `../` because they resolve from a `cd` earlier in the same
 block, which a static check cannot follow.
 
 ## 2026-10-19 — Error handling decisions
@@ -624,5 +624,5 @@ template that made new domains depend on packages the generated code never impor
 
 ## 2026-09-09 — Deploy dependencies and pnpm linking
 
-- A `deployable-service` esbuild bundle inlines every workspace lib it composes, but the Docker prune step reads only the service's own `package.json`. A package used only by a composed lib (`jose` via `libs/auth`) can be missing from the service's `dependencies`, and the gap surfaces only when the pruned image runs (`MODULE_NOT_FOUND`). `scripts/sync-bundle-dependencies.mjs --check` scans the compiled bundle for retained `require()` calls; the generated `sync-deploy-deps` target runs it (`pnpm nx run <service>:sync-deploy-deps`).
+- A `deployable-service` esbuild bundle inlines every workspace lib it composes, but the Docker prune step reads only the service's own `package.json`. A package used only by a composed lib (`jose` via `libs/auth`) can be missing from the service's `dependencies`, and the gap surfaces only when the pruned image runs (`MODULE_NOT_FOUND`). `scripts/docker/sync-bundle-dependencies.mjs --check` scans the compiled bundle for retained `require()` calls; the generated `sync-deploy-deps` target runs it (`pnpm nx run <service>:sync-deploy-deps`).
 - pnpm's strict linking already fails `typecheck`/build for a lib that imports an undeclared package, so no extra tooling is needed for that case.

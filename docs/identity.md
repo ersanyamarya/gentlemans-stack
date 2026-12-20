@@ -49,7 +49,7 @@ never reads its user data.
 - `models/workspace-model/src/workspace-model.ts` defines the roles and the intents each role may perform.
 - `domains/workspace-domain` stores workspaces, members and invitations. todo-service reads it only to find a member's role.
 - `libs/auth` holds `createIamSessionAuthProvider`, `createAuthenticateMiddleware` and `createRequireIntent`.
-- `scripts/check-iam-boundary.mjs`, run by `pnpm check:iam-boundary`, fails when code outside iam-service names Better
+- `scripts/checks/check-iam-boundary.mjs`, run by `pnpm check:iam-boundary`, fails when code outside iam-service names Better
   Auth's collections.
 
 ## Rules

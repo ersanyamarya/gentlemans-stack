@@ -4,7 +4,7 @@ import { z } from "zod";
 import { referenceTitle } from "./reference-title";
 
 // The Fumadocs macros read `dir` and `files` statically, so the page list is written out here. It must equal site-pages.json,
-// the list `scripts/docs-lint.mjs` checks; `collections.spec.ts` fails when the two differ.
+// the list `scripts/checks/docs-lint.mjs` checks; `collections.spec.ts` fails when the two differ.
 const docsSchema = pageSchema.extend({ status: z.enum(["draft", "verified"]).optional() });
 
 export const docs = defineDocs({
@@ -25,6 +25,7 @@ export const docs = defineDocs({
 			"adding-an-endpoint.md",
 			"adding-a-mobile-app.md",
 			"generators.md",
+			"scripts.md",
 			"deploy-fly.md",
 			"flutter-targets.md",
 			"brand.md",

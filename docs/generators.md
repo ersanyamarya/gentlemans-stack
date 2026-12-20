@@ -60,5 +60,5 @@ Markdown in `--docsPath` in place, and lists pages with a `title` in their front
 | `--designSystem=<name>\|none` | `design-system` when `ui-libs/design-system` exists | The `ui-libs/*` package whose styles the site imports. |
 
 It also adds the `docs:build`, `docs:dev` and `docs:check-links` root scripts, the root `devDependencies` and pnpm catalog
-entries the site needs, and `scripts/serve-static.mjs` and `scripts/check-built-links.mjs` when they are missing. The file
+entries the site needs, and `scripts/checks/serve-static.mjs` and `scripts/checks/check-built-links.mjs` when they are missing. The file
 list is at the top of `tools/nx-plugin/generators/docs-site/generator.js`.

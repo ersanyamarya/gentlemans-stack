@@ -19,6 +19,7 @@ this way, and Project.
 | How do I add an endpoint? | [adding-an-endpoint.md](adding-an-endpoint.md) |
 | How do I add a Flutter app? | [adding-a-mobile-app.md](adding-a-mobile-app.md), then [flutter-targets.md](flutter-targets.md) |
 | Which generator creates what, with which flags? | [generators.md](generators.md) |
+| Which script does what, and what runs it? | [scripts.md](scripts.md), generated from the comment at the top of each script |
 | What ideas is the stack built on? | [principles.md](principles.md), then [code-design.md](code-design.md), [correctness.md](correctness.md) and [anti-patterns.md](anti-patterns.md) |
 | Why was a library or tool chosen? | [stack.md](stack.md), with one sub-page per area |
 | What tool quirk or root cause will trip me up? | [learnings.md](learnings.md) |

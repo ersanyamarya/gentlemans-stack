@@ -2,7 +2,7 @@ name: Release
 
 # Push a tag v<version> to publish every publishable package that has a CHANGELOG.md entry for that version and to create
 # the GitHub release page from the root CHANGELOG.md. The tag must equal the version in the root and in every publishable
-# package.json (`pnpm bump`). scripts/release-plan.mjs decides what is published; the same script checks the tag in the
+# package.json (`pnpm bump`). scripts/release/release-plan.mjs decides what is published; the same script checks the tag in the
 # pre-push hook. Run it by hand (Actions, Run workflow, a tag name) to rehearse: it plans, builds and does a dry run, and
 # publishes nothing. Publishing uses npm trusted publishing (OIDC), so there is no npm token: each package needs a trusted
 # publisher for this workflow file on npmjs.com; see "Releasing" in docs/ci-cd.md.
@@ -47,13 +47,13 @@ jobs:
             flags+=(--ref HEAD)
           fi
           status=0
-          node scripts/release-plan.mjs "$TAG" "${flags[@]}" > "$RUNNER_TEMP/plan.txt" 2>&1 || status=$?
+          node scripts/release/release-plan.mjs "$TAG" "${flags[@]}" > "$RUNNER_TEMP/plan.txt" 2>&1 || status=$?
           cat "$RUNNER_TEMP/plan.txt"
           { echo '```'; cat "$RUNNER_TEMP/plan.txt"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
           if [ "$status" -ne 0 ]; then
             exit "$status"
           fi
-          node scripts/release-plan.mjs "$TAG" "${flags[@]}" --json > "$RUNNER_TEMP/plan.json"
+          node scripts/release/release-plan.mjs "$TAG" "${flags[@]}" --json > "$RUNNER_TEMP/plan.json"
           projects=$(node -p 'JSON.parse(require("fs").readFileSync(process.argv[1], "utf8")).selected.map((p) => p.project).join(",")' "$RUNNER_TEMP/plan.json")
           echo "projects=$projects" >> "$GITHUB_OUTPUT"
           if [ -z "$projects" ]; then
@@ -103,7 +103,7 @@ jobs:
             echo "The release $TAG already exists."
             exit 0
           fi
-          node scripts/release-plan.mjs "$TAG" --notes > "$RUNNER_TEMP/notes.md"
+          node scripts/release/release-plan.mjs "$TAG" --notes > "$RUNNER_TEMP/notes.md"
           flags=()
           case "$TAG" in
             *-*) flags+=(--prerelease) ;;

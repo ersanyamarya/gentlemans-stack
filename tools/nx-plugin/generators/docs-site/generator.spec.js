@@ -244,7 +244,7 @@ describe("docsSiteGenerator", () => {
 			"fumadocs-ui",
 			"zod",
 		]);
-		for (const script of ["serve-static.mjs", "check-built-links.mjs", "lib/built-links.mjs", "lib/help.mjs"]) {
+		for (const script of ["checks/serve-static.mjs", "checks/check-built-links.mjs", "lib/built-links.mjs", "lib/help.mjs"]) {
 			assert.ok(tree.exists(`scripts/${script}`), script);
 		}
 	});
@@ -274,14 +274,14 @@ describe("docsSiteGenerator", () => {
 			packageJson: read(tree, "package.json"),
 			yaml: read(tree, "pnpm-workspace.yaml"),
 		};
-		tree.write("scripts/serve-static.mjs", "// local edit\n");
+		tree.write("scripts/checks/serve-static.mjs", "// local edit\n");
 		await docsSiteGenerator(tree, { name: "guide", repo: "me/handbook" });
 
 		assert.equal(read(tree, "package.json"), snapshot.packageJson);
 		assert.equal(read(tree, "pnpm-workspace.yaml"), snapshot.yaml);
 		assert.equal(read(tree, ".gitignore"), snapshot.gitignore);
 		assert.equal(read(tree, ".fallowrc.json"), snapshot.fallow);
-		assert.equal(read(tree, "scripts/serve-static.mjs"), "// local edit\n");
+		assert.equal(read(tree, "scripts/checks/serve-static.mjs"), "// local edit\n");
 		assert.equal(readJson(tree, "package.json").scripts["docs:build"], "pnpm nx run docs:build");
 		assert.equal(countOf(read(tree, "pnpm-workspace.yaml"), "patchedDependencies:"), 1);
 		assert.equal(readJson(tree, "tsconfig.json").references.filter(({ path }) => path === "./apps/guide").length, 1);

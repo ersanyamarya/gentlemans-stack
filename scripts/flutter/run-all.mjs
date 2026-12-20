@@ -1,3 +1,10 @@
+/**
+ * Build, install and launch a debug build of a Flutter app on every connected device.
+ *
+ * Android goes through `adb`, iOS keeps `flutter run` alive in the background, and macOS opens the debug `.app`.
+ *
+ * Used by: the `run-all` target of every generated Flutter app.
+ */
 import { join } from "node:path";
 import { DEFAULT_APP, parseApp } from "./lib/app.mjs";
 import { connectedDevices, installAndroid, launchAndroid, quitMacos, run, startIosDebugRun, step } from "./lib/devices.mjs";

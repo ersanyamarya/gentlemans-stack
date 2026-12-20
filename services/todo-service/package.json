@@ -103,7 +103,7 @@
         ]
       },
       "docker:build": {
-        "command": "node ../../scripts/build-docker-image.mjs todo-service",
+        "command": "node ../../scripts/docker/build-docker-image.mjs todo-service",
         "dependsOn": [
           "build",
           "prune"
@@ -113,7 +113,7 @@
         }
       },
       "docker:run": {
-        "command": "node ../../scripts/run-docker-image.mjs todo-service",
+        "command": "node ../../scripts/docker/run-docker-image.mjs todo-service",
         "options": {
           "cwd": "services/todo-service"
         }
@@ -140,7 +140,7 @@
         ]
       },
       "sync-deploy-deps": {
-        "command": "node scripts/sync-bundle-dependencies.mjs todo-service --check --skip-build",
+        "command": "node scripts/docker/sync-bundle-dependencies.mjs todo-service --check --skip-build",
         "dependsOn": [
           "build"
         ]

@@ -1,7 +1,7 @@
 /**
  * docs-site: a static Fumadocs documentation site (TanStack Start, prerendered, GitHub Pages) at apps/<name>.
  *
- * Root files and keys this generator touches. `scripts/init-project.mjs` removes the stack's own docs site by this list, so keep
+ * Root files and keys this generator touches. `scripts/project/init-project.mjs` removes the stack's own docs site by this list, so keep
  * the two in step. Every edit is additive and idempotent: an existing key, line or file is left as it is.
  *
  * - package.json
@@ -17,7 +17,7 @@
  * - patches/@tanstack__start-static-server-functions@<version>.patch (only for a non-root base)
  * - tsconfig.json: references gets ./apps/<name>
  * - .fallowrc.json: ignoreDependencies gets fumadocs-ui and @tanstack/start-static-server-functions
- * - scripts/serve-static.mjs, scripts/check-built-links.mjs, scripts/lib/built-links.mjs, scripts/lib/help.mjs (only when missing)
+ * - scripts/checks/serve-static.mjs, scripts/checks/check-built-links.mjs, scripts/lib/built-links.mjs, scripts/lib/help.mjs (only when missing)
  * - <docsPath>/meta.json, and <docsPath>/index.md when the folder has no page with a title (only when missing)
  *
  * It does not touch nx.json (the Vite and Vitest plugins infer the dev and test targets) or the root README.
@@ -165,7 +165,7 @@ const createAppPackage = ({ base, designSystem, docsPath, projectName, projectRo
 				continuous: true,
 				dependsOn: ["build"],
 				executor: "nx:run-commands",
-				options: { command: `node ../../scripts/serve-static.mjs dist/client ${base}`, cwd: projectRoot },
+				options: { command: `node ../../scripts/checks/serve-static.mjs dist/client ${base}`, cwd: projectRoot },
 			},
 			test: { options: { command: "vitest run --passWithNoTests", cwd: projectRoot } },
 			typecheck: {
@@ -260,7 +260,7 @@ const rootScripts = (options) => {
 	const { base, projectName, projectRoot } = options;
 	return {
 		"docs:build": `pnpm nx run ${projectName}:build`,
-		"docs:check-links": `pnpm docs:build && node scripts/check-built-links.mjs ${projectRoot}/dist/client ${base}`,
+		"docs:check-links": `pnpm docs:build && node scripts/checks/check-built-links.mjs ${projectRoot}/dist/client ${base}`,
 		"docs:dev": `pnpm nx run ${projectName}:dev`,
 	};
 };
@@ -373,7 +373,7 @@ const updateRootFiles = (tree, options) => {
 	if (!isRootBase) {
 		copyIfMissing(tree, PATCH_PATH, "patches/start-static-server-functions.patch");
 	}
-	for (const script of ["serve-static.mjs", "check-built-links.mjs", "lib/built-links.mjs", "lib/help.mjs"]) {
+	for (const script of ["checks/serve-static.mjs", "checks/check-built-links.mjs", "lib/built-links.mjs", "lib/help.mjs"]) {
 		copyIfMissing(tree, `scripts/${script}`, `scripts/${script}`);
 	}
 	if (tree.exists(".fallowrc.json")) {

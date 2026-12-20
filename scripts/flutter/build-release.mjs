@@ -1,3 +1,11 @@
+/**
+ * Build, install and launch a release build of a Flutter app on every connected device.
+ *
+ * Targets every connected Android phone, iPhone and this Mac. A release build runs standalone, so you can unplug afterwards.
+ * macOS is installed to `~/Applications`, replacing any earlier copy.
+ *
+ * Used by: the `build-release` target of every generated Flutter app.
+ */
 import { mkdirSync, rmSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";

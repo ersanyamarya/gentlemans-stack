@@ -61,7 +61,7 @@ describe("buildQuickStart", () => {
 	it("builds the default commands", () => {
 		expect(texts()).toEqual([
 			[
-				'npx tiged ersanyamarya/gentlemans-stack my-app && node my-app/scripts/init-project.mjs --yes --slug my-app --name "My App" --org-id com.myapp',
+				'npx tiged ersanyamarya/gentlemans-stack my-app && node my-app/scripts/project/init-project.mjs --yes --slug my-app --name "My App" --org-id com.myapp',
 			],
 			["cd my-app", "cp .env.example .env", "pnpm infra:up"],
 			["pnpm nx serve iam-service"],
@@ -77,7 +77,7 @@ describe("buildQuickStart", () => {
 	it("follows the name, and adds --repo only when set", () => {
 		const [download, first] = texts({ displayName: "", orgId: "", repo: "acme/shop", slug: "Shop Front" });
 		expect(download?.[0]).toBe(
-			'npx tiged ersanyamarya/gentlemans-stack shop-front && node shop-front/scripts/init-project.mjs --yes --slug shop-front --name "Shop Front" --org-id com.shopfront --repo acme/shop'
+			'npx tiged ersanyamarya/gentlemans-stack shop-front && node shop-front/scripts/project/init-project.mjs --yes --slug shop-front --name "Shop Front" --org-id com.shopfront --repo acme/shop'
 		);
 		expect(first?.[0]).toBe("cd shop-front");
 	});

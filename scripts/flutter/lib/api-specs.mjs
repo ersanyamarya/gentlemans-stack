@@ -1,3 +1,9 @@
+/**
+ * Where a Flutter app's OpenAPI documents come from: the default URLs, the spec names in `swagger_parser.yaml` and the `--url`
+ * overrides.
+ *
+ * Used by: `sync-api-schema.mjs`.
+ */
 /** Where each named spec is fetched from when no `--url` overrides it. `openapi` is the single-spec layout. */
 export const DEFAULT_SPEC_URLS = {
 	iam: "http://localhost:33001/openapi.json",
