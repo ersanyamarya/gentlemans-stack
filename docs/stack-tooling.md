@@ -116,6 +116,11 @@ holds no app data and every app gets the same output. The schema and an example 
   again).
 - Trade-off. Layouts are a fixed set in `lib/store-design.ts`, so a new layout is a tool change for every app. iPad, Mac
   and Play tablet are optional `store.slots`. Android video (adb, scrcpy, a foreground-service flow) is out of scope.
+- Kit. The same package exports `@gentlemans-stack/brand-assets/kit` (`loadBrand`, `renderCards`, `withRenderer`,
+  `recolorMark`) for image generators in other projects. Cards draw with a built-in layout, `text` or `phones`, or with a
+  project's own layout module (`{ "module": "./layout.mjs" }`); see the [tool's README](../tools/brand-assets/README.md#cards-and-layouts).
+  The arya-folio portfolio is the first consumer outside the stack; it links the built package through a local
+  `file:` dependency.
 - Status. Built.
 
 ### Brand assets from one mark

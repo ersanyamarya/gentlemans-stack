@@ -12,6 +12,15 @@ one approach beat another go to trail (`trail note`, saved in `.trail/learnings/
 New entries go at the top. Keep each one short: what was learned, and why it matters. Delete an entry once the code or
 another doc states it or it stops being true.
 
+## 2026-12-22 — `brand-assets` with bun and Node: copies and import rules
+
+- `bun install` copies a `file:` folder into `node_modules` instead of linking it: the result is a real directory, not a
+  symlink. After a rebuild of the package, the consumer still runs the old code until you run
+  `rm -rf node_modules/@gentlemans-stack/brand-assets && bun install`.
+- Node, unlike bun, runs a project's layout module as written (checked on Node 26). A relative import needs its extension
+  (`./helper.ts`), and a JSON import needs `with { type: "json" }`. The CLI adds a hint for a missing extension
+  (`ERR_MODULE_NOT_FOUND`), but not for the JSON attribute, which fails with `ERR_IMPORT_ATTRIBUTE_MISSING`.
+
 ## 2026-12-18 — Publishing `brand-assets`: test the tarball in an empty folder
 
 - The tool only worked in this repo's layout. It read `ui-libs/design-tokens/src/tokens.json` and `.../fonts` from five hardcoded

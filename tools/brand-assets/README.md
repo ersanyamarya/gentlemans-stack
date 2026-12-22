@@ -105,7 +105,7 @@ What the store, website and YouTube commands need beyond the files above:
 | Logo SVG | `docs/brand/mark.svg` | Read from the brand identity, not the app config. `website` draws the favicons from it. |
 | Capture test files | `integration_test/capture_test.dart`, `test_driver/integration_test.dart` | Written by the `mobile-app` generator (a later step). |
 | Simulators, Mac | Booted iPhone and iPad simulators; Xcode; Flutter | `capture` drives each device in `capture.devices`. |
-| Chromium | `pnpm nx run brand-assets:install-browser` in this repo, `npx playwright-core install chromium` elsewhere (once) | The `shareCard` and `banner` targets, `store`, `website`, `youtube` and the kit's `withRenderer` render in it. No other target runs it. |
+| Chromium | `pnpm nx run brand-assets:install-browser` in this repo, `npx playwright-core install chromium` elsewhere (once; with pnpm see [Troubleshooting](#troubleshooting)) | The `cards`, `shareCard` and `banner` targets, `store`, `website`, `youtube` and the kit's `withRenderer` and `renderCards` render in it. No other target runs it. |
 
 `--app=<name>` picks the app under `apps/`; it can be left out while only one app has a config.
 
@@ -170,7 +170,8 @@ entry is one typeface and the files that hold it:
 
 The name in the lockup is drawn from the identity's font token: the heaviest `normal` file that is a `.ttf` or `.otf` (a range
 counts as its upper bound), because opentype.js cannot read WOFF2. A font with no such file fails with its token name. A
-variable font is drawn at its default instance, whatever its `weight` says. Colour and font token names are checked
+variable font is drawn at its default instance, whatever its `weight` says, which can look light: for a bold name, add a
+static bold `.ttf` with the higher weight. Colour and font token names are checked
 when the brand loads: a name that `tokens.json` lacks fails with the names it has.
 
 ### Using it outside the stack
@@ -729,7 +730,7 @@ each example shown in this README is compared with the file, and each example la
 | `Card <file>: the layout <path> has no default export` | The module has no default export, or it is not a function. |
 | `Card <file>: the layout failed:` | The layout threw. The rest is its own message. |
 | `Card <file>: the layout returned <type>, not an HTML string.` | A layout returned something other than a string. |
-| `The text layout's data is not valid:` | A `data` field is missing or unknown (also for `phones`). |
+| `The text layout's data is not valid:` | A `data` field is missing or unknown (also for `phones`). From `renderCards` or a card list it follows `the layout failed:`, as does an unknown token name. |
 | `Card <file>: the layout module <path> is outside the project` | A `cards` target points at a module above the project root. |
 
 A layout module is code. It runs with your permissions when you run `brand-assets brand` or your script, like any other
@@ -904,8 +905,8 @@ const png = await withRenderer({ height: 396, scale: 2, settleMs: 600, width: 15
 ### `recolorMark({ colors, mark })`
 
 Returns the mark with its placeholder fills replaced (black by `ink`, red by `accent`, blue by `secondary`, green by
-`tertiary`) and its `width` and `height` attributes dropped, so CSS sizes it. A placeholder whose colour is not given
-keeps its placeholder fill.
+`tertiary`) and its `width` and `height` attributes dropped, so CSS sizes it. `ink` and `accent` are required. A
+`secondary` or `tertiary` placeholder whose colour is not given keeps its placeholder fill.
 
 - `colors`: `{ accent, ink, secondary?, tertiary? }`, CSS colours.
 - `mark`: the mark's SVG source, such as `brand.mark`.
@@ -969,3 +970,95 @@ given as absolute `file://` URLs.
 
 A layout module (`layout: { module }`) has the layout as its **default export**, in a `.mjs`, `.js` or erasable-syntax
 `.ts` file.
+
+## Recipes
+
+Each recipe assumes the brand files of the [Quick start](#quick-start). Run the commands and scripts from the project root.
+
+### An Open Graph card for a site without Flutter
+
+No `apps/` folder is needed. One run writes every target of every `brand.targets.json` in the project, so the
+Quick start's logo and favicons are written again along with the card. If your tokens are not in `ui-libs/design-tokens`, set the `tokens` key in
+`brand.identity.json` ([Using it outside the stack](#using-it-outside-the-stack)). Then add `brand.targets.json` at the
+project root:
+
+```json
+{
+  "targets": {
+    "cards": [
+      {
+        "data": { "address": "acme.example", "headline": "Good manners for AI-native code." },
+        "file": "static/og.png",
+        "layout": "text",
+        "size": { "height": 630, "scale": 1, "width": 1200 }
+      }
+    ]
+  }
+}
+```
+
+```bash
+npx playwright-core install chromium   # once
+npx brand-assets brand
+```
+
+### One card per page, from a list
+
+The list is code, so call `renderCards` from your own script instead of writing each card in JSON.
+[`examples/kit-script.mjs`](#custom-layouts) draws one card per post with a custom layout. Put
+`custom-layout.mjs` next to the script: it loads the layout from its own folder.
+
+### The mark in another colour
+
+`recolorMark` returns SVG. The mark has no `width` or `height`, so set them before you rasterize it, here with `sharp`
+(add it to your project: `npm i -D sharp`).
+
+```js
+import path from "node:path";
+import { loadBrand, recolorMark } from "@gentlemans-stack/brand-assets/kit";
+import sharp from "sharp";
+
+const brand = loadBrand({
+	fontsDir: path.resolve("design/fonts"),
+	identityFile: path.resolve("docs/brand/brand.identity.json"),
+	tokensFile: path.resolve("design/tokens.json"),
+});
+
+const svg = recolorMark({ colors: { accent: "#c026d3", ink: "#c026d3" }, mark: brand.mark });
+await sharp(Buffer.from(svg.replace("<svg ", '<svg width="1024" height="1024" ')))
+	.png({ compressionLevel: 9 })
+	.toFile("mark-pink.png");
+```
+
+### A smaller PNG
+
+A card takes sharp's `png()` options. Setting `quality`, `effort` or `colours` switches on a palette of at most 256
+colours, which is lossy and suits flat type and graphics:
+
+```json
+{
+  "data": { "headline": "Hello" },
+  "file": "static/og.png",
+  "layout": "text",
+  "png": { "effort": 8, "palette": true, "quality": 90 }
+}
+```
+
+Look at gradients and photos before you keep it. With `withRenderer` the screenshot is yours, so encode it as you like.
+
+## Troubleshooting
+
+| What you see | What to do |
+|---|---|
+| `brand.identity.json: font "…" is not in tokens.json (…)` or `No font token "…"` | Use one of the names listed in the message, or add the font under `font` in `tokens.json`. |
+| `brand.font: no font token "…" in …` | Same, for `brand.font` in an app's `brand-assets.config.json`. |
+| `data.fonts.…: no font token` or `data.colors.…: no colour token` | A card's `data` names a token that `tokens.json` lacks. The message lists the known ones. |
+| `ENOENT: no such file or directory, open '…ttf'` | `tokens.json` names a font file that is not in the fonts folder. Add the file or fix the name. |
+| `brand.identity.json: tokens.… is not a file` or `is not a directory` | Set `tokens.file` and `tokens.fonts` in `brand.identity.json`, relative to the project root. |
+| `Missing … capture(s) for …` | `store` and `website` read screen captures. Run `brand-assets capture` first. |
+| `browserType.launch: Executable doesn't exist at …` | Chromium is not downloaded. Run `npx playwright-core install chromium` (`pnpm nx run brand-assets:install-browser` in the stack). Run it again after an update of the package. Playwright's own box suggests `npx playwright install`; use the command here, which matches the installed version. |
+| `npx playwright-core`: command not found | pnpm does not link a dependency's commands. Run `pnpm dlx playwright-core@<version> install chromium`, with the version `pnpm why playwright-core` prints. |
+| `Card …: cannot load the layout …` or `the layout failed` | See [Errors](#errors) and [Which files Node can load](#which-files-node-can-load). |
+| `No docs/brand/brand.identity.json above …` | Run inside the project, or pass `--root=<folder>`. |
+
+For the stack trace of a CLI error, set `BRAND_ASSETS_DEBUG=1`.
