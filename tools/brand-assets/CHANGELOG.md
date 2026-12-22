@@ -4,6 +4,20 @@ All notable changes to `@gentlemans-stack/brand-assets` are listed here, newest 
 [Keep a Changelog](https://keepachangelog.com/en/1.0.0/). A release publishes this package only when it has an entry for
 the release version.
 
+## 1.2.0 (2026-12-22)
+
+### Added
+
+- `@gentlemans-stack/brand-assets/kit`: `loadBrand`, `withRenderer`, `recolorMark` and `renderCards`, with type declarations.
+- `cards` in `brand.targets.json`: images drawn by the built-in `text` or `phones` layout, or by a layout module in the project, with the brand's fonts and colours injected as CSS.
+- `examples/` with a custom layout, a targets file and a kit script.
+- Font tokens accept variable fonts (a `weight` range such as `"400 800"`), `style: "italic"` and WOFF2 files.
+- README sections for cards and layouts, custom layouts, the API, recipes and troubleshooting.
+
+### Changed
+
+- `shareCard` is drawn by the `text` layout. Its text is now plain text: HTML in `headline` and the other fields is shown as written instead of being inserted as markup.
+
 ## 1.1.0 (2026-12-19)
 
 ### Added

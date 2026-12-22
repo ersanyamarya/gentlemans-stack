@@ -4,6 +4,18 @@ What each release of the stack contains, newest first; the text under a version 
 format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/). Every publishable package keeps its own
 `CHANGELOG.md` and is published only when it has an entry for the release version (see [docs/ci-cd.md](docs/ci-cd.md#releasing)).
 
+## 1.2.0 (2026-12-22)
+
+### Added
+
+- `brand-assets` is now also a library: `@gentlemans-stack/brand-assets/kit` loads the brand, renders HTML to PNG, recolours the mark and draws cards from your own scripts.
+- A `cards` target in `brand.targets.json` draws any number of images with a built-in `text` or `phones` layout, or with a layout module of your own.
+
+### Changed
+
+- `scripts/` is grouped by purpose (`checks/`, `release/`, `docker/`, `project/`, `flutter/`, `agent-hooks/`), and the docs site has a page built from each script's header comment. A project that syncs from the stack has to update paths that point at the old flat folder.
+- Releases publish to npm with trusted publishing instead of an `NPM_TOKEN`.
+
 ## 1.1.0 (2026-12-19)
 
 First tagged release of the stack.
