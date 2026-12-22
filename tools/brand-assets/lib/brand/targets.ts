@@ -81,7 +81,7 @@ export const storybook = async (ctx: TargetContext, options: StorybookOptions): 
 	const [favicon] = await favicons(ctx, { dir: "." });
 	const [sans, mono] = [tokenFont(ctx.repoRoot, "sans"), tokenFont(ctx.repoRoot, "mono")];
 	const faces = [sans, mono].flatMap(({ family, files }) =>
-		files.map(({ file, weight }) => ({ family, file: file.replace(".ttf", ".woff2"), weight }))
+		files.map(({ file, style, weight }) => ({ family, file: file.replace(".ttf", ".woff2"), style, weight }))
 	);
 	const brand = { fontBase: `"${sans.family}", sans-serif`, fontCode: `"${mono.family}", monospace`, name: ctx.identity.name };
 	return [

@@ -20,7 +20,13 @@ export type StorybookOptions = z.infer<typeof storybookOptions>;
 const escapeHtml = (text: string): string =>
 	text.replaceAll("&", "&amp;").replaceAll('"', "&quot;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
 
-export type Face = { readonly family: string; readonly file: string; readonly weight: number };
+export type Face = {
+	readonly family: string;
+	readonly file: string;
+	readonly style?: "italic" | "normal";
+	/** A number, or a range such as `"400 800"` for a variable font. */
+	readonly weight: number | string;
+};
 
 /** manager-head.html: a `<style>` with the font faces, then the meta and link tags. */
 export const storybookHead = ({
@@ -34,8 +40,8 @@ export const storybookHead = ({
 }): string => {
 	const css = faces
 		.map(
-			({ family, file, weight }) =>
-				`@font-face{font-family:"${family}";font-weight:${weight};src:url(./fonts/${file}) format("woff2")}`
+			({ family, file, style, weight }) =>
+				`@font-face{font-family:"${family}";${style === "italic" ? "font-style:italic;" : ""}font-weight:${weight};src:url(./fonts/${file}) format("woff2")}`
 		)
 		.join("\n");
 	const meta = (attribute: "name" | "property", key: string, value: string | undefined): readonly string[] =>

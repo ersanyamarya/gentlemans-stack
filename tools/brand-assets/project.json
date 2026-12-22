@@ -77,6 +77,13 @@
       "options": {
         "command": "node tools/brand-assets/scripts/build-npm.mjs"
       }
+    },
+    "kit-smoke": {
+      "executor": "nx:run-commands",
+      "dependsOn": ["build"],
+      "options": {
+        "command": "node tools/brand-assets/scripts/kit-smoke.mjs"
+      }
     }
   }
 }

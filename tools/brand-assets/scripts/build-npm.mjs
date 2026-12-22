@@ -1,8 +1,13 @@
 // Builds the publishable npm package in tools/brand-assets/dist-npm: the compiled JavaScript (tsc keeps the lib/ and
 // assets/ layout so `new URL("../assets/...", import.meta.url)` still resolves), the schemas, README and a generated
 // package.json with concrete dependency versions. Publish from that folder.
+//
+// The package has two entry points: the `brand-assets` bin and the `./kit` export (`dist-npm/lib/kit.js` with its type
+// declarations). The `exports` map lists only those, so a deep import such as `lib/render.js` fails with
+// ERR_PACKAGE_PATH_NOT_EXPORTED. tsc rewrites `.ts` import specifiers to `.js` in the JavaScript it emits but not in the
+// `.d.ts` files, so this script rewrites those too. A folder `examples/` is copied when it exists.
 import { spawnSync } from "node:child_process";
-import { chmodSync, cpSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { chmodSync, cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -33,9 +38,23 @@ if (tsc.status !== 0) {
 	process.exit(tsc.status ?? 1);
 }
 
+// tsc leaves `.ts` specifiers in declaration files; a consumer's compiler would not find them.
+for (const entry of readdirSync(outDir, { recursive: true, withFileTypes: true })) {
+	if (entry.isFile() && entry.name.endsWith(".d.ts")) {
+		const file = join(entry.parentPath, entry.name);
+		const text = readFileSync(file, "utf8");
+		const fixed = text.replaceAll(/(?<specifier>from "\.{1,2}\/[^"]+)\.ts"/gu, '$<specifier>.js"');
+		if (fixed !== text) {
+			writeFileSync(file, fixed);
+		}
+	}
+}
 // Compiled lib/device-frame.js resolves ../assets/ from dist-npm/lib -> dist-npm/assets.
 cpSync(join(packageDir, "assets"), join(outDir, "assets"), { recursive: true });
 cpSync(join(packageDir, "schemas"), join(outDir, "schemas"), { recursive: true });
+if (existsSync(join(packageDir, "examples"))) {
+	cpSync(join(packageDir, "examples"), join(outDir, "examples"), { recursive: true });
+}
 cpSync(join(packageDir, "README.md"), join(outDir, "README.md"));
 cpSync(join(packageDir, "..", "..", "LICENSE"), join(outDir, "LICENSE"));
 
@@ -49,7 +68,8 @@ const publishManifest = {
 	dependencies: Object.fromEntries(RUNTIME.map((name) => [name, installed(name)])),
 	description: "Generates brand files, Flutter icons and store, website and YouTube images from docs/brand and each app's config",
 	engines: { node: ">=22.18" },
-	files: ["*.js", "assets", "lib", "schemas", "README.md", "LICENSE"],
+	exports: { "./kit": { default: "./lib/kit.js", types: "./lib/kit.d.ts" } },
+	files: ["*.js", "assets", "examples", "lib", "schemas", "README.md", "LICENSE"],
 	homepage: "https://github.com/ersanyamarya/gentlemans-stack/tree/main/tools/brand-assets#readme",
 	keywords: ["brand", "images", "app-store", "screenshots", "flutter"],
 	license: "MIT",

@@ -5,8 +5,8 @@
 import fs from "node:fs";
 import path from "node:path";
 import { z } from "zod";
-import type { Tokens } from "../kit/tokens.ts";
-import { fontFacesOf, readTokensFile } from "../kit/tokens.ts";
+import type { TokenFontEntry, Tokens } from "../kit/tokens.ts";
+import { fontFacesOf, lockupFontFile, readTokensFile } from "../kit/tokens.ts";
 import { usedRoles } from "./mark.ts";
 
 export const BRAND_DIR = "docs/brand";
@@ -66,8 +66,8 @@ export type TokenFont = {
 	/** `@font-face` rules for every bundled weight, files inlined, so a render never reaches for a hosted font. */
 	readonly css: string;
 	readonly family: string;
-	/** The bundled weights, as file names in the tokens fonts folder (TTF; the WOFF2 sits beside each). */
-	readonly files: readonly { readonly file: string; readonly weight: number }[];
+	/** The bundled files, as names in the tokens fonts folder (TTF; the WOFF2 sits beside each), with weight and style. */
+	readonly files: TokenFontEntry["files"];
 };
 
 export type TokenPaths = {
@@ -143,7 +143,12 @@ export const readIdentityFiles = ({ fontsDir, identityFile, tokensFile }: Identi
 	if (!family) {
 		throw new Error(`brand.identity.json: font "${config.font}" is not in tokens.json (${Object.keys(tokens.font).join(", ")}).`);
 	}
-	const [bold] = [...family.files].sort((a, b) => b.weight - a.weight);
+	const bold = lockupFontFile(family);
+	if (!bold) {
+		throw new Error(
+			`tokens.json: font "${config.font}" has no normal-style .ttf or .otf file to draw the name with (opentype.js cannot read WOFF2).`
+		);
+	}
 	const tone = (name: "dark" | "light"): IdentityColors => {
 		const colors = tokens.color[name];
 		const pick = (key: string): string => {
@@ -174,7 +179,7 @@ export const readIdentityFiles = ({ fontsDir, identityFile, tokensFile }: Identi
 		accentToken: config.colors.accent,
 		dark: tone("dark"),
 		fontToken: config.font,
-		fontFile: path.join(fontsDir, bold?.file ?? ""),
+		fontFile: path.join(fontsDir, bold.file),
 		light: tone("light"),
 		mark: markSvg,
 		name: config.name,

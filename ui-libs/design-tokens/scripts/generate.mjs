@@ -62,7 +62,7 @@ const fontFaces = fonts
 	.flatMap((font) => font.files.map((f) => ({ ...f, family: font.family })))
 	.map(
 		(f) =>
-			`@font-face {\n\tfont-display: swap;\n\tfont-family: "${f.family}";\n\tfont-style: normal;\n\tfont-weight: ${f.weight};\n\tsrc: url("../../../design-tokens/fonts/${toWoff2(f.file)}") format("woff2");\n}\n`
+			`@font-face {\n\tfont-display: swap;\n\tfont-family: "${f.family}";\n\tfont-style: ${f.style ?? "normal"};\n\tfont-weight: ${f.weight};\n\tsrc: url("../../../design-tokens/fonts/${toWoff2(f.file)}") format("woff2");\n}\n`
 	)
 	.join("\n");
 const { durationMs, easing } = tokens.motion;

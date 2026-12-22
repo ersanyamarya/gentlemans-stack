@@ -8,207 +8,120 @@ so re-run a command after a UI or brand change.
 
 The brand command's `flutterMark` and `composeMark` targets write the mark as source code. `flutterMark` takes `{ "className": "BrandMark", "file": "lib/ui/brand_mark.g.dart" }`: the class name and a path ending in `.g.dart`. `composeMark` takes `{ "functionName": "brandMark", "file": "app/src/main/java/.../BrandMark.kt", "package": "com.example.ui" }`: a lowerCamel function name, a `.kt` path and a Kotlin package. Both take one colour parameter per role the mark uses.
 
-## API
 
-The CLI is the main interface; its commands are under [Commands](#commands). For image generators in other projects the
-package also exports a small library, `@gentlemans-stack/brand-assets/kit`. It is the same code the CLI runs, and every
-path it takes is explicit: it never assumes the `apps/<app>/` or `docs/brand/` layout.
+## Quick start
 
-```ts
-import { loadBrand, recolorMark, renderCards, withRenderer } from "@gentlemans-stack/brand-assets/kit";
+This takes a project from nothing to its first generated brand files: the logo, lockup, wordmark and favicons. It needs Node
+22.18 or newer. Inside this repository there is nothing to install: run `pnpm brand` from the repo root and read on from
+[Configuration](#configuration).
+
+**1. Install it** in the project that holds the brand.
+
+```bash
+pnpm add -D @gentlemans-stack/brand-assets   # or: npm i -D @gentlemans-stack/brand-assets
 ```
 
-Inside the stack the package is an Nx project in `tools/brand-assets` and runs as plain Node (type stripping runs `.ts`
-files directly, no build step). Published to npm, the `brand-assets` bin runs compiled JavaScript from `dist-npm`. The
-reasoning is in
-[docs/stack-tooling.md](https://github.com/ersanyamarya/gentlemans-stack/blob/main/docs/stack-tooling.md#store-and-website-images).
+**2. Add the input files.** The tool reads them from the project root: the folder holding `docs/brand/brand.identity.json`,
+found from the current directory upwards (or `--root=<path>`, or `BRAND_ASSETS_ROOT`).
 
-**What is public.** The four functions below and the types in this section; the fields of `LayoutInput`; the CSS custom
-properties `renderCards` injects; the `Card` fields and their defaults; the built-in layout names `text` and `phones` and
-the `data` fields they accept; and the rule that a layout module's default export is the layout. Changing any of these
-needs a major version: removing or renaming one, changing a default, or making a value that was valid invalid. A new
-optional field, export, custom property or built-in layout is a minor version. The look of a built-in layout and the text
-of an error message may change in a patch. Every other file in the package is internal, and deep imports fail with
-`ERR_PACKAGE_PATH_NOT_EXPORTED`.
+| File | What it holds |
+| --- | --- |
+| `docs/brand/mark.svg` | The mark: a square with flat fills and no padding. Black (`#000000`) takes the text colour and red (`#FF0000`) the accent. |
+| `docs/brand/brand.identity.json` | The name, the font and the two colours, as token names. |
+| a `tokens.json` | The colours and fonts those names refer to ([Font tokens](#font-tokens)). |
+| a folder of font files | The files `tokens.json` lists. They are embedded in every render, never loaded from a CDN. |
+| `brand.targets.json` | In each app or package that wants brand files: which ones to write there. |
 
-### `loadBrand({ fontsDir, identityFile, tokensFile })`
+A small project, with the tokens and fonts kept in `design/`:
 
-Reads the brand from its identity file and design tokens. The `tokens` key of `brand.identity.json` is not read here: pass
-the paths. The mark (`mark` in the identity file) is read from the identity file's folder.
-
-- `fontsDir`: absolute folder holding the font files `tokens.json` names.
-- `identityFile`: absolute path of `brand.identity.json`.
-- `tokensFile`: absolute path of `tokens.json`.
-
-Returns a `Brand`: `name`, `font` (the identity's font token), `fonts` (every font token: `{ family }`), `fontFaces`
-(`@font-face` rules for every weight of every font, files inlined as base64, so a render needs no network), `mark` (the
-SVG as drawn, with its placeholder fills) and `themes`, with a `BrandTheme` for `dark` and for `light`:
-
-| Field | What it holds |
-|---|---|
-| `colors` | every colour token of the theme by name, such as `{ border: "#…", textSecondary: "#…" }` |
-| `roles` | the colours the identity names: `accent`, `background`, `ink`, and `secondary` and `tertiary` when the identity has them |
-| `mark` | the mark as an inline `<svg>` recoloured with the roles, with no fixed size (CSS sizes it) |
-| `lockup` | the mark and the name as an inline `<svg>` with explicit fills, with no fixed size |
-
-Throws when a file is missing or does not match its schema, when the identity names a colour or font token that
-`tokens.json` lacks (the message lists the known ones), when the mark uses the secondary or tertiary placeholder and the
-identity names no such colour, or when the mark is not a square.
-
-```ts
-import path from "node:path";
-import { loadBrand } from "@gentlemans-stack/brand-assets/kit";
-
-const brand = loadBrand({
-	fontsDir: path.resolve("ui-libs/design-tokens/fonts"),
-	identityFile: path.resolve("docs/brand/brand.identity.json"),
-	tokensFile: path.resolve("ui-libs/design-tokens/src/tokens.json"),
-});
-console.log(brand.name, brand.themes.dark.roles.accent);
+```text
+docs/brand/mark.svg
+docs/brand/brand.identity.json
+design/tokens.json
+design/fonts/Inter-Bold.ttf
+web/brand.targets.json
 ```
 
-### `withRenderer(options, work)`
+`docs/brand/brand.identity.json`:
 
-Starts one headless Chromium, calls `work` with a `render` function for pages of the given size, and closes the browser
-when `work` settles. Each `render(html)` loads the HTML, waits for `document.fonts.ready`, then `settleMs`, then takes a
-screenshot. The PNG is `width * scale` by `height * scale` pixels; resizing and encoding are yours.
-
-- `options.width`, `options.height`: the viewport in CSS pixels.
-- `options.scale`: the device pixel ratio.
-- `options.settleMs`: milliseconds to wait after the fonts are ready. Default 0.
-- `work`: `(render: (html: string) => Promise<Buffer>) => Promise<T>`. Its result is returned.
-
-Throws when Chromium is not installed (run `playwright-core install chromium`), or whatever `work` throws.
-
-```ts
-import { withRenderer } from "@gentlemans-stack/brand-assets/kit";
-
-const png = await withRenderer({ height: 396, scale: 2, settleMs: 600, width: 1584 }, (render) => render(html));
+```json
+{
+  "name": "Acme Works",
+  "mark": "mark.svg",
+  "font": "sans",
+  "colors": { "accent": "primary", "text": "foreground" },
+  "tokens": { "file": "design/tokens.json", "fonts": "design/fonts" }
+}
 ```
 
-### `recolorMark({ colors, mark })`
+`design/tokens.json`:
 
-Returns the mark with its placeholder fills replaced (black by `ink`, red by `accent`, blue by `secondary`, green by
-`tertiary`) and its `width` and `height` attributes dropped, so CSS sizes it. A placeholder whose colour is not given
-keeps its placeholder fill.
-
-- `colors`: `{ accent, ink, secondary?, tertiary? }`, CSS colours.
-- `mark`: the mark's SVG source, such as `brand.mark`.
-
-```ts
-import { recolorMark } from "@gentlemans-stack/brand-assets/kit";
-
-const svg = recolorMark({ colors: { accent: "#c026d3", ink: "#111111" }, mark: brand.mark });
+```json
+{
+  "color": {
+    "dark": { "background": "#101010", "foreground": "#f5f5f5", "primary": "#c026d3" },
+    "light": { "background": "#ffffff", "foreground": "#111111", "primary": "#a21caf" }
+  },
+  "font": { "sans": { "family": "Inter", "files": [{ "file": "Inter-Bold.ttf", "weight": 700 }] } }
+}
 ```
 
-### `renderCards({ brand, cards, dir })`
+`web/brand.targets.json`:
 
-> **Not implemented yet.** The signature and the rules below are settled; the function arrives with the `cards` target of
-> `brand.targets.json`.
-
-Draws each card with its layout and writes it as a PNG, creating folders. One Chromium serves the whole call. Returns the
-absolute paths written, in card order.
-
-- `brand`: from `loadBrand`.
-- `cards`: the cards, drawn in order. A `Card` has these fields:
-
-  | Field | Meaning | Default |
-  |---|---|---|
-  | `file` | the PNG to write, relative to `dir` (or absolute). Two cards in one call cannot share a file | required |
-  | `layout` | `"text"` or `"phones"` (built in), `{ module: "./path" }` (a module whose default export is a layout), or a layout function | required |
-  | `data` | what the layout draws; each layout documents and validates its own fields | `{}` |
-  | `png` | the options of sharp's `png()`, passed through | `{ compressionLevel: 9 }` (every pixel kept) |
-  | `settleMs` | milliseconds to wait after the fonts are ready | `0` |
-  | `size` | `{ height, width, scale }` in CSS pixels. `scale` supersamples: the PNG is always `width` by `height` | `{ height: 630, scale: 2, width: 1200 }` |
-  | `theme` | `"dark"` or `"light"` | `"dark"` |
-
-- `dir`: absolute folder that `file`, `layout.module` and the layouts' own paths resolve against.
-
-Beware of `png`: in sharp, `effort`, `quality` and `colours` switch on `palette` (at most 256 colours, lossy). Without them
-every pixel is kept. `{ compressionLevel: 9 }` keeps every pixel; `{ effort: 8, palette: true, quality: 90 }` is about 4
-times smaller for flat type.
-
-Before rendering, `renderCards` puts a `<style>` right after the layout's opening `<head>` tag (else after the
-`<!doctype>`, else at the start), so the layout's own styles come after it and win. It holds `brand.fontFaces` and these
-custom properties on `:root`, for the card's theme:
-
-| Custom property | Value |
-|---|---|
-| `--brand-accent`, `--brand-background`, `--brand-ink` | the theme's `roles` |
-| `--brand-secondary`, `--brand-tertiary` | the theme's `roles`, only when the identity names them |
-| `--brand-color-<token>` | every colour token, the name in kebab case (`textSecondary` is `--brand-color-text-secondary`) |
-| `--brand-font` | the identity font's family with system fallbacks, for `font-family` |
-| `--brand-font-<token>` | the same for every font token (`--brand-font-mono`) |
-
-Throws when a card is invalid or two cards share a `file` (naming the card), when a layout module cannot be loaded or its
-default export is not a function (naming the card, the file and Node's error code), or when a layout throws (its error,
-prefixed with the card's `file`).
-
-```ts
-import { renderCards } from "@gentlemans-stack/brand-assets/kit";
-
-await renderCards({
-	brand,
-	cards: [{ data: { headline: "Hello" }, file: "public/og.png", layout: "text" }],
-	dir: process.cwd(),
-});
+```json
+{ "targets": { "favicons": { "dir": "public" } } }
 ```
 
-### The layout types
+**3. Run it.**
 
-A layout draws one card as an HTML document. It is a function, `(input: LayoutInput) => string | Promise<string>`: it
-returns the HTML, or a promise of it so it can read and inline files. React users return `renderToStaticMarkup(...)`.
-Fonts and brand colours need no code, because `renderCards` injects them as CSS. Images must be inlined as data URIs or
-given as absolute `file://` URLs.
+```bash
+pnpm exec brand-assets brand
+# wrote docs/brand/logo.svg
+# wrote docs/brand/lockup.svg
+# wrote docs/brand/wordmark.svg
+# wrote web/public/favicon.svg
+# wrote web/public/favicon.ico
+# wrote web/public/apple-touch-icon.png
+pnpm exec brand-assets brand --check   # exit 1 when a generated text file no longer matches mark.svg
+```
 
-| `LayoutInput` field | Meaning |
-|---|---|
-| `brand` | the brand in the card's theme: that theme's `colors`, `lockup`, `mark` and `roles`, plus `font`, `fonts` and `name` |
-| `data` | the card's `data`, as written. A layout validates it and throws a clear error when it is wrong |
-| `dir` | absolute folder that relative paths in `data` resolve against |
-| `size` | `{ height, scale, width }` in CSS pixels, as the layout lays it out |
-| `theme` | `"dark"` or `"light"` |
+A configuration or usage mistake prints one line, `brand-assets brand: <message>`, and exits 1; set `BRAND_ASSETS_DEBUG=1`
+to print the stack as well.
 
-A layout module (`layout: { module }`) has the layout as its **default export**, in a `.mjs`, `.js` or erasable-syntax
-`.ts` file.
+**4. Go on from there.**
 
-## Before you start
+| You want | Read |
+| --- | --- |
+| More brand files (share card, React logo, Flutter icons, Storybook and API-docs icons) | The targets in the [config reference](#config-reference) |
+| Your own image generator, with the brand's fonts and colours | [API](#api) |
+| Store, website and YouTube images for a Flutter app | The list below, then [Capture](#capture), [Cards](#cards) and [Commands](#commands) |
+
+What the store, website and YouTube commands need beyond the files above:
 
 | You need | Where | Notes |
 | --- | --- | --- |
-| Config | `apps/<app>/brand-assets.config.json` | Schema and an example: [Config](#config). `todo-mobile` has one. |
+| Config | `apps/<app>/brand-assets.config.json` | Schema and an example: [The app config](#the-app-config). `todo-mobile` has one. |
 | App icon PNGs | `apps/<app>/assets/icon/light.png`, `dark.png` | Made by `pnpm brand` (`lib/brand/flutter-icons-render.ts`); read only here. |
 | Logo SVG | `docs/brand/mark.svg` | Read from the brand identity, not the app config. `website` draws the favicons from it. |
 | Capture test files | `integration_test/capture_test.dart`, `test_driver/integration_test.dart` | Written by the `mobile-app` generator (a later step). |
 | Simulators, Mac | Booted iPhone and iPad simulators; Xcode; Flutter | `capture` drives each device in `capture.devices`. |
-| Chromium | `pnpm nx run brand-assets:install-browser` (once) | Not run by any other target. |
+| Chromium | `pnpm nx run brand-assets:install-browser` in this repo, `npx playwright-core install chromium` elsewhere (once) | The `shareCard` and `banner` targets, `store`, `website`, `youtube` and the kit's `withRenderer` render in it. No other target runs it. |
 
 `--app=<name>` picks the app under `apps/`; it can be left out while only one app has a config.
 
-## Words used here
 
-| Word | Means |
-| --- | --- |
-| mark | The icon alone: `docs/brand/mark.svg`, drawn once. `mark.svg` uses black for the text colour and `#FF0000` for the accent |
-| lockup | The mark with the brand name beside it (`lockup.svg`) |
-| wordmark | The name alone, outlined from the font (`wordmark.svg`) |
-| logo | The generated plain-fill copy of the mark for systems outside the repo (`logo.svg`), and the name of the React components `LogoMark` and `LogoLockup` |
-| target | One brand output an app asks for in `brand.targets.json` (`favicons`, `react`, `flutterIcons`...) |
-| slot | One App Store or Play screenshot size in `store.slots` (`ios`, `android`, `ipad`, `macos`...) |
-| screen | One captured app screen, named in `capture.screens`. Cards, shots and graphics point at it with `screen` or `screens` |
-| theme | `light` or `dark` |
-| position | Where a card's device sits: `left`, `center` or `right` |
-| `file` and `dir` | A file to write and a folder to write into, both relative to the file that names them |
-
-## Config
+## Configuration
 
 Three kinds of JSON file hold everything, and each one answers one question:
 
-| File | How many | It answers |
-| --- | --- | --- |
-| `docs/brand/brand.identity.json` | one per repository | What is the brand? Its name, mark, font and colours, as design-token names. |
-| `apps/<app>/brand.targets.json` | one per app or library | Which brand files does this app want (favicons, React logo, Flutter icons and splash, share card...)? Run by `pnpm brand`. |
-| `apps/<app>/brand-assets.config.json` | one per Flutter app | What do its store and website images say and show? Screens, card copy, store slots. Run by `capture`, `store`, `website` and `youtube`. |
+| File | How many | It answers | Schema |
+| --- | --- | --- | --- |
+| `docs/brand/brand.identity.json` | one per repository | What is the brand? Its name, mark, font and colours, as design-token names. | [brand-identity.schema.json](schemas/brand-identity.schema.json) |
+| `apps/<app>/brand.targets.json` | one per app or library | Which brand files does this app want (favicons, React logo, Flutter icons and splash, share card...)? Run by `pnpm brand`. | [brand-targets.schema.json](schemas/brand-targets.schema.json) |
+| `apps/<app>/brand-assets.config.json` | one per Flutter app | What do its store and website images say and show? Screens, card copy, store slots. Run by `capture`, `store`, `website` and `youtube`. | [brand-assets-config.schema.json](schemas/brand-assets-config.schema.json) |
+
+`brand.targets.json` is found in any folder of the project (not only `apps/<app>/`); the other two sit where the table says.
+`tokens.json` and the fonts folder are the fourth and fifth input: the identity names where they are.
 
 The brand itself (the mark and how `pnpm brand` uses it) is explained on the gentlemans-stack docs site:
 [Brand and logo](https://gentlemans-stack.sanyamarya.com/docs/brand/), also in the repository as
@@ -227,6 +140,59 @@ and the font are design-token *names*: [lib/tokens.ts](lib/tokens.ts) reads thei
 render never reaches Google Fonts. Those two paths are the defaults of `tokens.file` and `tokens.fonts` in
 `docs/brand/brand.identity.json`; a project that keeps its tokens elsewhere sets them there (see
 [Using it outside the stack](#using-it-outside-the-stack)).
+
+### Font tokens
+
+`tokens.json` has a `color` object (`dark` and `light`, each a map of token name to CSS colour) and a `font` object. A `font`
+entry is one typeface and the files that hold it:
+
+```json
+{
+  "font": {
+    "serif": {
+      "family": "Newsreader",
+      "files": [
+        { "file": "Newsreader-Variable.ttf", "weight": "400 800" },
+        { "file": "Newsreader-Italic-Variable.ttf", "style": "italic", "weight": "400 800" }
+      ]
+    },
+    "mono": { "family": "JetBrains Mono", "files": [{ "file": "JetBrainsMono-Regular.ttf", "weight": 400 }] }
+  }
+}
+```
+
+| Field | Meaning |
+| --- | --- |
+| `family` | The CSS family name. The brand's `@font-face` rules and the `--brand-font` custom properties use it. |
+| `files[].file` | A file in the fonts folder, ending in `.ttf`, `.otf` or `.woff2`. It is embedded as base64, so a render needs no network. |
+| `files[].weight` | A number such as `700`, or a range such as `"400 800"` for a variable font. |
+| `files[].style` | `normal` (the default) or `italic`. |
+
+The name in the lockup is drawn from the identity's font token: the heaviest `normal` file that is a `.ttf` or `.otf` (a range
+counts as its upper bound), because opentype.js cannot read WOFF2. A font with no such file fails with its token name. A
+variable font is drawn at its default instance, whatever its `weight` says. Colour and font token names are checked
+when the brand loads: a name that `tokens.json` lacks fails with the names it has.
+
+### Using it outside the stack
+
+The files a project needs are listed in [Quick start](#quick-start). A Gentleman's Stack project keeps the tokens in
+`ui-libs/design-tokens/src/tokens.json` and the fonts in `ui-libs/design-tokens/fonts`, and needs no setting. Anywhere else,
+say where they are in `docs/brand/brand.identity.json`:
+
+```json
+{
+  "name": "Acme",
+  "mark": "mark.svg",
+  "font": "sans",
+  "colors": { "accent": "primary", "text": "foreground" },
+  "tokens": { "file": "design/tokens.json", "fonts": "design/fonts" }
+}
+```
+
+Both paths are relative to the project root and must stay inside it. A missing file fails with the key to set. An app's
+`brand-assets.config.json` can point that app at another tokens file with `brand.tokens`.
+
+### The app config
 
 `apps/<app>/brand-assets.config.json` is validated by [lib/config.ts](lib/config.ts). Paths are app-relative;
 colour values are token names; `font` is a key under `font` in `tokens.json`. Everything in `app` and `brand` is optional and
@@ -261,34 +227,20 @@ defaults to the brand (`docs/brand/brand.identity.json`): `app.brandName` is the
 }
 ```
 
-## Using it outside the stack
+### Words used here
 
-Install it (`npm i -D @gentlemans-stack/brand-assets`) and run `npx brand-assets brand` from the project, or from anywhere with
-`--root=<path>` or `BRAND_ASSETS_ROOT`. The tool needs these files under the project root:
-
-| File | What for |
+| Word | Means |
 | --- | --- |
-| `docs/brand/mark.svg` | The mark: a square with flat fills and no padding. |
-| `docs/brand/brand.identity.json` | The name, the font and the two colours, as token names. |
-| a `tokens.json` | The colours and fonts those names refer to: `{ "color": { "dark": {…}, "light": {…} }, "font": { "sans": { "family": "Inter", "files": [{ "file": "Inter-Bold.ttf", "weight": 700 }] } } }`. |
-| a folder of font files | The TTFs that `tokens.json` lists. They are embedded in every render, never loaded from a CDN. |
-| `brand.targets.json` | In each app or package that wants outputs. |
-
-A Gentleman's Stack project keeps the tokens in `ui-libs/design-tokens/src/tokens.json` and the fonts in
-`ui-libs/design-tokens/fonts`, and needs no setting. Anywhere else, say where they are in `docs/brand/brand.identity.json`:
-
-```json
-{
-  "name": "Acme",
-  "mark": "mark.svg",
-  "font": "sans",
-  "colors": { "accent": "primary", "text": "foreground" },
-  "tokens": { "file": "design/tokens.json", "fonts": "design/fonts" }
-}
-```
-
-Both paths are relative to the project root and must stay inside it. A missing file fails with the key to set. An app's
-`brand-assets.config.json` can point that app at another tokens file with `brand.tokens`.
+| mark | The icon alone: `docs/brand/mark.svg`, drawn once. `mark.svg` uses black for the text colour and `#FF0000` for the accent |
+| lockup | The mark with the brand name beside it (`lockup.svg`) |
+| wordmark | The name alone, outlined from the font (`wordmark.svg`) |
+| logo | The generated plain-fill copy of the mark for systems outside the repo (`logo.svg`), and the name of the React components `LogoMark` and `LogoLockup` |
+| target | One brand output an app asks for in `brand.targets.json` (`favicons`, `react`, `flutterIcons`...) |
+| slot | One App Store or Play screenshot size in `store.slots` (`ios`, `android`, `ipad`, `macos`...) |
+| screen | One captured app screen, named in `capture.screens`. Cards, shots and graphics point at it with `screen` or `screens` |
+| theme | `light` or `dark` |
+| position | Where a card's device sits: `left`, `center` or `right` |
+| `file` and `dir` | A file to write and a folder to write into, both relative to the file that names them |
 
 ## Config reference
 
@@ -530,3 +482,170 @@ pnpm nx run brand-assets:typecheck         # type-check the tool
 pnpm nx run brand-assets:build             # compile into dist-npm/ with its generated package.json
 pnpm nx release publish --dry-run          # build, then show what `npm publish` would send; a release workflow does the real publish
 ```
+
+## API
+
+The CLI is the main interface; its commands are under [Commands](#commands). For image generators in other projects the
+package also exports a small library, `@gentlemans-stack/brand-assets/kit`. It is the same code the CLI runs, and every
+path it takes is explicit: it never assumes the `apps/<app>/` or `docs/brand/` layout.
+
+```ts
+import { loadBrand, recolorMark, renderCards, withRenderer } from "@gentlemans-stack/brand-assets/kit";
+```
+
+Inside the stack the package is an Nx project in `tools/brand-assets` and runs as plain Node (type stripping runs `.ts`
+files directly, no build step). Published to npm, the `brand-assets` bin runs compiled JavaScript from `dist-npm`. The
+reasoning is in
+[docs/stack-tooling.md](https://github.com/ersanyamarya/gentlemans-stack/blob/main/docs/stack-tooling.md#store-and-website-images).
+
+The kit ships its own type declarations (`dist-npm/lib/kit.d.ts`). They use Node's `Buffer`, so a TypeScript project needs
+`@types/node`.
+
+**What is public.** The four functions below and the types in this section; the fields of `LayoutInput`; the CSS custom
+properties `renderCards` injects; the `Card` fields and their defaults; the built-in layout names `text` and `phones` and
+the `data` fields they accept; and the rule that a layout module's default export is the layout. Changing any of these
+needs a major version: removing or renaming one, changing a default, or making a value that was valid invalid. A new
+optional field, export, custom property or built-in layout is a minor version. The look of a built-in layout and the text
+of an error message may change in a patch. Every other file in the package is internal, and deep imports fail with
+`ERR_PACKAGE_PATH_NOT_EXPORTED`.
+
+### `loadBrand({ fontsDir, identityFile, tokensFile })`
+
+Reads the brand from its identity file and design tokens. The `tokens` key of `brand.identity.json` is not read here: pass
+the paths. The mark (`mark` in the identity file) is read from the identity file's folder.
+
+- `fontsDir`: absolute folder holding the font files `tokens.json` names.
+- `identityFile`: absolute path of `brand.identity.json`.
+- `tokensFile`: absolute path of `tokens.json`.
+
+Returns a `Brand`: `name`, `font` (the identity's font token), `fonts` (every font token: `{ family }`), `fontFaces`
+(`@font-face` rules for every weight of every font, files inlined as base64, so a render needs no network), `mark` (the
+SVG as drawn, with its placeholder fills) and `themes`, with a `BrandTheme` for `dark` and for `light`:
+
+| Field | What it holds |
+|---|---|
+| `colors` | every colour token of the theme by name, such as `{ border: "#…", textSecondary: "#…" }` |
+| `roles` | the colours the identity names: `accent`, `background`, `ink`, and `secondary` and `tertiary` when the identity has them |
+| `mark` | the mark as an inline `<svg>` recoloured with the roles, with no fixed size (CSS sizes it) |
+| `lockup` | the mark and the name as an inline `<svg>` with explicit fills, with no fixed size |
+
+Throws when a file is missing or does not match its schema, when the identity names a colour or font token that
+`tokens.json` lacks (the message lists the known ones), when the mark uses the secondary or tertiary placeholder and the
+identity names no such colour, or when the mark is not a square.
+
+```ts
+import path from "node:path";
+import { loadBrand } from "@gentlemans-stack/brand-assets/kit";
+
+const brand = loadBrand({
+	fontsDir: path.resolve("ui-libs/design-tokens/fonts"),
+	identityFile: path.resolve("docs/brand/brand.identity.json"),
+	tokensFile: path.resolve("ui-libs/design-tokens/src/tokens.json"),
+});
+console.log(brand.name, brand.themes.dark.roles.accent);
+```
+
+### `withRenderer(options, work)`
+
+Starts one headless Chromium, calls `work` with a `render` function for pages of the given size, and closes the browser
+when `work` settles. Each `render(html)` loads the HTML, waits for `document.fonts.ready`, then `settleMs`, then takes a
+screenshot. The PNG is `width * scale` by `height * scale` pixels; resizing and encoding are yours.
+
+- `options.width`, `options.height`: the viewport in CSS pixels.
+- `options.scale`: the device pixel ratio.
+- `options.settleMs`: milliseconds to wait after the fonts are ready. Default 0.
+- `work`: `(render: (html: string) => Promise<Buffer>) => Promise<T>`. Its result is returned.
+
+Throws when Chromium is not installed (run `playwright-core install chromium`), or whatever `work` throws.
+
+```ts
+import { withRenderer } from "@gentlemans-stack/brand-assets/kit";
+
+const png = await withRenderer({ height: 396, scale: 2, settleMs: 600, width: 1584 }, (render) => render(html));
+```
+
+### `recolorMark({ colors, mark })`
+
+Returns the mark with its placeholder fills replaced (black by `ink`, red by `accent`, blue by `secondary`, green by
+`tertiary`) and its `width` and `height` attributes dropped, so CSS sizes it. A placeholder whose colour is not given
+keeps its placeholder fill.
+
+- `colors`: `{ accent, ink, secondary?, tertiary? }`, CSS colours.
+- `mark`: the mark's SVG source, such as `brand.mark`.
+
+```ts
+import { recolorMark } from "@gentlemans-stack/brand-assets/kit";
+
+const svg = recolorMark({ colors: { accent: "#c026d3", ink: "#111111" }, mark: brand.mark });
+```
+
+### `renderCards({ brand, cards, dir })`
+
+> **Not implemented yet.** The signature and the rules below are settled; the function arrives with the `cards` target of
+> `brand.targets.json`.
+
+Draws each card with its layout and writes it as a PNG, creating folders. One Chromium serves the whole call. Returns the
+absolute paths written, in card order.
+
+- `brand`: from `loadBrand`.
+- `cards`: the cards, drawn in order. A `Card` has these fields:
+
+  | Field | Meaning | Default |
+  |---|---|---|
+  | `file` | the PNG to write, relative to `dir` (or absolute). Two cards in one call cannot share a file | required |
+  | `layout` | `"text"` or `"phones"` (built in), `{ module: "./path" }` (a module whose default export is a layout), or a layout function | required |
+  | `data` | what the layout draws; each layout documents and validates its own fields | `{}` |
+  | `png` | the options of sharp's `png()`, passed through | `{ compressionLevel: 9 }` (every pixel kept) |
+  | `settleMs` | milliseconds to wait after the fonts are ready | `0` |
+  | `size` | `{ height, width, scale }` in CSS pixels. `scale` supersamples: the PNG is always `width` by `height` | `{ height: 630, scale: 2, width: 1200 }` |
+  | `theme` | `"dark"` or `"light"` | `"dark"` |
+
+- `dir`: absolute folder that `file`, `layout.module` and the layouts' own paths resolve against.
+
+Beware of `png`: in sharp, `effort`, `quality` and `colours` switch on `palette` (at most 256 colours, lossy). Without them
+every pixel is kept. `{ compressionLevel: 9 }` keeps every pixel; `{ effort: 8, palette: true, quality: 90 }` is about 4
+times smaller for flat type.
+
+Before rendering, `renderCards` puts a `<style>` right after the layout's opening `<head>` tag (else after the
+`<!doctype>`, else at the start), so the layout's own styles come after it and win. It holds `brand.fontFaces` and these
+custom properties on `:root`, for the card's theme:
+
+| Custom property | Value |
+|---|---|
+| `--brand-accent`, `--brand-background`, `--brand-ink` | the theme's `roles` |
+| `--brand-secondary`, `--brand-tertiary` | the theme's `roles`, only when the identity names them |
+| `--brand-color-<token>` | every colour token, the name in kebab case (`textSecondary` is `--brand-color-text-secondary`) |
+| `--brand-font` | the identity font's family with system fallbacks, for `font-family` |
+| `--brand-font-<token>` | the same for every font token (`--brand-font-mono`) |
+
+Throws when a card is invalid or two cards share a `file` (naming the card), when a layout module cannot be loaded or its
+default export is not a function (naming the card, the file and Node's error code), or when a layout throws (its error,
+prefixed with the card's `file`).
+
+```ts
+import { renderCards } from "@gentlemans-stack/brand-assets/kit";
+
+await renderCards({
+	brand,
+	cards: [{ data: { headline: "Hello" }, file: "public/og.png", layout: "text" }],
+	dir: process.cwd(),
+});
+```
+
+### The layout types
+
+A layout draws one card as an HTML document. It is a function, `(input: LayoutInput) => string | Promise<string>`: it
+returns the HTML, or a promise of it so it can read and inline files. React users return `renderToStaticMarkup(...)`.
+Fonts and brand colours need no code, because `renderCards` injects them as CSS. Images must be inlined as data URIs or
+given as absolute `file://` URLs.
+
+| `LayoutInput` field | Meaning |
+|---|---|
+| `brand` | the brand in the card's theme: that theme's `colors`, `lockup`, `mark` and `roles`, plus `font`, `fonts` and `name` |
+| `data` | the card's `data`, as written. A layout validates it and throws a clear error when it is wrong |
+| `dir` | absolute folder that relative paths in `data` resolve against |
+| `size` | `{ height, scale, width }` in CSS pixels, as the layout lays it out |
+| `theme` | `"dark"` or `"light"` |
+
+A layout module (`layout: { module }`) has the layout as its **default export**, in a `.mjs`, `.js` or erasable-syntax
+`.ts` file.
