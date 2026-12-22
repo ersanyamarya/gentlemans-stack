@@ -96,10 +96,6 @@ The static site at gentlemans-stack.sanyamarya.com, with status badges on roadma
 
 ## Packaging (not started)
 
-- **Publish `brand-assets`.** The package is built (`pnpm nx run brand-assets:build`), installs and runs from an empty folder,
-  and `release.yml` publishes it on a `v*` tag ([ci-cd.md](ci-cd.md#releasing)). The `./kit` export, the `text` and `phones`
-  layouts, the `kit-smoke` target (`pnpm nx run brand-assets:kit-smoke`) and the doc tests (`lib/docs.spec.ts`) now exist.
-  Left: the first release, and a README written for the npm page.
 - **Publish the libs.** Publish `@gentlemans-stack/*` to npm and replace `sync-from-stack` with versioned dependencies.
   This also decides whether `design-tokens` and the web and mobile UI kits become standalone packages.
 - **A `gentlemans-stack` CLI** (init, add, update, doctor) that wraps the Nx generators and replaces the shell installer.
