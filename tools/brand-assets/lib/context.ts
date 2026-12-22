@@ -10,8 +10,8 @@ import { readIdentity } from "./brand/identity.ts";
 import { appsWithConfig } from "./cli.ts";
 import type { Config, Device, Tone } from "./config.ts";
 import { loadConfig } from "./config.ts";
-import type { Brand } from "./tokens.ts";
-import { loadBrand } from "./tokens.ts";
+import type { AppBrand } from "./tokens.ts";
+import { loadAppBrand } from "./tokens.ts";
 
 const IDENTITY = path.join("docs", "brand", "brand.identity.json");
 
@@ -45,7 +45,7 @@ export type Context = {
 	/** An app icon from `app.icon`, which `brand-assets brand` makes: its absolute path, or an error that says to run it. */
 	readonly appIcon: (file: string) => string;
 	readonly appRoot: string;
-	readonly brand: Brand;
+	readonly brand: AppBrand;
 	/** The name drawn on cards and the website: `app.brandName`, else the brand's name. */
 	readonly brandName: string;
 	readonly captures: string;
@@ -95,7 +95,7 @@ export const createContext = (requested: string | undefined, root?: string): Con
 			return absolute;
 		},
 		appRoot,
-		brand: loadBrand(repoRoot, config.brand, identity),
+		brand: loadAppBrand(repoRoot, config.brand, identity),
 		brandName: config.app.brandName ?? identity.name,
 		captureDir: (device, tone) => (tone === "dark" ? path.join(captures, device, "dark") : path.join(captures, device)),
 		captures,

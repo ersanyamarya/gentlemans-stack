@@ -55,21 +55,25 @@ const outline = (font: ReturnType<typeof parseFont>, text: string, startX: numbe
 	return { d: parts.filter(Boolean).join(""), end: x };
 };
 
-export const buildLockup = (identity: Identity): Lockup => {
-	const viewBox = markViewBox(identity.mark);
+/** What a lockup is drawn from: the name set in a font file beside the mark. */
+export type LockupInputs = Pick<Identity, "accentName" | "fontFile" | "mark" | "name">;
+
+/** The lockup drawn from explicit fields, with no identity file: `accentName` puts the last word in the accent colour. */
+export const drawLockup = ({ accentName, fontFile, mark, name }: LockupInputs): Lockup => {
+	const viewBox = markViewBox(mark);
 	const [x = 0, y = 0, width = 0, height = 0] = viewBox.split(WHITESPACE).map(Number);
 	if (!width || width !== height) {
 		throw new Error(`mark.svg must be a square with no padding, but its viewBox is "${viewBox}".`);
 	}
-	const font = parseFont(identity.fontFile);
-	const words = identity.name.split(" ");
-	const accentWord = identity.accentName ? (words.pop() ?? "") : "";
+	const font = parseFont(fontFile);
+	const words = name.split(" ");
+	const accentWord = accentName ? (words.pop() ?? "") : "";
 	const nameX = HEIGHT + GAP;
 	const leadWords = words.length > 0 ? `${words.join(" ")} ` : "";
-	const leadText = identity.accentName ? leadWords : identity.name;
+	const leadText = accentName ? leadWords : name;
 	const lead = outline(font, leadText, nameX);
 	const accent = outline(font, accentWord, lead.end);
-	const body = markBody(identity.mark);
+	const body = markBody(mark);
 	return {
 		body: `<g transform="scale(${HEIGHT / width}) translate(${-x} ${-y})">${body}</g>`,
 		height: HEIGHT,
@@ -81,6 +85,9 @@ export const buildLockup = (identity: Identity): Lockup => {
 		width: Math.ceil(accent.end + PAD_RIGHT),
 	};
 };
+
+/** The lockup of an identity. */
+export const buildLockup = (identity: Identity): Lockup => drawLockup(identity);
 
 /** The fill rules of the optional roles a palette defines, one per line. */
 const extraRules = (tone: Identity["light"], indent: string): string =>

@@ -5,6 +5,8 @@
 import fs from "node:fs";
 import path from "node:path";
 import { z } from "zod";
+import type { Tokens } from "../kit/tokens.ts";
+import { fontFacesOf, readTokensFile } from "../kit/tokens.ts";
 import { usedRoles } from "./mark.ts";
 
 export const BRAND_DIR = "docs/brand";
@@ -33,15 +35,6 @@ export const identitySchema = z.strictObject({
 			fonts: z.string().min(1).default(DEFAULT_FONTS_DIR),
 		})
 		.prefault({}),
-});
-
-/** The shape of tokens.json. Exported for re-use by other modules. */
-export const tokensSchema = z.object({
-	color: z.object({ dark: z.record(z.string(), z.string()), light: z.record(z.string(), z.string()) }),
-	font: z.record(
-		z.string(),
-		z.object({ family: z.string(), files: z.array(z.object({ file: z.string(), weight: z.number() })).min(1) })
-	),
 });
 
 /** The colours one theme of the brand mark uses. */
@@ -111,7 +104,7 @@ export const tokenPaths = (repoRoot: string): TokenPaths => {
 };
 
 /** The parsed tokens.json. */
-const readTokens = (repoRoot: string): z.infer<typeof tokensSchema> => tokensSchema.parse(readJson(tokenPaths(repoRoot).file));
+const readTokens = (repoRoot: string): Tokens => readTokensFile(tokenPaths(repoRoot).file);
 
 /** A font from tokens.json by its token name (`sans`, `mono`), never by a family name written in code. */
 export const tokenFont = (repoRoot: string, key: string): TokenFont => {
@@ -120,20 +113,32 @@ export const tokenFont = (repoRoot: string, key: string): TokenFont => {
 	if (!font) {
 		throw new Error(`No font token "${key}" in tokens.json (${Object.keys(tokens.font).join(", ")}).`);
 	}
-	const css = font.files
-		.map(({ file, weight }) => {
-			const data = fs.readFileSync(path.join(tokenPaths(repoRoot).fonts, file)).toString("base64");
-			return `@font-face{font-family:"${font.family}";font-weight:${weight};src:url(data:font/ttf;base64,${data}) format("truetype")}`;
-		})
-		.join("\n");
-	return { css, family: font.family, files: font.files };
+	return { css: fontFacesOf(font, tokenPaths(repoRoot).fonts), family: font.family, files: font.files };
 };
 
 const readJson = (file: string): unknown => JSON.parse(fs.readFileSync(file, "utf8"));
 
+/** Where an identity's inputs are. Absolute paths; the mark is read from the identity file's folder. */
+export type IdentityFiles = {
+	readonly fontsDir: string;
+	readonly identityFile: string;
+	readonly tokensFile: string;
+};
+
+/** The identity of a project laid out like the stack's `docs/brand/` folder: paths from `brand.identity.json`'s `tokens` key. */
 export const readIdentity = (repoRoot: string): Identity => {
-	const config = identitySchema.parse(readJson(path.join(repoRoot, BRAND_DIR, "brand.identity.json")));
-	const tokens = readTokens(repoRoot);
+	const paths = tokenPaths(repoRoot);
+	return readIdentityFiles({
+		fontsDir: paths.fonts,
+		identityFile: path.join(repoRoot, BRAND_DIR, "brand.identity.json"),
+		tokensFile: paths.file,
+	});
+};
+
+/** The identity read from explicit files, with no assumption about the project's layout. */
+export const readIdentityFiles = ({ fontsDir, identityFile, tokensFile }: IdentityFiles): Identity => {
+	const config = identitySchema.parse(readJson(identityFile));
+	const tokens = readTokensFile(tokensFile);
 	const family = tokens.font[config.font];
 	if (!family) {
 		throw new Error(`brand.identity.json: font "${config.font}" is not in tokens.json (${Object.keys(tokens.font).join(", ")}).`);
@@ -156,7 +161,7 @@ export const readIdentity = (repoRoot: string): Identity => {
 			...(config.colors.tertiary && { tertiary: pick(config.colors.tertiary) }),
 		};
 	};
-	const markSvg = fs.readFileSync(path.join(repoRoot, BRAND_DIR, config.mark), "utf8");
+	const markSvg = fs.readFileSync(path.join(path.dirname(identityFile), config.mark), "utf8");
 	const used = usedRoles(markSvg);
 	if (used.secondary && !config.colors.secondary) {
 		throw new Error(`${config.mark} uses the secondary placeholder (#0000FF) but brand.identity.json has no colors.secondary.`);
@@ -169,7 +174,7 @@ export const readIdentity = (repoRoot: string): Identity => {
 		accentToken: config.colors.accent,
 		dark: tone("dark"),
 		fontToken: config.font,
-		fontFile: path.join(tokenPaths(repoRoot).fonts, bold?.file ?? ""),
+		fontFile: path.join(fontsDir, bold?.file ?? ""),
 		light: tone("light"),
 		mark: markSvg,
 		name: config.name,
