@@ -3,9 +3,12 @@
 // install would, and links the runtime dependencies from tools/brand-assets/node_modules (no network). Then it:
 //   1. imports `@gentlemans-stack/brand-assets/kit` with plain Node and runs loadBrand, recolorMark and withRenderer
 //      against this repo's brand files (needs Chromium: `pnpm nx run brand-assets:install-browser`);
-//   2. type-checks a consumer.ts that uses every export with tsc under `nodenext` and under `bundler` resolution;
+//   2. type-checks a consumer.ts that uses every export, and the shipped examples/custom-layout.ts, with tsc under `nodenext`
+//      and under `bundler` resolution;
 //   3. checks that a deep import (`lib/render.js`) fails with ERR_PACKAGE_PATH_NOT_EXPORTED;
-//   4. runs `brand-assets.js --help` from the installed copy.
+//   4. runs `brand-assets.js --help` from the installed copy;
+//   5. runs the installed `brand-assets.js brand` on a project with the shipped examples/ (a `text` card, a `phones` card, a
+//      custom `.mjs` layout and a custom `.ts` layout) and checks every PNG's size, then runs examples/kit-script.mjs.
 // Usage: node tools/brand-assets/scripts/kit-smoke.mjs   (run from the repo root; exits 1 on the first failed step)
 import { spawnSync } from "node:child_process";
 import {
@@ -19,6 +22,7 @@ import {
 	symlinkSync,
 	writeFileSync,
 } from "node:fs";
+import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -27,6 +31,7 @@ const packageDir = join(dirname(fileURLToPath(import.meta.url)), "..");
 const repoRoot = join(packageDir, "..", "..");
 const distDir = join(packageDir, "dist-npm");
 const PACKAGE = "@gentlemans-stack/brand-assets";
+const sharp = createRequire(join(packageDir, "package.json"))("sharp");
 
 if (!existsSync(join(distDir, "package.json"))) {
 	throw new Error(`${distDir} does not exist. Run pnpm nx run brand-assets:build first.`);
@@ -49,6 +54,8 @@ try {
 	const installed = join(project, "node_modules", PACKAGE);
 	mkdirSync(dirname(installed), { recursive: true });
 	cpSync(distDir, installed, { recursive: true });
+	// The examples, as a user copies them out of the package into the project.
+	cpSync(join(distDir, "examples"), join(project, "examples"), { recursive: true });
 	const dependencies = Object.keys(JSON.parse(readFileSync(join(distDir, "package.json"), "utf8")).dependencies);
 	for (const name of [...dependencies, "@types/node"]) {
 		const target = join(project, "node_modules", name);
@@ -121,7 +128,7 @@ export { rendered, unknownLayout, written };
 		run(
 			`consumer.ts type-checks under ${mode}`,
 			tsc,
-			["--noEmit", "--strict", "--target", "es2023", "--types", "node", ...options, "consumer.ts"],
+			["--noEmit", "--strict", "--target", "es2023", "--types", "node", ...options, "consumer.ts", "examples/custom-layout.ts"],
 			project
 		);
 	}
@@ -144,6 +151,64 @@ throw new Error("a deep import resolved, so the exports map does not hide intern
 
 	// 5. The CLI from the installed copy.
 	run("the installed CLI prints its help", "node", [join(installed, "brand-assets.js"), "--help"], project);
+
+	// 6. The shipped examples, run through the installed CLI and a script: project code loaded from the built package.
+	mkdirSync(join(project, "docs/brand"), { recursive: true });
+	cpSync(join(repoRoot, "docs/brand/mark.svg"), join(project, "docs/brand/mark.svg"));
+	cpSync(join(repoRoot, "ui-libs/design-tokens/fonts"), join(project, "design/fonts"), { recursive: true });
+	cpSync(brandFiles.tokensFile, join(project, "design/tokens.json"));
+	const identity = JSON.parse(readFileSync(brandFiles.identityFile, "utf8"));
+	writeFileSync(
+		join(project, "docs/brand/brand.identity.json"),
+		JSON.stringify({ ...identity, tokens: { file: "design/tokens.json", fonts: "design/fonts" } })
+	);
+	cpSync(join(project, "examples/brand.targets.example.json"), join(project, "examples/brand.targets.json"));
+	const png = (width, height, background) =>
+		sharp({ create: { background, channels: 3, height, width } })
+			.png()
+			.toBuffer();
+	mkdirSync(join(project, "examples/captures/dark"), { recursive: true });
+	writeFileSync(join(project, "examples/captures/home.png"), await png(90, 180, "#ffffff"));
+	writeFileSync(join(project, "examples/captures/dark/home.png"), await png(90, 180, "#101010"));
+	writeFileSync(join(project, "examples/captures/icon.png"), await png(32, 32, "#62f59d"));
+	mkdirSync(join(project, "typescript"), { recursive: true });
+	writeFileSync(
+		join(project, "typescript/brand.targets.json"),
+		JSON.stringify({
+			targets: {
+				cards: [
+					{
+						data: { title: "From a TypeScript layout" },
+						file: "ts.png",
+						layout: { module: "../examples/custom-layout.ts" },
+						size: { height: 315, scale: 1, width: 600 },
+					},
+				],
+			},
+		})
+	);
+	run(
+		"the installed CLI draws the example cards",
+		"node",
+		[join(installed, "brand-assets.js"), "brand", "--root", project],
+		project
+	);
+	const expectSize = async (file, width, height) => {
+		const meta = await sharp(join(project, file)).metadata();
+		if (meta.width !== width || meta.height !== height) {
+			console.error(`kit-smoke: ${file} is ${meta.width}x${meta.height}, expected ${width}x${height}`);
+			process.exit(1);
+		}
+	};
+	await expectSize("examples/out/share.png", 1200, 630);
+	await expectSize("examples/out/release.png", 1200, 630);
+	await expectSize("examples/out/phones.png", 1200, 630);
+	await expectSize("typescript/ts.png", 600, 315);
+	console.log("ok  the text, custom .mjs, phones and custom .ts cards have the right size");
+	run("examples/kit-script.mjs draws a card per post", "node", ["examples/kit-script.mjs"], project);
+	await expectSize("public/og/hello.png", 1200, 630);
+	await expectSize("public/og/launch.png", 1200, 630);
+	console.log("ok  the kit script wrote both cards");
 } finally {
 	rmSync(project, { force: true, recursive: true });
 }

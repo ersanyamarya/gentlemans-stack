@@ -24,6 +24,7 @@
 import type { PngOptions } from "sharp";
 import { recolor } from "./brand/mark.ts";
 import { readBrand } from "./kit/brand.ts";
+import { renderCardFiles } from "./kit/cards.ts";
 import { withRenderer as render } from "./render.ts";
 
 /** A card's colour scheme. Same values as the `theme` of a `banner` target. */
@@ -158,10 +159,6 @@ export type MarkColors = {
 	readonly tertiary?: string;
 };
 
-const notImplemented = (name: string): never => {
-	throw new Error(`${name} is not implemented yet.`);
-};
-
 /**
  * Reads the brand from its identity file and design tokens. The `tokens` key of the identity file is not read: pass the
  * paths here. The mark (`mark` in the identity file) resolves against the identity file's folder.
@@ -247,4 +244,4 @@ export const renderCards = (args: {
 	readonly brand: Brand;
 	readonly cards: readonly Card[];
 	readonly dir: string;
-}): Promise<readonly string[]> => notImplemented(`renderCards(${args.cards.length} cards in ${args.dir})`);
+}): Promise<readonly string[]> => renderCardFiles(args);

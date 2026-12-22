@@ -11,6 +11,7 @@ the steps to change anything, is [brand.md](../brand.md), published on the docs 
 | `lockup.svg` | The mark with the name beside it, the name outlined from the token font. | `pnpm brand` |
 | `wordmark.svg` | The name alone, for the Flutter splash. | `pnpm brand` |
 | `*.g.dart`, `*.kt` (in an app) | The mark as a Flutter widget (`flutterMark`) or a Compose `ImageVector` (`composeMark`), at the path in the app's `brand.targets.json`. | `pnpm brand` |
+| `*.png` (in an app) | The images of the `shareCard`, `banner` and `cards` targets, at the paths in the app's `brand.targets.json`. Each `cards` entry names a built-in layout or a layout module in the project. | `pnpm brand` |
 | `voice.md` | How copy about the project sounds, and the words to use and avoid. | A person |
 
 ```bash

@@ -1,0 +1,35 @@
+{
+  "$schema": "../node_modules/@gentlemans-stack/brand-assets/schemas/brand-targets.schema.json",
+  "targets": {
+    "cards": [
+      {
+        "data": {
+          "address": "acme.example",
+          "eyebrow": "Acme Works",
+          "facts": "web · mobile · APIs",
+          "headline": "Good manners for AI-native code."
+        },
+        "file": "out/share.png",
+        "layout": "text"
+      },
+      {
+        "data": { "kicker": "Release notes", "title": "Version 2 is out" },
+        "file": "out/release.png",
+        "layout": { "module": "./custom-layout.mjs" }
+      },
+      {
+        "data": {
+          "back": "captures/dark/home.png",
+          "front": "captures/home.png",
+          "logo": "captures/icon.png",
+          "title": "Plan the day,\n*one list at a time.*"
+        },
+        "file": "out/phones.png",
+        "layout": "phones",
+        "png": { "compressionLevel": 9, "effort": 10 },
+        "size": { "height": 630, "scale": 2, "width": 1200 },
+        "theme": "dark"
+      }
+    ]
+  }
+}

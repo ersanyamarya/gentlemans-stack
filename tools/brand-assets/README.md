@@ -92,9 +92,9 @@ to print the stack as well.
 
 | You want | Read |
 | --- | --- |
-| More brand files (share card, React logo, Flutter icons, Storybook and API-docs icons) | The targets in the [config reference](#config-reference) |
+| More brand files (share card, cards, React logo, Flutter icons, Storybook and API-docs icons) | The targets in the [config reference](#config-reference), and [Cards and layouts](#cards-and-layouts) |
 | Your own image generator, with the brand's fonts and colours | [API](#api) |
-| Store, website and YouTube images for a Flutter app | The list below, then [Capture](#capture), [Cards](#cards) and [Commands](#commands) |
+| Store, website and YouTube images for a Flutter app | The list below, then [Capture](#capture), [Store cards](#store-cards) and [Commands](#commands) |
 
 What the store, website and YouTube commands need beyond the files above:
 
@@ -288,6 +288,27 @@ Schema: `schemas/brand-targets.schema.json`.
 | `targets.banner.tagline` | string | optional | A line below the lockup, in the secondary text colour. |
 | `targets.banner.theme` | `"dark"` \\| `"light"` | `"dark"` | Which ground to draw on: `dark` (the default) or `light`. |
 | `targets.banner.width` | integer | required | Width in pixels. |
+| `targets.cards` | list of object | optional | Cards: PNG images drawn by a layout (a built-in one or your own module) with the brand's fonts and colours, one entry per file. Each is drawn in Chromium at `size` times `scale` and written at `size`. |
+| `targets.cards.data` | any | optional | What the layout draws; each layout checks its own fields. `text` takes `headline` (required), `eyebrow`, `facts`, `address`, and optional `fonts` and `colors` token names. `phones` takes `title`, `front`, `back` and `logo` (paths relative to this folder), and optional `name`, `font` and `colors` token names. A layout module reads whatever it wants. Default `{}`. |
+| `targets.cards.file` | string | required | The PNG to write, relative to the folder of this file. Two cards cannot share a file. |
+| `targets.cards.png` | object | optional | How the PNG is encoded: the options of sharp's `png()`, passed through. Default `{ compressionLevel: 9 }`, which keeps every pixel. In sharp, `effort`, `quality` and `colours` switch on `palette`: at most 256 colours, lossy. |
+| `targets.cards.png.adaptiveFiltering` | boolean | optional | Use adaptive row filtering. Sharp's default is off. |
+| `targets.cards.png.colors` | integer | optional | The most colours in a palette PNG, 2 to 256. The same as `colours`. |
+| `targets.cards.png.colours` | integer | optional | The most colours in a palette PNG, 2 to 256. Setting it switches `palette` on. |
+| `targets.cards.png.compressionLevel` | integer | optional | zlib level, 0 (fastest) to 9 (smallest). Lossless. |
+| `targets.cards.png.dither` | number | optional | Floyd-Steinberg error diffusion for a palette PNG, 0 to 1. |
+| `targets.cards.png.effort` | integer | optional | CPU effort for a palette PNG, 1 (fast) to 10 (slow). Setting it switches `palette` on. |
+| `targets.cards.png.palette` | boolean | optional | Quantise to an 8-bit palette (lossy), which makes flat images several times smaller. |
+| `targets.cards.png.progressive` | boolean | optional | Write an interlaced (Adam7) PNG. |
+| `targets.cards.png.quality` | integer | optional | Palette quality, 0 to 100. Setting it switches `palette` on. |
+| `targets.cards.settleMs` | integer | optional | Milliseconds to wait after the fonts are ready and before the screenshot, for CSS animations or late images. Default 0. |
+| `targets.cards.size` | object | optional | The card's size in CSS pixels. `scale` is the device pixel ratio the page is drawn at (default 2); the PNG is always `width` by `height`. Default 1200 by 630 at scale 2 (Open Graph). |
+| `targets.cards.size.height` | integer | required | Height in pixels. |
+| `targets.cards.size.scale` | number | optional | The device pixel ratio the page is drawn at before it is scaled down to `width` by `height`. Default 2; 1 draws with no supersampling. |
+| `targets.cards.size.width` | integer | required | Width in pixels. |
+| `targets.cards.theme` | `"dark"` \\| `"light"` | optional | Which colours the layout gets: `dark` (the default) or `light`. |
+| `targets.cards.layout` | `"phones"` \\| `"text"` \\| object | required | What draws the card: `text` (lockup, eyebrow, headline and footer), `phones` (lockup and title beside two phone captures), or `{ "module": "./layout.mjs" }`, a file inside the project whose default export is a function from `{ brand, data, dir, size, theme }` to an HTML string. The module is code that runs when you run the command. |
+| `targets.cards.layout.module` | string | required | The layout module, relative to the folder of this file and inside the project: `.mjs`, `.js` or `.ts` (erasable syntax only, imports with their extensions; no `.tsx`). |
 | `targets.composeMark` | object | optional | The mark as a Jetpack Compose `ImageVector` (Kotlin), one `Color` parameter per colour role of the mark. |
 | `targets.composeMark.functionName` | string | required | The Kotlin function's name, which is also the vector's name, such as `brandMark`. |
 | `targets.composeMark.file` | string | required | The `.kt` file to write, relative to the folder of this file. |
@@ -317,7 +338,7 @@ Schema: `schemas/brand-targets.schema.json`.
 | `targets.flutterMark.file` | string | required | The `.g.dart` file to write, relative to the folder of this file. |
 | `targets.react` | object | optional | The React components `LogoMark` and `LogoLockup`, for a design system. |
 | `targets.react.file` | string | required | The file to write, relative to the folder of this file. |
-| `targets.shareCard` | object | optional | A 1200x630 share card PNG: the lockup, an eyebrow, a headline and a footer on the dark ground. |
+| `targets.shareCard` | object | optional | A 1200x630 share card PNG: the lockup, an eyebrow, a headline and a footer on the dark ground. It is a `text` card; use `cards` for another size, theme or layout. |
 | `targets.shareCard.address` | string | required | The address shown in the footer, such as the site's host name. |
 | `targets.shareCard.eyebrow` | string | required | The small line above the headline. |
 | `targets.shareCard.facts` | string | required | The line of facts in the footer. |
@@ -398,6 +419,322 @@ Schema: `schemas/brand-assets-config.schema.json`.
 
 <!-- config-reference:end -->
 
+## Cards and layouts
+
+A card is one PNG drawn from HTML by a **layout**. Two layouts ship with the package, `text` and `phones`, and a project can
+add its own ([Custom layouts](#custom-layouts)). Every card is drawn in Chromium with the brand's fonts and colours already in
+the page as CSS, so a layout writes no font file and no hex colour.
+
+There are two ways in. List cards in the `cards` target of a `brand.targets.json` and run `brand-assets brand`, or call
+`renderCards` from your own script ([API](#api)). Both take the same fields.
+
+```json
+{
+  "targets": {
+    "cards": [{ "data": { "headline": "Good manners for AI-native code." }, "file": "public/og.png", "layout": "text" }]
+  }
+}
+```
+
+### The card
+
+| Field | Meaning | Default |
+|---|---|---|
+| `file` | The PNG to write. In `brand.targets.json` it is relative to that file's folder; in `renderCards`, to `dir` (or absolute). Two cards cannot share a file. | required |
+| `layout` | `"text"` or `"phones"` (built in), or `{ "module": "./path.mjs" }`, a module whose default export is a layout. `renderCards` also takes a function. | required |
+| `data` | What the layout draws. Each layout documents and checks its own fields; an unknown field fails. | `{}` |
+| `size` | `{ "height", "width", "scale" }`: see below. | `{ "height": 630, "scale": 2, "width": 1200 }` |
+| `theme` | `"dark"` or `"light"`: which colours the layout gets. | `"dark"` |
+| `png` | How the PNG is encoded: the options of sharp's `png()`, passed through. | `{ "compressionLevel": 9 }` |
+| `settleMs` | Milliseconds to wait after the fonts are ready, for CSS animations or late images. | `0` |
+
+**Size and scale.** `width` and `height` are the card's size in CSS pixels: the layout is laid out in a viewport that big, and
+the PNG written is exactly that many pixels. `scale` is the device pixel ratio Chromium draws at (2 by default), so a
+1200 by 630 card is drawn as 2400 by 1260 pixels and scaled back down with lanczos3. That smooths text and diagonal edges.
+Use `"scale": 1` to draw with no scaling, which keeps hard pixel edges. A size given without `scale` gets 2. For a PNG twice
+as big, ask for twice the `width` and `height`.
+
+**The PNG.** The default keeps every pixel. In sharp, setting `effort`, `quality` or `colours` switches on `palette`: at most
+256 colours, lossy. `{ "effort": 8, "palette": true, "quality": 90 }` is about 4 times smaller for flat type and graphics.
+
+### The `text` layout
+
+The lockup, an eyebrow, a headline and a footer on the brand's ground, with a faint grid and an accent glow. It is laid out
+for 1200 px wide and every length scales with `width / 1200`, so it fits other card sizes. Strings are plain text: markup in
+them is escaped.
+
+| `data` field | Meaning |
+|---|---|
+| `headline` | The main text. Required. |
+| `eyebrow` | The small line above the headline, in the accent colour and the mono font. Not drawn when absent. |
+| `facts` | The footer's left side. |
+| `address` | The footer's right side, in the accent colour. The footer is not drawn when both are absent. |
+| `fonts.sans`, `fonts.mono` | Font token names for the text and for the eyebrow and footer. Default `sans` and `mono`; when the brand has no such token, its own font. |
+| `colors.border`, `colors.muted` | Colour token names for the grid and the footer text. Default `border` and `textSecondary`; when the brand has no such token, the ink colour. |
+
+```json
+{
+  "data": {
+    "address": "gentlemans-stack.sanyamarya.com",
+    "eyebrow": "Vibing with values",
+    "facts": "web · mobile · APIs",
+    "headline": "Good manners for AI-native code."
+  },
+  "file": "public/og-image.png",
+  "layout": "text"
+}
+```
+
+A token name that `tokens.json` lacks fails with the names it has, for example
+`data.fonts.mono: no font token "code". Known: sans, mono.`
+
+### The `phones` layout
+
+The lockup and a title on the left, two phone captures on the right: the light-theme screen in front and the dark-theme one
+behind. It is the layout of the Play feature graphic and of the website's `og-default.png`. It is laid out for 1024 px wide
+and scales with `width / 1024`, and it is drawn in the card's theme.
+
+| `data` field | Meaning |
+|---|---|
+| `title` | The headline. `\n` is a line break and `*word*` takes the accent colour. Required. |
+| `front` | The capture on the phone in front, usually the light-theme screen. A PNG. Required. |
+| `back` | The capture on the phone behind, usually the dark-theme screen. A PNG. Required. |
+| `logo` | The icon beside the name. A PNG, SVG, JPEG or WebP. Required. |
+| `name` | The name drawn beside the icon, upper-cased. Default: the brand's name. |
+| `font` | The font token for the title and the name. Default: the brand's font. |
+| `colors.accent`, `colors.background`, `colors.text`, `colors.surface` | Colour token names. Defaults: the brand's accent, background and ink roles, and the `surface` token (the background when there is none). |
+
+The three paths are relative to the folder of `brand.targets.json` (or to `dir`), or absolute. Both captures must have the
+same proportions.
+
+```json
+{
+  "data": {
+    "back": "captures/dark/home.png",
+    "front": "captures/home.png",
+    "logo": "assets/icon.png",
+    "title": "Plan the day,\n*one list at a time.*"
+  },
+  "file": "public/og-default.png",
+  "layout": "phones"
+}
+```
+
+### How the other targets relate to cards
+
+- `shareCard` is a `text` card at 1200 by 630 on the dark ground, with its own short form (`address`, `eyebrow`, `facts`,
+  `headline`, `file`). Its output is the same as before layouts existed. Use `cards` for any other size, theme or text.
+- `banner` is not a layout. It keeps its own renderer and options: the lockup, an optional eyebrow and tagline, at any size.
+- `website` draws `og-default.png` as a `phones` card from `website.shareCard.title` and the app's captures, and the store's
+  Play feature graphic uses the same banner document. Neither needs a `cards` entry.
+
+## Custom layouts
+
+A layout is a function from the card to an HTML string. Write one when `text` and `phones` do not fit: a blog post card, a
+release announcement, a certificate. This one is plain HTML. It names no colour and no font; they come from the custom
+properties `renderCards` puts in the page (the table under `renderCards` in the [API](#api)).
+
+```js title="examples/custom-layout.mjs"
+// A card layout in plain HTML: the lockup on top, a kicker and a title below.
+// The colours and the font come from the CSS custom properties that renderCards injects (`--brand-*`), so no brand
+// value is written here and the card follows the brand when it changes.
+// data: { title: string, kicker?: string }
+const escapeHtml = (text) => String(text).replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
+
+export default ({ brand, data, size }) => {
+	if (typeof data?.title !== "string") {
+		throw new Error('This layout needs data.title, for example { "title": "Hello" }.');
+	}
+	const kicker = data.kicker ? `<p class="kicker">${escapeHtml(data.kicker)}</p>` : "";
+	return `<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<style>
+	* { box-sizing: border-box; margin: 0; }
+	body { width: ${size.width}px; height: ${size.height}px; padding: 64px; display: flex; flex-direction: column;
+		justify-content: space-between; background: var(--brand-background); color: var(--brand-ink); font-family: var(--brand-font); }
+	.lockup svg { height: 72px; width: auto; }
+	.kicker { color: var(--brand-accent); font-size: 28px; letter-spacing: 0.12em; text-transform: uppercase; margin-bottom: 20px; }
+	h1 { font-size: 84px; line-height: 1.05; max-width: 900px; }
+</style>
+</head>
+<body>
+	<div class="lockup">${brand.lockup}</div>
+	<div>${kicker}<h1>${escapeHtml(data.title)}</h1></div>
+</body>
+</html>`;
+};
+```
+
+Point a card at it with `layout: { "module": "./custom-layout.mjs" }`. The path is relative to the folder of
+`brand.targets.json`, and in the `cards` target it must stay inside the project. A card list that uses all three layouts:
+
+```json title="examples/brand.targets.example.json"
+{
+  "$schema": "../node_modules/@gentlemans-stack/brand-assets/schemas/brand-targets.schema.json",
+  "targets": {
+    "cards": [
+      {
+        "data": {
+          "address": "acme.example",
+          "eyebrow": "Acme Works",
+          "facts": "web · mobile · APIs",
+          "headline": "Good manners for AI-native code."
+        },
+        "file": "out/share.png",
+        "layout": "text"
+      },
+      {
+        "data": { "kicker": "Release notes", "title": "Version 2 is out" },
+        "file": "out/release.png",
+        "layout": { "module": "./custom-layout.mjs" }
+      },
+      {
+        "data": {
+          "back": "captures/dark/home.png",
+          "front": "captures/home.png",
+          "logo": "captures/icon.png",
+          "title": "Plan the day,\n*one list at a time.*"
+        },
+        "file": "out/phones.png",
+        "layout": "phones",
+        "png": { "compressionLevel": 9, "effort": 10 },
+        "size": { "height": 630, "scale": 2, "width": 1200 },
+        "theme": "dark"
+      }
+    ]
+  }
+}
+```
+
+Copy it to `brand.targets.json`, next to `custom-layout.mjs`, and run `brand-assets brand`. From your own script, with no
+`brand.targets.json`, call `renderCards`. This draws one card per post:
+
+```js title="examples/kit-script.mjs"
+// Draws one Open Graph card per post, with the brand's fonts and colours, from your own script.
+// Run it from the project root, after `npx playwright-core install chromium`: node examples/kit-script.mjs
+// The three paths are the ones of the Quick start; change them to where your brand files are.
+import path from "node:path";
+import { loadBrand, renderCards } from "@gentlemans-stack/brand-assets/kit";
+
+const posts = [
+	{ slug: "hello", title: "Hello, world" },
+	{ slug: "launch", title: "We shipped it" },
+];
+
+const brand = loadBrand({
+	fontsDir: path.resolve("design/fonts"),
+	identityFile: path.resolve("docs/brand/brand.identity.json"),
+	tokensFile: path.resolve("design/tokens.json"),
+});
+
+const written = await renderCards({
+	brand,
+	cards: posts.map((post) => ({
+		data: { kicker: "Blog", title: post.title },
+		file: `public/og/${post.slug}.png`,
+		layout: { module: path.join(import.meta.dirname, "custom-layout.mjs") },
+	})),
+	dir: process.cwd(),
+});
+console.log(written.join("\n"));
+```
+
+### What a layout receives
+
+The input is `{ brand, data, dir, size, theme }`: [The layout types](#the-layout-types) lists each field. `brand` is the
+brand in the card's theme, so `brand.lockup` is the lockup in that theme's colours and `brand.roles` and `brand.colors` hold
+the colour values, in case a layout needs the value itself (for `color-mix` in a script, say). The layout returns a whole
+document or just markup; the CSS lands right after the opening `<head>` tag, else after `<!doctype>`, so the layout's own
+styles come later and win. Images must be inlined as data URIs or given as absolute `file://` URLs, because the page has no
+address to resolve a relative one against.
+
+### Which files Node can load
+
+| File | Works? |
+|---|---|
+| `.mjs`, `.js` (in a project of `"type": "module"`) | Yes. |
+| `.ts` | Yes, if it uses **erasable syntax**: Node removes the types and runs the rest. No `enum`, `namespace` or parameter properties. |
+| `.tsx`, JSX | No. Build the HTML as a string. |
+| a `.ts` file under `node_modules` | No. Compile it to `.js`. |
+
+Write the extension in every import (`import { wrap } from "./wrap.ts"`). The default export must be the layout. Here is the
+same layout in TypeScript:
+
+```ts title="examples/custom-layout.ts"
+// The same layout in TypeScript. Node runs it by stripping the types, so use erasable syntax only (no enum, namespace or
+// parameter properties) and write the extension in every import (`./helper.ts`).
+// data: { title: string, kicker?: string }
+import type { Layout } from "@gentlemans-stack/brand-assets/kit";
+
+type Data = { readonly kicker?: string; readonly title: string };
+
+const escapeHtml = (text: string): string => text.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
+
+const isData = (data: unknown): data is Data =>
+	typeof data === "object" && data !== null && "title" in data && typeof data.title === "string";
+
+const layout: Layout = ({ brand, data, size }) => {
+	if (!isData(data)) {
+		throw new Error('This layout needs data.title, for example { "title": "Hello" }.');
+	}
+	const kicker = data.kicker ? `<p class="kicker">${escapeHtml(data.kicker)}</p>` : "";
+	return `<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<style>
+	* { box-sizing: border-box; margin: 0; }
+	body { width: ${size.width}px; height: ${size.height}px; padding: 64px; display: flex; flex-direction: column;
+		justify-content: space-between; background: var(--brand-background); color: var(--brand-ink); font-family: var(--brand-font); }
+	.lockup svg { height: 72px; width: auto; }
+	.kicker { color: var(--brand-accent); font-size: 28px; letter-spacing: 0.12em; text-transform: uppercase; margin-bottom: 20px; }
+	h1 { font-size: 84px; line-height: 1.05; max-width: 900px; }
+</style>
+</head>
+<body>
+	<div class="lockup">${brand.lockup}</div>
+	<div>${kicker}<h1>${escapeHtml(data.title)}</h1></div>
+</body>
+</html>`;
+};
+
+export default layout;
+```
+
+With React, build the markup with `createElement` and return `renderToStaticMarkup(...)` from a `.js` or `.ts` file:
+
+```js
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+
+export default ({ data }) =>
+  `<!doctype html>${renderToStaticMarkup(createElement("h1", { style: { color: "var(--brand-accent)" } }, data.title))}`;
+```
+
+### Testing a layout
+
+A layout is a function, so test it as one: call it with a `brand` from `loadBrand` and check the string. Then draw it once
+and look at the PNG, for example with the script above. This package does the same for its own examples in `lib/docs.spec.ts`:
+each example shown in this README is compared with the file, and each example layout is called.
+
+### Errors
+
+| Message starts with | Cause |
+|---|---|
+| `Card <file> is not valid:` | A card field is missing, unknown or out of range. Each line names the field. |
+| `Two cards write the same file:` | Two cards resolve to one path. |
+| `Card <file>: cannot load the layout <path> (<code>)` | Node could not load the module. The text after it says what to do for `ERR_UNKNOWN_FILE_EXTENSION` (`.tsx`), `ERR_UNSUPPORTED_NODE_MODULES_TYPE_STRIPPING`, `ERR_UNSUPPORTED_TYPESCRIPT_SYNTAX` and `ERR_MODULE_NOT_FOUND`. |
+| `Card <file>: the layout <path> has no default export` | The module has no default export, or it is not a function. |
+| `Card <file>: the layout failed:` | The layout threw. The rest is its own message. |
+| `Card <file>: the layout returned <type>, not an HTML string.` | A layout returned something other than a string. |
+| `The text layout's data is not valid:` | A `data` field is missing or unknown (also for `phones`). |
+| `Card <file>: the layout module <path> is outside the project` | A `cards` target points at a module above the project root. |
+
+A layout module is code. It runs with your permissions when you run `brand-assets brand` or your script, like any other
+script in the repository, so review it as you would one.
+
 ## YouTube
 
 `youtube` makes the channel's profile picture (800x800) and video watermark (150x150) from `app.icon.light`, with no config.
@@ -416,7 +753,7 @@ On the Mac, Flutter cannot screenshot, so the run adds `--dart-define=CAPTURE_DE
 That needs Screen Recording permission (and Accessibility for the resize) for the terminal. The window is found by
 `PRODUCT_NAME` in `macos/Runner/Configs/AppInfo.xcconfig`. With several simulators of one kind booted, the first is used.
 
-## Cards
+## Store cards
 
 Cards render in array order, alternating a dark and a light ground by position. Keys: `name`, `title` (`\n` breaks a
 line, `*word*` is the accent colour), `body` (optional `bodyTablet`, `bodyDesktop`), `screen` (a screen name from `capture.screens`), `position`
@@ -581,30 +918,13 @@ const svg = recolorMark({ colors: { accent: "#c026d3", ink: "#111111" }, mark: b
 
 ### `renderCards({ brand, cards, dir })`
 
-> **Not implemented yet.** The signature and the rules below are settled; the function arrives with the `cards` target of
-> `brand.targets.json`.
-
 Draws each card with its layout and writes it as a PNG, creating folders. One Chromium serves the whole call. Returns the
 absolute paths written, in card order.
 
 - `brand`: from `loadBrand`.
-- `cards`: the cards, drawn in order. A `Card` has these fields:
-
-  | Field | Meaning | Default |
-  |---|---|---|
-  | `file` | the PNG to write, relative to `dir` (or absolute). Two cards in one call cannot share a file | required |
-  | `layout` | `"text"` or `"phones"` (built in), `{ module: "./path" }` (a module whose default export is a layout), or a layout function | required |
-  | `data` | what the layout draws; each layout documents and validates its own fields | `{}` |
-  | `png` | the options of sharp's `png()`, passed through | `{ compressionLevel: 9 }` (every pixel kept) |
-  | `settleMs` | milliseconds to wait after the fonts are ready | `0` |
-  | `size` | `{ height, width, scale }` in CSS pixels. `scale` supersamples: the PNG is always `width` by `height` | `{ height: 630, scale: 2, width: 1200 }` |
-  | `theme` | `"dark"` or `"light"` | `"dark"` |
-
+- `cards`: the cards, drawn in order. A `Card` has the fields of [The card](#the-card): `file` and `layout` are required, the
+  rest have defaults. Here `layout` may also be a layout function.
 - `dir`: absolute folder that `file`, `layout.module` and the layouts' own paths resolve against.
-
-Beware of `png`: in sharp, `effort`, `quality` and `colours` switch on `palette` (at most 256 colours, lossy). Without them
-every pixel is kept. `{ compressionLevel: 9 }` keeps every pixel; `{ effort: 8, palette: true, quality: 90 }` is about 4
-times smaller for flat type.
 
 Before rendering, `renderCards` puts a `<style>` right after the layout's opening `<head>` tag (else after the
 `<!doctype>`, else at the start), so the layout's own styles come after it and win. It holds `brand.fontFaces` and these

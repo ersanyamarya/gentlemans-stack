@@ -15,6 +15,9 @@ import type { Card, Position, StoreSlot, Tone } from "./config.ts";
 import type { Context } from "./context.ts";
 import { deviceFrame } from "./device-frame.ts";
 
+/** What the banner and the helpers it shares with the store cards need of the app: the brand's palette and font, and its name. */
+export type Look = Pick<Context, "brand" | "brandName">;
+
 /** iPad and the Play tablet sets share a layout: both show the iPad captures in a tablet frame. */
 const isTablet = (target: StoreSlot): boolean => target === "ipad" || target === "android-tablet";
 
@@ -43,13 +46,13 @@ export type Screens = {
 const escapeHtmlSimple = (text: string): string => text.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
 
 /** Escapes, then turns `*word*` into the accent span and `\n` into a line break. */
-export const titleHtml = (ctx: Context, title: string, tone: Tone): string =>
+export const titleHtml = (ctx: Look, title: string, tone: Tone): string =>
 	escapeHtmlSimple(title)
 		.replace(/\*(?<emphasis>.+?)\*/gu, `<span style="color:${ctx.brand.palette[tone].accent}">$1</span>`)
 		.replaceAll("\n", "<br>");
 
 /** The card ground: an accent glow in a corner over a background-to-surface gradient. */
-export const ground = (ctx: Context, tone: Tone): string => {
+export const ground = (ctx: Look, tone: Tone): string => {
 	const colors = ctx.brand.palette[tone];
 	return [
 		`radial-gradient(120% 62% at 88% -4%, color-mix(in srgb, ${colors.accent} 22%, transparent), transparent 58%)`,
@@ -58,7 +61,7 @@ export const ground = (ctx: Context, tone: Tone): string => {
 };
 
 /** The document head every render shares: reset, bundled font, body size and colour. */
-export const documentHead = (ctx: Context, size: { readonly h: number; readonly w: number }, background: string): string =>
+export const documentHead = (ctx: Look, size: { readonly h: number; readonly w: number }, background: string): string =>
 	`<meta charset="utf-8"><style>${ctx.brand.fontFaces}
 *{margin:0;padding:0;box-sizing:border-box}
 body{width:${size.w}px;height:${size.h}px;overflow:hidden;font-family:${ctx.brand.fontFamily};background:${background}}</style>`;
@@ -196,7 +199,7 @@ const bodyFor = (card: Card, target: StoreSlot): string => {
 
 /** The brand lockup: icon and the upper-cased brand name, shown on a cover card and on the banners. */
 export const lockup = (
-	ctx: Context,
+	ctx: Look,
 	logoSrc: string,
 	tone: Tone,
 	size: { readonly gap: number; readonly icon: number; readonly radius: number; readonly text: number }

@@ -43,6 +43,35 @@ const brandTargets: Record<string, string> = {
 	"targets.banner.tagline": "A line below the lockup, in the secondary text colour.",
 	"targets.banner.theme": "Which ground to draw on: `dark` (the default) or `light`.",
 	"targets.banner.width": "Width in pixels.",
+	"targets.cards":
+		"Cards: PNG images drawn by a layout (a built-in one or your own module) with the brand's fonts and colours, one entry per file. Each is drawn in Chromium at `size` times `scale` and written at `size`.",
+	"targets.cards.data":
+		"What the layout draws; each layout checks its own fields. `text` takes `headline` (required), `eyebrow`, `facts`, `address`, and optional `fonts` and `colors` token names. `phones` takes `title`, `front`, `back` and `logo` (paths relative to this folder), and optional `name`, `font` and `colors` token names. A layout module reads whatever it wants. Default `{}`.",
+	"targets.cards.file": "The PNG to write, relative to the folder of this file. Two cards cannot share a file.",
+	"targets.cards.layout":
+		'What draws the card: `text` (lockup, eyebrow, headline and footer), `phones` (lockup and title beside two phone captures), or `{ "module": "./layout.mjs" }`, a file inside the project whose default export is a function from `{ brand, data, dir, size, theme }` to an HTML string. The module is code that runs when you run the command.',
+	"targets.cards.layout.module":
+		"The layout module, relative to the folder of this file and inside the project: `.mjs`, `.js` or `.ts` (erasable syntax only, imports with their extensions; no `.tsx`).",
+	"targets.cards.png":
+		"How the PNG is encoded: the options of sharp's `png()`, passed through. Default `{ compressionLevel: 9 }`, which keeps every pixel. In sharp, `effort`, `quality` and `colours` switch on `palette`: at most 256 colours, lossy.",
+	"targets.cards.png.adaptiveFiltering": "Use adaptive row filtering. Sharp's default is off.",
+	"targets.cards.png.colors": "The most colours in a palette PNG, 2 to 256. The same as `colours`.",
+	"targets.cards.png.colours": "The most colours in a palette PNG, 2 to 256. Setting it switches `palette` on.",
+	"targets.cards.png.compressionLevel": "zlib level, 0 (fastest) to 9 (smallest). Lossless.",
+	"targets.cards.png.dither": "Floyd-Steinberg error diffusion for a palette PNG, 0 to 1.",
+	"targets.cards.png.effort": "CPU effort for a palette PNG, 1 (fast) to 10 (slow). Setting it switches `palette` on.",
+	"targets.cards.png.palette": "Quantise to an 8-bit palette (lossy), which makes flat images several times smaller.",
+	"targets.cards.png.progressive": "Write an interlaced (Adam7) PNG.",
+	"targets.cards.png.quality": "Palette quality, 0 to 100. Setting it switches `palette` on.",
+	"targets.cards.settleMs":
+		"Milliseconds to wait after the fonts are ready and before the screenshot, for CSS animations or late images. Default 0.",
+	"targets.cards.size":
+		"The card's size in CSS pixels. `scale` is the device pixel ratio the page is drawn at (default 2); the PNG is always `width` by `height`. Default 1200 by 630 at scale 2 (Open Graph).",
+	"targets.cards.size.height": "Height in pixels.",
+	"targets.cards.size.scale":
+		"The device pixel ratio the page is drawn at before it is scaled down to `width` by `height`. Default 2; 1 draws with no supersampling.",
+	"targets.cards.size.width": "Width in pixels.",
+	"targets.cards.theme": "Which colours the layout gets: `dark` (the default) or `light`.",
 	"targets.composeMark": "The mark as a Jetpack Compose `ImageVector` (Kotlin), one `Color` parameter per colour role of the mark.",
 	"targets.composeMark.functionName": "The Kotlin function's name, which is also the vector's name, such as `brandMark`.",
 	"targets.composeMark.file": "The `.kt` file to write, relative to the folder of this file.",
@@ -78,7 +107,8 @@ const brandTargets: Record<string, string> = {
 	"targets.flutterMark.file": "The `.g.dart` file to write, relative to the folder of this file.",
 	"targets.react": "The React components `LogoMark` and `LogoLockup`, for a design system.",
 	"targets.react.file": FILE,
-	"targets.shareCard": "A 1200x630 share card PNG: the lockup, an eyebrow, a headline and a footer on the dark ground.",
+	"targets.shareCard":
+		"A 1200x630 share card PNG: the lockup, an eyebrow, a headline and a footer on the dark ground. It is a `text` card; use `cards` for another size, theme or layout.",
 	"targets.shareCard.address": "The address shown in the footer, such as the site's host name.",
 	"targets.shareCard.eyebrow": "The small line above the headline.",
 	"targets.shareCard.facts": "The line of facts in the footer.",

@@ -13,13 +13,14 @@
 import fs from "node:fs";
 import path from "node:path";
 import sharp from "sharp";
-import { bannerDocument } from "./lib/banner.ts";
 import { writeFavicons } from "./lib/brand/favicons.ts";
-import { captureFile, dataUri, imageAspect, requireCaptures } from "./lib/captures.ts";
+import { BRAND_DIR, tokenPaths } from "./lib/brand/identity.ts";
+import { captureFile, requireCaptures } from "./lib/captures.ts";
 import { parseCli } from "./lib/cli.ts";
 import type { Device, Tone } from "./lib/config.ts";
 import { createContext } from "./lib/context.ts";
-import { withRenderer } from "./lib/render.ts";
+import { readBrand } from "./lib/kit/brand.ts";
+import { renderCardFiles } from "./lib/kit/cards.ts";
 
 const { app, root } = parseCli({
 	description: "Write the website's favicons, touch icon, share card and screenshots into its public folder.",
@@ -37,12 +38,6 @@ const svg = ctx.identity.mark;
 const publicDir = path.resolve(ctx.appRoot, ctx.config.website.publicDir);
 const shotsDir = path.join(publicDir, "shots");
 fs.mkdirSync(shotsDir, { recursive: true });
-
-const writePublic = (name: string, data: Buffer | string): void => {
-	const target = path.join(publicDir, name);
-	fs.writeFileSync(target, data);
-	console.log(`wrote ${path.relative(ctx.repoRoot, target)} (${(fs.statSync(target).size / 1024).toFixed(1)} KB)`);
-};
 
 /** A Mac capture under a plain title bar in the app's surface colour, flattened to one image. The capture is the window's
  * content only (the app draws no title bar of its own), so all of it is kept. */
@@ -80,23 +75,45 @@ const writeShots = async (): Promise<void> => {
 	await Promise.all(jobs);
 };
 
-const shareCardPng = async (): Promise<Buffer> => {
+/** The og-default.png card: the `phones` layout with the app's captures, drawn through the kit like any other card. */
+const writeShareCard = async (): Promise<void> => {
 	const { screens: featureScreens, title } = ctx.config.featureGraphic;
 	requireCaptures(ctx, "iphone", featureScreens);
 	const [first, second = first] = featureScreens;
 	if (!(first && second)) {
 		throw new Error("featureGraphic.screens needs at least one screen for the share card.");
 	}
-	const html = bannerDocument(ctx, {
-		aspect: await imageAspect(captureFile(ctx, "iphone", first, "light")),
-		back: dataUri(captureFile(ctx, "iphone", second, "dark")),
-		front: dataUri(captureFile(ctx, "iphone", first, "light")),
-		height: OG.height,
-		logoSrc: dataUri(ctx.appFile(ctx.config.app.icon.dark)),
-		title: ctx.config.website.shareCard?.title ?? title,
-		width: OG.width,
+	const tokenFiles = tokenPaths(ctx.repoRoot);
+	const { colors } = ctx.config.brand;
+	const [file] = await renderCardFiles({
+		// The app's tokens file and its colour and font choices apply, as they do for every other image of the app.
+		brand: readBrand({
+			fontsDir: tokenFiles.fonts,
+			identityFile: path.join(ctx.repoRoot, BRAND_DIR, "brand.identity.json"),
+			tokensFile: ctx.config.brand.tokens ? path.join(ctx.repoRoot, ctx.config.brand.tokens) : tokenFiles.file,
+		}),
+		cards: [
+			{
+				data: {
+					back: captureFile(ctx, "iphone", second, "dark"),
+					colors: { accent: colors.accent, background: colors.background, surface: colors.surface, text: colors.text },
+					font: ctx.config.brand.font,
+					front: captureFile(ctx, "iphone", first, "light"),
+					logo: ctx.appFile(ctx.config.app.icon.dark),
+					name: ctx.brandName,
+					title: ctx.config.website.shareCard?.title ?? title,
+				},
+				file: path.join(publicDir, "og-default.png"),
+				layout: "phones",
+				size: OG,
+				theme: "dark",
+			},
+		],
+		dir: ctx.appRoot,
 	});
-	return await withRenderer({ height: OG.height, scale: OG.scale, width: OG.width }, (render) => render(html));
+	if (file) {
+		console.log(`wrote ${path.relative(ctx.repoRoot, file)} (${(fs.statSync(file).size / 1024).toFixed(1)} KB)`);
+	}
 };
 
 await writeShots();
@@ -107,11 +124,4 @@ await writeFavicons({
 	outDir: publicDir,
 	title: ctx.identity.name,
 });
-writePublic(
-	"og-default.png",
-	await sharp(await shareCardPng())
-		.resize(OG.width, OG.height, { kernel: "lanczos3" })
-		.flatten({ background: palette.dark.background })
-		.png()
-		.toBuffer()
-);
+await writeShareCard();

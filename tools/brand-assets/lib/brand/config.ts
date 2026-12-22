@@ -5,6 +5,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { z } from "zod";
+import { cardEntry, duplicateFiles } from "../kit/card-schema.ts";
 import { bannerOptions } from "./banner.ts";
 import { composeMarkOptions } from "./compose-mark.ts";
 import { flutterIconsOptions } from "./flutter-icons.ts";
@@ -21,6 +22,11 @@ export const consumerSchema = z.strictObject({
 	targets: z.strictObject({
 		apiDocs: fileOption.optional(),
 		banner: z.union([bannerOptions, z.array(bannerOptions).min(1)]).optional(),
+		cards: z
+			.array(cardEntry)
+			.min(1)
+			.refine((entries) => duplicateFiles(entries).length === 0, { error: "Two cards write the same file; give each its own." })
+			.optional(),
 		composeMark: composeMarkOptions.optional(),
 		favicons: dir.optional(),
 		flutterIcons: flutterIconsOptions.optional(),
@@ -30,6 +36,7 @@ export const consumerSchema = z.strictObject({
 		storybook: storybookOptions.optional(),
 	}),
 });
+export type CardEntry = z.infer<typeof cardEntry>;
 export type Consumer = { readonly config: z.infer<typeof consumerSchema>; readonly dir: string };
 
 const SKIP = new Set(["node_modules", "dist", "build", "coverage", "out-tsc", "ios", "android", "LOCAL_INFRA", "slop-auditor"]);

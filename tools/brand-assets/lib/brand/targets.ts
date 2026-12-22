@@ -1,9 +1,12 @@
 /** One function per target of a consumer's brand.targets.json. Each returns the files it wants written. */
 import path from "node:path";
+import { drawCards } from "../kit/cards.ts";
+import type { Card } from "../kit.ts";
 import type { BannerOptions } from "./banner.ts";
 import { bannerPng } from "./banner.ts";
 import type { ComposeMarkOptions } from "./compose-mark.ts";
 import { composeMarkKotlin } from "./compose-mark.ts";
+import type { CardEntry } from "./config.ts";
 import { faviconOutputs } from "./favicons.ts";
 import type { FlutterMarkOptions } from "./flutter-mark.ts";
 import { flutterMarkDart } from "./flutter-mark.ts";
@@ -11,7 +14,6 @@ import { tokenFont } from "./identity.ts";
 import { lockupSvg } from "./lockup.ts";
 import { logoComponents } from "./react.ts";
 import type { ShareCardOptions } from "./share-card.ts";
-import { shareCardPng } from "./share-card.ts";
 import type { StorybookOptions } from "./storybook-head.ts";
 import { storybookHead } from "./storybook-head.ts";
 import type { Output, TargetContext } from "./types.ts";
@@ -26,12 +28,38 @@ export const favicons = (ctx: TargetContext, options: { dir: string }): Promise<
 		title: ctx.identity.name,
 	});
 
-export const shareCard = async (ctx: TargetContext, options: ShareCardOptions): Promise<readonly Output[]> => [
-	{
-		data: await shareCardPng({ identity: ctx.identity, lockup: ctx.lockup, options, repoRoot: ctx.repoRoot }),
-		file: path.join(ctx.dir, options.file),
-	},
-];
+/** Draws cards and returns their PNGs as outputs, so `brand` writes them like every other target. */
+const cardOutputs = async (ctx: TargetContext, list: readonly Card[]): Promise<readonly Output[]> =>
+	await drawCards({ brand: ctx.brand, cards: list, dir: ctx.dir });
+
+/** The share card is one `text` card at 1200x630 on the dark ground. */
+export const shareCard = (ctx: TargetContext, options: ShareCardOptions): Promise<readonly Output[]> =>
+	cardOutputs(ctx, [
+		{
+			data: { address: options.address, eyebrow: options.eyebrow, facts: options.facts, headline: options.headline },
+			file: options.file,
+			layout: "text",
+			size: { height: 630, scale: 2, width: 1200 },
+			theme: "dark",
+		},
+	]);
+
+/** The `cards` target. A layout module must lie inside the project, so a config cannot load code from elsewhere. */
+export const cards = (ctx: TargetContext, entries: readonly CardEntry[]): Promise<readonly Output[]> =>
+	cardOutputs(
+		ctx,
+		entries.map((entry) => {
+			if (typeof entry.layout === "string") {
+				return { ...entry, layout: entry.layout };
+			}
+			const absolute = path.resolve(ctx.dir, entry.layout.module);
+			const relative = path.relative(ctx.repoRoot, absolute);
+			if (relative.startsWith("..") || path.isAbsolute(relative)) {
+				throw new Error(`Card ${entry.file}: the layout module ${entry.layout.module} is outside the project (${ctx.repoRoot}).`);
+			}
+			return { ...entry, layout: { module: absolute } };
+		})
+	);
 
 /** One banner, or several (a TV banner and a store graphic, say), each with its own size and text. */
 export const banner = async (ctx: TargetContext, options: BannerOptions | readonly BannerOptions[]): Promise<readonly Output[]> =>

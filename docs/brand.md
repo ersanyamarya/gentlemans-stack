@@ -32,7 +32,8 @@ Only two kinds of file are made by hand. Everything else is generated, including
 | Target | Writes | In this repo |
 | --- | --- | --- |
 | `favicons` | `favicon.svg`, `favicon.ico`, `apple-touch-icon.png` | `apps/docs`, `apps/todo-ui` |
-| `shareCard` | A 1200 x 630 share image with the lockup and a headline | `apps/docs` |
+| `shareCard` | A 1200 x 630 share image with the lockup and a headline (one `text` card) | `apps/docs` |
+| `cards` | Any number of PNGs, each drawn by a built-in layout (`text`, `phones`) or by a layout module in the project, in the brand's fonts and colours | none yet |
 | `banner` | One or more banners of any size: the lockup with an optional eyebrow above and tagline below (a TV banner, a store graphic, a social header) | none yet |
 | `react` | `LogoMark` and `LogoLockup`, exported from the design system | `ui-libs/design-system` |
 | `flutterMark` | A `*.g.dart` `StatelessWidget` that draws the mark with `CustomPaint`, one `Color` parameter per colour role (options `name`, `out`) | none yet |
@@ -40,6 +41,11 @@ Only two kinds of file are made by hand. Everything else is generated, including
 | `storybook` | The sidebar lockup, the favicon, the token font CSS (relative paths, so it works under a subpath), and the description, canonical link and link-preview tags; options `dir`, `description`, `image` and `url` (the last two absolute). The tab title comes from `title` in `.storybook/main.ts` and the suffix fix in `manager.ts` | `ui-libs/design-system` |
 | `apiDocs` | The favicon of the services' API reference page, as a constant | `libs/server-setup` |
 | `flutter` | Launcher icons and the native splash with the wordmark | `apps/todo-mobile` |
+
+The `cards` target is how a project gets an image the other targets do not draw: a share card in another size, a card per page,
+a release announcement. A layout is a function from the brand and the card's data to HTML, and the package's README is the manual:
+[cards and layouts](../tools/brand-assets/README.md#cards-and-layouts) and
+[custom layouts](../tools/brand-assets/README.md#custom-layouts). The same code is a library for scripts, `@gentlemans-stack/brand-assets/kit`.
 
 ## The mark
 
@@ -137,7 +143,7 @@ Any other project, whatever its stack, adopts the tool by syncing it. The recipe
    The mark is flat: black for the shape, `#FF0000` for the accent, a square viewBox, no strokes. A stroked drawing becomes
    a filled one first (offset the stroke, or trace it), and a rectangular drawing gets a square viewBox centred on the art.
 4. **Targets.** A `brand.targets.json` next to each consumer: `flutterIcons` for a Flutter app (add `flutter_launcher_icons` and
-   `flutter_native_splash` as dev dependencies), `favicons` and `shareCard` for a web app,
+   `flutter_native_splash` as dev dependencies), `favicons`, `shareCard` and `cards` for a web app,
    `react` and `storybook` for a design system, `apiDocs` for a service, `flutterMark` for a Dart widget of the mark and
    `composeMark` for a Compose `ImageVector`, so no app keeps a hand-drawn copy of the logo.
 5. **Run it.** `pnpm brand`, then `pnpm brand --check`, then the project's own build. Add the project's formatter ignores for the

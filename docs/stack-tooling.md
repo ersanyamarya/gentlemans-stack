@@ -99,7 +99,7 @@ The tools that build, check, generate and document the code. Each choice has fiv
 `tools/brand-assets` is the only implementation of screen capture, store cards, the Play feature graphic, the store
 listing icons and the website images. Everything app-specific lives in each app's `brand-assets.config.json`, so the tool
 holds no app data and every app gets the same output. The schema and an example are in the
-[tool's README](../tools/brand-assets/README.md#config).
+[tool's README](../tools/brand-assets/README.md#configuration).
 
 - What we chose. One tool in the stack, configured per app and run by skills. It reaches products through
   `sync-from-stack` like any kit path. `mobile-app` always generates the three targets (`generate-assets`, `capture`,
@@ -121,7 +121,7 @@ holds no app data and every app gets the same output. The schema and an example 
 ### Brand assets from one mark
 
 - What we chose. One hand-made square `docs/brand/mark.svg` and a `brand.identity.json`; `pnpm brand`
-  (`tools/brand-assets/brand.ts`) finds every `brand.targets.json` and writes the lockup, wordmark, favicons, share card,
+  (`tools/brand-assets/brand.ts`) finds every `brand.targets.json` and writes the lockup, wordmark, favicons, share card and any `cards` (PNGs drawn by built-in or project layouts),
   the React `LogoMark` and `LogoLockup`, the Storybook and API-reference icons and the Flutter icons and splash. The name is
   outlined to SVG paths with `opentype.js` from the font files in `ui-libs/design-tokens/fonts`.
 - Why we chose it. A rebrand is one drawing and one command, so no app keeps its own logo. Outlined text looks the same
@@ -129,7 +129,9 @@ holds no app data and every app gets the same output. The schema and an example 
   every consumer adds its own margin once.
 - Other options. Rejected: a hand-drawn logo component per app (they drift), text in the SVG with a font name (needs the
   font installed), brand generation in CI (images differ between machines, so a person reviews and commits them).
-- Trade-off. `--check` compares text outputs only, so a changed PNG is caught by eye. `opentype.js` cannot read Inter's
+- Trade-off. Layouts of `cards` are pluggable: `text` and `phones` ship, and a project adds a module whose default export turns
+  the brand and the card's data into HTML. That module is code that runs with `pnpm brand`, so it is reviewed like any script,
+  and the package README is the manual. `--check` compares text outputs only, so a changed PNG is caught by eye. `opentype.js` cannot read Inter's
   contextual lookups through `getPath`, so the lockup lays glyphs out one by one.
 - Status. Built. The guide is [brand and logo](brand.md).
 

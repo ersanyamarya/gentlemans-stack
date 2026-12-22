@@ -1,6 +1,6 @@
 /** The brand banner the Play feature graphic and the website share card both use: lockup and headline left, two phones right. */
-import type { Context } from "./context.ts";
 import { deviceFrame } from "./device-frame.ts";
+import type { Look } from "./store-design.ts";
 import { documentHead, ground, lockup, titleHtml } from "./store-design.ts";
 
 /** Everything below is laid out for a 1024 px wide banner and scaled by `width / 1024`. */
@@ -20,7 +20,7 @@ export type Banner = {
 };
 
 /** `front` is the light-theme screen in front; `back` the dark-theme one behind it. Both are PNG data URIs. */
-export const bannerDocument = (ctx: Context, banner: Banner): string => {
+export const bannerDocument = (ctx: Look, banner: Banner): string => {
 	const { aspect, back, front, height, logoSrc, title, width } = banner;
 	const k = width / BASE_WIDTH;
 	const colors = ctx.brand.palette.dark;

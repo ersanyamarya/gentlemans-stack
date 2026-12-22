@@ -1,7 +1,7 @@
 /**
  * `brand-assets brand` (also `pnpm brand` in this repo): draws every brand file from docs/brand/mark.svg. It writes
  * docs/brand/logo.svg and lockup.svg, then finds each `brand.targets.json` in the repo and runs the targets it lists
- * (favicons, shareCard, react, storybook, apiDocs, flutterIcons, flutterMark, composeMark).
+ * (favicons, cards, shareCard, react, storybook, apiDocs, flutterIcons, flutterMark, composeMark).
  *
  * Usage: brand-assets brand [--check] [--skip-flutter] [--root=<path>]
  *   --check         write nothing; fail if a generated text file differs from the file on disk (images are not compared)
@@ -15,12 +15,13 @@ import { findConsumers } from "./lib/brand/config.ts";
 import type { FlutterIconsOptions } from "./lib/brand/flutter-icons.ts";
 import { generateFlutterIcons } from "./lib/brand/flutter-icons-render.ts";
 import { stampGenerated } from "./lib/brand/generated.ts";
-import { BRAND_DIR, readIdentity } from "./lib/brand/identity.ts";
+import { BRAND_DIR, readIdentity, tokenPaths } from "./lib/brand/identity.ts";
 import { buildLockup, lockupSvg, wordmarkSvg } from "./lib/brand/lockup.ts";
 import { logoSvg } from "./lib/brand/mark.ts";
 import {
 	apiDocs as buildApiDocs,
 	banner as buildBanner,
+	cards as buildCards,
 	composeMark as buildComposeMark,
 	favicons as buildFavicons,
 	flutterMark as buildFlutterMark,
@@ -30,6 +31,7 @@ import {
 } from "./lib/brand/targets.ts";
 import type { Output } from "./lib/brand/types.ts";
 import { resolveRepoRoot } from "./lib/context.ts";
+import { readBrand } from "./lib/kit/brand.ts";
 
 const { values } = parseArgs({
 	options: {
@@ -59,16 +61,23 @@ const REPO_ROOT = resolveRepoRoot(values.root);
 const check = values.check === true;
 const identity = readIdentity(REPO_ROOT);
 const lockup = buildLockup(identity);
+const tokens = tokenPaths(REPO_ROOT);
+const brand = readBrand({
+	fontsDir: tokens.fonts,
+	identityFile: path.join(REPO_ROOT, BRAND_DIR, "brand.identity.json"),
+	tokensFile: tokens.file,
+});
 const flutterApps: { dir: string; options: FlutterIconsOptions }[] = [];
 const jobs = findConsumers(REPO_ROOT).flatMap(({ config, dir }) => {
-	const ctx = { dir, identity, lockup, repoRoot: REPO_ROOT };
-	const { apiDocs, banner, composeMark, favicons, flutterIcons, flutterMark, react, shareCard, storybook } = config.targets;
+	const ctx = { brand, dir, identity, lockup, repoRoot: REPO_ROOT };
+	const { apiDocs, banner, cards, composeMark, favicons, flutterIcons, flutterMark, react, shareCard, storybook } = config.targets;
 	if (flutterIcons) {
 		flutterApps.push({ dir, options: flutterIcons });
 	}
 	return [
 		apiDocs && buildApiDocs(ctx, apiDocs),
 		banner && buildBanner(ctx, banner),
+		cards && buildCards(ctx, cards),
 		composeMark && buildComposeMark(ctx, composeMark),
 		favicons && buildFavicons(ctx, favicons),
 		flutterMark && buildFlutterMark(ctx, flutterMark),
