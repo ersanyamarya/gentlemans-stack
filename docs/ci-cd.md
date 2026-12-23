@@ -88,7 +88,7 @@ version A requires exists on npm.
 | `trail` | `trail check --base origin/main` | Pull requests only. |
 | `stack-sync` | `node scripts/project/sync-from-stack.mjs --check` | Does nothing in the stack itself: only a project synced from the stack has `stack-sync.json`. |
 | `budgets` | `scripts/checks/check-bundle-size.mjs`, then Lighthouse CI | Budgets are in `apps/todo-ui/budget.json` and `lighthouserc.json`; the report is uploaded as an artifact. |
-| `gitleaks` | gitleaks over the whole history | `.gitleaks.toml` allow-lists one known false positive by path. |
+| `gitleaks` | gitleaks over the new commits; the Monday run scans the whole history | `.gitleaks.toml` allow-lists one known false positive by path. `GITLEAKS_VERSION` pins 8.30.1, because the action's default ignores that list. |
 | `audit` | `pnpm audit --prod --audit-level=high` | Fails on a high or critical advisory in production dependencies (`audit-blocking: true`). |
 | `dependency-review` | `actions/dependency-review-action` | Pull requests only; fails on a new high advisory. |
 
