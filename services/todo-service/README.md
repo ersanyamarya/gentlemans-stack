@@ -5,7 +5,7 @@ Hono/oRPC service implementing `todoContract` against `todo-domain`. It is the b
 ## API
 
 - `createTodoServiceApp`: builds the service app; `loadTodoServiceConfig`: reads its config.
-- `createTodoRateLimitMiddleware`: rate limiting (it resolves the client IP from the proxy headers).
+- `createClientIpRateLimitMiddleware`: rate limiting per client IP (last `x-forwarded-for` entry).
 - `serviceOpenApiSchemas`: schemas merged into the OpenAPI document; type `TodoServiceDomains`.
 
 ## Endpoints

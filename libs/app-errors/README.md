@@ -7,7 +7,7 @@ package adds the private side (internal codes and diagnostic context) and must n
 ## API
 
 - `AppError` (class), `isAppError`, `handleError`: throw, classify and normalize errors.
-- `allowedErrors`, `extractWhereFromError`: helpers for error classification.
+- `allowedErrors`: helpers for error classification.
 - Types: `AppErrorCodes`, `AppErrorContext`, `AppErrorMetadata`, `AllowedError`, `ClassifiedError`, `ErrorHandlerReturnType`, `InternalErrorCode`.
 
 ## Throwing

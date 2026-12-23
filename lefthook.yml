@@ -1,15 +1,13 @@
 # Fast feedback only: CI runs the full gate. Skip a hook once with `git commit --no-verify` or `git push --no-verify`.
+# The default matcher needs a folder before `**/*`, so it skips files in the repository root.
+glob_matcher: doublestar
+
 pre-commit:
   jobs:
-    - run: pnpm exec ultracite fix
-      glob:
-        - "**/*.js"
-        - "**/*.jsx"
-        - "**/*.ts"
-        - "**/*.tsx"
-        - "**/*.json"
-        - "**/*.jsonc"
-        - "**/*.css"
+    # Only the staged files, so a commit never rewrites work you have not staged.
+    - name: format
+      run: pnpm exec ultracite fix --files-ignore-unknown=true {staged_files}
+      glob: "**/*.{js,jsx,mjs,cjs,ts,tsx,mts,cts,json,jsonc,css,svg}"
       stage_fixed: true
     - name: docs-lint
       run: node scripts/checks/docs-lint.mjs

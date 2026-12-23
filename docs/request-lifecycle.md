@@ -7,8 +7,8 @@ description: What happens to one call from the web app to todo-service, middlewa
 
 ## What it does
 
-Every procedure of a service passes the same chain before its handler: rate limit, authentication, audit, permission
-check, trace span and cache. Each step reads what the procedure declares in its contract meta, so a handler only holds
+A procedure passes a chain before its handler. In todo-service it is rate limit, authentication, audit, permission
+check, trace span and cache; iam-service has no cache step, and its open procedures skip the permission check. Each step reads what the procedure declares in its contract meta, so a handler only holds
 the feature's own logic.
 
 ## How it works
@@ -17,7 +17,7 @@ the feature's own logic.
 
 1. Hono (`libs/server-setup`) logs the request with evlog, compresses the response, sets secure headers and CORS, and
    routes `/rpc/*` and `/api/*` to the oRPC handlers of the same router.
-2. Rate limit counts the call by client IP in Redis, for procedures with a `rateLimit` meta, and refuses it with
+2. Rate limit counts the call by client IP (in Redis for todo-service, in MongoDB for iam-service), for procedures with a `rateLimit` meta, and refuses it with
    `RATE_LIMIT_EXCEEDED` (429).
 3. Authenticate turns the cookie or bearer token into a `principal`. In todo-service it asks iam-service and caches
    the answer (see [identity](identity.md)).
@@ -49,6 +49,7 @@ Anything thrown on the way becomes one public error (see [errors](errors.md)).
 
 ## Rules
 
-- A handler never checks permissions, writes audit rows, rate-limits or caches itself. The procedure declares `intent`,
-  `audit`, `rateLimit`, `cache` or `invalidatesCache` in its contract meta, and the chain does the work.
+- A procedure declares `intent`, `audit`, `rateLimit`, `cache` or `invalidatesCache` in its contract meta, and the chain does
+  that work, so a handler does not repeat it. A handler still checks rules that depend on the data, such as who may change
+  whose role, and records the audit row itself when it must commit in the same transaction as the change.
 - Keep the order above when you add a middleware, and say in a comment where the new one goes and why.

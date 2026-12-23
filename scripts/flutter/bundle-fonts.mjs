@@ -6,7 +6,7 @@
  * reference or a missing font asset remains. Editing the Dart files and the pubspec is left to the caller. Fonts the design tokens
  * declare are copied by `design-tokens:generate`, not by this script.
  *
- * Used by: you, or the `flutter-bundle-google-fonts` skill. It is not an Nx target.
+ * Used by: you. It is not an Nx target.
  */
 import { spawnSync } from "node:child_process";
 import { appendFileSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";

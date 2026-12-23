@@ -35,8 +35,9 @@ names such as `bg-success`, and to Material's `error*` roles plus `context.statu
 ## In the code
 
 - `ui-libs/design-tokens/src/tokens.json` is the source; the [package README](../ui-libs/design-tokens/README.md) covers
-  the generator.
+  the generator. It formats the Flutter themes with `dart format`, so it needs the Dart SDK.
 - The live view is the `/design` route in `apps/todo-ui` and the Design tokens screen in `apps/todo-mobile`.
+- Shadows are not tokens yet: they are written in `ui-libs/design-system/src/styles/globals.css`.
 
 ## Rules
 

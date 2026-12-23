@@ -392,7 +392,8 @@ const createCloudRunConfig = ({
 	usesMongoDb,
 	usesOtel,
 }) => `# Sourced by platforms/gcp/cloud-run/deploy-cloud-run.sh; non-secret values only (see that folder's README).
-SERVICE_PORT=3000
+# The port the app listens on: the default of ${envPrefix}_API_PORT in its config.
+SERVICE_PORT=33003
 # The generated app authenticates with createDevAuthProvider(); swap in a real provider before allowing public traffic.
 SERVICE_ALLOW_UNAUTHENTICATED=false
 # Replace ${envPrefix}_API_ADDRESS with the service's public URL once it is known.

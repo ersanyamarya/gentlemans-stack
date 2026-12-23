@@ -27,6 +27,8 @@ The sub-pages:
 - [Observability and clouds](stack-operations.md): OpenTelemetry, Grafana LGTM, evlog and the cloud-free core.
 - [Tooling](stack-tooling.md): Nx and pnpm, Biome, Vitest and Playwright, fallow, generators, images and Fumadocs.
 
+Versions are declared in `pnpm-workspace.yaml` (the catalog) and `package.json`. These pages document what libraries are used and why; don't quote specific versions.
+
 How the pieces fit together is in [architecture](architecture.md). Setup and commands are in the [README](../README.md).
 
 ## Stack at a glance

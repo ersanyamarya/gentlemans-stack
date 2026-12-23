@@ -58,21 +58,28 @@ Every procedure with an `audit` meta is recorded by `createAuditMiddleware` (`au
 before the intent guard so a refused attempt gets a `denied` row and a thrown error a `failed` one. Role changes, removals
 and accepted invites are written inside the change's own transaction (the `audit` hook of `workspace-domain`), so the row
 and the change commit or roll back together. Account events (sign-in, password change, two-factor, passkey, session
-revoke, account delete) come from a Better Auth `hooks.after` in `src/lib/account-audit.ts`; they have no workspace and are
-not in the workspace feed. Not audited: `transferOwner`, workspace delete and password reset. Rows keep `traceId` and
+revoke, account delete, and the start and end of impersonation) come from a Better Auth `hooks.after` in `src/lib/account-audit.ts`; they have no workspace and are
+not in the workspace feed. Not audited: `workspace.create`, `transferOwner`, workspace delete and password reset. Rows keep `traceId` and
 `spanId` for operators; `audit.list` does not return them.
 
 ## Better Auth
 
 Better Auth 1.7.x is mounted at `/api/auth/*` through the `mounts` option of `serviceServerApp` (see [libs/server-setup](../../libs/server-setup/README.md#mounts)).
 
-- Plugins: `admin`, `bearer` and `openAPI`. The `openAPI` plugin's own reference page is disabled; its endpoints appear on `/docs` under `/auth/...`.
+- Plugins: `admin`, `bearer`, `openAPI`, `passkey` and `twoFactor`. The `openAPI` plugin's own reference page is disabled; its endpoints appear on `/docs` under `/auth/...`.
 - Sign-up and sign-in with email and password are enabled.
 - Sessions are Better Auth's database sessions, carried by the session cookie. The `bearer` plugin returns a `set-auth-token` header, so non-browser clients can send `Authorization: Bearer`.
 - Sessions and revocation: with the cookie cache on, a browser request stays valid for up to `IAM_SERVICE_SESSION_COOKIE_CACHE_SECONDS` after the session is revoked; a bearer request is checked against the database every time and is rejected at once.
 - Same-site: the browser sends the session cookie only to hosts on the same site as the IAM service (same registrable domain, or one reverse proxy; `localhost` ports count as one site).
-- Rate limits (Better Auth's own, stored in the database, per client IP): sign-in, sign-up, `change-password` and `admin/set-user-password` 5 per minute, `admin/ban-user`, `admin/remove-user` and `admin/create-user` 10 per minute, password reset 3 per minute. oRPC procedures use `libs/rate-limit`.
-- Roles: `admin` plugin, default role `user`, admin role `admin` (application-wide; per-tenant roles come later). Sign-up never grants a role. Seed the first admin as an operator (for example `auth.api.createUser({ body: { role: "admin", ... } })` from a one-off script, or set `role` on the user document); there is no env-based promotion, because an unverified sign-up with a known address could claim it. An admin cannot ban or remove themselves (Better Auth refuses, `YOU_CANNOT_BAN_YOURSELF` / `YOU_CANNOT_REMOVE_YOURSELF`) or change their own role through `admin/set-role` or `admin/update-user` (a `hooks.before` guard in `src/lib/auth.ts`, 400 `CANNOT_CHANGE_OWN_ROLE`).
+- Rate limits are Better Auth's own, stored in the database, per client IP and per minute (`customRules` in `src/lib/auth.ts`):
+  - 3: password reset (request and reset).
+  - 5: email sign-in, `change-password`, `admin/set-user-password` and the two-factor code check. Sign-up 5 and account
+    deletion 3 by default (both configurable).
+  - 10: `admin/create-user`, `admin/ban-user`, `admin/remove-user` and `admin/impersonate-user`.
+  - 300: `get-session`.
+
+  oRPC procedures use `libs/rate-limit`.
+- Roles: `admin` plugin, default role `user`, admin role `admin` (application-wide). Per-tenant workspace roles exist via `workspace-model`. Sign-up never grants a role. Seed the first admin as an operator (for example `auth.api.createUser({ body: { role: "admin", ... } })` from a one-off script, or set `role` on the user document); there is no env-based promotion, because an unverified sign-up with a known address could claim it. An admin cannot ban or remove themselves (Better Auth refuses, `YOU_CANNOT_BAN_YOURSELF` / `YOU_CANNOT_REMOVE_YOURSELF`) or change their own role through `admin/set-role` or `admin/update-user` (a `hooks.before` guard in `src/lib/auth.ts`, 400 `CANNOT_CHANGE_OWN_ROLE`).
 - Production guards: startup fails when `NODE_ENV=production` and `IAM_SERVICE_BASE_URL` is not https or the secret is the example value; trusted origins must be exact (no `*`). The request log skips `/api/auth/reset-password/**`, whose URL carries the reset token.
 - The shared `gentlemans_stack` database user can read Better Auth's collections. In production give iam-service its own user or database.
 - Password-reset and verification mails are only logged (event and user id). The token and URL are never logged.

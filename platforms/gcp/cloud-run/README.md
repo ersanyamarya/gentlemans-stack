@@ -79,7 +79,7 @@ Each service owns `cloud-run.config.sh`, a bash file sourced by the deploy scrip
 | `SERVICE_SECRET_TAGS` | Array of `SECRET_NAME\|tagValues/123,tagValues/456` |
 
 ```bash
-SERVICE_PORT=3000
+SERVICE_PORT=33003
 SERVICE_ALLOW_UNAUTHENTICATED=true
 SERVICE_ENV_VARS=("NODE_ENV=production" "LOG_LEVEL=info")
 SERVICE_SECRET_REFS=("DATABASE_URI=DATABASE_URI:latest")
@@ -87,7 +87,7 @@ SERVICE_ENV_SECRET_VALUES=("DATABASE_URI|DATABASE_URI")
 ```
 
 `pnpm nx g @gentlemans-stack/nx-plugin:deployable-service <name> --platform=gcp --deploy=cloud-run` writes this file for the
-service (port 3000, not public, `NODE_ENV`/`LOG_LEVEL`, and the Mongo URI as a secret when the service has a database) and adds a
+service (port 33003, not public, `NODE_ENV`/`LOG_LEVEL`, and the Mongo URI as a secret when the service has a database) and adds a
 `deploy` target, so `PROJECT_ID=... REGION=... REPOSITORY=... pnpm nx deploy <name> [--dry-run]` runs `deploy-cloud-run.sh`. Without
 `--deploy=cloud-run` the generator writes nothing (the core assumes no cloud host); copy the shape above into the service. Secret values never go in the config; a secret you do not want a deploy to rotate (an encryption key, say) stays out
 of `SERVICE_ENV_SECRET_VALUES` and is pinned by version in `SERVICE_SECRET_REFS` (`KEY=KEY:1`), created once by hand:
@@ -134,8 +134,8 @@ gcloud iam service-accounts add-iam-policy-binding "$DEPLOYER" --project="$PROJE
   --member="principalSet://iam.googleapis.com/projects/${PROJECT_NUMBER}/locations/global/workloadIdentityPools/github/attribute.repository/${GITHUB_REPO}"
 
 # 3. What the deploy script does, and no more: deploy Cloud Run, push images and set the cleanup policy, enable the
-#    APIs, and look up (not create) the runtime service account.
-for role in roles/run.admin roles/serviceusage.serviceUsageAdmin roles/iam.serviceAccountViewer; do
+#    APIs, look up (not create) the runtime service account, and check that the secrets exist (not read their values).
+for role in roles/run.admin roles/serviceusage.serviceUsageAdmin roles/iam.serviceAccountViewer roles/secretmanager.viewer; do
   gcloud projects add-iam-policy-binding "$PROJECT_ID" --member="serviceAccount:${DEPLOYER}" --role="$role" --condition=None
 done
 gcloud artifacts repositories add-iam-policy-binding "$REPOSITORY" --project="$PROJECT_ID" --location="$REGION" \
@@ -147,11 +147,16 @@ gcloud iam service-accounts add-iam-policy-binding "${SERVICE}-runtime@${PROJECT
   --project="$PROJECT_ID" --member="serviceAccount:${DEPLOYER}" --role=roles/iam.serviceAccountUser
 
 # 5. The secrets the service config names (todo-service: MONGO_URI and TODO_SERVICE_REDIS_URI), created once, and access for
-#    the runtime account.
-printf '%s' "$VALUE" | gcloud secrets create MONGO_URI --project="$PROJECT_ID" --replication-policy=automatic --data-file=-
-gcloud secrets add-iam-policy-binding MONGO_URI --project="$PROJECT_ID" \
-  --member="serviceAccount:${SERVICE}-runtime@${PROJECT_ID}.iam.gserviceaccount.com" --role=roles/secretmanager.secretAccessor
+#    the runtime account. Set each variable to the production value first.
+for secret in MONGO_URI TODO_SERVICE_REDIS_URI; do
+  printf '%s' "${!secret}" | gcloud secrets create "$secret" --project="$PROJECT_ID" --replication-policy=automatic --data-file=-
+  gcloud secrets add-iam-policy-binding "$secret" --project="$PROJECT_ID" \
+    --member="serviceAccount:${SERVICE}-runtime@${PROJECT_ID}.iam.gserviceaccount.com" --role=roles/secretmanager.secretAccessor
+done
 ```
+
+todo-service needs a running `iam-service` (`TODO_SERVICE_IAM_URL`). The stack has no Cloud Run config for it yet, so deploy
+it yourself first ([backlog](../../../docs/backlog.md)).
 
 Then set the repository variable `CLOUD_RUN_DEPLOY_ENABLED` to `true` (the workflow skips its job otherwise), and in GitHub, under Settings, Environments, create `production` with yourself as a required reviewer and deployment
 branch `main`. Add these environment variables (none is a credential):

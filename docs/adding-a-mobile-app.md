@@ -18,8 +18,8 @@ The generator creates `apps/<name>` as a Flutter project wrapped by `project.jso
 `pnpm nx run <name>:analyze|test|format|run`. The app has a theme generated from `ui-libs/design-tokens` and a Design
 tokens screen. It is wired through a `go_router` router (`lib/core/router`) and `package:logging` (`lib/core/logging`).
 
-`apps/todo-mobile` is the worked example. It is a shell with no API calls yet. Add screens with the `add-flutter-page`
-skill, and run the `flutter-quality-gate` skill before you finish.
+`apps/todo-mobile` is the worked example, with sign-in, workspaces and todos against the real services. Add screens with the
+`add-flutter-page` skill.
 
 ## Design tokens
 

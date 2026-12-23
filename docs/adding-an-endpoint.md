@@ -14,8 +14,9 @@ Todo is the reference: `models/todo-model`, `contracts/todo-contracts`, `domains
    New public error codes go in `models/app-error-model`.
 3. Add the repository method in the owning `domains/<x>-domain` package (`<x>.repository.ts` and its Mongoose schema). The
    `domain-repository-tests` skill covers its tests.
-4. Implement the handler in `services/<x>-service/src/lib/handlers/`, wired through
-   `implement(contract).$context<RequestContext>()` and guarded by `requireRole(...)` from `libs/auth` where needed.
+4. Implement the handler in `services/<x>-service`, on `implement(contract)`. A generated service and todo-service keep
+   handlers in `src/lib/create-app.ts`; iam-service splits them into `src/lib/handlers/`. Guard with `requireRole(...)` from
+   `libs/auth` where needed.
    - A workspace-scoped procedure declares `intent` in its contract `.meta()` instead, and goes through
      `createRequireIntent`. Intents and `ROLE_INTENTS` live in `models/workspace-model`.
    - A procedure that changes something also declares `audit: { action, changes?, target? }` beside `intent`. The

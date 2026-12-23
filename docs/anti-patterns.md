@@ -43,7 +43,7 @@ Each entry has a rule, the place in the repo that shows it, how to spot a violat
 
 - Rule. New packages and apps are generated.
 - In this repo. `tools/nx-plugin/generators` has `model`, `contract`, `domain`, `connector`, `deployable-service`,
-  `deployable-web-app`, `mobile-app` and `mobile-app-rename`. The Todo packages are the worked example to point a generator
+  `deployable-web-app`, `mcp-server`, `mobile-app`, `mobile-app-rename` and `docs-site`. The Todo packages are the worked example to point a generator
   at and diff against.
 - How to spot a violation. A new package whose `package.json`, tsconfig and project files match another package line for
   line, written with no generator run.

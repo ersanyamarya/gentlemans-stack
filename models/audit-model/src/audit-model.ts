@@ -8,6 +8,8 @@ export const auditEventIdSchema = z
 /** Everything the audit log records. New actions are added here and, if they carry changes, in `AUDIT_CHANGE_FIELDS`. */
 export const AUDIT_ACTIONS = [
 	"account_deleted",
+	"impersonation_started",
+	"impersonation_stopped",
 	"invite.accepted",
 	"invite.revoked",
 	"member.invited",
@@ -127,6 +129,8 @@ export const auditPageSchema = z
  */
 export const AUDIT_CHANGE_FIELDS = {
 	account_deleted: [],
+	impersonation_started: [],
+	impersonation_stopped: [],
 	"invite.accepted": ["role"],
 	"invite.revoked": ["role"],
 	"member.invited": ["role"],

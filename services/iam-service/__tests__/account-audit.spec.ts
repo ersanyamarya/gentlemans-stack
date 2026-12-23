@@ -37,6 +37,8 @@ describe("resolveAccountAction", () => {
 		["/revoke-sessions", "session_revoked"],
 		["/revoke-other-sessions", "session_revoked"],
 		["/delete-user", "account_deleted"],
+		["/admin/impersonate-user", "impersonation_started"],
+		["/admin/stop-impersonating", "impersonation_stopped"],
 	])("%s is %s", (path, expected) => {
 		expect(resolveAccountAction(state({ path }))).toBe(expected);
 	});

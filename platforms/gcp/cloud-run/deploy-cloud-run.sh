@@ -317,12 +317,13 @@ ensure_env_secrets() {
    done
 }
 
-join_by_comma() {
-   local delimiter="" value
+join_by() {
+   local delimiter="" separator="$1" value
+   shift
    for value in "$@"; do
       [[ -z "$value" ]] && continue
       printf '%s%s' "$delimiter" "$value"
-      delimiter=","
+      delimiter="$separator"
    done
 }
 
@@ -377,14 +378,15 @@ DEPLOY_ARGS=(
    --image="${IMAGE}:${IMAGE_TAG}"
    --service-account="$RUNTIME_SERVICE_ACCOUNT"
    --port="$SERVICE_PORT"
-   --set-env-vars="$(join_by_comma "${SERVICE_ENV_VARS[@]}")"
+   # A value may hold commas (a list of origins), so gcloud is told to split on another delimiter.
+   --set-env-vars="^##^$(join_by "##" "${SERVICE_ENV_VARS[@]}")"
 )
 
 if [[ "$SERVICE_ALLOW_UNAUTHENTICATED" == "true" ]]; then
    DEPLOY_ARGS+=(--allow-unauthenticated)
 fi
 
-SECRET_REFS_ARG="$(join_by_comma "${SERVICE_SECRET_REFS[@]}")"
+SECRET_REFS_ARG="$(join_by , "${SERVICE_SECRET_REFS[@]}")"
 if [[ -n "$SECRET_REFS_ARG" ]]; then
    DEPLOY_ARGS+=(--update-secrets="$SECRET_REFS_ARG")
 fi

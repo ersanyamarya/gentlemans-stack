@@ -184,6 +184,7 @@ ${swatchRows}
 | \`motion.durationMs\` | ${durationMs}ms |
 | \`motion.easing\` | cubic-bezier(${easing.join(", ")}) |
 | \`font.sans\` | ${tokens.font.sans.family} |
+| \`font.mono\` | ${tokens.font.mono.family} |
 `;
 
 // ---- Outputs ------------------------------------------------------------

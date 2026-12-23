@@ -54,7 +54,8 @@ never reads its user data.
 
 ## Rules
 
-- Only iam-service reads `user`, `session`, `account` and `verification`.
+- Only iam-service reads `user`, `session`, `account`, `verification`, `twoFactor` and `passkey`.
+- An admin acting as another user (impersonation) is recorded at the start and the end, with the admin as the actor.
 - A new procedure declares its `intent` in the contract meta; the intent guard does the check.
 - A new service gets IAM sign-in from the generator flag `--auth=iam` (see [generators](generators.md)).
 - MongoDB must run as a replica set everywhere, because Better Auth writes in transactions.

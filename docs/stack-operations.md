@@ -40,7 +40,7 @@ How the stack is watched once it runs, and how it stays free of any one cloud. E
 
 ### evlog
 
-- What we chose. evlog (`^2.28.1`) is the only logging library. Logging is request-scoped and structured, with no
+- What we chose. evlog is the only logging library. Logging is request-scoped and structured, with no
   `console.log` and no ad hoc string logs. A handler gets its logger from the request context, and startup code uses the
   module-level `topLogger`.
 - Why we chose it. Structured logs carry the request they belong to. Maintainer to confirm.

@@ -200,7 +200,7 @@ describe("deployableServiceGenerator", () => {
 		assert.ok(appTsConfig.references.some(({ path }) => path === "../../platforms/gcp/auth-firebase/tsconfig.lib.json"));
 		assert.equal(packageJson.nx.targets.deploy.command, "bash ../../platforms/gcp/cloud-run/deploy-cloud-run.sh notifications-api");
 		assert.equal(packageJson.nx.targets.deploy.options.cwd, "services/notifications-api");
-		assert.ok(cloudRunConfig.includes("SERVICE_PORT=3000"));
+		assert.ok(cloudRunConfig.includes("SERVICE_PORT=33003"));
 		assert.ok(cloudRunConfig.includes("SERVICE_ALLOW_UNAUTHENTICATED=false"));
 		assert.ok(cloudRunConfig.includes('SERVICE_SECRET_REFS=("MONGO_URI=MONGO_URI:latest")'));
 		assert.ok(cloudRunConfig.includes('SERVICE_ENV_SECRET_VALUES=("MONGO_URI|MONGO_URI")'));

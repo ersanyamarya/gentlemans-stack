@@ -12,7 +12,7 @@ The server side of the stack: the HTTP server, the contract layer, schemas, stor
 
 ### Hono
 
-- What we chose. Hono (`^4.13.7`, with `@hono/node-server` `^2.1.1`) is the HTTP server. `libs/server-setup` builds each
+- What we chose. Hono (with `@hono/node-server`) is the HTTP server. `libs/server-setup` builds each
   service's app on it and mounts the oRPC handlers, `/openapi.json`, `/docs` and the health route.
 - Why we chose it. The repo notes it as small and fast, built on the standard `Request` and `Response` objects, so it
   does not tie the code to one Node runtime. The oRPC handler takes a `Request` and returns a `Response`, and the Hono
@@ -25,7 +25,7 @@ The server side of the stack: the HTTP server, the contract layer, schemas, stor
 
 ### oRPC
 
-- What we chose. oRPC (`^1.15.0`: `@orpc/contract`, `@orpc/server`, `@orpc/openapi`, `@orpc/zod`, `@orpc/client`,
+- What we chose. oRPC (`@orpc/contract`, `@orpc/server`, `@orpc/openapi`, `@orpc/zod`, `@orpc/client`,
   `@orpc/tanstack-query`) is the RPC layer. A contract is written once, in a `contracts/<name>-contracts` package. The
   server handler and the web client both come from that contract. The contract is the source of truth, not a side effect
   of writing route handlers.
@@ -46,7 +46,7 @@ The server side of the stack: the HTTP server, the contract layer, schemas, stor
 
 ### Zod
 
-- What we chose. Zod 4 (`^4.5.4`) defines request and response shapes, contract schemas and environment configuration.
+- What we chose. Zod 4 defines request and response shapes, contract schemas and environment configuration.
   `models/*` owns the browser-safe schemas and inferred types. `loadConfigFromEnv(schema)` reads environment variables
   through a schema and uses `.describe()` as the env-key convention, so config is never read from `process.env` inside
   business logic.
@@ -60,11 +60,11 @@ The server side of the stack: the HTTP server, the contract layer, schemas, stor
 
 ### MongoDB and Mongoose
 
-- What we chose. MongoDB is the default datastore, reached through Mongoose (`^9.9.5`). A `domains/*` package is a
+- What we chose. MongoDB is the default datastore, reached through Mongoose. A `domains/*` package is a
   Mongoose schema plus a repository factory function and nothing else. Domains know nothing about HTTP, contracts or
   services, so any service can reuse the entity. Public IDs and dates are serialized at the repository boundary.
 - Why we chose it. A domain package holds the collection and its repository, so several services can share one entity.
-  Domain tests run on `mongodb-memory-server` (`^11.2.0`), a real MongoDB engine, not a mocked driver. Maintainer to confirm.
+  Domain tests run on `mongodb-memory-server`, a real MongoDB engine, not a mocked driver. Maintainer to confirm.
 - Other options. PostgreSQL through Drizzle or Prisma (relational), the plain `mongodb` driver without an ODM (no
   schemas or models), MongoDB through Prisma.
 - Trade-off. Every service shares one `gentlemans-stack` database and one `MONGO_URI`, so a domain owns collections, not
@@ -74,7 +74,7 @@ The server side of the stack: the HTTP server, the contract layer, schemas, stor
 
 ### Redis
 
-- What we chose. Redis, through ioredis (`^6.0.0`), is the shared cache and the shared rate-limit store.
+- What we chose. Redis, through ioredis, is the shared cache and the shared rate-limit store.
   `libs/cache` splits behavior from storage: `CacheStore` owns JSON serialization, cache-aside loading, key validation,
   invalidation tags and hit and miss stats, while a `CacheProvider` only stores strings and applies TTLs.
   `libs/rate-limit` has the same shape. `connectors/redis-connector` owns the connection, and providers get an
@@ -112,7 +112,7 @@ The server side of the stack: the HTTP server, the contract layer, schemas, stor
 
 ### Better Auth
 
-- What we chose. Better Auth (`^1.7.28`, with `@better-auth/passkey`) runs in one IAM service, `services/iam-service`.
+- What we chose. Better Auth (with `@better-auth/passkey`) runs in one IAM service, `services/iam-service`.
   It uses database-backed cookie sessions (httpOnly, prefixed), the `admin` plugin for the application-wide role, the
   `bearer` plugin for non-browser clients, two-factor (TOTP), passkeys, account linking (GitHub and Discord, on only when
   their OAuth credentials are set) and `deleteUser` for the account page. Workspaces, members and per-workspace roles are
@@ -133,4 +133,4 @@ The server side of the stack: the HTTP server, the contract layer, schemas, stor
   browser's own `get-session` call can show a banned or revoked session for up to 300 seconds (the cookie cache). JWT for
   service-to-service calls is a later, optional step: it would verify locally, but a revoked session stays valid until
   the token expires.
-- Status. Built. The JWT step and login in `todo-mobile` are in the roadmap.
+- Status. Built. The JWT step and `todo-mobile` login are built.

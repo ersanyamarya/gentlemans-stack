@@ -48,5 +48,7 @@ data, and only a service sees both. Two folders sit outside the stack of layers.
 
 - Move a shared piece down to the lowest layer both sides may import, or pass it in as a parameter.
 - Never import a layer above your own, and never import a platform from the core.
+- `apps/` imports only `models/`, `contracts/`, `libs/contract-kit`, `libs/observability`, `libs/email`, the design system and
+  platforms: not `domains/`, `connectors/`, `libs/auth` or `libs/app-errors`. The `applications` rule in `.fallowrc.json` says so.
 - Add a new folder under `libs/` to a zone in `.fallowrc.json`.
 - New packages come from a generator, so they start in the right layer (see [generators](generators.md)).

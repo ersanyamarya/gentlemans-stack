@@ -7,9 +7,9 @@ description: How traces, logs and metrics leave the browser and the services, wh
 
 ## What it does
 
-Every request leaves a trace from the browser through each service to MongoDB and Redis, plus a structured log line
-that carries the same trace id, and the services export metrics. Locally all three land in Grafana, where a log line
-links to its trace.
+A trace follows a request from the browser through each service to MongoDB and Redis. The browser samples 10% of requests in
+production and all of them in development. The services also write structured log lines, which carry the trace id, and export
+metrics. Locally all three land in Grafana, where a log line links to its trace.
 
 ## How it works
 
@@ -22,8 +22,8 @@ links to its trace.
   active span's `traceId` and `spanId`.
 - The browser (`apps/todo-ui`) sends document load and fetch spans, Core Web Vitals and errors, and passes
   `traceparent` only to the API origins, so one trace runs from a click to the database.
-- The Collector in `LOCAL_INFRA` strips credential headers and query strings, then forwards everything to Grafana LGTM
-  (Tempo for traces, Loki for logs, Prometheus for metrics).
+- The Collector in `LOCAL_INFRA` strips credential headers and query strings from traces only, then forwards everything
+  to Grafana LGTM (Tempo for traces, Loki for logs, Prometheus for metrics).
 
 ## Why it's this way
 

@@ -14,7 +14,7 @@ Or, from the repo root: `pnpm infra:up` / `pnpm infra:down`.
 
 Every port below is published on `127.0.0.1` only, so nothing here is reachable from the network.
 
-- MongoDB: `mongodb://localhost:${MONGO_PORT:-27017}` (root credentials from `.env`)
+- MongoDB: `mongodb://localhost:${MONGO_PORT:-27017}` (root credentials from `.env`). The replica set calls itself `localhost:27017`, so if you change `MONGO_PORT`, add `directConnection=true` to the connection string.
 - Mongo Express: http://localhost:${MONGO_EXPRESS_PORT:-8081} (basic-auth credentials from `.env`)
 - Redis: `redis://localhost:${REDIS_PORT:-6379}` (default-user password from `.env`)
 - RedisInsight: http://localhost:${REDIS_INSIGHT_PORT:-8082} (no login — the `redis` connection is

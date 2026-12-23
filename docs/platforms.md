@@ -19,8 +19,13 @@ Today there are two packages, both for Google Cloud.
 - `platforms/gcp/cloud-run` holds the Cloud Run deploy and cleanup scripts. They are bash, not an Nx project, and build
   on the core `docker:build` target.
 
-A platform package may import `libs/`, `connectors/` and `models/`. Only `services/` and `apps/` import a platform, and the
-core never does.
+A platform package may import `models/`, other platforms, `connectors/` and these libs: `app-errors`, `auth`, `configuration`
+and `request-logger`. It may not import `libs/cache` or `libs/rate-limit` (the `platforms` rule in `.fallowrc.json`). Only
+`services/` and `apps/` import a platform, and the core never does.
+
+One assumption about the host is in the core: exactly one proxy, such as Cloud Run's front end, adds the client IP to
+`X-Forwarded-For`. Rate limits (`libs/server-setup`) and audit rows (`domains/audit-domain`) read it that way, so behind a
+second proxy they see the wrong address.
 
 ## Why it's this way
 

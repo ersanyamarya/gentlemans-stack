@@ -16,6 +16,9 @@ on:
           flutter:
             - 'apps/todo-mobile/**'
             - 'ui-libs/design-tokens/**'
+            - 'ui-libs/*/src/styles/*.css'
+            - 'docs/design-tokens.md'
+            - 'apps/email-templates/src/email-tokens.g.ts'
             - 'pnpm-lock.yaml'
             - '.github/actions/**'
             - '.github/workflows/_verify.yml'
@@ -182,6 +185,8 @@ jobs:
           node-version: ${{ inputs.node-version }}
           pnpm-version: ${{ inputs.pnpm-version }}
       - run: pnpm nx run-many -t format-check,analyze,test --projects=tag:${{ inputs.flutter-tag }}
+      # Stale or hand-edited token outputs. It runs here because the generator formats Dart and needs the SDK.
+      - run: pnpm nx run-many -t generate-check
       - uses: ./.github/actions/save-caches
         with:
           nx-key: ${{ steps.setup.outputs.nx-key }}

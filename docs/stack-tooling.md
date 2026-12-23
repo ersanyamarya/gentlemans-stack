@@ -12,7 +12,7 @@ The tools that build, check, generate and document the code. Each choice has fiv
 
 ### Nx and pnpm
 
-- What we chose. Nx (`23.2.0`) owns the task graph, caching and code generation. pnpm is the only package manager. Every
+- What we chose. Nx owns the task graph, caching and code generation. pnpm is the only package manager. Every
   task (build, test, lint, typecheck, serve) runs through `nx`, `nx run-many` or `nx affected`, never the underlying tool.
   The top-level layout is flat and by layer, not a bounded-context folder per feature.
 - Why we chose it. Running everything through `nx` is what makes `nx affected` meaningful in CI and keeps caching correct.
@@ -28,8 +28,8 @@ The tools that build, check, generate and document the code. Each choice has fiv
 
 ### Biome and ultracite
 
-- What we chose. Biome (`2.6.11`) with the ultracite preset (`8.3.2`) is the only linter and formatter, with no ESLint
-  and no Prettier. lefthook (`^2.1.12`) runs the git hooks: pre-commit (format, docs-lint, actionlint) and pre-push (the release tag check, `pnpm verify`, affected tests). Scripts are Node (`.mjs`) or root
+- What we chose. Biome with the ultracite preset is the only linter and formatter, with no ESLint
+  and no Prettier. lefthook runs the git hooks: pre-commit (format staged files including `.mjs`/`.mts`/`.cjs`/`.cts`, docs-lint, actionlint) and pre-push (the release tag check, `pnpm verify`, affected tests). Scripts are Node (`.mjs`) or root
   `package.json` one-liners backed by an installed dependency such as `rimraf`.
 - Why we chose it. Hooks run through installed tooling, not hand-rolled shell. The only bash is the Cloud Run deploy kit in
   `platforms/gcp/cloud-run`, which wraps the `gcloud` CLI. Anywhere else, shell logic is a signal to reach for an
@@ -45,8 +45,8 @@ The tools that build, check, generate and document the code. Each choice has fiv
 
 ### Vitest and Playwright
 
-- What we chose. Vitest (`^4.1.11`) is the only unit and integration test runner, with no Jest anywhere, for any package
-  type. Browser end-to-end tests use Playwright (`^1.62.1`), in `apps/todo-ui/e2e`.
+- What we chose. Vitest is the only unit and integration test runner, with no Jest anywhere, for any package
+  type. Browser end-to-end tests use Playwright, in `apps/todo-ui/e2e`.
 - Why we chose it. A single runner covers every package type. Domain tests use `mongodb-memory-server`, so they run
   against a real MongoDB engine. Maintainer to confirm.
 - Other options. Jest, Cypress.
@@ -55,7 +55,7 @@ The tools that build, check, generate and document the code. Each choice has fiv
 
 ### StrykerJS
 
-- What we chose. StrykerJS (`^10.2.0`) breaks the lines a pull request changes and checks that a test notices
+- What we chose. StrykerJS breaks the lines a pull request changes and checks that a test notices
   (`pnpm check:mutations`, explained in [CI and CD](ci-cd.md#checking-the-tests)).
 - Why we chose it. Coverage only shows that a line ran. Tests written by the same AI as the code can run every line and check
   nothing, and this is the check that sees it.
@@ -103,8 +103,7 @@ The tools that build, check, generate and document the code. Each choice has fiv
 ### Generators
 
 - What we chose. `tools/nx-plugin` ships `model`, `contract`, `domain`, `connector`, `deployable-service`,
-  `deployable-web-app`, `mcp-server`, `mobile-app` and `mobile-app-rename` generators. New packages are generated, not copied from an
-  existing one.
+  `deployable-web-app`, `mcp-server`, `mobile-app`, `mobile-app-rename` and `docs-site` generators. New packages are generated,
 - Why we chose it. The generators keep every package's shape the same as the workspace grows. The Todo example exists to
   point a generator at and diff against, not as product code.
 - Other options. A template repository to copy, Plop or Hygen scaffolds.
@@ -163,8 +162,8 @@ holds no app data and every app gets the same output. The schema and an example 
 
 ### Fumadocs
 
-- What we chose. This site is `apps/docs`, a TanStack Start app using Fumadocs (`fumadocs-core` and `fumadocs-ui`
-  `16.20.4`, `fumadocs-mdx` `16.1.2`). The pages are plain Markdown under `docs/`, with frontmatter (`title`,
+- What we chose. This site is `apps/docs`, a TanStack Start app using Fumadocs (`fumadocs-core`, `fumadocs-ui`
+  and `fumadocs-mdx`). The pages are plain Markdown under `docs/`, with frontmatter (`title`,
   `description`, and `status` set to `draft` or `verified`), read in place by AI agents and built into the site. Package
   READMEs appear under Reference. The site is prerendered to static files for GitHub Pages and searches offline.
 - Why we chose it. It built and ran on the repo's TanStack Start and nitro versions without pinning either, and it reads the

@@ -41,3 +41,4 @@ The live view is the `/design` route in `apps/todo-ui` and the Design tokens scr
 | `motion.durationMs` | 150ms |
 | `motion.easing` | cubic-bezier(0.2, 0, 0, 1) |
 | `font.sans` | Inter |
+| `font.mono` | JetBrains Mono |
