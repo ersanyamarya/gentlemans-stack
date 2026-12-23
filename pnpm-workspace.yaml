@@ -170,6 +170,8 @@ patchedDependencies:
 
 # Dev-only transitive packages with advisories whose parents pin an older version (Nx, express, jest-config).
 overrides:
+  # @react-email/render > html-to-text > htmlparser2 pins domutils 3, which has no patched release (GHSA-42h4-gpjh-8xhf).
+  domutils: ^4.1.0
   glob: ^15.0.5
   minimatch: ^11.0.13
   qs: ^6.17.2
