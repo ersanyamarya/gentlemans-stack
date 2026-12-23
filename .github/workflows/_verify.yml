@@ -9,6 +9,10 @@ on:
         description: Nx project whose `e2e` target runs against real services. Empty skips the e2e job.
         type: string
         default: todo-ui
+      e2e-services:
+        description: Services of LOCAL_INFRA/docker-compose.yml that the e2e job starts.
+        type: string
+        default: mongodb redis mailpit
       flutter-filters:
         description: dorny/paths-filter filters (YAML) with one `flutter` entry. A change to a listed path runs the Flutter job. Empty skips it.
         type: string
@@ -130,8 +134,13 @@ jobs:
       # The dev server does not generate the translated messages (src/paraglide is not in git); the build and test targets do.
       - run: pnpm nx run ${{ inputs.e2e-project }}:generate-i18n
       # todo-service needs Redis for its cache and rate limiter, and its Redis user is limited to keys under `todo-service:`.
-      - name: Start MongoDB and Redis
-        run: docker compose -f LOCAL_INFRA/docker-compose.yml up -d --wait mongodb redis
+      # Mailpit catches the mails iam-service sends, and the recovery specs read them back.
+      - name: Start the local services
+        env:
+          SERVICES: ${{ inputs.e2e-services }}
+        run: |
+          read -ra services <<< "$SERVICES"
+          docker compose -f LOCAL_INFRA/docker-compose.yml up -d --wait "${services[@]}"
       - run: pnpm nx e2e ${{ inputs.e2e-project }}
       # The dev server sends no Content-Security-Policy, so the CSP spec runs against the production build.
       - name: Check the Content-Security-Policy against the production build
@@ -144,7 +153,7 @@ jobs:
           for _ in $(seq 1 30); do curl -sf http://localhost:4200/ > /dev/null && break; sleep 1; done
           cd "apps/${APP}"
           E2E_CSP=1 pnpm exec playwright test csp.spec.ts
-      - name: Stop MongoDB and Redis
+      - name: Stop the local services
         if: always()
         run: docker compose -f LOCAL_INFRA/docker-compose.yml down
       - uses: ./.github/actions/save-caches

@@ -1642,6 +1642,12 @@ importers:
       '@gentlemans-stack/contract-kit':
         specifier: workspace:*
         version: link:../../libs/contract-kit
+      '@gentlemans-stack/email':
+        specifier: workspace:*
+        version: link:../../libs/email
+      '@gentlemans-stack/email-templates':
+        specifier: workspace:*
+        version: link:../../apps/email-templates
       '@gentlemans-stack/mongodb-connector':
         specifier: workspace:*
         version: link:../../connectors/mongodb-connector
@@ -1654,6 +1660,9 @@ importers:
       '@gentlemans-stack/server-setup':
         specifier: workspace:*
         version: link:../../libs/server-setup
+      '@gentlemans-stack/smtp-email-connector':
+        specifier: workspace:*
+        version: link:../../connectors/smtp-email-connector
       '@gentlemans-stack/workspace-contracts':
         specifier: workspace:*
         version: link:../../contracts/workspace-contracts
@@ -1699,6 +1708,9 @@ importers:
       '@orpc/zod':
         specifier: 'catalog:'
         version: 1.17.4(@opentelemetry/api@1.10.0)(@orpc/contract@1.17.4(@opentelemetry/api@1.10.0))(@orpc/server@1.17.4(@opentelemetry/api@1.10.0)(crossws@0.4.17(srvx@1.0.11))(ws@8.23.2))(crossws@0.4.17(srvx@1.0.11))(ws@8.23.2)(zod@4.6.7)
+      '@react-email/render':
+        specifier: 'catalog:'
+        version: 2.3.2(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       better-auth:
         specifier: 'catalog:'
         version: 1.7.31(@opentelemetry/api@1.10.0)(@tanstack/react-start@1.170.1(@types/react@19.3.4)(esbuild@0.28.2)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(rolldown@1.5.1)(supports-color@8.1.1)(vite@8.4.5(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1)))(@vitest/coverage-v8@5.1.2)(@vitest/ui@5.1.2)(mongodb@7.9.1)(next@16.5.0(@babel/core@8.1.9)(@opentelemetry/api@1.10.0)(@playwright/test@1.66.1)(@types/node@26.6.12)(babel-plugin-macros@3.1.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(vite@8.4.5(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))(vitest@5.1.2)
@@ -1723,6 +1735,15 @@ importers:
       mongoose:
         specifier: 'catalog:'
         version: 9.13.6
+      nodemailer:
+        specifier: 'catalog:'
+        version: 10.6.10
+      react:
+        specifier: 'catalog:'
+        version: 19.3.1
+      react-email:
+        specifier: 'catalog:'
+        version: 6.11.21(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(supports-color@8.1.1)
       zod:
         specifier: 'catalog:'
         version: 4.6.7

@@ -80,9 +80,11 @@ Better Auth 1.7.x is mounted at `/api/auth/*` through the `mounts` option of `se
 
   oRPC procedures use `libs/rate-limit`.
 - Roles: `admin` plugin, default role `user`, admin role `admin` (application-wide). Per-tenant workspace roles exist via `workspace-model`. Sign-up never grants a role. Seed the first admin as an operator (for example `auth.api.createUser({ body: { role: "admin", ... } })` from a one-off script, or set `role` on the user document); there is no env-based promotion, because an unverified sign-up with a known address could claim it. An admin cannot ban or remove themselves (Better Auth refuses, `YOU_CANNOT_BAN_YOURSELF` / `YOU_CANNOT_REMOVE_YOURSELF`) or change their own role through `admin/set-role` or `admin/update-user` (a `hooks.before` guard in `src/lib/auth.ts`, 400 `CANNOT_CHANGE_OWN_ROLE`).
-- Production guards: startup fails when `NODE_ENV=production` and `IAM_SERVICE_BASE_URL` is not https or the secret is the example value; trusted origins must be exact (no `*`). The request log skips `/api/auth/reset-password/**`, whose URL carries the reset token.
+- Production guards: startup fails when `NODE_ENV=production` and `IAM_SERVICE_BASE_URL` is not https or the secret is the example value; trusted origins must be exact (no `*`). The request log skips `/api/auth/verify-email` and `/api/auth/reset-password/**`, whose URL carries the reset token.
 - The shared `gentlemans_stack` database user can read Better Auth's collections. In production give iam-service its own user or database.
-- Password-reset and verification mails are only logged (event and user id). The token and URL are never logged.
+- Password reset and verification mails are sent over SMTP with `@gentlemans-stack/email` (`src/lib/email/`). Sign-up sends the verification mail; signing in does not require a verified address. A reset signs the user out everywhere. Links open the web app with the token in the URL fragment, and the token, address and link are never logged.
+- Sending does not delay the response, so neither its timing nor its answer shows that an account exists. There is no retry: a failed mail is one error line. One address gets at most 3 mails of each kind per 15 minutes; more are skipped.
+- On Cloud Run the send runs after the response, so iam-service needs instance-based billing (`--no-cpu-throttling`) there.
 - Better Auth writes its collections (`user`, `session`, `account` and `verification`) into the shared `gentlemans-stack` database, next to the service's own. Only this service writes them.
 - The adapter receives both `client` and `db` (`mongodbAdapter(db, { client })`), so Better Auth's multi-document writes run in transactions. This requires a replica set in every environment: local infra runs one (see [LOCAL_INFRA](../../LOCAL_INFRA/README.md#replica-set)), and production must be a replica set or Atlas.
 
@@ -118,6 +120,10 @@ Add these values to the repository root `.env`.
 | `IAM_SERVICE_PASSKEY_RP_ID` | unset (the host of `IAM_SERVICE_BASE_URL`) | Relying-party ID for passkeys: the registrable domain the web app runs on (`example.com`). It cannot change later without invalidating passkeys. |
 | `IAM_SERVICE_GITHUB_CLIENT_ID`, `IAM_SERVICE_GITHUB_CLIENT_SECRET` | unset | A GitHub OAuth app, so users can link it in their account. Both or neither; unset keeps GitHub off. |
 | `IAM_SERVICE_DISCORD_CLIENT_ID`, `IAM_SERVICE_DISCORD_CLIENT_SECRET` | unset | A Discord OAuth app, same rule. |
+| `IAM_SERVICE_WEB_APP_URL` | `http://localhost:4200` | The web app that mail links open. Must be https in production. |
+| `IAM_SERVICE_SMTP_HOST`, `IAM_SERVICE_SMTP_PORT` | `localhost`, `1025` | The SMTP server. The defaults are the local Mailpit. Port 465 uses TLS from the start. |
+| `IAM_SERVICE_SMTP_USER`, `IAM_SERVICE_SMTP_PASSWORD` | unset | SMTP login. Both or neither. |
+| `IAM_SERVICE_EMAIL_FROM` | `Gentleman's Stack <no-reply@localhost>` | Sender of every mail. |
 | `IAM_SERVICE_API_ADDRESS` | required | Externally advertised service address. |
 | `IAM_SERVICE_API_HOST` | `0.0.0.0` | Listener host. |
 | `IAM_SERVICE_API_PORT` | `33001` | Listener port. |

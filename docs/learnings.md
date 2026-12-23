@@ -12,6 +12,16 @@ one approach beat another go to trail (`trail note`, saved in `.trail/learnings/
 New entries go at the top. Keep each one short: what was learned, and why it matters. Delete an entry once the code or
 another doc states it or it stops being true.
 
+## 2026-12-23 — Better Auth mails: what the defaults do
+
+- `GET /verify-email` verifies the address as soon as it is opened, so a mail scanner would do it. Mails link to a web page
+  with a button instead.
+- `advanced.backgroundTasks.handler` does not cover `/send-verification-email`, which awaits the callback itself. The
+  callbacks return at once and the mailer tracks the send.
+- SMTP errors quote the recipient in their message. Log the error code and SMTP response code only.
+- Stryker does not attribute a mutant to a test when the code under test is built in `beforeAll`. Assert options in a test
+  that builds its own instance.
+
 ## 2026-12-23 — Hooks and Dependabot skipped files without saying so
 
 - Lefthook's default glob matcher needs a folder before `**/*`, so files in the repository root matched nothing: a commit of

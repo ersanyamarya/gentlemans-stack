@@ -22,6 +22,8 @@ never reads its user data.
   `Authorization: Bearer` to iam-service and todo-service. A two-factor account still gets a `set-auth-token`, for a
   session IAM has already deleted, so the app checks `twoFactorRedirect` in the body first (two-factor sign-in is not
   supported on mobile yet).
+- Account mails. IAM sends the password reset and verification mails itself, without making the request wait, so no
+  answer shows that an account exists. Verification is not required to sign in, and a reset ends every session.
 - Session check. todo-service passes the caller's cookie or token to iam-service's `get-session` endpoint with the
   cookie cache off, and caches the answer for `TODO_SERVICE_IAM_SESSION_CACHE_TTL_MS` (60 seconds by default).
 - Workspaces. A workspace has members with one of four roles: `owner`, `admin`, `member` or `viewer`. Each role lists

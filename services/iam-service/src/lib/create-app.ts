@@ -53,8 +53,8 @@ export const createIamServiceApp = ({
 			corsOrigins,
 			getHealthData,
 			includeBearerAuth: true,
-			// The password-reset link carries its token in the path; keep it out of the request log.
-			logExclude: ["/api/auth/reset-password/**"],
+			// Better Auth's reset link carries its token in the path and its verify request in the query; keep both out of the log.
+			logExclude: ["/api/auth/reset-password/**", "/api/auth/verify-email"],
 			mounts: [
 				{
 					corsOrigins,

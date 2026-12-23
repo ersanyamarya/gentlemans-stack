@@ -25,6 +25,10 @@ Workspaces, members, intent-based roles and invitations, served by IAM: [domains
 
 An append-only audit log that the Activity tab in `todo-ui` reads: [domains/audit-domain](../domains/audit-domain/README.md).
 
+### Email delivery (built)
+
+Password reset and email verification mails over SMTP, with the pages they open in `todo-ui`: [services/iam-service](../services/iam-service/README.md).
+
 ### Rate limits (built)
 
 Fixed-window limits driven by contract metadata, with memory, Redis and MongoDB stores: [libs/rate-limit](../libs/rate-limit/README.md).
@@ -143,7 +147,7 @@ let a project choose.
 
 ### Workspaces follow-ups (not started)
 
-- Invites: require a verified email on accept once email delivery exists.
+- Invites: send the invite by mail instead of a link to copy, and require a verified email on accept.
 - Cache tags in todo-service are per service (`todo`), because contract meta is static; a write clears every
   workspace's cached list.
 
@@ -187,8 +191,8 @@ Found in a review of what a production SaaS needs beyond what the stack has. Mos
 
 ### Backend (not started)
 
-- **Email delivery.** Templates and an SMTP connector exist, but nothing is wired: no verified email, password reset or
-  real invites. The account recovery pages in the web and mobile apps wait for it.
+- **Retries for account mails.** A reset or verification mail is sent once; a failed one is only logged. Moving them onto
+  the background jobs below gives them retries.
 - **Data migrations and backups.** A versioned migration path beyond Mongoose index creation on boot, and a backup and restore guide.
 - **Idempotency keys and optimistic concurrency** on mutating endpoints, so a retried request cannot double-create.
 - **Billing** (optional add-on). Plans, subscriptions, usage limits and a Stripe webhook receiver.

@@ -14,6 +14,19 @@ export const normalizeRoute = (url: string | undefined): string => {
 export const serverSpanName = ({ method, url }: { method: string | undefined; url: string | undefined }): string =>
 	`${method ?? "GET"} ${normalizeRoute(url)}`;
 
+type ServerSpan = { setAttribute: (key: string, value: string) => unknown; updateName: (name: string) => unknown };
+
+/**
+ * Names an incoming server span and hides its query string: an email verification request carries its token there, and not
+ * every backend sits behind a Collector that strips it.
+ */
+export const describeServerSpan = (span: ServerSpan, { method, url }: { method: string | undefined; url: string }): void => {
+	span.updateName(serverSpanName({ method, url }));
+	if (url.includes("?")) {
+		span.setAttribute("url.query", "[redacted]");
+	}
+};
+
 /** CORS preflights and the health probe at `/` say nothing about the app and drown the traces that do. */
 export const isNoiseRequest = ({ method, url }: { method: string | undefined; url: string | undefined }): boolean =>
 	method === "OPTIONS" || (method === "GET" && normalizeRoute(url) === "/");
