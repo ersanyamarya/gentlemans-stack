@@ -12,7 +12,7 @@ one approach beat another go to trail (`trail note`, saved in `.trail/learnings/
 New entries go at the top. Keep each one short: what was learned, and why it matters. Delete an entry once the code or
 another doc states it or it stops being true.
 
-## 2026-12-23 — Better Auth mails: what the defaults do
+## 2026-12-23 — Account mails: what the sign-in library does by default
 
 - `GET /verify-email` verifies the address as soon as it is opened, so a mail scanner would do it. Mails link to a web page
   with a button instead.
