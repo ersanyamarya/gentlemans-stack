@@ -15,6 +15,14 @@ site. A Cloud Run deploy is a manual workflow that waits for a reviewer.
 
 ## How it works
 
+![A change passes the pre-commit and pre-push hooks, then ten required checks on a pull request, and reaches main; from there a docs change publishes the docs site, a version tag publishes the npm package, and a run by hand deploys to Cloud Run](diagrams/change-path.svg)
+
+1. **On your machine**, the [git hooks](git-hooks.md) check each commit and push.
+2. **On a pull request**, `ci.yml` and `security.yml` run ten required checks. GitHub blocks the merge until they pass.
+3. **On `main`**, the same workflows run again and save the caches. A docs change also publishes this site.
+4. **On a `v*` tag**, `release.yml` publishes the npm packages and creates the GitHub release.
+5. **By hand**, `deploy-cloud-run.yml` deploys one service after a reviewer approves.
+
 ### Workflows
 
 | File | Runs on | What it does |
@@ -22,7 +30,7 @@ site. A Cloud Run deploy is a manual workflow that waits for a reviewer.
 | `ci.yml` | pull request, push to `main` | Calls `_verify.yml` and `_budgets.yml`. |
 | `security.yml` | pull request, push to `main`, Mondays | Calls `_security.yml`. |
 | `docs.yml` | pull request and push to `main`, when docs or design-system files change | Builds the docs and Storybook, checks the docs links, and on `main` deploys both to GitHub Pages (Storybook at `/storybook/`). |
-| `release.yml` | push of a tag `v<version>`; manual (rehearsal) | The `publish` job plans the release with `scripts/release/release-plan.mjs`, then typechecks, tests, builds and publishes the packages that have a changelog entry for the version, with the `NPM_TOKEN` secret. The `github-release` job then creates the release page from the root `CHANGELOG.md`. See [Releasing](#releasing). |
+| `release.yml` | push of a tag `v<version>`; manual (rehearsal) | The `publish` job plans the release with `scripts/release/release-plan.mjs`, then typechecks, tests, builds and publishes the packages that have a changelog entry for the version, with npm trusted publishing (no token). The `github-release` job then creates the release page from the root `CHANGELOG.md`. See [Releasing](#releasing). |
 | `deploy-cloud-run.yml` | manual (`workflow_dispatch`) | Deploys one service to Cloud Run after approval. |
 | `.github/dependabot.yml` | weekly | Grouped updates for the pnpm workspace (catalog included) and for GitHub Actions. Named groups first, then a catch-all for minor and patch bumps and one group for security updates, so a week's updates arrive as a few pull requests, not one per package. |
 

@@ -1,0 +1,147 @@
+<svg
+	aria-labelledby="change-path-title change-path-desc"
+	height="328"
+	role="img"
+	viewBox="0 0 880 328"
+	width="880"
+	xmlns="http://www.w3.org/2000/svg">
+	<title id="change-path-title">From commit to release</title>
+	<desc id="change-path-desc">
+		A change passes the pre-commit and pre-push hooks on your machine, then ten required checks on a pull request before it reaches main. From main, a docs change publishes the docs site, a version tag publishes the npm package, and a run by hand deploys to Cloud Run.
+	</desc>
+	<defs>
+		<marker id="change-path-ar" markerHeight="6" markerWidth="8" orient="auto" refX="7" refY="3">
+			<polygon class="arr" points="0 0, 8 3, 0 6" />
+		</marker>
+		<marker id="change-path-aa" markerHeight="6" markerWidth="8" orient="auto" refX="7" refY="3">
+			<polygon class="arra" points="0 0, 8 3, 0 6" />
+		</marker>
+		<style>
+		:root {
+			--paper: #f3f7f4;
+			--raised: #ffffff;
+			--ink: #0b1a12;
+			--muted: #4a5e53;
+			--rule: #cbd9d0;
+			--accent: #0a7a3c;
+			--tint: rgba(10, 122, 60, 0.08);
+		}
+		@media (prefers-color-scheme: dark) {
+			:root {
+				--paper: #020705;
+				--raised: #07110d;
+				--ink: #e3eee8;
+				--muted: #91a69a;
+				--rule: rgba(98, 245, 157, 0.26);
+				--accent: #62f59d;
+				--tint: rgba(98, 245, 157, 0.14);
+			}
+		}
+		text {
+			font-family: Inter, system-ui, -apple-system, "Segoe UI", sans-serif;
+			font-size: 12px;
+			fill: var(--muted);
+		}
+		.bg {
+			fill: var(--paper);
+		}
+		.mask {
+			fill: var(--paper);
+		}
+		.box {
+			fill: var(--raised);
+			stroke: var(--ink);
+			stroke-width: 1;
+		}
+		.store {
+			fill: var(--raised);
+			stroke: var(--muted);
+			stroke-width: 1;
+		}
+		.zone {
+			fill: none;
+			stroke: var(--rule);
+			stroke-width: 1;
+		}
+		.dash {
+			stroke-dasharray: 4 4;
+		}
+		.focal {
+			fill: var(--tint);
+			stroke: var(--accent);
+			stroke-width: 1;
+		}
+		.n {
+			font-size: 16px;
+			font-weight: 600;
+			fill: var(--ink);
+		}
+		.s {
+			font-size: 12px;
+			fill: var(--muted);
+		}
+		.a {
+			fill: var(--accent);
+		}
+		.k {
+			font-size: 12px;
+			font-weight: 600;
+			fill: var(--ink);
+		}
+		.line {
+			fill: none;
+			stroke: var(--muted);
+			stroke-width: 1;
+		}
+		.lacc {
+			fill: none;
+			stroke: var(--accent);
+			stroke-width: 1.2;
+		}
+		.arr {
+			fill: var(--muted);
+		}
+		.arra {
+			fill: var(--accent);
+		}
+		</style>
+	</defs>
+	<rect class="bg" height="100%" width="100%" />
+	<rect class="zone" height="136" rx="8" width="392" x="16" y="16" />
+	<text class="k" x="32" y="40">Your machine</text>
+	<rect class="zone" height="136" rx="8" width="424" x="440" y="16" />
+	<text class="k" x="456" y="40">GitHub</text>
+	<path class="line" d="M192 96 H232" marker-end="url(#change-path-ar)" />
+	<path class="line" d="M392 96 H456" marker-end="url(#change-path-ar)" />
+	<path class="lacc" d="M616 96 H688" marker-end="url(#change-path-aa)" />
+	<path class="line" d="M784 128 V240" marker-end="url(#change-path-ar)" />
+	<path class="line" d="M744 128 V200 Q744 208 736 208 H544 Q536 208 536 216 V240" marker-end="url(#change-path-ar)" />
+	<path class="line" d="M712 128 V176 Q712 184 704 184 H320 Q312 184 312 192 V240" marker-end="url(#change-path-ar)" />
+	<rect class="mask" height="16" width="80" x="792" y="208" />
+	<text class="s" x="796" y="220">docs change</text>
+	<rect class="mask" height="16" width="44" x="544" y="216" />
+	<text class="s" x="548" y="228">tag v*</text>
+	<rect class="mask" height="16" width="76" x="320" y="216" />
+	<text class="s" x="324" y="228">run by hand</text>
+	<rect class="box" height="64" rx="6" width="160" x="32" y="64" />
+	<text class="n" text-anchor="middle" x="112" y="92">git commit</text>
+	<text class="s" text-anchor="middle" x="112" y="112">pre-commit hook</text>
+	<rect class="box" height="64" rx="6" width="160" x="232" y="64" />
+	<text class="n" text-anchor="middle" x="312" y="92">git push</text>
+	<text class="s" text-anchor="middle" x="312" y="112">pre-push hook</text>
+	<rect class="focal" height="64" rx="6" width="160" x="456" y="64" />
+	<text class="n" text-anchor="middle" x="536" y="92">Pull request</text>
+	<text class="s" text-anchor="middle" x="536" y="112">10 required checks</text>
+	<rect class="box" height="64" rx="6" width="160" x="688" y="64" />
+	<text class="n" text-anchor="middle" x="768" y="92">main</text>
+	<text class="s" text-anchor="middle" x="768" y="112">the checks run again</text>
+	<rect class="box" height="64" rx="6" width="160" x="232" y="240" />
+	<text class="n" text-anchor="middle" x="312" y="268">Cloud Run</text>
+	<text class="s" text-anchor="middle" x="312" y="288">deploy-cloud-run.yml</text>
+	<rect class="box" height="64" rx="6" width="160" x="456" y="240" />
+	<text class="n" text-anchor="middle" x="536" y="268">npm package</text>
+	<text class="s" text-anchor="middle" x="536" y="288">release.yml</text>
+	<rect class="box" height="64" rx="6" width="160" x="688" y="240" />
+	<text class="n" text-anchor="middle" x="768" y="268">Docs site</text>
+	<text class="s" text-anchor="middle" x="768" y="288">docs.yml</text>
+</svg>

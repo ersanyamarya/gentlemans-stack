@@ -21,6 +21,7 @@ export const docs = defineDocs({
 			"tokens.md",
 			"forms.md",
 			"platforms.md",
+			"git-hooks.md",
 			"ci-cd.md",
 			"adding-an-endpoint.md",
 			"adding-a-mobile-app.md",
