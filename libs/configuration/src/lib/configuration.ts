@@ -13,13 +13,13 @@ const parseZodError = (error: z.ZodError, schema: ConfigSchema): string => {
 const formatIssueMessage = (schema: ConfigSchema, issue: z.ZodIssue): string => {
 	const envVarName = getEnvKey(schema, issue.path as string[]);
 	const path = issue.path.join(".");
-	const envVarValue = process.env[envVarName];
 
 	if (issue.code === "invalid_type") {
 		return `🚨 Missing required environment variable: ${envVarName}::${path}\n`;
 	}
 
-	return `🚨 Error with environment variable: ${envVarName}::${path}::${issue.message}::${envVarValue}\n`;
+	// Never the value: this message reaches the logs, and the variable may hold a secret.
+	return `🚨 Error with environment variable: ${envVarName}::${path}::${issue.message}\n`;
 };
 
 export const loadConfigFromEnv = <T extends z.ZodRawShape>(schema: z.ZodObject<T>): z.infer<typeof schema> => {
