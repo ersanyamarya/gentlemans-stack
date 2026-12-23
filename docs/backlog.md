@@ -164,6 +164,13 @@ let a project choose.
 - A Cloud Run deploy config for iam-service.
 - Swapping Better Auth's limiter to `libs/rate-limit` storage.
 
+## Parallel worktrees (not started)
+
+Two worktrees cannot run the app at once: a new one has no `.env`, and both use ports 4200, 33001 and 33002 and one database.
+Playwright reuses a server that is already running, so end-to-end tests in one can pass against the other's code. CI is not
+affected. Build it when running several agents that each need the app is normal: give each worktree its own `.env`, ports and
+database.
+
 ## todo-mobile follow-ups (not started)
 
 Left over from [apps/todo-mobile](../apps/todo-mobile/README.md), most important first:
