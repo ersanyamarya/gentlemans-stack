@@ -661,7 +661,7 @@ async function deployableServiceGenerator(tree, options) {
 			"FROM docker.io/node:26-alpine AS dependencies",
 			"",
 			"# Node 26 no longer ships corepack, so pnpm comes from npm; keep the version in line with the repo's pnpm.",
-			"ARG PNPM_VERSION=12.29.0",
+			"ARG PNPM_VERSION=12.30.1",
 			"RUN npm install --global pnpm@$PNPM_VERSION",
 			"",
 			"WORKDIR /app",

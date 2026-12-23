@@ -255,6 +255,7 @@ so remove its entry when a hold is lifted. The `ultracite` 8 and Biome 2.6 hold 
 
 - **`typescript` stays at `~6.0.3`.** 7.x is the native port and has no `readConfigFile`, so Nx's project graph fails.
 - **`mongodb` is pinned to the version `mongoose` depends on (7.9.1).** A newer catalog copy gives two `MongoClient` types.
+  `bson` stays on 7 with it: `mongodb` 7 depends on `bson` 7.
 - **`@tanstack/react-table` is on 9.x.** `DataTable` declares its feature set once (`features`) and exports a `ColumnDef<T>`
   that fills it in, so the apps still write `ColumnDef<Row>`. Row types must be objects or arrays (`RowData`).
 - **`@tanstack/start-static-server-functions` is on 1.167.45 with a new patch** (it still ignores the Vite base). Re-check on

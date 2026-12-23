@@ -15,6 +15,9 @@ updates:
         versions: [">=7"]
       # Pinned to the version mongoose depends on; bump it together with mongoose.
       - dependency-name: mongodb
+      # mongodb 7 depends on bson 7; move to 8 together with mongodb and mongoose.
+      - dependency-name: bson
+        versions: [">=8"]
       # 2.0.2 outlines text differently, so every lockup, wordmark and logo component changes in all projects; bump it with a regenerate.
       - dependency-name: opentype.js
     groups:
