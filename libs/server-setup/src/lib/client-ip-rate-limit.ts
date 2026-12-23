@@ -23,10 +23,20 @@ const resolveClientIp = (headers: Record<string, string | undefined>, trustedPro
 /**
  * Applies a procedure's `rateLimit` meta (rules `by: "ip"`) per client address, with the wait in `Retry-After` and a
  * `RATE_LIMIT_EXCEEDED` refusal. Put it before authentication so refused calls count.
+ *
+ * A rule with any other `by` throws, because nothing would enforce it. When a second limiter handles that dimension, such as one
+ * per user after authentication, name it in `otherDimensions`.
  */
-export const createClientIpRateLimitMiddleware = () =>
+export const createClientIpRateLimitMiddleware = ({ otherDimensions = [] }: { otherDimensions?: readonly string[] } = {}) =>
 	createRateLimitMiddleware<RequestContext>({
 		// The wait goes in the Retry-After header (set by the middleware), so the error body only names the cause.
 		createLimitExceededError: () => new AppError("RATE_LIMIT_EXCEEDED", { cause: "too_many_requests" }),
-		resolveSubject: ({ context, dimension }) => (dimension === "ip" ? resolveClientIp(context.headers) : undefined),
+		resolveSubject: ({ context, dimension }) => {
+			if (dimension !== "ip" && !otherDimensions.includes(dimension)) {
+				throw new Error(
+					`No limiter handles the rate limit rule by "${dimension}". Add one and name it in otherDimensions, or use by "ip".`
+				);
+			}
+			return dimension === "ip" ? resolveClientIp(context.headers) : undefined;
+		},
 	});
