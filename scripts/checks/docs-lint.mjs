@@ -10,7 +10,7 @@
  *
  * Used by: the pre-commit hook when markdown is staged, the `verify` job on pull requests, and the Docs workflow.
  */
-import { execFileSync } from "node:child_process";
+import { execFileSync, spawnSync } from "node:child_process";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { dirname, join, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -273,9 +273,12 @@ const checkLink = (file, { line, target }) => {
 	}
 };
 
+// A path git ignores, such as a cache, exists on one machine and not on the next. The second form matches folder-only rules.
+const isIgnored = (path) => spawnSync("git", ["check-ignore", path, `${path}/`], { cwd: root }).status === 0;
+
 // Only paths that start in one of the repo's own folders: `application/json` and `user/repo` are not paths.
 const checkPath = (file, { line, path }) => {
-	if (existsSync(join(root, path.split("/")[0])) && !existsSync(join(root, path))) {
+	if (existsSync(join(root, path.split("/")[0])) && !existsSync(join(root, path)) && !isIgnored(path)) {
 		fail(file, line, `missing path \`${path}\``);
 	}
 };
