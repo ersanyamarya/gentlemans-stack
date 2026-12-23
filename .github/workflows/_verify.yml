@@ -84,6 +84,9 @@ jobs:
       - uses: nrwl/nx-set-shas@v5
         with:
           main-branch-name: ${{ github.event.repository.default_branch }}
+      # What a reviewer should read first, built from the diff so the author cannot leave anything out. It never fails the job.
+      - if: github.event_name == 'pull_request'
+        run: node scripts/checks/review-focus.mjs --base "origin/${{ github.event.repository.default_branch }}" >> "$GITHUB_STEP_SUMMARY"
       - run: pnpm nx affected -t test --exclude='tag:platform:flutter'
       # Breaks the changed lines one small way at a time and fails when the tests notice too few of the breaks.
       - if: github.event_name == 'pull_request'

@@ -20,6 +20,8 @@ This page is generated from the comment at the top of each script. Edit that com
 |  | [`check-iam-boundary.mjs`](#scriptscheckscheck-iam-boundarymjs) | Fail when code outside `services/iam-service` reads Better Auth's collections. |
 |  | [`check-mutations.mjs`](#scriptscheckscheck-mutationsmjs) | Check that the tests notice when the code a change touches breaks. |
 |  | [`docs-lint.mjs`](#scriptschecksdocs-lintmjs) | Check that the docs keep the shared shape. |
+|  | [`review-focus.mjs`](#scriptschecksreview-focusmjs) | List what a person should read first in a change: silenced or loosened checks, sign-in and public API code, AI instructions
+and dependencies. |
 |  | [`scripts-doc.mjs`](#scriptschecksscripts-docmjs) | Build `docs/scripts.md`, the docs page that lists every script, from the comment at the top of each script. |
 |  | [`serve-static.mjs`](#scriptschecksserve-staticmjs) | Serve a static build under a base path the way GitHub Pages does. |
 | Release | [`bump-version.mjs`](#scriptsreleasebump-versionmjs) | Bump one version across the monorepo in lockstep. |
@@ -115,6 +117,20 @@ node scripts/checks/docs-lint.mjs [root]
 ```
 
 **Used by:** the pre-commit hook when markdown is staged, the `verify` job on pull requests, and the Docs workflow.
+
+### `scripts/checks/review-focus.mjs`
+
+List what a person should read first in a change: silenced or loosened checks, sign-in and public API code, AI instructions
+and dependencies.
+
+Compares with `--base` (default `origin/main`), uncommitted and new files included, and prints Markdown. It only reports and
+never fails on what it finds.
+
+```bash
+node scripts/checks/review-focus.mjs [--base <ref>]
+```
+
+**Used by:** `pnpm review:focus`, and the test job of `.github/workflows/_verify.yml`, which puts it in the job summary.
 
 ### `scripts/checks/scripts-doc.mjs`
 

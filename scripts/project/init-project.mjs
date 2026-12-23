@@ -211,6 +211,10 @@ const oldRepo = detectRepo();
 const rules = new Map();
 if (oldRepo) {
 	rules.set(oldRepo, repo === "none" ? oldRepo : repo);
+	// CODEOWNERS names the owner on its own.
+	if (repo !== "none") {
+		rules.set(`@${oldRepo.split("/")[0]}`, `@${repo.split("/")[0]}`);
+	}
 }
 rules.set(`@${oldScope}`, `@${scope}`);
 if (renameMobile || !hasMobile || dropExample) {
