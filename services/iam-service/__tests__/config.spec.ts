@@ -1,0 +1,60 @@
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { loadIamServiceConfig } from "../src/lib/config";
+
+const baseEnv = {
+	IAM_SERVICE_API_ADDRESS: "http://localhost:33001",
+	IAM_SERVICE_AUTH_SECRET: "a-test-secret-of-at-least-32-characters",
+	MONGO_URI: "mongodb://localhost:27017",
+	NODE_ENV: "test",
+};
+
+const load = (env: Record<string, string> = {}) => {
+	for (const [key, value] of Object.entries({ ...baseEnv, ...env })) {
+		vi.stubEnv(key, value);
+	}
+	return loadIamServiceConfig();
+};
+
+describe("loadIamServiceConfig email settings", () => {
+	afterEach(() => {
+		vi.unstubAllEnvs();
+	});
+
+	it("points at the local mail catcher by default", () => {
+		expect(load().email).toEqual({
+			from: "Gentleman's Stack <no-reply@localhost>",
+			smtpHost: "localhost",
+			smtpPort: 1025,
+			smtpSecure: false,
+			webAppUrl: "http://localhost:4200",
+		});
+	});
+
+	it("uses TLS from the start on port 465 only", () => {
+		expect(load({ IAM_SERVICE_SMTP_PORT: "465" }).email.smtpSecure).toBe(true);
+		expect(load({ IAM_SERVICE_SMTP_PORT: "587" }).email.smtpSecure).toBe(false);
+	});
+
+	it("drops a trailing slash from the web app URL", () => {
+		expect(load({ IAM_SERVICE_WEB_APP_URL: "https://app.example.com/" }).email.webAppUrl).toBe("https://app.example.com");
+	});
+
+	it.each(["IAM_SERVICE_SMTP_USER", "IAM_SERVICE_SMTP_PASSWORD"])("refuses %s without the other half", (key) => {
+		expect(() => load({ [key]: "value" })).toThrow("must be set together");
+	});
+
+	it("accepts a user and password together", () => {
+		const { email } = load({ IAM_SERVICE_SMTP_PASSWORD: "secret", IAM_SERVICE_SMTP_USER: "mailer" });
+
+		expect(email).toMatchObject({ smtpPassword: "secret", smtpUser: "mailer" });
+	});
+
+	it("requires an https web app URL in production", () => {
+		const production = { IAM_SERVICE_BASE_URL: "https://auth.example.com", NODE_ENV: "production" };
+
+		expect(() => load(production)).toThrow("IAM_SERVICE_WEB_APP_URL must be an https URL");
+		expect(load({ ...production, IAM_SERVICE_WEB_APP_URL: "https://app.example.com" }).email.webAppUrl).toBe(
+			"https://app.example.com"
+		);
+	});
+});

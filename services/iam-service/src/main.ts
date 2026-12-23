@@ -10,12 +10,17 @@ import { createObservabilityLogPlugin } from "@gentlemans-stack/observability/lo
 import { createRateLimiter } from "@gentlemans-stack/rate-limit/rate-limiter";
 import { exceptions } from "@gentlemans-stack/server-setup/exceptions";
 import { gracefulShutdown } from "@gentlemans-stack/server-setup/graceful-shutdown";
+import { createSMTPEmailConnector } from "@gentlemans-stack/smtp-email-connector";
 import { createInvitationDomainRepository, createWorkspaceDomainRepository } from "@gentlemans-stack/workspace-domain";
 import { serve } from "@hono/node-server";
 import { initLogger, log as topLogger } from "evlog";
 import { createIamAuth } from "./lib/auth";
 import { loadIamServiceConfig } from "./lib/config";
 import { createIamServiceApp } from "./lib/create-app";
+import { createAuthMailer } from "./lib/email/auth-mailer";
+
+/** A mail server that stops answering must not leave sends open for Nodemailer's default of minutes. */
+const SMTP_TIMEOUT_MS = 5000;
 
 const startIamService = async () => {
 	const config = loadIamServiceConfig();
@@ -41,6 +46,22 @@ const startIamService = async () => {
 	const { healthCheck, name: mongoDbName } = await mongodbConnector.connect();
 	await ensureRateLimitIndexes(mongodbConnector.getConnection());
 	const rateLimiter = createRateLimiter(createMongoRateLimitProvider(mongodbConnector.getConnection()));
+	const { smtpHost, smtpPassword, smtpPort, smtpSecure, smtpUser, from, webAppUrl } = config.email;
+	const smtpConnector = createSMTPEmailConnector(topLogger, {
+		from,
+		name: "iam-service-smtp",
+		smtp: {
+			auth: smtpUser && smtpPassword ? { pass: smtpPassword, user: smtpUser } : undefined,
+			connectionTimeout: SMTP_TIMEOUT_MS,
+			greetingTimeout: SMTP_TIMEOUT_MS,
+			host: smtpHost,
+			port: smtpPort,
+			secure: smtpSecure,
+			socketTimeout: SMTP_TIMEOUT_MS,
+		},
+	});
+	const { healthCheck: smtpHealthCheck, name: smtpName } = await smtpConnector.connect();
+	const mailer = createAuthMailer({ emailSender: smtpConnector.getConnection(), logger: topLogger, rateLimiter, webAppUrl });
 	// Per-instance memory cache; switch to createRedisCacheProvider when instances must share it.
 	const cache = createCacheStore(createMemoryCacheProvider());
 
@@ -58,6 +79,7 @@ const startIamService = async () => {
 		cookieDomain: config.auth.cookieDomain,
 		db: client.db(config.auth.authDatabaseName ?? connection.name),
 		logger: topLogger,
+		mailer,
 		passkeyRpId: config.auth.passkeyRpId,
 		secret: config.auth.secret,
 		sessionExpiresDays: config.auth.sessionExpiresDays,
@@ -81,7 +103,7 @@ const startIamService = async () => {
 			invitation: createInvitationDomainRepository(connection, topLogger),
 			workspace: createWorkspaceDomainRepository(connection, topLogger),
 		},
-		getHealthData: () => ({ [mongoDbName]: healthCheck() }),
+		getHealthData: () => ({ [mongoDbName]: healthCheck(), [smtpName]: smtpHealthCheck() }),
 		rateLimiter,
 		serviceName: config.service.name,
 		serviceVersion: config.service.version,
@@ -97,6 +119,9 @@ const startIamService = async () => {
 	});
 
 	gracefulShutdown(httpServer, topLogger, async () => {
+		// Running sends use both connections: the mail server, and MongoDB for the rate limit.
+		await mailer.drain();
+		await smtpConnector.disconnect();
 		await mongodbConnector.disconnect();
 		topLogger.info({ message: "Disconnecting from iam-service and shutting down gracefully." });
 	});

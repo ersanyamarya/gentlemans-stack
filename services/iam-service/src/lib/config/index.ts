@@ -16,6 +16,8 @@ const trustedOriginsSchema = z
 	.transform(splitList)
 	.refine((origins) => origins.every((origin) => !origin.includes("*")), "Trusted origins must be exact, without wildcards");
 
+const TRAILING_SLASHES = /\/+$/u;
+
 const PLACEHOLDER_SECRET = "change-me-to-a-random-string-of-at-least-32-chars";
 
 const configSchema = z.object({
@@ -38,6 +40,19 @@ const configSchema = z.object({
 		trustedOrigins: trustedOriginsSchema.describe("IAM_SERVICE_TRUSTED_ORIGINS"),
 		trustedProxies: listSchema.optional().describe("IAM_SERVICE_TRUSTED_PROXIES"),
 	}),
+	email: z.object({
+		from: z.string().default("Gentleman's Stack <no-reply@localhost>").describe("IAM_SERVICE_EMAIL_FROM"),
+		smtpHost: z.string().default("localhost").describe("IAM_SERVICE_SMTP_HOST"),
+		smtpPassword: z.string().optional().describe("IAM_SERVICE_SMTP_PASSWORD"),
+		smtpPort: numberTransformSchema.default(1025).describe("IAM_SERVICE_SMTP_PORT"),
+		smtpUser: z.string().optional().describe("IAM_SERVICE_SMTP_USER"),
+		// The base of every link in a mail, so a wrong value here sends people to someone else's site.
+		webAppUrl: z
+			.string()
+			.default("http://localhost:4200")
+			.transform((url) => url.replace(TRAILING_SLASHES, ""))
+			.describe("IAM_SERVICE_WEB_APP_URL"),
+	}),
 	logLevel: z.enum(["error", "warn", "info", "debug"]).default("info").describe("LOG_LEVEL"),
 	mongoUri: z.string().describe("MONGO_URI"),
 	nodeEnv: z.enum(["development", "production", "test"]).default("development").describe("NODE_ENV"),
@@ -49,6 +64,7 @@ const configSchema = z.object({
 });
 
 type IamServiceConfig = z.infer<typeof configSchema> & {
+	email: z.infer<typeof configSchema>["email"] & { smtpSecure: boolean };
 	isDevelopment: boolean;
 	service: { name: string; version: string };
 };
@@ -66,10 +82,19 @@ export const loadIamServiceConfig = (): IamServiceConfig => {
 		if (envConfig.auth.secret === PLACEHOLDER_SECRET) {
 			throw new Error("IAM_SERVICE_AUTH_SECRET must not be the example value in production");
 		}
+		if (!envConfig.email.webAppUrl.startsWith("https://")) {
+			throw new Error("IAM_SERVICE_WEB_APP_URL must be an https URL in production");
+		}
+	}
+
+	if (Boolean(envConfig.email.smtpUser) !== Boolean(envConfig.email.smtpPassword)) {
+		throw new Error("IAM_SERVICE_SMTP_USER and IAM_SERVICE_SMTP_PASSWORD must be set together");
 	}
 
 	return {
 		...envConfig,
+		// Port 465 is TLS from the first byte; other ports upgrade with STARTTLS when the server offers it.
+		email: { ...envConfig.email, smtpSecure: envConfig.email.smtpPort === 465 },
 		isDevelopment: envConfig.nodeEnv === "development",
 		service: { name: service.name, version: service.version },
 	};

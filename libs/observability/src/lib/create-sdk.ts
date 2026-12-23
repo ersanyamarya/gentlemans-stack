@@ -5,7 +5,7 @@ import { UndiciInstrumentation } from "@opentelemetry/instrumentation-undici";
 import { startNodeSdk } from "@opentelemetry/sdk-node";
 import { ORPCInstrumentation } from "@orpc/otel";
 import type { ObservabilityConfig } from "./config";
-import { isCollectorRequest, isNoiseRequest, serverSpanName } from "./http-spans";
+import { describeServerSpan, isCollectorRequest, isNoiseRequest } from "./http-spans";
 
 /**
  * Starts the Node SDK, or returns `undefined` when disabled. Exporters, sampler and propagators come from the standard
@@ -28,7 +28,7 @@ export const startObservability = (config: ObservabilityConfig): { shutdown: () 
 				// The default name is the bare method (`POST`); the route says which request it was.
 				requestHook: (span, request) => {
 					if ("method" in request && "url" in request && request.url !== undefined) {
-						span.updateName(serverSpanName({ method: request.method, url: request.url }));
+						describeServerSpan(span, { method: request.method, url: request.url });
 					}
 				},
 			}),

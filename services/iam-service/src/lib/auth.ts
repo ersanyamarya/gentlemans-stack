@@ -5,6 +5,7 @@ import { mongodbAdapter } from "better-auth/adapters/mongodb";
 import { APIError, createAuthMiddleware } from "better-auth/api";
 import { admin, bearer, openAPI, twoFactor } from "better-auth/plugins";
 import { createAccountAuditHook } from "./account-audit";
+import type { AuthMailer } from "./email/auth-mailer";
 
 type AdapterOptions = NonNullable<Parameters<typeof mongodbAdapter>[1]>;
 
@@ -34,6 +35,8 @@ export type CreateIamAuthParams = {
 	/** The database Better Auth owns. */
 	db: Parameters<typeof mongodbAdapter>[0];
 	logger: AuthLogger;
+	/** Sends the password reset and verification mails. */
+	mailer: Pick<AuthMailer, "send">;
 	/** Relying-party ID for passkeys: the registrable domain the web app runs on. Defaults to the auth host name. */
 	passkeyRpId?: string;
 	/** Signing secret for session cookies. Env only, never logged. */
@@ -57,7 +60,8 @@ const SECONDS_PER_DAY = 86_400;
  * Builds the Better Auth instance. The adapter gets `client` as well as `db`, so its multi-document writes run in
  * transactions. That needs a replica set: the local infra runs a single-node one (`rs0`), and production must too.
  *
- * Mail callbacks only log the event and the user id: the token and URL are credentials and never reach a log line.
+ * The mail callbacks hand over the token and return at once, so a slow mail server never shows that an account exists. Better
+ * Auth's own `url` is not used: its verify link acts as soon as it is opened, which a mail scanner would do.
  */
 export const createIamAuth = ({
 	appName,
@@ -69,6 +73,7 @@ export const createIamAuth = ({
 	cookieDomain,
 	db,
 	logger,
+	mailer,
 	passkeyRpId,
 	secret,
 	sessionExpiresDays,
@@ -93,14 +98,17 @@ export const createIamAuth = ({
 		database: mongodbAdapter(db, { client }),
 		emailAndPassword: {
 			enabled: true,
-			sendResetPassword: ({ user }) => {
-				logger.info({ event: "password-reset-requested", message: "Password reset email would be sent.", userId: user.id });
+			// A reset often follows a stolen password, so whoever else is signed in has to sign in again.
+			revokeSessionsOnPasswordReset: true,
+			sendResetPassword: ({ token, user }) => {
+				mailer.send({ kind: "resetPassword", name: user.name, to: user.email, token, userId: user.id });
 				return Promise.resolve();
 			},
 		},
 		emailVerification: {
-			sendVerificationEmail: ({ user }) => {
-				logger.info({ event: "email-verification-requested", message: "Verification email would be sent.", userId: user.id });
+			sendOnSignUp: true,
+			sendVerificationEmail: ({ token, user }) => {
+				mailer.send({ kind: "verifyEmail", name: user.name, to: user.email, token, userId: user.id });
 				return Promise.resolve();
 			},
 		},

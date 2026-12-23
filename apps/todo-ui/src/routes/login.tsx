@@ -5,10 +5,10 @@ import { authClient } from "../lib/auth-client";
 import { toSafeRedirect } from "../lib/safe-redirect";
 import { m } from "../paraglide/messages.js";
 
-type LoginSearch = { mode?: "sign-up"; redirect?: string };
+type LoginSearch = { mode?: "sign-up"; redirect?: string; reset?: "done" };
 
 const LoginPage = () => {
-	const { mode, redirect } = Route.useSearch();
+	const { mode, redirect, reset } = Route.useSearch();
 	const navigate = useNavigate();
 	const isSignUp = mode === "sign-up";
 	const [error, setError] = useState<string | null>(null);
@@ -70,6 +70,7 @@ const LoginPage = () => {
 		<main className="mx-auto flex min-h-screen max-w-md flex-col justify-center gap-6 px-6 py-16">
 			<LogoMark className="size-10" />
 			<h1 className="text-3xl font-bold tracking-tight">{isSignUp ? m.login_sign_up_title() : m.login_sign_in_title()}</h1>
+			{reset ? <p role="status">{m.login_reset_done()}</p> : null}
 			<Card className="p-6">
 				{needsCode ? (
 					<form className="flex flex-col gap-4" method="post" onSubmit={handleCode}>
@@ -120,6 +121,11 @@ const LoginPage = () => {
 					</form>
 				)}
 			</Card>
+			{isSignUp ? null : (
+				<Link className="text-muted-foreground text-sm underline" to="/forgot-password">
+					{m.forgot_link()}
+				</Link>
+			)}
 			<Link
 				className="text-muted-foreground text-sm underline"
 				search={{ mode: isSignUp ? undefined : "sign-up", redirect }}
@@ -136,5 +142,6 @@ export const Route = createFileRoute("/login")({
 	validateSearch: (search: Record<string, unknown>): LoginSearch => ({
 		mode: search.mode === "sign-up" ? "sign-up" : undefined,
 		redirect: typeof search.redirect === "string" ? search.redirect : undefined,
+		reset: search.reset === "done" ? "done" : undefined,
 	}),
 });

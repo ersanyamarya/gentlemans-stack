@@ -1,11 +1,12 @@
 # email-templates
 
-React Email templates for welcome and notification emails.
+React Email templates for welcome, notification, password reset and email verification emails.
 
 ## API
 
-- `WelcomeEmail`: welcome email component, props `{ name, url }`.
-- `NotificationEmail`: notification email component, props `{ heading, body }`.
+- `WelcomeEmail`: welcome email component, props `{ actionUrl, name }`.
+- `NotificationEmail`: notification email component, props `{ title, body }`.
+- `ResetPasswordEmail`, `VerifyEmailEmail`: account mails, props `{ actionUrl, expiresInMinutes, name }`.
 - `renderEmail`: server-side function to render an email to HTML string.
 - `RenderedEmail`: type for the rendered email result.
 

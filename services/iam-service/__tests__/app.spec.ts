@@ -18,8 +18,7 @@ const EMAIL = "person@example.com";
 const PASSWORD = "a-test-password-12345";
 const ADMIN_EMAIL = "boss@example.com";
 const APP_NAME = "test-app";
-const logged: unknown[] = [];
-const SECRET_PATTERN = /token|http/iu;
+const sendMail = vi.fn();
 
 let mongod: MongoMemoryReplSet;
 let client: MongoClient;
@@ -37,7 +36,8 @@ beforeAll(async () => {
 		client,
 		cookieCacheSeconds: 60,
 		db: client.db("gentlemans-stack-test"),
-		logger: { info: (event) => logged.push(event) },
+		logger: { info: () => undefined },
+		mailer: { send: sendMail },
 		secret: "test-secret-test-secret-test-secret-1234",
 		sessionExpiresDays: 7,
 		trustedOrigins: [ORIGIN],
@@ -225,13 +225,33 @@ describe("iam-service HTTP service", () => {
 		expect(statuses[5]).toBe(429);
 	});
 
-	it("logs password-reset requests without the token or URL", async () => {
-		await post("/api/auth/request-password-reset", { email: EMAIL, redirectTo: `${ORIGIN}/reset` });
+	it.each([
+		["/api/auth/request-password-reset", "resetPassword"],
+		["/api/auth/send-verification-email", "verifyEmail"],
+	])("hands %s to the mailer with the account's address", async (path, kind) => {
+		sendMail.mockClear();
 
-		await vi.waitFor(() => expect(logged.length).toBeGreaterThan(0));
-		const line = JSON.stringify(logged);
-		expect(line).toContain("password-reset-requested");
-		expect(line).not.toMatch(SECRET_PATTERN);
+		await post(path, { email: EMAIL });
+
+		await vi.waitFor(() => expect(sendMail).toHaveBeenCalled());
+		expect(sendMail).toHaveBeenCalledWith({
+			kind,
+			name: expect.any(String),
+			to: EMAIL,
+			token: expect.any(String),
+			userId: expect.any(String),
+		});
+	});
+
+	it("keeps the verification token out of the request log", async () => {
+		const output = vi.spyOn(console, "log");
+		const info = vi.spyOn(console, "info");
+
+		await app.fetch(new Request(`${BASE_URL}/api/auth/verify-email?token=SECRETMARK`));
+
+		expect(JSON.stringify([output.mock.calls, info.mock.calls])).not.toContain("verify-email");
+		output.mockRestore();
+		info.mockRestore();
 	});
 
 	it("answers the browser preflight for a trusted origin with credentials, and refuses others", async () => {
@@ -250,15 +270,6 @@ describe("iam-service HTTP service", () => {
 		expect(untrusted.headers.get("access-control-allow-origin")).toBeNull();
 	});
 
-	it("logs verification requests without the token or URL", async () => {
-		logged.length = 0;
-		await post("/api/auth/send-verification-email", { callbackURL: `${ORIGIN}/`, email: EMAIL });
-
-		await vi.waitFor(() => expect(logged.length).toBeGreaterThan(0));
-		expect(JSON.stringify(logged)).toContain("email-verification-requested");
-		expect(JSON.stringify(logged)).not.toMatch(SECRET_PATTERN);
-	});
-
 	it("scopes cookies to a parent domain and reads the client IP from the configured header when told to", () => {
 		const scoped = createIamAuth({
 			appName: APP_NAME,
@@ -269,6 +280,7 @@ describe("iam-service HTTP service", () => {
 			cookieDomain: "example.com",
 			db: client.db("gentlemans-stack-test"),
 			logger: { info: () => undefined },
+			mailer: { send: () => undefined },
 			secret: "test-secret-test-secret-test-secret-1234",
 			sessionExpiresDays: 7,
 			trustedOrigins: [ORIGIN],

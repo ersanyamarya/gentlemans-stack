@@ -11,7 +11,7 @@ try {
 }
 
 /**
- * End-to-end tests against real services: Mongo and Redis (`pnpm infra:up`), iam-service, todo-service and todo-ui. Running
+ * End-to-end tests against real services: Mongo, Redis and Mailpit (`pnpm infra:up`), iam-service, todo-service and todo-ui. Running
  * servers are reused; missing ones are started. todo-service needs Redis for its cache and rate limiter, and its Redis user may
  * only touch keys under `todo-service:` (LOCAL_INFRA/redis/acl.d), so the specs also catch a key outside that prefix.
  * Creating a workspace and creating a todo are each limited to 30 per minute per IP, and the windows live in Mongo, so they

@@ -33,7 +33,7 @@ Every choice, and why it beat the alternatives, is in [docs/stack.md](docs/stack
 
 - Not a published package yet: one command downloads it under your own name (see Getting started). Publishing the libs and a `create-` CLI are on the [backlog](docs/backlog.md).
 - Not tied to a cloud: the core has no provider. Google Cloud Run is an optional add-on under `platforms/gcp`.
-- Not finished for production: the gaps (email delivery, background jobs, billing and more) are listed in the
+- Not finished for production: the gaps (background jobs, billing and more) are listed in the
   [backlog](docs/backlog.md#production-readiness-gaps).
 
 ## Requirements

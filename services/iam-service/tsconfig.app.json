@@ -2,6 +2,7 @@
   "extends": "../../tsconfig.base.json",
   "compilerOptions": {
     "outDir": "dist",
+    "jsx": "react-jsx",
     "types": ["node"],
     "rootDir": "src",
     "tsBuildInfoFile": "dist/tsconfig.app.tsbuildinfo"
@@ -50,6 +51,15 @@
     },
     {
       "path": "../../models/audit-model/tsconfig.lib.json"
+    },
+    {
+      "path": "../../libs/email/tsconfig.lib.json"
+    },
+    {
+      "path": "../../apps/email-templates/tsconfig.lib.json"
+    },
+    {
+      "path": "../../connectors/smtp-email-connector/tsconfig.lib.json"
     }
   ]
 }

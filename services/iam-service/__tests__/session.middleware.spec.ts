@@ -16,6 +16,7 @@ const PASSWORD = "a-test-password-12345";
 
 type TestContext = SessionMiddlewareContext & {
 	logger: { error: Mock<(message: string, meta?: Record<string, unknown>) => void>; setUser: Mock<(userId: string) => void> };
+	mailer: { send: () => undefined };
 };
 
 let mongod: MongoMemoryReplSet;
@@ -33,6 +34,7 @@ beforeAll(async () => {
 		cookieCacheSeconds: 60,
 		db: client.db(DB_NAME),
 		logger: { info: () => undefined },
+		mailer: { send: () => undefined },
 		secret: "test-secret-test-secret-test-secret-1234",
 		sessionExpiresDays: 7,
 		trustedOrigins: ["http://localhost:4200"],
@@ -61,6 +63,7 @@ const signUp = async (email: string) => {
 const createContext = (headers: Record<string, string | undefined> = {}): TestContext => ({
 	headers,
 	logger: { error: vi.fn(), setUser: vi.fn() },
+	mailer: { send: () => undefined },
 });
 
 const authenticate = (context: TestContext, deps: CreateSessionMiddlewareParams = { auth }) =>

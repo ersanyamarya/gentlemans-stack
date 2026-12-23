@@ -11,6 +11,8 @@ Generated TanStack Start SSR application with Paraglide URL localization, Tailwi
 | --- | --- |
 | `/` | Public landing page. Signed out it links to `/login` and `/login?mode=sign-up`; signed in it links to `/dashboard`. |
 | `/login` | Sign in and sign-up (`?mode=sign-up`). `?redirect=` is honoured only for same-origin paths (`src/lib/safe-redirect.ts`). |
+| `/forgot-password` | Asks IAM for a reset mail. It shows the same answer for every address. |
+| `/reset-password`, `/verify-email` | Opened from a mail, with the token in `#token=`, which the page removes from the address bar. Verifying needs a click, so a mail scanner that opens the link changes nothing (`src/features/recovery/`). |
 | `/design` | Design tokens and a Sidebar sample. |
 | `/dashboard` | Protected layout route (signed-out visitors go to `/login?redirect=…`, in the same locale): shadcn Sidebar, header with the theme toggle, and an `<Outlet />`. Its index redirects to `/dashboard/todos`. |
 | `/dashboard/todos` | The todos of the active workspace, each with who added it (the owner id resolved to a name from the workspace members; "you" for the caller, "a former member" when the member is gone) (`src/features/todos/todo-list.tsx`). |
@@ -52,13 +54,13 @@ request (see [CI and CD](../../docs/ci-cd.md)). It is not cached and is not part
 
 1. Once per machine: `pnpm exec playwright install chromium`.
 2. Set `E2E_PASSWORD` (at least 8 characters) in the root `.env` (gitignored) or the shell. Never commit it.
-3. Start Mongo and Redis with `pnpm infra:up`. Running `iam-service` (port 33001), `todo-service` (port 33002) and `todo-ui`
+3. Start Mongo, Redis and Mailpit (the recovery specs read its mail) with `pnpm infra:up`. Running `iam-service` (port 33001), `todo-service` (port 33002) and `todo-ui`
    (port 4200) servers are reused; missing ones are started by Playwright.
 
 `e2e/global-setup.ts` signs up a throwaway `e2e-<timestamp>@example.com` user through IAM's `/api/auth/sign-up/email` and
 saves its session cookies to `e2e/.auth/` (gitignored). The account password spec signs up its own user, so no shared
 login is ever changed. Traces, videos and the HTML report are off because they record typed password values. IAM allows
-5 sign-ups and 5 sign-ins per minute per IP and a run uses 2 of each, so wait a minute between back-to-back runs. Creating a
+5 sign-ins, 3 reset requests and 3 resets per minute per IP, so wait a minute between back-to-back runs. Creating a
 workspace and creating a todo are each limited to 30 per minute per IP, so a todo spec is one flow over one workspace, not one
 workspace per assertion.
 
@@ -70,7 +72,7 @@ Teardown problems are printed as a warning and do not fail the run.
 
 ## Accessibility, size budget and Content-Security-Policy
 
-- **Accessibility.** `e2e/accessibility.spec.ts` scans the login page and the todo list with axe (WCAG 2 A and AA tags) and
+- **Accessibility.** `e2e/accessibility.spec.ts` scans the login and recovery pages and the todo list with axe (WCAG 2 A and AA tags) and
   fails on serious or critical violations. A sidebar button keeps the visible name (its `aria-label` was dropped), because
   an accessible name that does not contain the visible text fails `label-content-name-mismatch`.
 - **Size.** `budget.json` caps the gzip size of the built JavaScript and CSS under `.output/public`. `pnpm nx build todo-ui`

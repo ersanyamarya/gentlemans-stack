@@ -42,6 +42,7 @@ beforeAll(async () => {
 		cookieCacheSeconds: 60,
 		db: client.db(DB_NAME),
 		logger: { info: () => undefined },
+		mailer: { send: () => undefined },
 		secret: "test-secret-test-secret-test-secret-1234",
 		sessionExpiresDays: 7,
 		trustedOrigins: ["http://localhost:4200"],

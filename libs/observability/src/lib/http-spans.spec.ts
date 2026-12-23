@@ -1,5 +1,5 @@
-import { describe, expect, it } from "vitest";
-import { isCollectorRequest, isNoiseRequest, normalizeRoute, serverSpanName } from "./http-spans";
+import { describe, expect, it, vi } from "vitest";
+import { describeServerSpan, isCollectorRequest, isNoiseRequest, normalizeRoute, serverSpanName } from "./http-spans";
 
 describe("normalizeRoute", () => {
 	it("masks ids, uuids and long tokens but keeps words, and drops the query", () => {
@@ -29,5 +29,24 @@ describe("isCollectorRequest", () => {
 		expect(isCollectorRequest({ path: "/v1/logs" })).toBe(true);
 		expect(isCollectorRequest({ path: "/v1/traces" })).toBe(true);
 		expect(isCollectorRequest({ path: "/rpc/v1/logs" })).toBe(false);
+	});
+});
+
+describe("describeServerSpan", () => {
+	const describeRequest = (url: string) => {
+		const span = { setAttribute: vi.fn(), updateName: vi.fn() };
+		describeServerSpan(span, { method: "GET", url });
+		return span;
+	};
+
+	it("names the span and hides the query string", () => {
+		const span = describeRequest("/api/auth/verify-email?token=secret");
+
+		expect(span.updateName).toHaveBeenCalledExactlyOnceWith("GET /api/auth/verify-email");
+		expect(span.setAttribute).toHaveBeenCalledExactlyOnceWith("url.query", "[redacted]");
+	});
+
+	it("adds no query attribute to a request without one", () => {
+		expect(describeRequest("/api/auth/get-session").setAttribute).not.toHaveBeenCalled();
 	});
 });

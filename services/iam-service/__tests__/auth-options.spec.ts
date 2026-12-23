@@ -14,6 +14,7 @@ const build = (extra: Partial<CreateIamAuthParams> = {}) =>
 		cookieCacheSeconds: 60,
 		db: client.db("auth-options-test"),
 		logger: { info: () => undefined },
+		mailer: { send: () => undefined },
 		secret: "test-secret-test-secret-test-secret-1234",
 		sessionExpiresDays: 7,
 		trustedOrigins: ["http://localhost:4200"],
@@ -44,5 +45,15 @@ describe("createIamAuth account options", () => {
 
 		expect(ids).toContain("two-factor");
 		expect(ids).toContain("passkey");
+	});
+});
+
+describe("createIamAuth mail options", () => {
+	it("sends verification on sign-up without requiring it, and ends other sessions on a password reset", () => {
+		const { options } = build();
+
+		expect(options.emailVerification?.sendOnSignUp).toBe(true);
+		expect(options.emailAndPassword).not.toHaveProperty("requireEmailVerification");
+		expect(options.emailAndPassword?.revokeSessionsOnPasswordReset).toBe(true);
 	});
 });

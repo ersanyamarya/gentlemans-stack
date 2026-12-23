@@ -88,7 +88,7 @@ The clients of the stack: the web app, the mobile app and email templates. Each 
   component, so it never hardcodes a template list. Plain SMTP keeps the mail host open: Postfix, Mailgun, SES or Postmark
   SMTP endpoints, or a local dev mailbox.
 - Other options. MJML (a markup language compiled to HTML), Handlebars or other string templates, hand-written HTML.
-- Trade-off. Nothing is wired yet. There is no verified email, password reset or real invite. Better Auth's callbacks only
-  log. Mail clients ignore CSS variables, so email colors are generated as literals into
+- Trade-off. iam-service sends the password reset and verification mails with no queue, so a failed mail is not retried.
+  Invites send no mail yet. Mail clients ignore CSS variables, so email colors are generated as literals into
   `apps/email-templates/src/email-tokens.g.ts`.
-- Status. Built as a capability. Email delivery is not started, see the [roadmap](backlog.md).
+- Status. Built. See [services/iam-service](../services/iam-service/README.md) and the [roadmap](backlog.md) for what is left.
