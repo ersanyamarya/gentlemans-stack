@@ -22,6 +22,7 @@
     "infra:down": "docker compose -f LOCAL_INFRA/docker-compose.yml down",
     "infra:up": "docker compose -f LOCAL_INFRA/docker-compose.yml up -d",
     "prepare": "lefthook install",
+    "review:focus": "node scripts/checks/review-focus.mjs",
     "sync:deploy-deps": "node scripts/docker/sync-bundle-dependencies.mjs",
     "test:scripts": "node --test \"scripts/**/*.test.mjs\"",
     "typecheck": "pnpm nx run-many -t typecheck --parallel --maxParallel=4",

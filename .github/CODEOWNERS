@@ -1,0 +1,4 @@
+# GitHub asks these people to review each pull request. The ruleset does not require the approval, because a sole maintainer
+# cannot approve their own pull request. With a team, turn on "Require review from Code Owners" and add a line per path, such as
+# `services/iam-service/ @org/security`. An owner is a user or a team with write access, never a bare organization name.
+* @ersanyamarya

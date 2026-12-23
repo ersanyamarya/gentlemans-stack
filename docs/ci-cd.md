@@ -133,6 +133,20 @@ Agents follow the skills in `.claude/skills`, so a wrong skill produces wrong co
 The second check does not run in CI: it would need an API key as a repository secret, and every pull request would cost money. The
 cases and how to add one are in `.claude/evals/README.md`. They do not load `AGENTS.md`, so only the first check covers that file.
 
+### Human review
+
+Automated checks do not say whether a change is the right one, so each pull request shows a person where to start.
+
+- **The template** (`.github/pull_request_template.md`) asks why, where to look, and what was not checked.
+- **The review focus report** (`pnpm review:focus`) lists silenced lint, type, mutation and test checks, changed coverage
+  minimums and deleted tests, then changed pipelines, sign-in code, public API, AI instructions and dependencies. CI writes it
+  from the diff into the summary of the `test` job. It never fails a build. The watched paths are in
+  `scripts/lib/review-focus.mjs`; add your own there.
+- **`CODEOWNERS`** asks for a review. The ruleset does not require the approval, because a sole maintainer cannot approve their
+  own pull request. With a second maintainer, turn on required approval from code owners.
+
+A pull request can change the report script itself, which then shows under "Checks and pipelines".
+
 ### Protecting main
 
 A GitHub ruleset named "Protect main" (Settings, Rules, Rulesets) blocks direct pushes, force pushes and deletion on `main`,
