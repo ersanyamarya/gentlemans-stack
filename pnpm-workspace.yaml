@@ -148,7 +148,6 @@ catalog:
   fumadocs-core: 17.0.3
   fumadocs-mdx: ^16.1.6
   fumadocs-ui: 17.0.3
-  gh-pages: 6.3.0
   gsap: 3.15.1
   "@types/mdx": ^2.0.14
   "@types/mdast": ^4.0.4

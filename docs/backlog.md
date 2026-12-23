@@ -85,8 +85,6 @@ The static site at gentlemans-stack.sanyamarya.com, with status badges on roadma
 
 - **Shorter runs.** Warm runs are not faster than cold ones for `verify` and `e2e` ([ci-cd.md](ci-cd.md#timings)). Find which
   tasks Nx does not cache (the builds, `ultracite check`) and cache them, or split `pnpm verify` into parallel jobs.
-- **Delete the `gh-pages` branch** once you are sure the Actions deploy is the only publisher, and the unused `gh-pages`
-  dependency if no generated project needs it.
 - **Install less in jobs that need little.** `pnpm install --frozen-lockfile` links every workspace package, so even the
   publish job installs dependencies it never uses. Add a filter input to `.github/actions/setup`
   (`--filter "<package>..."`), or run the jobs in a custom container image with the toolchain and dependencies baked in
