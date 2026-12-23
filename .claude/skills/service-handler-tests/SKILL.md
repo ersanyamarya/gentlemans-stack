@@ -92,5 +92,6 @@ Service specs use `*.spec.ts` under `services/<service>/__tests__/`, mirroring `
 - External dependencies are injected doubles or tightly scoped SDK mocks.
 - No live infrastructure or composition-root side effects occur.
 - Tests pass through Nx and the service typechecks.
+- `pnpm check:mutations` lists no gap you can close with a test.
 - Lint/format and focused coverage pass without excluding newly tested production logic.
 - Any production refactor is minimal and creates an explicit dependency seam.

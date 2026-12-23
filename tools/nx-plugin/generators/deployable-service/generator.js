@@ -485,7 +485,7 @@ export default defineConfig(() => ({
 			exclude: ["**/*.d.ts", "**/*.spec.*", "vite.config.mts", "src/main.ts", "src/lib/config/**"],
 			include: ["src/**/*.ts"],
 			provider: "v8" as const,
-			reporters: ["text", "text-summary"],
+			reporter: ["text-summary"],
 			thresholds: { branches: 80, functions: 80, lines: 80, statements: 80 },
 		},
 		environment: "node",

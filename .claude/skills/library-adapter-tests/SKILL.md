@@ -95,5 +95,6 @@ See [library and adapter patterns](./references/library-adapter-patterns.md).
 - External resources are mocked or explicitly managed and closed.
 - Tests are deterministic and independent.
 - The package test and typecheck targets pass through Nx.
+- `pnpm check:mutations` lists no gap you can close with a test.
 - Lint/format and focused coverage pass.
 - Public API or setup changes are reflected in package/root documentation.

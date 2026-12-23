@@ -10,6 +10,7 @@ pnpm fix                          # format and lint (Biome via ultracite); a pre
 pnpm typecheck                    # all projects
 pnpm nx test <project>            # one project's tests
 pnpm nx affected -t typecheck,test
+pnpm check:mutations              # breaks your changed lines and lists the breaks no test notices (CI runs it on pull requests)
 pnpm verify                       # typecheck, check, IAM boundary check, layer check, scripts page check, build, bundle-dependency sync
 node scripts/checks/docs-lint.mjs        # after any docs change
 pnpm docs:scripts                 # rebuild docs/scripts.md after you add or change a script's header comment
@@ -94,6 +95,9 @@ New endpoint: model, then contract, then repository method, then handler, then t
   set to `type`, so an object shape is a `type`, not an `interface`. `biome.jsonc` keeps only this repo's ignores for generated files, the Playwright
   `useConsistentTestIt` override and the presets it lists itself (Biome doesn't follow an `extends` inside an extended file). A
   rule Biome gets wrong is silenced on that line with `biome-ignore` and the reason, never in the config.
+- **Tests must fail when the code breaks.** Every package has a coverage minimum in `vitest.config.mts`, and `pnpm check:mutations`
+  checks the changed lines. Fix a failure with a test. Never lower a limit, and use `// Stryker disable next-line all: <reason>`
+  only when the break changes nothing anyone could see ([docs/ci-cd.md](docs/ci-cd.md#checking-the-tests)).
 - **Logging** via `evlog` only, with no `console.log`. Request-scoped logger from context; module-level
   `topLogger` at startup.
 - **External dependencies** used by any workspace package must also be listed in the root

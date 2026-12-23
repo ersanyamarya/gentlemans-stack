@@ -90,7 +90,7 @@ version A requires exists on npm.
 | Job | Runs | Notes |
 | --- | --- | --- |
 | `verify` | `pnpm verify` | Typecheck, `ultracite check`, `check:iam-boundary`, `check:layers`, `check:scripts-doc`, every build, `sync-deploy-deps`. Tests are not part of it. The CI job then runs `pnpm test:scripts`, the `node:test` suites in `scripts/`. |
-| `test` | `pnpm nx affected -t test --exclude=tag:platform:flutter` | Domain specs start `MongoMemoryReplSet`, so the mongod binary is cached. |
+| `test` | `pnpm nx affected -t test --exclude=tag:platform:flutter` | Domain specs start `MongoMemoryReplSet`, so the mongod binary is cached. Each package has a coverage minimum. On a pull request the job then runs `pnpm check:mutations`: see [Checking the tests](#checking-the-tests). |
 | `e2e` | `pnpm nx e2e todo-ui`, then the CSP spec against the production build | MongoDB and Redis come from `LOCAL_INFRA/docker-compose.yml`; Playwright starts iam-service, todo-service and todo-ui. The run writes a throwaway `.env` and a random `E2E_PASSWORD`; a repository secret of that name overrides it. |
 | `changes` and `flutter` | `format-check`, `analyze` and `test` on `tag:platform:flutter` projects | Runs only when `apps/todo-mobile`, the design tokens or the lockfile change. |
 | `trail` | `trail check --base origin/main` | Pull requests only. |
@@ -102,6 +102,24 @@ version A requires exists on npm.
 
 `pnpm audit --prod --audit-level=high` reports no advisories today, so `security.yml` calls `_security.yml` with
 `audit-blocking: true` and the `audit` job fails on a new high or critical one. Set it to `false` to report a warning only.
+
+### Checking the tests
+
+Passing tests can still miss a bug, so two checks look at the tests themselves.
+
+- **Coverage minimum.** Each package's `vitest.config.mts` sets how much of its code the tests must run: 80%, or a lower number
+  in the packages that are not there yet. A package below its minimum fails its `test` target.
+- **Mutation check.** `pnpm check:mutations` breaks the lines you changed, one small way at a time (a `>` becomes `>=`, a
+  condition becomes `false`), and runs the package's tests against each break. A break that no test notices is listed with its
+  file and line. The check fails when more than 2 breaks go unnoticed and the tests catch under 70% of them.
+
+The mutation check covers `connectors/`, `domains/`, `libs/`, `models/`, `services/` and `platforms/`, without specs, `main.ts`
+and `src/lib/config/`. The web app, the design system and the tools have only the coverage minimum. It ignores text changes, and
+code that runs once when a module loads. A change that touches none of this passes in a second.
+
+When it fails, add a test that fails for the listed break. Some breaks change nothing anyone could see, such as removing a check
+that a later one repeats. Put `// Stryker disable next-line all: <reason>` above such a line. To check a whole package, name its
+folder: `pnpm check:mutations libs/auth`. To run one spec without the coverage minimum, add `--coverage.enabled=false`.
 
 ### Protecting main
 
@@ -194,6 +212,7 @@ assumes the Nx project name equals its folder under `apps/`. `docs.yml` is remov
 ## Rules
 
 - Change a workflow, a job, a cache or a required check, and update this page in the same change.
+- Never lower a coverage minimum or the mutation limits to make a pull request pass. Add the test.
 - Never give a `pull_request` workflow deploy credentials, and never use `pull_request_target`.
 - Keep `permissions: contents: read` at the top of every workflow and widen it per job.
 - Never put a credential in a workflow file: variables hold names and IDs, secrets hold values.

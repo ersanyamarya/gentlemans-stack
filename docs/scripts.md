@@ -18,6 +18,7 @@ This page is generated from the comment at the top of each script. Edit that com
 | Checks | [`check-built-links.mjs`](#scriptscheckscheck-built-linksmjs) | Fail when a built docs site has an internal link or asset that would answer 404 on GitHub Pages. |
 |  | [`check-bundle-size.mjs`](#scriptscheckscheck-bundle-sizemjs) | Check an app's built files against its gzip size budget. |
 |  | [`check-iam-boundary.mjs`](#scriptscheckscheck-iam-boundarymjs) | Fail when code outside `services/iam-service` reads Better Auth's collections. |
+|  | [`check-mutations.mjs`](#scriptscheckscheck-mutationsmjs) | Check that the tests notice when the code a change touches breaks. |
 |  | [`docs-lint.mjs`](#scriptschecksdocs-lintmjs) | Check that the docs keep the shared shape. |
 |  | [`scripts-doc.mjs`](#scriptschecksscripts-docmjs) | Build `docs/scripts.md`, the docs page that lists every script, from the comment at the top of each script. |
 |  | [`serve-static.mjs`](#scriptschecksserve-staticmjs) | Serve a static build under a base path the way GitHub Pages does. |
@@ -82,6 +83,21 @@ node scripts/checks/check-iam-boundary.mjs [root]
 ```
 
 **Used by:** `pnpm check:iam-boundary`, which `pnpm verify` runs.
+
+### `scripts/checks/check-mutations.mjs`
+
+Check that the tests notice when the code a change touches breaks.
+
+Takes the lines changed since `--base` (default `origin/main`), uncommitted and new files included, breaks them one small way
+at a time with Stryker, and runs the package's tests against each break. Fails when more than 2 breaks go unnoticed and the
+tests catch under 70%. Covers `connectors/`, `domains/`, `libs/`, `models/`, `services/` and `platforms/`. Name package folders
+to check their whole source instead.
+
+```bash
+node scripts/checks/check-mutations.mjs [--base <ref>] [package folder...]
+```
+
+**Used by:** `pnpm check:mutations` and the test job of `.github/workflows/_verify.yml`, on pull requests.
 
 ### `scripts/checks/docs-lint.mjs`
 
