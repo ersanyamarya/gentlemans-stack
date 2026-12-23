@@ -61,7 +61,7 @@ const ORG_ID = /^[a-z][a-z0-9]*(?:\.[a-z][a-z0-9]*)+$/u;
 const REPO = /^[\w.-]+\/[\w.-]+$/u;
 const REGEX_CHARS = /[.*+?^${}()|[\]\\]/gu;
 const LEFTOVER = /gentleman'?s?[-_ ]?stack|sanyamarya|ersanyamarya/iu;
-const DOCS_REF = /apps\/docs|docs:(?:build|dev|deploy|check-links)|fumadocs|gh-pages/iu;
+const DOCS_REF = /apps\/docs|docs:(?:build|dev|deploy|check-links)|fumadocs/iu;
 const DOCS_SCRIPT = /^docs:(?:build|check-links|deploy|deploy:dry|dev)$/u;
 const HEADING_LINE = /^(?<hashes>#{1,6}) /u;
 const TRAILING_COMMA = /,(?<closing>\s*[\]}])/gu;
@@ -371,11 +371,7 @@ const removeDocsSite = () => {
 		return { deleted: [], edited: [] };
 	}
 	const docsPackage = readJson(`${DOCS_DIR}/package.json`);
-	const candidates = new Set([
-		...Object.keys(docsPackage.dependencies ?? {}),
-		...Object.keys(docsPackage.devDependencies ?? {}),
-		"gh-pages",
-	]);
+	const candidates = new Set([...Object.keys(docsPackage.dependencies ?? {}), ...Object.keys(docsPackage.devDependencies ?? {})]);
 	const others = listFiles()
 		.filter(
 			(f) => f !== "package.json" && f.endsWith("/package.json") && !f.startsWith(`${DOCS_DIR}/`) && !f.includes("node_modules")
