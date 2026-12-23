@@ -88,4 +88,12 @@ describe("loadConfigFromEnv", () => {
 		expect(message).toContain("Error with environment variable: SPEC_LEVEL::level::");
 		expect(message).not.toContain("Missing required");
 	});
+
+	it("never repeats a refused value, which may be a secret", () => {
+		vi.stubEnv("SPEC_SECRET", "too-short");
+		const message = failureOf(z.object({ secret: z.string().min(32).describe("SPEC_SECRET") }));
+
+		expect(message).toContain("SPEC_SECRET::secret::");
+		expect(message).not.toContain("too-short");
+	});
 });
