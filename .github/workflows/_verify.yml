@@ -83,6 +83,9 @@ jobs:
         with:
           main-branch-name: ${{ github.event.repository.default_branch }}
       - run: pnpm nx affected -t test --exclude='tag:platform:flutter'
+      # Breaks the changed lines one small way at a time and fails when the tests notice too few of the breaks.
+      - if: github.event_name == 'pull_request'
+        run: pnpm check:mutations --base "origin/${{ github.event.repository.default_branch }}"
       - uses: ./.github/actions/save-caches
         with:
           mongodb-key: ${{ steps.setup.outputs.mongodb-key }}

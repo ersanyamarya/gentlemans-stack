@@ -57,7 +57,7 @@ const createVitestConfig = (projectName) =>
 		'\t\t\texclude: ["**/*.d.ts", "**/*.spec.*", "vite.config.mts"],',
 		'\t\t\tinclude: ["src/**/*.ts"],',
 		'\t\t\tprovider: "v8" as const,',
-		'\t\t\treporters: ["text", "text-summary"],',
+		'\t\t\treporter: ["text-summary"],',
 		"\t\t\tthresholds: { branches: 80, functions: 80, lines: 80, statements: 80 },",
 		"\t\t},",
 		'\t\tenvironment: "node",',

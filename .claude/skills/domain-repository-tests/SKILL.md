@@ -85,5 +85,6 @@ Place repository integration specs in the owning domain package, mirroring sourc
 - State is isolated and all connections/processes close reliably.
 - Critical CRUD/query/not-found branches have meaningful assertions.
 - The domain package test and typecheck targets pass through Nx.
+- `pnpm check:mutations` lists no gap you can close with a test.
 - Lint/format and focused coverage pass.
 - The domain README (if any) reflects any repository method or signature changes.

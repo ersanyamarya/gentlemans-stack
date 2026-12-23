@@ -5,8 +5,13 @@ export default defineConfig(() => ({
 	root: import.meta.dirname,
 	test: {
 		coverage: {
+			enabled: true,
+			exclude: ["**/*.d.ts", "**/*.spec.*"],
+			include: ["src/**/*.ts"],
 			provider: "v8" as const,
-			reportsDirectory: "./test-output/vitest/coverage",
+			reporter: ["text-summary"],
+			// Below the usual 80 for now. Raise these when you add tests; never lower them.
+			thresholds: { branches: 75, functions: 70, lines: 80, statements: 80 },
 		},
 		environment: "node",
 		globals: true,

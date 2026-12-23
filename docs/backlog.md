@@ -55,7 +55,7 @@ Every service gets Hono's secure headers from the shared server setup: [libs/ser
 
 ### CI and caching (built)
 
-Pull requests run `pnpm verify`, the affected tests, the todo-ui e2e, Flutter checks and `trail check`, with the pnpm store and the Nx cache restored from GitHub Actions cache: [docs/ci-cd.md](ci-cd.md).
+Pull requests run `pnpm verify`, the affected tests, a mutation check of the changed lines, the todo-ui e2e, Flutter checks and `trail check`, with the pnpm store and the Nx cache restored from GitHub Actions cache: [docs/ci-cd.md](ci-cd.md).
 
 ### Supply-chain checks (built)
 

@@ -224,6 +224,22 @@ describe("createIamSessionAuthProvider", () => {
 		expect(fetch).toHaveBeenCalledTimes(2);
 	});
 
+	it("keeps at most 1000 sessions and drops the oldest first", async () => {
+		const fetch = createFetch();
+		const provider = createProvider(fetch);
+		const verify = (id: number) => provider.verifyToken(COOKIE, createRequest({ cookie: `session=${id}` }));
+
+		await Promise.all(Array.from({ length: 1000 }, (_, id) => verify(id)));
+		await verify(0);
+		expect(fetch).toHaveBeenCalledTimes(1000);
+
+		await verify(1000);
+		await verify(1);
+		expect(fetch).toHaveBeenCalledTimes(1001);
+		await verify(0);
+		expect(fetch).toHaveBeenCalledTimes(1002);
+	});
+
 	it("does not share a cache entry between two credentials", async () => {
 		const fetch = vi
 			.fn<IamSessionFetch>()

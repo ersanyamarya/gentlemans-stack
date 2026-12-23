@@ -62,6 +62,8 @@ apps/todo-ui/playwright-report/
 
 
 **/coverage/**
+# Mutation testing sandboxes (pnpm check:mutations)
+.stryker-tmp/
 **/.output/**
 # Fumadocs MDX generated collections (apps/docs)
 **/.source/

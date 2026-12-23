@@ -50,9 +50,18 @@ The tools that build, check, generate and document the code. Each choice has fiv
 - Why we chose it. A single runner covers every package type. Domain tests use `mongodb-memory-server`, so they run
   against a real MongoDB engine. Maintainer to confirm.
 - Other options. Jest, Cypress.
-- Trade-off. There is no CI workflow in the repo yet, so nothing runs the tests on every pull request. It is in the roadmap, along with an automated
-  accessibility check.
+- Trade-off. Every Vitest run also measures coverage, so running one spec needs `--coverage.enabled=false` to skip the minimum.
 - Status. Built.
+
+### StrykerJS
+
+- What we chose. StrykerJS (`^10.2.0`) breaks the lines a pull request changes and checks that a test notices
+  (`pnpm check:mutations`, explained in [CI and CD](ci-cd.md#checking-the-tests)).
+- Why we chose it. Coverage only shows that a line ran. Tests written by the same AI as the code can run every line and check
+  nothing, and this is the check that sees it.
+- Other options. Coverage minimums alone, or a full mutation run on a schedule.
+- Trade-off. Some breaks change nothing a test could see, so the limit is 70% and not 100%.
+- Status. Built for the backend layers. UI packages have only a coverage minimum.
 
 ### Fallow
 
