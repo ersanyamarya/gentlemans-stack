@@ -128,6 +128,10 @@
         ]
       },
       {
+        "name": "observability",
+        "patterns": ["libs/observability/src/**"]
+      },
+      {
         "name": "platforms",
         "patterns": ["platforms/*/*/src/**"]
       },
@@ -151,7 +155,7 @@
       },
       {
         "from": "foundation",
-        "allow": ["foundation", "models", "standalone-libs"]
+        "allow": ["foundation", "models", "observability", "standalone-libs"]
       },
       {
         "from": "contract-kit",
@@ -163,11 +167,23 @@
       },
       {
         "from": "domains",
-        "allow": ["domains", "foundation", "models", "standalone-libs"]
+        "allow": [
+          "domains",
+          "foundation",
+          "models",
+          "observability",
+          "standalone-libs"
+        ]
       },
       {
         "from": "transport",
-        "allow": ["contract-kit", "foundation", "standalone-libs", "transport"]
+        "allow": [
+          "contract-kit",
+          "foundation",
+          "observability",
+          "standalone-libs",
+          "transport"
+        ]
       },
       {
         "from": "ui-foundation",
@@ -176,6 +192,10 @@
       {
         "from": "standalone-libs",
         "allow": ["standalone-libs"]
+      },
+      {
+        "from": "observability",
+        "allow": ["observability"]
       },
       {
         "from": "platforms",
@@ -190,6 +210,7 @@
           "email-templates",
           "foundation",
           "models",
+          "observability",
           "platforms",
           "services",
           "standalone-libs",
@@ -208,6 +229,7 @@
           "contract-kit",
           "contracts",
           "models",
+          "observability",
           "platforms",
           "ui-foundation"
         ]

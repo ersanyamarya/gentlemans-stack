@@ -7,7 +7,7 @@ description: What GitHub Actions runs on every pull request, how the caches keep
 
 ## What it does
 
-Every pull request runs the same gate: `pnpm verify` (typecheck, Biome, the IAM boundary check, the scripts page check, builds), the affected
+Every pull request runs the same gate: `pnpm verify` (typecheck, Biome, the IAM boundary check, the layer check, the scripts page check, builds), the affected
 tests, the todo-ui end-to-end test against a real MongoDB, a size budget, Lighthouse and an axe scan. A Flutter job runs
 only when mobile files change, and `trail check` compares the diff with the repo's learnings. A second workflow scans for
 committed secrets and vulnerable dependencies. A push to `main` runs the same jobs, saves the caches and publishes the docs
@@ -53,8 +53,10 @@ Each release:
    apps; `pnpm bump --dry-run` shows the plan.
 2. Run the `release-prep` skill. It drafts the root `CHANGELOG.md` entry (the release page) and one entry per package that
    changed. A package you leave out is not published. Headings are `## [1.2.0] - 2026-12-19` or `## 1.2.0`.
-3. `node scripts/release/release-plan.mjs v1.2.0 --ref HEAD` shows what the release would do. Fix what it reports, then commit.
-4. `git tag v1.2.0` and `git push origin main v1.2.0`. The pre-push hook checks the tag first.
+3. `node scripts/release/release-plan.mjs v1.2.0 --ref HEAD` shows what the release would do. Fix what it reports, then commit
+   on a branch, open a pull request and merge it (`main` takes no direct pushes).
+4. On an up-to-date `main`, `git tag v1.2.0` and `git push origin v1.2.0`. The pre-push hook checks the tag first. Tag after
+   the merge: a squash or rebase merge gives the release commit a new hash.
 
 What `release.yml` does with the tag:
 
@@ -79,7 +81,7 @@ version A requires exists on npm.
 
 | Job | Runs | Notes |
 | --- | --- | --- |
-| `verify` | `pnpm verify` | Typecheck, `ultracite check`, `check:iam-boundary`, `check:scripts-doc`, every build, `sync-deploy-deps`. Tests are not part of it. The CI job then runs `pnpm test:scripts`, the `node:test` suites in `scripts/`. |
+| `verify` | `pnpm verify` | Typecheck, `ultracite check`, `check:iam-boundary`, `check:layers`, `check:scripts-doc`, every build, `sync-deploy-deps`. Tests are not part of it. The CI job then runs `pnpm test:scripts`, the `node:test` suites in `scripts/`. |
 | `test` | `pnpm nx affected -t test --exclude=tag:platform:flutter` | Domain specs start `MongoMemoryReplSet`, so the mongod binary is cached. |
 | `e2e` | `pnpm nx e2e todo-ui`, then the CSP spec against the production build | MongoDB and Redis come from `LOCAL_INFRA/docker-compose.yml`; Playwright starts iam-service, todo-service and todo-ui. The run writes a throwaway `.env` and a random `E2E_PASSWORD`; a repository secret of that name overrides it. |
 | `changes` and `flutter` | `format-check`, `analyze` and `test` on `tag:platform:flutter` projects | Runs only when `apps/todo-mobile`, the design tokens or the lockfile change. |
@@ -92,6 +94,14 @@ version A requires exists on npm.
 
 `pnpm audit --prod --audit-level=high` reports no advisories today, so `security.yml` calls `_security.yml` with
 `audit-blocking: true` and the `audit` job fails on a new high or critical one. Set it to `false` to report a warning only.
+
+### Protecting main
+
+A GitHub ruleset named "Protect main" (Settings, Rules, Rulesets) blocks direct pushes, force pushes and deletion on `main`,
+with no bypass. A pull request needs no approval, but every job in the table above except `stack-sync` must pass. GitHub counts
+a skipped job, such as `flutter` when no mobile file changed, as passed. The ruleset lists the checks by name (`verify / test`),
+so renaming a job or adding one means updating the ruleset too, or pull requests wait for a check that never reports. A
+repository made from the stack does not inherit it: create one there.
 
 ### Caching
 

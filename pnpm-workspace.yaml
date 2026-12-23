@@ -157,6 +157,7 @@ catalog:
   "@inlang/paraglide-js": 3.5.1
   "@biomejs/biome": 2.6.11
   ultracite: 8.3.2
+  fallow: 3.59.1
 
   # Misc
   tslib: ^2.9.1

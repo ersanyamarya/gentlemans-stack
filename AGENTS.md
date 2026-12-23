@@ -10,7 +10,7 @@ pnpm fix                          # format and lint (Biome via ultracite); a pre
 pnpm typecheck                    # all projects
 pnpm nx test <project>            # one project's tests
 pnpm nx affected -t typecheck,test
-pnpm verify                       # typecheck, check, IAM boundary check, scripts page check, build, bundle-dependency sync
+pnpm verify                       # typecheck, check, IAM boundary check, layer check, scripts page check, build, bundle-dependency sync
 node scripts/checks/docs-lint.mjs        # after any docs change
 pnpm docs:scripts                 # rebuild docs/scripts.md after you add or change a script's header comment
 pnpm test:scripts                 # the node:test suites in scripts/ (CI runs them after pnpm verify)
@@ -47,7 +47,7 @@ for each choice are in [docs/principles.md](docs/principles.md) and [docs/stack.
 Rules to follow.
 
 - The core never imports a cloud. Code for one cloud lives in `platforms/<cloud>/<pkg>`, and only `services/` and `apps/`
-  import it (`fallow architecture --boundaries` checks this). Keep each vendor SDK behind its own subpath export.
+  import it (`pnpm check:layers` checks this). Keep each vendor SDK behind its own subpath export.
 - `ui-libs/design-tokens` (`tokens.json`) is the only place colors, radii, fonts and motion are defined. Generated outputs
   are never hand-edited.
 - Only `services/iam-service` reads Better Auth's collections (`pnpm check:iam-boundary`). Every service shares one

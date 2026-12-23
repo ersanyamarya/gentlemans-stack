@@ -86,8 +86,8 @@ Each entry has a rule, the place in the repo that shows it, and a way to spot a 
 - In this repo. The layers are in [layers](layers.md). `.fallowrc.json` defines a zone for each layer with the
   zones it may import, for example `domains` may use only `domains`, `foundation`, `models` and `standalone-libs`, and
   `boundary-violation` is set to `error`. `fallow architecture --boundaries` exits non-zero on a breach.
-- How to spot a violation. A model imports a lib, a domain imports a contract, or a lib imports a service. Run the fallow
-  boundary check after any change to imports.
+- How to spot a violation. A model imports a lib, a domain imports a contract, or a lib imports a service. Run
+  `pnpm check:layers` after any change to imports.
 
 ### Composition over inheritance
 

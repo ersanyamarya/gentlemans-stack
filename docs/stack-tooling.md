@@ -57,7 +57,8 @@ The tools that build, check, generate and document the code. Each choice has fiv
 ### Fallow
 
 - What we chose. Fallow checks dependency layering and architecture boundaries, configured in `.fallowrc.json`. A
-  boundary violation is an error, and `fallow architecture --boundaries` exits non-zero. The other findings stay advisory.
+  boundary violation is an error, and `fallow architecture --boundaries` exits non-zero. `pnpm verify` runs it as
+  `pnpm check:layers`. The other findings stay advisory.
 - Why we chose it. It enforces the layering in [architecture](architecture.md): a core package never imports a
   `platforms/` package, and only `services/` and `apps/` import a platform.
 - Other options. dependency-cruiser, Nx module boundary lint rules.
