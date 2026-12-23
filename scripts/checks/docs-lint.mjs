@@ -5,7 +5,10 @@
  * commands the docs mention still exist. Pages listed in an `apps/<app>/site-pages.json` also need frontmatter with `title` and
  * `description`, and every item heading in `docs/backlog.md` must end in `(built)`, `(planned)` or `(not started)`.
  *
- * Used by: the pre-commit hook when markdown is staged, and the Docs workflow.
+ * Reads the AI instructions too (`AGENTS.md`, `CLAUDE.md` and `.claude/skills`): the repo paths they name must exist, and each
+ * skill needs valid frontmatter and a trigger case in `.claude/evals`.
+ *
+ * Used by: the pre-commit hook when markdown is staged, the `verify` job on pull requests, and the Docs workflow.
  */
 import { execFileSync } from "node:child_process";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
@@ -15,7 +18,7 @@ import { isHelpRequested, printHelp } from "../lib/help.mjs";
 
 const HELP = {
 	description:
-		"Check the shared doc shape from DOC_TEMPLATE.md: required headings in order, relative links that resolve, and pnpm/node commands that still exist. Pages listed in any apps/*/site-pages.json also need frontmatter with title and description (and a status of draft or verified when present), and every item heading in docs/backlog.md must end in (built), (planned) or (not started).",
+		"Check the shared doc shape from DOC_TEMPLATE.md: required headings in order, relative links that resolve, and pnpm/node commands that still exist. Pages listed in any apps/*/site-pages.json also need frontmatter with title and description (and a status of draft or verified when present), and every item heading in docs/backlog.md must end in (built), (planned) or (not started). In AGENTS.md, CLAUDE.md and .claude/skills, repo paths must exist, and each skill needs valid frontmatter and a trigger case in .claude/evals.",
 	options: [{ description: "Show this help message.", flag: "--help, -h" }],
 	usage: "node scripts/checks/docs-lint.mjs [root]",
 };
@@ -55,6 +58,7 @@ const REQUIRED = {
 	package: { sections: ["API"] },
 	page: { sections: [] },
 	principles: { sections: [] },
+	instructions: { sections: [] },
 	readme: { sections: ["Requirements", "Getting started", "Commands", "Project layout"] },
 	stack: { sections: [] },
 };
@@ -73,6 +77,7 @@ const HEADING = /^(?<hashes>#{1,6})\s+(?<text>.*\S)\s*$/u;
 const MARKDOWN_LINK = /\]\((?<target>[^)\s]+)\)/gu;
 const INLINE_COMMAND = /`(?<command>(?:pnpm|node) [^`]+)`/gu;
 const WHITESPACE = /\s+/u;
+const INLINE_PATH = /`(?<path>\.?[\w@-]+(?:\/[\w.@-]+)+)\/?`/gu;
 const PLACEHOLDER = /[<>{}$|]/u;
 const EXTERNAL_LINK = /^(?:https?:|mailto:|#|<)/u;
 const LINK_PATH_END = /[#?]/u;
@@ -80,6 +85,9 @@ const FRONTMATTER = /^---\r?\n(?<body>[\s\S]*?)\r?\n---(?:\r?\n|$)/u;
 const FRONTMATTER_FIELD = /^(?<key>[A-Za-z][\w-]*):\s*(?<value>.*)$/u;
 const QUOTED = /^(?<quote>["'])(?<text>.*)\k<quote>$/u;
 const STATUS_MARKER = /\s\((?<marker>built|planned|not started)\)$/u;
+// YAML reads a second `: ` in an unquoted value as a nested key, and strict readers then reject the whole block.
+const UNQUOTED_COLON = /^description:\s*[^"'\s>|].*:\s/mu;
+const MAX_SKILL_DESCRIPTION = 1024;
 const LEARNING_DATE = /^(?<date>\d{4}-\d{2}-\d{2}) — \S/u;
 
 const walk = (dir, depth = 0, found = []) => {
@@ -108,6 +116,23 @@ addIfExists(join(root, "docs/stack.md"), "stack");
 addIfExists(join(root, "docs/backlog.md"), "backlog");
 addIfExists(join(root, "docs/learnings.md"), "learnings");
 
+addIfExists(join(root, "CLAUDE.md"), "instructions");
+
+// A linked folder is one developer's own skill, not the repo's, and isDirectory() is false for it.
+const skillsDir = join(root, ".claude/skills");
+const skills = existsSync(skillsDir)
+	? readdirSync(skillsDir, { withFileTypes: true })
+			.filter((entry) => entry.isDirectory())
+			.map((entry) => entry.name)
+	: [];
+for (const skill of skills) {
+	for (const name of readdirSync(join(skillsDir, skill), { recursive: true })) {
+		if (name.endsWith(".md")) {
+			files.set(join(skillsDir, skill, name), "instructions");
+		}
+	}
+}
+
 for (const file of walk(root)) {
 	const dir = dirname(file);
 	if (dir === root || !existsSync(join(dir, "package.json"))) {
@@ -121,6 +146,7 @@ const scan = (text) => {
 	const headings = [];
 	const links = [];
 	const commands = [];
+	const paths = [];
 	let inFence = false;
 	let fenceLang = "";
 	text.split("\n").forEach((line, index) => {
@@ -144,14 +170,11 @@ const scan = (text) => {
 		if (heading) {
 			headings.push({ level: heading[1].length, line: lineNo, text: heading[2] });
 		}
-		for (const match of line.matchAll(MARKDOWN_LINK)) {
-			links.push({ line: lineNo, target: match[1] });
-		}
-		for (const match of line.matchAll(INLINE_COMMAND)) {
-			commands.push({ command: match[1], line: lineNo });
-		}
+		links.push(...Array.from(line.matchAll(MARKDOWN_LINK), (match) => ({ line: lineNo, target: match[1] })));
+		commands.push(...Array.from(line.matchAll(INLINE_COMMAND), (match) => ({ command: match[1], line: lineNo })));
+		paths.push(...Array.from(line.matchAll(INLINE_PATH), (match) => ({ line: lineNo, path: match[1] })));
 	});
-	return { commands, headings, links };
+	return { commands, headings, links, paths };
 };
 
 const failures = [];
@@ -250,6 +273,13 @@ const checkLink = (file, { line, target }) => {
 	}
 };
 
+// Only paths that start in one of the repo's own folders: `application/json` and `user/repo` are not paths.
+const checkPath = (file, { line, path }) => {
+	if (existsSync(join(root, path.split("/")[0])) && !existsSync(join(root, path))) {
+		fail(file, line, `missing path \`${path}\``);
+	}
+};
+
 const checkSections = (file, headings, kind) => {
 	const rules = REQUIRED[kind];
 	if (rules.h1 && !headings.some((h) => h.level === 1 && h.text === rules.h1)) {
@@ -319,6 +349,28 @@ const checkFrontmatter = (file, text) => {
 	}
 };
 
+const checkSkill = (skill) => {
+	const file = join(skillsDir, skill, "SKILL.md");
+	if (!existsSync(file)) {
+		fail(file, 0, "missing SKILL.md");
+		return;
+	}
+	const text = readFileSync(file, "utf8");
+	const { description = "", name } = frontmatterOf(text) ?? {};
+	if (name !== skill) {
+		fail(file, 1, `frontmatter \`name\` must be \`${skill}\``);
+	}
+	if (!description || description.length > MAX_SKILL_DESCRIPTION) {
+		fail(file, 1, `frontmatter needs a \`description\` of at most ${MAX_SKILL_DESCRIPTION} characters`);
+	}
+	if (UNQUOTED_COLON.test(text.match(FRONTMATTER)?.[1] ?? "")) {
+		fail(file, 1, "frontmatter `description` has a colon, so put it in quotes");
+	}
+	if (!existsSync(join(root, ".claude/evals/triggers", skill, "prompt.md"))) {
+		fail(file, 0, `needs a trigger case in .claude/evals/triggers/${skill} (see .claude/evals/README.md)`);
+	}
+};
+
 // An item is every `###` heading except "Not planned", and every `##` heading that has no `###` under it. Items under
 // "Built" are `(built)`; no other item is.
 const checkRoadmap = (file, headings) => {
@@ -344,7 +396,7 @@ const checkRoadmap = (file, headings) => {
 // learnings.md is a dated log: its commands described the repo on that date, so they are not checked.
 for (const [file, kind] of files) {
 	const text = readFileSync(file, "utf8");
-	const { commands, headings, links } = scan(text);
+	const { commands, headings, links, paths } = scan(text);
 	checkSections(file, headings, kind);
 	if (sitePages.has(file)) {
 		checkFrontmatter(file, text);
@@ -361,6 +413,12 @@ for (const [file, kind] of files) {
 	for (const command of kind === "learnings" ? [] : commands) {
 		checkCommand(file, command);
 	}
+	for (const path of kind === "instructions" || kind === "agents" ? paths : []) {
+		checkPath(file, path);
+	}
+}
+for (const skill of skills) {
+	checkSkill(skill);
 }
 
 if (failures.length > 0) {

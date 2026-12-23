@@ -35,7 +35,7 @@ One `*-form.tsx` file per form: schema + optional layout + a short component. Re
 - Put `ui.*` outermost. `.optional()`, `.default()` and `.nullable()` on the outside drop the meta; `.min()` and `.max()` keep it. Write `ui.select(z.enum([...]).optional(), {...})`, never `ui.select(...).optional()`.
 - The help-text key is `hint`. Zod's own `description` is a string and is ignored.
 - Required-if rules stay plain Zod: make the conditional field `.optional()` and add `.superRefine` on the object, as `profile-form.fixture.ts` does for `company`. `visibleWhen` only shows or hides; hiding unmounts the field and resets it to its default.
-- Never use `ui.*` or labels in `models/*` (they stay portable). Wrap the model rule in the form file.
+- Never use `ui.*` or labels in `models/*`, even when asked to: backend services import those packages. Do not write the model version, not even as an option. Give the form version instead and say why: `ui.text(todoSchema.shape.title, { label })` in the form file, or in `apps/todo-ui/src/lib/form-schemas.ts` when several forms share it.
 - Only `ui-libs/design-system/src/form/` may import `@tanstack/react-form`. Apps import from `@gentlemans-stack/design-system/form`.
 - A number or date field is `undefined` when empty. Required checks use `z.number({ error })` / `z.date({ error })`.
 - A dialog's `onSubmit` comes from `useFormDialog` (`apps/todo-ui/src/lib/use-form-dialog.ts`); render the fields inside `form.Dialog`, a page form inside `form.Form`.

@@ -107,11 +107,14 @@ Checks the required headings in order (`docs/DOC_TEMPLATE.md`), that relative li
 commands the docs mention still exist. Pages listed in an `apps/<app>/site-pages.json` also need frontmatter with `title` and
 `description`, and every item heading in `docs/backlog.md` must end in `(built)`, `(planned)` or `(not started)`.
 
+Reads the AI instructions too (`AGENTS.md`, `CLAUDE.md` and `.claude/skills`): the repo paths they name must exist, and each
+skill needs valid frontmatter and a trigger case in `.claude/evals`.
+
 ```bash
 node scripts/checks/docs-lint.mjs [root]
 ```
 
-**Used by:** the pre-commit hook when markdown is staged, and the Docs workflow.
+**Used by:** the pre-commit hook when markdown is staged, the `verify` job on pull requests, and the Docs workflow.
 
 ### `scripts/checks/scripts-doc.mjs`
 

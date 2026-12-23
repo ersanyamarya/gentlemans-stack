@@ -1,6 +1,6 @@
 ---
 name: api-endpoints
-description: "Add or modify API endpoints in this Nx/pnpm monorepo. Use when adding list/create/update/complete/delete-style procedures, Zod resource schemas, oRPC contracts, domain repository methods, service handler wiring, or validating generated OpenAPI schemas with no inline/duplicate models."
+description: "Add or modify API endpoints in this Nx/pnpm monorepo. Use when adding list/create/update/complete/delete-style procedures, Zod resource schemas, oRPC contracts, domain repository methods, service handler wiring, rate limits on an endpoint, or validating generated OpenAPI schemas with no inline/duplicate models."
 argument-hint: "Describe the resource and endpoint(s), e.g. add a due-date field and an update endpoint to todos"
 ---
 
@@ -30,10 +30,10 @@ Follow the repository's bottom-up dependency direction, using Todo as the concre
 - Domain repositories are factory functions, not classes: `createXDomainRepository(connection, logger) => ({ ...methods })`, matching `createTodoDomainRepository`.
 - Give every reusable object/enum schema a stable `.meta({ id: "PascalName" })` — see `todoZodSchema`'s `.meta({ id: "Todo" })`. This is what keeps the generated OpenAPI document free of inline/duplicate definitions.
 - If importing a sibling workspace package, add it with `pnpm add <pkg> --filter <consumer> --workspace` (see the `link-workspace-packages` skill); never hand-patch package links.
-- Public error definitions live in `models/app-error-model`; `libs/contract-kit/errors` owns reusable contract error sets and OpenAPI schemas. `libs/app-errors` is backend-only and must not be imported by contracts.
+- Public error definitions live in `models/app-error-model`; `@gentlemans-stack/contract-kit/errors` owns reusable contract error sets and OpenAPI schemas. `libs/app-errors` is backend-only and must not be imported by contracts.
 - Expected endpoint failures are thrown as `AppError` from the repository or handler layer (see `TodoDomainRepository.complete`/`delete` throwing `AppError("RESOURCE_NOT_FOUND", { resource: "todo" })`). Do not add handler-level `try/catch`-log-rethrow blocks for normal failures — the transport layer's error interceptor normalizes and logs once.
 - Auth is per-procedure, not per-router: build a `publicImplementer` and a `protectedImplementer = publicImplementer.use(authenticate).use(requireRole(...roles))`, then assign each procedure to whichever implementer matches its access rule (see `createTodoServiceApp`: `list` stays on `publicImplementer`, `create`/`complete`/`delete` use `protectedImplementer`). Pass no roles to `requireRole()` to require authentication only.
-- Rate limits are contract meta, not handler code: add `rateLimit: { rules: [{ by, limit, windowMs }] }` to the procedure `.meta(...)` and `rateLimitContractError` to its errors (see `create` in `todo.contract.ts`). One `createRateLimitMiddleware` on the root implementer covers every procedure; `services/todo-service/src/lib/rate-limit.ts` resolves the subject per dimension. Hash personal data (emails) before it becomes a key; a store failure refuses the call by default; set `onStoreFailure: "open"` only where availability matters more than the limit.
+- Rate limits are contract meta, not handler code: add `rateLimit: { rules: [{ by, limit, windowMs }] }` to the procedure `.meta(...)` and `rateLimitContractError` to its errors (see `create` in `todo.contract.ts`). `createClientIpRateLimitMiddleware` (`libs/server-setup/src/lib/client-ip-rate-limit.ts`) runs before authentication on every procedure and knows only `by: "ip"`; a rule with any other `by` is skipped without an error. For a limit per user, add a second `createRateLimitMiddleware` after `authenticate` whose `resolveSubject` returns the principal's id, and test that the limit refuses a call. Hash personal data (emails) before it becomes a key; a store failure refuses the call by default; set `onStoreFailure: "open"` only where availability matters more than the limit.
 - Keep object keys sorted alphabetically where practical; run the repo's formatter/linter (Biome/ultracite) on touched files.
 
 ## Endpoint Workflow

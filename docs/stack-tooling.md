@@ -63,6 +63,16 @@ The tools that build, check, generate and document the code. Each choice has fiv
 - Trade-off. Some breaks change nothing a test could see, so the limit is 70% and not 100%.
 - Status. Built for the backend layers. UI packages have only a coverage minimum.
 
+### Claude Code plugin evals
+
+- What we chose. `claude plugin eval`, built into Claude Code, tests the repo's skills with the cases in `.claude/evals`
+  (`pnpm eval:skills`, explained in [CI and CD](ci-cd.md#checking-the-ai-instructions)).
+- Why we chose it. It starts each case in a clean session, checks which skill was opened, and can compare against no skills, so
+  the repo needs no runner of its own.
+- Other options. promptfoo, or the skill-creator plugin's `evals.json`, which `claude plugin eval` cannot read.
+- Trade-off. Each run costs plan usage and answers vary, so a case passes at 60% and nothing runs it automatically.
+- Status. Built. Every skill has a trigger case, and six cases check what the agent does with a skill.
+
 ### Fallow
 
 - What we chose. Fallow checks dependency layering and architecture boundaries, configured in `.fallowrc.json`. A

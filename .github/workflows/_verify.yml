@@ -57,6 +57,8 @@ jobs:
           pnpm-version: ${{ inputs.pnpm-version }}
       - run: pnpm verify
       - run: pnpm test:scripts
+      # Also in the Docs workflow, which does not run when only a skill or AGENTS.md changes.
+      - run: node scripts/checks/docs-lint.mjs
       - uses: ./.github/actions/save-caches
         with:
           nx-key: ${{ steps.setup.outputs.nx-key }}

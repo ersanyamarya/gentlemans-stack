@@ -13,6 +13,7 @@ pnpm nx affected -t typecheck,test
 pnpm check:mutations              # breaks your changed lines and lists the breaks no test notices (CI runs it on pull requests)
 pnpm verify                       # typecheck, check, IAM boundary check, layer check, scripts page check, build, bundle-dependency sync
 node scripts/checks/docs-lint.mjs        # after any docs change
+pnpm eval:skills --tag <skill>    # test a skill you changed with real model calls (costs plan usage; .claude/evals/README.md)
 pnpm docs:scripts                 # rebuild docs/scripts.md after you add or change a script's header comment
 pnpm test:scripts                 # the node:test suites in scripts/ (CI runs them after pnpm verify)
 node scripts/release/release-plan.mjs v1.2.0 --ref HEAD   # dry run of a release: versions, changelogs, packages it would publish
@@ -98,6 +99,9 @@ New endpoint: model, then contract, then repository method, then handler, then t
 - **Tests must fail when the code breaks.** Every package has a coverage minimum in `vitest.config.mts`, and `pnpm check:mutations`
   checks the changed lines. Fix a failure with a test. Never lower a limit, and use `// Stryker disable next-line all: <reason>`
   only when the break changes nothing anyone could see ([docs/ci-cd.md](docs/ci-cd.md#checking-the-tests)).
+- **Skills are tested like code.** A new skill in `.claude/skills` needs a trigger case in `.claude/evals/triggers/<skill>`, and
+  `docs-lint` fails without one or when a skill, `AGENTS.md` or `CLAUDE.md` names a repo path that is gone. After you change a
+  skill, ask before you run `pnpm eval:skills --tag <skill>`: it makes real model calls ([.claude/evals/README.md](.claude/evals/README.md)).
 - **Logging** via `evlog` only, with no `console.log`. Request-scoped logger from context; module-level
   `topLogger` at startup.
 - **External dependencies** used by any workspace package must also be listed in the root
