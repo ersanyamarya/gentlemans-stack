@@ -191,13 +191,14 @@ pnpm nx run design-tokens:generate                            # regenerate web C
 pnpm nx run <mobile-app>:analyze|test|run                      # Flutter tasks run through Nx too
 pnpm sync:deploy-deps <project> [--check]                     # sync bundle-retained deps for a service
 pnpm check:iam-boundary                                       # fail if code outside iam-service reads Better Auth's collections
+pnpm check:layers                                             # fail if an import breaks the layer rules in .fallowrc.json
 pnpm docs:scripts                                             # rebuild docs/scripts.md from the header comment of each script (pnpm check:scripts-doc checks it)
 node scripts/project/sync-from-stack.mjs [--check|--dry-run]          # in a project: copy kit paths from the stack (stack-sync.json)
 node scripts/checks/docs-lint.mjs                                    # check doc headings, relative links and pnpm/node commands (template: docs/DOC_TEMPLATE.md)
 pnpm check                                                    # Biome (ultracite) lint/format check
 pnpm fix                                                      # apply lint/format fixes
 pnpm clean                                                    # reset Nx cache + build/output dirs
-pnpm verify                                                   # typecheck + check + IAM boundary + build + deploy-dep check
+pnpm verify                                                   # typecheck + check + IAM boundary + layers + build + deploy-dep check
 ```
 
 Formatting runs automatically on commit via a `lefthook` pre-commit hook, which also runs `docs-lint` on staged markdown and
