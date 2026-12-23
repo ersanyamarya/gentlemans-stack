@@ -43,7 +43,7 @@ const form = useAppForm({ onSubmit, schema });
 
 - `ui-libs/design-system/src/form/` holds `ui.*` (`form-meta.ts`), `defineLayout`, `SchemaFields` and `useAppForm`; the
   [design-system README](../ui-libs/design-system/README.md#forms) lists every field widget.
-- `apps/todo-ui/src/features/account/profile-form.tsx` is a complete example; shared rules live in
+- `apps/todo-ui/src/features/admin/create-user-dialog.tsx` is a complete example of `ui.*` hints; shared rules live in
   `apps/todo-ui/src/lib/form-schemas.ts`.
 - The `form-builder` skill in `.claude/skills` has the full recipe and the gotchas.
 

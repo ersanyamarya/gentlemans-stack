@@ -160,7 +160,7 @@ let a project choose.
 - A same-site proxy or an in-memory bearer in todo-ui for todo-service calls (removed; write your own middleware).
 - Dashboard pages beyond Todos, Account and Admin; the layout only makes them one-file additions.
 - Better Auth's organization plugin (ruled out), and models or Mongoose schemas for Better Auth's collections.
-- Magic links and SSO providers, changing email, custom roles and permissions.
+- Magic links and SSO providers, custom roles and permissions.
 - A Cloud Run deploy config for iam-service.
 - Swapping Better Auth's limiter to `libs/rate-limit` storage.
 

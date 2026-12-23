@@ -324,7 +324,7 @@ declare are copied by `design-tokens:generate`, not by this script.
 node scripts/flutter/bundle-fonts.mjs <scan|fetch|verify> [app] [--family <dir> --weights 400,700 --italic]
 ```
 
-**Used by:** you, or the `flutter-bundle-google-fonts` skill. It is not an Nx target.
+**Used by:** you. It is not an Nx target.
 
 ### `scripts/flutter/codegen.mjs`
 

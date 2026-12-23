@@ -8,7 +8,7 @@ import {
 	createWorkspaceDomainRepository,
 	getWorkspaceModel,
 } from "@gentlemans-stack/workspace-domain";
-import { MongoClient } from "mongodb";
+import { MongoClient, ObjectId } from "mongodb";
 import { MongoMemoryReplSet } from "mongodb-memory-server";
 import type { Connection } from "mongoose";
 import { createConnection } from "mongoose";
@@ -193,6 +193,52 @@ describe("workspace audit rows", () => {
 		expect(actions).toEqual(["invite.accepted", "member.invited"]);
 		const row = (await rowsFor(workspaceId)).find(({ action }) => action === "invite.accepted");
 		expect(row).toMatchObject({ actor: { id: invitee.id }, changes: { after: { role: "member" } }, outcome: "success" });
+	});
+});
+
+const cookieFrom = (headers: Headers) =>
+	headers
+		.getSetCookie()
+		.map((value) => value.split(";")[0] ?? "")
+		.filter((pair) => !pair.endsWith("="))
+		.join("; ");
+
+const postAuth = (path: string, cookie: string, body: unknown) =>
+	auth.handler(
+		new Request(`${BASE_URL}/api/auth${path}`, {
+			body: JSON.stringify(body),
+			headers: { "content-type": "application/json", cookie, origin: "http://localhost:4200" },
+			method: "POST",
+		})
+	);
+
+describe("impersonation audit rows", () => {
+	it("records the admin as the actor and the impersonated user as the target, at the start and at the end", async () => {
+		const admin = await signUp("admin");
+		const user = await signUp("impersonated");
+		await client
+			.db(DB_NAME)
+			.collection("user")
+			.updateOne({ _id: new ObjectId(admin.id) }, { $set: { role: "admin" } });
+		const email = (await auth.api.getSession({ headers: new Headers({ cookie: admin.cookie }) }))?.user.email ?? "";
+		// A new sign-in: the cookie from sign-up still says the role is "user".
+		const signIn = await auth.api.signInEmail({ body: { email, password: PASSWORD }, returnHeaders: true });
+
+		const started = await postAuth("/admin/impersonate-user", cookieFrom(signIn.headers), { userId: user.id });
+		expect(started.status).toBe(200);
+		const stopped = await postAuth("/admin/stop-impersonating", cookieFrom(started.headers), {});
+		expect(stopped.status).toBe(200);
+
+		const rows = await connection
+			.collection("audit_events")
+			.find({ action: { $regex: "^impersonation" } })
+			.sort({ at: 1, _id: 1 })
+			.toArray();
+		expect(rows.map(({ action, actor, target }) => ({ action, actor: actor.id, target: target?.id }))).toEqual([
+			{ action: "impersonation_started", actor: admin.id, target: user.id },
+			{ action: "impersonation_stopped", actor: admin.id, target: user.id },
+		]);
+		expect((await getAuditRows(user.id)).map(({ action }) => action)).not.toContain("impersonation_started");
 	});
 });
 

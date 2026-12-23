@@ -201,11 +201,11 @@ node scripts/checks/docs-lint.mjs                                    # check doc
 pnpm check                                                    # Biome (ultracite) lint/format check
 pnpm fix                                                      # apply lint/format fixes
 pnpm clean                                                    # reset Nx cache + build/output dirs
-pnpm verify                                                   # typecheck + check + IAM boundary + layers + build + deploy-dep check
+pnpm verify                                                   # typecheck + check + IAM boundary + layers + scripts page + build + deploy-dep check
 ```
 
-Formatting runs automatically on commit via a `lefthook` pre-commit hook, which also runs `docs-lint` on staged markdown and
-`actionlint` on staged workflows. A pre-push hook checks any `v*` tag you push, runs `pnpm verify` and tests the projects your push affects, before anything leaves your machine.
+Formatting runs automatically on commit via a `lefthook` pre-commit hook on the staged files, which also runs `docs-lint` on
+staged markdown, `scripts-doc` on staged scripts and `actionlint` on staged workflows. A pre-push hook checks any `v*` tag you push, runs `pnpm verify` and tests the projects your push affects, before anything leaves your machine.
 
 ## Project layout
 

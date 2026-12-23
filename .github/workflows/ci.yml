@@ -19,7 +19,9 @@ jobs:
       actions: read
       contents: read
       pull-requests: read
-    secrets: inherit
+    # Only the secret the gate reads, not every secret in the repository.
+    secrets:
+      E2E_PASSWORD: ${{ secrets.E2E_PASSWORD }}
     uses: ./.github/workflows/_verify.yml
 
   budgets:

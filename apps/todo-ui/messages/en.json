@@ -143,6 +143,8 @@
   "admin_users_status": "Status",
   "app_name": "Gentleman's Stack",
   "audit_action_account_deleted": "Deleted their account",
+  "audit_action_impersonation_started": "Started acting as a user",
+  "audit_action_impersonation_stopped": "Stopped acting as a user",
   "audit_action_invite_accepted": "Accepted an invite",
   "audit_action_invite_revoked": "Revoked an invite",
   "audit_action_member_invited": "Invited a member",

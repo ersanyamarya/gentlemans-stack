@@ -45,7 +45,10 @@ updates:
         applies-to: security-updates
         patterns: ["*"]
   - package-ecosystem: github-actions
-    directory: /
+    # "/" reads only .github/workflows, so the composite actions are listed too.
+    directories:
+      - /
+      - /.github/actions/*
     schedule:
       interval: weekly
     groups:

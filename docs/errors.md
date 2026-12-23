@@ -48,6 +48,7 @@ failure, such as a database message or a stack, goes to the log with the request
 - `libs/contract-kit/src/errors.ts` declares error sets for contracts, such as `commonContractErrors` and
   `resourceNotFoundContractError`.
 - `libs/server-setup/src/lib/orpc-server.ts` is the one place a thrown value is logged and sent.
+- `/api/auth/*` responses come from Better Auth's own error types, not the typed error list.
 
 ## Rules
 

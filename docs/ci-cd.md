@@ -32,7 +32,7 @@ site. A Cloud Run deploy is a manual workflow that waits for a reviewer.
 | `docs.yml` | pull request and push to `main`, when docs or design-system files change | Builds the docs and Storybook, checks the docs links, and on `main` deploys both to GitHub Pages (Storybook at `/storybook/`). |
 | `release.yml` | push of a tag `v<version>`; manual (rehearsal) | The `publish` job plans the release with `scripts/release/release-plan.mjs`, then typechecks, tests, builds and publishes the packages that have a changelog entry for the version, with npm trusted publishing (no token). The `github-release` job then creates the release page from the root `CHANGELOG.md`. See [Releasing](#releasing). |
 | `deploy-cloud-run.yml` | manual (`workflow_dispatch`) | Deploys one service to Cloud Run after approval. |
-| `.github/dependabot.yml` | weekly | Grouped updates for the pnpm workspace (catalog included) and for GitHub Actions. Named groups first, then a catch-all for minor and patch bumps and one group for security updates, so a week's updates arrive as a few pull requests, not one per package. |
+| `.github/dependabot.yml` | weekly | Grouped updates for the pnpm workspace (catalog included) and for GitHub Actions, composite actions included. Named groups first, then a catch-all for minor and patch bumps and one group for security updates, so a week's updates arrive as a few pull requests, not one per package. |
 
 The reusable workflows start with `_` and are called from the entry workflows: GitHub loads workflows only from the top of
 `.github/workflows/`, so there is no `templates/` folder. Shared steps live in two composite actions:
@@ -64,11 +64,12 @@ Each release:
 3. `node scripts/release/release-plan.mjs v1.2.0 --ref HEAD` shows what the release would do. Fix what it reports, then commit
    on a branch, open a pull request and merge it (`main` takes no direct pushes).
 4. On an up-to-date `main`, `git tag v1.2.0` and `git push origin v1.2.0`. The pre-push hook checks the tag first. Tag after
-   the merge: a squash or rebase merge gives the release commit a new hash.
+   the merge: a squash or rebase merge gives the release commit a new hash, and `release.yml` refuses a tag that is not on
+   `main`.
 
 What `release.yml` does with the tag:
 
-- **Plan** (before the install, so a bad tag fails in seconds): the tag, the root and every publishable `package.json` carry
+- **Plan** (before the install, so a bad tag fails in seconds): the tagged commit is on `main`; the tag, the root and every publishable `package.json` carry
   the same version; the root changelog has an entry for it; at least one package has an entry; packages whose version is already
   on npm are skipped, so re-running a half-failed release publishes only what is missing.
 - **Publish:** one `pnpm install`, then typecheck, test and build for the planned packages, then `nx release publish --projects`
@@ -92,7 +93,7 @@ version A requires exists on npm.
 | `verify` | `pnpm verify` | Typecheck, `ultracite check`, `check:iam-boundary`, `check:layers`, `check:scripts-doc`, every build, `sync-deploy-deps`. Tests are not part of it. The CI job then runs `pnpm test:scripts`, the `node:test` suites in `scripts/`, and `docs-lint`, which also checks the AI instructions: see [Checking the AI instructions](#checking-the-ai-instructions). |
 | `test` | `pnpm nx affected -t test --exclude=tag:platform:flutter` | Domain specs start `MongoMemoryReplSet`, so the mongod binary is cached. Each package has a coverage minimum. On a pull request the job then runs `pnpm check:mutations`: see [Checking the tests](#checking-the-tests). |
 | `e2e` | `pnpm nx e2e todo-ui`, then the CSP spec against the production build | MongoDB and Redis come from `LOCAL_INFRA/docker-compose.yml`; Playwright starts iam-service, todo-service and todo-ui. The run writes a throwaway `.env` and a random `E2E_PASSWORD`; a repository secret of that name overrides it. |
-| `changes` and `flutter` | `format-check`, `analyze` and `test` on `tag:platform:flutter` projects | Runs only when `apps/todo-mobile`, the design tokens or the lockfile change. |
+| `changes` and `flutter` | `format-check`, `analyze` and `test` on `tag:platform:flutter` projects, then `generate-check` | Runs only when `apps/todo-mobile`, the design tokens or their generated files, the lockfile, the setup action or `_verify.yml` change. `generate-check` fails on a stale or hand-edited token output; it needs the Dart SDK. |
 | `trail` | `trail check --base origin/main` | Pull requests only. |
 | `stack-sync` | `node scripts/project/sync-from-stack.mjs --check` | Does nothing in the stack itself: only a project synced from the stack has `stack-sync.json`. |
 | `budgets` | `scripts/checks/check-bundle-size.mjs`, then Lighthouse CI | Budgets are in `apps/todo-ui/budget.json` and `lighthouserc.json`; the report is uploaded as an artifact. |
@@ -174,28 +175,26 @@ Cloud.
 - **System packages are not cached.** Playwright's `install-deps` runs on every e2e job.
 - **Affected tests.** `nrwl/nx-set-shas` exports the base and head commits, so `nx affected` tests only what a pull
   request touches.
-- **Concurrency.** A new push to a pull request cancels the run it replaces. Runs on `main` always finish, so a cache save
-  or a deploy is never cut off.
+- **Concurrency.** A new push to a pull request cancels the run it replaces. A run on `main` that has started always
+  finishes, so a cache save or a deploy is never cut off; a run still waiting in the queue can be replaced by a newer one.
 - **Nx Cloud is an opt-in, not built.** It would add a shared remote cache and distributed tasks. Turning it on means
   removing `neverConnectToCloud` from `nx.json` and adding an access token secret.
 
 ### Timings
 
-Seconds per job on GitHub-hosted `ubuntu-latest`, measured on `main`. "First run" had no caches at all. "Rerun" is the same
-commit run again with every cache in place.
+Seconds per job on GitHub-hosted `ubuntu-latest`, over the last six runs on `main` (2026-12-23).
 
-| Job | First run | Rerun, caches warm |
-| --- | --- | --- |
-| verify | 92 | 108 |
-| test | 104 | 29 |
-| e2e | 137 | 159 |
-| flutter | 143 | 104 |
-| budgets | 96 | 89 |
+| Job | Seconds |
+| --- | --- |
+| verify | 95 to 146 |
+| test | 24 to 101 |
+| e2e | 166 to 192 |
+| flutter (when it runs) | 77 to 93 |
+| budgets | 52 to 85 |
 
-What this says: the caches work (the pnpm store, the Nx cache, Playwright and Flutter restore on the rerun), but they save
-little wall time. Installing is about 15 to 45 seconds with a warm store, and the rest of each job is work Nx does not
-cache: `ultracite check`, the Vite builds and the e2e itself. Only `test` got much faster, because it runs just the affected
-projects. Making more of `pnpm verify` cacheable is the way to shorten it further; see the roadmap.
+The caches work (the pnpm store, the Nx cache, Playwright and Flutter restore), but they save little wall time. Most of each
+job is work Nx does not cache: `ultracite check`, the Vite builds and the e2e itself. `test` varies the most, because it runs
+only the affected projects. Making more of `pnpm verify` cacheable is the way to shorten it; see the roadmap.
 
 ### The docs site
 

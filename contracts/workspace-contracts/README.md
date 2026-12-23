@@ -26,7 +26,7 @@ intent: signing in is enough. `setRole` accepts `admin`, `member` or `viewer` on
 | `invitations.listMine` | `GET /invitations/mine` | none (sign-in only) | none | the pending `MyWorkspaceInvitation`s addressed to the caller's email, each with `workspaceName` |
 | `invitations.acceptMine` | `POST /invitations/{invitationId}/accept` | none (sign-in only) | `{ invitationId }` | the joined `Workspace`; the caller's email must match the invite's (`USER_UNAUTHORIZED` / `email_mismatch` otherwise) |
 
-`create` and `accept` carry a `rateLimit` meta. The token (`InvitationToken`) is 43 base64url characters. Accept
+`create`, `accept` and `acceptMine` carry a `rateLimit` meta. The token (`InvitationToken`) is 43 base64url characters. Accept
 refusals: an unknown token or a deleted workspace is `RESOURCE_NOT_FOUND` (`resource: "invitation"` or `"workspace"`);
 another signed-in email is `USER_UNAUTHORIZED` `email_mismatch`; `RESOURCE_CONFLICT` with `invite_expired` or
 `invite_used` (used or revoked; `resource: "invitation"`), or `already_member` (`resource: "workspace"`).

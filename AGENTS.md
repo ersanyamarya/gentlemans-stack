@@ -84,9 +84,9 @@ New endpoint: model, then contract, then repository method, then handler, then t
 - **Object keys sorted alphabetically** throughout (Zod shapes, Mongoose fields, log payloads).
   Biome/ultracite enforces this; `pnpm fix` reorders for you.
 - **Formatting**: tabs, 132-char lines, Biome via ultracite. A `lefthook` pre-commit hook runs
-  `pnpm fix` automatically. Do not hand-format.
+  `ultracite fix` on the staged files. Do not hand-format.
 - **Git hooks** (`lefthook.yml`) give fast feedback and CI stays the gate; `--no-verify` skips them. Pre-commit runs
-  `pnpm fix`, `docs-lint` when markdown is staged, `scripts-doc` when a script is staged and `actionlint` when a workflow is staged (install it with
+  `ultracite fix` on the staged files, `docs-lint` when markdown is staged, `scripts-doc` when a script is staged and `actionlint` when a workflow is staged (install it with
   `brew install actionlint`; the job is skipped without it). Pre-push runs `scripts/release/release-plan.mjs --from-push`, which
   rejects a pushed `v*` tag whose versions or changelogs are not ready, then `pnpm verify`, then the script tests when `scripts/` changed,
   then the tests of the projects the push affects (`nx affected` against `origin/main`). They check the working tree and take

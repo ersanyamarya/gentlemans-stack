@@ -26,7 +26,8 @@ target stays a one-line call.
 | `bundle`        | `scripts/flutter/build-bundles.mjs`                         | Store artifacts: `.aab`, `.ipa`, Mac `.pkg`                    |
 | `rename-app`    | `scripts/flutter/rename-app.mjs --name "<Name>"`            | Display name on every platform folder the app has              |
 
-Fonts from `google_fonts`: `node scripts/flutter/bundle-fonts.mjs scan|fetch|verify [app]` (not a target; driven by the `flutter-bundle-google-fonts` skill).
+App fonts come from the design tokens (`ui-libs/design-tokens/fonts/`), which the token generator copies into each app. To move
+an app off the `google_fonts` package, use `node scripts/flutter/bundle-fonts.mjs scan|fetch|verify [app]` (not a target).
 
 `analyze`, `test`, `run` and the builds depend on `pub-get` and `design-tokens:generate`.
 
@@ -45,7 +46,7 @@ Chosen with `--platforms` (default `ios,android`). A target exists only when its
 
 | Target     | Flag           | Runs                                    | Needs                                              |
 | ---------- | -------------- | --------------------------------------- | -------------------------------------------------- |
-| `sync-api` | `--syncApi`    | `scripts/flutter/sync-api-schema.mjs`   | A running backend; `swagger_parser` in the app     |
+| `sync-api` | `--syncApi`    | `scripts/flutter/sync-api-schema.mjs`   | A running backend; `swagger_parser` in the app (add it yourself) |
 | `codegen`  | `--codegen`    | `scripts/flutter/codegen.mjs`           | `build_runner` in the app                          |
 
 ## Generator flags
@@ -58,11 +59,7 @@ pnpm nx g @gentlemans-stack/nx-plugin:mobile-app <name> --platforms=ios,android,
 
 ## Existing apps
 
-The three existing apps run the same `.mjs` scripts as the stack. Each keeps its own `DEFAULT_APP` in `scripts/flutter/lib/app.mjs`. The copies are manual until the Phase 5 sync.
-
-- `wemove-mobile` and `mqtizermqtt_client`: `generate-assets` runs the same script as the stack.
-- `desk_mate`: `generate-assets` added (it has both YAML configs).
-- `desk_mate` (Nx name `desk-mate`): has no `codegen` (no build_runner). `bundle` is present, but it signs the Android build with the debug key until `android/key.properties` exists, so Play rejects the upload. The script warns about this.
+The scripts act on `apps/todo-mobile` unless you name another app: see `DEFAULT_APP` in `scripts/flutter/lib/app.mjs`.
 
 ## Assets and store images
 

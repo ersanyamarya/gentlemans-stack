@@ -12,6 +12,13 @@ one approach beat another go to trail (`trail note`, saved in `.trail/learnings/
 New entries go at the top. Keep each one short: what was learned, and why it matters. Delete an entry once the code or
 another doc states it or it stops being true.
 
+## 2026-12-23 — Hooks and Dependabot skipped files without saying so
+
+- Lefthook's default glob matcher needs a folder before `**/*`, so files in the repository root matched nothing: a commit of
+  only `AGENTS.md` ran no check. `glob_matcher: doublestar` fixes it. The list of skipped jobs is the only sign.
+- Dependabot's `github-actions` entry for `/` does not read `.github/actions/*`; composite actions need their own entry.
+- `gcloud run deploy --set-env-vars` splits on commas. A value holding one needs another delimiter (`^##^`).
+
 ## 2026-12-22 — `brand-assets` with bun and Node: copies and import rules
 
 - `bun install` copies a `file:` folder into `node_modules` instead of linking it: the result is a real directory, not a

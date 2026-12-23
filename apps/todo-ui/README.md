@@ -24,7 +24,7 @@ Every path also exists under `/de/`.
 
 The browser talks to iam-service through Better Auth's client (`src/lib/auth-client.ts`). The session is an httpOnly cookie set by IAM, so it never appears in `document.cookie`; requests use `credentials: "include"`.
 
-The cookie reaches IAM only when both are on the same site (same registrable domain, or one reverse proxy; `localhost` ports count as one site). IAM must list this app's origin in `IAM_SERVICE_TRUSTED_ORIGINS`, which also drives its CORS allow-list. Todo calls still send the dev bearer until tenants arrive.
+The cookie reaches IAM only when both are on the same site (same registrable domain, or one reverse proxy; `localhost` ports count as one site). IAM must list this app's origin in `IAM_SERVICE_TRUSTED_ORIGINS`, which also drives its CORS allow-list. todo-service calls send the same cookie (`credentials: "include"`).
 
 **The guard** is `beforeLoad` on `src/routes/dashboard.tsx`: it calls the `getSession` server function (`src/lib/session.ts`), which forwards the request's `Cookie` header to iam-service's `GET /api/auth/get-session` and treats any error as signed out. Every sub-route inherits it, on SSR and on client navigation. It is UX only; it protects nothing on the server.
 
@@ -39,6 +39,8 @@ The browser reads `VITE_IAM_SERVICE_URL`; the server-side guard reads `IAM_SERVI
 | Variable | Default | Purpose |
 | --- | --- | --- |
 | `VITE_IAM_SERVICE_URL` | `http://localhost:33001` | Origin of iam-service. |
+| `VITE_TODO_SERVICE_URL` | `http://localhost:33002` | Origin of todo-service. |
+| `VITE_OTEL_COLLECTOR_URL` | `http://localhost:4318` in development, unset otherwise | OpenTelemetry Collector for browser traces. |
 | `IAM_SERVICE_URL` | `http://localhost:33001` | Server-side origin of iam-service that `getSession` asks (see The guard). |
 
 ## Tests

@@ -5,7 +5,7 @@ Hono transport for an oRPC router: `serviceServerApp` mounts the OpenAPI handler
 ## API
 
 - `createOrpcServer`, `serviceServerApp`: build the HTTP server for a service. `serviceServerApp` also takes `mounts` (see Mounts) and `corsOrigins` (see CORS).
-- `createOpenApiNormalizer`: normalizes the generated OpenAPI document (config: `OpenApiNormalizerOptions`).
+- `openApiNormalizer`: option of `serviceServerApp` and `createOrpcServer` that normalizes the generated OpenAPI document (config: `OpenApiNormalizerOptions`). With no option you get the stack behaviour.
 - `findFreePort`, `gracefulShutdown`, `handleUncaughtException`, `handleUnhandledRejection`: process helpers.
 - `exceptions`, `./context`: error and request-context helpers.
 - `./client-ip-rate-limit`: `createClientIpRateLimitMiddleware()` applies a procedure's `rateLimit` meta per client IP (last `x-forwarded-for` entry), with `Retry-After` and `RATE_LIMIT_EXCEEDED`. Put it before authentication. A rule with another `by` throws, so a limit nobody enforces fails on its first call; when a second limiter handles that dimension, pass `{ otherDimensions: ["user"] }`.

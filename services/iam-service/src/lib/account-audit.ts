@@ -41,6 +41,13 @@ export const resolveAccountAction = ({
 	if (failed) {
 		return undefined;
 	}
+	// Both change the session, so they come before the sign-in check.
+	if (path === "/admin/impersonate-user") {
+		return "impersonation_started";
+	}
+	if (path === "/admin/stop-impersonating") {
+		return "impersonation_stopped";
+	}
 	if (path === "/two-factor/verify-totp" && !twoFactorWasEnabled && !hasNewSession) {
 		return "two_factor_enabled";
 	}
@@ -62,14 +69,29 @@ export const resolveAccountAction = ({
 	return undefined;
 };
 
+/**
+ * Who acted and on whom. Starting an impersonation swaps the admin's session for the user's and stopping swaps it back, so each
+ * reads the admin from the other side.
+ */
+const resolveParties = <User>(action: AuditAction | undefined, sessionUser: User | undefined, newUser: User | undefined) => {
+	if (action === "impersonation_started") {
+		return { target: newUser, user: sessionUser };
+	}
+	if (action === "impersonation_stopped") {
+		return { target: sessionUser, user: newUser };
+	}
+	return { target: undefined, user: newUser ?? sessionUser };
+};
+
 export type AccountAuditDeps = {
 	auditRepository: { record: (event: AuditEventInput) => Promise<unknown> };
 	logger: { error: (event: { message: string; [key: string]: unknown }) => void };
 };
 
 /**
- * Better Auth `hooks.after`: records sign-in, password, two-factor, passkey, session and account-deletion events. They belong to
- * the user, not to a workspace, so there is no `workspaceId`. Best effort: a failed write is logged and the request is unaffected.
+ * Better Auth `hooks.after`: records sign-in, password, two-factor, passkey, session, account-deletion and impersonation events.
+ * They belong to the user, not to a workspace, so there is no `workspaceId`. Best effort: a failed write is logged and the
+ * request is unaffected. For impersonation the actor is the admin and the target is the impersonated user.
  */
 export const createAccountAuditHook = ({ auditRepository, logger }: AccountAuditDeps) =>
 	createAuthMiddleware(async (ctx) => {
@@ -80,7 +102,7 @@ export const createAccountAuditHook = ({ auditRepository, logger }: AccountAudit
 			path: ctx.path,
 			twoFactorWasEnabled: Boolean((sessionUser as { twoFactorEnabled?: boolean } | undefined)?.twoFactorEnabled),
 		});
-		const user = ctx.context.newSession?.user ?? sessionUser;
+		const { target, user } = resolveParties(action, sessionUser, ctx.context.newSession?.user);
 		if (!(action && user)) {
 			return;
 		}
@@ -99,6 +121,7 @@ export const createAccountAuditHook = ({ auditRepository, logger }: AccountAudit
 					...(userAgent ? { userAgent } : {}),
 				},
 				outcome: "success",
+				...(target ? { target: { id: target.id, type: "user" } } : {}),
 			});
 		} catch (error) {
 			logger.error({ action, error: error instanceof Error ? error.message : String(error), message: "Audit write failed" });

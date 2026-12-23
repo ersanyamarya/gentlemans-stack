@@ -12,10 +12,7 @@ The clients of the stack: the web app, the mobile app and email templates. Each 
 
 ### TanStack Start, Router and Query
 
-- What we chose. TanStack Start (`^1.168.50`, server rendering), TanStack Router (`^1.170.33`) and TanStack Query
-  (`^5.102.8`) are the only frontend stack. API calls go through `@orpc/tanstack-query`, which derives typed query and
-  mutation hooks from the oRPC contract the backend implements. `@inlang/paraglide-js` (`2.25.0`) is the only i18n and
-  locale-routing mechanism.
+- What we chose. TanStack Start (server rendering), TanStack Router and TanStack Query are the only frontend stack. API calls go through `@orpc/tanstack-query`, which derives typed query and mutation hooks from the oRPC contract the backend implements. `@inlang/paraglide-js` is the only i18n and locale-routing mechanism.
 - Why we chose it. The frontend never hand-writes a fetch wrapper or repeats the API shape, because the hooks come from
   the contract. Maintainer to confirm.
 - Other options. Next.js, React Router in framework mode (the Remix lineage), Astro. For data fetching, SWR.
@@ -25,10 +22,10 @@ The clients of the stack: the web app, the mobile app and email templates. Each 
 
 ### TanStack Form and Table
 
-- What we chose. TanStack Form (`^1.33.6`) with Zod 4 through Standard Schema, with no resolver, and the shadcn `Field`
+- What we chose. TanStack Form with Zod 4 through Standard Schema, with no resolver, and the shadcn `Field`
   components, is the only form stack. A form is one `*-form.tsx` file: a Zod schema annotated with `ui.*`, an optional
   `defineLayout`, and `useAppForm({ schema, onSubmit })` with `<SchemaFields />`. Only `ui-libs/design-system/src/form/`
-  imports `@tanstack/react-form`. Tables use `DataTable`, which is built on TanStack Table (`^8.21.3`).
+  imports `@tanstack/react-form`. Tables use `DataTable`, which is built on TanStack Table.
 - Why we chose it. One schema library serves the contracts and the forms. Field names and values are typed, and errors
   show inline without per-form state. Maintainer to confirm.
 - Other options. React Hook Form, Formik. For tables, AG Grid or a styled grid from a component library.
@@ -38,9 +35,7 @@ The clients of the stack: the web app, the mobile app and email templates. Each 
 
 ### shadcn/ui and Tailwind
 
-- What we chose. Tailwind CSS v4 (`^4.3.3`, CSS-first config, no `tailwind.config.js`) is the only styling approach.
-  shadcn/ui with `radix-ui` (`^1.6.7`) and `class-variance-authority` (`^0.7.1`) is the only component and variant
-  system. Components are generated with the shadcn CLI into `ui-libs/design-system`, not copied from elsewhere.
+- What we chose. Tailwind CSS (CSS-first config, no `tailwind.config.js`) is the only styling approach. shadcn/ui with `radix-ui` and `class-variance-authority` is the only component and variant system. Components are generated with the shadcn CLI into `ui-libs/design-system`, not copied from elsewhere.
 - Why we chose it. One design system serves every web app, and its colors come from `ui-libs/design-tokens` (`tokens.json`),
   the same file that themes the Flutter apps. Status colors map to shadcn names such as `bg-success` and
   `bg-destructive-container`. Maintainer to confirm.
@@ -86,7 +81,7 @@ The clients of the stack: the web app, the mobile app and email templates. Each 
 ### React Email
 
 - What we chose. `libs/email` has `sendEmail(sender, { to, subject, template, props })`, which renders a React Email
-  component (`react-email` `6.11.20`) and hands delivery to an injected sender. `connectors/smtp-email-connector` is the
+  component (`react-email`) and hands delivery to an injected sender. `connectors/smtp-email-connector` is the
   default delivery adapter. `apps/email-templates` is the design-time workspace, using react-email's own dev server,
   where templates live.
 - Why we chose it. The library does not depend on a connector or prescribe delivery metadata, and it takes a rendered

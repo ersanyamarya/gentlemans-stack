@@ -40,7 +40,7 @@ Only two kinds of file are made by hand. Everything else is generated, including
 | `composeMark` | A Kotlin `ImageVector` function of the mark, one `SolidColor` per role taken as a parameter (options `name`, `out`, `package`) | none yet |
 | `storybook` | The sidebar lockup, the favicon, the token font CSS (relative paths, so it works under a subpath), and the description, canonical link and link-preview tags; options `dir`, `description`, `image` and `url` (the last two absolute). The tab title comes from `title` in `.storybook/main.ts` and the suffix fix in `manager.ts` | `ui-libs/design-system` |
 | `apiDocs` | The favicon of the services' API reference page, as a constant | `libs/server-setup` |
-| `flutter` | Launcher icons and the native splash with the wordmark | `apps/todo-mobile` |
+| `flutterIcons` | Launcher icons and the native splash with the wordmark | `apps/todo-mobile` |
 
 The `cards` target is how a project gets an image the other targets do not draw: a share card in another size, a card per page,
 a release announcement. A layout is a function from the brand and the card's data to HTML, and the package's README is the manual:
