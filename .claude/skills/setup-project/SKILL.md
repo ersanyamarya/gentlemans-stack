@@ -1,6 +1,6 @@
 ---
 name: setup-project
-description: Turn a fresh download or GitHub template copy of the gentlemans-stack boilerplate into the user's own standalone project: rename the npm scope, slug, display name, bundle id and repo URLs, rename the two example apps, and keep or drop the todo example. Use when the user asks to "set up this project", "rename the stack", "make this my own", "start a new project from this template", or has just cloned the repo.
+description: Turn a fresh download or GitHub template copy of the gentlemans-stack boilerplate into the user's own standalone project. Rename the npm scope, slug, display name, bundle id and repo URLs, rename the two example apps, and keep or drop the todo example. Use when the user asks to "set up this project", "rename the stack", "make this my own", "start a new project from this template", or has just cloned the repo.
 argument-hint: "[project-slug]"
 ---
 

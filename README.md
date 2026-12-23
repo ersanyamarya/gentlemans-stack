@@ -193,6 +193,7 @@ pnpm sync:deploy-deps <project> [--check]                     # sync bundle-reta
 pnpm check:iam-boundary                                       # fail if code outside iam-service reads Better Auth's collections
 pnpm check:layers                                             # fail if an import breaks the layer rules in .fallowrc.json
 pnpm check:mutations [package folder]                         # break the changed lines and fail if too few breaks are noticed by a test
+pnpm eval:skills --tag <skill>                                # test an AI skill with real model calls (needs Claude Code 2.1.269 or later)
 pnpm docs:scripts                                             # rebuild docs/scripts.md from the header comment of each script (pnpm check:scripts-doc checks it)
 node scripts/project/sync-from-stack.mjs [--check|--dry-run]          # in a project: copy kit paths from the stack (stack-sync.json)
 node scripts/checks/docs-lint.mjs                                    # check doc headings, relative links and pnpm/node commands (template: docs/DOC_TEMPLATE.md)

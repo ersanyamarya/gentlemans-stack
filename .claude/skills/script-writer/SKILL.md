@@ -1,6 +1,6 @@
 ---
 name: script-writer
-description: "Generate a new plain-Node (.mjs) script in scripts/ following the repo's script conventions (no bash, no utils.sh, no argument-parsing library). Use when adding a new script under scripts/ or asking how the existing scripts are structured."
+description: "Generate a new plain-Node (.mjs) script in scripts/ following the repo's script conventions (no bash, no utils.sh, no argument-parsing library). Use when adding a new script under scripts/, also when the request says bash or shell script, or asking how the existing scripts are structured."
 user-invocable: true
 ---
 
@@ -15,7 +15,7 @@ user-invocable: true
 
 > Before writing any code, apply the implementation checklist in [CLAUDE.md](../../../CLAUDE.md): YAGNI → reuse what exists → stdlib → native platform feature → installed dependency → one line → only then the minimum that works.
 
-This repo is Node-only for tooling scripts: zero bash, no `scripts/utils.sh`, no shell signal traps or `awk`-based help parsing. Every script is a plain ES module (`.mjs`) run directly with `node scripts/<group>/<name>.mjs`. The one shared module is [scripts/lib/help.mjs](../../../scripts/lib/help.mjs) (`isHelpRequested`/`printHelp`) — reuse it for `--help`, don't reimplement it per script.
+This repo is Node-only for tooling scripts: zero bash, no shared shell helpers, no shell signal traps or `awk`-based help parsing. Every script is a plain ES module (`.mjs`) run directly with `node scripts/<group>/<name>.mjs`. The one shared module is [scripts/lib/help.mjs](../../../scripts/lib/help.mjs) (`isHelpRequested`/`printHelp`) — reuse it for `--help`, don't reimplement it per script.
 
 1. **Confirm scope with the user** if any of these are unclear:
    - What the script does and its one-line purpose
@@ -49,6 +49,6 @@ This repo is Node-only for tooling scripts: zero bash, no `scripts/utils.sh`, no
 
 ## Critical Rules
 
-- Never write a bash script or reintroduce `scripts/utils.sh` — this repo is deliberately zero-bash for tooling; if a task seems to need shell-only behavior, it's usually just a `child_process` call away in Node.
+- Never write a bash script (when asked for one, write the `.mjs` version and say why) or a shared shell helper — this repo is deliberately zero-bash for tooling; if a task seems to need shell-only behavior, it's usually just a `child_process` call away in Node.
 - Never hand-roll a separate `--help`/usage-text mechanism per script — always source it from the shared [scripts/lib/help.mjs](../../../scripts/lib/help.mjs) (`isHelpRequested` + `printHelp`), not a bespoke flag parser or a header-comment-driven help block. Argument-validation errors still `throw` a one-line `Usage: node scripts/<group>/<name>.mjs ...` `Error`, same as before — `--help` supplements that, it doesn't replace it.
 - Never invoke external commands via a shell string (`exec`/`execSync` with an interpolated string) — always `execFileSync`/`spawnSync` with an argument array.

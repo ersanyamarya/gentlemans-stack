@@ -1,4 +1,4 @@
-## Affected Projects
+# Affected Projects
 
 Find projects affected by changes in the current branch.
 

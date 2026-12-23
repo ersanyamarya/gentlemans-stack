@@ -1,0 +1,5 @@
+{
+  "description": "The repo's own skills, as a plugin so `claude plugin eval` can test them. Not published.",
+  "name": "gentlemans-stack-skills",
+  "version": "0.0.0"
+}

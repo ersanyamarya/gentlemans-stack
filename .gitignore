@@ -53,6 +53,7 @@ apps/todo-ui/playwright-report/
 .nx/cache
 .nx/workspace-data
 .nx/migrate-runs
+.claude/evals/results
 .claude/worktrees
 .claude/settings.local.json
 

@@ -89,7 +89,7 @@ version A requires exists on npm.
 
 | Job | Runs | Notes |
 | --- | --- | --- |
-| `verify` | `pnpm verify` | Typecheck, `ultracite check`, `check:iam-boundary`, `check:layers`, `check:scripts-doc`, every build, `sync-deploy-deps`. Tests are not part of it. The CI job then runs `pnpm test:scripts`, the `node:test` suites in `scripts/`. |
+| `verify` | `pnpm verify` | Typecheck, `ultracite check`, `check:iam-boundary`, `check:layers`, `check:scripts-doc`, every build, `sync-deploy-deps`. Tests are not part of it. The CI job then runs `pnpm test:scripts`, the `node:test` suites in `scripts/`, and `docs-lint`, which also checks the AI instructions: see [Checking the AI instructions](#checking-the-ai-instructions). |
 | `test` | `pnpm nx affected -t test --exclude=tag:platform:flutter` | Domain specs start `MongoMemoryReplSet`, so the mongod binary is cached. Each package has a coverage minimum. On a pull request the job then runs `pnpm check:mutations`: see [Checking the tests](#checking-the-tests). |
 | `e2e` | `pnpm nx e2e todo-ui`, then the CSP spec against the production build | MongoDB and Redis come from `LOCAL_INFRA/docker-compose.yml`; Playwright starts iam-service, todo-service and todo-ui. The run writes a throwaway `.env` and a random `E2E_PASSWORD`; a repository secret of that name overrides it. |
 | `changes` and `flutter` | `format-check`, `analyze` and `test` on `tag:platform:flutter` projects | Runs only when `apps/todo-mobile`, the design tokens or the lockfile change. |
@@ -120,6 +120,18 @@ code that runs once when a module loads. A change that touches none of this pass
 When it fails, add a test that fails for the listed break. Some breaks change nothing anyone could see, such as removing a check
 that a later one repeats. Put `// Stryker disable next-line all: <reason>` above such a line. To check a whole package, name its
 folder: `pnpm check:mutations libs/auth`. To run one spec without the coverage minimum, add `--coverage.enabled=false`.
+
+### Checking the AI instructions
+
+Agents follow the skills in `.claude/skills`, so a wrong skill produces wrong code. Two checks cover them.
+
+- **On every pull request, free.** `docs-lint` fails when a skill, `AGENTS.md` or `CLAUDE.md` names a repo path, link, script or Nx
+  target that does not exist, when a skill's frontmatter is invalid, or when a skill has no trigger case.
+- **By hand, with real model calls.** `pnpm eval:skills` gives Claude requests in a user's words and checks that it opens the right
+  skill and follows it. It uses Claude Code's own `claude plugin eval`. Run it for a skill after you change it.
+
+The second check does not run in CI: it would need an API key as a repository secret, and every pull request would cost money. The
+cases and how to add one are in `.claude/evals/README.md`. They do not load `AGENTS.md`, so only the first check covers that file.
 
 ### Protecting main
 
