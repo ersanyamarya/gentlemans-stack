@@ -50,6 +50,8 @@ describe("createSMTPEmailConnector", () => {
 		expect(createTransport).toHaveBeenCalledWith(config.smtp, { from: config.from });
 		expect(info.name).toBe("transactional-email");
 		await expect(info.healthCheck()).resolves.toEqual({ connected: true, status: "connected" });
+		expect(logger.info).toHaveBeenCalledWith(expect.objectContaining({ message: "Connected to SMTP server" }));
+		expect(logger.warn).not.toHaveBeenCalled();
 	});
 
 	it("sets the configured Reply-To as a default for every message", async () => {
@@ -94,14 +96,43 @@ describe("createSMTPEmailConnector", () => {
 		expect(() => connector.getConnection()).toThrow("SMTP email connector is not connected");
 	});
 
-	it("fails connection when SMTP verification fails", async () => {
+	it("connects and warns when SMTP verification fails, so the service can still start", async () => {
 		transporter.verify.mockRejectedValue(new Error("authentication failed"));
 		const connector = createSMTPEmailConnector(logger, config);
 
-		await expect(connector.connect()).rejects.toThrow("Unable to connect to SMTP server");
-		expect(logger.error).toHaveBeenCalledWith(
+		const info = await connector.connect();
+
+		await expect(info.healthCheck()).resolves.toEqual({
+			connected: false,
+			details: { error: "authentication failed" },
+			status: "error",
+		});
+		expect(logger.warn).toHaveBeenCalledWith(
 			expect.objectContaining({ details: { error: "authentication failed" }, status: "Error" })
 		);
+	});
+
+	it("still sends after a failed health check", async () => {
+		transporter.verify.mockResolvedValue(false);
+		const connector = createSMTPEmailConnector(logger, config);
+		const info = await connector.connect();
+		await expect(info.healthCheck()).resolves.toEqual({ connected: false, status: "error" });
+
+		await connector.getConnection().send({ html: "<p>Hi</p>", subject: "Hi", text: "Hi", to: "ada@example.com" });
+
+		expect(transporter.sendMail).toHaveBeenCalledOnce();
+	});
+
+	it("refuses to send through a client kept after disconnect", async () => {
+		const connector = createSMTPEmailConnector(logger, config);
+		const info = await connector.connect();
+		const emailClient = connector.getConnection();
+		await connector.disconnect();
+
+		await expect(emailClient.send({ html: "<p>Hi</p>", subject: "Hi", text: "Hi", to: "ada@example.com" })).rejects.toThrow(
+			"SMTP email connector is not connected"
+		);
+		await expect(info.healthCheck()).resolves.toEqual({ connected: false, status: "disconnected" });
 	});
 
 	it("closes the transporter and clears the connection", async () => {
