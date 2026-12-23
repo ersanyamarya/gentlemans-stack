@@ -12,6 +12,7 @@
     "tokens",
     "forms",
     "platforms",
+    "git-hooks",
     "ci-cd",
     "---Guides---",
     "adding-an-endpoint",

@@ -1,0 +1,151 @@
+<svg
+	aria-labelledby="git-hooks-title git-hooks-desc"
+	height="296"
+	role="img"
+	viewBox="0 0 896 296"
+	width="896"
+	xmlns="http://www.w3.org/2000/svg">
+	<title id="git-hooks-title">What the git hooks run</title>
+	<desc id="git-hooks-desc">
+		On git commit the hook formats staged files, then checks staged docs, scripts and workflows. On git push it checks any release tag, runs pnpm verify, then the tests a change affects, and stops the push at the first failure.
+	</desc>
+	<defs>
+		<marker id="git-hooks-ar" markerHeight="6" markerWidth="8" orient="auto" refX="7" refY="3">
+			<polygon class="arr" points="0 0, 8 3, 0 6" />
+		</marker>
+		<marker id="git-hooks-aa" markerHeight="6" markerWidth="8" orient="auto" refX="7" refY="3">
+			<polygon class="arra" points="0 0, 8 3, 0 6" />
+		</marker>
+		<style>
+		:root {
+			--paper: #f3f7f4;
+			--raised: #ffffff;
+			--ink: #0b1a12;
+			--muted: #4a5e53;
+			--rule: #cbd9d0;
+			--accent: #0a7a3c;
+			--tint: rgba(10, 122, 60, 0.08);
+		}
+		@media (prefers-color-scheme: dark) {
+			:root {
+				--paper: #020705;
+				--raised: #07110d;
+				--ink: #e3eee8;
+				--muted: #91a69a;
+				--rule: rgba(98, 245, 157, 0.26);
+				--accent: #62f59d;
+				--tint: rgba(98, 245, 157, 0.14);
+			}
+		}
+		text {
+			font-family: Inter, system-ui, -apple-system, "Segoe UI", sans-serif;
+			font-size: 12px;
+			fill: var(--muted);
+		}
+		.bg {
+			fill: var(--paper);
+		}
+		.mask {
+			fill: var(--paper);
+		}
+		.box {
+			fill: var(--raised);
+			stroke: var(--ink);
+			stroke-width: 1;
+		}
+		.store {
+			fill: var(--raised);
+			stroke: var(--muted);
+			stroke-width: 1;
+		}
+		.zone {
+			fill: none;
+			stroke: var(--rule);
+			stroke-width: 1;
+		}
+		.dash {
+			stroke-dasharray: 4 4;
+		}
+		.focal {
+			fill: var(--tint);
+			stroke: var(--accent);
+			stroke-width: 1;
+		}
+		.n {
+			font-size: 16px;
+			font-weight: 600;
+			fill: var(--ink);
+		}
+		.s {
+			font-size: 12px;
+			fill: var(--muted);
+		}
+		.a {
+			fill: var(--accent);
+		}
+		.k {
+			font-size: 12px;
+			font-weight: 600;
+			fill: var(--ink);
+		}
+		.line {
+			fill: none;
+			stroke: var(--muted);
+			stroke-width: 1;
+		}
+		.lacc {
+			fill: none;
+			stroke: var(--accent);
+			stroke-width: 1.2;
+		}
+		.arr {
+			fill: var(--muted);
+		}
+		.arra {
+			fill: var(--accent);
+		}
+		</style>
+	</defs>
+	<rect class="bg" height="100%" width="100%" />
+	<text class="k" x="24" y="32">pre-commit: checks the staged files</text>
+	<text class="k" x="24" y="176">pre-push: stops at the first failure</text>
+	<path class="line" d="M168 88 H200" marker-end="url(#git-hooks-ar)" />
+	<path class="line" d="M344 88 H376" marker-end="url(#git-hooks-ar)" />
+	<path class="line" d="M520 88 H552" marker-end="url(#git-hooks-ar)" />
+	<path class="line" d="M168 232 H200" marker-end="url(#git-hooks-ar)" />
+	<path class="line" d="M344 232 H376" marker-end="url(#git-hooks-ar)" />
+	<path class="line" d="M520 232 H552" marker-end="url(#git-hooks-ar)" />
+	<path class="line" d="M696 232 H728" marker-end="url(#git-hooks-ar)" />
+	<rect class="box" height="80" rx="6" width="144" x="24" y="48" />
+	<text class="n" text-anchor="middle" x="96" y="76">git commit</text>
+	<text class="s" text-anchor="middle" x="96" y="96">your staged files</text>
+	<rect class="box" height="80" rx="6" width="144" x="200" y="48" />
+	<text class="n" text-anchor="middle" x="272" y="76">Format</text>
+	<text class="s" text-anchor="middle" x="272" y="96">ultracite fix</text>
+	<text class="s" text-anchor="middle" x="272" y="112">re-stages the fixes</text>
+	<rect class="box" height="80" rx="6" width="144" x="376" y="48" />
+	<text class="n" text-anchor="middle" x="448" y="76">File checks</text>
+	<text class="s" text-anchor="middle" x="448" y="96">docs, scripts,</text>
+	<text class="s" text-anchor="middle" x="448" y="112">workflows</text>
+	<rect class="store" height="80" rx="6" width="144" x="552" y="48" />
+	<text class="n" text-anchor="middle" x="624" y="76">Commit saved</text>
+	<text class="s" text-anchor="middle" x="624" y="96">on your machine</text>
+	<rect class="box" height="80" rx="6" width="144" x="24" y="192" />
+	<text class="n" text-anchor="middle" x="96" y="220">git push</text>
+	<text class="s" text-anchor="middle" x="96" y="240">your commits</text>
+	<rect class="box" height="80" rx="6" width="144" x="200" y="192" />
+	<text class="n" text-anchor="middle" x="272" y="220">Release tag</text>
+	<text class="s" text-anchor="middle" x="272" y="240">only checks</text>
+	<text class="s" text-anchor="middle" x="272" y="256">v* tags</text>
+	<rect class="focal" height="80" rx="6" width="144" x="376" y="192" />
+	<text class="n" text-anchor="middle" x="448" y="220">pnpm verify</text>
+	<text class="s" text-anchor="middle" x="448" y="240">types, lint, layers,</text>
+	<text class="s" text-anchor="middle" x="448" y="256">builds</text>
+	<rect class="box" height="80" rx="6" width="144" x="552" y="192" />
+	<text class="n" text-anchor="middle" x="624" y="220">Tests</text>
+	<text class="s" text-anchor="middle" x="624" y="240">changed scripts,</text>
+	<text class="s" text-anchor="middle" x="624" y="256">affected projects</text>
+	<rect class="store" height="80" rx="6" width="144" x="728" y="192" />
+	<text class="n" text-anchor="middle" x="800" y="220">GitHub</text>
+	<text class="s" text-anchor="middle" x="800" y="240">the push is sent</text>
+</svg>
