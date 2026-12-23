@@ -30,7 +30,7 @@ description: The roadmap.
 `;
 
 // Builds a throwaway repo root with one listed page, one listed backlog, and runs docs-lint against it.
-const lint = (files) => {
+const lint = (files, { git = false } = {}) => {
 	const root = mkdtempSync(join(tmpdir(), "docs-lint-"));
 	try {
 		const all = { "docs/backlog.md": GOOD_BACKLOG, "docs/guide.md": GOOD_PAGE, ...files };
@@ -38,6 +38,9 @@ const lint = (files) => {
 		for (const [name, content] of Object.entries(all)) {
 			mkdirSync(dirname(join(root, name)), { recursive: true });
 			writeFileSync(join(root, name), content);
+		}
+		if (git) {
+			spawnSync("git", ["init", "-q", root]);
 		}
 		const { status, stdout } = spawnSync("node", [script, root], { encoding: "utf8" });
 		return { status, stdout };
@@ -145,4 +148,10 @@ test("a skill with no description, or one over 1024 characters, fails", () => {
 	for (const text of ["", "x".repeat(1025)]) {
 		assert.ok(lintSkill(SKILL.replace("Use when testing.", text)).stdout.includes("frontmatter needs a `description`"));
 	}
+});
+
+test("a skill may name a path that git ignores", () => {
+	const files = { ".claude/skills/demo/SKILL.md": `${SKILL}\nDelete \`docs/cache\`.\n`, ".gitignore": "docs/cache/\n", ...TRIGGER };
+	assert.equal(lint(files, { git: true }).status, 0);
+	assert.equal(lint({ ...files, ".gitignore": "" }, { git: true }).status, 1);
 });
