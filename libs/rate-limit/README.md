@@ -39,7 +39,7 @@ const create = base.route({ ... }).meta({
 ```
 
 Every rule is checked in order and the call is refused if any one is over its limit. Give each dimension at most one rule.
-The middleware asks `resolveSubject` for each dimension's subject. Returning `undefined` skips that dimension. Keep raw personal
+The middleware asks `resolveSubject` for each dimension's subject. Returning `undefined` skips that dimension, so throw for a dimension you do not know, or its limit is never applied. Keep raw personal
 data out of the subject: hash it before it reaches the store.
 
 ```ts
