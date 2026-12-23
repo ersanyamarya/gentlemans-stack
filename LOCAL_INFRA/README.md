@@ -21,6 +21,7 @@ Every port below is published on `127.0.0.1` only, so nothing here is reachable 
   preconfigured on start)
 - OpenTelemetry Collector: OTLP at `http://localhost:${OTEL_COLLECTOR_HTTP_PORT:-4318}` (HTTP) and `localhost:${OTEL_COLLECTOR_GRPC_PORT:-4317}` (gRPC)
 - Grafana: http://localhost:${GRAFANA_PORT:-9300} (`admin` / `admin`), with Tempo (traces), Loki (logs) and Prometheus (metrics)
+- Mailpit: SMTP at `localhost:${MAILPIT_SMTP_PORT:-1025}` (no auth, no TLS) and the inbox at http://localhost:${MAILPIT_UI_PORT:-8025}. Nothing is delivered; every mail lands in the inbox, and it is emptied when the container restarts.
 
 Data lives in `./mongo-data`, `./redis-data`, and `./redisinsight-data`, plain local directories
 (not named Docker volumes) — inspect or wipe them directly. Grafana's data is the exception: the named volume

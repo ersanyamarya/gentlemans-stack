@@ -35,7 +35,6 @@ export type EmailClient = {
 const normalizeAddresses = (addresses: unknown[]): string[] => addresses.map(String);
 
 export const createSMTPEmailConnector: ConnectorFactory<SMTPEmailConfig, EmailClient> = (logger, { from, name, replyTo, smtp }) => {
-	let connected = false;
 	let transporter: Transporter<SMTPTransport.SentMessageInfo> | undefined;
 
 	const healthCheck = async (): Promise<HealthCheck> => {
@@ -44,12 +43,11 @@ export const createSMTPEmailConnector: ConnectorFactory<SMTPEmailConfig, EmailCl
 		}
 
 		try {
-			connected = await transporter.verify();
+			const connected = await transporter.verify();
 			return { connected, status: connected ? "connected" : "error" };
 		} catch (error: unknown) {
-			connected = false;
 			return {
-				connected,
+				connected: false,
 				details: { error: error instanceof Error ? error.message : String(error) },
 				status: "error",
 			};
@@ -58,7 +56,7 @@ export const createSMTPEmailConnector: ConnectorFactory<SMTPEmailConfig, EmailCl
 
 	const emailClient: EmailClient = {
 		send: async (message) => {
-			if (!(transporter && connected)) {
+			if (!transporter) {
 				throw new Error("SMTP email connector is not connected");
 			}
 
@@ -78,23 +76,22 @@ export const createSMTPEmailConnector: ConnectorFactory<SMTPEmailConfig, EmailCl
 			logger.info({ message: "Connecting to SMTP server", name, status: "Connecting" });
 			transporter = createTransport(smtp, { from, replyTo });
 
+			// A mail outage must not stop the service from starting: each send connects on its own, and the health check reports it.
 			const health = await healthCheck();
-			if (!health.connected) {
-				logger.error({ details: health.details, message: "SMTP connection failed", name, status: "Error" });
-				throw new Error("Unable to connect to SMTP server");
+			if (health.connected) {
+				logger.info({ message: "Connected to SMTP server", name, status: "✅ Connected" });
+			} else {
+				logger.warn({ details: health.details, message: "SMTP server is not reachable", name, status: "Error" });
 			}
-
-			logger.info({ message: "Connected to SMTP server", name, status: "✅ Connected" });
 			return { healthCheck, name: name ?? "smtp-email" };
 		},
 		disconnect: () => {
 			transporter?.close();
 			transporter = undefined;
-			connected = false;
 			logger.info({ message: "Disconnected from SMTP server", name, status: "Disconnected" });
 		},
 		getConnection: () => {
-			if (!(transporter && connected)) {
+			if (!transporter) {
 				throw new Error("SMTP email connector is not connected");
 			}
 			return emailClient;
