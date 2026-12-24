@@ -15,6 +15,24 @@ receivers:
           allowed_headers:
             - content-type
 
+  # The servers' own numbers, for the Infrastructure dashboard and its alerts. A server that is down sends none.
+  redis:
+    endpoint: redis:6379
+    username: otel_collector
+    password: otel_collector_local_dev
+    collection_interval: 15s
+  # The root user is for local use only: in production give the Collector its own user with the `clusterMonitor` role.
+  # Its "not authorized ... $indexStats" log lines are harmless: MongoDB refuses that for its own collections, and the rest arrives.
+  mongodb:
+    hosts:
+      - endpoint: mongodb:27017
+    username: ${env:MONGO_ROOT_USERNAME}
+    password: ${env:MONGO_ROOT_PASSWORD}
+    direct_connection: true
+    collection_interval: 15s
+    tls:
+      insecure: true
+
 processors:
   memory_limiter:
     check_interval: 1s
@@ -83,7 +101,7 @@ service:
       processors: [memory_limiter, transform/redact, batch]
       exporters: [otlp_http/lgtm]
     metrics:
-      receivers: [otlp]
+      receivers: [otlp, redis, mongodb]
       processors: [memory_limiter, delta_to_cumulative, batch]
       exporters: [otlp_http/lgtm]
     traces:

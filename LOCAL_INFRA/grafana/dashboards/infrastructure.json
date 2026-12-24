@@ -1,0 +1,470 @@
+{
+	"editable": false,
+	"graphTooltip": 1,
+	"links": [
+		{
+			"asDropdown": false,
+			"includeVars": false,
+			"keepTime": true,
+			"tags": [
+				"gentlemans-stack"
+			],
+			"title": "",
+			"type": "dashboards"
+		}
+	],
+	"panels": [
+		{
+			"datasource": {
+				"type": "prometheus",
+				"uid": "prometheus"
+			},
+			"gridPos": {
+				"h": 4,
+				"w": 6,
+				"x": 0,
+				"y": 0
+			},
+			"id": 1,
+			"targets": [
+				{
+					"datasource": {
+						"type": "prometheus",
+						"uid": "prometheus"
+					},
+					"refId": "A",
+					"expr": "clamp_max(count(count_over_time(redis_uptime_seconds_total[1m])), 1) or vector(0)",
+					"instant": true
+				}
+			],
+			"title": "Redis",
+			"type": "stat",
+			"fieldConfig": {
+				"defaults": {
+					"mappings": [
+						{
+							"type": "value",
+							"options": {
+								"0": {
+									"text": "Down",
+									"color": "red"
+								},
+								"1": {
+									"text": "Up",
+									"color": "green"
+								}
+							}
+						}
+					],
+					"thresholds": {
+						"mode": "absolute",
+						"steps": [
+							{
+								"color": "red",
+								"value": null
+							},
+							{
+								"color": "green",
+								"value": 1
+							}
+						]
+					}
+				},
+				"overrides": []
+			},
+			"options": {
+				"colorMode": "background",
+				"graphMode": "none",
+				"reduceOptions": {
+					"calcs": [
+						"lastNotNull"
+					]
+				}
+			},
+			"description": "Down after a minute without numbers from the server. The apps keep working without a cache."
+		},
+		{
+			"datasource": {
+				"type": "prometheus",
+				"uid": "prometheus"
+			},
+			"gridPos": {
+				"h": 4,
+				"w": 6,
+				"x": 6,
+				"y": 0
+			},
+			"id": 2,
+			"targets": [
+				{
+					"datasource": {
+						"type": "prometheus",
+						"uid": "prometheus"
+					},
+					"refId": "A",
+					"expr": "clamp_max(count(count_over_time(mongodb_database_count[1m])), 1) or vector(0)",
+					"instant": true
+				}
+			],
+			"title": "MongoDB",
+			"type": "stat",
+			"fieldConfig": {
+				"defaults": {
+					"mappings": [
+						{
+							"type": "value",
+							"options": {
+								"0": {
+									"text": "Down",
+									"color": "red"
+								},
+								"1": {
+									"text": "Up",
+									"color": "green"
+								}
+							}
+						}
+					],
+					"thresholds": {
+						"mode": "absolute",
+						"steps": [
+							{
+								"color": "red",
+								"value": null
+							},
+							{
+								"color": "green",
+								"value": 1
+							}
+						]
+					}
+				},
+				"overrides": []
+			},
+			"options": {
+				"colorMode": "background",
+				"graphMode": "none",
+				"reduceOptions": {
+					"calcs": [
+						"lastNotNull"
+					]
+				}
+			},
+			"description": "Down after a minute without numbers from the server. The apps cannot work without it."
+		},
+		{
+			"datasource": {
+				"type": "prometheus",
+				"uid": "prometheus"
+			},
+			"gridPos": {
+				"h": 4,
+				"w": 6,
+				"x": 12,
+				"y": 0
+			},
+			"id": 3,
+			"targets": [
+				{
+					"datasource": {
+						"type": "prometheus",
+						"uid": "prometheus"
+					},
+					"refId": "A",
+					"expr": "max(last_over_time(redis_uptime_seconds_total[1m]))",
+					"instant": true
+				}
+			],
+			"title": "Redis uptime",
+			"type": "stat",
+			"fieldConfig": {
+				"defaults": {
+					"unit": "s",
+					"thresholds": {
+						"mode": "absolute",
+						"steps": [
+							{
+								"color": "text",
+								"value": null
+							}
+						]
+					}
+				},
+				"overrides": []
+			}
+		},
+		{
+			"datasource": {
+				"type": "prometheus",
+				"uid": "prometheus"
+			},
+			"gridPos": {
+				"h": 4,
+				"w": 6,
+				"x": 18,
+				"y": 0
+			},
+			"id": 4,
+			"targets": [
+				{
+					"datasource": {
+						"type": "prometheus",
+						"uid": "prometheus"
+					},
+					"refId": "A",
+					"expr": "sum(rate(redis_keyspace_hits_total[15m])) / (sum(rate(redis_keyspace_hits_total[15m])) + sum(rate(redis_keyspace_misses_total[15m])))",
+					"instant": true
+				}
+			],
+			"title": "Redis cache hits",
+			"type": "stat",
+			"fieldConfig": {
+				"defaults": {
+					"unit": "percentunit",
+					"thresholds": {
+						"mode": "absolute",
+						"steps": [
+							{
+								"color": "text",
+								"value": null
+							}
+						]
+					}
+				},
+				"overrides": []
+			},
+			"description": "Reads that found their key, over 15 minutes. Counts every use of Redis, not only the cache."
+		},
+		{
+			"datasource": {
+				"type": "prometheus",
+				"uid": "prometheus"
+			},
+			"gridPos": {
+				"h": 8,
+				"w": 8,
+				"x": 0,
+				"y": 4
+			},
+			"id": 5,
+			"targets": [
+				{
+					"datasource": {
+						"type": "prometheus",
+						"uid": "prometheus"
+					},
+					"refId": "A",
+					"expr": "max(redis_memory_used_bytes)",
+					"legendFormat": "used"
+				},
+				{
+					"datasource": {
+						"type": "prometheus",
+						"uid": "prometheus"
+					},
+					"refId": "B",
+					"expr": "max(redis_memory_rss_bytes)",
+					"legendFormat": "held from the system"
+				}
+			],
+			"title": "Redis memory",
+			"type": "timeseries",
+			"fieldConfig": {
+				"defaults": {
+					"unit": "bytes"
+				},
+				"overrides": []
+			}
+		},
+		{
+			"datasource": {
+				"type": "prometheus",
+				"uid": "prometheus"
+			},
+			"gridPos": {
+				"h": 8,
+				"w": 8,
+				"x": 8,
+				"y": 4
+			},
+			"id": 6,
+			"targets": [
+				{
+					"datasource": {
+						"type": "prometheus",
+						"uid": "prometheus"
+					},
+					"refId": "A",
+					"expr": "sum(rate(redis_commands_processed_total[2m]))",
+					"legendFormat": "commands"
+				}
+			],
+			"title": "Redis commands per second",
+			"type": "timeseries",
+			"fieldConfig": {
+				"defaults": {
+					"unit": "ops"
+				},
+				"overrides": []
+			}
+		},
+		{
+			"datasource": {
+				"type": "prometheus",
+				"uid": "prometheus"
+			},
+			"gridPos": {
+				"h": 8,
+				"w": 8,
+				"x": 16,
+				"y": 4
+			},
+			"id": 7,
+			"targets": [
+				{
+					"datasource": {
+						"type": "prometheus",
+						"uid": "prometheus"
+					},
+					"refId": "A",
+					"expr": "max(redis_clients_connected)",
+					"legendFormat": "clients"
+				},
+				{
+					"datasource": {
+						"type": "prometheus",
+						"uid": "prometheus"
+					},
+					"refId": "B",
+					"expr": "sum(increase(redis_keys_evicted_total[5m]))",
+					"legendFormat": "evicted keys"
+				},
+				{
+					"datasource": {
+						"type": "prometheus",
+						"uid": "prometheus"
+					},
+					"refId": "C",
+					"expr": "sum(increase(redis_connections_rejected_total[5m]))",
+					"legendFormat": "refused connections"
+				}
+			],
+			"title": "Redis clients, evicted keys and refused connections",
+			"type": "timeseries",
+			"description": "An evicted key can be a queued mail, so this should stay at zero."
+		},
+		{
+			"datasource": {
+				"type": "prometheus",
+				"uid": "prometheus"
+			},
+			"gridPos": {
+				"h": 8,
+				"w": 8,
+				"x": 0,
+				"y": 12
+			},
+			"id": 8,
+			"targets": [
+				{
+					"datasource": {
+						"type": "prometheus",
+						"uid": "prometheus"
+					},
+					"refId": "A",
+					"expr": "max by (operation) (rate(mongodb_operation_count_total[2m]))",
+					"legendFormat": "{{operation}}"
+				}
+			],
+			"title": "MongoDB operations per second",
+			"type": "timeseries",
+			"fieldConfig": {
+				"defaults": {
+					"unit": "ops"
+				},
+				"overrides": []
+			}
+		},
+		{
+			"datasource": {
+				"type": "prometheus",
+				"uid": "prometheus"
+			},
+			"gridPos": {
+				"h": 8,
+				"w": 8,
+				"x": 8,
+				"y": 12
+			},
+			"id": 9,
+			"targets": [
+				{
+					"datasource": {
+						"type": "prometheus",
+						"uid": "prometheus"
+					},
+					"refId": "A",
+					"expr": "max by (type) (mongodb_connection_count{type!=\"available\"})",
+					"legendFormat": "{{type}}"
+				}
+			],
+			"title": "MongoDB server connections",
+			"type": "timeseries"
+		},
+		{
+			"datasource": {
+				"type": "prometheus",
+				"uid": "prometheus"
+			},
+			"gridPos": {
+				"h": 8,
+				"w": 8,
+				"x": 16,
+				"y": 12
+			},
+			"id": 10,
+			"targets": [
+				{
+					"datasource": {
+						"type": "prometheus",
+						"uid": "prometheus"
+					},
+					"refId": "A",
+					"expr": "max(mongodb_memory_usage_bytes{type=\"resident\"})",
+					"legendFormat": "memory"
+				},
+				{
+					"datasource": {
+						"type": "prometheus",
+						"uid": "prometheus"
+					},
+					"refId": "B",
+					"expr": "sum(mongodb_storage_size_bytes_total)",
+					"legendFormat": "on disk"
+				}
+			],
+			"title": "MongoDB memory and data on disk",
+			"type": "timeseries",
+			"fieldConfig": {
+				"defaults": {
+					"unit": "bytes"
+				},
+				"overrides": []
+			}
+		}
+	],
+	"refresh": "30s",
+	"schemaVersion": 39,
+	"tags": [
+		"gentlemans-stack"
+	],
+	"templating": {
+		"list": []
+	},
+	"time": {
+		"from": "now-1h",
+		"to": "now"
+	},
+	"title": "Infrastructure",
+	"uid": "gs-infra"
+}

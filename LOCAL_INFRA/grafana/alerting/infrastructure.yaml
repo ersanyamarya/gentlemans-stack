@@ -1,0 +1,73 @@
+# Fires when the Collector gets no numbers from a server for about two minutes. No contact point: see errors.yaml.
+apiVersion: 1
+
+groups:
+  - orgId: 1
+    name: infrastructure
+    folder: "Gentleman's Stack"
+    interval: 1m
+    rules:
+      - uid: gs-redis-down
+        title: Redis is down
+        condition: B
+        # Skips the first scrape after a start and a single missed one.
+        for: 1m
+        # The query returns a row only when the server is silent.
+        noDataState: OK
+        execErrState: Error
+        dashboardUid: gs-infra
+        panelId: 1
+        annotations:
+          summary: "Redis is down. The apps still work, but without a cache, rate limits, repeat protection or mail retries."
+        data:
+          - refId: A
+            datasourceUid: prometheus
+            relativeTimeRange:
+              from: 300
+              to: 0
+            model:
+              expr: 'absent_over_time(redis_uptime_seconds_total[1m])'
+              instant: true
+              refId: A
+          - refId: B
+            datasourceUid: __expr__
+            model:
+              conditions:
+                - evaluator:
+                    params: [0]
+                    type: gt
+              expression: A
+              refId: B
+              type: threshold
+      - uid: gs-mongodb-down
+        title: MongoDB is down
+        condition: B
+        # Skips the first scrape after a start and a single missed one.
+        for: 1m
+        # The query returns a row only when the server is silent.
+        noDataState: OK
+        execErrState: Error
+        dashboardUid: gs-infra
+        panelId: 2
+        annotations:
+          summary: "MongoDB is down. The apps cannot read or save anything."
+        data:
+          - refId: A
+            datasourceUid: prometheus
+            relativeTimeRange:
+              from: 300
+              to: 0
+            model:
+              expr: 'absent_over_time(mongodb_database_count[1m])'
+              instant: true
+              refId: A
+          - refId: B
+            datasourceUid: __expr__
+            model:
+              conditions:
+                - evaluator:
+                    params: [0]
+                    type: gt
+              expression: A
+              refId: B
+              type: threshold

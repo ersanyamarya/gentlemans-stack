@@ -1,0 +1,2 @@
+# The OpenTelemetry Collector reads the server's INFO numbers for the Infrastructure dashboard. It can read no keys.
+user otel_collector on >otel_collector_local_dev -@all +info +ping
