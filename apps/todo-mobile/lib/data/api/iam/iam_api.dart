@@ -11,7 +11,7 @@ final class IamApi {
   static const String title = "@gentlemans-stack/iam-service";
 
   /// API version from info.version.
-  static const String apiVersion = "0.0.1";
+  static const String apiVersion = "1.2.0";
 
   /// Exact Swagger or OpenAPI version.
   static const String specVersion = "3.1.1";

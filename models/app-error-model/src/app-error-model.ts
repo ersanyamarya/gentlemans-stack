@@ -10,7 +10,16 @@ export const unauthorizedReasonSchema = z.enum(UNAUTHORIZED_CAUSES).meta({ id: "
  * The conflict causes the stack's own procedures raise, for clients that branch on them. `RESOURCE_CONFLICT` metadata keeps
  * `cause` an open string, so a product can add its own without changing this model.
  */
-const CONFLICT_CAUSES = ["already_member", "already_owner", "invite_expired", "invite_used", "last_owner"] as const;
+const CONFLICT_CAUSES = [
+	"already_member",
+	"already_owner",
+	"idempotency_key_invalid",
+	"idempotency_key_reused",
+	"invite_expired",
+	"invite_used",
+	"last_owner",
+	"request_in_progress",
+] as const;
 export const resourceConflictReasonSchema = z.enum(CONFLICT_CAUSES).meta({ id: "ResourceConflictReason" });
 
 export const validationIssueSchema = z

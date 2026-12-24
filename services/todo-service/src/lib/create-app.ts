@@ -5,6 +5,8 @@ import type { AuthProvider, Principal } from "@gentlemans-stack/auth";
 import { createAuthenticateMiddleware, createRequireIntent } from "@gentlemans-stack/auth";
 import { createCacheMiddleware } from "@gentlemans-stack/cache/cache.middleware";
 import type { CacheStore } from "@gentlemans-stack/cache/cache-store";
+import { createIdempotencyMiddleware } from "@gentlemans-stack/idempotency/idempotency.middleware";
+import type { IdempotencyStore } from "@gentlemans-stack/idempotency/idempotency-store";
 import { createSpanMiddleware } from "@gentlemans-stack/observability/orpc-middleware";
 import type { RateLimiter } from "@gentlemans-stack/rate-limit/rate-limit-provider";
 import { createClientIpRateLimitMiddleware } from "@gentlemans-stack/server-setup/client-ip-rate-limit";
@@ -37,6 +39,7 @@ type CreateTodoServiceAppParams = {
 	corsOrigins: readonly string[];
 	domains: TodoServiceDomains;
 	getHealthData: GetHealthData | undefined;
+	idempotencyStore: IdempotencyStore;
 	rateLimiter: RateLimiter;
 	resolveRole: ResolveRole;
 	serviceName: string;
@@ -49,6 +52,7 @@ export const createTodoServiceApp = ({
 	corsOrigins,
 	domains,
 	getHealthData,
+	idempotencyStore,
 	rateLimiter,
 	resolveRole,
 	serviceName,
@@ -65,6 +69,11 @@ export const createTodoServiceApp = ({
 	const traced = createSpanMiddleware();
 	const cacheMiddleware = createCacheMiddleware<RequestContext>();
 	const rateLimitMiddleware = createClientIpRateLimitMiddleware();
+	const idempotency = createIdempotencyMiddleware<AuthenticatedContext>({
+		createError: (refusal) => new AppError("RESOURCE_CONFLICT", { cause: refusal, resource: "request" }),
+		resolveSubject: (context) => context.principal.id,
+		store: idempotencyStore,
+	});
 	// Rate limiting runs first so refused calls count. Every procedure is authenticated and intent-checked before the cache
 	// is read, so a cached list is never served to a caller who may not read it. The cache key carries the input, which
 	// includes `workspaceId`, so workspaces never share an entry.
@@ -75,7 +84,9 @@ export const createTodoServiceApp = ({
 		.use(audited)
 		.use(requireIntent)
 		.use(traced)
-		.use(cacheMiddleware);
+		.use(cacheMiddleware)
+		// Innermost, so it saves only the handler's output and a replay has passed every check above.
+		.use(idempotency);
 
 	const callerId = (context: { principal?: Principal<unknown> }): string => {
 		if (!context.principal) {

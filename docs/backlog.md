@@ -29,6 +29,10 @@ An append-only audit log that the Activity tab in `todo-ui` reads: [domains/audi
 
 Password reset and email verification mails over SMTP, with the pages they open in `todo-ui`: [services/iam-service](../services/iam-service/README.md).
 
+### Idempotency keys (built)
+
+A retried `todo.create` with the same `Idempotency-Key` replays the first response: [libs/idempotency](../libs/idempotency/README.md).
+
 ### Rate limits (built)
 
 Fixed-window limits driven by contract metadata, with memory, Redis and MongoDB stores: [libs/rate-limit](../libs/rate-limit/README.md).
@@ -192,7 +196,8 @@ Found in a review of what a production SaaS needs beyond what the stack has. Mos
 - **Retries for account mails.** A reset or verification mail is sent once; a failed one is only logged. Moving them onto
   the background jobs below gives them retries.
 - **Data migrations and backups.** A versioned migration path beyond Mongoose index creation on boot, and a backup and restore guide.
-- **Idempotency keys and optimistic concurrency** on mutating endpoints, so a retried request cannot double-create.
+- **Optimistic concurrency** on mutating endpoints, so two edits to one record cannot silently overwrite each other.
+- **Idempotency beyond todo create.** A MongoDB store for services without Redis, and wiring in the generators.
 - **Billing** (optional add-on). Plans, subscriptions, usage limits and a Stripe webhook receiver.
 
 ### Background jobs with BullMQ on Redis (planned)

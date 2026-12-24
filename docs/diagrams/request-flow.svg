@@ -1,14 +1,14 @@
 <svg
 	aria-labelledby="request-flow-title request-flow-desc"
-	height="624"
+	height="688"
 	role="img"
-	viewBox="0 0 720 624"
+	viewBox="0 0 720 688"
 	width="720"
 	xmlns="http://www.w3.org/2000/svg">
 	<title id="request-flow-title">Request flow through todo-service</title>
 	<desc id="request-flow-desc">
 		A call from todo-ui passes the rate limit, authentication through the IAM service, the audit middleware, the intent guard, a
-		trace span and the cache before the handler. Redis holds the rate-limit counters and the cache; MongoDB holds the audit rows,
+		trace span, the cache and the idempotency check before the handler. Redis holds the rate-limit counters, the cache and the idempotency keys; MongoDB holds the audit rows,
 		the member roles and the todos.
 	</desc>
 	<defs>
@@ -109,7 +109,7 @@
 		</style>
 	</defs>
 	<rect class="bg" height="100%" width="100%" />
-	<rect class="zone dash" height="488" rx="8" width="248" x="236" y="80" />
+	<rect class="zone dash" height="552" rx="8" width="248" x="236" y="80" />
 	<rect class="mask" height="16" width="96" x="248" y="72" />
 	<text class="s" text-anchor="start" x="252" y="84">todo-service</text>
 	<path class="lacc" d="M360 64 V118" marker-end="url(#request-flow-aa)" />
@@ -130,8 +130,11 @@
 	<text class="s" text-anchor="middle" x="499" y="266">audit row</text>
 	<path class="line" d="M460 336 H538" marker-end="url(#request-flow-ar)" />
 	<text class="s" text-anchor="middle" x="499" y="330">member role</text>
-	<path class="line" d="M460 528 H538" marker-end="url(#request-flow-ar)" />
-	<text class="s" text-anchor="middle" x="499" y="522">read, write</text>
+	<path class="line" d="M360 552 V566" marker-end="url(#request-flow-ar)" />
+	<path class="line" d="M260 528 H182" marker-end="url(#request-flow-ar)" />
+	<text class="s" text-anchor="middle" x="221" y="522">claim, save</text>
+	<path class="line" d="M460 592 H538" marker-end="url(#request-flow-ar)" />
+	<text class="s" text-anchor="middle" x="499" y="586">read, write</text>
 	<rect class="box" height="56" rx="6" width="120" x="300" y="8" />
 	<text class="n" text-anchor="middle" x="360" y="33">todo-ui</text>
 	<text class="s" text-anchor="middle" x="360" y="51">browser</text>
@@ -153,23 +156,26 @@
 	<rect class="box" height="48" rx="6" width="200" x="260" y="440" />
 	<text class="n" text-anchor="middle" x="360" y="461">Cache</text>
 	<text class="s" text-anchor="middle" x="360" y="479">reads keyed by input</text>
-	<rect class="focal" height="48" rx="6" width="200" x="260" y="504" />
-	<text class="n" text-anchor="middle" x="360" y="525">Handler</text>
-	<text class="s" text-anchor="middle" x="360" y="543">the feature's own logic</text>
-	<rect class="store" height="368" rx="6" width="140" x="40" y="120" />
-	<text class="n" text-anchor="middle" x="110" y="301">Redis</text>
-	<text class="s" text-anchor="middle" x="110" y="319">cache and counters</text>
+	<rect class="box" height="48" rx="6" width="200" x="260" y="504" />
+	<text class="n" text-anchor="middle" x="360" y="525">Idempotency</text>
+	<text class="s" text-anchor="middle" x="360" y="543">replays a repeated key</text>
+	<rect class="focal" height="48" rx="6" width="200" x="260" y="568" />
+	<text class="n" text-anchor="middle" x="360" y="589">Handler</text>
+	<text class="s" text-anchor="middle" x="360" y="607">the feature's own logic</text>
+	<rect class="store" height="432" rx="6" width="140" x="40" y="120" />
+	<text class="n" text-anchor="middle" x="110" y="333">Redis</text>
+	<text class="s" text-anchor="middle" x="110" y="351">cache, counters, keys</text>
 	<rect class="box" height="48" rx="6" width="140" x="540" y="184" />
 	<text class="n" text-anchor="middle" x="610" y="205">IAM service</text>
 	<text class="s" text-anchor="middle" x="610" y="223">who is calling</text>
-	<rect class="store" height="304" rx="6" width="140" x="540" y="248" />
-	<text class="n" text-anchor="middle" x="610" y="397">MongoDB</text>
-	<text class="s" text-anchor="middle" x="610" y="415">todos, members, audit</text>
-	<line class="lacc" x1="40" x2="680" y1="600" y2="600" />
-	<line class="lacc" x1="40" x2="40" y1="592" y2="608" />
-	<line class="lacc" x1="680" x2="680" y1="592" y2="608" />
-	<rect class="mask" height="16" width="360" x="180" y="592" />
-	<text class="s" style="fill:var(--accent)" text-anchor="middle" x="360" y="604">
+	<rect class="store" height="368" rx="6" width="140" x="540" y="248" />
+	<text class="n" text-anchor="middle" x="610" y="429">MongoDB</text>
+	<text class="s" text-anchor="middle" x="610" y="447">todos, members, audit</text>
+	<line class="lacc" x1="40" x2="680" y1="664" y2="664" />
+	<line class="lacc" x1="40" x2="40" y1="656" y2="672" />
+	<line class="lacc" x1="680" x2="680" y1="656" y2="672" />
+	<rect class="mask" height="16" width="360" x="180" y="656" />
+	<text class="s" style="fill:var(--accent)" text-anchor="middle" x="360" y="668">
 		One trace id on every span, from the browser to MongoDB
 	</text>
 </svg>

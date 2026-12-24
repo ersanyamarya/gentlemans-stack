@@ -299,6 +299,28 @@
         },
         "required": ["defined", "code", "status", "message", "data"]
       },
+      "ORPCError_RESOURCE_CONFLICT": {
+        "type": "object",
+        "properties": {
+          "defined": {
+            "const": true
+          },
+          "code": {
+            "const": "RESOURCE_CONFLICT"
+          },
+          "status": {
+            "const": 409
+          },
+          "message": {
+            "type": "string",
+            "default": "The resource is in a state that does not allow this operation."
+          },
+          "data": {
+            "$ref": "#/components/schemas/ResourceConflictErrorMetadata"
+          }
+        },
+        "required": ["defined", "code", "status", "message", "data"]
+      },
       "ORPCError_RATE_LIMIT_EXCEEDED": {
         "type": "object",
         "properties": {
@@ -325,7 +347,7 @@
   },
   "info": {
     "title": "@gentlemans-stack/todo-service",
-    "version": "0.0.1"
+    "version": "1.2.0"
   },
   "servers": [
     {
@@ -472,7 +494,7 @@
       "post": {
         "operationId": "create",
         "summary": "Create todo",
-        "description": "Create a todo.",
+        "description": "Create a todo. Send an Idempotency-Key header to make retries safe.",
         "requestBody": {
           "required": true,
           "content": {
@@ -539,6 +561,23 @@
                   "oneOf": [
                     {
                       "$ref": "#/components/schemas/ORPCError_USER_UNAUTHORIZED"
+                    }
+                  ],
+                  "discriminator": {
+                    "propertyName": "code"
+                  }
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "409",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/ORPCError_RESOURCE_CONFLICT"
                     }
                   ],
                   "discriminator": {

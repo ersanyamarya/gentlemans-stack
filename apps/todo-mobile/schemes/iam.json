@@ -603,7 +603,7 @@
   },
   "info": {
     "title": "@gentlemans-stack/iam-service",
-    "version": "0.0.1"
+    "version": "1.2.0"
   },
   "servers": [
     {
@@ -633,6 +633,8 @@
             "schema": {
               "enum": [
                 "account_deleted",
+                "impersonation_started",
+                "impersonation_stopped",
                 "invite.accepted",
                 "invite.revoked",
                 "member.invited",
@@ -700,6 +702,8 @@
                           "action": {
                             "enum": [
                               "account_deleted",
+                              "impersonation_started",
+                              "impersonation_stopped",
                               "invite.accepted",
                               "invite.revoked",
                               "member.invited",

@@ -18,6 +18,10 @@ Every procedure takes `workspaceId` and goes through `createAuthenticateMiddlewa
 
 `list` is cached (`.meta({ cache: ["todo"] })`); `create`, `complete`, and `delete` invalidate that cache (`.meta({ invalidatesCache: ["todo"] })`) after a successful write (see `createCacheMiddleware` in `cache`), attached in `src/lib/create-app.ts` after the intent guard, so a cached list is never served to a caller who may not read it. The cache key includes the input (so `workspaceId`); the tag is shared, so a write in one workspace drops every workspace's cached list (correct, a little eager).
 
+`create` accepts an `Idempotency-Key` header: a retry with the same key and input gets the first response instead of a second
+todo. Reusing a key for other input, or retrying while the first call runs, returns `409 RESOURCE_CONFLICT`. See
+[libs/idempotency](../../libs/idempotency/README.md).
+
 `create` is rate limited per client IP (`.meta({ rateLimit: { rules: [{ by: "ip", limit: 30, windowMs: 60_000 }] } })`). A refused call returns `429 RATE_LIMIT_EXCEEDED` with a `Retry-After` header. The client address is the last `x-forwarded-for` entry (`TRUSTED_PROXY_HOPS` in `createClientIpRateLimitMiddleware`, `@gentlemans-stack/server-setup/client-ip-rate-limit`). The limiter is `rate-limit` backed by Redis, in its own namespace so cache invalidation never clears rate-limit windows.
 
 ## Extend this example
@@ -30,7 +34,7 @@ Every procedure takes `workspaceId` and goes through `createAuthenticateMiddlewa
 Add these values to the repository root `.env`.
 
 - `MONGO_URI`: MongoDB connection URI, shared by every service.
-- `TODO_SERVICE_REDIS_URI`: Redis connection URI, used for response caching and rate-limit windows.
+- `TODO_SERVICE_REDIS_URI`: Redis connection URI, used for response caching, rate-limit windows and idempotency keys.
 - `TODO_SERVICE_CACHE_TTL_MS`: default cache entry TTL in milliseconds; defaults to `30000`.
 - `TODO_SERVICE_API_ADDRESS`: externally advertised service address.
 - `TODO_SERVICE_API_HOST`: listener host; defaults to `0.0.0.0`.

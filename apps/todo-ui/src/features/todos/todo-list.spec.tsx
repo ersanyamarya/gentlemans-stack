@@ -45,9 +45,9 @@ vi.mock("../../lib/iam-orpc", () => ({
 }));
 
 vi.mock("../../lib/orpc", () => ({
+	todoClient: { create: mocks.create },
 	orpc: {
 		complete: { mutationOptions: () => ({ mutationFn: mocks.complete }) },
-		create: { mutationOptions: () => ({ mutationFn: mocks.create }) },
 		delete: { mutationOptions: () => ({ mutationFn: mocks.delete }) },
 		list: {
 			key: () => ["todo", "list"],
@@ -111,6 +111,25 @@ describe("TodoList", () => {
 		expect(mocks.create.mock.calls[0]?.[0]).toEqual({ title: "Ship it", workspaceId: WORKSPACE_ID });
 		expect(mocks.complete.mock.calls[0]?.[0]).toEqual({ id: TODO.id, workspaceId: WORKSPACE_ID });
 		expect(mocks.delete.mock.calls[0]?.[0]).toEqual({ id: TODO.id, workspaceId: WORKSPACE_ID });
+	});
+
+	it("reuses the idempotency key for a failed create and takes a new one after success", async () => {
+		mocks.create.mockRejectedValueOnce(new Error("offline"));
+		renderTodoList();
+		const submit = async (calls: number) => {
+			fireEvent.change(screen.getByPlaceholderText("What needs doing?"), { target: { value: "Ship it" } });
+			fireEvent.click(screen.getByText("Add"));
+			await waitFor(() => expect(mocks.create).toHaveBeenCalledTimes(calls));
+			await waitFor(() => expect(screen.getByText("Add").closest("button")?.disabled).toBe(false));
+		};
+
+		await submit(1);
+		await submit(2);
+		await submit(3);
+
+		const keys = mocks.create.mock.calls.map((args) => (args as unknown[])[1]);
+		expect(keys[1]).toEqual(keys[0]);
+		expect(keys[2]).not.toEqual(keys[1]);
 	});
 
 	it("shows a prompt instead of the form when no workspace is active", () => {

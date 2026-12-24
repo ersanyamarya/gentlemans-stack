@@ -10,6 +10,7 @@
     "@gentlemans-stack/cache": "workspace:*",
     "@gentlemans-stack/configuration": "workspace:*",
     "@gentlemans-stack/contract-kit": "workspace:*",
+    "@gentlemans-stack/idempotency": "workspace:*",
     "@gentlemans-stack/mongodb-connector": "workspace:*",
     "@gentlemans-stack/observability": "workspace:*",
     "@gentlemans-stack/rate-limit": "workspace:*",
