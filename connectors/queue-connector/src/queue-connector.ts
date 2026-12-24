@@ -110,13 +110,16 @@ export const createQueueConnector: ConnectorFactory<QueueConfig, QueueConnection
 				worker.on("error", logError);
 				worker.on("failed", (job, error) => {
 					if (job) {
-						onFailed({
-							attempt: job.attemptsMade,
-							data: job.data.data,
-							enqueuedAt: job.timestamp,
-							error,
-							final: job.attemptsMade >= attempts,
-						});
+						// The job's span has ended by now, so restore its trace for what the callback logs.
+						context.with(propagation.extract(context.active(), job.data.trace), () =>
+							onFailed({
+								attempt: job.attemptsMade,
+								data: job.data.data,
+								enqueuedAt: job.timestamp,
+								error,
+								final: job.attemptsMade >= attempts,
+							})
+						);
 					}
 				});
 				workers.push(worker);
