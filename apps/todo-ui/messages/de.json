@@ -278,6 +278,8 @@
   "menu_theme_system": "System",
   "nav_admin": "Admin",
   "nav_todos": "Aufgaben",
+  "not_found_description": "Unter dieser Adresse gibt es keine Seite.",
+  "not_found_title": "Seite nicht gefunden",
   "recovery_rate_limited": "Zu viele Versuche. Warte eine Minute und versuche es erneut.",
   "recovery_request_failed": "Etwas ist schiefgelaufen. Prüfe deine Verbindung und versuche es erneut.",
   "recovery_to_sign_in": "Zurück zur Anmeldung",

@@ -42,3 +42,17 @@ describe("a render error under the router", () => {
 		window.removeEventListener("error", onError);
 	});
 });
+
+describe("an address with no page", () => {
+	afterEach(cleanup);
+
+	it("shows the not found screen with a way back", async () => {
+		const router = getRouter();
+		router.update({ ...router.options, history: createMemoryHistory({ initialEntries: ["/nothing-here"] }) });
+
+		render(<RouterProvider router={router} />);
+
+		expect(await screen.findByRole("heading", { name: "Page not found" })).toBeDefined();
+		expect(screen.getByRole("link", { name: "Go to the start page" }).getAttribute("href")).toBe("/");
+	});
+});
