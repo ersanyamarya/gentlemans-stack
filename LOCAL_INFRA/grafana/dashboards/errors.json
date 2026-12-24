@@ -489,5 +489,17 @@
 	},
 	"title": "Errors",
 	"uid": "gs-errors",
-	"version": 1
+	"version": 1,
+	"links": [
+		{
+			"asDropdown": false,
+			"includeVars": false,
+			"keepTime": true,
+			"tags": [
+				"gentlemans-stack"
+			],
+			"title": "",
+			"type": "dashboards"
+		}
+	]
 }

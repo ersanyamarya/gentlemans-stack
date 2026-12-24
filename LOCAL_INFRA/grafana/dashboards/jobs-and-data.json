@@ -1,0 +1,258 @@
+{
+	"editable": false,
+	"graphTooltip": 1,
+	"links": [
+		{
+			"asDropdown": false,
+			"includeVars": false,
+			"keepTime": true,
+			"tags": [
+				"gentlemans-stack"
+			],
+			"title": "",
+			"type": "dashboards"
+		}
+	],
+	"panels": [
+		{
+			"datasource": {
+				"type": "prometheus",
+				"uid": "prometheus"
+			},
+			"gridPos": {
+				"h": 8,
+				"w": 12,
+				"x": 0,
+				"y": 0
+			},
+			"id": 17,
+			"targets": [
+				{
+					"datasource": {
+						"type": "prometheus",
+						"uid": "prometheus"
+					},
+					"refId": "A",
+					"expr": "sum by (status_code) (increase(traces_spanmetrics_calls_total{span_name=\"auth-mail process\"}[5m]))",
+					"legendFormat": "{{status_code}}"
+				}
+			],
+			"title": "Mail jobs run, by result",
+			"type": "timeseries"
+		},
+		{
+			"datasource": {
+				"type": "prometheus",
+				"uid": "prometheus"
+			},
+			"gridPos": {
+				"h": 8,
+				"w": 12,
+				"x": 12,
+				"y": 0
+			},
+			"id": 18,
+			"targets": [
+				{
+					"datasource": {
+						"type": "prometheus",
+						"uid": "prometheus"
+					},
+					"refId": "A",
+					"expr": "histogram_quantile(0.95, sum by (le) (rate(traces_spanmetrics_latency_bucket{span_name=\"auth-mail process\"}[5m])))",
+					"legendFormat": "p95",
+					"exemplar": true
+				}
+			],
+			"title": "p95 mail job duration (a dot opens its trace)",
+			"type": "timeseries",
+			"fieldConfig": {
+				"defaults": {
+					"unit": "s"
+				},
+				"overrides": []
+			}
+		},
+		{
+			"datasource": {
+				"type": "loki",
+				"uid": "loki"
+			},
+			"gridPos": {
+				"h": 10,
+				"w": 12,
+				"x": 0,
+				"y": 8
+			},
+			"id": 19,
+			"targets": [
+				{
+					"datasource": {
+						"type": "loki",
+						"uid": "loki"
+					},
+					"refId": "A",
+					"expr": "{service_name=\"iam-service\"} | message=~\"Auth mail.*|Email accepted.*\"",
+					"queryType": "range"
+				}
+			],
+			"title": "Mail log",
+			"type": "logs",
+			"options": {
+				"enableLogDetails": true,
+				"showTime": true,
+				"sortOrder": "Descending",
+				"wrapLogMessage": true
+			}
+		},
+		{
+			"datasource": {
+				"type": "tempo",
+				"uid": "tempo"
+			},
+			"gridPos": {
+				"h": 10,
+				"w": 12,
+				"x": 12,
+				"y": 8
+			},
+			"id": 20,
+			"targets": [
+				{
+					"datasource": {
+						"type": "tempo",
+						"uid": "tempo"
+					},
+					"refId": "A",
+					"limit": 20,
+					"query": "{ name = \"auth-mail process\" }",
+					"queryType": "traceql",
+					"tableType": "traces"
+				}
+			],
+			"title": "Mail jobs (request, queue and send in one trace)",
+			"type": "table",
+			"description": "Click a trace id to see its spans and logs.",
+			"fieldConfig": {
+				"defaults": {},
+				"overrides": [
+					{
+						"matcher": {
+							"id": "byName",
+							"options": "traceID"
+						},
+						"properties": [
+							{
+								"id": "links",
+								"value": [
+									{
+										"title": "Spans and logs",
+										"url": "/d/gs-correlation?var-traceId=${__value.raw}&${__url_time_range}"
+									}
+								]
+							}
+						]
+					}
+				]
+			}
+		},
+		{
+			"datasource": {
+				"type": "prometheus",
+				"uid": "prometheus"
+			},
+			"gridPos": {
+				"h": 8,
+				"w": 8,
+				"x": 0,
+				"y": 18
+			},
+			"id": 21,
+			"targets": [
+				{
+					"datasource": {
+						"type": "prometheus",
+						"uid": "prometheus"
+					},
+					"refId": "A",
+					"expr": "sum by (service_name, db_client_connection_state) (db_client_connection_count)",
+					"legendFormat": "{{service_name}} {{db_client_connection_state}}"
+				}
+			],
+			"title": "MongoDB connections",
+			"type": "timeseries"
+		},
+		{
+			"datasource": {
+				"type": "prometheus",
+				"uid": "prometheus"
+			},
+			"gridPos": {
+				"h": 8,
+				"w": 8,
+				"x": 8,
+				"y": 18
+			},
+			"id": 22,
+			"targets": [
+				{
+					"datasource": {
+						"type": "prometheus",
+						"uid": "prometheus"
+					},
+					"refId": "A",
+					"expr": "sum by (service, span_name) (rate(traces_spanmetrics_calls_total{span_kind=\"SPAN_KIND_CLIENT\", service!=\"todo-ui\"}[5m]))",
+					"legendFormat": "{{service}} {{span_name}}"
+				}
+			],
+			"title": "Database and Redis calls per second",
+			"type": "timeseries",
+			"fieldConfig": {
+				"defaults": {
+					"unit": "reqps"
+				},
+				"overrides": []
+			}
+		},
+		{
+			"datasource": {
+				"type": "prometheus",
+				"uid": "prometheus"
+			},
+			"gridPos": {
+				"h": 8,
+				"w": 8,
+				"x": 16,
+				"y": 18
+			},
+			"id": 23,
+			"targets": [
+				{
+					"datasource": {
+						"type": "prometheus",
+						"uid": "prometheus"
+					},
+					"refId": "A",
+					"expr": "sum by (service, span_name) (increase(traces_spanmetrics_calls_total{span_kind=\"SPAN_KIND_CLIENT\", service!=\"todo-ui\", status_code=\"STATUS_CODE_ERROR\"}[5m]))",
+					"legendFormat": "{{service}} {{span_name}}"
+				}
+			],
+			"title": "Failed database and Redis calls",
+			"type": "timeseries"
+		}
+	],
+	"refresh": "30s",
+	"schemaVersion": 39,
+	"tags": [
+		"gentlemans-stack"
+	],
+	"templating": {
+		"list": []
+	},
+	"time": {
+		"from": "now-1h",
+		"to": "now"
+	},
+	"title": "Mail queue and data",
+	"uid": "gs-jobs"
+}

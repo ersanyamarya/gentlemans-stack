@@ -1,0 +1,499 @@
+{
+	"editable": false,
+	"graphTooltip": 1,
+	"links": [
+		{
+			"asDropdown": false,
+			"includeVars": false,
+			"keepTime": true,
+			"tags": [
+				"gentlemans-stack"
+			],
+			"title": "",
+			"type": "dashboards"
+		}
+	],
+	"panels": [
+		{
+			"datasource": {
+				"type": "prometheus",
+				"uid": "prometheus"
+			},
+			"gridPos": {
+				"h": 4,
+				"w": 4,
+				"x": 0,
+				"y": 0
+			},
+			"id": 24,
+			"targets": [
+				{
+					"datasource": {
+						"type": "prometheus",
+						"uid": "prometheus"
+					},
+					"refId": "A",
+					"expr": "histogram_quantile(0.75, sum by (le) (increase(browser_web_vital_lcp_milliseconds_bucket[$__range])))",
+					"legendFormat": "__auto",
+					"instant": true
+				}
+			],
+			"title": "LCP",
+			"type": "stat",
+			"fieldConfig": {
+				"defaults": {
+					"color": {
+						"mode": "thresholds"
+					},
+					"decimals": 0,
+					"noValue": "no data",
+					"thresholds": {
+						"mode": "absolute",
+						"steps": [
+							{
+								"color": "green",
+								"value": null
+							},
+							{
+								"color": "orange",
+								"value": 2500
+							},
+							{
+								"color": "red",
+								"value": 4000
+							}
+						]
+					},
+					"unit": "ms"
+				},
+				"overrides": []
+			},
+			"options": {
+				"colorMode": "value",
+				"graphMode": "none",
+				"reduceOptions": {
+					"calcs": [
+						"lastNotNull"
+					]
+				}
+			},
+			"description": "75th percentile"
+		},
+		{
+			"datasource": {
+				"type": "prometheus",
+				"uid": "prometheus"
+			},
+			"gridPos": {
+				"h": 4,
+				"w": 4,
+				"x": 4,
+				"y": 0
+			},
+			"id": 25,
+			"targets": [
+				{
+					"datasource": {
+						"type": "prometheus",
+						"uid": "prometheus"
+					},
+					"refId": "A",
+					"expr": "histogram_quantile(0.75, sum by (le) (increase(browser_web_vital_inp_milliseconds_bucket[$__range])))",
+					"legendFormat": "__auto",
+					"instant": true
+				}
+			],
+			"title": "INP",
+			"type": "stat",
+			"fieldConfig": {
+				"defaults": {
+					"color": {
+						"mode": "thresholds"
+					},
+					"decimals": 0,
+					"noValue": "no data",
+					"thresholds": {
+						"mode": "absolute",
+						"steps": [
+							{
+								"color": "green",
+								"value": null
+							},
+							{
+								"color": "orange",
+								"value": 200
+							},
+							{
+								"color": "red",
+								"value": 500
+							}
+						]
+					},
+					"unit": "ms"
+				},
+				"overrides": []
+			},
+			"options": {
+				"colorMode": "value",
+				"graphMode": "none",
+				"reduceOptions": {
+					"calcs": [
+						"lastNotNull"
+					]
+				}
+			},
+			"description": "75th percentile"
+		},
+		{
+			"datasource": {
+				"type": "prometheus",
+				"uid": "prometheus"
+			},
+			"gridPos": {
+				"h": 4,
+				"w": 4,
+				"x": 8,
+				"y": 0
+			},
+			"id": 26,
+			"targets": [
+				{
+					"datasource": {
+						"type": "prometheus",
+						"uid": "prometheus"
+					},
+					"refId": "A",
+					"expr": "histogram_quantile(0.75, sum by (le) (increase(browser_web_vital_cls_bucket[$__range])))",
+					"legendFormat": "__auto",
+					"instant": true
+				}
+			],
+			"title": "CLS",
+			"type": "stat",
+			"fieldConfig": {
+				"defaults": {
+					"color": {
+						"mode": "thresholds"
+					},
+					"decimals": 2,
+					"noValue": "no data",
+					"thresholds": {
+						"mode": "absolute",
+						"steps": [
+							{
+								"color": "green",
+								"value": null
+							},
+							{
+								"color": "orange",
+								"value": 0.1
+							},
+							{
+								"color": "red",
+								"value": 0.25
+							}
+						]
+					},
+					"unit": "none"
+				},
+				"overrides": []
+			},
+			"options": {
+				"colorMode": "value",
+				"graphMode": "none",
+				"reduceOptions": {
+					"calcs": [
+						"lastNotNull"
+					]
+				}
+			},
+			"description": "75th percentile"
+		},
+		{
+			"datasource": {
+				"type": "prometheus",
+				"uid": "prometheus"
+			},
+			"gridPos": {
+				"h": 4,
+				"w": 4,
+				"x": 12,
+				"y": 0
+			},
+			"id": 27,
+			"targets": [
+				{
+					"datasource": {
+						"type": "prometheus",
+						"uid": "prometheus"
+					},
+					"refId": "A",
+					"expr": "histogram_quantile(0.75, sum by (le) (increase(browser_web_vital_fcp_milliseconds_bucket[$__range])))",
+					"legendFormat": "__auto",
+					"instant": true
+				}
+			],
+			"title": "FCP",
+			"type": "stat",
+			"fieldConfig": {
+				"defaults": {
+					"color": {
+						"mode": "thresholds"
+					},
+					"decimals": 0,
+					"noValue": "no data",
+					"thresholds": {
+						"mode": "absolute",
+						"steps": [
+							{
+								"color": "green",
+								"value": null
+							},
+							{
+								"color": "orange",
+								"value": 1800
+							},
+							{
+								"color": "red",
+								"value": 3000
+							}
+						]
+					},
+					"unit": "ms"
+				},
+				"overrides": []
+			},
+			"options": {
+				"colorMode": "value",
+				"graphMode": "none",
+				"reduceOptions": {
+					"calcs": [
+						"lastNotNull"
+					]
+				}
+			},
+			"description": "75th percentile"
+		},
+		{
+			"datasource": {
+				"type": "prometheus",
+				"uid": "prometheus"
+			},
+			"gridPos": {
+				"h": 4,
+				"w": 8,
+				"x": 16,
+				"y": 0
+			},
+			"id": 28,
+			"targets": [
+				{
+					"datasource": {
+						"type": "prometheus",
+						"uid": "prometheus"
+					},
+					"refId": "A",
+					"expr": "histogram_quantile(0.75, sum by (le) (increase(browser_web_vital_ttfb_milliseconds_bucket[$__range])))",
+					"legendFormat": "__auto",
+					"instant": true
+				}
+			],
+			"title": "TTFB",
+			"type": "stat",
+			"fieldConfig": {
+				"defaults": {
+					"color": {
+						"mode": "thresholds"
+					},
+					"decimals": 0,
+					"noValue": "no data",
+					"thresholds": {
+						"mode": "absolute",
+						"steps": [
+							{
+								"color": "green",
+								"value": null
+							},
+							{
+								"color": "orange",
+								"value": 800
+							},
+							{
+								"color": "red",
+								"value": 1800
+							}
+						]
+					},
+					"unit": "ms"
+				},
+				"overrides": []
+			},
+			"options": {
+				"colorMode": "value",
+				"graphMode": "none",
+				"reduceOptions": {
+					"calcs": [
+						"lastNotNull"
+					]
+				}
+			},
+			"description": "75th percentile"
+		},
+		{
+			"datasource": {
+				"type": "prometheus",
+				"uid": "prometheus"
+			},
+			"gridPos": {
+				"h": 8,
+				"w": 12,
+				"x": 0,
+				"y": 4
+			},
+			"id": 29,
+			"targets": [
+				{
+					"datasource": {
+						"type": "prometheus",
+						"uid": "prometheus"
+					},
+					"refId": "A",
+					"expr": "sum by (span_name) (increase(traces_spanmetrics_calls_total{service=\"todo-ui\", span_kind=\"SPAN_KIND_CLIENT\"}[5m]))",
+					"legendFormat": "{{span_name}}"
+				}
+			],
+			"title": "Calls from the browser",
+			"type": "timeseries"
+		},
+		{
+			"datasource": {
+				"type": "prometheus",
+				"uid": "prometheus"
+			},
+			"gridPos": {
+				"h": 8,
+				"w": 12,
+				"x": 12,
+				"y": 4
+			},
+			"id": 30,
+			"targets": [
+				{
+					"datasource": {
+						"type": "prometheus",
+						"uid": "prometheus"
+					},
+					"refId": "A",
+					"expr": "histogram_quantile(0.95, sum by (le, span_name) (rate(traces_spanmetrics_latency_bucket{service=\"todo-ui\", span_kind=\"SPAN_KIND_CLIENT\"}[5m])))",
+					"legendFormat": "{{span_name}}",
+					"exemplar": true
+				}
+			],
+			"title": "p95 call duration from the browser (a dot opens its trace)",
+			"type": "timeseries",
+			"fieldConfig": {
+				"defaults": {
+					"unit": "s"
+				},
+				"overrides": []
+			}
+		},
+		{
+			"datasource": {
+				"type": "loki",
+				"uid": "loki"
+			},
+			"gridPos": {
+				"h": 12,
+				"w": 14,
+				"x": 0,
+				"y": 12
+			},
+			"id": 31,
+			"targets": [
+				{
+					"datasource": {
+						"type": "loki",
+						"uid": "loki"
+					},
+					"refId": "A",
+					"expr": "{service_name=~\".+\"} | error_kind!=\"\"",
+					"queryType": "range"
+				}
+			],
+			"title": "Browser errors",
+			"type": "logs",
+			"options": {
+				"enableLogDetails": true,
+				"showTime": true,
+				"sortOrder": "Descending",
+				"wrapLogMessage": true
+			}
+		},
+		{
+			"datasource": {
+				"type": "tempo",
+				"uid": "tempo"
+			},
+			"gridPos": {
+				"h": 12,
+				"w": 10,
+				"x": 14,
+				"y": 12
+			},
+			"id": 32,
+			"targets": [
+				{
+					"datasource": {
+						"type": "tempo",
+						"uid": "tempo"
+					},
+					"refId": "A",
+					"limit": 20,
+					"query": "{ resource.service.name = \"todo-ui\" && status = error }",
+					"queryType": "traceql",
+					"tableType": "traces"
+				}
+			],
+			"title": "Browser traces with a failed call",
+			"type": "table",
+			"description": "Click a trace id to see its spans and logs.",
+			"fieldConfig": {
+				"defaults": {},
+				"overrides": [
+					{
+						"matcher": {
+							"id": "byName",
+							"options": "traceID"
+						},
+						"properties": [
+							{
+								"id": "links",
+								"value": [
+									{
+										"title": "Spans and logs",
+										"url": "/d/gs-correlation?var-traceId=${__value.raw}&${__url_time_range}"
+									}
+								]
+							}
+						]
+					}
+				]
+			}
+		}
+	],
+	"refresh": "30s",
+	"schemaVersion": 39,
+	"tags": [
+		"gentlemans-stack"
+	],
+	"templating": {
+		"list": []
+	},
+	"time": {
+		"from": "now-1h",
+		"to": "now"
+	},
+	"title": "Web app",
+	"uid": "gs-web"
+}
