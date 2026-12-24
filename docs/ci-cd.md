@@ -96,7 +96,7 @@ version A requires exists on npm.
 | `changes` and `flutter` | `format-check`, `analyze` and `test` on `tag:platform:flutter` projects, then `generate-check` | Runs only when `apps/todo-mobile`, the design tokens or their generated files, the lockfile, the setup action or `_verify.yml` change. `generate-check` fails on a stale or hand-edited token output; it needs the Dart SDK. |
 | `trail` | `trail check --base origin/main` | Pull requests only. |
 | `stack-sync` | `node scripts/project/sync-from-stack.mjs --check` | Does nothing in the stack itself: only a project synced from the stack has `stack-sync.json`. |
-| `budgets` | `scripts/checks/check-bundle-size.mjs` (sizes, and no chunks that import each other), then Lighthouse CI | Budgets are in `apps/todo-ui/budget.json` and `lighthouserc.json`; the report is uploaded as an artifact. |
+| `budgets` | `scripts/checks/check-bundle-size.mjs` (sizes, and no chunks that import each other), then Lighthouse CI | Budgets are in `apps/todo-ui/budget.json` and `lighthouserc.json`; the report is uploaded as an artifact, and outside pull requests the build's source maps are too. |
 | `gitleaks` | gitleaks over the new commits; the Monday run scans the whole history | `.gitleaks.toml` allow-lists one known false positive by path. `GITLEAKS_VERSION` pins 8.30.1, because the action's default ignores that list. |
 | `audit` | `pnpm audit --prod --audit-level=high` | Fails on a high or critical advisory in production dependencies (`audit-blocking: true`). |
 | `dependency-review` | `actions/dependency-review-action` | Pull requests only; fails on a new high advisory. |

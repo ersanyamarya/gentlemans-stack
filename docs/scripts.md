@@ -31,6 +31,8 @@ and dependencies. |
 |  | [`sync-bundle-dependencies.mjs`](#scriptsdockersync-bundle-dependenciesmjs) | Keep a deployable project's `package.json` dependencies equal to what its build output actually requires. |
 | Project setup | [`init-project.mjs`](#scriptsprojectinit-projectmjs) | Turn a fresh download of the stack into your own project. |
 |  | [`sync-from-stack.mjs`](#scriptsprojectsync-from-stackmjs) | Copy the stack's kit paths into a project that follows the stack. |
+| Error reporting | [`decode-stack.mjs`](#scriptsobservabilitydecode-stackmjs) | Turns a minified production stack back into original files and lines. |
+|  | [`keep-source-maps.mjs`](#scriptsobservabilitykeep-source-mapsmjs) | Moves a web build's source maps out of the public folder, so they are never served. |
 | Flutter | [`build-bundles.mjs`](#scriptsflutterbuild-bundlesmjs) | Build the release store artifacts of a Flutter app. |
 |  | [`build-check.mjs`](#scriptsflutterbuild-checkmjs) | Debug-build every platform a Flutter app has, to prove it still compiles. |
 |  | [`build-release.mjs`](#scriptsflutterbuild-releasemjs) | Build, install and launch a release build of a Flutter app on every connected device. |
@@ -268,6 +270,33 @@ node scripts/project/sync-from-stack.mjs [--check | --dry-run] [--force] [--stac
 ```
 
 **Used by:** the `stack-sync` job of `.github/workflows/_verify.yml` (with `--check`), and you, in a synced project.
+
+## Error reporting
+
+Source maps and stacks for browser errors.
+
+### `scripts/observability/decode-stack.mjs`
+
+Turns a minified production stack back into original files and lines.
+
+Reads a stack from a file or standard input and `--maps <dir>`, the folder of one release's source maps. A frame whose
+map is not there is printed unchanged. Nothing is fetched.
+
+**Used by:** you, by hand, with a stack copied from Grafana.
+
+### `scripts/observability/keep-source-maps.mjs`
+
+Moves a web build's source maps out of the public folder, so they are never served.
+
+Takes the app folder. Every `.map` under `.output/public` goes to `.source-maps/<release>/`, where the release is
+`VITE_RELEASE` or the app's `package.json` version (the same one its error reports carry). It fails when the build made
+no maps, or when one is left anywhere under `.output`.
+
+```bash
+node scripts/observability/keep-source-maps.mjs <app-dir>
+```
+
+**Used by:** the `build` target of a web app.
 
 ## Flutter
 

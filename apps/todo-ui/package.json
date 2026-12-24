@@ -70,12 +70,17 @@
           },
           {
             "env": "VITE_TODO_SERVICE_URL"
-          }
+          },
+          "{workspaceRoot}/scripts/observability/keep-source-maps.mjs"
         ],
         "options": {
-          "command": "NODE_ENV=production vite build",
+          "command": "NODE_ENV=production vite build && node ../../scripts/observability/keep-source-maps.mjs .",
           "cwd": "apps/todo-ui"
-        }
+        },
+        "outputs": [
+          "{projectRoot}/.output",
+          "{projectRoot}/.source-maps"
+        ]
       },
       "docker:build": {
         "command": "node ../../scripts/docker/build-docker-image.mjs todo-ui",

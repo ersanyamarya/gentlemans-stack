@@ -66,6 +66,8 @@ apps/todo-ui/playwright-report/
 # Mutation testing sandboxes (pnpm check:mutations)
 .stryker-tmp/
 **/.output/**
+# source maps moved out of a web build, to decode production stacks
+**/.source-maps/**
 # Fumadocs MDX generated collections (apps/docs)
 **/.source/
 
