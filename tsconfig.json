@@ -52,6 +52,9 @@
       "path": "./libs/cache"
     },
     {
+      "path": "./libs/idempotency"
+    },
+    {
       "path": "./libs/rate-limit"
     },
     {

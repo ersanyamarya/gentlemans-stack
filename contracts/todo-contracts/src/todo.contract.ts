@@ -1,5 +1,10 @@
 import type { AuditProcedureMeta } from "@gentlemans-stack/audit-model";
-import { commonContractErrors, rateLimitContractError, resourceNotFoundContractError } from "@gentlemans-stack/contract-kit/errors";
+import {
+	commonContractErrors,
+	rateLimitContractError,
+	resourceConflictContractError,
+	resourceNotFoundContractError,
+} from "@gentlemans-stack/contract-kit/errors";
 import { todoIdSchema, todoSchema } from "@gentlemans-stack/todo-model";
 import type { WorkspaceIntent } from "@gentlemans-stack/workspace-model";
 import { workspaceIdSchema } from "@gentlemans-stack/workspace-model";
@@ -10,6 +15,8 @@ export type TodoContractMeta = Readonly<{
 	/** What the audit middleware records for this procedure. */
 	audit?: AuditProcedureMeta;
 	cache?: readonly string[];
+	/** The procedure replays its first response when a call repeats an `Idempotency-Key` (`createIdempotencyMiddleware`). */
+	idempotent?: boolean;
 	invalidatesCache?: readonly string[];
 	/** The intent the caller's workspace role must allow (`createRequireIntent` reads it). */
 	intent?: WorkspaceIntent;
@@ -44,13 +51,15 @@ const list = base
 	.output(z.array(todoSchema));
 
 const create = withRateLimit
+	.errors(resourceConflictContractError)
 	.route({
-		description: "Create a todo.",
+		description: "Create a todo. Send an Idempotency-Key header to make retries safe.",
 		method: "POST",
 		path: "/",
 		summary: "Create todo",
 	})
 	.meta({
+		idempotent: true,
 		intent: "todo:create",
 		invalidatesCache: ["todo"],
 		rateLimit: { rules: [{ by: "ip", limit: 30, windowMs: 60_000 }] },

@@ -214,7 +214,7 @@ LOCAL_INFRA/        Docker Compose for local MongoDB, Mongo Express, Redis, Redi
 models/             Browser-safe runtime schemas and inferred types: todo, workspace, audit, app-error
 contracts/          Public oRPC service APIs consumed by services and clients: todo, workspace
 libs/               Foundation packages: configuration, cache, contract-kit, app-errors, request-logger, test-support,
-                     server-setup (transport), auth, email, rate-limit, observability
+                     server-setup (transport), auth, email, rate-limit, idempotency, observability
 connectors/         Isolated infrastructure adapters plus the shared connector-factory contract (MongoDB, Redis, SMTP)
 domains/            Mongoose schemas and repositories, reusable by any service: todo, workspace, audit
 platforms/gcp/auth-firebase  Firebase AuthProvider (firebase-admin or JWKS); core never imports platforms/

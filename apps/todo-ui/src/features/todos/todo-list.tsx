@@ -1,9 +1,9 @@
 import { ActionButton, Badge, Button, EmptyState } from "@gentlemans-stack/design-system";
 import { skipToken, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useCallback, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import { authClient } from "../../lib/auth-client";
 import { iamOrpc } from "../../lib/iam-orpc";
-import { orpc } from "../../lib/orpc";
+import { orpc, todoClient } from "../../lib/orpc";
 import { m } from "../../paraglide/messages.js";
 import { useActiveWorkspace } from "../workspaces/active-workspace";
 
@@ -26,7 +26,21 @@ export const TodoList = () => {
 	};
 	const invalidateTodos = () => queryClient.invalidateQueries({ queryKey: orpc.list.key() });
 
-	const createTodo = useMutation(orpc.create.mutationOptions({ onSuccess: invalidateTodos }));
+	// The last unconfirmed create. Submitting the same todo again reuses its key, so a lost response cannot create it twice.
+	const attempt = useRef<{ fingerprint: string; key: string }>(undefined);
+	const createTodo = useMutation({
+		mutationFn: (input: { title: string; workspaceId: string }) => {
+			const fingerprint = JSON.stringify([input.workspaceId, input.title]);
+			if (attempt.current?.fingerprint !== fingerprint) {
+				attempt.current = { fingerprint, key: crypto.randomUUID() };
+			}
+			return todoClient.create(input, { context: { idempotencyKey: attempt.current.key } });
+		},
+		onSuccess: () => {
+			attempt.current = undefined;
+			return invalidateTodos();
+		},
+	});
 	const completeTodo = useMutation(orpc.complete.mutationOptions({ onSuccess: invalidateTodos }));
 	const deleteTodo = useMutation(orpc.delete.mutationOptions({ onSuccess: invalidateTodos }));
 

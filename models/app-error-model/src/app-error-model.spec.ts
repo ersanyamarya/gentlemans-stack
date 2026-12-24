@@ -58,9 +58,12 @@ describe("public error metadata schemas", () => {
 		expect(resourceConflictReasonSchema.options).toEqual([
 			"already_member",
 			"already_owner",
+			"idempotency_key_invalid",
+			"idempotency_key_reused",
 			"invite_expired",
 			"invite_used",
 			"last_owner",
+			"request_in_progress",
 		]);
 		expect(resourceConflictReasonSchema.safeParse("database_unavailable").success).toBe(false);
 	});

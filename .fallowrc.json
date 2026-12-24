@@ -123,6 +123,7 @@
         "name": "standalone-libs",
         "patterns": [
           "libs/cache/src/**",
+          "libs/idempotency/src/**",
           "libs/rate-limit/src/**",
           "libs/test-support/src/**"
         ]

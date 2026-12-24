@@ -109,7 +109,7 @@ class ApiClient {
 
   /// Create todo
   ///
-  /// Create a todo.
+  /// Create a todo. Send an Idempotency-Key header to make retries safe.
   Future<models.Todo> create({
     Map<String, Object?> extra = const {
       "openapi.servers": [

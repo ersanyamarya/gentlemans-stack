@@ -2,6 +2,7 @@ import { createAuditDomainRepository } from "@gentlemans-stack/audit-domain";
 import { createIamSessionAuthProvider } from "@gentlemans-stack/auth";
 import { createCacheStore } from "@gentlemans-stack/cache/cache-store";
 import { createRedisCacheProvider } from "@gentlemans-stack/cache/redis-cache-provider";
+import { createRedisIdempotencyStore } from "@gentlemans-stack/idempotency/redis-idempotency-store";
 import { createMongoDBConnector } from "@gentlemans-stack/mongodb-connector";
 import { createObservabilityLogPlugin } from "@gentlemans-stack/observability/log-drain";
 import { createRateLimiter } from "@gentlemans-stack/rate-limit/rate-limiter";
@@ -74,6 +75,7 @@ const startTodoService = async () => {
 		corsOrigins: config.trustedOrigins,
 		domains,
 		getHealthData: () => ({ [mongoDbName]: healthCheck(), [redisName]: redisHealthCheck() }),
+		idempotencyStore: createRedisIdempotencyStore(redisConnector.getConnection(), { namespace: "todo-service:idempotency" }),
 		rateLimiter,
 		resolveRole: ({ userId, workspaceId }) => workspaces.findMemberRole({ userId, workspaceId }),
 		serviceName: config.service.name,

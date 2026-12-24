@@ -1,6 +1,7 @@
 import { createDevAuthProvider } from "@gentlemans-stack/auth";
 import { createCacheStore } from "@gentlemans-stack/cache/cache-store";
 import { createMemoryCacheProvider } from "@gentlemans-stack/cache/memory-cache-provider";
+import { createMemoryIdempotencyStore } from "@gentlemans-stack/idempotency/memory-idempotency-store";
 import { createMemoryRateLimitProvider } from "@gentlemans-stack/rate-limit/memory-rate-limit-provider";
 import { createRateLimiter } from "@gentlemans-stack/rate-limit/rate-limiter";
 import { createDependencyDouble } from "@gentlemans-stack/test-support";
@@ -82,6 +83,7 @@ const createApp = (todo: ReturnType<typeof createTodoDouble> = createTodoDouble(
 		corsOrigins: [ORIGIN],
 		domains: { audit, todo } as unknown as TodoServiceDomains,
 		getHealthData: undefined,
+		idempotencyStore: createMemoryIdempotencyStore(),
 		rateLimiter: createRateLimiter(createMemoryRateLimitProvider()),
 		resolveRole: async ({ userId, workspaceId }) => ROLES[`${userId}:${workspaceId}`],
 		serviceName: "todo-service",
@@ -91,6 +93,61 @@ const createApp = (todo: ReturnType<typeof createTodoDouble> = createTodoDouble(
 const errorCode = async (response: Response) => (await response.json()) as { code: string; data: { cause?: string } };
 
 describe("todo-service HTTP service", () => {
+	describe("Idempotency-Key on create", () => {
+		const keyedPost = (title: string, userId = "member-1") => {
+			const request = authedPost(createBody(title), userId);
+			request.headers.set("idempotency-key", "key-1");
+			return request;
+		};
+
+		it("creates once and replays the response to a retry", async () => {
+			const todo = createTodoDouble();
+			todo.create.mockResolvedValue(todoFixture());
+			const app = createApp(todo);
+
+			const first = await app.fetch(keyedPost("Write plan"));
+			const retry = await app.fetch(keyedPost("Write plan"));
+
+			expect(retry.status).toBe(200);
+			expect(await retry.json()).toEqual(await first.json());
+			expect(todo.create).toHaveBeenCalledTimes(1);
+		});
+
+		it("answers 409 to a key reused for another todo", async () => {
+			const todo = createTodoDouble();
+			todo.create.mockResolvedValue(todoFixture());
+			const app = createApp(todo);
+			await app.fetch(keyedPost("Write plan"));
+
+			const response = await app.fetch(keyedPost("Another"));
+
+			expect(response.status).toBe(409);
+			expect(await errorCode(response)).toMatchObject({ code: "RESOURCE_CONFLICT", data: { cause: "idempotency_key_reused" } });
+		});
+
+		it("keeps each user's keys apart", async () => {
+			const todo = createTodoDouble();
+			todo.create.mockResolvedValue(todoFixture());
+			const app = createApp(todo);
+
+			await app.fetch(keyedPost("Write plan", "member-1"));
+			await app.fetch(keyedPost("Write plan", "member-2"));
+
+			expect(todo.create).toHaveBeenCalledTimes(2);
+		});
+
+		it("checks permission before replaying", async () => {
+			const todo = createTodoDouble();
+			todo.create.mockResolvedValue(todoFixture());
+			const app = createApp(todo);
+			await app.fetch(keyedPost("Write plan"));
+
+			const response = await app.fetch(keyedPost("Write plan", "viewer-1"));
+
+			expect(response.status).toBe(403);
+		});
+	});
+
 	it("serves service metadata from the health route", async () => {
 		const app = createApp();
 		const response = await app.fetch(new Request("http://localhost/"));
