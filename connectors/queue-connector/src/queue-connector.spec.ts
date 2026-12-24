@@ -14,6 +14,7 @@ const mocks = vi.hoisted(() => {
 		closed: [] as string[],
 		info: vi.fn(async () => ""),
 		redis,
+		trace: { active: "active" as unknown },
 		workers: [] as { handlers: Record<string, Handler>; options: unknown; run: Handler }[],
 	};
 });
@@ -65,7 +66,18 @@ vi.mock("bullmq", () => ({
 }));
 
 vi.mock("@opentelemetry/api", () => ({
-	context: { active: () => "active", with: (_context: unknown, run: () => unknown) => run() },
+	context: {
+		active: () => mocks.trace.active,
+		with: (active: unknown, run: () => unknown) => {
+			const outer = mocks.trace.active;
+			mocks.trace.active = active;
+			try {
+				return run();
+			} finally {
+				mocks.trace.active = outer;
+			}
+		},
+	},
 	propagation: {
 		extract: (_context: unknown, carrier: unknown) => carrier,
 		inject: (_context: unknown, carrier: Record<string, string>) => {
@@ -134,16 +146,21 @@ describe("createQueueConnector", () => {
 
 	it("reports a failure and says when no retry follows", async () => {
 		const { queue } = await setup();
-		const onFailed = vi.fn();
+		const traces: unknown[] = [];
+		const onFailed = vi.fn((_failure: unknown) => {
+			traces.push(mocks.trace.active);
+		});
 		queue.process(vi.fn(), onFailed);
 		const error = new Error("down");
+		const requestTrace = { traceparent: "from-the-request" };
 		const fail = (attemptsMade: number) =>
-			mocks.workers[0]?.handlers.failed?.({ attemptsMade, data: { data: { to: "a" } }, timestamp: 5 }, error);
+			mocks.workers[0]?.handlers.failed?.({ attemptsMade, data: { data: { to: "a" }, trace: requestTrace }, timestamp: 5 }, error);
 
 		fail(2);
 		fail(3);
 		mocks.workers[0]?.handlers.failed?.(undefined, error);
 
+		expect(traces).toEqual([requestTrace, requestTrace]);
 		expect(onFailed.mock.calls.map(([failure]) => failure)).toEqual([
 			{ attempt: 2, data: { to: "a" }, enqueuedAt: 5, error, final: false },
 			{ attempt: 3, data: { to: "a" }, enqueuedAt: 5, error, final: true },
