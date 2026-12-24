@@ -13,6 +13,14 @@ const createWorkspaceTree = () => {
 };
 
 const readJson = (tree, path) => JSON.parse(tree.read(path, "utf8"));
+const ERROR_SCREEN = "src/features/errors/error-screen.tsx";
+const ERROR_MESSAGE_KEYS = ["error_screen_title", "error_screen_description", "error_screen_retry", "error_screen_home"];
+
+const filesUnder = (tree, dir) =>
+	tree.children(dir).flatMap((name) => {
+		const path = `${dir}/${name}`;
+		return tree.isFile(path) ? [path] : filesUnder(tree, path);
+	});
 const isMissingDesignSystemNameError = (error) => error instanceof Error && error.message.includes("--createDesignSystem=<name>");
 
 const addExistingDesignSystem = (tree) => {
@@ -70,6 +78,73 @@ describe("deployableWebAppGenerator", () => {
 		assert.ok(!readJson(tree, `${root}/tsconfig.app.json`).references.some(({ path }) => path.includes("observability")));
 		assert.ok(!(rootRoute.includes("observability") || rootRoute.includes("useEffect")));
 		assert.ok(!tree.read(`${root}/README.md`, "utf8").includes("VITE_OTEL"));
+	});
+
+	it("adds the error screen, error queue, release and source-map wiring with --observability=otel", async () => {
+		const tree = createWorkspaceTree();
+		await deployableWebAppGenerator(tree, { name: "customer-portal" });
+		const root = "apps/customer-portal";
+		const rootRoute = tree.read(`${root}/src/routes/__root.tsx`, "utf8");
+		const router = tree.read(`${root}/src/router.tsx`, "utf8");
+		const viteConfig = tree.read(`${root}/vite.config.mts`, "utf8");
+		const { build } = readJson(tree, `${root}/package.json`).nx.targets;
+		const observability = tree.read(`${root}/src/lib/observability.ts`, "utf8");
+
+		assert.ok(tree.exists(`${root}/${ERROR_SCREEN}`));
+		assert.ok(rootRoute.includes("shellComponent") && rootRoute.includes("ERROR_QUEUE_SCRIPT"));
+		assert.ok(router.includes("defaultErrorComponent") && router.includes("defaultOnCatch"));
+		assert.ok(viteConfig.includes('sourcemap: "hidden"') && viteConfig.includes("VITE_RELEASE"));
+		assert.ok(build.options.command.includes("keep-source-maps.mjs"));
+		assert.ok(build.outputs.includes("{projectRoot}/.source-maps"));
+		assert.ok(observability.includes("serviceVersion: import.meta.env.VITE_RELEASE"));
+	});
+
+	it("ships the error screen without telemetry with --observability=none", async () => {
+		const tree = createWorkspaceTree();
+		await deployableWebAppGenerator(tree, { name: "customer-portal", observability: "none" });
+		const root = "apps/customer-portal";
+		const rootRoute = tree.read(`${root}/src/routes/__root.tsx`, "utf8");
+		const router = tree.read(`${root}/src/router.tsx`, "utf8");
+		const viteConfig = tree.read(`${root}/vite.config.mts`, "utf8");
+		const { build } = readJson(tree, `${root}/package.json`).nx.targets;
+
+		assert.ok(tree.exists(`${root}/${ERROR_SCREEN}`));
+		assert.ok(rootRoute.includes("shellComponent"));
+		assert.ok(router.includes("defaultErrorComponent"));
+		assert.ok(!filesUnder(tree, root).some((file) => tree.read(file, "utf8").includes("@gentlemans-stack/observability")));
+		assert.ok(!router.includes("defaultOnCatch"));
+		assert.ok(!rootRoute.includes("ERROR_QUEUE_SCRIPT"));
+		assert.ok(!viteConfig.includes("sourcemap"));
+		assert.equal(build.options.command, "NODE_ENV=production vite build");
+		assert.equal(build.outputs, undefined);
+	});
+
+	it("gives both router templates and every locale the error screen messages", async () => {
+		const localized = createWorkspaceTree();
+		addExistingDesignSystem(localized);
+		localized.write(
+			"ui-libs/design-system/src/index.ts",
+			'export { createLocalizedRouter } from "./router/create-localized-router";\n'
+		);
+		await deployableWebAppGenerator(localized, { designSystem: "design-system", name: "localized-app" });
+		const plain = createWorkspaceTree();
+		await deployableWebAppGenerator(plain, { name: "plain-app" });
+
+		for (const [tree, root] of [
+			[localized, "apps/localized-app"],
+			[plain, "apps/plain-app"],
+		]) {
+			const router = tree.read(`${root}/src/router.tsx`, "utf8");
+			assert.ok(router.includes("defaultErrorComponent"));
+			for (const locale of readJson(tree, `${root}/project.inlang/settings.json`).locales) {
+				const messages = readJson(tree, `${root}/messages/${locale}.json`);
+				for (const key of ERROR_MESSAGE_KEYS) {
+					assert.equal(typeof messages[key], "string", `${root} ${locale} is missing ${key}`);
+				}
+			}
+		}
+		assert.ok(localized.read("apps/localized-app/src/router.tsx", "utf8").includes("createLocalizedRouter"));
+		assert.ok(!plain.read("apps/plain-app/src/router.tsx", "utf8").includes("createLocalizedRouter"));
 	});
 
 	it("does not fail the test target before any spec exists", async () => {

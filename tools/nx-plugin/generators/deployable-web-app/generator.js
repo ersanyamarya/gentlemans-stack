@@ -317,6 +317,31 @@ ${forDesignSystem ? "\t\tfont-family: var(--font-sans);\n" : ""}		margin: 0;
 }
 `;
 
+// With telemetry, the build also moves its source maps out of the public folder, and the values it bakes into the bundle
+// are cache inputs, so a new one rebuilds.
+const createBuildTarget = (projectRoot, usesOtel) => ({
+	dependsOn: ["generate-i18n", "^build"],
+	...(usesOtel
+		? {
+				inputs: [
+					"production",
+					"^production",
+					{ externalDependencies: ["vite"] },
+					{ dependentTasksOutputFiles: "**/*", transitive: true },
+					{ env: "VITE_API_ORIGINS" },
+					{ env: "VITE_OTEL_COLLECTOR_URL" },
+					{ env: "VITE_RELEASE" },
+					"{workspaceRoot}/scripts/observability/keep-source-maps.mjs",
+				],
+				outputs: ["{projectRoot}/.output", "{projectRoot}/.source-maps"],
+			}
+		: {}),
+	options: {
+		command: `NODE_ENV=production vite build${usesOtel ? " && node ../../scripts/observability/keep-source-maps.mjs ." : ""}`,
+		cwd: projectRoot,
+	},
+});
+
 const createAppPackage = ({ designSystem, projectName, projectRoot, usesOtel }) => ({
 	dependencies: {
 		...(designSystem ? { [designSystem.packageName]: "workspace:*" } : {}),
@@ -340,10 +365,7 @@ const createAppPackage = ({ designSystem, projectName, projectRoot, usesOtel }) 
 	nx: {
 		name: projectName,
 		targets: {
-			build: {
-				dependsOn: ["generate-i18n", "^build"],
-				options: { command: "NODE_ENV=production vite build", cwd: projectRoot },
-			},
+			build: createBuildTarget(projectRoot, usesOtel),
 			"docker:build": {
 				command: `node ../../scripts/docker/build-docker-image.mjs ${projectName}`,
 				dependsOn: ["build"],
@@ -382,7 +404,7 @@ const createAppPackage = ({ designSystem, projectName, projectRoot, usesOtel }) 
 	version: "0.0.1",
 });
 
-const createViteConfig = ({ baseLocale, designSystem, locales, projectName }) => {
+const createViteConfig = ({ baseLocale, designSystem, locales, projectName, usesOtel }) => {
 	const localized = locales
 		.filter((locale) => locale !== baseLocale)
 		.map((locale) => `["${locale}", "/${locale}/:path(.*)?"]`)
@@ -402,7 +424,15 @@ import { tanstackStart } from "@tanstack/react-start/plugin/vite";
 import viteReact from "@vitejs/plugin-react";
 import { nitro } from "nitro/vite";
 import { defineConfig } from "vite";
+${
+	usesOtel
+		? `import packageJson from "./package.json" with { type: "json" };
 
+// Which release an error report came from. A deploy sets it to the commit SHA; otherwise it is the package version.
+process.env.VITE_RELEASE ||= packageJson.version;
+`
+		: ""
+}
 export default defineConfig({
 	cacheDir: "../../node_modules/.vite/apps/${projectName}",
 	plugins: [
@@ -421,7 +451,13 @@ export default defineConfig({
 		viteReact(),
 		tailwindcss(),
 		nitro({ preset: "node-server" }),
-	],${alias}
+	],${
+		usesOtel
+			? `
+	// Hidden maps decode production stacks. The build moves them out of the public folder (keep-source-maps.mjs).
+	environments: { client: { build: { sourcemap: "hidden" } } },`
+			: ""
+	}${alias}
 	root: import.meta.dirname,
 	server: { host: "localhost", port: 4200 },
 });
@@ -438,17 +474,24 @@ const createRootRoute = (designSystem, shellExports, projectName, usesOtel) => {
 		? "\n\t\t\t{/* biome-ignore lint/security/noDangerouslySetInnerHtml: fixed first-party script constant, never user input */}\n\t\t\t<script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />"
 		: "";
 	const bodyChildren = hasTheme
-		? "\n\t\t\t<ThemeProvider storageKey={THEME_STORAGE_KEY}>\n\t\t\t\t<Outlet />\n\t\t\t</ThemeProvider>\n\t\t\t<Scripts />\n\t\t"
-		: "\n\t\t\t<Outlet />\n\t\t\t<Scripts />\n\t\t";
+		? "\n\t\t\t<ThemeProvider storageKey={THEME_STORAGE_KEY}>\n\t\t\t\t{children}\n\t\t\t</ThemeProvider>\n\t\t\t<Scripts />\n\t\t"
+		: "\n\t\t\t{children}\n\t\t\t<Scripts />\n\t\t";
+	const errorQueueImport = usesOtel ? 'import { ERROR_QUEUE_SCRIPT } from "@gentlemans-stack/observability/web-errors";\n' : "";
+	const errorQueueHead = usesOtel
+		? "\n\t\t\t{/* First, so an error thrown before any module runs is kept until OpenTelemetry loads. */}\n\t\t\t{/* biome-ignore lint/security/noDangerouslySetInnerHtml: fixed first-party script constant, never user input */}\n\t\t\t<script dangerouslySetInnerHTML={{ __html: ERROR_QUEUE_SCRIPT }} />"
+		: "";
 
 	return `/// <reference types="vite/client" />
 import "${designSystem ? `${designSystem.packageName}/styles.css` : "../styles.css"}";
-${themeImport}import { createRootRoute, HeadContent, Outlet, Scripts } from "@tanstack/react-router";
-${usesOtel ? 'import { useEffect } from "react";\nimport { startBrowserObservability } from "../lib/observability";\n' : ""}import { getLocale } from "../paraglide/runtime.js";
+${themeImport}${errorQueueImport}import { createRootRoute, HeadContent, Scripts } from "@tanstack/react-router";
+import type { ReactNode } from "react";${usesOtel ? '\nimport { useEffect } from "react";' : ""}
+${usesOtel ? 'import { startBrowserObservability } from "../lib/observability";\n' : ""}import { getLocale } from "../paraglide/runtime.js";
 ${themeConstants}
-const RootComponent = () ${usesOtel ? "=> {\n\tuseEffect(() => {\n\t\tstartBrowserObservability().catch(() => undefined);\n\t}, []);\n\n\treturn (" : "=> ("}
+// The document is the shell, not the root route's component: an error screen replaces the component, and it still needs
+// \`<html>\`, the styles and the scripts.
+const RootDocument = ({ children }: { children: ReactNode }) ${usesOtel ? "=> {\n\tuseEffect(() => {\n\t\tstartBrowserObservability().catch(() => undefined);\n\t}, []);\n\n\treturn (" : "=> ("}
 	<html lang={getLocale()}${hasTheme ? " suppressHydrationWarning" : ""}>
-		<head>
+		<head>${errorQueueHead}
 			<HeadContent />${themeHead}
 		</head>
 		<body>${bodyChildren}</body>
@@ -456,7 +499,6 @@ const RootComponent = () ${usesOtel ? "=> {\n\tuseEffect(() => {\n\t\tstartBrows
 ${usesOtel ? "\t);\n};" : ");"}
 
 export const Route = createRootRoute({
-	component: RootComponent,
 	head: () => ({
 		meta: [
 			{ charSet: "utf-8" },
@@ -465,9 +507,39 @@ export const Route = createRootRoute({
 			{ title: "Generated web app" },
 		],
 	}),
+	shellComponent: RootDocument,
 });
 `;
 };
+
+/** Plain Tailwind, so it works with and without a design system. The error is reported, never shown. */
+const createErrorScreen = () => `import type { ErrorComponentProps } from "@tanstack/react-router";
+import { Link, useRouter } from "@tanstack/react-router";
+import { m } from "../../paraglide/messages.js";
+
+export const ErrorScreen = ({ reset }: ErrorComponentProps) => {
+	const router = useRouter();
+	const retry = () => {
+		reset();
+		router.invalidate();
+	};
+
+	return (
+		<main className="mx-auto flex min-h-screen max-w-md flex-col justify-center gap-6 px-6 py-16">
+			<h1 className="text-3xl font-bold tracking-tight">{m.error_screen_title()}</h1>
+			<p>{m.error_screen_description()}</p>
+			<div className="flex gap-4">
+				<button className="rounded-md border px-4 py-2" onClick={retry} type="button">
+					{m.error_screen_retry()}
+				</button>
+				<Link className="px-4 py-2 underline" to="/">
+					{m.error_screen_home()}
+				</Link>
+			</div>
+		</main>
+	);
+};
+`;
 
 const createObservability = (
 	projectName
@@ -491,7 +563,13 @@ export const startBrowserObservability = async (): Promise<void> => {
 		return;
 	}
 	const { initWebObservability } = await import("@gentlemans-stack/observability/web");
-	initWebObservability({ apiOrigins: API_ORIGINS, collectorUrl, dev: import.meta.env.DEV, serviceName: "${projectName}" });
+	initWebObservability({
+		apiOrigins: API_ORIGINS,
+		collectorUrl,
+		dev: import.meta.env.DEV,
+		serviceName: "${projectName}",
+		serviceVersion: import.meta.env.VITE_RELEASE,
+	});
 };
 `;
 
@@ -563,14 +641,21 @@ export const Route = createFileRoute("/")({ component: HomePage });
 `;
 };
 
-const createRouter = (designSystem, shellExports) => {
+const createRouter = (designSystem, shellExports, usesOtel) => {
+	const reportImport = usesOtel ? 'import { reportBrowserError } from "@gentlemans-stack/observability/web-errors";\n' : "";
+	// The router calls `defaultOnCatch` only where there is an error component, so the two go together.
+	const errorOptions = `defaultErrorComponent: ErrorScreen,${
+		usesOtel ? '\n\t\tdefaultOnCatch: (error) => reportBrowserError(error, { kind: "render" }),' : ""
+	}`;
 	if (shellExports.has("createLocalizedRouter")) {
 		return `import { createLocalizedRouter } from "${designSystem.packageName}";
+${reportImport}import { ErrorScreen } from "./features/errors/error-screen";
 import { deLocalizeUrl, localizeUrl } from "./paraglide/runtime.js";
 import { routeTree } from "./routeTree.gen";
 
 export const getRouter = () =>
 	createLocalizedRouter({
+		${errorOptions}
 		defaultPreload: "intent",
 		deLocalizeUrl,
 		localizeUrl,
@@ -587,12 +672,14 @@ declare module "@tanstack/react-router" {
 `;
 	}
 
-	return `import { createRouter } from "@tanstack/react-router";
+	return `${reportImport}import { createRouter } from "@tanstack/react-router";
+import { ErrorScreen } from "./features/errors/error-screen";
 import { deLocalizeUrl, localizeUrl } from "./paraglide/runtime.js";
 import { routeTree } from "./routeTree.gen";
 
 export const getRouter = () =>
 	createRouter({
+		${errorOptions}
 		defaultPreload: "intent",
 		rewrite: {
 			input: ({ url }) => deLocalizeUrl(url),
@@ -676,12 +763,20 @@ const createSettings = (baseLocale, locales) => ({
 const localeMessages = (locale) => {
 	const translations = {
 		de: {
+			error_screen_description: "Diese Seite konnte nicht angezeigt werden. Versuche es erneut oder geh zurück zur Startseite.",
+			error_screen_home: "Zur Startseite",
+			error_screen_retry: "Erneut versuchen",
+			error_screen_title: "Etwas ist schiefgelaufen",
 			home_description: "Routing, serverseitiges Rendering, Tailwind CSS und Paraglide sind einsatzbereit.",
 			home_eyebrow: "Bereit zum Entwickeln",
 			home_title: "Deine neue Web-App startet hier.",
 			locale_navigation: "Sprache auswählen",
 		},
 		en: {
+			error_screen_description: "This page could not be shown. Try again, or go back to the start.",
+			error_screen_home: "Go to the start page",
+			error_screen_retry: "Try again",
+			error_screen_title: "Something went wrong",
 			home_description: "Routing, server rendering, Tailwind CSS, and Paraglide are ready for your product.",
 			home_eyebrow: "Ready to build",
 			home_title: "Your new web app starts here.",
@@ -719,13 +814,14 @@ const createWebApp = (tree, options, designSystem) => {
 	writeJson(tree, `${projectRoot}/package.json`, createAppPackage({ designSystem, projectName, projectRoot, usesOtel }));
 	writeJson(tree, `${projectRoot}/tsconfig.json`, createProjectTsConfig([{ path: "./tsconfig.app.json" }]));
 	writeJson(tree, `${projectRoot}/tsconfig.app.json`, createTsConfig(designSystem, usesOtel));
-	tree.write(`${projectRoot}/vite.config.mts`, createViteConfig({ baseLocale, designSystem, locales, projectName }));
+	tree.write(`${projectRoot}/vite.config.mts`, createViteConfig({ baseLocale, designSystem, locales, projectName, usesOtel }));
 	tree.write(
 		`${projectRoot}/vitest.config.mts`,
 		`import { defineConfig } from "vitest/config";\n\nexport default defineConfig({ cacheDir: "../../node_modules/.vite/apps/${projectName}/test", root: import.meta.dirname, test: { environment: "node", include: ["src/**/*.spec.ts"] } });\n`
 	);
 	const shellExports = designSystemShellExports(tree, designSystem);
-	tree.write(`${projectRoot}/src/router.tsx`, createRouter(designSystem, shellExports));
+	tree.write(`${projectRoot}/src/router.tsx`, createRouter(designSystem, shellExports, usesOtel));
+	tree.write(`${projectRoot}/src/features/errors/error-screen.tsx`, createErrorScreen());
 	tree.write(
 		`${projectRoot}/src/server.ts`,
 		'import handler from "@tanstack/react-start/server-entry";\nimport { paraglideMiddleware } from "./paraglide/server.js";\n\nexport default { fetch: (request: Request): Promise<Response> => paraglideMiddleware(request, () => handler.fetch(request)) };\n'
@@ -750,7 +846,7 @@ const createWebApp = (tree, options, designSystem) => {
 	tree.write(`${projectRoot}/.dockerignore`, "dist\nnode_modules\nout-tsc\n");
 	tree.write(
 		`${projectRoot}/README.md`,
-		`# @gentlemans-stack/${projectName}\n\nGenerated TanStack Start SSR application with Paraglide URL localization, Tailwind CSS v4, Vitest, and Nitro's standalone Node server output.\n\n- Locales: ${locales.join(", ")} (base: ${baseLocale})\n- Design system: ${designSystem?.packageName ?? "app-local neutral theme"}\n${usesOtel ? "- Telemetry: browser traces, web vitals and error spans go to `VITE_OTEL_COLLECTOR_URL` (development defaults to `http://localhost:4318`; set it empty to turn off). List your API origins in `VITE_API_ORIGINS` (comma separated) so only they get a `traceparent` header.\\n" : ""}\n## Commands\n\n- \`pnpm nx dev ${projectName}\` — run locally.\n- \`pnpm nx test ${projectName}\` — run tests.\n- \`pnpm nx typecheck ${projectName}\` — type-check the app.\n- \`pnpm nx build ${projectName}\` — build the Nitro output.\n- \`pnpm nx docker:build ${projectName}\` — build the runtime image.\n`
+		`# @gentlemans-stack/${projectName}\n\nGenerated TanStack Start SSR application with Paraglide URL localization, Tailwind CSS v4, Vitest, and Nitro's standalone Node server output.\n\n- Locales: ${locales.join(", ")} (base: ${baseLocale})\n- Design system: ${designSystem?.packageName ?? "app-local neutral theme"}\n${usesOtel ? "- Telemetry: browser traces, web vitals and errors (as log records) go to `VITE_OTEL_COLLECTOR_URL` (development defaults to `http://localhost:4318`; set it empty to turn off). Add this app's origin to the Collector's CORS list. List your API origins in `VITE_API_ORIGINS` (comma separated) so only they get a `traceparent` header. `VITE_RELEASE` names the release in error reports; the build keeps source maps in `.source-maps/<release>/` for `scripts/observability/decode-stack.mjs`.\\n" : ""}\n## Commands\n\n- \`pnpm nx dev ${projectName}\` — run locally.\n- \`pnpm nx test ${projectName}\` — run tests.\n- \`pnpm nx typecheck ${projectName}\` — type-check the app.\n- \`pnpm nx build ${projectName}\` — build the Nitro output.\n- \`pnpm nx docker:build ${projectName}\` — build the runtime image.\n`
 	);
 	addRootTypeScriptReference(tree, projectRoot);
 };

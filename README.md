@@ -100,7 +100,8 @@ Callers are authenticated through `iam-service` sessions; the todo-service READM
 (`admin` / `admin`). Services send traces, metrics and logs to the Collector with no setup; open Grafana, Explore, and pick
 Tempo (traces), Loki (logs) or Prometheus (metrics). A click in todo-ui shows up as one trace from the browser through the
 service into Mongo. Optional env vars: `OTEL_EXPORTER_OTLP_ENDPOINT`, `OTEL_SDK_DISABLED=true` (off) and, for todo-ui,
-`VITE_OTEL_COLLECTOR_URL`. See [libs/observability](libs/observability/README.md) and [LOCAL_INFRA](LOCAL_INFRA/README.md).
+`VITE_OTEL_COLLECTOR_URL` and `VITE_RELEASE` (the release named in error reports). Web app and service errors are on the
+Errors dashboard; [docs/observability.md](docs/observability.md#errors) explains them. See [libs/observability](libs/observability/README.md) and [LOCAL_INFRA](LOCAL_INFRA/README.md).
 
 ## Starting a product
 

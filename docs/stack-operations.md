@@ -16,7 +16,7 @@ How the stack is watched once it runs, and how it stays free of any one cloud. E
   a service loads it as a second esbuild entry, `src/instrument.ts`. Every signal goes through a Collector, never straight
   to a backend.
 - Why we chose it. OpenTelemetry is vendor-neutral, so traces, metrics and logs leave an app in one format (OTLP) and the
-  backend can change without touching service code. The Collector is where query strings are stripped from spans, memory
+  backend can change without touching service code. The Collector is where query strings are stripped from spans and logs, memory
   is limited and the exporter is chosen, so switching from local Grafana to Google Cloud or Grafana Cloud is a Collector
   config change. The browser holds no secret and sends `traceparent` only to your own API origins, and URLs lose their
   queries and fragments before export, since invite links carry a token.
@@ -24,8 +24,8 @@ How the stack is watched once it runs, and how it stays free of any one cloud. E
   SDK with no Collector.
 - Trade-off. Instrumentations are listed explicitly, not `auto-instrumentations-node`, because
   `sync-bundle-dependencies.mjs` only sees real `require()` calls. Only http, undici, mongodb and ioredis are used, with
-  one server span per procedure, named by route. Browser errors reach the logs with minified stacks, and source map
-  decoding is not built. Tests set `OTEL_SDK_DISABLED=true`, which makes every API a no-op. The generators instrument new
+  one server span per procedure, named by route. Browser errors are log records through the same Collector, not a
+  vendor SDK: no second vendor and no account to create, at the price of no issue grouping. Tests set `OTEL_SDK_DISABLED=true`, which makes every API a no-op. The generators instrument new
   projects unless `--observability=none`.
 - Status. Built.
 

@@ -140,12 +140,12 @@ in the services, how to see one and how to change the backend; and every full ga
 
 | Done | Task | Model |
 |---|---|---|
-| [ ] | 5.1 Update `tools/nx-plugin/generators/deployable-web-app/generator.js`: always generate a translated error screen and a `shellComponent` root. With `--observability=otel`, also add the queue script, `defaultOnCatch`, the release, hidden maps and the build inputs. Cover both router templates (with and without `createLocalizedRouter`) and an app without a design system. | claude-agent/sonnet |
-| [ ] | 5.2 Extend `generator.spec.js`: the pieces above exist with `otel`, and `none` has the error screen but no import from the observability package. | claude-agent/haiku |
-| [ ] | 5.3 Generate an app in a scratch copy of the repo, build it, throw an error, then delete the copy. | claude-agent/sonnet |
-| [ ] | 5.4 Update `docs/observability.md`: how an error travels in the web app and in the services, how to see one, what is removed, what can still be lost, how to decode a stack, and how to send errors to another backend by editing only the Collector. Correct the line saying the Collector strips traces only. Update `docs/stack-operations.md` with why there is no Sentry SDK. | claude-agent/sonnet |
-| [ ] | 5.5 Update the reference docs: `libs/observability/README.md` (the new subpath), `README.md` (`VITE_RELEASE`), `docs/generators.md`, `docs/ci-cd.md`, the "Error reporting" entry in `docs/backlog.md` (delete it), and `docs/scripts.md` through `pnpm docs:scripts`. | claude-agent/haiku |
-| [ ] | 5.6 Add short entries to `docs/learnings.md` for the traps hit on the way, such as `defaultOnCatch` needing an error component. | claude-agent/haiku |
+| [x] | 5.1 Update `tools/nx-plugin/generators/deployable-web-app/generator.js`: always generate a translated error screen and a `shellComponent` root. With `--observability=otel`, also add the queue script, `defaultOnCatch`, the release, hidden maps and the build inputs. Cover both router templates (with and without `createLocalizedRouter`) and an app without a design system. | claude-agent/sonnet |
+| [x] | 5.2 Extend `generator.spec.js`: the pieces above exist with `otel`, and `none` has the error screen but no import from the observability package. | claude-agent/haiku |
+| [x] | 5.3 Generate an app in a scratch copy of the repo, build it, throw an error, then delete the copy. | claude-agent/sonnet |
+| [x] | 5.4 Update `docs/observability.md`: how an error travels in the web app and in the services, how to see one, what is removed, what can still be lost, how to decode a stack, and how to send errors to another backend by editing only the Collector. Correct the line saying the Collector strips traces only. Update `docs/stack-operations.md` with why there is no Sentry SDK. | claude-agent/sonnet |
+| [x] | 5.5 Update the reference docs: `libs/observability/README.md` (the new subpath), `README.md` (`VITE_RELEASE`), `docs/generators.md`, `docs/ci-cd.md`, the "Error reporting" entry in `docs/backlog.md` (delete it), and `docs/scripts.md` through `pnpm docs:scripts`. | claude-agent/haiku |
+| [x] | 5.6 Add short entries to `docs/learnings.md` for the traps hit on the way, such as `defaultOnCatch` needing an error component. | claude-agent/haiku |
 | [ ] | 5.7 Run every full gate, fill the pull request template with the output of `pnpm review:focus`, and ask the user before each commit, the push and the pull request. Ask whether to delete this plan file in the last commit, as earlier plans were. | claude-agent/sonnet |
 
 ## Out of scope

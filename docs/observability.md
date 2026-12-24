@@ -22,17 +22,37 @@ metrics. Locally all three land in Grafana, where a log line links to its trace.
   active span's `traceId` and `spanId`.
 - The browser (`apps/todo-ui`) sends document load and fetch spans and Core Web Vitals, and passes `traceparent` only
   to the API origins, so one trace runs from a click to the database.
-- Browser errors are log records, not spans, so the 10% trace sampling never drops them. That covers uncaught errors,
-  rejected promises and render crashes, which also show the user an error screen. Find them in Grafana, Explore, Loki:
-  `{service_name="todo-ui"}`. A record holds the type, message, stack (minified in production), page path with ids
-  masked, release (`VITE_RELEASE`, or the package version) and the latest API request's trace id. A page sends at most
-  20, and ad blockers and a dead network still lose some.
-- Grafana has an **Errors** dashboard for web app and service errors, with an alert for a spike in each
-  ([LOCAL_INFRA](../LOCAL_INFRA/README.md)).
-- Secrets are removed in the browser: URL credentials, queries and fragments, tokens and `password=` style pairs. It
-  works by pattern, so it misses some, such as a token inside a URL path or in plain prose.
 - The Collector in `LOCAL_INFRA` strips credential headers and query strings from traces and logs, then forwards everything
   to Grafana LGTM (Tempo for traces, Loki for logs, Prometheus for metrics).
+
+### Errors
+
+Errors in the web app and in the services are OTLP log records. They go to the Collector like everything else, and trace
+sampling never drops them.
+
+| | Web app | Services |
+| --- | --- | --- |
+| What is caught | Uncaught errors, rejected promises, render crashes (with an error screen), errors before the app has loaded | Errors thrown by a procedure, and crashes of the process |
+| What a record holds | Type, message, stack (minified in production), page path with ids masked, release, latest API request's trace id | Error code, message, procedure, status, code location, the request's trace id |
+| Grafana label that marks it | `error_kind` | `severity_text="ERROR"`, without `error_kind` |
+
+- See one: run `pnpm infra:up`, open the **Errors** dashboard at `http://localhost:9300/d/gs-errors` (`admin` / `admin`).
+- Be told: two alerts fire on more than 10 errors in 5 minutes. Add where they are delivered yourself
+  ([LOCAL_INFRA](../LOCAL_INFRA/README.md)).
+- Follow one: click the trace id in "Last request before an error" to see the service's log lines for that request. It is
+  the latest request, not necessarily the cause, and its trace is usually not stored in production (10% sampling).
+- Read a production stack: the build moves hidden source maps to `apps/todo-ui/.source-maps/<release>/`, never serving
+  them, and CI keeps them as an artifact. Copy the stack from Grafana into
+  `node scripts/observability/decode-stack.mjs --maps apps/todo-ui/.source-maps/<release>`.
+- Turn it on in production: build the web app with `VITE_OTEL_COLLECTOR_URL` (unset, nothing is sent), set
+  `VITE_RELEASE` to the commit SHA, and add the app's origin to the Collector's CORS list.
+- Secrets: the browser removes URL credentials, queries and fragments, tokens and `password=` style pairs, and the
+  Collector removes the URL parts again from every log. Both work by pattern: a token inside a URL path or written in
+  plain words gets through. Do not put secrets or personal data in error messages.
+- What can be lost: a page sends at most 20 errors, ad blockers and a dead network drop some, and Loki keeps one copy of
+  identical lines from the same millisecond. Errors during the server render and in the Flutter app are not reported.
+- What it is not: there is no issue grouping or assigning, as in Sentry. Send logs to another backend by changing the
+  `logs` pipeline's exporter in the Collector config; the apps do not change.
 
 ## Why it's this way
 
