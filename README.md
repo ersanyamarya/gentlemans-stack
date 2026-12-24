@@ -98,10 +98,12 @@ Callers are authenticated through `iam-service` sessions; the todo-service READM
 
 `pnpm infra:up` also starts the Collector (OTLP on `localhost:4318`) and Grafana on `http://localhost:9300`
 (`admin` / `admin`). Services send traces, metrics and logs to the Collector with no setup; open Grafana and it starts on the
-Overview dashboard, linked to five more ([what each shows](LOCAL_INFRA/README.md)). A click in todo-ui shows up as one trace from the browser through the
+Overview dashboard, linked to six more ([what each shows](LOCAL_INFRA/README.md)). A click in todo-ui shows up as one trace from the browser through the
 service into Mongo. Optional env vars: `OTEL_EXPORTER_OTLP_ENDPOINT`, `OTEL_SDK_DISABLED=true` (off) and, for todo-ui,
 `VITE_OTEL_COLLECTOR_URL` and `VITE_RELEASE` (the release named in error reports). Web app and service errors are on the
 Errors dashboard; [docs/observability.md](docs/observability.md#errors) explains them. See [libs/observability](libs/observability/README.md) and [LOCAL_INFRA](LOCAL_INFRA/README.md).
+
+[![Overview dashboard in Grafana](apps/docs/public/dashboards/overview.webp)](docs/observability.md#dashboards)
 
 ## Starting a product
 

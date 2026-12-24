@@ -33,6 +33,7 @@ and dependencies. |
 |  | [`sync-from-stack.mjs`](#scriptsprojectsync-from-stackmjs) | Copy the stack's kit paths into a project that follows the stack. |
 | Error reporting | [`decode-stack.mjs`](#scriptsobservabilitydecode-stackmjs) | Turns a minified production stack back into original files and lines. |
 |  | [`keep-source-maps.mjs`](#scriptsobservabilitykeep-source-mapsmjs) | Moves a web build's source maps out of the public folder, so they are never served. |
+|  | [`shoot-dashboards.mjs`](#scriptsobservabilityshoot-dashboardsmjs) | Takes the Grafana dashboard screenshots shown in the docs. |
 | Flutter | [`build-bundles.mjs`](#scriptsflutterbuild-bundlesmjs) | Build the release store artifacts of a Flutter app. |
 |  | [`build-check.mjs`](#scriptsflutterbuild-checkmjs) | Debug-build every platform a Flutter app has, to prove it still compiles. |
 |  | [`build-release.mjs`](#scriptsflutterbuild-releasemjs) | Build, install and launch a release build of a Flutter app on every connected device. |
@@ -297,6 +298,21 @@ node scripts/observability/keep-source-maps.mjs <app-dir>
 ```
 
 **Used by:** the `build` target of a web app.
+
+### `scripts/observability/shoot-dashboards.mjs`
+
+Takes the Grafana dashboard screenshots shown in the docs.
+
+Opens every dashboard in `LOCAL_INFRA/grafana/dashboards/` on the local Grafana and saves it as a WebP file in
+`apps/docs/public/dashboards/`. Start the services and use the app for a few minutes first, or the graphs are empty. The
+dashboards that follow one trace show the latest account mail, so sign up once too. The images are public: this checkout's
+path is cut from stack traces, and a page that still shows a home folder is not saved.
+
+```bash
+node scripts/observability/shoot-dashboards.mjs
+```
+
+**Used by:** a person, by hand, after a dashboard changes.
 
 ## Flutter
 

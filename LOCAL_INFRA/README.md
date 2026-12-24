@@ -150,6 +150,10 @@ switching backend means editing the Collector config: it has commented exporter 
 | Logs and traces | `correlation.json` | One trace's spans beside its logs; failed and slow traces; log search |
 | Mail queue and data | `jobs-and-data.json` | Mail jobs and their log, MongoDB connections, database and Redis calls |
 | Web app | `web-app.json` | Web vitals, calls from the browser, browser errors |
+| Infrastructure | `infrastructure.json` | Redis and MongoDB: up or down, memory, load, connections |
+
+[Screenshots of all seven](../docs/observability.md#dashboards). After you change a dashboard, take them again with
+`node scripts/observability/shoot-dashboards.mjs`, then look at each image: they are published on the docs site.
 
 To follow a problem from one signal to another:
 
@@ -163,6 +167,9 @@ The error and mail totals on the Overview count log lines for that reason.
 - The **Errors** dashboard (`grafana/dashboards/errors.json`, http://localhost:9300/d/gs-errors) shows web app and service
   errors: over time, by message, release and page, and their stacks. Click a trace id in "Last request before an error" to
   see the service logs of that request.
+- Two alerts (`grafana/alerting/infrastructure.yaml`), "Redis is down" and "MongoDB is down". The Collector reads both servers every
+  15 seconds, and an alert fires about two minutes after the numbers stop. If both fire, check the Collector first. They watch
+  the servers, not whether a service can reach them; each service's `/` shows that.
 - Two alerts (`grafana/alerting/errors.yaml`), each firing on more than 10 errors in 5 minutes from one app or service:
   "Web app error spike" (browser errors) and "Service error spike" (5xx responses and errors with no status, such as a
   crash; an expected 401 or 404 does not count). They show in Grafana only. To be told, add a contact point and a
