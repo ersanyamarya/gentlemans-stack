@@ -91,7 +91,7 @@ catalog:
   nodemailer: ^10.6.10
   "@types/nodemailer": ^8.0.2
   jose: ^6.3.1
-  bson: ^7.3.4
+  bson: ^7.4.0
   http-status-codes: ^2.3.0
   openapi-types: ^13.1.1
 
