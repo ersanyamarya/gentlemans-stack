@@ -18,9 +18,11 @@ const getMongoHealth = (connection: Connection): HealthCheck => {
 
 export const createMongoDBConnector: ConnectorFactory<MongoDBConfig, Connection> = (logger, { name, options, uri }) => {
 	let connection: Connection;
+	let closing = false;
 
 	return {
 		connect: async (): Promise<ConnectorInfo> => {
+			closing = false;
 			logger.info({ message: "Connecting to MongoDB", name, status: "Connecting" });
 			connection = createConnection(uri, options);
 
@@ -31,6 +33,10 @@ export const createMongoDBConnector: ConnectorFactory<MongoDBConfig, Connection>
 				logger.error({ error: error.message, message: "🚨 MongoDB connection error", name, status: "Error" });
 			});
 			connection.on("disconnected", () => {
+				// A disconnect we asked for is not a warning; `disconnect` logs it.
+				if (closing) {
+					return;
+				}
 				logger.warn({ message: "⚠️ MongoDB connection disconnected", name, status: "Disconnected" });
 			});
 
@@ -53,6 +59,7 @@ export const createMongoDBConnector: ConnectorFactory<MongoDBConfig, Connection>
 				return;
 			}
 
+			closing = true;
 			await connection.close(true);
 			logger.info({ message: "Disconnected from MongoDB", name, status: "Disconnected" });
 		},
