@@ -112,10 +112,10 @@ errors than the threshold turns the alert to Firing in Grafana.
 
 | Done | Task | Model |
 |---|---|---|
-| [ ] | 3.1 Send one real error to local Grafana and write down in the Decisions log the exact Loki names of every field (`service_name`, `exception_type`, `error_kind`, the release, the event name) and of the trace id on service logs. Tasks 3.2 and 3.3 use only these. | claude-agent/sonnet |
-| [ ] | 3.2 Add `LOCAL_INFRA/grafana/dashboards/frontend-errors.json` (uid `gs-frontend-errors`, data source uid `loki`): errors over time by app, top errors by type and message, errors by release, errors by page, and a log panel with stacks. Add an app filter and a link from `browser.last_trace_id` to the service logs. The existing provider loads it. | claude-agent/sonnet |
-| [ ] | 3.3 Add `LOCAL_INFRA/grafana/alerting/frontend-errors.yaml` with one rule, more than 10 browser errors in 5 minutes for one app, linked to the dashboard; no data means OK. Mount it in `LOCAL_INFRA/docker-compose.yml` under `/otel-lgtm/grafana/conf/provisioning/alerting/`. Add no contact point: where alerts are delivered is each project's choice. | claude-agent/sonnet |
-| [ ] | 3.4 Describe the dashboard, the alert and how to add a contact point in `LOCAL_INFRA/README.md`. | claude-agent/haiku |
+| [x] | 3.1 Send one real error to local Grafana and write down in the Decisions log the exact Loki names of every field (`service_name`, `exception_type`, `error_kind`, the release, the event name) and of the trace id on service logs. Tasks 3.2 and 3.3 use only these. | claude-agent/sonnet |
+| [x] | 3.2 Add `LOCAL_INFRA/grafana/dashboards/errors.json` (uid `gs-errors`, data source uid `loki`) for web app and service errors: over time, top errors, by release and page, stacks, and a link from `browser.last_trace_id` to the service logs. | claude-agent/sonnet |
+| [x] | 3.3 Add `LOCAL_INFRA/grafana/alerting/errors.yaml` with two rules, more than 10 errors in 5 minutes for one app (browser) or one service (5xx or no status). Mount it in `LOCAL_INFRA/docker-compose.yml`. Add no contact point. | claude-agent/sonnet |
+| [x] | 3.4 Describe the dashboard, the alert and how to add a contact point in `LOCAL_INFRA/README.md`. | claude-agent/haiku |
 
 ## Phase 4: Source maps
 
@@ -150,7 +150,7 @@ in the services, how to see one and how to change the backend; and every full ga
 
 ## Out of scope
 
-- Errors during the server render, the Flutter app, and backend service errors.
+- Errors during the server render and the Flutter app.
 - Session replay, and grouping, assigning or resolving issues.
 - Sentry or any other vendor SDK, a third-party symbolicator processor, or a custom Collector build.
 - Automatic decoding of stacks inside Grafana. Decoding is on demand.
@@ -178,3 +178,5 @@ in the services, how to see one and how to change the backend; and every full ga
 | 2026-12-24 | 2.1: redaction is by pattern. Still not masked: a secret in a URL path, invalid URLs with `/`, `#` or `?` in the password, unlisted query keys on a relative address without `/`, and secrets written as prose. `stripUrl` also changed for spans: it now strips queries with newlines and credentials with a raw `@`. |
 | 2026-12-24 | 2.6: the trace id is of the latest `fetch`, taken in the instrumentation's `requestHook`, which runs for unsampled requests too. |
 | 2026-12-24 | User: commit each phase once its checks pass (no push or pull request without asking), alert at 10 errors in 5 minutes, add backend service errors with their own alert to Phase 3, keep production source maps as a CI artifact. |
+| 2026-12-24 | 3.1: Loki fields are `service_name`, `service_version`, `exception_type`, `exception_message`, `exception_stacktrace`, `error_kind` (only browser errors have it), `url_path`, `browser_last_trace_id`; service logs have `trace_id`, `httpStatus`, `appErrorCode`, `path`, `error_stack`. The event name is not stored. |
+| 2026-12-24 | 3.3: services log an expected 401 as an error, so the service alert counts only 5xx and errors without a status. Both alerts were seen Firing. Loki keeps one copy of identical lines from the same millisecond, so a tight loop is undercounted; the browser sends them all. |

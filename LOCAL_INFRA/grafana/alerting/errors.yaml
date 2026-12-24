@@ -1,0 +1,71 @@
+# Alert rules Grafana (in the lgtm container) loads on start. No contact point: where alerts go is each project's choice.
+apiVersion: 1
+
+groups:
+  - orgId: 1
+    name: errors
+    folder: "Gentleman's Stack"
+    interval: 1m
+    rules:
+      - uid: gs-web-errors
+        title: Web app error spike
+        condition: B
+        for: 0s
+        # Nothing logged means nothing is wrong.
+        noDataState: OK
+        execErrState: Error
+        dashboardUid: gs-errors
+        panelId: 1
+        annotations:
+          summary: "More than 10 browser errors in 5 minutes from {{ $labels.service_name }}"
+        data:
+          - refId: A
+            datasourceUid: loki
+            relativeTimeRange:
+              from: 300
+              to: 0
+            model:
+              expr: 'sum by (service_name) (count_over_time({service_name=~".+"} | error_kind!="" [5m]))'
+              queryType: instant
+              refId: A
+          - refId: B
+            datasourceUid: __expr__
+            model:
+              conditions:
+                - evaluator:
+                    params: [10]
+                    type: gt
+              expression: A
+              refId: B
+              type: threshold
+      - uid: gs-service-errors
+        title: Service error spike
+        condition: B
+        for: 0s
+        # Nothing logged means nothing is wrong.
+        noDataState: OK
+        execErrState: Error
+        dashboardUid: gs-errors
+        panelId: 2
+        annotations:
+          summary: "More than 10 server errors in 5 minutes from {{ $labels.service_name }}"
+        data:
+          - refId: A
+            datasourceUid: loki
+            relativeTimeRange:
+              from: 300
+              to: 0
+            model:
+              expr: 'sum by (service_name) (count_over_time({service_name=~".+"} | severity_text="ERROR" | error_kind="" | httpStatus=~"5..|" [5m]))'
+              queryType: instant
+              refId: A
+          - refId: B
+            datasourceUid: __expr__
+            model:
+              conditions:
+                - evaluator:
+                    params: [10]
+                    type: gt
+              expression: A
+              refId: B
+              type: threshold

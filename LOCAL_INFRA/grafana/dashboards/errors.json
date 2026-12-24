@@ -1,0 +1,493 @@
+{
+	"editable": true,
+	"panels": [
+		{
+			"datasource": {
+				"type": "loki",
+				"uid": "loki"
+			},
+			"gridPos": {
+				"h": 8,
+				"w": 12,
+				"x": 0,
+				"y": 0
+			},
+			"id": 1,
+			"targets": [
+				{
+					"datasource": {
+						"type": "loki",
+						"uid": "loki"
+					},
+					"expr": "sum by (service_name) (count_over_time({service_name=~\"$app\"} | error_kind!=\"\" [$__auto]))",
+					"queryType": "range",
+					"refId": "A",
+					"legendFormat": "{{service_name}}"
+				}
+			],
+			"title": "Web app errors",
+			"type": "timeseries"
+		},
+		{
+			"datasource": {
+				"type": "loki",
+				"uid": "loki"
+			},
+			"gridPos": {
+				"h": 8,
+				"w": 12,
+				"x": 12,
+				"y": 0
+			},
+			"id": 2,
+			"targets": [
+				{
+					"datasource": {
+						"type": "loki",
+						"uid": "loki"
+					},
+					"expr": "sum by (service_name) (count_over_time({service_name=~\"$app\"} | severity_text=\"ERROR\" | error_kind=\"\" | httpStatus=~\"5..|\" [$__auto]))",
+					"queryType": "range",
+					"refId": "A",
+					"legendFormat": "{{service_name}}"
+				}
+			],
+			"title": "Service errors",
+			"type": "timeseries"
+		},
+		{
+			"datasource": {
+				"type": "loki",
+				"uid": "loki"
+			},
+			"gridPos": {
+				"h": 8,
+				"w": 12,
+				"x": 0,
+				"y": 8
+			},
+			"id": 3,
+			"targets": [
+				{
+					"datasource": {
+						"type": "loki",
+						"uid": "loki"
+					},
+					"expr": "topk(20, sum by (service_name, exception_type, exception_message) (count_over_time({service_name=~\"$app\"} | error_kind!=\"\" [$__range])))",
+					"queryType": "instant",
+					"refId": "A"
+				}
+			],
+			"title": "Top web app errors",
+			"type": "table",
+			"fieldConfig": {
+				"defaults": {},
+				"overrides": []
+			},
+			"transformations": [
+				{
+					"id": "labelsToFields",
+					"options": {}
+				},
+				{
+					"id": "merge",
+					"options": {}
+				},
+				{
+					"id": "organize",
+					"options": {
+						"excludeByName": {
+							"Time": true
+						},
+						"renameByName": {
+							"exception_message": "Message",
+							"exception_type": "Type",
+							"service_name": "App",
+							"Value #A": "Count",
+							"Value": "Count"
+						}
+					}
+				}
+			]
+		},
+		{
+			"datasource": {
+				"type": "loki",
+				"uid": "loki"
+			},
+			"gridPos": {
+				"h": 8,
+				"w": 12,
+				"x": 12,
+				"y": 8
+			},
+			"id": 4,
+			"targets": [
+				{
+					"datasource": {
+						"type": "loki",
+						"uid": "loki"
+					},
+					"expr": "topk(20, sum by (service_name, appErrorCode, path) (count_over_time({service_name=~\"$app\"} | severity_text=\"ERROR\" | error_kind=\"\" | httpStatus=~\"5..|\" [$__range])))",
+					"queryType": "instant",
+					"refId": "A"
+				}
+			],
+			"title": "Top service errors",
+			"type": "table",
+			"fieldConfig": {
+				"defaults": {},
+				"overrides": []
+			},
+			"transformations": [
+				{
+					"id": "labelsToFields",
+					"options": {}
+				},
+				{
+					"id": "merge",
+					"options": {}
+				},
+				{
+					"id": "organize",
+					"options": {
+						"excludeByName": {
+							"Time": true
+						},
+						"renameByName": {
+							"appErrorCode": "Code",
+							"path": "Path",
+							"service_name": "Service",
+							"Value #A": "Count",
+							"Value": "Count"
+						}
+					}
+				}
+			]
+		},
+		{
+			"datasource": {
+				"type": "loki",
+				"uid": "loki"
+			},
+			"gridPos": {
+				"h": 8,
+				"w": 12,
+				"x": 0,
+				"y": 16
+			},
+			"id": 5,
+			"targets": [
+				{
+					"datasource": {
+						"type": "loki",
+						"uid": "loki"
+					},
+					"expr": "sum by (service_name, service_version) (count_over_time({service_name=~\"$app\"} | error_kind!=\"\" [$__range]))",
+					"queryType": "instant",
+					"refId": "A"
+				}
+			],
+			"title": "Web app errors by release",
+			"type": "table",
+			"fieldConfig": {
+				"defaults": {},
+				"overrides": []
+			},
+			"transformations": [
+				{
+					"id": "labelsToFields",
+					"options": {}
+				},
+				{
+					"id": "merge",
+					"options": {}
+				},
+				{
+					"id": "organize",
+					"options": {
+						"excludeByName": {
+							"Time": true
+						},
+						"renameByName": {
+							"service_name": "App",
+							"service_version": "Release",
+							"Value #A": "Count",
+							"Value": "Count"
+						}
+					}
+				}
+			]
+		},
+		{
+			"datasource": {
+				"type": "loki",
+				"uid": "loki"
+			},
+			"gridPos": {
+				"h": 8,
+				"w": 12,
+				"x": 12,
+				"y": 16
+			},
+			"id": 6,
+			"targets": [
+				{
+					"datasource": {
+						"type": "loki",
+						"uid": "loki"
+					},
+					"expr": "topk(20, sum by (service_name, url_path) (count_over_time({service_name=~\"$app\"} | error_kind!=\"\" [$__range])))",
+					"queryType": "instant",
+					"refId": "A"
+				}
+			],
+			"title": "Web app errors by page",
+			"type": "table",
+			"fieldConfig": {
+				"defaults": {},
+				"overrides": []
+			},
+			"transformations": [
+				{
+					"id": "labelsToFields",
+					"options": {}
+				},
+				{
+					"id": "merge",
+					"options": {}
+				},
+				{
+					"id": "organize",
+					"options": {
+						"excludeByName": {
+							"Time": true
+						},
+						"renameByName": {
+							"service_name": "App",
+							"url_path": "Page",
+							"Value #A": "Count",
+							"Value": "Count"
+						}
+					}
+				}
+			]
+		},
+		{
+			"datasource": {
+				"type": "loki",
+				"uid": "loki"
+			},
+			"gridPos": {
+				"h": 8,
+				"w": 24,
+				"x": 0,
+				"y": 24
+			},
+			"id": 7,
+			"targets": [
+				{
+					"datasource": {
+						"type": "loki",
+						"uid": "loki"
+					},
+					"expr": "topk(20, sum by (browser_last_trace_id, exception_message) (count_over_time({service_name=~\"$app\"} | error_kind!=\"\" | browser_last_trace_id!=\"\" [$__range])))",
+					"queryType": "instant",
+					"refId": "A"
+				}
+			],
+			"title": "Last request before an error",
+			"type": "table",
+			"fieldConfig": {
+				"defaults": {},
+				"overrides": [
+					{
+						"matcher": {
+							"id": "byName",
+							"options": "Last trace id"
+						},
+						"properties": [
+							{
+								"id": "links",
+								"value": [
+									{
+										"title": "Service logs for this request",
+										"url": "/d/gs-errors?var-trace_id=${__value.raw}&${__url_time_range}"
+									}
+								]
+							}
+						]
+					}
+				]
+			},
+			"transformations": [
+				{
+					"id": "labelsToFields",
+					"options": {}
+				},
+				{
+					"id": "merge",
+					"options": {}
+				},
+				{
+					"id": "organize",
+					"options": {
+						"excludeByName": {
+							"Time": true
+						},
+						"renameByName": {
+							"browser_last_trace_id": "Last trace id",
+							"exception_message": "Message",
+							"Value #A": "Count",
+							"Value": "Count"
+						}
+					}
+				}
+			]
+		},
+		{
+			"datasource": {
+				"type": "loki",
+				"uid": "loki"
+			},
+			"gridPos": {
+				"h": 8,
+				"w": 24,
+				"x": 0,
+				"y": 32
+			},
+			"id": 8,
+			"targets": [
+				{
+					"datasource": {
+						"type": "loki",
+						"uid": "loki"
+					},
+					"expr": "{service_name=~\".+\"} | trace_id!=\"\" | trace_id=\"$trace_id\"",
+					"queryType": "range",
+					"refId": "A"
+				}
+			],
+			"title": "Service logs for the trace id above",
+			"type": "logs",
+			"options": {
+				"dedupStrategy": "none",
+				"enableLogDetails": true,
+				"showTime": true,
+				"sortOrder": "Descending",
+				"wrapLogMessage": true
+			}
+		},
+		{
+			"datasource": {
+				"type": "loki",
+				"uid": "loki"
+			},
+			"gridPos": {
+				"h": 12,
+				"w": 24,
+				"x": 0,
+				"y": 40
+			},
+			"id": 9,
+			"targets": [
+				{
+					"datasource": {
+						"type": "loki",
+						"uid": "loki"
+					},
+					"expr": "{service_name=~\"$app\"} | error_kind!=\"\" | line_format \"{{if .exception_stacktrace}}{{.exception_stacktrace}}{{else if .error_stack}}{{__line__}}\\n{{.error_stack}}{{else}}{{__line__}}{{end}}\" | drop exception_stacktrace, exception_message, error_stack, observed_timestamp",
+					"queryType": "range",
+					"refId": "A"
+				}
+			],
+			"title": "Web app error stacks",
+			"type": "logs",
+			"options": {
+				"dedupStrategy": "none",
+				"enableLogDetails": true,
+				"showTime": true,
+				"sortOrder": "Descending",
+				"wrapLogMessage": true
+			}
+		},
+		{
+			"datasource": {
+				"type": "loki",
+				"uid": "loki"
+			},
+			"gridPos": {
+				"h": 12,
+				"w": 24,
+				"x": 0,
+				"y": 52
+			},
+			"id": 10,
+			"targets": [
+				{
+					"datasource": {
+						"type": "loki",
+						"uid": "loki"
+					},
+					"expr": "{service_name=~\"$app\"} | severity_text=\"ERROR\" | error_kind=\"\" | httpStatus=~\"5..|\" | line_format \"{{if .exception_stacktrace}}{{.exception_stacktrace}}{{else if .error_stack}}{{__line__}}\\n{{.error_stack}}{{else}}{{__line__}}{{end}}\" | drop exception_stacktrace, exception_message, error_stack, observed_timestamp",
+					"queryType": "range",
+					"refId": "A"
+				}
+			],
+			"title": "Service error stacks",
+			"type": "logs",
+			"options": {
+				"dedupStrategy": "none",
+				"enableLogDetails": true,
+				"showTime": true,
+				"sortOrder": "Descending",
+				"wrapLogMessage": true
+			}
+		}
+	],
+	"refresh": "30s",
+	"schemaVersion": 39,
+	"tags": [
+		"gentlemans-stack"
+	],
+	"templating": {
+		"list": [
+			{
+				"allValue": ".+",
+				"current": {
+					"text": "All",
+					"value": "$__all"
+				},
+				"datasource": {
+					"type": "loki",
+					"uid": "loki"
+				},
+				"includeAll": true,
+				"label": "App or service",
+				"multi": true,
+				"name": "app",
+				"query": {
+					"label": "service_name",
+					"refId": "app",
+					"stream": "",
+					"type": 1
+				},
+				"refresh": 2,
+				"type": "query"
+			},
+			{
+				"label": "Trace id",
+				"name": "trace_id",
+				"query": "",
+				"type": "textbox"
+			}
+		]
+	},
+	"time": {
+		"from": "now-6h",
+		"to": "now"
+	},
+	"title": "Errors",
+	"uid": "gs-errors",
+	"version": 1
+}

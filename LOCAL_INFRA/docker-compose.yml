@@ -132,6 +132,7 @@ services:
       - lgtm-data:/data
       - ./grafana/dashboards:/otel-lgtm/dashboards:ro
       - ./grafana/dashboards.yaml:/otel-lgtm/grafana/conf/provisioning/dashboards/gentlemans-stack.yaml:ro
+      - ./grafana/alerting/errors.yaml:/otel-lgtm/grafana/conf/provisioning/alerting/gentlemans-stack-errors.yaml:ro
 
   # The OpenTelemetry Collector: the one OTLP endpoint every service and the browser send to. Swapping the backend (GCP,
   # Grafana Cloud, ...) means editing otel-collector/config.yaml, never a service.
