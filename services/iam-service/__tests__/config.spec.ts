@@ -4,6 +4,7 @@ import { loadIamServiceConfig } from "../src/lib/config";
 const baseEnv = {
 	IAM_SERVICE_API_ADDRESS: "http://localhost:33001",
 	IAM_SERVICE_AUTH_SECRET: "a-test-secret-of-at-least-32-characters",
+	IAM_SERVICE_REDIS_URI: "redis://localhost:6379",
 	MONGO_URI: "mongodb://localhost:27017",
 	NODE_ENV: "test",
 };
@@ -22,6 +23,7 @@ describe("loadIamServiceConfig email settings", () => {
 
 	it("points at the local mail catcher by default", () => {
 		expect(load().email).toEqual({
+			enabled: true,
 			from: "Gentleman's Stack <no-reply@localhost>",
 			smtpHost: "localhost",
 			smtpPort: 1025,
@@ -47,6 +49,21 @@ describe("loadIamServiceConfig email settings", () => {
 		const { email } = load({ IAM_SERVICE_SMTP_PASSWORD: "secret", IAM_SERVICE_SMTP_USER: "mailer" });
 
 		expect(email).toMatchObject({ smtpPassword: "secret", smtpUser: "mailer" });
+	});
+
+	it("needs Redis only while mail is on", () => {
+		expect(load().redisUri).toBe("redis://localhost:6379");
+		expect(load({ IAM_SERVICE_EMAIL_ENABLED: "false" })).toMatchObject({ email: { enabled: false }, redisUri: undefined });
+		expect(load({ IAM_SERVICE_EMAIL_ENABLED: "false", IAM_SERVICE_REDIS_URI: "" }).redisUri).toBeUndefined();
+		expect(() => load({ IAM_SERVICE_EMAIL_ENABLED: "true", IAM_SERVICE_REDIS_URI: "" })).toThrow(
+			"IAM_SERVICE_REDIS_URI is required"
+		);
+	});
+
+	it("refuses to run without mail in production", () => {
+		const production = { IAM_SERVICE_BASE_URL: "https://auth.example.com", NODE_ENV: "production" };
+
+		expect(() => load({ ...production, IAM_SERVICE_EMAIL_ENABLED: "false" })).toThrow("must not be false in production");
 	});
 
 	it("requires an https web app URL in production", () => {

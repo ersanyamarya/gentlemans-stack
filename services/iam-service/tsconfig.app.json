@@ -17,13 +17,22 @@
       "path": "../../contracts/workspace-contracts/tsconfig.lib.json"
     },
     {
+      "path": "../../connectors/smtp-email-connector/tsconfig.lib.json"
+    },
+    {
       "path": "../../libs/server-setup/tsconfig.lib.json"
+    },
+    {
+      "path": "../../connectors/queue-connector/tsconfig.lib.json"
     },
     {
       "path": "../../libs/observability/tsconfig.lib.json"
     },
     {
       "path": "../../connectors/mongodb-connector/tsconfig.lib.json"
+    },
+    {
+      "path": "../../libs/email/tsconfig.lib.json"
     },
     {
       "path": "../../libs/contract-kit/tsconfig.lib.json"
@@ -35,7 +44,13 @@
       "path": "../../libs/auth/tsconfig.lib.json"
     },
     {
+      "path": "../../models/audit-model/tsconfig.lib.json"
+    },
+    {
       "path": "../../libs/app-errors/tsconfig.lib.json"
+    },
+    {
+      "path": "../../apps/email-templates/tsconfig.lib.json"
     },
     {
       "path": "../../domains/workspace-domain/tsconfig.lib.json"
@@ -48,18 +63,6 @@
     },
     {
       "path": "../../domains/audit-domain/tsconfig.lib.json"
-    },
-    {
-      "path": "../../models/audit-model/tsconfig.lib.json"
-    },
-    {
-      "path": "../../libs/email/tsconfig.lib.json"
-    },
-    {
-      "path": "../../apps/email-templates/tsconfig.lib.json"
-    },
-    {
-      "path": "../../connectors/smtp-email-connector/tsconfig.lib.json"
     }
   ]
 }

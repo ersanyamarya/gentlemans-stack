@@ -40,9 +40,7 @@ trace, a trace to its logs, and a slow point on a graph to the trace behind it.
 | Mail queue and data | `/d/gs-jobs` | Follow mail jobs and watch MongoDB and Redis calls |
 | Web app | `/d/gs-web` | Read web vitals, browser calls and browser errors |
 
-The mail job graphs and table need a mail queue, so they stay empty while `iam-service` sends mail without one; the mail log
-below them works either way. [LOCAL_INFRA](../LOCAL_INFRA/README.md) lists each
-dashboard's file and how to move between a log, a trace and a graph.
+[LOCAL_INFRA](../LOCAL_INFRA/README.md) lists each dashboard's file and how to move between a log, a trace and a graph.
 
 ### Errors
 

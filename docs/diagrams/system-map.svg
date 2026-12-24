@@ -9,8 +9,8 @@
 	<desc id="system-map-desc">
 		todo-ui and todo-mobile both call iam-service for sign-in and workspaces, and todo-service for todos. todo-service asks
 		iam-service who is calling, caches in Redis and stores todos in MongoDB, where iam-service keeps users and workspaces.
-		iam-service sends mail over SMTP. todo-ui and both services send telemetry to the Collector, which forwards it to Grafana;
-		todo-mobile sends none.
+		iam-service queues account mails in Redis and sends them over SMTP. todo-ui and both services
+		send telemetry to the Collector, which forwards it to Grafana; todo-mobile sends none.
 	</desc>
 	<defs>
 		<marker id="system-map-ar" markerHeight="6" markerWidth="8" orient="auto" refX="7" refY="3">
@@ -131,6 +131,9 @@
 	<path class="line" d="M144 264 V360" marker-end="url(#system-map-ar)" />
 	<rect class="mask" height="16" width="99" x="95" y="304" />
 	<text class="s" text-anchor="middle" x="144" y="316">cache, limits</text>
+	<path class="line" d="M520 264 V276 Q520 284 512 284 H296 A8 8 0 0 0 280 284 H212 Q204 284 204 292 V360" marker-end="url(#system-map-ar)" />
+	<rect class="mask" height="16" width="80" x="360" y="276" />
+	<text class="s" text-anchor="middle" x="400" y="288">mail queue</text>
 	<path class="line" d="M288 264 V360" marker-end="url(#system-map-ar)" />
 	<rect class="mask" height="16" width="48" x="264" y="304" />
 	<text class="s" text-anchor="middle" x="288" y="316">todos</text>

@@ -39,7 +39,7 @@ How the pieces fit together is in [architecture](architecture.md). Setup and com
 | Backend | [oRPC](stack-backend.md#orpc) | One contract feeds the server, the client and the OpenAPI document | Built |
 | Backend | [Zod](stack-backend.md#zod) | One schema library for requests, contracts, config and forms | Built |
 | Backend | [MongoDB and Mongoose](stack-backend.md#mongodb-and-mongoose) | Default datastore, one repository factory per domain | Built |
-| Backend | [Redis](stack-backend.md#redis) | Shared cache and shared rate-limit store behind small provider contracts | Built, queues planned |
+| Backend | [Redis](stack-backend.md#redis) | Shared cache, rate-limit store and BullMQ job queue | Built |
 | Backend | [Audit log](stack-backend.md#audit-log) | Our own Mongo model, written by middleware, in the change's transaction where it matters | Built |
 | Identity | [Better Auth](stack-backend.md#better-auth) | Database-backed sessions that can be revoked, in one IAM service | Built |
 | Frontend | [TanStack Start, Router and Query](stack-frontend.md#tanstack-start-router-and-query) | One frontend stack, with typed hooks from the oRPC contract | Built |

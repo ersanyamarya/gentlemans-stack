@@ -5,6 +5,7 @@ All adapters implement the lifecycle contract from `@gentlemans-stack/connector-
 
 - `connector-factory` — shared lifecycle and health types
 - `mongodb-connector` — Mongoose connection adapter
+- `queue-connector` — BullMQ background jobs on Redis
 - `redis-connector` — ioredis connection adapter
 - `smtp-email-connector` — Nodemailer SMTP adapter
 

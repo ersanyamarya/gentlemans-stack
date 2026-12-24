@@ -1,0 +1,30 @@
+{
+  "name": "@gentlemans-stack/queue-connector",
+  "version": "1.2.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./src/queue-connector.ts",
+      "import": "./src/queue-connector.ts",
+      "default": "./src/queue-connector.ts"
+    },
+    "./package.json": "./package.json"
+  },
+  "main": "./src/queue-connector.ts",
+  "types": "./src/queue-connector.ts",
+  "dependencies": {
+    "@gentlemans-stack/connector-factory": "workspace:*",
+    "@opentelemetry/api": "catalog:",
+    "bullmq": "catalog:",
+    "ioredis": "catalog:",
+    "zod": "catalog:"
+  },
+  "devDependencies": {
+    "@types/node": "catalog:",
+    "vitest": "catalog:"
+  },
+  "nx": {
+    "name": "queue-connector"
+  }
+}

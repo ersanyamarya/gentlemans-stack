@@ -1,45 +1,31 @@
 import { createHash } from "node:crypto";
 import { setImmediate as nextTurn } from "node:timers/promises";
-import type { EmailSender } from "@gentlemans-stack/email";
-import { sendEmail } from "@gentlemans-stack/email";
 import type { RateLimiter } from "@gentlemans-stack/rate-limit/rate-limit-provider";
+import type { MailLogger } from "./mail-log";
+import { describeMailError } from "./mail-log";
 import type { AuthMailInput } from "./mails";
-import { buildAuthMail } from "./mails";
 
 const MAIL_LIMIT = 3;
 const MAIL_WINDOW_MS = 15 * 60 * 1000;
-const ERROR_CODE = /^[A-Z][A-Z0-9_]*$/u;
-
-type LogEvent = (event: { message: string; [key: string]: unknown }) => void;
 
 export type AuthMailerDeps = {
-	emailSender: EmailSender<unknown>;
-	logger: { error: LogEvent; info: LogEvent; warn: LogEvent };
+	logger: MailLogger;
+	queue: { add: (mail: AuthMailInput) => Promise<void> };
 	rateLimiter: RateLimiter;
-	webAppUrl: string;
 };
 
 export type AuthMailer = {
-	/** Resolves once no send is running. Never rejects. */
+	/** Resolves once no mail is still being queued. Never rejects. */
 	drain: () => Promise<void>;
-	/** Starts the send and returns at once. Never throws: a failure is only logged. */
+	/** Starts queueing the mail and returns at once. Never throws: a failure is only logged. */
 	send: (input: AuthMailInput) => void;
 };
 
-/** SMTP errors quote the recipient in their message, so only values that cannot hold an address or a link get through. */
-const describeError = (error: unknown) => {
-	const { code, responseCode } = (error ?? {}) as { code?: unknown; responseCode?: unknown };
-	return {
-		errorCode: typeof code === "string" && ERROR_CODE.test(code) ? code : undefined,
-		smtpResponseCode: Number.isInteger(responseCode) ? responseCode : undefined,
-	};
-};
-
 /**
- * Sends account mails in the background, so neither the time a request takes nor its answer shows that an account exists.
- * There is no retry: a failed mail is one error line in the log.
+ * Queues account mails in the background, so neither the time a request takes nor its answer shows that an account exists.
+ * The auth mail job sends them and retries.
  */
-export const createAuthMailer = ({ emailSender, logger, rateLimiter, webAppUrl }: AuthMailerDeps): AuthMailer => {
+export const createAuthMailer = ({ logger, queue, rateLimiter }: AuthMailerDeps): AuthMailer => {
 	const running = new Set<Promise<void>>();
 
 	const isAllowed = async ({ kind, to, userId }: AuthMailInput): Promise<boolean> => {
@@ -49,41 +35,45 @@ export const createAuthMailer = ({ emailSender, logger, rateLimiter, webAppUrl }
 			return allowed;
 		} catch (error: unknown) {
 			// Fail open: a broken limiter must not lock people out of their accounts, and Better Auth still limits requests per IP.
-			logger.warn({ ...describeError(error), kind, message: "Auth mail rate limit check failed, sending anyway", userId });
+			logger.warn({ ...describeMailError(error), kind, message: "Auth mail rate limit check failed, sending anyway", userId });
 			return true;
 		}
 	};
 
-	const deliver = async (input: AuthMailInput): Promise<void> => {
+	const enqueue = async (input: AuthMailInput): Promise<void> => {
 		const { kind, userId } = input;
-		// Rendering takes CPU time. Let the response go out first, or a known account answers measurably slower.
+		// Let the response go out first, or a known account answers measurably slower.
 		await nextTurn();
 		if (!(await isAllowed(input))) {
 			logger.warn({ kind, message: "Auth mail skipped: rate limit reached", userId });
 			return;
 		}
 		try {
-			await sendEmail(emailSender, buildAuthMail(input, webAppUrl));
+			await queue.add(input);
 		} catch (error: unknown) {
-			logger.error({ ...describeError(error), kind, message: "Auth mail failed", userId });
-			return;
+			logger.error({ ...describeMailError(error), kind, message: "Auth mail not queued", userId });
 		}
-		logger.info({ kind, message: "Auth mail sent", userId });
 	};
 
 	return {
 		drain: async () => {
 			while (running.size > 0) {
-				// biome-ignore lint/performance/noAwaitInLoops: a send started while waiting has to finish too
+				// biome-ignore lint/performance/noAwaitInLoops: a mail started while waiting has to finish too
 				await Promise.all(running);
 			}
 		},
 		send: (input) => {
-			const sending = deliver(input)
+			const queueing = enqueue(input)
 				// Only a throwing logger gets here, and an unhandled rejection would end the process.
 				.catch(() => undefined)
-				.finally(() => running.delete(sending));
-			running.add(sending);
+				.finally(() => running.delete(queueing));
+			running.add(queueing);
 		},
 	};
 };
+
+/** For development without Redis or a mail server: every mail is skipped, and the log says so. */
+export const createDisabledAuthMailer = (logger: MailLogger): AuthMailer => ({
+	drain: () => Promise.resolve(),
+	send: ({ kind, userId }) => logger.info({ kind, message: "Auth mail skipped: email is turned off", userId }),
+});
