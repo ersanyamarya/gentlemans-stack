@@ -41,6 +41,11 @@ Fixed-window limits driven by contract metadata, with memory, Redis and MongoDB 
 
 OpenTelemetry traces and metrics over OTLP to a local Collector and Grafana: [libs/observability](../libs/observability/README.md).
 
+### Frontend error reporting (built)
+
+Browser errors as OTLP log records, an Errors dashboard and alerts, and source map decoding:
+[docs/observability.md](observability.md#errors). Not built: issue grouping, server-render errors and the Flutter app.
+
 ### Schema-driven forms (built)
 
 A Zod schema annotated with `ui.*` renders a whole form: [ui-libs/design-system](../ui-libs/design-system/README.md).
@@ -208,7 +213,6 @@ short proposal first: the connector, job contracts, and how a trace continues fr
 
 ### Frontend (not started)
 
-- **Error reporting.** A crash tracker with source maps (browser errors reach Loki as log records, with minified stacks; planned in frontend-error-reporting-plan.md).
 - **Notifications and file upload** with a storage connector, for products that need them.
 
 ### Later (not started)

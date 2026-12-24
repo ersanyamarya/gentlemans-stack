@@ -12,6 +12,14 @@ one approach beat another go to trail (`trail note`, saved in `.trail/learnings/
 New entries go at the top. Keep each one short: what was learned, and why it matters. Delete an entry once the code or
 another doc states it or it stops being true.
 
+## 2026-12-24 — Browser error reporting traps
+
+- The router's `defaultOnCatch` runs only where there is an error component. Set alone, a render crash is reported nowhere.
+- Under Vitest the OTLP exporters resolve to their Node builds, so a stubbed `fetch` never sees an export. Replace the
+  exporter in the test.
+- Loki keeps one copy of identical lines with the same timestamp, so a loop throwing the same error looks smaller than it is.
+- Services log an expected 401 at error level, so an alert on every error log fires on signed-out visitors.
+
 ## 2026-12-24 — A vendor chunk group can break the production page while every check passes
 
 Grouping all of `node_modules` into one chunk group (`codeSplitting.groups` in Rolldown) split TanStack Router across chunks

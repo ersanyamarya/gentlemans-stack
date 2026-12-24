@@ -18,6 +18,8 @@ admin portal and workspaces, with written rules that AI assistants follow. Setup
   plain HTTP under `/api`, an OpenAPI document and a Scalar reference at `/docs`.
 - Two apps. `apps/todo-ui` is the TanStack Start web app. `apps/todo-mobile` is a Flutter app themed from the same
   tokens; it signs in against iam-service with a bearer token and lists workspaces and todos, read-only.
+- Error reporting. Web app and service errors go through the OpenTelemetry Collector to one Grafana dashboard with
+  alerts, with no vendor SDK. See [errors](observability.md#errors).
 - Local infrastructure. `LOCAL_INFRA` starts MongoDB (a single-node replica set), Redis, the OpenTelemetry Collector
   and Grafana in Docker.
 - CI and CD. GitHub Actions runs the checks on every pull request with cached installs and builds, scans for secrets and

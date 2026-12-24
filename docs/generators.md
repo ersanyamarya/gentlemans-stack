@@ -29,6 +29,9 @@ pnpm nx g @gentlemans-stack/nx-plugin:<generator> <name> --dry-run
 | `mobile-app-rename` | Renames a Flutter app everywhere | |
 | `docs-site` | `apps/<name>`, a static docs site like this one | `docs` |
 
+A generated web app has a translated error screen. With the default `--observability=otel` it also reports errors, builds
+hidden source maps and reads `VITE_RELEASE` ([errors](observability.md#errors)).
+
 There is no generator for a `platforms/<cloud>/<pkg>` package yet; hand-write it like `platforms/gcp/auth-firebase`.
 
 ## Service flags
