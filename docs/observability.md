@@ -31,7 +31,7 @@ trace, a trace to its logs, and a slow point on a graph to the trace behind it.
 ### Dashboards
 
 `pnpm infra:up`, then open `http://localhost:9300` (`admin` / `admin`). Grafana loads only the dashboards in
-`LOCAL_INFRA/grafana/dashboards/`, so every clone gets the same six.
+`LOCAL_INFRA/grafana/dashboards/`, so every clone gets the same seven.
 
 | Dashboard | Address | Use it to |
 | --- | --- | --- |
@@ -41,8 +41,39 @@ trace, a trace to its logs, and a slow point on a graph to the trace behind it.
 | Logs and traces | `/d/gs-correlation` | Put one trace's spans beside its logs, find failed or slow traces, search logs |
 | Mail queue and data | `/d/gs-jobs` | Follow mail jobs and watch MongoDB and Redis calls |
 | Web app | `/d/gs-web` | Read web vitals, browser calls and browser errors |
+| Infrastructure | `/d/gs-infra` | See if Redis and MongoDB are up, and their memory, load and connections |
 
 [LOCAL_INFRA](../LOCAL_INFRA/README.md) lists each dashboard's file and how to move between a log, a trace and a graph.
+
+This is what each one shows after a few minutes of local use. The errors in them were triggered on purpose.
+
+**Overview**
+
+![Overview dashboard: headline counts, traffic, who calls whom and the latest errors](../apps/docs/public/dashboards/overview.webp)
+
+**Services**
+
+![Services dashboard: request rate, p95 by service and route, status codes and auth failures](../apps/docs/public/dashboards/services.webp)
+
+**Errors**
+
+![Errors dashboard: web app and service errors grouped by message, release and page](../apps/docs/public/dashboards/errors.webp)
+
+**Logs and traces**
+
+![Logs and traces dashboard: the spans of one trace beside its logs](../apps/docs/public/dashboards/correlation.webp)
+
+**Mail queue and data**
+
+![Mail queue and data dashboard: mail jobs, their log, and database and Redis calls](../apps/docs/public/dashboards/jobs-and-data.webp)
+
+**Web app**
+
+![Web app dashboard: web vitals, calls from the browser and browser errors](../apps/docs/public/dashboards/web-app.webp)
+
+**Infrastructure**
+
+![Infrastructure dashboard: Redis and MongoDB up, with memory, load and connections](../apps/docs/public/dashboards/infrastructure.webp)
 
 ### Errors
 
@@ -56,7 +87,7 @@ sampling never drops them.
 | Grafana label that marks it | `error_kind` | `severity_text="ERROR"`, without `error_kind` |
 
 - See one: run `pnpm infra:up`, open the **Errors** dashboard at `http://localhost:9300/d/gs-errors` (`admin` / `admin`).
-- Be told: two alerts fire on more than 10 errors in 5 minutes. Add where they are delivered yourself
+- Be told: two alerts fire on more than 10 errors in 5 minutes, and two when Redis or MongoDB is down for about two minutes. Add where they are delivered yourself
   ([LOCAL_INFRA](../LOCAL_INFRA/README.md)).
 - Follow one: click the trace id in "Last request before an error" to see the service's log lines for that request. It is
   the latest request, not necessarily the cause, and its trace is usually not stored in production (10% sampling).
