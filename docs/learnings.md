@@ -12,11 +12,23 @@ one approach beat another go to trail (`trail note`, saved in `.trail/learnings/
 New entries go at the top. Keep each one short: what was learned, and why it matters. Delete an entry once the code or
 another doc states it or it stops being true.
 
+## 2026-12-24 — INP and CLS arrive after `pagehide`
+
+Leaving a page fires `pagehide` first and `visibilitychange` second, and `web-vitals` records INP and CLS on the second. A metrics
+flush on `pagehide` sent the batch without them, and the browser gave no time for another, so both read "no data" for every
+visitor. `libs/observability` flushes metrics on `visibilitychange` only. Test it by navigating away; hiding a tab always worked.
+
+CLS also needs its own histogram buckets: the default ones start at 0 to 5, so every score read as about 3.4.
+
+Tempo also drops the leading zeros of a trace id and Loki keeps them, so the dashboards search logs with `trace_id=~"0*<id>"`.
+
 ## 2026-12-24 — ioredis hides an outage for 10 seconds per command
 
 By default it holds commands back while Redis is away and retries each 20 times, so a request with several Redis calls hung for
 over 40 seconds. `redis-connector` turns that off. Test an outage twice: a stopped Redis refuses connections, a paused one
-(`docker pause`) accepts them and never answers, which only `commandTimeout` catches.
+(`docker pause`) accepts them and never answers, which only `commandTimeout` catches. Test starting without it too: a BullMQ
+worker created while Redis is away rejects its first connection and never runs a job, so `queue-connector` creates it once Redis
+is ready.
 
 ## 2026-12-24 — Trace and log correlation traps
 

@@ -112,14 +112,16 @@ export const initWebObservability = ({
 	metrics.setGlobalMeterProvider(meterProvider);
 	recordWebVitals(meterProvider.getMeter("browser"));
 	// Web vitals often arrive only when the page is hidden, and the spans of the last requests are still queued; push both
-	// before the tab can go away, or a server span is left with a parent that never arrives.
+	// before the tab can go away, or a server span is left with a parent that never arrives. Leaving a page fires `pagehide`
+	// first, and INP and CLS are recorded only on the `visibilitychange` after it. Metrics flushed on `pagehide` would go out
+	// without them, and the browser then has no time for a second flush.
 	const flush = () => {
-		meterProvider.forceFlush().catch(() => undefined);
 		tracerProvider.forceFlush().catch(() => undefined);
 		loggerProvider.forceFlush().catch(() => undefined);
 	};
 	const flushOnHide = () => {
 		if (document.visibilityState === "hidden") {
+			meterProvider.forceFlush().catch(() => undefined);
 			flush();
 		}
 	};
