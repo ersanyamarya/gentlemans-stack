@@ -7,7 +7,7 @@
 	xmlns="http://www.w3.org/2000/svg">
 	<title id="observability-path-title">Observability path</title>
 	<desc id="observability-path-desc">
-		The browser and the services send spans, logs and metrics over OTLP to the Collector, which forwards them to Grafana locally.
+		The browser and the services send spans, logs and metrics over OTLP to the Collector, which forwards them to Grafana locally, with the dashboards from LOCAL_INFRA/grafana.
 	</desc>
 	<defs>
 		<marker id="observability-path-ar" markerHeight="6" markerWidth="8" orient="auto" refX="7" refY="3">
@@ -128,5 +128,5 @@
 	<rect class="store" height="64" rx="6" width="160" x="560" y="104" />
 	<text class="n" text-anchor="middle" x="640" y="132">Grafana</text>
 	<text class="s" text-anchor="middle" x="640" y="152">Tempo, Loki, Prometheus</text>
-	<text class="s" x="24" y="256">Browser: spans, web vitals, errors. Services: spans, logs, metrics.</text>
+	<text class="s" x="24" y="256">Browser: spans, web vitals, errors. Services: spans, logs, metrics. Dashboards: LOCAL_INFRA/grafana.</text>
 </svg>

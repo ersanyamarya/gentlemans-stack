@@ -11,7 +11,7 @@ admin portal and workspaces, with written rules that AI assistants follow. Setup
 
 ## What you get
 
-![todo-ui and todo-mobile on top, todo-service and iam-service in the middle, MongoDB, Redis and the OpenTelemetry Collector below](diagrams/system-map.svg)
+![todo-ui and todo-mobile call todo-service and iam-service, which store in MongoDB and Redis; telemetry goes to the Collector and Grafana](diagrams/system-map.svg)
 
 - Two services. `services/iam-service` signs people in with Better Auth and owns workspaces, members, invitations and
   the audit feed. `services/todo-service` is the worked example of a product API. Each one serves typed RPC under `/rpc`,
@@ -20,8 +20,8 @@ admin portal and workspaces, with written rules that AI assistants follow. Setup
   tokens; it signs in against iam-service with a bearer token and lists workspaces and todos, read-only.
 - Error reporting. Web app and service errors go through the OpenTelemetry Collector to one Grafana dashboard with
   alerts, with no vendor SDK. See [errors](observability.md#errors).
-- Local infrastructure. `LOCAL_INFRA` starts MongoDB (a single-node replica set), Redis, the OpenTelemetry Collector
-  and Grafana in Docker.
+- Local infrastructure. `LOCAL_INFRA` starts MongoDB (a single-node replica set), Redis, Mailpit (a local mail
+  server), the OpenTelemetry Collector and Grafana, with this repository's dashboards, in Docker.
 - CI and CD. GitHub Actions runs the checks on every pull request with cached installs and builds, scans for secrets and
   vulnerable dependencies, publishes the docs site, and deploys a service to Cloud Run on request. See [CI and CD](ci-cd.md).
 - Generators. `tools/nx-plugin` creates every new model, contract, domain, service and app, so new code starts in the

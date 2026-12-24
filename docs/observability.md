@@ -9,7 +9,8 @@ description: How traces, logs and metrics leave the browser and the services, wh
 
 A trace follows a request from the browser through each service to MongoDB and Redis. The browser samples 10% of requests in
 production and all of them in development. The services also write structured log lines, which carry the trace id, and export
-metrics. Locally all three land in Grafana, where a log line links to its trace.
+metrics. Locally all three land in Grafana, where the repository's [dashboards](../LOCAL_INFRA/README.md) link a log line to its
+trace, a trace to its logs, and a slow point on a graph to the trace behind it.
 
 ## How it works
 
@@ -19,11 +20,29 @@ metrics. Locally all three land in Grafana, where a log line links to its trace.
   run as `node --require ./instrument.js main.js`. HTTP, fetch, the MongoDB driver and ioredis are instrumented.
 - Procedures get a span named after their path, such as `workspaces.create`, tagged with the user and the workspace.
 - Logs come from evlog: one wide event per request, shipped to the Collector as an OTLP log record stamped with the
-  active span's `traceId` and `spanId`.
+  active span's `traceId` and `spanId`. A plain log line, such as a job's, gets them too when it is written inside a span.
 - The browser (`apps/todo-ui`) sends document load and fetch spans and Core Web Vitals, and passes `traceparent` only
   to the API origins, so one trace runs from a click to the database.
 - The Collector in `LOCAL_INFRA` strips credential headers and query strings from traces and logs, then forwards everything
   to Grafana LGTM (Tempo for traces, Loki for logs, Prometheus for metrics).
+
+### Dashboards
+
+`pnpm infra:up`, then open `http://localhost:9300` (`admin` / `admin`). Grafana loads only the dashboards in
+`LOCAL_INFRA/grafana/dashboards/`, so every clone gets the same six.
+
+| Dashboard | Address | Use it to |
+| --- | --- | --- |
+| Overview (home page) | `/d/gs-overview` | See counts, traffic, who calls whom and the latest errors |
+| Services | `/d/gs-services` | Compare request rate, p95 by service and route, status codes and auth failures |
+| Errors | `/d/gs-errors` | Group web app and service errors by message, release and page |
+| Logs and traces | `/d/gs-correlation` | Put one trace's spans beside its logs, find failed or slow traces, search logs |
+| Mail queue and data | `/d/gs-jobs` | Follow mail jobs and watch MongoDB and Redis calls |
+| Web app | `/d/gs-web` | Read web vitals, browser calls and browser errors |
+
+The mail job graphs and table need a mail queue, so they stay empty while `iam-service` sends mail without one; the mail log
+below them works either way. [LOCAL_INFRA](../LOCAL_INFRA/README.md) lists each
+dashboard's file and how to move between a log, a trace and a graph.
 
 ### Errors
 
@@ -67,8 +86,8 @@ sampling never drops them.
 
 - `libs/observability` has one subpath per job: `.` (`withSpan`, safe anywhere), `./instrument`, `./orpc-middleware`,
   `./log-drain` and `./web`. Its [README](../libs/observability/README.md) lists the env vars and the browser privacy rules.
-- `LOCAL_INFRA/otel-collector/config.yaml` is the Collector; `LOCAL_INFRA/grafana/dashboards/services.json` is the
-  provisioned Services dashboard.
+- `LOCAL_INFRA/otel-collector/config.yaml` is the Collector; `LOCAL_INFRA/grafana/` holds the dashboards and data sources
+  ([what each shows](../LOCAL_INFRA/README.md)).
 - `services/<name>/src/instrument.ts` starts the SDK in each service.
 
 ## Rules

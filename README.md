@@ -66,7 +66,7 @@ below.
 ```bash
 pnpm install
 cp .env.example .env     # then set IAM_SERVICE_AUTH_SECRET to a random string of at least 32 characters
-pnpm infra:up            # MongoDB, Redis, OpenTelemetry Collector, Grafana (LOCAL_INFRA)
+pnpm infra:up            # MongoDB, Redis, Mailpit, OpenTelemetry Collector, Grafana (LOCAL_INFRA)
 ```
 
 Run the services and the web app, each in its own terminal:
@@ -97,8 +97,8 @@ Callers are authenticated through `iam-service` sessions; the todo-service READM
 ### Observability
 
 `pnpm infra:up` also starts the Collector (OTLP on `localhost:4318`) and Grafana on `http://localhost:9300`
-(`admin` / `admin`). Services send traces, metrics and logs to the Collector with no setup; open Grafana, Explore, and pick
-Tempo (traces), Loki (logs) or Prometheus (metrics). A click in todo-ui shows up as one trace from the browser through the
+(`admin` / `admin`). Services send traces, metrics and logs to the Collector with no setup; open Grafana and it starts on the
+Overview dashboard, linked to five more ([what each shows](LOCAL_INFRA/README.md)). A click in todo-ui shows up as one trace from the browser through the
 service into Mongo. Optional env vars: `OTEL_EXPORTER_OTLP_ENDPOINT`, `OTEL_SDK_DISABLED=true` (off) and, for todo-ui,
 `VITE_OTEL_COLLECTOR_URL` and `VITE_RELEASE` (the release named in error reports). Web app and service errors are on the
 Errors dashboard; [docs/observability.md](docs/observability.md#errors) explains them. See [libs/observability](libs/observability/README.md) and [LOCAL_INFRA](LOCAL_INFRA/README.md).
@@ -166,7 +166,7 @@ writing them. A repo-level `.mcp.json` is only for servers that belong to that p
 
 ```bash
 pnpm install                                                  # install deps (pnpm + catalog: versions)
-pnpm infra:up                                                 # start local MongoDB, Redis, the OpenTelemetry Collector and Grafana (LOCAL_INFRA)
+pnpm infra:up                                                 # start local MongoDB, Redis, Mailpit, the Collector and Grafana (LOCAL_INFRA)
 pnpm infra:down                                               # stop them
 pnpm nx serve <project>                                       # run a service/app
 pnpm typecheck                                                # typecheck every project in parallel
@@ -211,7 +211,7 @@ staged markdown, `scripts-doc` on staged scripts and `actionlint` on staged work
 ## Project layout
 
 ```
-LOCAL_INFRA/        Docker Compose for local MongoDB, Mongo Express, Redis, RedisInsight, an OpenTelemetry Collector and Grafana (pnpm infra:up)
+LOCAL_INFRA/        Docker Compose for local MongoDB, Mongo Express, Redis, RedisInsight, Mailpit, an OpenTelemetry Collector and Grafana (pnpm infra:up)
 models/             Browser-safe runtime schemas and inferred types: todo, workspace, audit, app-error
 contracts/          Public oRPC service APIs consumed by services and clients: todo, workspace
 libs/               Foundation packages: configuration, cache, contract-kit, app-errors, request-logger, test-support,
