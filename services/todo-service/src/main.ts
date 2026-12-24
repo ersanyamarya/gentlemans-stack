@@ -18,7 +18,14 @@ import { loadTodoServiceConfig } from "./lib/config";
 import { createTodoServiceApp } from "./lib/create-app";
 
 const startTodoService = async () => {
-	const config = loadTodoServiceConfig();
+	let config: ReturnType<typeof loadTodoServiceConfig>;
+	try {
+		config = loadTodoServiceConfig();
+	} catch (error) {
+		// The logger is set up from the config, so a bad config needs its own minimal one to be reported under this service.
+		initLogger({ env: { service: "@gentlemans-stack/todo-service" } });
+		throw error;
+	}
 	exceptions(topLogger, process);
 	initLogger({
 		env: { service: config.service.name, version: config.service.version },

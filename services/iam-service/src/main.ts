@@ -79,7 +79,14 @@ const startAuthMail = async ({ email, rateLimiter, redisUri }: StartAuthMailPara
 };
 
 const startIamService = async () => {
-	const config = loadIamServiceConfig();
+	let config: ReturnType<typeof loadIamServiceConfig>;
+	try {
+		config = loadIamServiceConfig();
+	} catch (error) {
+		// The logger is set up from the config, so a bad config needs its own minimal one to be reported under this service.
+		initLogger({ env: { service: "@gentlemans-stack/iam-service" } });
+		throw error;
+	}
 	exceptions(topLogger, process);
 	initLogger({
 		env: { service: config.service.name, version: config.service.version },

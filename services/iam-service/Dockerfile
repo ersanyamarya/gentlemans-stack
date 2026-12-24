@@ -13,7 +13,9 @@ COPY dist .
 
 # The pruned lockfile still lists devDependencies, so package.json must keep them too for --frozen-lockfile to match;
 # --prod then skips installing them.
-RUN CI=true pnpm install --frozen-lockfile --prod
+# evlog and better-auth list web frameworks as peer dependencies, so the lockfile pulls them in; no service imports them.
+RUN CI=true pnpm install --frozen-lockfile --prod \
+  && rm -rf node_modules/.pnpm/next@* node_modules/.pnpm/@next+* node_modules/.pnpm/nitro@* node_modules/.pnpm/playwright*
 
 FROM docker.io/node:26-alpine AS runner
 

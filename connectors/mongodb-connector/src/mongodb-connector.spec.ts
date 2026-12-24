@@ -34,4 +34,19 @@ describe("createMongoDBConnector", () => {
 		});
 		expect(logged).not.toContain(secret);
 	});
+
+	it("warns when the connection is lost, but not when it was asked to close", async () => {
+		const logger = { error: vi.fn(), info: vi.fn(), warn: vi.fn() };
+		const connector = createMongoDBConnector(logger as unknown as Parameters<typeof createMongoDBConnector>[0], {
+			name: "test-mongodb",
+			uri: mongoServer.getUri(),
+		});
+
+		await connector.connect();
+		connector.getConnection().emit("disconnected");
+		expect(logger.warn).toHaveBeenCalledTimes(1);
+
+		await connector.disconnect();
+		expect(logger.warn).toHaveBeenCalledTimes(1);
+	});
 });
