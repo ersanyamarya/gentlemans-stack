@@ -49,31 +49,31 @@ This is what each one shows after a few minutes of local use. The errors in them
 
 **Overview**
 
-![Overview dashboard: headline counts, traffic, who calls whom and the latest errors](../apps/docs/public/dashboards/overview.webp)
+![Overview dashboard: headline counts, traffic, who calls whom and the latest errors](diagrams/dashboard-overview.webp)
 
 **Services**
 
-![Services dashboard: request rate, p95 by service and route, status codes and auth failures](../apps/docs/public/dashboards/services.webp)
+![Services dashboard: request rate, p95 by service and route, status codes and auth failures](diagrams/dashboard-services.webp)
 
 **Errors**
 
-![Errors dashboard: web app and service errors grouped by message, release and page](../apps/docs/public/dashboards/errors.webp)
+![Errors dashboard: web app and service errors grouped by message, release and page](diagrams/dashboard-errors.webp)
 
 **Logs and traces**
 
-![Logs and traces dashboard: the spans of one trace beside its logs](../apps/docs/public/dashboards/correlation.webp)
+![Logs and traces dashboard: the spans of one trace beside its logs](diagrams/dashboard-correlation.webp)
 
 **Mail queue and data**
 
-![Mail queue and data dashboard: mail jobs, their log, and database and Redis calls](../apps/docs/public/dashboards/jobs-and-data.webp)
+![Mail queue and data dashboard: mail jobs, their log, and database and Redis calls](diagrams/dashboard-jobs-and-data.webp)
 
 **Web app**
 
-![Web app dashboard: web vitals, calls from the browser and browser errors](../apps/docs/public/dashboards/web-app.webp)
+![Web app dashboard: web vitals, calls from the browser and browser errors](diagrams/dashboard-web-app.webp)
 
 **Infrastructure**
 
-![Infrastructure dashboard: Redis and MongoDB up, with memory, load and connections](../apps/docs/public/dashboards/infrastructure.webp)
+![Infrastructure dashboard: Redis and MongoDB up, with memory, load and connections](diagrams/dashboard-infrastructure.webp)
 
 ### Errors
 
