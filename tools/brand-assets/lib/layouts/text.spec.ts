@@ -6,10 +6,12 @@ import { loadBrand } from "../kit.ts";
 import { textLayout } from "./text.ts";
 
 const STACK = path.resolve(import.meta.dirname, "../../../..");
+// A fixed brand and tokens: renaming or rebranding a project must not change the snapshot.
+const FIXTURE = path.join(import.meta.dirname, "fixtures");
 const brand = loadBrand({
 	fontsDir: path.join(STACK, "ui-libs/design-tokens/fonts"),
-	identityFile: path.join(STACK, "docs/brand/brand.identity.json"),
-	tokensFile: path.join(STACK, "ui-libs/design-tokens/src/tokens.json"),
+	identityFile: path.join(FIXTURE, "brand.identity.json"),
+	tokensFile: path.join(FIXTURE, "tokens.json"),
 });
 const TEXT_INVALID = /text layout's data is not valid[\s\S]*headline/u;
 const NO_SUBTITLE = /subtitle/u;
@@ -34,7 +36,7 @@ const input = (data: unknown, override: Partial<LayoutInput> = {}): LayoutInput 
 	...override,
 });
 const DOCS_DATA = {
-	address: "gentlemans-stack.sanyamarya.com",
+	address: "a.example",
 	eyebrow: "Vibing with values",
 	facts: "web · mobile · APIs · sign-in · admin · workspaces",
 	headline: "Good manners for AI-native code.",
@@ -42,9 +44,9 @@ const DOCS_DATA = {
 const html = (data: unknown, override?: Partial<LayoutInput>): string => textLayout(input(data, override)) as string;
 
 describe("text layout", () => {
-	it("draws the docs site's share card exactly as the share card target did before layouts", () => {
-		// The snapshot is the HTML of apps/docs's shareCard from before the layout existed, without its @font-face rules (the
-		// kit injects those now). Changing the layout changes every project's cards: update it on purpose.
+	it("draws the whole card from the brand and the data", () => {
+		// The snapshot is the layout's HTML without its @font-face rules (the kit injects those). Changing the layout
+		// changes every project's cards: update it on purpose.
 		expect(html(DOCS_DATA)).toBe(SNAPSHOT);
 	});
 

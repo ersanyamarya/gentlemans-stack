@@ -304,7 +304,7 @@ node scripts/observability/keep-source-maps.mjs <app-dir>
 Takes the Grafana dashboard screenshots shown in the docs.
 
 Opens every dashboard in `LOCAL_INFRA/grafana/dashboards/` on the local Grafana and saves it as a WebP file in
-`apps/docs/public/dashboards/`. Start the services and use the app for a few minutes first, or the graphs are empty. The
+`docs/diagrams/`. Start the services and use the app for a few minutes first, or the graphs are empty. The
 dashboards that follow one trace show the latest account mail, so sign up once too. The images are public: this checkout's
 path is cut from stack traces, and a page that still shows a home folder is not saved.
 

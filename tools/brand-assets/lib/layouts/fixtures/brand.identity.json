@@ -1,0 +1,9 @@
+{
+  "colors": {
+    "accent": "ring",
+    "text": "text"
+  },
+  "font": "sans",
+  "mark": "mark.svg",
+  "name": "Example Co"
+}

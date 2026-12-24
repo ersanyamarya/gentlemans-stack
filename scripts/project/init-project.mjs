@@ -69,6 +69,9 @@ const TSCONFIG_DOCS_REF = /\s*\{\s*"path":\s*"\.\/apps\/docs"\s*\},?/u;
 const README_SITE_SENTENCE = / ?The same Markdown builds the documentation site[^\n]*/u;
 // The share card under the README's title lives in apps/docs, which init removes.
 const README_SHARE_CARD = /^\[!\[[^\n]*apps\/docs\/public\/og-image\.png\)\]\([^\n]*\)\n\n/mu;
+const README_CREDIT = /^[^\n]* is made by \[?Sanyam Arya[^\n]*\n\n?/mu;
+const DOCS_SITE_ADDRESS = /^The static site at [^\n]*apps\/docs[^\n]*\n/mu;
+const BACKLOG_SITE_LINK = / See \[apps\/docs\][^\n]*?\)\.?/u;
 const TEMPLATE_SITE_SENTENCE = / Front matter belongs only on a page listed in `apps\/docs\/site-pages\.json`\./u;
 const PATCH_PATH = /patches\/[^\s'"]+/u;
 const NON_WORD = /[^A-Za-z0-9]+(?<letter>.)?/gu;
@@ -214,6 +217,7 @@ if (oldRepo) {
 	// CODEOWNERS names the owner on its own.
 	if (repo !== "none") {
 		rules.set(`@${oldRepo.split("/")[0]}`, `@${repo.split("/")[0]}`);
+		rules.set(`\`${oldRepo.split("/")[0]}\``, `\`${repo.split("/")[0]}\``);
 	}
 }
 rules.set(`@${oldScope}`, `@${scope}`);
@@ -222,6 +226,8 @@ if (renameMobile || !hasMobile || dropExample) {
 }
 rules.set(oldScope.replaceAll("-", "_"), slug.replaceAll("-", "_"));
 rules.set(oldScope, slug);
+// The stack's own web address: renaming only its first part would point the new project at someone else's domain.
+rules.set(`${oldScope}.sanyamarya.com`, `${slug}.example.com`);
 rules.set("GentlemansStack", pascal);
 rules.set("Gentleman's Stack", name);
 rules.set("Gentleman's stack", name);
@@ -241,8 +247,14 @@ const pattern = new RegExp(
 	"gu"
 );
 const counts = new Map();
-const rewrite = (text) =>
+// The generator specs build their own example projects, under more spellings than the rules cover.
+const GENERATOR_SPEC = /^tools\/nx-plugin\/.*\.spec\.js$/u;
+const APP_NAMES = new Set(["todo-ui", "todo-mobile"]);
+const rewrite = (text, file = "") =>
 	text.replace(pattern, (hit) => {
+		if (APP_NAMES.has(hit) && GENERATOR_SPEC.test(file)) {
+			return hit;
+		}
 		counts.set(hit, (counts.get(hit) ?? 0) + 1);
 		return rules.get(hit);
 	});
@@ -293,7 +305,7 @@ const scan = () => {
 			continue;
 		}
 		const before = buffer.toString("utf8");
-		const after = rewrite(before);
+		const after = rewrite(before, file);
 		if (after !== before) {
 			changed.push({ after, file });
 		}
@@ -441,11 +453,13 @@ const removeDocsSite = () => {
 		return [...lines.slice(0, start), ...lines.slice(end + 1)].join("\n");
 	});
 	touch("AGENTS.md", (text) => dropLines(text, (line) => line.startsWith("pnpm docs:build ")));
-	touch("README.md", (text) => text.replace(README_SITE_SENTENCE, "").replace(README_SHARE_CARD, ""));
+	touch("README.md", (text) => text.replace(README_SITE_SENTENCE, "").replace(README_SHARE_CARD, "").replace(README_CREDIT, ""));
 	touch("docs/DOC_TEMPLATE.md", (text) => text.replace(TEMPLATE_SITE_SENTENCE, ""));
 	touch("docs/backlog.md", (text) =>
 		dropSection(
-			dropLines(text, (line) => line.startsWith("- A workflow that builds the docs site")),
+			dropLines(text, (line) => line.startsWith("- A workflow that builds the docs site"))
+				.replace(DOCS_SITE_ADDRESS, "")
+				.replace(BACKLOG_SITE_LINK, ""),
 			"### Docs site follow-ups"
 		)
 	);
@@ -509,7 +523,7 @@ if (!skipInstall) {
 	// The docs site's dependencies are gone, so the lockfile is out of sync and pnpm re-resolves: versions can differ from
 	// the stack's lockfile (a pruned lockfile fails pnpm's patch-hash check, so it is not edited by hand).
 	step("pnpm install (first pass, the generators need it)");
-	if (run("pnpm", ["install"]).status !== 0) {
+	if (run("pnpm", ["install", "--no-frozen-lockfile"]).status !== 0) {
 		fail("pnpm install failed; fix that, then run this script again.");
 	}
 	warnings.push("pnpm re-resolved after the docs site was removed, so some versions can differ from the stack's lockfile.");
@@ -554,6 +568,14 @@ if (!skipInstall) {
 	step("pnpm install --frozen-lockfile (second pass, new names)");
 	if (run("pnpm", ["install", "--frozen-lockfile"]).status !== 0) {
 		fail("pnpm install --frozen-lockfile failed: the renamed lockfile no longer matches the manifests. Nothing was committed.");
+	}
+	// Deleted projects leave TypeScript references and script pages behind; `verify` fails on both.
+	step("pnpm nx sync");
+	run("pnpm", ["nx", "sync"]);
+	run("node", ["scripts/checks/scripts-doc.mjs", "--write"]);
+	if (renameMobile && available("flutter")) {
+		step("Sorting the Flutter imports for the new package name");
+		run("dart", ["fix", "--apply", "--code=directives_ordering"], { cwd: join(root, "apps", mobileName) });
 	}
 	step("pnpm fix");
 	fixed = run("pnpm", ["fix"]).status === 0 ? "ok" : "failed";

@@ -34,8 +34,8 @@ the same script from the one-liner in `README.md`.
 4. **Run it**
    - Re-run the same command without `--dry-run`, adding `--verify` to finish with `pnpm typecheck`. It installs, renames
      the Flutter app with `mobile-app-rename` (see `docs/adding-a-mobile-app.md`), rewrites tracked and new files, renames
-     `apps/todo-ui` to `<slug>-web-app` and `apps/todo-mobile` to `<slug>-mobile`, reinstalls, runs `pnpm fix` and
-     `docs-lint`. It also deletes the stack's own docs site (`apps/docs` and its scripts and dependencies); the
+     the example apps `todo-ui` to `<slug>-web-app` and `todo-mobile` to `<slug>-mobile`, reinstalls, runs `pnpm fix` and
+     `docs-lint`. It also deletes the stack's own docs site (its app, scripts and dependencies); the
      project's own site comes from `pnpm nx g @gentlemans-stack/nx-plugin:docs-site`. Add `--skip-install` when
      installing is not wanted; the Flutter rename is then skipped too.
 

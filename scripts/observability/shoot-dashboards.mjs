@@ -2,7 +2,7 @@
  * Takes the Grafana dashboard screenshots shown in the docs.
  *
  * Opens every dashboard in `LOCAL_INFRA/grafana/dashboards/` on the local Grafana and saves it as a WebP file in
- * `apps/docs/public/dashboards/`. Start the services and use the app for a few minutes first, or the graphs are empty. The
+ * `docs/diagrams/`. Start the services and use the app for a few minutes first, or the graphs are empty. The
  * dashboards that follow one trace show the latest account mail, so sign up once too. The images are public: this checkout's
  * path is cut from stack traces, and a page that still shows a home folder is not saved.
  *
@@ -30,7 +30,7 @@ if (isHelpRequested(process.argv.slice(2))) {
 
 const ROOT = resolve(import.meta.dirname, "../..");
 const SOURCE = join(ROOT, "LOCAL_INFRA/grafana/dashboards");
-const TARGET = join(ROOT, "apps/docs/public/dashboards");
+const TARGET = join(ROOT, "docs/diagrams");
 const GRAFANA = `http://localhost:${process.env.GRAFANA_PORT ?? "9300"}`;
 /** Grafana's height of one grid row, gap included. */
 const ROW_PX = 38;
@@ -75,7 +75,7 @@ try {
 		const rows = Math.max(...panels.map(({ gridPos }) => gridPos.y + gridPos.h));
 		const traceVariable = templating.list.find(({ name }) => TRACE_VARIABLE.test(name))?.name;
 		const chosenTrace = traceVariable ? `&var-${traceVariable}=${traceId}` : "";
-		const target = join(TARGET, `${basename(file, ".json")}.webp`);
+		const target = join(TARGET, `dashboard-${basename(file, ".json")}.webp`);
 		// biome-ignore lint/performance/noAwaitInLoops: one page is reused, so the dashboards are taken one after another
 		await page.setViewportSize({ height: rows * ROW_PX + HEADER_PX, width: WIDTH_PX });
 		await page.goto(`${GRAFANA}/d/${uid}?from=now-15m&to=now&kiosk&theme=dark${chosenTrace}`, { waitUntil: "networkidle" });

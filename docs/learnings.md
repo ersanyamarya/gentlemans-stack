@@ -12,6 +12,12 @@ one approach beat another go to trail (`trail note`, saved in `.trail/learnings/
 New entries go at the top. Keep each one short: what was learned, and why it matters. Delete an entry once the code or
 another doc states it or it stops being true.
 
+## 2026-12-24 — mongo-express restarted for ever
+
+The `mongo-express:1.0` image sets `ME_CONFIG_MONGODB_URL` to a host called `mongo`, so the older `ME_CONFIG_MONGODB_SERVER`
+settings did nothing. MongoDB here is a replica set that announces itself as `localhost`, so another container also needs
+`directConnection=true`. `docker compose ps` still shows "running" between restarts; look at the restart count.
+
 ## 2026-12-24 — INP and CLS arrive after `pagehide`
 
 Leaving a page fires `pagehide` first and `visibilitychange` second, and `web-vitals` records INP and CLS on the second. A metrics
