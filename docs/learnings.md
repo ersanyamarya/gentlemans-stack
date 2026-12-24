@@ -12,13 +12,22 @@ one approach beat another go to trail (`trail note`, saved in `.trail/learnings/
 New entries go at the top. Keep each one short: what was learned, and why it matters. Delete an entry once the code or
 another doc states it or it stops being true.
 
+## 2026-12-24 — ioredis hides an outage for 10 seconds per command
+
+By default it holds commands back while Redis is away and retries each 20 times, so a request with several Redis calls hung for
+over 40 seconds. `redis-connector` turns that off. Test an outage twice: a stopped Redis refuses connections, a paused one
+(`docker pause`) accepts them and never answers, which only `commandTimeout` catches.
+
 ## 2026-12-24 — Trace and log correlation traps
 
 - evlog runs `enrich` for request events only. A plain `log.info()` gets its trace id in the drain, which runs before the
-  logging call returns. A log written from an event handler outside the span (a queue's `failed` event) has none.
+  logging call returns. An event handler outside the span (a queue's `failed` event) has to restore the trace first.
 - Mounting a provisioning file under a new name adds to the `grafana/otel-lgtm` defaults. To remove them, mount over the
   image's own `grafana-dashboards.yaml` and `grafana-datasources.yaml`.
-- `increase()` reads 0 for a series whose first sample is already 1.
+- `increase()` reads 0 for a series whose first sample is already 1. A service adds 0 to its counters at startup, and the
+  local Prometheus records a zero when a counter starts (`created-timestamp-zero-ingestion`).
+- Cumulative metrics from a browser never add up: every page load reports 1 for the same series. Export deltas and let the
+  Collector's `delta_to_cumulative` processor keep the total.
 
 ## 2026-12-24 — Browser error reporting traps
 
