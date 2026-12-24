@@ -51,10 +51,9 @@ services:
     environment:
       ME_CONFIG_BASICAUTH_USERNAME: ${MONGO_EXPRESS_USERNAME:-admin}
       ME_CONFIG_BASICAUTH_PASSWORD: ${MONGO_EXPRESS_PASSWORD:-admin-local-dev}
-      ME_CONFIG_MONGODB_ADMINUSERNAME: ${MONGO_ROOT_USERNAME:-root}
-      ME_CONFIG_MONGODB_ADMINPASSWORD: ${MONGO_ROOT_PASSWORD:-root-local-dev}
-      ME_CONFIG_MONGODB_SERVER: mongodb
-      ME_CONFIG_MONGODB_PORT: 27017
+      # The image reads only this address; without it, it looks for a host called "mongo" and restarts forever.
+      # directConnection: the replica set calls itself "localhost", which inside this container is the wrong machine.
+      ME_CONFIG_MONGODB_URL: mongodb://${MONGO_ROOT_USERNAME:-root}:${MONGO_ROOT_PASSWORD:-root-local-dev}@mongodb:27017/?directConnection=true
 
   redis:
     image: redis:8.10-alpine
