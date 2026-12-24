@@ -24,8 +24,8 @@ How the stack is watched once it runs, and how it stays free of any one cloud. E
   SDK with no Collector.
 - Trade-off. Instrumentations are listed explicitly, not `auto-instrumentations-node`, because
   `sync-bundle-dependencies.mjs` only sees real `require()` calls. Only http, undici, mongodb and ioredis are used, with
-  one server span per procedure, named by route. Browser errors reach the logs without stacks, and source map decoding is
-  not built. Tests set `OTEL_SDK_DISABLED=true`, which makes every API a no-op. The generators instrument new
+  one server span per procedure, named by route. Browser errors reach the logs with minified stacks, and source map
+  decoding is not built. Tests set `OTEL_SDK_DISABLED=true`, which makes every API a no-op. The generators instrument new
   projects unless `--observability=none`.
 - Status. Built.
 

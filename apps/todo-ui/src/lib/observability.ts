@@ -22,5 +22,6 @@ export const startBrowserObservability = async (): Promise<void> => {
 		collectorUrl,
 		dev: import.meta.env.DEV,
 		serviceName: "todo-ui",
+		serviceVersion: import.meta.env.VITE_RELEASE,
 	});
 };

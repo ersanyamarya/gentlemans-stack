@@ -1,7 +1,7 @@
 import { InMemorySpanExporter, SimpleSpanProcessor, TracerProvider } from "@opentelemetry/sdk-trace";
 import { describe, expect, it } from "vitest";
 import { collectorSignalUrl, DEFAULT_SAMPLE_RATIO, resolveSampleRatio } from "./web-config";
-import { createOriginMatchers, createRedactingSpanProcessor, sanitizeMessage, stripUrl } from "./web-privacy";
+import { createOriginMatchers, createRedactingSpanProcessor, sanitizeMessage, sanitizeStack, stripUrl } from "./web-privacy";
 
 const matches = (origins: string[], url: string) => createOriginMatchers(origins).some((matcher) => matcher.test(url));
 
@@ -10,6 +10,7 @@ describe("stripUrl", () => {
 		expect(stripUrl("https://app.example.com/invite/accept?token=secret#frag")).toBe("https://app.example.com/invite/accept");
 		expect(stripUrl("https://user:pass@app.example.com/x?y=1")).toBe("https://app.example.com/x");
 		expect(stripUrl("/rpc/todos/list?cursor=abc")).toBe("/rpc/todos/list");
+		expect(stripUrl("https://me:p@ss@a.test/x?token=a\nb")).toBe("https://a.test/x");
 	});
 });
 
@@ -17,6 +18,172 @@ describe("sanitizeMessage", () => {
 	it("strips URLs inside the text and caps the length", () => {
 		expect(sanitizeMessage("Failed to load https://a.test/x?token=secret now")).toBe("Failed to load https://a.test/x now");
 		expect(sanitizeMessage("x".repeat(500))).toHaveLength(200);
+	});
+});
+
+describe("secrets in free text", () => {
+	const JWT = "eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxMjM0In0.s3cr3t-sig_nature";
+
+	it.each([
+		["a reset link", "Failed https://a.test/reset#token=s3cr3t now", "Failed https://a.test/reset now"],
+		["a relative link", "No route /reset?t=s3cr3t now", "No route /reset now"],
+		["a quote and a bracket in a query", "at https://a.test/x?a=O'B)c&t=s3cr3t end", "at https://a.test/x end"],
+		["user info with an at sign", "GET https://me:p@s3cr3t@a.test/x failed", "GET https://a.test/x failed"],
+		["two URLs in one word", "https://a.test/x,https://me:s3cr3t@b.test/y", "https://a.test/x,https://b.test/y"],
+		["closing punctuation after a URL", 'See ("https://a.test/x?t=s3cr3t"), ok', 'See ("https://a.test/x"), ok'],
+		["a bearer token", "sent Bearer s3cr3t.abc/+= twice", "sent Bearer [redacted] twice"],
+		["an encoded bearer token", "sent bearer%20s3cr3t twice", "sent bearer [redacted] twice"],
+		["an authorization header", "authorization: Basic s3cr3t", "authorization: [redacted]"],
+		["a cookie header", "Cookie: a=s3cr3t; b=s3cr3t\nnext", "Cookie: [redacted]\nnext"],
+		["a JWT", `got ${JWT} here`, "got [redacted] here"],
+		["a JWT glued to a word", `sid_${JWT}`, "sid_[redacted]"],
+		["a cut-off JWT", "got eyJhbGciOiJIUzI1NiJ9 here", "got [redacted] here"],
+		["a token pair", "bad token=s3cr3t&x=1", "bad token=[redacted]&x=1"],
+		["a password pair", "bad password=s3cr3t,)s3cr3t x", "bad password=[redacted] x"],
+		["a secret pair", "bad client_secret = s3cr3t x", "bad client_secret = [redacted] x"],
+		["a code pair", "bad code=s3cr3t x", "bad code=[redacted] x"],
+		["a longer key", "newPasswordConfirm=s3cr3t apiKey: s3cr3t", "newPasswordConfirm=[redacted] apiKey: [redacted]"],
+		["an upper-case key", "TOKEN=s3cr3t", "TOKEN=[redacted]"],
+		["an encoded pair", "token%3Ds3cr3t", "token%3D[redacted]"],
+		["a comparison", 'password === "s3cr3t"', "password === [redacted]"],
+		["a quoted value with spaces", 'password: "my s3cr3t \\" s3cr3t" x', "password: [redacted] x"],
+		["a single-quoted value", "password: 'my s3cr3t' x", "password: [redacted] x"],
+		["JSON", '{"token":"s3cr3t","id":5}', '{"token":[redacted],"id":5}'],
+		["JSON inside JSON", '{\\"token\\":\\"s3cr3t\\",x}', '{\\"token\\":[redacted],x}'],
+	])("masks %s", (_name, input, expected) => {
+		expect(sanitizeMessage(input)).toBe(expected);
+		expect(sanitizeStack(input)).toBe(expected);
+	});
+
+	it.each(["Request failed with status code: 500", '{"code":"NOT_FOUND"}', "Unexpected token '<' in JSON", "and a # b"])(
+		"keeps %s",
+		(text) => {
+			expect(sanitizeMessage(text)).toBe(text);
+		}
+	);
+
+	it("masks before it cuts, so a secret on the limit leaves no part behind", () => {
+		expect(sanitizeMessage(`${"x".repeat(180)} token=s3cr3t`)).toBe(`${"x".repeat(180)} token=[redacted]`);
+		expect(sanitizeMessage(`${"x".repeat(185)} https://a.test/#token=s3cr3t`)).not.toContain("token");
+	});
+
+	it.each([
+		"a",
+		"/",
+		"//",
+		"://",
+		"?",
+		"/?",
+		"/?\n",
+		":1",
+		":1:1)",
+		"/?:1:1)",
+		"eyJ",
+		"eyJa.",
+		"bearer ",
+		"bearer",
+		"token",
+		"token ",
+		"token=",
+		'token="',
+		'token="\\',
+		"token-",
+		"cookie",
+		"cookie ",
+		"@",
+		"//a@",
+		" ",
+		"%20",
+	])("stays fast on a megabyte of %j", (unit) => {
+		const input = unit.repeat(Math.ceil(1_000_000 / unit.length));
+		const start = performance.now();
+		sanitizeMessage(`/${input}`);
+		sanitizeStack(`token${input}`);
+		stripUrl(input);
+		// A quadratic pattern needs minutes here; a linear one needs well under a second.
+		expect(performance.now() - start).toBeLessThan(3000);
+	});
+});
+
+describe("sanitizeStack", () => {
+	it("keeps line and column in Chrome frames", () => {
+		const stack = [
+			"Error: bad link https://app.test/reset-password#token=s3cr3t",
+			"    at submit (https://me:s3cr3t@a.test/x.js?v=1:10:5)",
+			"    at https://a.test/x.js?token=s3cr3t:11:6",
+			"    at eval (eval at run (https://a.test/x.js?v=1:12:7), <anonymous>:1:2)",
+			"    at resetPassword (https://app.test/reset-password#token=s3cr3t:13:8)",
+			"    at Form.#send (webpack-internal:///./src/form.tsx:14:9)",
+			"    at async Promise.all (index 0)",
+		];
+		expect(sanitizeStack(stack.join("\n")).split("\n")).toEqual([
+			"Error: bad link https://app.test/reset-password",
+			"    at submit (https://a.test/x.js:10:5)",
+			"    at https://a.test/x.js:11:6",
+			"    at eval (eval at run (https://a.test/x.js:12:7), <anonymous>:1:2)",
+			"    at resetPassword (https://app.test/reset-password:13:8)",
+			"    at Form.#send (webpack-internal:///./src/form.tsx:14:9)",
+			"    at async Promise.all (index 0)",
+		]);
+	});
+
+	it("keeps line and column in Firefox frames", () => {
+		const stack = [
+			"submit@https://a.test/x.js?v=1:10:5",
+			"onClick/<@https://a.test/x.js?token=s3cr3t#s3cr3t:11:6",
+			"@https://app.test/reset-password#token=s3cr3t:12:7",
+			"run@https://a.test/x.js?v=1 line 3 > eval:1:2",
+			"",
+		];
+		expect(sanitizeStack(stack.join("\n")).split("\n")).toEqual([
+			"submit@https://a.test/x.js:10:5",
+			"onClick/<@https://a.test/x.js:11:6",
+			"@https://app.test/reset-password:12:7",
+			"run@https://a.test/x.js line 3 > eval:1:2",
+			"",
+		]);
+	});
+
+	it("keeps line and column in Safari frames", () => {
+		const stack = [
+			"submit@https://a.test/x.js?v=1:10:5",
+			"global code@https://app.test/reset-password#token=s3cr3t:11:6",
+			"module code@https://a.test/cookies:12:7",
+			"map@[native code]",
+			"https://a.test/x.js?v=1:13:8",
+		];
+		expect(sanitizeStack(stack.join("\n")).split("\n")).toEqual([
+			"submit@https://a.test/x.js:10:5",
+			"global code@https://app.test/reset-password:11:6",
+			"module code@https://a.test/cookies:12:7",
+			"map@[native code]",
+			"https://a.test/x.js:13:8",
+		]);
+	});
+
+	it("does not take the next line for the value of a key", () => {
+		const stack = "Error: Invalid token:\n    at submit (https://a.test/x.js:10:5)";
+		expect(sanitizeStack(stack)).toBe(stack);
+	});
+
+	it("cuts at 8 KB on a whole line, counted in bytes", () => {
+		const line = `${"é".repeat(511)}x`;
+		const lines = (count: number) => Array.from({ length: count }, () => line).join("\n");
+		// Each line is 1024 bytes with its newline, so eight lines need 8191 bytes.
+		expect(sanitizeStack(lines(8))).toBe(lines(8));
+		expect(sanitizeStack(lines(9))).toBe(lines(8));
+		expect(sanitizeStack(`${lines(8)}yy`)).toBe(lines(7));
+	});
+
+	it("cuts inside a first line that is over the limit, never inside a character", () => {
+		expect(sanitizeStack("x".repeat(9000))).toBe("x".repeat(8192));
+		// A newline at the very start is not a whole line to stop at.
+		expect(sanitizeStack(`\n${"x".repeat(9000)}`)).toBe(`\n${"x".repeat(8191)}`);
+		expect(sanitizeStack(`x${"é".repeat(9000)}`)).toBe(`x${"é".repeat(4095)}`);
+	});
+
+	it("masks before it cuts", () => {
+		expect(sanitizeStack(`${"x".repeat(8180)} token=s3cr3t`)).not.toContain("s3");
 	});
 });
 
