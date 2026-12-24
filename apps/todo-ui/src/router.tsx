@@ -4,6 +4,7 @@ import { QueryClient } from "@tanstack/react-query";
 import { setupRouterSsrQueryIntegration } from "@tanstack/react-router-ssr-query";
 import { createIsomorphicFn } from "@tanstack/react-start";
 import { ErrorScreen } from "./features/errors/error-screen";
+import { NotFoundScreen } from "./features/errors/not-found-screen";
 import { deLocalizeUrl, localizeUrl } from "./paraglide/runtime.js";
 import { routeTree } from "./routeTree.gen";
 
@@ -28,6 +29,7 @@ export const getRouter = () => {
 		context: { queryClient },
 		// Both or neither: the router calls `defaultOnCatch` only where there is an error component.
 		defaultErrorComponent: ErrorScreen,
+		defaultNotFoundComponent: NotFoundScreen,
 		defaultOnCatch: (error) => reportBrowserError(error, { kind: "render" }),
 		defaultPreload: "intent",
 		deLocalizeUrl,

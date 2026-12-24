@@ -18,7 +18,7 @@ const blockingViolations = async (page: Page) => {
 test.describe("signed out", () => {
 	test.use({ storageState: signedOut });
 
-	for (const path of ["/login", "/forgot-password", "/reset-password#token=none", "/verify-email#token=none"]) {
+	for (const path of ["/login", "/forgot-password", "/reset-password#token=none", "/verify-email#token=none", "/no-such-page"]) {
 		test(`${path.split("#")[0]} has no serious accessibility violations`, async ({ page }) => {
 			await page.goto(path);
 			expect(await blockingViolations(page), "serious or critical axe violations").toEqual([]);

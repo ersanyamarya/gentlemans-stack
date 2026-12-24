@@ -278,6 +278,8 @@
   "menu_theme_system": "System",
   "nav_admin": "Admin",
   "nav_todos": "Todos",
+  "not_found_description": "There is no page at this address.",
+  "not_found_title": "Page not found",
   "recovery_rate_limited": "Too many attempts. Wait a minute and try again.",
   "recovery_request_failed": "Something went wrong. Check your connection and try again.",
   "recovery_to_sign_in": "Back to sign in",
