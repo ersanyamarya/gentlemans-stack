@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { AggregationTemporalityPreference, OTLPMetricExporter } from "@opentelemetry/exporter-metrics-otlp-http";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { initWebObservability } from "./web";
 
@@ -28,6 +29,8 @@ vi.mock("@opentelemetry/exporter-logs-otlp-http", () => ({
 		};
 	}),
 }));
+
+vi.mock("@opentelemetry/exporter-metrics-otlp-http", { spy: true });
 
 const headersOf = (call: unknown[]): Headers => {
 	const [input, init] = call as [RequestInfo | URL, RequestInit | undefined];
@@ -77,6 +80,16 @@ describe("initWebObservability", () => {
 
 		expect(logExports.urls).toContain(`${COLLECTOR}/v1/logs`);
 		expect(logExports.bodies).toEqual(["Error: boom"]);
+	});
+
+	it("exports only new metric values, because every page load starts from zero", async () => {
+		const observability = initWebObservability({ apiOrigins: [API], collectorUrl: COLLECTOR, serviceName: "todo-ui" });
+		await observability?.shutdown();
+
+		expect(OTLPMetricExporter).toHaveBeenLastCalledWith({
+			temporalityPreference: AggregationTemporalityPreference.DELTA,
+			url: `${COLLECTOR}/v1/metrics`,
+		});
 	});
 
 	it("sends buffered errors as soon as the page is hidden", async () => {

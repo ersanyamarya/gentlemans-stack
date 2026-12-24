@@ -3,7 +3,7 @@ import { DocumentLoadInstrumentation } from "@opentelemetry/browser-instrumentat
 import { FetchInstrumentation } from "@opentelemetry/browser-instrumentation/experimental/fetch";
 import { W3CTraceContextPropagator } from "@opentelemetry/core";
 import { OTLPLogExporter } from "@opentelemetry/exporter-logs-otlp-http";
-import { OTLPMetricExporter } from "@opentelemetry/exporter-metrics-otlp-http";
+import { AggregationTemporalityPreference, OTLPMetricExporter } from "@opentelemetry/exporter-metrics-otlp-http";
 import { OTLPTraceExporter } from "@opentelemetry/exporter-trace-otlp-http";
 import { resourceFromAttributes } from "@opentelemetry/resources";
 import { BatchLogRecordProcessor, LoggerProvider } from "@opentelemetry/sdk-logs";
@@ -99,7 +99,11 @@ export const initWebObservability = ({
 	const meterProvider = new MeterProvider({
 		readers: [
 			new PeriodicExportingMetricReader({
-				exporter: new OTLPMetricExporter({ url: collectorSignalUrl(collectorUrl, "metrics") }),
+				exporter: new OTLPMetricExporter({
+					// Each page load would restart a running total at zero, so send only what is new; the Collector adds it up.
+					temporalityPreference: AggregationTemporalityPreference.DELTA,
+					url: collectorSignalUrl(collectorUrl, "metrics"),
+				}),
 				exportIntervalMillis: METRIC_EXPORT_INTERVAL_MS,
 			}),
 		],

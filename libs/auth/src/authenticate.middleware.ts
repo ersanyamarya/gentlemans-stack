@@ -83,6 +83,8 @@ export const createAuthenticateMiddleware = <TContext extends AuthenticateContex
 	authProvider: AuthProvider<TContext, TClaims>
 ) => {
 	const { authFailures } = createMetrics();
+	// Prometheus cannot see a series' first value as an increase, so start at zero and the first event counts.
+	authFailures.add(0);
 	return os.$context<TContext>().middleware(async ({ context, next, procedure }) => {
 		const principal = await authenticateRequest({ authProvider, context, procedure }).catch((error: unknown) => {
 			authFailures.add(1);

@@ -34,6 +34,8 @@ let client: MongoClient;
 let connection: Connection;
 let auth: IamAuth;
 let app: ReturnType<typeof createIamServiceApp>;
+/** What was counted while the app started, before any request. */
+let countedAtStart: unknown[][];
 
 beforeAll(async () => {
 	// Accept writes the invite and the workspace in one transaction, which needs a replica set.
@@ -69,6 +71,7 @@ beforeAll(async () => {
 		serviceName: "iam-service",
 		serviceVersion: "0.0.1",
 	});
+	countedAtStart = [...metrics.invitesAccepted.add.mock.calls];
 }, 60_000);
 
 afterAll(async () => {
@@ -302,6 +305,7 @@ describe("invitations.accept", () => {
 			{ role: "viewer", userId: invitee.id },
 		]);
 		expect(await (await request(owner, "GET", `/workspaces/${workspaceId}/invitations`)).json()).toEqual([]);
+		expect(countedAtStart).toEqual([[0]]);
 		expect(metrics.invitesAccepted.add).toHaveBeenCalledWith(1);
 	});
 

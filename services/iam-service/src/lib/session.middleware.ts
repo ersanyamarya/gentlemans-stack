@@ -16,6 +16,8 @@ export type SessionMiddlewareContext = {
 	principal?: Principal<unknown>;
 };
 
+const REJECTION_CAUSES = ["invalid_token", "missing_token"] as const;
+
 export type CreateSessionMiddlewareParams = {
 	/** Only `getSession` is used, so a test can pass a stub as well as the real Better Auth instance. */
 	auth: { api: Pick<IamAuth["api"], "getSession"> };
@@ -50,8 +52,12 @@ const toCredentialHeaders = (headers: Record<string, string | undefined>): Heade
  */
 export const createSessionMiddleware = <TContext extends SessionMiddlewareContext>({ auth }: CreateSessionMiddlewareParams) => {
 	const { authFailures } = createMetrics();
+	// Prometheus cannot see a series' first value as an increase, so start at zero and the first event counts.
+	for (const cause of REJECTION_CAUSES) {
+		authFailures.add(0, { cause });
+	}
 	/** The error to throw for a rejected request; counts it first. */
-	const reject = (cause: "invalid_token" | "missing_token") => {
+	const reject = (cause: (typeof REJECTION_CAUSES)[number]) => {
 		authFailures.add(1, { cause });
 		return new AppError("USER_UNAUTHENTICATED", { cause });
 	};

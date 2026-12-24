@@ -38,6 +38,8 @@ export const createInvitationHandlers = ({
 	workspaceRepository,
 }: InvitationHandlersParams) => {
 	const { invitesAccepted } = createMetrics();
+	// Prometheus cannot see a series' first value as an increase, so start at zero and the first event counts.
+	invitesAccepted.add(0);
 	/** Turns the repository's accept result into the joined workspace, or the error the contract declares. */
 	const joinedWorkspace = async (result: AcceptResult) => {
 		switch (result.status) {

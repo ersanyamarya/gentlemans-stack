@@ -127,6 +127,8 @@ services:
     restart: unless-stopped
     environment:
       GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH: /otel-lgtm/dashboards/overview.json
+      # Record a zero when a counter starts, so its first event counts as an increase.
+      PROMETHEUS_EXTRA_ARGS: --enable-feature=created-timestamp-zero-ingestion
     ports:
       - "127.0.0.1:${GRAFANA_PORT:-9300}:3000"
     volumes:
