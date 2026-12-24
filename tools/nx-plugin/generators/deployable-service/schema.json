@@ -11,7 +11,7 @@
       "type": "string"
     },
     "contracts": {
-      "description": "Names of existing contracts/<name>-contracts packages to compose into the service router.",
+      "description": "Names of existing contracts/<name>-contracts packages to add as dependencies. The router stays empty until their handlers exist; the README names the wiring.",
       "items": {
         "pattern": "^[a-z][a-z0-9-]*$",
         "type": "string"

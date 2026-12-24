@@ -1,7 +1,4 @@
-import 'package:flutter/material.dart';
-import 'package:go_router/go_router.dart';
-
-import '../../core/router/app_routes.dart';
+<%- sortImports("import 'package:flutter/material.dart';", "import 'package:go_router/go_router.dart';", `import 'package:${packageName}/core/router/app_routes.dart';`) %>
 
 class HomeScreen extends StatelessWidget {
   const HomeScreen({super.key});

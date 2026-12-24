@@ -101,6 +101,33 @@ export const create${className}Connector: ConnectorFactory<${className}Config> =
 `;
 };
 
+// Without a spec the coverage thresholds fail on the first `nx test`; this one is replaced along with the placeholder.
+const createSpecSource = (projectName) => {
+	if (projectName === CONNECTOR_FACTORY) {
+		return `import { describe, expect, it } from "vitest";
+import { STATUSES } from "./connector-factory.js";
+
+describe("STATUSES", () => {
+	it("includes both ends of a connection's life", () => {
+		expect(STATUSES).toEqual(expect.arrayContaining(["connected", "disconnected"]));
+	});
+});
+`;
+	}
+	const { className } = names(projectName.replace(connectorSuffixPattern, ""));
+	return `import { describe, expect, it } from "vitest";
+import { create${className}Connector } from "./${projectName}.js";
+
+describe("create${className}Connector", () => {
+	it("is not implemented yet", () => {
+		const logger = {} as Parameters<typeof create${className}Connector>[0];
+
+		expect(() => create${className}Connector(logger, {})).toThrow("create${className}Connector is not implemented");
+	});
+});
+`;
+};
+
 const createReadme = (projectName) => {
 	const connectorName = projectName.replace(connectorSuffixPattern, "");
 	return `# @gentlemans-stack/${projectName}
@@ -139,6 +166,7 @@ async function connectorGenerator(tree, options) {
 	tree.delete(`${projectRoot}/src/index.ts`);
 	tree.delete(`${projectRoot}/src/lib/${projectName}.ts`);
 	tree.write(sourceFile, projectName === CONNECTOR_FACTORY ? createFactorySource() : createConnectorSource(projectName));
+	tree.write(`${projectRoot}/src/${projectName}.spec.ts`, createSpecSource(projectName));
 	tree.write(`${projectRoot}/README.md`, createReadme(projectName));
 	writeJson(
 		tree,

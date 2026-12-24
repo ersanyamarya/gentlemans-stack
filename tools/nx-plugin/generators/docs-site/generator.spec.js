@@ -143,7 +143,13 @@ describe("docsSiteGenerator", () => {
 		assert.equal(scripts["docs:build"], "pnpm nx run mysite:build");
 		assert.equal(scripts["docs:dev"], "pnpm nx run mysite:dev");
 		assert.ok(read(tree, "apps/mysite/source.config.ts").includes("https://github.com/me/mysite/blob/main"));
-		assert.ok(read(tree, "apps/mysite/source.config.ts").includes("https://raw.githubusercontent.com/me/mysite/main"));
+		assert.ok(read(tree, "apps/mysite/source.config.ts").includes("https://github.com/me/mysite/blob/main"));
+		// Images are bundled from the repo; a raw GitHub URL fails the build when GitHub cannot serve the file yet.
+		assert.ok(!read(tree, "apps/mysite/source.config.ts").includes("raw.githubusercontent.com"));
+		assert.ok(!read(tree, "apps/mysite/src/lib/remark-repo-links.ts").includes("githubRawUrl"));
+		// The generated project's lint rejects a regex without the u flag or with an unnamed group.
+		assert.ok(read(tree, "apps/mysite/src/lib/remark-repo-links.ts").includes("]*:/iu;"));
+		assert.ok(read(tree, "apps/mysite/src/lib/collections.spec.ts").includes("(?<value>"));
 		assert.ok(!tree.exists(PATCH));
 		assert.ok(!read(tree, "pnpm-workspace.yaml").includes("patchedDependencies"));
 	});

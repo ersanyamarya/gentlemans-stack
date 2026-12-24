@@ -1,6 +1,4 @@
-import 'package:flutter/material.dart';
-
-import 'app_tokens.g.dart';
+<%- sortImports("import 'package:flutter/material.dart';", `import 'package:${packageName}/core/theme/app_tokens.g.dart';`) %>
 
 const _fallback = ['Helvetica Neue', 'Roboto', 'sans-serif'];
 

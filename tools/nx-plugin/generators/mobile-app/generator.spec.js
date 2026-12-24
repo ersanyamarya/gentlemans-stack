@@ -1,4 +1,5 @@
 const assert = require("node:assert/strict");
+const PACKAGE_IMPORT = /^import '(?<uri>package:[^']+)'/gmu;
 const { describe, it } = require("node:test");
 const { createTreeWithEmptyWorkspace } = require("@nx/devkit/testing");
 const { mobileAppGenerator } = require("./generator");
@@ -44,6 +45,35 @@ describe("mobileAppGenerator", () => {
 		);
 		assert.ok(tree.read("apps/todo-mobile/test/widget_test.dart", "utf8").includes("package:todo_mobile/app.dart"));
 		assert.equal(callback, undefined);
+	});
+
+	// flutter analyze fails on relative imports under lib and on unsorted ones, and where the app's package sorts depends on its name.
+	it("imports by package, in alphabetical order, whatever the app is called", async () => {
+		const names = ["aaa", "zed"];
+		const trees = names.map(() => createTreeWithEmptyWorkspace());
+		await Promise.all(
+			names.map((name, index) => {
+				trees[index].write(".fallowrc.json", '{"ignorePatterns":[]}\n');
+				return mobileAppGenerator(trees[index], { name, skipFlutter: true });
+			})
+		);
+		for (const [index, name] of names.entries()) {
+			const tree = trees[index];
+			const files = ["lib/main.dart", "lib/core/router/app_router.dart", "integration_test/capture_test.dart"];
+
+			for (const file of files) {
+				const source = tree.read(`apps/${name}/${file}`, "utf8");
+				const uris = [...source.matchAll(PACKAGE_IMPORT)].map((match) => match.groups.uri);
+
+				assert.deepEqual(uris, [...uris].sort(), `${name}: ${file}`);
+				assert.ok(
+					uris.some((uri) => uri.startsWith(`package:${name}/`)),
+					`${name}: ${file}`
+				);
+				assert.ok(!source.includes("import '../"), `${name}: ${file}`);
+			}
+			assert.ok(!tree.read(`apps/${name}/lib/app.dart`, "utf8").includes("themeMode"));
+		}
 	});
 
 	it("adds a build target per platform and the opt-in targets", async () => {

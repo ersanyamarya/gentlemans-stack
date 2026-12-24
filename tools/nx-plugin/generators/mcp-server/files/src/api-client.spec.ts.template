@@ -1,0 +1,18 @@
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { createApiCall } from "./api-client";
+
+afterEach(() => {
+	vi.unstubAllGlobals();
+});
+
+describe("createApiCall", () => {
+	it("calls the procedure under /rpc with the token as a bearer", async () => {
+		const fetchStub = vi.fn((_request: Request) => Promise.resolve(Response.json({ json: { ok: true } })));
+		vi.stubGlobal("fetch", fetchStub);
+		const call = createApiCall({ apiUrl: "https://api.test", token: "secret" });
+
+		await expect(call(["thing", "list"])).resolves.toEqual({ ok: true });
+		expect(fetchStub.mock.calls[0]?.[0].url).toBe("https://api.test/rpc/thing/list");
+		expect(fetchStub.mock.calls[0]?.[0].headers.get("authorization")).toBe("Bearer secret");
+	});
+});

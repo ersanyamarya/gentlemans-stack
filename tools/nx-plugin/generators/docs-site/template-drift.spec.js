@@ -18,7 +18,7 @@ const DIFFERS = new Map([
 	["source.config.ts", "optional reference collection and site-specific lists"],
 	["src/lib/collections.spec.ts", "no reference collection"],
 	["src/lib/collections.ts", "no reference collection; the page list and docs folder are generated"],
-	["src/lib/remark-repo-links.ts", "GitHub URLs are optional in a generated site"],
+	["src/lib/remark-repo-links.ts", "GitHub URLs are optional in a generated site, and images are bundled from the repo"],
 	["src/lib/remark-repo-links.spec.ts", "follows remark-repo-links.ts"],
 	["src/lib/source.ts", "no reference collection"],
 	["src/routeTree.gen.ts", "generated; the route set differs"],

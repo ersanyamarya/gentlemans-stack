@@ -1,5 +1,4 @@
-import 'package:flutter_test/flutter_test.dart';
-import 'package:<%= packageName %>/app.dart';
+<%- sortImports("import 'package:flutter_test/flutter_test.dart';", `import 'package:${packageName}/app.dart';`) %>
 
 void main() {
   testWidgets('home opens the design tokens screen and back returns home', (

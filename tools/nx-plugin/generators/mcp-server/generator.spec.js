@@ -39,6 +39,7 @@ describe("mcpServerGenerator", () => {
 			"package.json",
 			"scripts/build-npm.mjs",
 			"src/api-client.ts",
+			"src/api-client.spec.ts",
 			"src/config.spec.ts",
 			"src/config.ts",
 			"src/errors.spec.ts",
@@ -49,6 +50,8 @@ describe("mcpServerGenerator", () => {
 			"src/server.spec.ts",
 			"src/server.ts",
 			"src/tools/generate.spec.ts",
+			"src/tools/index.spec.ts",
+			"src/tools/policy.spec.ts",
 			"src/tools/generate.ts",
 			"src/tools/index.ts",
 			"src/tools/policy.ts",
@@ -151,6 +154,15 @@ describe("mcpServerGenerator", () => {
 		const server = read(tree, "tools/todo-mcp/src/server.ts");
 		assert.ok(server.includes("ErrorCode.InvalidParams"), "an unknown tool name is a protocol error");
 		assert.ok(read(tree, "tools/todo-mcp/src/main.ts").includes("scrubText(message"));
+	});
+
+	it("writes regular expressions that pass the generated project's lint", async () => {
+		const tree = createTree();
+		await mcpServerGenerator(tree, OPTIONS);
+
+		assert.ok(read(tree, "tools/todo-mcp/src/config.ts").includes("/\\/(?:api|rpc)$/u"));
+		assert.ok(read(tree, "tools/todo-mcp/src/errors.spec.ts").includes("/rate limit/iu"));
+		assert.ok(read(tree, "tools/todo-mcp/src/tools/generate.ts").includes("(?<lower>[a-z0-9])(?<upper>[A-Z])/gu"));
 	});
 
 	it("renders the spec templates for the project's env prefix and API URL setting", async () => {

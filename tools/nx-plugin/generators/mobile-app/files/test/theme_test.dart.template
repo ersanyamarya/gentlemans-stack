@@ -1,8 +1,6 @@
 import 'dart:math';
 
-import 'package:flutter/material.dart';
-import 'package:flutter_test/flutter_test.dart';
-import 'package:<%= packageName %>/core/theme/app_tokens.g.dart';
+<%- sortImports("import 'package:flutter/material.dart';", "import 'package:flutter_test/flutter_test.dart';", `import 'package:${packageName}/core/theme/app_tokens.g.dart';`) %>
 
 double _contrast(Color a, Color b) {
   final la = a.computeLuminance();

@@ -20,8 +20,8 @@ export type McpConfig = {
 export class ConfigError extends Error {}
 
 /** Drops a trailing slash and a pasted `/api` or `/rpc` suffix, so an API base URL copied from an app's `.env` works too. */
-const TRAILING_SLASHES = /\/+$/;
-const PASTED_ROUTE_SUFFIX = /\/(api|rpc)$/;
+const TRAILING_SLASHES = /\/+$/u;
+const PASTED_ROUTE_SUFFIX = /\/(?:api|rpc)$/u;
 
 export const normalizeApiUrl = (raw: string): string => raw.trim().replace(TRAILING_SLASHES, "").replace(PASTED_ROUTE_SUFFIX, "");
 

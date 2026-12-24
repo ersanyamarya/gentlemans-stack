@@ -22,7 +22,7 @@ pnpm nx g @gentlemans-stack/nx-plugin:<generator> <name> --dry-run
 | `contract` | `contracts/<name>-contracts`, the oRPC contract | `todo-contracts` |
 | `domain` | `domains/<name>-domain`, a Mongoose schema and repository (`--collection` names it) | `todo-domain` |
 | `connector` | `connectors/<name>-connector`, an infrastructure adapter | `redis-connector` |
-| `deployable-service` | `services/<name>`, a Hono and oRPC service (`--contracts`, `--domains` wire existing packages) | `todo-service` |
+| `deployable-service` | `services/<name>`, a Hono and oRPC service (`--domains` wires existing packages; `--contracts` adds them as dependencies) | `todo-service` |
 | `deployable-web-app` | `apps/<name>`, a TanStack Start app (`--localization`, `--designSystem`) | `todo-ui` |
 | `mcp-server` | `tools/<name>`, a stdio MCP server with one tool per contract procedure (`--contractsPackage`, `--accessPolicyImport`, `--tokenPrefixImport`, `--envPrefix` required; `--contractExport`, `--defaultApiUrl` optional) | |
 | `mobile-app` | `apps/<name>`, a Flutter app; see [adding a mobile app](adding-a-mobile-app.md) | `todo-mobile` |
@@ -35,6 +35,9 @@ hidden source maps and reads `VITE_RELEASE` ([errors](observability.md#errors)).
 There is no generator for a `platforms/<cloud>/<pkg>` package yet; hand-write it like `platforms/gcp/auth-firebase`.
 
 ## Service flags
+
+A service generated with `--contracts` depends on those packages but still calls `implement({})`, because a contract in
+`implement()` needs a handler for every procedure. Its README names the imports and the line to change.
 
 | Flag | Default | Effect |
 | --- | --- | --- |
@@ -59,7 +62,7 @@ Markdown in `--docsPath` in place, and lists pages with a `title` in their front
 | `--landing=simple\|none` | `simple` | `simple` is a plain home page that links into the docs; `none` redirects the home page to the first docs page. |
 | `--search=true\|false` | `true` | In-browser search over a prerendered `api/search.json`. |
 | `--domain=<host>` | none | Serves the site at the root (`base: "/"`). Set the domain itself at your host. |
-| `--repo=<owner/name>` | none | Sends relative links to files that are not site pages to GitHub. Without `--domain` it sets the base `/<name>/` and adds the `@tanstack/start-static-server-functions` patch, which that package needs under a non-root base. |
+| `--repo=<owner/name>` | none | Sends relative links to files that are not site pages to GitHub. Images are always bundled from the repo, so they need no push. Without `--domain` it sets the base `/<name>/` and adds the `@tanstack/start-static-server-functions` patch, which that package needs under a non-root base. |
 | `--designSystem=<name>\|none` | `design-system` when `ui-libs/design-system` exists | The `ui-libs/*` package whose styles the site imports. |
 
 It also adds the `docs:build`, `docs:dev` and `docs:check-links` root scripts, the root `devDependencies` and pnpm catalog

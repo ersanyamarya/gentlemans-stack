@@ -4,7 +4,7 @@ import { scrubText } from "./redact";
 /** Thrown by tool handlers for problems the model should read as plain text (bad id, not found, ...). */
 export class ToolError extends Error {}
 
-const FETCH_FAILED = /fetch failed/i;
+const FETCH_FAILED = /fetch failed/iu;
 
 type ValidationIssue = { message?: string; path?: unknown };
 

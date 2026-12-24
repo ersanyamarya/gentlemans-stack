@@ -47,7 +47,7 @@
       "type": "string"
     },
     "repo": {
-      "description": "The GitHub repository as owner/name. Relative links to files that are not site pages point at its blob and raw URLs, and without a domain it sets the project-pages base path /<name>/.",
+      "description": "The GitHub repository as owner/name. Relative links to files that are not site pages point at its blob URLs (images are bundled from the repo), and without a domain it sets the project-pages base path /<name>/.",
       "pattern": "^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$",
       "type": "string"
     },

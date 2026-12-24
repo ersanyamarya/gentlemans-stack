@@ -123,7 +123,6 @@ const getTargets = (projectName, projectRoot, usesCloudRun, usesOtel) => ({
 });
 
 const OTEL_DEPENDENCIES = {
-	"@opentelemetry/api": "catalog:",
 	"@opentelemetry/instrumentation-http": "catalog:",
 	"@opentelemetry/instrumentation-ioredis": "catalog:",
 	"@opentelemetry/instrumentation-mongodb": "catalog:",
@@ -144,6 +143,8 @@ const getDependencies = (usesMongoDb, usesGcp, usesOtel, contracts, domains) => 
 	...Object.fromEntries(domains.map(({ packageName }) => [packageName, "workspace:*"])),
 	"@gentlemans-stack/server-setup": "workspace:*",
 	"@hono/node-server": "catalog:",
+	// The shared libraries in the bundle import it (and `jose`) with telemetry off and dev auth too.
+	"@opentelemetry/api": "catalog:",
 	// The instrumentations and SDK that `@gentlemans-stack/observability` loads at run time; the bundle keeps them external.
 	...(usesOtel ? OTEL_DEPENDENCIES : {}),
 	"@orpc/contract": "catalog:",
@@ -156,6 +157,7 @@ const getDependencies = (usesMongoDb, usesGcp, usesOtel, contracts, domains) => 
 	evlog: "catalog:",
 	hono: "catalog:",
 	"http-status-codes": "catalog:",
+	jose: "catalog:",
 	...(usesMongoDb ? { mongodb: "catalog:", mongoose: "catalog:" } : {}),
 	zod: "catalog:",
 });
@@ -211,7 +213,7 @@ export const load${className}Config = (): ${className}Config => {
 };
 `;
 
-const createApp = ({ className, contracts, domains, usesIam, usesOtel }) => {
+const createApp = ({ className, domains, usesIam, usesOtel }) => {
 	const hasDomains = domains.length > 0;
 	const domainImports = domains
 		.map(
@@ -226,12 +228,6 @@ const createApp = ({ className, contracts, domains, usesIam, usesOtel }) => {
 	const domainsDestructure = hasDomains ? "domains, " : "";
 	const domainsReturnField = hasDomains ? "\n\t\tdomains," : "";
 
-	const contractImports = contracts
-		.map(({ contractName, packageName }) => `import { ${contractName} } from "${packageName}";\n`)
-		.join("");
-	const contractFields = contracts.map(({ contractName, propertyName }) => `\t${propertyName}: ${contractName},`).join("\n");
-	const serviceContract = contracts.length > 0 ? `{\n${contractFields}\n}` : "{}";
-
 	const authImport = usesIam
 		? 'import { type AuthProvider, createAuthenticateMiddleware } from "@gentlemans-stack/auth";'
 		: 'import { createAuthenticateMiddleware, createDevAuthProvider } from "@gentlemans-stack/auth";';
@@ -241,7 +237,7 @@ const createApp = ({ className, contracts, domains, usesIam, usesOtel }) => {
 		? "createAuthenticateMiddleware<RequestContext, unknown>(authProvider)"
 		: "createAuthenticateMiddleware<RequestContext>(createDevAuthProvider())";
 
-	return `${contractImports}${domainImports}${authImport}
+	return `${domainImports}${authImport}
 import type { CacheStore } from "@gentlemans-stack/cache/cache-store";
 ${usesOtel ? 'import { createSpanMiddleware } from "@gentlemans-stack/observability/orpc-middleware";\n' : ""}import type { RateLimiter } from "@gentlemans-stack/rate-limit/rate-limit-provider";
 import type { RequestContext } from "@gentlemans-stack/server-setup/context";
@@ -259,7 +255,7 @@ type Create${className}AppParams = {${authParamField}
 
 export const create${className}App = ({ ${authDestructure}cache, ${domainsDestructure}getHealthData, rateLimiter, serviceName, serviceVersion }: Create${className}AppParams) => {
 	const authenticate = ${authenticateLine};
-	const router = implement(${serviceContract}).$context<RequestContext>().use(authenticate)${usesOtel ? ".use(createSpanMiddleware())" : ""}.router({});
+	const router = implement({}).$context<RequestContext>().use(authenticate)${usesOtel ? ".use(createSpanMiddleware())" : ""}.router({});
 
 	return {
 		...serviceServerApp(router, {
@@ -343,7 +339,7 @@ import { initLogger, log as topLogger } from "evlog";
 import { create${className}App } from "./lib/create-app";
 import { load${className}Config } from "./lib/config";
 
-const start${className} = async () => {
+const start${className} = ${usesMongoDb ? "async " : ""}() => {
 	const config = load${className}Config();
 	exceptions(topLogger, process);
 	initLogger({
@@ -371,13 +367,13 @@ const start${className} = async () => {
 		});
 	});
 
-	gracefulShutdown(httpServer, topLogger, async () => {
+	gracefulShutdown(httpServer, topLogger, ${usesMongoDb ? "async " : ""}() => {
 		${shutdown}
 		topLogger.info({ message: "Disconnecting from ${projectName} and shutting down gracefully." });
 	});
 };
 
-start${className}().catch((error: unknown) => {
+${usesMongoDb ? `start${className}()` : `Promise.resolve().then(start${className})`}.catch((error: unknown) => {
 	topLogger.error({
 		error: error instanceof Error ? error.message : String(error),
 		message: "${projectName} startup failed.",
@@ -499,6 +495,14 @@ export default defineConfig(() => ({
 }));
 `;
 
+const getContractWiring = (contracts) => {
+	const imports = contracts
+		.map(({ contractName, packageName }) => `\`import { ${contractName} } from "${packageName}";\``)
+		.join(", ");
+	const fields = contracts.map(({ contractName, propertyName }) => `${propertyName}: ${contractName}`).join(", ");
+	return `The contracts are dependencies but not wired yet: add ${imports} and replace \`implement({})\` with \`implement({ ${fields} })\`. The router then needs a handler for every procedure, and the test that expects no product endpoints needs updating.`;
+};
+
 const createReadme = ({
 	className,
 	contracts,
@@ -540,7 +544,7 @@ ${
 }
 ## Complete the service
 
-1. ${contracts.length > 0 ? "Implement the selected contract procedures" : "Generate a contract under `contracts/<name>-contracts`, add it with the generator's `--contracts` option, and implement its procedures"} in \`src/lib/create-app.ts\` and, if needed, generate a domain in \`domains/<name>-domain\`.
+1. ${contracts.length > 0 ? `${getContractWiring(contracts)} Implement their procedures` : "Generate a contract under `contracts/<name>-contracts`, add it with the generator's `--contracts` option, and implement its procedures"} in \`src/lib/create-app.ts\` and, if needed, generate a domain in \`domains/<name>-domain\`.
 2. Replace the empty router in \`src/lib/create-app.ts\` with the contract's typed handlers, using \`requireRole(...)\` from \`@gentlemans-stack/auth\` where a procedure needs authorization.
 3. Register only this service's shared OpenAPI schemas in \`src/lib/openapi-schemas.ts\`.
 ${usesIam ? `4. Callers sign in at IAM and reach this service with the same session cookie or bearer token; point \`${envPrefix}_IAM_URL\` at it. A workspace-scoped procedure also needs \`createRequireIntent\` with a \`resolveRole\` (see \`services/todo-service\`).` : "4. Swap `createDevAuthProvider()` for `createJwtAuthProvider(...)` in `src/lib/create-app.ts` once real authentication is needed."}
@@ -603,6 +607,7 @@ async function deployableServiceGenerator(tree, options) {
 	updateJson(tree, `${projectRoot}/package.json`, (packageJson) => ({
 		...packageJson,
 		dependencies: getDependencies(usesMongoDb, usesGcp, usesOtel, contracts, domains),
+		devDependencies: { ...packageJson.devDependencies, vitest: "catalog:" },
 		name: `@gentlemans-stack/${projectName}`,
 		nx: { name: projectName, targets: getTargets(projectName, projectRoot, usesCloudRun, usesOtel) },
 	}));
@@ -619,7 +624,7 @@ async function deployableServiceGenerator(tree, options) {
 	}));
 
 	tree.write(`${projectRoot}/src/lib/config/index.ts`, createConfig({ className, envPrefix, usesIam, usesMongoDb }));
-	tree.write(`${projectRoot}/src/lib/create-app.ts`, createApp({ className, contracts, domains, usesIam, usesOtel }));
+	tree.write(`${projectRoot}/src/lib/create-app.ts`, createApp({ className, domains, usesIam, usesOtel }));
 	tree.write(`${projectRoot}/src/lib/openapi-schemas.ts`, createOpenApiSchemas());
 	if (usesOtel) {
 		tree.write(`${projectRoot}/src/instrument.ts`, createInstrument(projectName));
@@ -671,7 +676,9 @@ async function deployableServiceGenerator(tree, options) {
 			"",
 			"# The pruned lockfile still lists devDependencies, so package.json must keep them too for --frozen-lockfile to match;",
 			"# --prod then skips installing them.",
-			"RUN CI=true pnpm install --frozen-lockfile --prod",
+			"# evlog and better-auth list web frameworks as peer dependencies, so the lockfile pulls them in; no service imports them.",
+			"RUN CI=true pnpm install --frozen-lockfile --prod \\",
+			"  && rm -rf node_modules/.pnpm/next@* node_modules/.pnpm/@next+* node_modules/.pnpm/nitro@* node_modules/.pnpm/playwright*",
 			"",
 			"FROM docker.io/node:26-alpine AS runner",
 			"",

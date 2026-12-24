@@ -7,7 +7,7 @@ import { ToolError } from "./errors";
 import { createMcpServer, runTool } from "./server";
 import type { ToolDefinition } from "./tools/types";
 
-const RATE_LIMIT = /rate limit/i;
+const RATE_LIMIT = /rate limit/iu;
 const TOKEN = "tok_secret_value_123";
 
 const tool = (overrides: Partial<ToolDefinition> = {}): ToolDefinition => ({
