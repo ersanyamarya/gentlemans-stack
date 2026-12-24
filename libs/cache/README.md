@@ -49,7 +49,7 @@ own `cache`/`invalidatesCache` fields; a procedure with neither set passes throu
 ```ts
 import { createCacheMiddleware } from "@gentlemans-stack/cache/cache.middleware";
 
-type AppContext = { cache: CacheStore /* ...rest of your RequestContext */ };
+type AppContext = { cache: CacheStore; logger: RequestLogger /* ...rest of your RequestContext */ };
 
 const cache = createCacheMiddleware<AppContext>();
 const publicImplementer = implement(contract).$context<AppContext>().use(cache);
@@ -65,6 +65,9 @@ const create = base.route({ ... }).meta({ invalidatesCache: ["todo"] }).input(..
 
 A cache key is derived from the procedure's path and input; invalidation only runs after the
 handler succeeds.
+
+A store that is down never fails the request. The failure is logged, a read counts as a miss, and a failed invalidation leaves
+the old entry until its TTL ends.
 
 ## Commands
 

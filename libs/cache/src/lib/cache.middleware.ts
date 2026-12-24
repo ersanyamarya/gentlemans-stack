@@ -14,6 +14,9 @@ export type CacheMeta = Readonly<{
  */
 export type CacheContext = {
 	cache: CacheStore;
+	logger: {
+		error: (message: string, fields?: Record<string, unknown>) => void;
+	};
 };
 
 const NO_INPUT_MARKER = "-";
@@ -28,7 +31,8 @@ const buildCacheKey = (path: readonly string[], input: unknown): string => {
 /**
  * Caches or invalidates a procedure's response based on its own `cache`/`invalidatesCache`
  * metadata — attach it once at the root implementer and every procedure behaves according to
- * its own contract; a procedure with neither field set passes through untouched.
+ * its own contract; a procedure with neither field set passes through untouched. A store failure is logged and never fails
+ * the request: a read counts as a miss, and a failed invalidation leaves the old entry until its TTL ends.
  */
 export const createCacheMiddleware = <TContext extends CacheContext>() =>
 	os
@@ -36,21 +40,26 @@ export const createCacheMiddleware = <TContext extends CacheContext>() =>
 		.$meta<CacheMeta>({})
 		.middleware(async ({ context, next, path, procedure }, input, output) => {
 			const { cache: cacheTags, invalidatesCache: invalidateTags } = procedure["~orpc"].meta;
+			const logFailure = (message: string) => (error: unknown) => {
+				context.logger.error(message, { error, path: path.join("/") });
+			};
 
 			if (cacheTags && cacheTags.length > 0) {
 				const key = buildCacheKey(path, input);
-				const cached = await context.cache.get(key);
+				const cached = await context.cache.get(key).catch(logFailure("Could not read the cache"));
 				if (cached !== undefined) {
 					return output(cached);
 				}
 				const result = await next();
-				await context.cache.set(key, result.output, { tags: cacheTags });
+				await context.cache.set(key, result.output, { tags: cacheTags }).catch(logFailure("Could not write the cache"));
 				return result;
 			}
 
 			if (invalidateTags && invalidateTags.length > 0) {
 				const result = await next(); // only invalidate after a successful mutation
-				await Promise.all(invalidateTags.map((tag) => context.cache.invalidateTag(tag)));
+				await Promise.all(
+					invalidateTags.map((tag) => context.cache.invalidateTag(tag).catch(logFailure("Could not invalidate the cache")))
+				);
 				return result;
 			}
 

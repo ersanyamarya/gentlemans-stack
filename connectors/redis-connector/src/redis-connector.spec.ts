@@ -58,10 +58,21 @@ describe("createRedisConnector", () => {
 		const connector = createRedisConnector(logger, config);
 		const info = await connector.connect();
 
-		expect(Redis).toHaveBeenCalledWith(config.uri, { ...config.options, lazyConnect: true });
+		expect(Redis).toHaveBeenCalledWith(config.uri, {
+			commandTimeout: 1000,
+			enableOfflineQueue: false,
+			lazyConnect: true,
+			maxRetriesPerRequest: 2,
+		});
 		expect(connector.getConnection()).toBe(redisClient);
 		expect(info.name).toBe("shared-cache");
 		expect(info.healthCheck()).toEqual({ connected: true, status: "connected" });
+	});
+
+	it("lets a caller choose to wait for Redis", async () => {
+		await createRedisConnector(logger, { ...config, options: { commandTimeout: 5000, enableOfflineQueue: true } }).connect();
+
+		expect(Redis).toHaveBeenCalledWith(config.uri, { commandTimeout: 5000, enableOfflineQueue: true, lazyConnect: true });
 	});
 
 	it.each([
