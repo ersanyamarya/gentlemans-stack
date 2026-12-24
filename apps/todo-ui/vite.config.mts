@@ -5,6 +5,10 @@ import { tanstackStart } from "@tanstack/react-start/plugin/vite";
 import viteReact from "@vitejs/plugin-react";
 import { nitro } from "nitro/vite";
 import { defineConfig } from "vite";
+import packageJson from "./package.json" with { type: "json" };
+
+// Which release an error report came from. A deploy sets it to the commit SHA; otherwise it is the package version.
+process.env.VITE_RELEASE ||= packageJson.version;
 
 // From Vite 8.3 (Rolldown 1.4) the client build merges shared modules into one entry chunk, which was 255-320 KB gzip against the
 // 150 KB per-file budget in budget.json. A vendor group puts node_modules into chunks of its own (the largest is about 62 KB gzip).

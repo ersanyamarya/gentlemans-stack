@@ -33,6 +33,37 @@ processors:
           - replace_pattern(span.attributes["url.full"], "\\?.*$", "")
           - replace_pattern(span.attributes["http.url"], "\\?.*$", "")
           - replace_pattern(span.attributes["http.target"], "\\?.*$", "")
+    # Services (evlog) and browsers both send logs. `propagate` rejects a request whose redaction fails, so nothing is stored
+    # unredacted; `ignore` would store it. The two patterns, used on the attributes and then on the cache:
+    # 1. `scheme://user:password@host` loses the credentials.
+    # 2. A URL or a path starting with `/` loses its query string and fragment, but a stack frame keeps `:line:column` and
+    #    the closing punctuation stays. RE2 has no lookahead, so the end of the URL is matched and written back.
+    # `$$` is a literal `$` (the Collector expands `$`).
+    log_statements:
+      - context: log
+        error_mode: propagate
+        statements:
+          - >-
+            delete_matching_keys(log.attributes, "(?i)(^|[.])headers?[.](proxy-authorization|authorization|cookie|set-cookie)$$")
+          - delete_key(log.attributes, "url.fragment")
+          - delete_key(log.attributes, "url.query")
+          - replace_pattern(log.attributes["url.full"], "[?#](?s:.*)$$", "")
+          - replace_pattern(log.attributes["http.url"], "[?#](?s:.*)$$", "")
+          - replace_pattern(log.attributes["http.target"], "[?#](?s:.*)$$", "")
+          - >-
+            replace_all_patterns(log.attributes, "value", "([a-zA-Z][a-zA-Z0-9+.-]*://)[^\\s\"<>/?#]*@", "$$1")
+          - >-
+            replace_all_patterns(log.attributes, "value", "((?:[a-zA-Z][a-zA-Z0-9+.-]*://|(?:\\B|\\\\[nrt])/)[^\\s\"<>?#]*)[?#](?:[^\\s\"<>\\\\]|\\\\[^\"nrt\\\\])+?(:[0-9]{1,7}:[0-9]{1,7})?([)'`\\],.;]*)([\\s\"<>]|\\\\[\"nrt\\\\]|\\\\?$$)", "$$1$$2$$3$$4")
+          # The function above skips nested maps, lists and the body, so those are redacted as JSON text. They are written back
+          # only when something was removed: a clean record keeps its exact types, a changed map or list body becomes JSON text.
+          - set(log.cache["attributes"], String(log.attributes))
+          - set(log.cache["body"], String(log.body)) where log.body != nil
+          - >-
+            replace_all_patterns(log.cache, "value", "([a-zA-Z][a-zA-Z0-9+.-]*://)[^\\s\"<>/?#]*@", "$$1")
+          - >-
+            replace_all_patterns(log.cache, "value", "((?:[a-zA-Z][a-zA-Z0-9+.-]*://|(?:\\B|\\\\[nrt])/)[^\\s\"<>?#]*)[?#](?:[^\\s\"<>\\\\]|\\\\[^\"nrt\\\\])+?(:[0-9]{1,7}:[0-9]{1,7})?([)'`\\],.;]*)([\\s\"<>]|\\\\[\"nrt\\\\]|\\\\?$$)", "$$1$$2$$3$$4")
+          - set(log.attributes, ParseJSON(log.cache["attributes"])) where log.cache["attributes"] != String(log.attributes)
+          - set(log.body, log.cache["body"]) where log.body != nil and log.cache["body"] != String(log.body)
   batch: {}
 
 exporters:
@@ -43,7 +74,7 @@ service:
   pipelines:
     logs:
       receivers: [otlp]
-      processors: [memory_limiter, batch]
+      processors: [memory_limiter, transform/redact, batch]
       exporters: [otlp_http/lgtm]
     metrics:
       receivers: [otlp]

@@ -24,7 +24,7 @@ describe("listenForBrowserErrors", () => {
 		exporter.reset();
 	});
 
-	it("sends an uncaught error as an exception log record without stack or URL query", () => {
+	it("sends an uncaught error as an exception log record with no URL query anywhere", () => {
 		stop = listenForBrowserErrors();
 		const error = new TypeError("bad https://a.test/x?token=secret");
 		window.dispatchEvent(new ErrorEvent("error", { error, message: error.message }));
@@ -37,6 +37,69 @@ describe("listenForBrowserErrors", () => {
 			severityNumber: SeverityNumber.ERROR,
 		});
 		expect(JSON.stringify(records()[0]?.attributes)).not.toContain("secret");
+	});
+
+	it("sends the stack with its causes, three at most, and no secret", () => {
+		stop = listenForBrowserErrors();
+		let error = new Error("cause 4");
+		for (const depth of [3, 2, 1]) {
+			error = new Error(`cause ${depth}`, { cause: error });
+		}
+		const top = new TypeError("top https://a.test/?token=secret", { cause: error });
+		top.stack = "load@https://a.test/assets/app.js?v=secret:10:5";
+
+		reportBrowserError(top, { kind: "render" });
+
+		const stack = String(records()[0]?.attributes["exception.stacktrace"]);
+		expect(stack.startsWith("TypeError: top https://a.test/\nload@https://a.test/assets/app.js:10:5")).toBe(true);
+		expect(stack).toContain("Caused by: Error: cause 3");
+		expect(stack).not.toContain("cause 4");
+		expect(stack).not.toContain("secret");
+	});
+
+	it("does not repeat a header the stack already has, and sends no stack it does not have", () => {
+		stop = listenForBrowserErrors();
+		const error = new Error("once");
+		const bare = new Error("bare");
+		bare.stack = undefined;
+
+		reportBrowserError(error, { kind: "error" });
+		reportBrowserError(bare, { kind: "error" });
+
+		expect(String(records()[0]?.attributes["exception.stacktrace"]).match(/Error: once/gu)).toHaveLength(1);
+		expect(records()[1]?.attributes).not.toHaveProperty("exception.stacktrace");
+	});
+
+	it("names a cause that has no stack", () => {
+		stop = listenForBrowserErrors();
+		const cause = new RangeError("no stack here");
+		cause.stack = undefined;
+
+		reportBrowserError(new Error("top", { cause }), { kind: "error" });
+
+		expect(String(records()[0]?.attributes["exception.stacktrace"]).endsWith("\nCaused by: RangeError: no stack here")).toBe(true);
+	});
+
+	it("adds the latest trace id only when there is one", () => {
+		let traceId: string | undefined;
+		stop = listenForBrowserErrors({ getLastTraceId: () => traceId });
+
+		reject("before any request");
+		traceId = "abc123";
+		reject("after one");
+
+		expect(records()[0]?.attributes).not.toHaveProperty("browser.last_trace_id");
+		expect(records()[1]?.attributes["browser.last_trace_id"]).toBe("abc123");
+	});
+
+	it("says which page, with ids masked and no query or fragment", () => {
+		window.history.replaceState(null, "", "/todos/12345?token=secret#secret");
+		stop = listenForBrowserErrors();
+
+		reject("on a page");
+
+		expect(records()[0]?.attributes["url.path"]).toBe("/todos/:id");
+		window.history.replaceState(null, "", "/");
 	});
 
 	it("sends what was queued before it started", () => {

@@ -24,9 +24,12 @@ metrics. Locally all three land in Grafana, where a log line links to its trace.
   to the API origins, so one trace runs from a click to the database.
 - Browser errors are log records, not spans, so the 10% trace sampling never drops them. That covers uncaught errors,
   rejected promises and render crashes, which also show the user an error screen. Find them in Grafana, Explore, Loki:
-  `{service_name="todo-ui"}`. A record holds the type and message, no stack yet, and a page sends at most 20. Ad
-  blockers and a dead network still lose some.
-- The Collector in `LOCAL_INFRA` strips credential headers and query strings from traces only (not yet from logs), then forwards everything
+  `{service_name="todo-ui"}`. A record holds the type, message, stack (minified in production), page path with ids
+  masked, release (`VITE_RELEASE`, or the package version) and the latest API request's trace id. A page sends at most
+  20, and ad blockers and a dead network still lose some.
+- Secrets are removed in the browser: URL credentials, queries and fragments, tokens and `password=` style pairs. It
+  works by pattern, so it misses some, such as a token inside a URL path or in plain prose.
+- The Collector in `LOCAL_INFRA` strips credential headers and query strings from traces and logs, then forwards everything
   to Grafana LGTM (Tempo for traces, Loki for logs, Prometheus for metrics).
 
 ## Why it's this way

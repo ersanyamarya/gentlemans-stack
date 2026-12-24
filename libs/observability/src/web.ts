@@ -122,6 +122,10 @@ export const initWebObservability = ({
 	document.addEventListener("visibilitychange", flushOnHide);
 	window.addEventListener("pagehide", flush);
 
+	// Errors rarely happen inside a span, so the latest request's trace id is kept for them. The hook runs for unsampled
+	// requests too. The app's Content-Security-Policy lets it fetch only itself, the APIs and the Collector (ignored here).
+	let lastTraceId: string | undefined;
+
 	// They use the global tracer provider and propagator registered above.
 	const instrumentations = [
 		new DocumentLoadInstrumentation(),
@@ -129,13 +133,16 @@ export const initWebObservability = ({
 			// Never trace the exporter's own requests.
 			ignoreUrls: collectorMatchers,
 			propagateTraceHeaderCorsUrls: createOriginMatchers(apiOrigins),
+			requestHook: (span) => {
+				lastTraceId = span.spanContext().traceId;
+			},
 			sanitizeUrl: stripUrl,
 		}),
 	];
 	for (const instrumentation of instrumentations) {
 		instrumentation.enable();
 	}
-	const stopErrors = listenForBrowserErrors();
+	const stopErrors = listenForBrowserErrors({ getLastTraceId: () => lastTraceId });
 
 	started = {
 		shutdown: async () => {

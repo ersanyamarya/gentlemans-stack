@@ -7,14 +7,19 @@ const COLLECTOR = "http://collector.test:4318";
 const TRACEPARENT = /^00-[0-9a-f]{32}-[0-9a-f]{16}-0[01]$/u;
 
 // Under Vitest the exporter resolves to its Node build, which a stubbed `fetch` never sees, so the test records what it is given.
-const logExports = vi.hoisted(() => ({ bodies: [] as unknown[], urls: [] as string[] }));
+const logExports = vi.hoisted(() => ({
+	attributes: [] as Record<string, unknown>[],
+	bodies: [] as unknown[],
+	urls: [] as string[],
+}));
 
 vi.mock("@opentelemetry/exporter-logs-otlp-http", () => ({
 	// A constructor that returns an object hands that object to `new`.
 	OTLPLogExporter: vi.fn(function fakeExporter({ url }: { url: string }) {
 		logExports.urls.push(url);
 		return {
-			export: (records: { body?: unknown }[], done: (result: { code: number }) => void) => {
+			export: (records: { attributes: Record<string, unknown>; body?: unknown }[], done: (result: { code: number }) => void) => {
+				logExports.attributes.push(...records.map((record) => record.attributes));
 				logExports.bodies.push(...records.map((record) => record.body));
 				done({ code: 0 });
 			},
@@ -84,5 +89,27 @@ describe("initWebObservability", () => {
 		// Well inside the one second the processor would otherwise wait.
 		await vi.waitFor(() => expect(logExports.bodies).toEqual(["Error: closing"]), { interval: 5, timeout: 300 });
 		await observability?.shutdown();
+	});
+
+	it("names the latest request's trace on an error, sampled or not", async () => {
+		logExports.attributes.length = 0;
+		const stub = vi.fn((_input: RequestInfo | URL, _init?: RequestInit) => Promise.resolve(new Response("ok")));
+		vi.stubGlobal("fetch", stub);
+		window.fetch = stub as unknown as typeof window.fetch;
+		const observability = initWebObservability({
+			apiOrigins: [API],
+			collectorUrl: COLLECTOR,
+			sampleRatio: 0,
+			serviceName: "todo-ui",
+		});
+
+		await fetch(`${API}/rpc/todo/list`);
+		window.dispatchEvent(new ErrorEvent("error", { error: new Error("after a request"), message: "after a request" }));
+		await observability?.shutdown();
+
+		const [apiCall] = stub.mock.calls;
+		const traceId = apiCall && headersOf(apiCall).get("traceparent")?.split("-")[1];
+		expect(traceId).toBeTruthy();
+		expect(logExports.attributes.at(-1)?.["browser.last_trace_id"]).toBe(traceId);
 	});
 });
