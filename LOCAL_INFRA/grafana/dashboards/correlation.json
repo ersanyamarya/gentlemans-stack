@@ -59,7 +59,7 @@
 						"uid": "loki"
 					},
 					"refId": "A",
-					"expr": "{service_name=~\".+\"} | trace_id=\"$traceId\" or browser_last_trace_id=\"$traceId\"",
+					"expr": "{service_name=~\".+\"} | trace_id=~\"0*$traceId\" or browser_last_trace_id=~\"0*$traceId\"",
 					"queryType": "range"
 				}
 			],

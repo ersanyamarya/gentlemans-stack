@@ -1,5 +1,8 @@
 // @vitest-environment jsdom
+import { metrics } from "@opentelemetry/api";
 import { AggregationTemporalityPreference, OTLPMetricExporter } from "@opentelemetry/exporter-metrics-otlp-http";
+import type { ResourceMetrics } from "@opentelemetry/sdk-metrics";
+import { AggregationTemporality } from "@opentelemetry/sdk-metrics";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { initWebObservability } from "./web";
 
@@ -102,6 +105,39 @@ describe("initWebObservability", () => {
 		// Well inside the one second the processor would otherwise wait.
 		await vi.waitFor(() => expect(logExports.bodies).toEqual(["Error: closing"]), { interval: 5, timeout: 300 });
 		await observability?.shutdown();
+	});
+
+	it("sends a metric recorded between pagehide and visibilitychange, as INP and CLS are", async () => {
+		// An earlier test's provider is shut down but still registered.
+		metrics.disable();
+		const sent: string[][] = [];
+		vi.mocked(OTLPMetricExporter).mockImplementationOnce(function fakeExporter() {
+			return {
+				export: (batch: ResourceMetrics, done: (result: { code: number }) => void) => {
+					sent.push(batch.scopeMetrics.flatMap((scope) => scope.metrics.map((metric) => metric.descriptor.name)));
+					done({ code: 0 });
+				},
+				forceFlush: () => Promise.resolve(),
+				selectAggregationTemporality: () => AggregationTemporality.DELTA,
+				shutdown: () => Promise.resolve(),
+			} as unknown as OTLPMetricExporter;
+		});
+		const observability = initWebObservability({ apiOrigins: [API], collectorUrl: COLLECTOR, serviceName: "todo-ui" });
+		const meter = metrics.getMeter("test");
+		meter.createCounter("early").add(1);
+		const visibility = vi.spyOn(document, "visibilityState", "get").mockReturnValue("hidden");
+
+		window.dispatchEvent(new Event("pagehide"));
+		// A browser runs pending promises between the two events.
+		await new Promise((resolve) => {
+			setTimeout(resolve, 0);
+		});
+		meter.createCounter("late").add(1);
+		document.dispatchEvent(new Event("visibilitychange"));
+
+		await vi.waitFor(() => expect(sent).toEqual([["early", "late"]]), { interval: 5, timeout: 300 });
+		await observability?.shutdown();
+		visibility.mockRestore();
 	});
 
 	it("names the latest request's trace on an error, sampled or not", async () => {

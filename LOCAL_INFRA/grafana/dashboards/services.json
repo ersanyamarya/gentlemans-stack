@@ -130,8 +130,8 @@
 			"targets": [
 				{
 					"refId": "A",
-					"expr": "sum by (cause) (increase(auth_failures_total[5m]))",
-					"legendFormat": "{{cause}}",
+					"expr": "sum by (service_name, cause) (increase(auth_failures_total[5m]))",
+					"legendFormat": "{{service_name}} {{cause}}",
 					"datasource": {
 						"type": "prometheus",
 						"uid": "prometheus"
@@ -169,7 +169,9 @@
 				}
 			],
 			"fieldConfig": {
-				"defaults": {},
+				"defaults": {
+					"decimals": 0
+				},
 				"overrides": []
 			}
 		},

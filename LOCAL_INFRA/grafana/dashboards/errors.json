@@ -363,7 +363,7 @@
 						"type": "loki",
 						"uid": "loki"
 					},
-					"expr": "{service_name=~\".+\"} | trace_id!=\"\" | trace_id=\"$trace_id\"",
+					"expr": "{service_name=~\".+\"} | trace_id!=\"\" | trace_id=~\"0*$trace_id\"",
 					"queryType": "range",
 					"refId": "A"
 				}
