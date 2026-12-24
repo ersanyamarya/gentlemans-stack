@@ -31,7 +31,10 @@ export default defineConfig({
 		tailwindcss(),
 		nitro({ preset: "node-server" }),
 	],
-	environments: { client: { build: { rolldownOptions: { output: { codeSplitting: { groups: vendorGroups } } } } } },
+	// Hidden maps decode production stacks. The build moves them out of the public folder (keep-source-maps.mjs).
+	environments: {
+		client: { build: { rolldownOptions: { output: { codeSplitting: { groups: vendorGroups } } }, sourcemap: "hidden" } },
+	},
 	resolve: {
 		alias: {
 			"@": fileURLToPath(new URL("../../ui-libs/design-system/src", import.meta.url)),

@@ -32,6 +32,19 @@ jobs:
           node-version: ${{ inputs.node-version }}
           pnpm-version: ${{ inputs.pnpm-version }}
       - run: pnpm nx build ${{ inputs.app }}
+        env:
+          VITE_RELEASE: ${{ github.sha }}
+      # Source maps of this build, to decode its stacks (scripts/observability/decode-stack.mjs). In a public repository
+      # anyone signed in to GitHub can download them; delete this step if your code is private and the repository is not.
+      - if: github.event_name != 'pull_request'
+        uses: actions/upload-artifact@v7
+        with:
+          name: source-maps-${{ inputs.app }}-${{ github.sha }}
+          path: apps/${{ inputs.app }}/.source-maps
+          # The folder name starts with a dot.
+          include-hidden-files: true
+          if-no-files-found: ignore
+          retention-days: 90
       - run: node scripts/checks/check-bundle-size.mjs ${{ inputs.app }}
       - uses: treosh/lighthouse-ci-action@v13
         with:

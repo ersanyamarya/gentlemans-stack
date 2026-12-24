@@ -40,6 +40,7 @@ const GROUPS = [
 	{ about: "Version bump and release readiness.", dir: "release", title: "Release" },
 	{ about: "Build and run service images, and keep their dependencies in sync.", dir: "docker", title: "Docker" },
 	{ about: "For a project made from the stack.", dir: "project", title: "Project setup" },
+	{ about: "Source maps and stacks for browser errors.", dir: "observability", title: "Error reporting" },
 	{ about: "Targets of every generated Flutter app, run through Nx.", dir: "flutter", title: "Flutter" },
 	{ about: "Hooks that coding agents run.", dir: "agent-hooks", title: "Agent hooks" },
 ];
