@@ -12,6 +12,14 @@ one approach beat another go to trail (`trail note`, saved in `.trail/learnings/
 New entries go at the top. Keep each one short: what was learned, and why it matters. Delete an entry once the code or
 another doc states it or it stops being true.
 
+## 2026-12-24 — Trace and log correlation traps
+
+- evlog runs `enrich` for request events only. A plain `log.info()` gets its trace id in the drain, which runs before the
+  logging call returns. A log written from an event handler outside the span (a queue's `failed` event) has none.
+- Mounting a provisioning file under a new name adds to the `grafana/otel-lgtm` defaults. To remove them, mount over the
+  image's own `grafana-dashboards.yaml` and `grafana-datasources.yaml`.
+- `increase()` reads 0 for a series whose first sample is already 1.
+
 ## 2026-12-24 — Browser error reporting traps
 
 - The router's `defaultOnCatch` runs only where there is an error component. Set alone, a render crash is reported nowhere.

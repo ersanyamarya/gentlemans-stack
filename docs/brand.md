@@ -147,7 +147,7 @@ Any other project, whatever its stack, adopts the tool by syncing it. The recipe
    `react` and `storybook` for a design system, `apiDocs` for a service, `flutterMark` for a Dart widget of the mark and
    `composeMark` for a Compose `ImageVector`, so no app keeps a hand-drawn copy of the logo.
 5. **Run it.** `pnpm brand`, then `pnpm brand --check`, then the project's own build. Add the project's formatter ignores for the
-   generated `docs/brand/*.svg`, the synced files and `tools/brand-assets/flutter`, because their exact text is compared.
+   generated `docs/brand/*.svg` and the synced files, because their exact text is compared.
 
 **Not a pnpm project.** Put the tool's five dependencies (`sharp`, `opentype.js`, `zod`, `playwright-core`, `@types/node`) in the
 root `package.json` at the stack's versions, with no `catalog:` and no `workspaces` field, and run `node

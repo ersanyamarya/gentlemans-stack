@@ -1,15 +1,16 @@
 <svg
 	aria-labelledby="system-map-title system-map-desc"
-	height="464"
+	height="480"
 	role="img"
-	viewBox="0 0 920 464"
-	width="920"
+	viewBox="0 0 936 480"
+	width="936"
 	xmlns="http://www.w3.org/2000/svg">
 	<title id="system-map-title">System map</title>
 	<desc id="system-map-desc">
-		todo-ui and todo-mobile both call todo-service for todos and iam-service for sign-in and workspaces. todo-service asks
-		iam-service who is calling, caches in Redis and stores todos in MongoDB, where iam-service keeps users and workspaces. Every app
-		and service sends telemetry to the Collector, which forwards it to Grafana.
+		todo-ui and todo-mobile both call iam-service for sign-in and workspaces, and todo-service for todos. todo-service asks
+		iam-service who is calling, caches in Redis and stores todos in MongoDB, where iam-service keeps users and workspaces.
+		iam-service sends mail over SMTP. todo-ui and both services send telemetry to the Collector, which forwards it to Grafana;
+		todo-mobile sends none.
 	</desc>
 	<defs>
 		<marker id="system-map-ar" markerHeight="6" markerWidth="8" orient="auto" refX="7" refY="3">
@@ -109,57 +110,65 @@
 		</style>
 	</defs>
 	<rect class="bg" height="100%" width="100%" />
-	<path class="line" d="M220 88 V182" marker-end="url(#system-map-ar)" />
-	<rect class="mask" height="16" width="48" x="196" y="128" />
-	<text class="s" text-anchor="middle" x="220" y="140">todos</text>
-	<path class="line" d="M300 88 V128 H580 V182" marker-end="url(#system-map-ar)" />
-	<rect class="mask" height="16" width="128" x="376" y="120" />
-	<text class="s" text-anchor="middle" x="440" y="132">sign-in, workspaces</text>
-	<path class="line" d="M320 216 H478" marker-end="url(#system-map-ar)" />
-	<rect class="mask" height="16" width="80" x="359" y="208" />
-	<text class="s" text-anchor="middle" x="399" y="220">get-session</text>
-	<path class="line" d="M170 248 V342" marker-end="url(#system-map-ar)" />
-	<rect class="mask" height="16" width="88" x="126" y="288" />
-	<text class="s" text-anchor="middle" x="170" y="300">cache, limits</text>
-	<path class="line" d="M290 248 V342" marker-end="url(#system-map-ar)" />
-	<rect class="mask" height="16" width="48" x="266" y="288" />
-	<text class="s" text-anchor="middle" x="290" y="300">todos</text>
-	<path class="line" d="M580 88 V182" marker-end="url(#system-map-ar)" />
-	<rect class="mask" height="16" width="48" x="556" y="140" />
-	<text class="s" text-anchor="middle" x="580" y="152">todos</text>
-	<path class="line" d="M580 248 V342" marker-end="url(#system-map-ar)" />
-	<rect class="mask" height="16" width="116" x="522" y="288" />
-	<text class="s" text-anchor="middle" x="580" y="300">users, workspaces</text>
-	<path class="lacc dash" d="M680 216 H758" marker-end="url(#system-map-aa)" />
-	<text class="s" text-anchor="middle" x="719" y="210">OTLP</text>
-	<path class="lacc" d="M830 248 V342" marker-end="url(#system-map-aa)" />
+	<path class="line" d="M160 88 V200" marker-end="url(#system-map-ar)" />
+	<path class="line" d="M264 88 V120 Q264 128 272 128 H504 Q512 128 512 136 V200" marker-end="url(#system-map-ar)" />
+	<path class="line" d="M592 88 V200" marker-end="url(#system-map-ar)" />
+	<path class="line" d="M528 88 V152 Q528 160 520 160 H520 A8 8 0 0 0 504 160 H296 Q288 160 288 168 V200" marker-end="url(#system-map-ar)" />
+	<rect class="mask" height="16" width="48" x="136" y="136" />
+	<text class="s" text-anchor="middle" x="160" y="148">todos</text>
+	<rect class="mask" height="16" width="138" x="319" y="108" />
+	<text class="s" text-anchor="middle" x="388" y="120">sign-in, workspaces</text>
+	<rect class="mask" height="16" width="138" x="523" y="136" />
+	<text class="s" text-anchor="middle" x="592" y="148">sign-in, workspaces</text>
+	<rect class="mask" height="16" width="48" x="372" y="168" />
+	<text class="s" text-anchor="middle" x="396" y="180">todos</text>
+	<path class="line" d="M320 232 H480" marker-end="url(#system-map-ar)" />
+	<rect class="mask" height="16" width="86" x="357" y="212" />
+	<text class="s" text-anchor="middle" x="400" y="224">get-session</text>
+	<path class="line" d="M680 232 H760" marker-end="url(#system-map-ar)" />
+	<rect class="mask" height="16" width="42" x="699" y="212" />
+	<text class="s" text-anchor="middle" x="720" y="224">mail</text>
+	<path class="line" d="M144 264 V360" marker-end="url(#system-map-ar)" />
+	<rect class="mask" height="16" width="99" x="95" y="304" />
+	<text class="s" text-anchor="middle" x="144" y="316">cache, limits</text>
+	<path class="line" d="M288 264 V360" marker-end="url(#system-map-ar)" />
+	<rect class="mask" height="16" width="48" x="264" y="304" />
+	<text class="s" text-anchor="middle" x="288" y="316">todos</text>
+	<path class="line" d="M580 264 V360" marker-end="url(#system-map-ar)" />
+	<rect class="mask" height="16" width="125" x="518" y="304" />
+	<text class="s" text-anchor="middle" x="580" y="316">users, workspaces</text>
+	<path class="lacc" d="M848 88 V112" marker-end="url(#system-map-aa)" />
 	<rect class="box" height="64" rx="6" width="200" x="120" y="24" />
-	<text class="n" text-anchor="middle" x="220" y="53">todo-ui</text>
-	<text class="s" text-anchor="middle" x="220" y="71">TanStack Start web app</text>
+	<text class="n" text-anchor="middle" x="220" y="52">todo-ui</text>
+	<text class="s" text-anchor="middle" x="220" y="72">TanStack Start web app</text>
+	<circle class="arra" cx="308" cy="36" r="4" />
 	<rect class="box" height="64" rx="6" width="200" x="480" y="24" />
-	<text class="n" text-anchor="middle" x="580" y="53">todo-mobile</text>
-	<text class="s" text-anchor="middle" x="580" y="71">Flutter bearer client</text>
-	<rect class="box" height="64" rx="6" width="200" x="120" y="184" />
-	<text class="n" text-anchor="middle" x="220" y="213">todo-service</text>
-	<text class="s" text-anchor="middle" x="220" y="231">the example product API</text>
-	<rect class="focal" height="64" rx="6" width="200" x="480" y="184" />
-	<text class="n" text-anchor="middle" x="580" y="213">iam-service</text>
-	<text class="s" text-anchor="middle" x="580" y="231">Better Auth, workspaces</text>
-	<rect class="box" height="64" rx="6" width="140" x="760" y="184" />
-	<text class="n" text-anchor="middle" x="830" y="213">Collector</text>
-	<text class="s" text-anchor="middle" x="830" y="231">from every app</text>
-	<rect class="store" height="56" rx="6" width="180" x="40" y="344" />
-	<text class="n" text-anchor="middle" x="130" y="377">Redis</text>
-	<rect class="store" height="56" rx="6" width="420" x="260" y="344" />
-	<text class="n" text-anchor="middle" x="470" y="369">MongoDB</text>
-	<text class="s" text-anchor="middle" x="470" y="387">one database, a replica set</text>
-	<rect class="store" height="56" rx="6" width="140" x="760" y="344" />
-	<text class="n" text-anchor="middle" x="830" y="377">Grafana</text>
-	<line class="lacc" x1="40" x2="900" y1="440" y2="440" />
-	<line class="lacc" x1="40" x2="40" y1="432" y2="448" />
-	<line class="lacc" x1="900" x2="900" y1="432" y2="448" />
-	<rect class="mask" height="16" width="440" x="250" y="432" />
-	<text class="s" style="fill:var(--accent)" text-anchor="middle" x="470" y="444">
-		LOCAL_INFRA runs MongoDB, Redis, the Collector and Grafana in Docker
-	</text>
+	<text class="n" text-anchor="middle" x="580" y="52">todo-mobile</text>
+	<text class="s" text-anchor="middle" x="580" y="72">Flutter bearer client</text>
+	<rect class="box" height="64" rx="6" width="200" x="120" y="200" />
+	<text class="n" text-anchor="middle" x="220" y="228">todo-service</text>
+	<text class="s" text-anchor="middle" x="220" y="248">the example product API</text>
+	<circle class="arra" cx="308" cy="212" r="4" />
+	<rect class="focal" height="64" rx="6" width="200" x="480" y="200" />
+	<text class="n" text-anchor="middle" x="580" y="228">iam-service</text>
+	<text class="s" text-anchor="middle" x="580" y="248">Better Auth, workspaces</text>
+	<circle class="arra" cx="668" cy="212" r="4" />
+	<rect class="store" height="64" rx="6" width="180" x="40" y="360" />
+	<text class="n" text-anchor="middle" x="130" y="388">Redis</text>
+	<text class="s" text-anchor="middle" x="130" y="408">cache, counters, keys</text>
+	<rect class="store" height="64" rx="6" width="420" x="260" y="360" />
+	<text class="n" text-anchor="middle" x="470" y="388">MongoDB</text>
+	<text class="s" text-anchor="middle" x="470" y="408">one database, a replica set</text>
+	<rect class="store" height="64" rx="6" width="160" x="760" y="200" />
+	<text class="n" text-anchor="middle" x="840" y="228">SMTP server</text>
+	<text class="s" text-anchor="middle" x="840" y="248">Mailpit locally</text>
+	<rect class="box" height="64" rx="6" width="160" x="760" y="24" />
+	<text class="n" text-anchor="middle" x="840" y="52">Collector</text>
+	<text class="s" text-anchor="middle" x="840" y="72">receives OTLP</text>
+	<rect class="store" height="64" rx="6" width="160" x="760" y="112" />
+	<text class="n" text-anchor="middle" x="840" y="140">Grafana</text>
+	<text class="s" text-anchor="middle" x="840" y="160">dashboards</text>
+	<circle class="arra" cx="44" cy="444" r="4" />
+	<text class="s" x="56" y="448">sends traces, logs and metrics to the Collector</text>
+	<text class="s" text-anchor="end" x="920" y="448">LOCAL_INFRA runs MongoDB, Redis, Mailpit, the Collector and Grafana in Docker</text>
 </svg>
