@@ -41,6 +41,8 @@ describe("deployableWebAppGenerator", () => {
 		assert.equal(packageJson.dependencies["@tanstack/react-start"], "catalog:");
 		assert.ok(viteConfig.includes("nitro") && viteConfig.includes("node-server"));
 		assert.ok(viteConfig.includes("paraglideVitePlugin"));
+		// A layout other than the CLI's lets a build delete files a typecheck running beside it is reading.
+		assert.ok(viteConfig.includes('outputStructure: "message-modules"'));
 		assert.ok(tree.exists("apps/customer-portal/src/styles.css"));
 		assert.ok(tree.exists("apps/customer-portal/messages/de.json"));
 		assert.ok(tree.read("apps/customer-portal/Dockerfile", "utf8").includes('CMD [ "node", "server/index.mjs" ]'));
