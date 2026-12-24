@@ -7,15 +7,18 @@ import { createMemoryIdempotencyStore } from "./memory-idempotency-store.js";
 
 type TestContext = IdempotencyContext & { userId: string };
 
-const setup = ({ store = createMemoryIdempotencyStore(), idempotent = true } = {}) => {
+type Options = { idempotent?: boolean; onStoreFailure?: "closed" | "open"; store?: IdempotencyStore };
+
+const setup = ({ store = createMemoryIdempotencyStore(), idempotent = true, onStoreFailure }: Options = {}) => {
 	const handler = vi.fn(async (input: unknown) => ({ call: handler.mock.calls.length, input }));
-	const logger = { error: vi.fn() };
+	const logger = { warn: vi.fn() };
 	const procedure = os
 		.$context<TestContext>()
 		.$meta<IdempotencyMeta>({})
 		.use(
 			createIdempotencyMiddleware<TestContext>({
 				createError: (refusal) => new Error(refusal),
+				onStoreFailure,
 				resolveSubject: (context) => context.userId,
 				store,
 			})
@@ -107,12 +110,27 @@ describe("createIdempotencyMiddleware", () => {
 		expect(handler).not.toHaveBeenCalled();
 	});
 
+	it("runs the call unprotected when the store is down and failures are open", async () => {
+		const down = vi.fn(() => Promise.reject(new Error("down")));
+		const store: IdempotencyStore = { claim: down, release: down, save: down };
+		const { handler, logger, run } = setup({ onStoreFailure: "open", store });
+
+		await expect(run({})).resolves.toMatchObject({ call: 1 });
+
+		expect(handler).toHaveBeenCalledOnce();
+		expect(down).toHaveBeenCalledOnce();
+		expect(logger.warn).toHaveBeenCalledExactlyOnceWith("Idempotency store failed; running the call unprotected", {
+			error: new Error("down"),
+			path: "",
+		});
+	});
+
 	it("returns the response when saving it fails, and logs that", async () => {
 		const store: IdempotencyStore = { ...createMemoryIdempotencyStore(), save: () => Promise.reject(new Error("down")) };
 		const { logger, run } = setup({ store });
 
 		await expect(run({})).resolves.toMatchObject({ call: 1 });
-		expect(logger.error).toHaveBeenCalledWith("Could not save an idempotent response", { error: new Error("down"), path: "" });
+		expect(logger.warn).toHaveBeenCalledWith("Could not save an idempotent response", { error: new Error("down"), path: "" });
 	});
 
 	it("keeps the handler's error when releasing fails too", async () => {

@@ -15,10 +15,12 @@ touches:
 ---
 
 ## Decided
-- With Redis down, requests fail fast instead of waiting for it: `redis-connector` turns off the ioredis offline queue and limits a command to one second.
-- The cache never fails a request. A failed invalidation after a saved write is logged, because answering with an error made clients retry and write a duplicate.
-- Creating a todo is still refused while Redis is down, because its rate limit and idempotency key cannot be checked. That keeps the earlier decision that a duplicate is worse than a failed create.
+- Redis is optional: without it the services start and every request works, with no cache, no rate limit and no repeat protection. An outage raises one Grafana alert instead of failing users.
+- Creating a todo runs unprotected while Redis is down. This replaces the earlier decision to refuse it: losing the feature for everyone is worse than a rare duplicate todo. The library still refuses by default, for calls where a duplicate does harm.
+- A step skipped because of Redis logs a warning, not an error, or the error spike alert fires as well.
+- An account mail that cannot be queued is sent once, directly, because losing a password reset is worse than losing its retries.
 - Browser metrics are exported as deltas and summed by the Collector, because each page load starts its own count.
 
 ## Watch out
 - After a failed invalidation a cached list can be stale until its TTL ends.
+- A queued mail that timed out can be sent twice.

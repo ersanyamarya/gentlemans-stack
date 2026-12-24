@@ -35,6 +35,7 @@ beforeAll(async () => {
 		// Runs each job at once: the queue itself is covered by queue-connector, and by e2e against Redis.
 		queue: { add: (mail) => job.handle(mail, { attempt: 1, enqueuedAt: Date.now() }) },
 		rateLimiter: createRateLimiter(createMemoryRateLimitProvider()),
+		sendNow: () => Promise.resolve(),
 	});
 	auth = createIamAuth({
 		appName: "test-app",

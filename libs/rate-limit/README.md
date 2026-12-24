@@ -52,7 +52,7 @@ const implementer = implement(contract).$context<AppContext>().use(rateLimit);
 
 `AppContext` must provide `logger`, `rateLimiter`, and `responseHeaders` (a `Headers` the transport copies onto the response).
 
-When the store fails, a procedure with no `onStoreFailure` or `onStoreFailure: "closed"` (the default) rethrows the store error, so the call is refused. `"open"` logs an error and lets the call through; use it only where availability matters more than the limit.
+When the store fails, a procedure with no `onStoreFailure` or `onStoreFailure: "closed"` (the default) rethrows the store error, so the call is refused. `"open"` logs a warning and lets the call through; use it only where availability matters more than the limit.
 
 ## Commands
 

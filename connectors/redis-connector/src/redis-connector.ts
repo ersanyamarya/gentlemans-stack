@@ -14,7 +14,7 @@ export type RedisConfig = {
  */
 const FAIL_FAST_OPTIONS = {
 	/** For a Redis that accepts the connection and never answers. */
-	commandTimeout: 1000,
+	commandTimeout: 500,
 	enableOfflineQueue: false,
 } satisfies RedisOptions;
 
@@ -27,6 +27,9 @@ const REDIS_STATUS_MAP: Readonly<Record<RedisStatus, Status>> = {
 	reconnecting: "reconnecting",
 	wait: "disconnected",
 };
+
+/** A refused connection to a name with two addresses is an AggregateError with an empty message, but it has a code. */
+const describeError = (error: Error & { code?: string }): string => error.message || error.code || error.name;
 
 const getRedisHealth = (connection: Redis): HealthCheck => ({
 	connected: connection.status === "ready",
@@ -42,31 +45,39 @@ export const createRedisConnector: ConnectorFactory<RedisConfig, Redis> = (logge
 			const redis = new Redis(uri, { ...FAIL_FAST_OPTIONS, ...options, lazyConnect: true });
 			connection = redis;
 
+			// ioredis raises the same events on every reconnect, so an outage is logged once, plus once for each new cause.
+			let isLost = false;
+			let lastError: string | undefined;
 			redis.on("ready", () => {
+				isLost = false;
+				lastError = undefined;
 				logger.info({ message: "Connected to Redis", name, status: "✅ Connected" });
 			});
 			redis.on("error", (error) => {
-				logger.error({ error: error.message, message: "🚨 Redis connection error", name, status: "Error" });
+				const cause = describeError(error);
+				if (cause === lastError) {
+					return;
+				}
+				lastError = cause;
+				logger.error({ error: cause, message: "🚨 Redis connection error", name, status: "Error" });
 			});
 			redis.on("close", () => {
-				logger.warn({ message: "⚠️ Redis connection disconnected", name, status: "Disconnected" });
-			});
-			redis.on("reconnecting", () => {
-				logger.warn({ message: "Redis connection reconnecting", name, status: "Reconnecting" });
+				if (!isLost) {
+					isLost = true;
+					logger.warn({ message: "⚠️ Redis connection lost, reconnecting", name, status: "Reconnecting" });
+				}
 			});
 
 			try {
 				await redis.connect();
 			} catch (error: unknown) {
-				redis.disconnect();
-				connection = undefined;
+				// A Redis outage must not stop the service from starting: ioredis keeps reconnecting, and the health check reports it.
 				logger.error({
 					error: error instanceof Error ? error.message : String(error),
-					message: "🚨 Redis connection error",
+					message: "Redis is not reachable, starting without it",
 					name,
 					status: "Error",
 				});
-				throw error;
 			}
 
 			return { healthCheck: () => getRedisHealth(redis), name: name ?? "redis" };
@@ -78,6 +89,11 @@ export const createRedisConnector: ConnectorFactory<RedisConfig, Redis> = (logge
 
 			const redis = connection;
 			connection = undefined;
+			if (redis.status !== "ready") {
+				// There is no server to say goodbye to; this only stops the reconnecting.
+				redis.disconnect();
+				return;
+			}
 			try {
 				await redis.quit();
 			} catch (error: unknown) {

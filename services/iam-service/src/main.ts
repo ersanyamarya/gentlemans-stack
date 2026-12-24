@@ -59,10 +59,15 @@ const startAuthMail = async ({ email, rateLimiter, redisUri }: StartAuthMailPara
 	const mailJob = createAuthMailJob({ emailSender: smtpConnector.getConnection(), logger: topLogger, webAppUrl });
 	// The worker runs in this process. It only needs the queue and the mail server, so it can move to its own later.
 	mailQueue.process(mailJob.handle, mailJob.onFailed);
-	const mailer = createAuthMailer({ logger: topLogger, queue: mailQueue, rateLimiter });
+	const mailer = createAuthMailer({
+		logger: topLogger,
+		queue: mailQueue,
+		rateLimiter,
+		sendNow: (mail) => mailJob.handle(mail, { attempt: 1, enqueuedAt: Date.now() }),
+	});
 
 	return {
-		getHealthData: async () => ({ [queueName]: await queueHealthCheck(), [smtpName]: smtpHealthCheck() }),
+		getHealthData: async () => ({ [queueName]: await queueHealthCheck(), [smtpName]: await smtpHealthCheck() }),
 		mailer,
 		stop: async () => {
 			// Mails still being queued use Redis, and MongoDB for the rate limit. Then the worker finishes its running sends.

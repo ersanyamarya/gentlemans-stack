@@ -16,7 +16,7 @@ export type IdempotencyMeta = Readonly<{
 export type IdempotencyContext = {
 	headers: Record<string, string | undefined>;
 	logger: {
-		error: (message: string, fields?: Record<string, unknown>) => void;
+		warn: (message: string, fields?: Record<string, unknown>) => void;
 	};
 };
 
@@ -25,6 +25,8 @@ export type IdempotencyRefusal = "idempotency_key_invalid" | "idempotency_key_re
 export type IdempotencyMiddlewareOptions<TContext extends IdempotencyContext> = Readonly<{
 	/** Builds the error for a refused call, so the caller can use its own error machinery. */
 	createError: (refusal: IdempotencyRefusal) => Error;
+	/** `closed` (the default) refuses the call when the store is down. `open` runs it unprotected, so a retry can run it twice. */
+	onStoreFailure?: "closed" | "open";
 	/** Who owns the key, such as the user id. Two subjects never see each other's responses. */
 	resolveSubject: (context: TContext) => string;
 	store: IdempotencyStore;
@@ -43,15 +45,27 @@ const fingerprintOf = (input: unknown): string =>
 
 /**
  * Runs an `idempotent` procedure once per `Idempotency-Key` and replays the saved response after that. A call without the header
- * passes through. A store failure refuses the call. Attach it after authentication and permission checks, so a saved response
+ * passes through. A store failure refuses the call unless `onStoreFailure` is `open`. Attach it after authentication and permission checks, so a saved response
  * never skips them.
  */
 export const createIdempotencyMiddleware = <TContext extends IdempotencyContext>({
 	createError,
+	onStoreFailure = "closed",
 	resolveSubject,
 	store,
-}: IdempotencyMiddlewareOptions<TContext>) =>
-	os
+}: IdempotencyMiddlewareOptions<TContext>) => {
+	/** The saved response of an earlier call with this key, or a refusal. */
+	const replayOf = (existing: IdempotencyRecord, fingerprint: string): unknown => {
+		if (existing.fingerprint !== fingerprint) {
+			throw createError("idempotency_key_reused");
+		}
+		if (!existing.done) {
+			throw createError("request_in_progress");
+		}
+		return existing.output;
+	};
+
+	return os
 		.$context<TContext>()
 		.$meta<IdempotencyMeta>({})
 		.middleware(async ({ context, next, path, procedure }, input, output) => {
@@ -66,18 +80,21 @@ export const createIdempotencyMiddleware = <TContext extends IdempotencyContext>
 			const procedurePath = path.join("/");
 			const key = JSON.stringify([procedurePath, resolveSubject(context), header]);
 			const fingerprint = fingerprintOf(input);
-			const existing = await store.claim(key, { done: false, fingerprint }, PENDING_TTL_MS);
+			const logFailure = (message: string) => (error: unknown) => context.logger.warn(message, { error, path: procedurePath });
+			let existing: IdempotencyRecord | undefined;
+			try {
+				existing = await store.claim(key, { done: false, fingerprint }, PENDING_TTL_MS);
+			} catch (error) {
+				if (onStoreFailure === "closed") {
+					throw error;
+				}
+				logFailure("Idempotency store failed; running the call unprotected")(error);
+				return next();
+			}
 			if (existing) {
-				if (existing.fingerprint !== fingerprint) {
-					throw createError("idempotency_key_reused");
-				}
-				if (!existing.done) {
-					throw createError("request_in_progress");
-				}
-				return output(existing.output as never);
+				return output(replayOf(existing, fingerprint) as never);
 			}
 
-			const logFailure = (message: string) => (error: unknown) => context.logger.error(message, { error, path: procedurePath });
 			let result: Awaited<ReturnType<typeof next>>;
 			try {
 				result = await next();
@@ -91,3 +108,4 @@ export const createIdempotencyMiddleware = <TContext extends IdempotencyContext>
 			await store.save(key, record, RESULT_TTL_MS).catch(logFailure("Could not save an idempotent response"));
 			return result;
 		});
+};

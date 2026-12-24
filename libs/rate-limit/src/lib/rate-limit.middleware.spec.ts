@@ -9,7 +9,7 @@ type TestContext = RateLimitContext & { ip: string | undefined };
 
 const createContext = (overrides: Partial<TestContext> = {}): TestContext => ({
 	ip: "203.0.113.7",
-	logger: { error: vi.fn() },
+	logger: { warn: vi.fn() },
 	rateLimiter: createRateLimiter(createMemoryRateLimitProvider()),
 	responseHeaders: new Headers(),
 	...overrides,
@@ -96,7 +96,7 @@ describe("createRateLimitMiddleware", () => {
 		});
 
 		await expect(call(procedure, undefined, { context })).resolves.toBe("ok");
-		expect(context.logger.error).toHaveBeenCalledWith(
+		expect(context.logger.warn).toHaveBeenCalledWith(
 			"Rate limit store failed; letting the request through",
 			expect.objectContaining({ dimension: "ip" })
 		);

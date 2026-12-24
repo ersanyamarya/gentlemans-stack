@@ -71,6 +71,8 @@ export const createTodoServiceApp = ({
 	const rateLimitMiddleware = createClientIpRateLimitMiddleware();
 	const idempotency = createIdempotencyMiddleware<AuthenticatedContext>({
 		createError: (refusal) => new AppError("RESOURCE_CONFLICT", { cause: refusal, resource: "request" }),
+		// A Redis outage must not stop people from adding todos; a rare duplicate is easy to delete.
+		onStoreFailure: "open",
 		resolveSubject: (context) => context.principal.id,
 		store: idempotencyStore,
 	});

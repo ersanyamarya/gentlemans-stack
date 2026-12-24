@@ -2,8 +2,8 @@
 
 Source-only ioredis connection adapter. `createRedisConnector(logger, config)` connects lazily after registering lifecycle handlers, exposes the connected Redis client, reports normalized health, and owns graceful shutdown.
 
-A command fails at once while the connection is down, and after one second when Redis does not answer, so a request never hangs on
-Redis. The connection comes back by itself. To wait instead, pass `options: { commandTimeout, enableOfflineQueue: true }`.
+A command fails at once while the connection is down, and after half a second when Redis does not answer, so a request never hangs on
+Redis. A service also starts without Redis. The connection comes back by itself. To wait instead, pass `options: { commandTimeout, enableOfflineQueue: true }`.
 
 ## API
 

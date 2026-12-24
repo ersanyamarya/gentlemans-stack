@@ -15,7 +15,7 @@ export type CacheMeta = Readonly<{
 export type CacheContext = {
 	cache: CacheStore;
 	logger: {
-		error: (message: string, fields?: Record<string, unknown>) => void;
+		warn: (message: string, fields?: Record<string, unknown>) => void;
 	};
 };
 
@@ -41,16 +41,23 @@ export const createCacheMiddleware = <TContext extends CacheContext>() =>
 		.middleware(async ({ context, next, path, procedure }, input, output) => {
 			const { cache: cacheTags, invalidatesCache: invalidateTags } = procedure["~orpc"].meta;
 			const logFailure = (message: string) => (error: unknown) => {
-				context.logger.error(message, { error, path: path.join("/") });
+				context.logger.warn(message, { error, path: path.join("/") });
 			};
 
 			if (cacheTags && cacheTags.length > 0) {
 				const key = buildCacheKey(path, input);
-				const cached = await context.cache.get(key).catch(logFailure("Could not read the cache"));
+				let isDown = false;
+				const cached = await context.cache.get(key).catch((error: unknown) => {
+					isDown = true;
+					logFailure("Could not read the cache")(error);
+				});
 				if (cached !== undefined) {
 					return output(cached);
 				}
 				const result = await next();
+				if (isDown) {
+					return result;
+				}
 				await context.cache.set(key, result.output, { tags: cacheTags }).catch(logFailure("Could not write the cache"));
 				return result;
 			}

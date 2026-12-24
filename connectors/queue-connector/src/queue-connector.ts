@@ -6,7 +6,9 @@ import type { z } from "zod";
 
 const TRACER_NAME = "@gentlemans-stack/queue-connector";
 /** A lost permission or connection makes BullMQ raise the same error in a tight loop. */
-const ERROR_LOG_INTERVAL_MS = 10_000;
+const ERROR_LOG_INTERVAL_MS = 60_000;
+/** For a Redis that accepts the connection and never answers. */
+const PRODUCER_TIMEOUT_MS = 1000;
 
 export type QueueConfig = {
 	name?: string;
@@ -55,12 +57,13 @@ export const createQueueConnector: ConnectorFactory<QueueConfig, QueueConnection
 	const queues: Queue[] = [];
 	let lastErrorLogAt = 0;
 
-	const logError = (error: Error): void => {
+	const logError = (error: Error & { code?: string }): void => {
 		if (Date.now() - lastErrorLogAt < ERROR_LOG_INTERVAL_MS) {
 			return;
 		}
 		lastErrorLogAt = Date.now();
-		logger.error({ error: error.message, message: "🚨 Queue error", name, status: "Error" });
+		// A refused connection can have an empty message, but it has a code.
+		logger.error({ error: error.message || error.code, message: "🚨 Queue error", name, status: "Error" });
 	};
 
 	const getConnections = () => {
@@ -77,6 +80,9 @@ export const createQueueConnector: ConnectorFactory<QueueConfig, QueueConnection
 
 		return {
 			add: async (data) => {
+				if (getConnections().producer.status !== "ready") {
+					throw new Error("Redis is not connected");
+				}
 				const carrier: Record<string, string> = {};
 				propagation.inject(context.active(), carrier);
 				const payload: Payload<Data> = { data: schema.parse(data), trace: carrier };
@@ -89,40 +95,49 @@ export const createQueueConnector: ConnectorFactory<QueueConfig, QueueConnection
 				});
 			},
 			process: (handler, onFailed) => {
-				const worker = new Worker<Payload<Data>>(
-					queueName,
-					(job) =>
-						context.with(propagation.extract(context.active(), job.data.trace), () =>
-							trace.getTracer(TRACER_NAME).startActiveSpan(`${queueName} process`, async (span) => {
-								try {
-									await handler(schema.parse(job.data.data), { attempt: job.attemptsMade + 1, enqueuedAt: job.timestamp });
-								} catch (error) {
-									// No recordException: an error message can quote the job's data.
-									span.setStatus({ code: SpanStatusCode.ERROR });
-									throw error;
-								} finally {
-									span.end();
-								}
-							})
-						),
-					{ connection: getConnections().consumer, prefix }
-				);
-				worker.on("error", logError);
-				worker.on("failed", (job, error) => {
-					if (job) {
-						// The job's span has ended by now, so restore its trace for what the callback logs.
-						context.with(propagation.extract(context.active(), job.data.trace), () =>
-							onFailed({
-								attempt: job.attemptsMade,
-								data: job.data.data,
-								enqueuedAt: job.timestamp,
-								error,
-								final: job.attemptsMade >= attempts,
-							})
-						);
-					}
-				});
-				workers.push(worker);
+				const { consumer } = getConnections();
+				const start = () => {
+					const worker = new Worker<Payload<Data>>(
+						queueName,
+						(job) =>
+							context.with(propagation.extract(context.active(), job.data.trace), () =>
+								trace.getTracer(TRACER_NAME).startActiveSpan(`${queueName} process`, async (span) => {
+									try {
+										await handler(schema.parse(job.data.data), { attempt: job.attemptsMade + 1, enqueuedAt: job.timestamp });
+									} catch (error) {
+										// No recordException: an error message can quote the job's data.
+										span.setStatus({ code: SpanStatusCode.ERROR });
+										throw error;
+									} finally {
+										span.end();
+									}
+								})
+							),
+						{ connection: consumer, prefix }
+					);
+					worker.on("error", logError);
+					worker.on("failed", (job, error) => {
+						if (job) {
+							// The job's span has ended by now, so restore its trace for what the callback logs.
+							context.with(propagation.extract(context.active(), job.data.trace), () =>
+								onFailed({
+									attempt: job.attemptsMade,
+									data: job.data.data,
+									enqueuedAt: job.timestamp,
+									error,
+									final: job.attemptsMade >= attempts,
+								})
+							);
+						}
+					});
+					workers.push(worker);
+				};
+				if (consumer.status === "ready") {
+					start();
+				} else {
+					// A BullMQ worker that starts while Redis is away gives up and never runs a job.
+					consumer.once("ready", start);
+				}
 			},
 		};
 	};
@@ -135,21 +150,26 @@ export const createQueueConnector: ConnectorFactory<QueueConfig, QueueConnection
 	return {
 		connect: async (): Promise<ConnectorInfo> => {
 			// The producer gives up quickly so a request's job fails visibly; a worker must wait for Redis to come back.
-			const producer = new Redis(uri, { lazyConnect: true, maxRetriesPerRequest: 1 });
+			const producer = new Redis(uri, { commandTimeout: PRODUCER_TIMEOUT_MS, lazyConnect: true, maxRetriesPerRequest: 1 });
 			const consumer = new Redis(uri, { lazyConnect: true, maxRetriesPerRequest: null });
 			producer.on("error", logError);
 			consumer.on("error", logError);
+			const reached = await Promise.allSettled([producer.connect(), consumer.connect()]);
+			connections = { consumer, producer };
+			if (reached.some(({ status }) => status === "rejected")) {
+				// A Redis outage must not stop the service from starting: both connections keep trying, and the worker starts late.
+				logger.warn({ message: "Redis is not reachable, starting without the queue", name, status: "Error" });
+				return { healthCheck, name };
+			}
 			try {
-				await producer.connect();
 				// BullMQ needs INFO; failing here is clearer than a worker that loops on the refusal.
 				await producer.info();
-				await consumer.connect();
 			} catch (error: unknown) {
+				connections = undefined;
 				producer.disconnect();
 				consumer.disconnect();
 				throw error;
 			}
-			connections = { consumer, producer };
 			logger.info({ message: "Connected to the queue", name, status: "✅ Connected" });
 			return { healthCheck, name };
 		},
@@ -162,7 +182,7 @@ export const createQueueConnector: ConnectorFactory<QueueConfig, QueueConnection
 			await Promise.all(workers.splice(0).map((worker) => worker.close()));
 			await Promise.all(queues.splice(0).map((queue) => queue.close()));
 			connections = undefined;
-			await Promise.all([producer.quit(), consumer.quit()]);
+			await Promise.all([producer, consumer].map((redis) => (redis.status === "ready" ? redis.quit() : redis.disconnect())));
 			logger.info({ message: "Disconnected from the queue", name, status: "Disconnected" });
 		},
 		getConnection: () => {

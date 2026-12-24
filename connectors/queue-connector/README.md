@@ -13,6 +13,9 @@ Background jobs on Redis through BullMQ. No other package imports BullMQ.
 
 ## Behavior
 
+- A service starts without Redis. The worker starts when Redis is there, and `add` throws until then, so the caller can fall back.
+  After an outage the worker can take 15 seconds to pick up jobs again.
+- An `add` that timed out can still run its job once Redis answers, so a job must be safe to run twice.
 - A failed job is retried up to `attempts` times, with the wait doubling from `backoffMs`.
 - A job is deleted as soon as it completes or finally fails, because its data can hold secrets. Failures exist only in your logs.
 - A job can run twice, for example after a worker dies mid-job.

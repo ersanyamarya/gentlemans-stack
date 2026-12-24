@@ -23,9 +23,11 @@ What the stack guarantees about data and access, and the one guarantee it does n
 
 ## Idempotency
 
-This is not built. It is a backlog item, listed under "Backend" in `docs/backlog.md` as idempotency keys and optimistic
-concurrency on mutating endpoints. The code has no idempotency keys today, so do not rely on idempotency in new code,
-and do not describe an endpoint as safe to retry unless you have checked it.
+A procedure with `idempotent` in its contract meta runs once per `Idempotency-Key` and replays its first response to a retry.
+Only `todo.create` opts in today; see [libs/idempotency](../libs/idempotency/README.md). It is not a guarantee: `todo-service`
+keeps the keys in Redis and runs the call unprotected while Redis is down, so a retry during an outage can create a duplicate.
+A procedure where a duplicate does real harm, such as a payment, should leave `onStoreFailure` at `closed`. Optimistic
+concurrency on edits is not built; it is in the [backlog](backlog.md).
 
 ## Fail-fast configuration
 
