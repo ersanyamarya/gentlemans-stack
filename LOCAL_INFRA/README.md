@@ -135,6 +135,14 @@ strings from spans and forwards to Grafana LGTM (`grafana/otel-lgtm`). Services 
 switching backend means editing the Collector config: it has commented exporter blocks for Google Cloud and Grafana Cloud.
 
 - Start it: `pnpm infra:up`, run a service, open Grafana, Explore, pick Tempo, Loki or Prometheus.
+- The **Errors** dashboard (`grafana/dashboards/errors.json`, http://localhost:9300/d/gs-errors) shows web app and service
+  errors: over time, by message, release and page, and their stacks. Click a trace id in "Last request before an error" to
+  see the service logs of that request.
+- Two alerts (`grafana/alerting/errors.yaml`), each firing on more than 10 errors in 5 minutes from one app or service:
+  "Web app error spike" (browser errors) and "Service error spike" (5xx responses and errors with no status, such as a
+  crash; an expected 401 or 404 does not count). They show in Grafana only. To be told, add a contact point and a
+  notification policy under Alerting in Grafana, or provision them in the same folder as `errors.yaml`. A single crash does
+  not reach the threshold; lower it in that file if it should.
 - The **Services** dashboard (`grafana/dashboards/services.json`) is provisioned on start: request rate, p95 duration,
   status codes, auth failures, invitations accepted.
 - A log line and its trace share a `trace_id`: in Loki, the line's trace id links to the trace in Tempo.

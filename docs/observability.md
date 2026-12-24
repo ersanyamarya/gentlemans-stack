@@ -27,6 +27,8 @@ metrics. Locally all three land in Grafana, where a log line links to its trace.
   `{service_name="todo-ui"}`. A record holds the type, message, stack (minified in production), page path with ids
   masked, release (`VITE_RELEASE`, or the package version) and the latest API request's trace id. A page sends at most
   20, and ad blockers and a dead network still lose some.
+- Grafana has an **Errors** dashboard for web app and service errors, with an alert for a spike in each
+  ([LOCAL_INFRA](../LOCAL_INFRA/README.md)).
 - Secrets are removed in the browser: URL credentials, queries and fragments, tokens and `password=` style pairs. It
   works by pattern, so it misses some, such as a token inside a URL path or in plain prose.
 - The Collector in `LOCAL_INFRA` strips credential headers and query strings from traces and logs, then forwards everything
