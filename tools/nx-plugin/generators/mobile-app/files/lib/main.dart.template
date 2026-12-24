@@ -1,7 +1,4 @@
-import 'package:flutter/material.dart';
-
-import 'app.dart';
-import 'core/logging/app_logger.dart';
+<%- sortImports("import 'package:flutter/material.dart';", `import 'package:${packageName}/app.dart';`, `import 'package:${packageName}/core/logging/app_logger.dart';`) %>
 
 void main() {
   // First, so every bootstrap step below can log.

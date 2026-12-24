@@ -7,7 +7,7 @@ import type { Logger, ToolDefinition } from "./tools/types";
 
 type ToolResult = { content: { text: string; type: "text" }[]; isError?: boolean };
 
-const ERROR_CODE = /^[A-Z][A-Z0-9_]*$/;
+const ERROR_CODE = /^[A-Z][A-Z0-9_]*$/u;
 
 const textResult = (text: string, isError = false): ToolResult => ({
 	content: [{ text, type: "text" }],

@@ -31,6 +31,7 @@ const createPackageJson = (projectName) => ({
 	devDependencies: {
 		"@gentlemans-stack/test-support": "workspace:*",
 		"mongodb-memory-server": "catalog:",
+		vitest: "catalog:",
 	},
 	exports: {
 		".": { default: "./src/index.ts", import: "./src/index.ts", types: "./src/index.ts" },

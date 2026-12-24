@@ -130,6 +130,8 @@ async function mobileAppGenerator(tree, options) {
 		packageName,
 		projectName: fileName,
 		projectRoot,
+		// Lint wants imports in alphabetical order, and where the app's own package falls depends on its name.
+		sortImports: (...statements) => statements.sort().join("\n"),
 		title: toTitle(fileName),
 	});
 

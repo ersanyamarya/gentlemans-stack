@@ -40,7 +40,7 @@ const WEB_TAG = "Web";
 const UNWRAPPED_KEYS = ["body", "query"] as const;
 const LOCAL_REF_PREFIX = "#/$defs/";
 
-const toSnakeCase = (segment: string): string => segment.replace(/([a-z0-9])([A-Z])/g, "$1_$2").toLowerCase();
+const toSnakeCase = (segment: string): string => segment.replace(/(?<lower>[a-z0-9])(?<upper>[A-Z])/gu, "$<lower>_$<upper>").toLowerCase();
 
 /** `["squad", "inviteCode"]` becomes `squad_invite_code`. */
 export const toolNameFor = (path: readonly string[]): string => path.map(toSnakeCase).join("_");

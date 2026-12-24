@@ -24,6 +24,7 @@ describe("domainGenerator", () => {
 		const spec = tree.read("domains/todo-domain/src/todo.repository.spec.ts", "utf8");
 		const index = tree.read("domains/todo-domain/src/index.ts", "utf8");
 
+		assert.equal(packageJson.devDependencies.vitest, "catalog:");
 		assert.equal(packageJson.name, "@gentlemans-stack/todo-domain");
 		assert.equal(packageJson.dependencies.evlog, "catalog:");
 		assert.equal(packageJson.dependencies.mongoose, "catalog:");

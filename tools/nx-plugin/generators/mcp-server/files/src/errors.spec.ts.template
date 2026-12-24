@@ -2,10 +2,10 @@ import { ORPCError } from "@orpc/client";
 import { describe, expect, it } from "vitest";
 import { describeApiError, ToolError, toToolErrorText } from "./errors";
 
-const EXPIRED_TOKEN = /expired or revoked.*<%= envPrefix %>_API_URL.*create a new token/i;
-const RATE_LIMIT = /rate limit/i;
-const READ_SCOPE_REFUSAL = /read scope.*write token/i;
-const UNREACHABLE = /could not reach.*<%= envPrefix %>_API_URL/i;
+const EXPIRED_TOKEN = /expired or revoked.*<%= envPrefix %>_API_URL.*create a new token/iu;
+const RATE_LIMIT = /rate limit/iu;
+const READ_SCOPE_REFUSAL = /read scope.*write token/iu;
+const UNREACHABLE = /could not reach.*<%= envPrefix %>_API_URL/iu;
 
 const apiError = (code: string, data?: unknown, message = `api says ${code}`) => new ORPCError(code, { data, message });
 

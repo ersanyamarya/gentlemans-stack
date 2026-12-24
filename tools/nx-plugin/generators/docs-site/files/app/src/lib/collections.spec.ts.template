@@ -5,8 +5,8 @@ import sitePages from "../../site-pages.json";
 
 // collections.ts repeats site-pages.json because the Fumadocs macros need literals; this fails when the copies differ.
 const source = readFileSync(path.join(import.meta.dirname, "collections.ts"), "utf8");
-const QUOTED = /"([^"]+)"/g;
-const DOCS_FILES = /docs: \{\s*files: \[([\s\S]*?)\]/;
+const QUOTED = /"(?<value>[^"]+)"/gu;
+const DOCS_FILES = /docs: \{\s*files: \[(?<files>[\s\S]*?)\]/u;
 
 describe("collections.ts", () => {
 	it("lists exactly the pages of site-pages.json", () => {

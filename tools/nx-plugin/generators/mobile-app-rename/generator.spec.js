@@ -78,7 +78,15 @@ describe("mobileAppRenameGenerator", () => {
 		await mobileAppRenameGenerator(tree, { name: "app", newName: "shop", skipFlutter: true });
 
 		assert.ok(tree.exists("apps/shop/lib/app.dart"));
-		assert.ok(tree.read("apps/shop/lib/main.dart", "utf8").includes("import 'app.dart';"));
+		assert.ok(tree.read("apps/shop/lib/main.dart", "utf8").includes("import 'package:shop/app.dart';"));
+	});
+
+	it("keeps package imports sorted when the new name sorts somewhere else", async () => {
+		const tree = await createApp("zed");
+		await mobileAppRenameGenerator(tree, { name: "zed", newName: "aaa", skipFlutter: true });
+
+		const main = tree.read("apps/aaa/lib/main.dart", "utf8");
+		assert.ok(main.indexOf("package:aaa/app.dart") < main.indexOf("package:flutter/material.dart"));
 	});
 
 	it("rejects bad input", async () => {

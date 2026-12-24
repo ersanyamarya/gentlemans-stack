@@ -1,0 +1,14 @@
+import { isIntentAllowedForAccessToken } from "<%- accessPolicyImport %>";
+import { describe, expect, it, vi } from "vitest";
+import { isIntentAllowed } from "./policy";
+
+vi.mock("<%- accessPolicyImport %>", () => ({ isIntentAllowedForAccessToken: vi.fn() }));
+
+describe("isIntentAllowed", () => {
+	it("allows only what the project's rule answers with a literal true", () => {
+		vi.mocked(isIntentAllowedForAccessToken).mockReturnValueOnce(true).mockReturnValueOnce("yes" as never);
+
+		expect(isIntentAllowed("thing:read", "read")).toBe(true);
+		expect(isIntentAllowed("thing:read", "read")).toBe(false);
+	});
+});

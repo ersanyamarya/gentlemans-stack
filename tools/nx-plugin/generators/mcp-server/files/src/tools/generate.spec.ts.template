@@ -11,7 +11,7 @@ vi.mock("./policy", () => ({
 		intent.startsWith("read.") || (scope === "write" && intent.startsWith("write.")),
 }));
 
-const SCHEMA_REFERENCES = /\$ref|\$defs|\$schema/;
+const SCHEMA_REFERENCES = /\$ref|\$defs|\$schema/u;
 
 const base = oc.$meta<{ intent?: string }>({});
 const detailed = { inputStructure: "detailed" } as const;

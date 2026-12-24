@@ -4,17 +4,13 @@ import type { Parent, Root, RootContent } from "mdast";
 export type RepoLinksOptions = {
 	/** `https://github.com/<owner>/<repo>/blob/<branch>`, the prefix for files that are not on the site; without it such links become plain text */
 	githubBlobUrl?: string;
-	/** `https://raw.githubusercontent.com/<owner>/<repo>/<branch>`, the prefix for images, which a blob page cannot serve */
-	githubRawUrl?: string;
-	/** the site URL of a repo image served from the site's public folder, or undefined to use the raw GitHub URL */
-	imageUrl?: (repoPath: string) => string | undefined;
 	/** absolute path of the repository root */
 	repoRoot: string;
 	/** the site URL of a repo-relative file, or undefined when the file is not a site page */
 	siteUrl: (repoPath: string) => string | undefined;
 };
 
-const SCHEME = /^[a-z][a-z\d+.-]*:/i;
+const SCHEME = /^[a-z][a-z\d+.-]*:/iu;
 
 // The URL a relative link becomes, or null when the file is neither a site page nor reachable on GitHub.
 const rewrite = (href: string, fromDir: string, options: RepoLinksOptions, isImage = false) => {
@@ -31,12 +27,12 @@ const rewrite = (href: string, fromDir: string, options: RepoLinksOptions, isIma
 	if (repoPath.startsWith("..")) {
 		return href;
 	}
-	const imageUrl = isImage ? options.imageUrl?.(repoPath) : undefined;
-	if (imageUrl) {
-		return `${imageUrl}${hash}`;
+	// A repo image stays relative: Fumadocs imports the file and Vite bundles it, so the build needs no GitHub and the
+	// picture works for a private repo or before a push.
+	if (isImage) {
+		return href;
 	}
-	const githubUrl = isImage ? options.githubRawUrl : options.githubBlobUrl;
-	const url = options.siteUrl(repoPath) ?? (githubUrl ? `${githubUrl}/${repoPath}` : undefined);
+	const url = options.siteUrl(repoPath) ?? (options.githubBlobUrl ? `${options.githubBlobUrl}/${repoPath}` : undefined);
 	return url ? `${url}${hash}` : null;
 };
 
@@ -48,9 +44,6 @@ const visit = (node: Parent, fromDir: string, options: RepoLinksOptions) => {
 				visit(child, fromDir, options);
 				return child.children;
 			}
-			if (url === null && child.type === "image") {
-				return child.alt ? [{ type: "text", value: child.alt }] : [];
-			}
 			child.url = url ?? child.url;
 		}
 		if ("children" in child) {
@@ -61,8 +54,8 @@ const visit = (node: Parent, fromDir: string, options: RepoLinksOptions) => {
 };
 
 // Relative links in a page point at repo files. A link to another site page becomes its site URL (the router adds the
-// base path); any other repo file becomes its GitHub URL (raw for images), so links that work on GitHub keep working on the site.
-// Without GitHub URLs such a link becomes its text and such an image its alt text, so the static build has no dead link.
+// base path); any other repo file becomes its GitHub URL, so links that work on GitHub keep working on the site. Without
+// a GitHub URL such a link becomes its text, so the static build has no dead link.
 export const remarkRepoLinks = (options: RepoLinksOptions) => (tree: Root, file: { path?: string }) => {
 	if (file.path) {
 		visit(tree, path.dirname(file.path), options);

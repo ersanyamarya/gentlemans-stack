@@ -1,4 +1,5 @@
 const assert = require("node:assert/strict");
+const NOT_IMPLEMENTED_ASSERTION = /toThrow\(\s*.createRedisConnector is not implemented/u;
 const { describe, it } = require("node:test");
 const { createTreeWithEmptyWorkspace } = require("@nx/devkit/testing");
 const { connectorGenerator } = require("./generator");
@@ -23,6 +24,7 @@ describe("connectorGenerator", () => {
 		assert.equal(packageJson.name, "@gentlemans-stack/connector-factory");
 		assert.deepEqual(packageJson.dependencies, { evlog: "catalog:" });
 		assert.ok(source.includes("export type ConnectorFactory"));
+		assert.ok(tree.exists("connectors/connector-factory/src/connector-factory.spec.ts"));
 		assert.ok(rootTsConfig.references.some(({ path }) => path === "./connectors/connector-factory"));
 	});
 
@@ -46,6 +48,10 @@ describe("connectorGenerator", () => {
 		assert.equal(packageJson.devDependencies["@types/ioredis"], "catalog:");
 		assert.ok(libTsConfig.references.some(({ path }) => path === "../connector-factory/tsconfig.lib.json"));
 		assert.ok(source.includes("export const createRedisConnector"));
+		const spec = tree.read("connectors/redis-connector/src/redis-connector.spec.ts", "utf8");
+		assert.match(spec, NOT_IMPLEMENTED_ASSERTION);
+		// A relative import without the extension fails typecheck under nodenext.
+		assert.ok(spec.includes("./redis-connector.js"));
 	});
 
 	it("does not duplicate the connector suffix", async () => {

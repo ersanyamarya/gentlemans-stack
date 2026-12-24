@@ -1,7 +1,4 @@
-import 'package:flutter/foundation.dart';
-import 'package:flutter_test/flutter_test.dart';
-import 'package:logging/logging.dart';
-import 'package:<%= packageName %>/core/logging/app_logger.dart';
+<%- sortImports("import 'package:flutter/foundation.dart';", "import 'package:flutter_test/flutter_test.dart';", "import 'package:logging/logging.dart';", `import 'package:${packageName}/core/logging/app_logger.dart';`) %>
 
 void main() {
   late DebugPrintCallback original;

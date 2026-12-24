@@ -1,0 +1,13 @@
+import { describe, expect, it, vi } from "vitest";
+import { createToolSet } from "./index";
+import { isIntentAllowed } from "./policy";
+
+describe("createToolSet", () => {
+	it("offers only the tools a read token may call", async () => {
+		const logger = { info: vi.fn(), warn: vi.fn() };
+		const { closeAll, tools } = createToolSet({ call: vi.fn(), logger, scope: "read" });
+
+		expect(tools.filter(({ intent }) => !isIntentAllowed(intent, "read"))).toEqual([]);
+		await expect(closeAll()).resolves.toBeUndefined();
+	});
+});

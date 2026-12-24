@@ -98,15 +98,20 @@ const describeNames = ({ fileName, orgId, packageName, title }) => ({
 	title,
 });
 
+// Lint wants package imports in alphabetical order, and a new package name can sort somewhere else.
+const PACKAGE_IMPORTS = /(?:^import 'package:[^\n]*\n(?:\n(?=import 'package:))?)+/gmu;
+const sortPackageImports = (source) =>
+	source.replace(PACKAGE_IMPORTS, (block) => `${block.split("\n").filter(Boolean).sort().join("\n")}\n`);
+
 const applyRewrites = (tree, root, rewrites) => {
 	visitNotIgnoredFiles(tree, root, (file) => {
 		if (!textFilePattern.test(file)) {
 			return;
 		}
 		const content = tree.read(file, "utf8");
-		const updated = rewrites.reduce((text, [pattern, replacement]) => text.replace(pattern, replacement), content);
-		if (updated !== content) {
-			tree.write(file, updated);
+		const renamed = rewrites.reduce((text, [pattern, replacement]) => text.replace(pattern, replacement), content);
+		if (renamed !== content) {
+			tree.write(file, file.endsWith(".dart") ? sortPackageImports(renamed) : renamed);
 		}
 	});
 };

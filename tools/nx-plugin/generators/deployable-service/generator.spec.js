@@ -1,4 +1,6 @@
 const assert = require("node:assert/strict");
+const DEFERRED_START = /Promise\.resolve\(\)\s*\.then\(startWebhooksApi\)\s*\.catch\(/u;
+const EMPTY_IMPLEMENT = /implement\(\{\}\)\s*\.\$context/u;
 const { describe, it } = require("node:test");
 const { createTreeWithEmptyWorkspace } = require("@nx/devkit/testing");
 const { deployableServiceGenerator } = require("./generator");
@@ -123,6 +125,9 @@ describe("deployableServiceGenerator", () => {
 		assert.equal(packageJson.dependencies["@gentlemans-stack/observability"], undefined);
 		assert.equal(packageJson.dependencies["@opentelemetry/sdk-node"], undefined);
 		assert.equal(packageJson.dependencies["@orpc/otel"], undefined);
+		// The bundle still requires both through the shared libraries, so sync-deploy-deps fails without them.
+		assert.equal(packageJson.dependencies["@opentelemetry/api"], "catalog:");
+		assert.equal(packageJson.dependencies.jose, "catalog:");
 		assert.ok(!appTsConfig.references.some(({ path }) => path.includes("observability")));
 		assert.ok(!dockerfile.includes("instrument"));
 		assert.ok(dockerfile.includes('CMD [ "node", "main.js" ]'));
@@ -167,6 +172,14 @@ describe("deployableServiceGenerator", () => {
 		assert.ok(tree.read("services/notifications-api/README.md", "utf8").includes("\n## API\n"));
 	});
 
+	it("declares what the dev-auth bundle and the tests import", async () => {
+		const tree = await generateService();
+		const packageJson = readJson(tree, "services/notifications-api/package.json");
+
+		assert.equal(packageJson.dependencies.jose, "catalog:");
+		assert.equal(packageJson.devDependencies.vitest, "catalog:");
+	});
+
 	it("supports a service without MongoDB", async () => {
 		const tree = await generateService({
 			database: "none",
@@ -184,6 +197,9 @@ describe("deployableServiceGenerator", () => {
 		assert.ok(!main.includes("createMongoDBConnector"));
 		assert.equal(packageJson.dependencies["@gentlemans-stack/rate-limit"], "workspace:*");
 		assert.ok(main.includes("createMemoryRateLimitProvider()"));
+		// Nothing is awaited without a database, and lint rejects an async function with no await.
+		assert.ok(!main.includes("async"));
+		assert.match(main, DEFERRED_START);
 		assert.ok(!main.includes("createMongoRateLimitProvider"));
 		assert.ok(!config.includes("MONGO_URI"));
 		assert.ok(config.includes("WEBHOOKS_API_ADDRESS"));
@@ -257,7 +273,7 @@ describe("deployableServiceGenerator", () => {
 		assert.ok(main.includes("createUserDomainRepository(mongodbConnector.getConnection(), topLogger)"));
 	});
 
-	it("links selected contracts and composes them into the router", async () => {
+	it("adds selected contracts as dependencies and leaves the wiring as a README step", async () => {
 		const tree = createWorkspaceTree();
 		addExistingContract(tree, "todo");
 		addExistingContract(tree, "user-profile");
@@ -270,10 +286,12 @@ describe("deployableServiceGenerator", () => {
 		assert.equal(packageJson.dependencies["@gentlemans-stack/todo-contracts"], "workspace:*");
 		assert.equal(packageJson.dependencies["@gentlemans-stack/user-profile-contracts"], "workspace:*");
 		assert.ok(appTsConfig.references.some(({ path }) => path === "../../contracts/todo-contracts/tsconfig.lib.json"));
-		assert.ok(createApp.includes("todoContract"));
-		assert.ok(createApp.includes("@gentlemans-stack/todo-contracts"));
-		assert.ok(createApp.includes("todo: todoContract"));
-		assert.ok(createApp.includes("userProfile: userProfileContract"));
+		// A contract in implement() needs a handler per procedure, so wiring it here would not compile.
+		assert.match(createApp, EMPTY_IMPLEMENT);
+		assert.ok(!createApp.includes("todoContract"));
+		const readme = tree.read("services/todo-api/README.md", "utf8");
+		assert.ok(readme.includes('import { todoContract } from "@gentlemans-stack/todo-contracts";'));
+		assert.ok(readme.includes("implement({ todo: todoContract, userProfile: userProfileContract })"));
 	});
 
 	it("rejects a contract that hasn't been generated yet", async () => {

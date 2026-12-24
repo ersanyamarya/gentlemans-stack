@@ -1,7 +1,4 @@
-import 'package:flutter/material.dart';
-
-import 'core/router/app_router.dart';
-import 'core/theme/app_theme.dart';
+<%- sortImports("import 'package:flutter/material.dart';", `import 'package:${packageName}/core/router/app_router.dart';`, `import 'package:${packageName}/core/theme/app_theme.dart';`) %>
 
 class <%= className %> extends StatelessWidget {
   const <%= className %>({super.key});
@@ -12,7 +9,6 @@ class <%= className %> extends StatelessWidget {
       title: '<%= title %>',
       theme: buildLightTheme(),
       darkTheme: buildDarkTheme(),
-      themeMode: ThemeMode.system,
       routerConfig: appRouter,
     );
   }
