@@ -101,5 +101,6 @@ describe("web config", () => {
 	it("builds the signal URL from the Collector base URL", () => {
 		expect(collectorSignalUrl("http://localhost:4318/", "traces")).toBe("http://localhost:4318/v1/traces");
 		expect(collectorSignalUrl("http://localhost:4318", "metrics")).toBe("http://localhost:4318/v1/metrics");
+		expect(collectorSignalUrl("http://localhost:4318/", "logs")).toBe("http://localhost:4318/v1/logs");
 	});
 });

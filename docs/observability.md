@@ -20,9 +20,13 @@ metrics. Locally all three land in Grafana, where a log line links to its trace.
 - Procedures get a span named after their path, such as `workspaces.create`, tagged with the user and the workspace.
 - Logs come from evlog: one wide event per request, shipped to the Collector as an OTLP log record stamped with the
   active span's `traceId` and `spanId`.
-- The browser (`apps/todo-ui`) sends document load and fetch spans, Core Web Vitals and errors, and passes
-  `traceparent` only to the API origins, so one trace runs from a click to the database.
-- The Collector in `LOCAL_INFRA` strips credential headers and query strings from traces only, then forwards everything
+- The browser (`apps/todo-ui`) sends document load and fetch spans and Core Web Vitals, and passes `traceparent` only
+  to the API origins, so one trace runs from a click to the database.
+- Browser errors are log records, not spans, so the 10% trace sampling never drops them. That covers uncaught errors,
+  rejected promises and render crashes, which also show the user an error screen. Find them in Grafana, Explore, Loki:
+  `{service_name="todo-ui"}`. A record holds the type and message, no stack yet, and a page sends at most 20. Ad
+  blockers and a dead network still lose some.
+- The Collector in `LOCAL_INFRA` strips credential headers and query strings from traces only (not yet from logs), then forwards everything
   to Grafana LGTM (Tempo for traces, Loki for logs, Prometheus for metrics).
 
 ## Why it's this way

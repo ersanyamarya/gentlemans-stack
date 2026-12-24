@@ -208,7 +208,7 @@ short proposal first: the connector, job contracts, and how a trace continues fr
 
 ### Frontend (not started)
 
-- **Error reporting.** A crash tracker with source maps (browser errors only reach traces today).
+- **Error reporting.** A crash tracker with source maps (browser errors reach Loki as log records, without stacks; planned in frontend-error-reporting-plan.md).
 - **Notifications and file upload** with a storage connector, for products that need them.
 
 ### Later (not started)
