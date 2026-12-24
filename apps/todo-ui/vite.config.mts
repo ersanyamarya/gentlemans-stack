@@ -23,6 +23,8 @@ export default defineConfig({
 		paraglideVitePlugin({
 			emitTsDeclarations: true,
 			outdir: "./src/paraglide",
+			// The layout the CLI (generate-i18n) writes. The Vite default differs, and its build deletes files a typecheck is reading.
+			outputStructure: "message-modules",
 			project: "./project.inlang",
 			strategy: ["url", "baseLocale"],
 			urlPatterns: [{ localized: [["de", "/de/:path(.*)?"]], pattern: "/:path(.*)?" }],
