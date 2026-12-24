@@ -388,8 +388,8 @@ catalogs:
       specifier: ^1.7.31
       version: 1.7.31
     bson:
-      specifier: ^7.3.4
-      version: 7.3.4
+      specifier: ^7.4.0
+      version: 7.4.0
     bullmq:
       specifier: ^6.9.1
       version: 6.9.1
@@ -763,7 +763,7 @@ importers:
         version: 1.7.31(@opentelemetry/api@1.10.0)(@tanstack/react-start@1.170.1(@types/react@19.3.4)(esbuild@0.28.2)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(rolldown@1.5.1)(supports-color@7.2.0)(vite@8.4.5(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.0)))(@vitest/coverage-v8@5.1.2)(@vitest/ui@5.1.2)(mongodb@7.9.1)(next@16.5.0(@babel/core@8.1.9)(@opentelemetry/api@1.10.0)(@playwright/test@1.66.1)(@types/node@26.6.12)(babel-plugin-macros@3.1.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(vite@8.4.5(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.0))(vitest@5.1.2)
       bson:
         specifier: 'catalog:'
-        version: 7.3.4
+        version: 7.4.0
       bullmq:
         specifier: 'catalog:'
         version: 6.9.1(ioredis@6.2.0(supports-color@7.2.0))
@@ -1601,7 +1601,7 @@ importers:
         version: 1.17.4(@opentelemetry/api@1.10.0)(crossws@0.4.17(srvx@1.0.11))(ws@8.23.2)
       bson:
         specifier: 'catalog:'
-        version: 7.3.4
+        version: 7.4.0
       vitest:
         specifier: 'catalog:'
         version: 5.1.2(@opentelemetry/api@1.10.0)(@types/node@26.6.12)(@vitest/coverage-v8@5.1.2)(@vitest/ui@5.1.2)(jsdom@31.3.0(@noble/hashes@2.5.0))(vite@8.4.5(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))
@@ -1778,7 +1778,7 @@ importers:
         version: 1.7.31(@opentelemetry/api@1.10.0)(@tanstack/react-start@1.170.1(@types/react@19.3.4)(esbuild@0.28.2)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(rolldown@1.5.1)(supports-color@8.1.1)(vite@8.4.5(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1)))(@vitest/coverage-v8@5.1.2)(@vitest/ui@5.1.2)(mongodb@7.9.1)(next@16.5.0(@babel/core@8.1.9)(@opentelemetry/api@1.10.0)(@playwright/test@1.66.1)(@types/node@26.6.12)(babel-plugin-macros@3.1.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(vite@8.4.5(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))(vitest@5.1.2)
       bson:
         specifier: 'catalog:'
-        version: 7.3.4
+        version: 7.4.0
       bullmq:
         specifier: 'catalog:'
         version: 6.9.1(ioredis@6.2.0(supports-color@8.1.1))
@@ -1917,7 +1917,7 @@ importers:
         version: 1.17.4(@opentelemetry/api@1.10.0)(@orpc/contract@1.17.4(@opentelemetry/api@1.10.0))(@orpc/server@1.17.4(@opentelemetry/api@1.10.0)(crossws@0.4.17(srvx@1.0.11))(ws@8.23.2))(crossws@0.4.17(srvx@1.0.11))(ws@8.23.2)(zod@4.6.7)
       bson:
         specifier: 'catalog:'
-        version: 7.3.4
+        version: 7.4.0
       evlog:
         specifier: 'catalog:'
         version: 2.41.0(@orpc/server@1.17.4(@opentelemetry/api@1.10.0)(crossws@0.4.17(srvx@1.0.11))(ws@8.23.2))(@tanstack/start-client-core@1.170.40)(express@5.3.0(supports-color@8.1.1))(h3@2.1.2(crossws@0.4.17(srvx@1.0.11))(ocache@0.3.3))(hono@5.0.4)(next@16.5.0(@babel/core@8.1.9)(@opentelemetry/api@1.10.0)(@playwright/test@1.66.1)(@types/node@26.6.12)(babel-plugin-macros@3.1.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(nitro@3.0.261221-rc)(react@19.3.1)(vite@8.4.5(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))
@@ -7508,8 +7508,8 @@ packages:
   bser@2.1.2:
     resolution: {integrity: sha512-V2o8YS2EhrKMO9AumnkK0ynynfFlsajpYupwq7S46H5mhcanwxDkNTw3K67wPIcKTH1ffkA4vhMOtAc7gRmPZw==}
 
-  bson@7.3.4:
-    resolution: {integrity: sha512-eb33j2Ha6xgygjJ8bhI3sYaI9cLAbSaopZLRJQ5/rxk32XyBSoVVcbeHIzVGJx1SyQpyyoElkoEZgQrg+RVVoA==}
+  bson@7.4.0:
+    resolution: {integrity: sha512-zFNJ0eg6BmjzPzZRrwJzh67B9BIRQglcfD9TLJen6hazs2OCBo8xzpRXhcAVhJF/L+7zUlyTgceVBszLqwiHOg==}
     engines: {node: '>=20.19.0'}
 
   buffer-equal-constant-time@1.0.1:
@@ -18645,7 +18645,7 @@ snapshots:
     dependencies:
       node-int64: 0.4.0
 
-  bson@7.3.4: {}
+  bson@7.4.0: {}
 
   buffer-equal-constant-time@1.0.1: {}
 
@@ -21914,7 +21914,7 @@ snapshots:
   mongodb@7.9.1:
     dependencies:
       '@mongodb-js/saslprep': 1.6.5
-      bson: 7.3.4
+      bson: 7.4.0
       mongodb-connection-string-url: 7.0.3
 
   mongoose@9.13.6:
