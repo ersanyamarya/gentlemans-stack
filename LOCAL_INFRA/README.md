@@ -134,7 +134,32 @@ Every service sends OTLP to the Collector (`otel-collector/config.yaml`), which 
 strings from spans and forwards to Grafana LGTM (`grafana/otel-lgtm`). Services never talk to Grafana directly, so
 switching backend means editing the Collector config: it has commented exporter blocks for Google Cloud and Grafana Cloud.
 
-- Start it: `pnpm infra:up`, run a service, open Grafana, Explore, pick Tempo, Loki or Prometheus.
+- Start it: `pnpm infra:up`, run the services, open http://localhost:9300. The home page is the **Overview** dashboard.
+- Grafana holds only what is in `grafana/`: `dashboards.yaml` loads the JSON files in `dashboards/`, and `datasources.yaml`
+  defines Prometheus, Tempo and Loki and the links between them. Both replace the image's own files, so its default
+  dashboards are gone. Edit a file, not the UI: Grafana reloads dashboards within 10 seconds and refuses UI edits.
+
+| Dashboard | File in `grafana/dashboards/` | Shows |
+| --- | --- | --- |
+| Overview | `overview.json` | Headline counts, traffic, who calls whom, latest errors |
+| Services | `services.json` | Request rate, p95 by service and route, status codes, auth failures, warnings |
+| Errors | `errors.json` | Web app and service errors |
+| Logs and traces | `correlation.json` | One trace's spans beside its logs; failed and slow traces; log search |
+| Mail queue and data | `jobs-and-data.json` | Mail jobs and their log, MongoDB connections, database and Redis calls |
+| Web app | `web-app.json` | Web vitals, calls from the browser, browser errors |
+
+The mail job graphs and table read `auth-mail` spans, which only a mail queue writes, so they stay empty while `iam-service`
+sends mail without one. The mail log works either way.
+
+To follow a problem from one signal to another:
+
+- Log to trace: open a log line, then **Open trace**.
+- Trace to logs: paste its id into **Logs and traces**, or click **Related logs** on a span.
+- Latency to trace: click a dot on a p95 graph.
+
+A counter that appears for the first time counts from its second value, so a one-off event can read 0 on a metric panel.
+The error and mail totals on the Overview count log lines for that reason.
+
 - The **Errors** dashboard (`grafana/dashboards/errors.json`, http://localhost:9300/d/gs-errors) shows web app and service
   errors: over time, by message, release and page, and their stacks. Click a trace id in "Last request before an error" to
   see the service logs of that request.
@@ -143,9 +168,6 @@ switching backend means editing the Collector config: it has commented exporter 
   crash; an expected 401 or 404 does not count). They show in Grafana only. To be told, add a contact point and a
   notification policy under Alerting in Grafana, or provision them in the same folder as `errors.yaml`. A single crash does
   not reach the threshold; lower it in that file if it should.
-- The **Services** dashboard (`grafana/dashboards/services.json`) is provisioned on start: request rate, p95 duration,
-  status codes, auth failures, invitations accepted.
-- A log line and its trace share a `trace_id`: in Loki, the line's trace id links to the trace in Tempo.
 - **Browser telemetry:** `apps/todo-ui` sends traces, web vitals and errors to the Collector's HTTP receiver (`VITE_OTEL_COLLECTOR_URL`,
   `http://localhost:4318`). That receiver is public by nature: it holds no credentials, accepts CORS only from the origins under
   `receivers.otlp.protocols.http.cors.allowed_origins` (add your deployed UI origin there), and the `transform/redact`

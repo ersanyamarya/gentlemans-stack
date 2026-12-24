@@ -1,9 +1,14 @@
-# Tells Grafana (in the lgtm container) to load every dashboard JSON from ./grafana/dashboards.
+# The only dashboards Grafana (in the lgtm container) loads: every JSON file in ./grafana/dashboards. It is mounted over the
+# image's own provider file, so the image's default dashboards are gone. Edit the JSON, not the UI: a change made there is refused.
 apiVersion: 1
 
 providers:
   - name: gentlemans-stack
+    folder: "Gentleman's Stack"
     type: file
+    disableDeletion: true
+    allowUiUpdates: false
+    updateIntervalSeconds: 10
     options:
       path: /otel-lgtm/dashboards
       foldersFromFilesStructure: false

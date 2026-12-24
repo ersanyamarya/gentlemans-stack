@@ -43,6 +43,8 @@ processors:
       - context: log
         error_mode: propagate
         statements:
+          # A service log without a request (a job, a connector) arrives with the service name as its text; show its message.
+          - set(log.body, log.attributes["message"]) where log.attributes["message"] != nil and log.attributes["method"] == nil
           - >-
             delete_matching_keys(log.attributes, "(?i)(^|[.])headers?[.](proxy-authorization|authorization|cookie|set-cookie)$$")
           - delete_key(log.attributes, "url.fragment")

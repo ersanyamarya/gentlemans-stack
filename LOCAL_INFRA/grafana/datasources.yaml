@@ -1,0 +1,68 @@
+# The data sources Grafana (in the lgtm container) uses, and the links between them. Mounted over the image's own file.
+# `$$` is a literal `$`: Grafana expands environment variables in this file.
+apiVersion: 1
+
+deleteDatasources:
+  - name: Pyroscope
+    orgId: 1
+
+datasources:
+  # Metrics. A dot (exemplar) on a latency graph opens the trace behind it.
+  - name: Prometheus
+    type: prometheus
+    uid: prometheus
+    url: http://127.0.0.1:9090
+    isDefault: true
+    jsonData:
+      timeInterval: 60s
+      exemplarTraceIdDestinations:
+        - name: traceID
+          datasourceUid: tempo
+          urlDisplayLabel: Open trace
+
+  # Traces. A span links to the logs of its whole trace, from every service and the browser.
+  - name: Tempo
+    type: tempo
+    uid: tempo
+    url: http://127.0.0.1:3200
+    jsonData:
+      tracesToLogsV2:
+        datasourceUid: loki
+        customQuery: true
+        query: '{service_name=~".+"} | trace_id="$${__trace.traceId}" or browser_last_trace_id="$${__trace.traceId}"'
+        spanStartTimeShift: -5m
+        spanEndTimeShift: 5m
+      tracesToMetrics:
+        datasourceUid: prometheus
+        spanStartTimeShift: -15m
+        spanEndTimeShift: 15m
+        tags:
+          - key: service.name
+            value: service
+        queries:
+          - name: Calls per second
+            query: sum by (span_name) (rate(traces_spanmetrics_calls_total{$$__tags}[5m]))
+      serviceMap:
+        datasourceUid: prometheus
+      nodeGraph:
+        enabled: true
+
+  # Logs. A line's trace id opens the trace.
+  - name: Loki
+    type: loki
+    uid: loki
+    url: http://127.0.0.1:3100
+    jsonData:
+      derivedFields:
+        - name: Trace
+          matcherType: label
+          matcherRegex: trace_id
+          url: $${__value.raw}
+          datasourceUid: tempo
+          urlDisplayLabel: Open trace
+        - name: Latest request before the error
+          matcherType: label
+          matcherRegex: browser_last_trace_id
+          url: $${__value.raw}
+          datasourceUid: tempo
+          urlDisplayLabel: Open trace
