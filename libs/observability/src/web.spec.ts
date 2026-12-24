@@ -6,6 +6,24 @@ const API = "http://api.test:3001";
 const COLLECTOR = "http://collector.test:4318";
 const TRACEPARENT = /^00-[0-9a-f]{32}-[0-9a-f]{16}-0[01]$/u;
 
+// Under Vitest the exporter resolves to its Node build, which a stubbed `fetch` never sees, so the test records what it is given.
+const logExports = vi.hoisted(() => ({ bodies: [] as unknown[], urls: [] as string[] }));
+
+vi.mock("@opentelemetry/exporter-logs-otlp-http", () => ({
+	// A constructor that returns an object hands that object to `new`.
+	OTLPLogExporter: vi.fn(function fakeExporter({ url }: { url: string }) {
+		logExports.urls.push(url);
+		return {
+			export: (records: { body?: unknown }[], done: (result: { code: number }) => void) => {
+				logExports.bodies.push(...records.map((record) => record.body));
+				done({ code: 0 });
+			},
+			forceFlush: () => Promise.resolve(),
+			shutdown: () => Promise.resolve(),
+		};
+	}),
+}));
+
 const headersOf = (call: unknown[]): Headers => {
 	const [input, init] = call as [RequestInfo | URL, RequestInit | undefined];
 	return new Headers(input instanceof Request ? input.headers : init?.headers);
@@ -38,6 +56,33 @@ describe("initWebObservability", () => {
 		const [apiCall, thirdPartyCall] = stub.mock.calls.filter(([url]) => !String(url).startsWith(COLLECTOR));
 		expect(apiCall && headersOf(apiCall).get("traceparent")).toMatch(TRACEPARENT);
 		expect(thirdPartyCall && headersOf(thirdPartyCall).get("traceparent")).toBeNull();
+		await observability?.shutdown();
+	});
+
+	it("exports an error even when trace sampling keeps nothing", async () => {
+		const observability = initWebObservability({
+			apiOrigins: [API],
+			collectorUrl: COLLECTOR,
+			sampleRatio: 0,
+			serviceName: "todo-ui",
+		});
+
+		window.dispatchEvent(new ErrorEvent("error", { error: new Error("boom"), message: "boom" }));
+		await observability?.shutdown();
+
+		expect(logExports.urls).toContain(`${COLLECTOR}/v1/logs`);
+		expect(logExports.bodies).toEqual(["Error: boom"]);
+	});
+
+	it("sends buffered errors as soon as the page is hidden", async () => {
+		logExports.bodies.length = 0;
+		const observability = initWebObservability({ apiOrigins: [API], collectorUrl: COLLECTOR, serviceName: "todo-ui" });
+		window.dispatchEvent(new ErrorEvent("error", { error: new Error("closing"), message: "closing" }));
+
+		window.dispatchEvent(new Event("pagehide"));
+
+		// Well inside the one second the processor would otherwise wait.
+		await vi.waitFor(() => expect(logExports.bodies).toEqual(["Error: closing"]), { interval: 5, timeout: 300 });
 		await observability?.shutdown();
 	});
 });

@@ -14,5 +14,5 @@ export const resolveSampleRatio = ({ dev, ratio }: { dev: boolean; ratio?: numbe
 };
 
 /** The OTLP/HTTP signal URL for a Collector base URL such as `http://localhost:4318` (trailing slashes ignored). */
-export const collectorSignalUrl = (collectorUrl: string, signal: "metrics" | "traces"): string =>
+export const collectorSignalUrl = (collectorUrl: string, signal: "logs" | "metrics" | "traces"): string =>
 	`${collectorUrl.replace(TRAILING_SLASHES, "")}/v1/${signal}`;

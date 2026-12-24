@@ -42,7 +42,7 @@ The browser reads `VITE_IAM_SERVICE_URL`; the server-side guard reads `IAM_SERVI
 | --- | --- | --- |
 | `VITE_IAM_SERVICE_URL` | `http://localhost:33001` | Origin of iam-service. |
 | `VITE_TODO_SERVICE_URL` | `http://localhost:33002` | Origin of todo-service. |
-| `VITE_OTEL_COLLECTOR_URL` | `http://localhost:4318` in development, unset otherwise | OpenTelemetry Collector for browser traces. |
+| `VITE_OTEL_COLLECTOR_URL` | `http://localhost:4318` in development, unset otherwise | OpenTelemetry Collector for browser traces, errors and Web Vitals. Unset in a production build sends nothing. |
 | `IAM_SERVICE_URL` | `http://localhost:33001` | Server-side origin of iam-service that `getSession` asks (see The guard). |
 
 ## Tests

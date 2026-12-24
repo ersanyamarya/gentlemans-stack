@@ -1,10 +1,12 @@
-import { context, metrics, propagation, trace } from "@opentelemetry/api";
+import { context, logs, metrics, propagation, trace } from "@opentelemetry/api";
 import { DocumentLoadInstrumentation } from "@opentelemetry/browser-instrumentation/experimental/document-load";
 import { FetchInstrumentation } from "@opentelemetry/browser-instrumentation/experimental/fetch";
 import { W3CTraceContextPropagator } from "@opentelemetry/core";
+import { OTLPLogExporter } from "@opentelemetry/exporter-logs-otlp-http";
 import { OTLPMetricExporter } from "@opentelemetry/exporter-metrics-otlp-http";
 import { OTLPTraceExporter } from "@opentelemetry/exporter-trace-otlp-http";
 import { resourceFromAttributes } from "@opentelemetry/resources";
+import { BatchLogRecordProcessor, LoggerProvider } from "@opentelemetry/sdk-logs";
 import { MeterProvider, PeriodicExportingMetricReader } from "@opentelemetry/sdk-metrics";
 import {
 	BatchSpanProcessor,
@@ -82,6 +84,18 @@ export const initWebObservability = ({
 	context.setGlobalContextManager(new StackContextManager().enable());
 	propagation.setGlobalPropagator(new W3CTraceContextPropagator());
 
+	// Errors go out as log records: trace sampling drops most spans, and no error may be dropped with them.
+	const loggerProvider = new LoggerProvider({
+		processors: [
+			new BatchLogRecordProcessor({
+				exporter: new OTLPLogExporter({ url: collectorSignalUrl(collectorUrl, "logs") }),
+				scheduledDelayMillis: BROWSER_SPAN_FLUSH_MS,
+			}),
+		],
+		resource,
+	});
+	logs.setGlobalLoggerProvider(loggerProvider);
+
 	const meterProvider = new MeterProvider({
 		readers: [
 			new PeriodicExportingMetricReader({
@@ -98,6 +112,7 @@ export const initWebObservability = ({
 	const flush = () => {
 		meterProvider.forceFlush().catch(() => undefined);
 		tracerProvider.forceFlush().catch(() => undefined);
+		loggerProvider.forceFlush().catch(() => undefined);
 	};
 	const flushOnHide = () => {
 		if (document.visibilityState === "hidden") {
@@ -130,7 +145,8 @@ export const initWebObservability = ({
 			}
 			document.removeEventListener("visibilitychange", flushOnHide);
 			window.removeEventListener("pagehide", flush);
-			await Promise.all([tracerProvider.shutdown(), meterProvider.shutdown()]);
+			await Promise.all([tracerProvider.shutdown(), meterProvider.shutdown(), loggerProvider.shutdown()]);
+			logs.disable();
 			started = undefined;
 		},
 	};

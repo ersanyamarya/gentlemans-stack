@@ -1,7 +1,9 @@
 import { createLocalizedRouter } from "@gentlemans-stack/design-system";
+import { reportBrowserError } from "@gentlemans-stack/observability/web-errors";
 import { QueryClient } from "@tanstack/react-query";
 import { setupRouterSsrQueryIntegration } from "@tanstack/react-router-ssr-query";
 import { createIsomorphicFn } from "@tanstack/react-start";
+import { ErrorScreen } from "./features/errors/error-screen";
 import { deLocalizeUrl, localizeUrl } from "./paraglide/runtime.js";
 import { routeTree } from "./routeTree.gen";
 
@@ -24,6 +26,9 @@ export const getRouter = () => {
 
 	const router = createLocalizedRouter({
 		context: { queryClient },
+		// Both or neither: the router calls `defaultOnCatch` only where there is an error component.
+		defaultErrorComponent: ErrorScreen,
+		defaultOnCatch: (error) => reportBrowserError(error, { kind: "render" }),
 		defaultPreload: "intent",
 		deLocalizeUrl,
 		localizeUrl,

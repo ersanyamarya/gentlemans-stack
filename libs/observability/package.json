@@ -28,6 +28,11 @@
       "types": "./src/web.ts",
       "import": "./src/web.ts",
       "default": "./src/web.ts"
+    },
+    "./web-errors": {
+      "types": "./src/lib/web-error-queue.ts",
+      "import": "./src/lib/web-error-queue.ts",
+      "default": "./src/lib/web-error-queue.ts"
     }
   },
   "main": "./src/index.ts",
@@ -36,6 +41,7 @@
     "@opentelemetry/api": "catalog:",
     "@opentelemetry/browser-instrumentation": "catalog:",
     "@opentelemetry/core": "catalog:",
+    "@opentelemetry/exporter-logs-otlp-http": "catalog:",
     "@opentelemetry/exporter-metrics-otlp-http": "catalog:",
     "@opentelemetry/exporter-trace-otlp-http": "catalog:",
     "@opentelemetry/instrumentation": "catalog:",
@@ -44,6 +50,7 @@
     "@opentelemetry/instrumentation-mongodb": "catalog:",
     "@opentelemetry/instrumentation-undici": "catalog:",
     "@opentelemetry/resources": "catalog:",
+    "@opentelemetry/sdk-logs": "catalog:",
     "@opentelemetry/sdk-metrics": "catalog:",
     "@opentelemetry/sdk-node": "catalog:",
     "@opentelemetry/sdk-trace": "catalog:",

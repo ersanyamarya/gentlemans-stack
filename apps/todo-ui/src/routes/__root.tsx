@@ -1,8 +1,10 @@
 /// <reference types="vite/client" />
 import "@gentlemans-stack/design-system/styles.css";
 import { createThemeInitScript, ThemeProvider, Toaster } from "@gentlemans-stack/design-system";
+import { ERROR_QUEUE_SCRIPT } from "@gentlemans-stack/observability/web-errors";
 import type { QueryClient } from "@tanstack/react-query";
-import { createRootRouteWithContext, HeadContent, Outlet, Scripts, useRouter } from "@tanstack/react-router";
+import { createRootRouteWithContext, HeadContent, Scripts, useRouter } from "@tanstack/react-router";
+import type { ReactNode } from "react";
 import { useEffect } from "react";
 import { originOf, securityHeaders } from "../lib/csp";
 import { startBrowserObservability } from "../lib/observability";
@@ -28,7 +30,9 @@ type RouterContext = {
 	queryClient: QueryClient;
 };
 
-const RootComponent = () => {
+// The document is the shell, not the root route's component: an error screen replaces the component, and it still needs
+// `<html>`, the styles and the scripts.
+const RootDocument = ({ children }: { children: ReactNode }) => {
 	const nonce = useRouter().options.ssr?.nonce;
 	useEffect(() => {
 		startBrowserObservability().catch(() => undefined);
@@ -36,6 +40,9 @@ const RootComponent = () => {
 	return (
 		<html lang={getLocale()} suppressHydrationWarning>
 			<head>
+				{/* First, so an error thrown before any module runs is kept until OpenTelemetry loads. */}
+				{/* biome-ignore lint/security/noDangerouslySetInnerHtml: fixed first-party script constant, never user input */}
+				<script dangerouslySetInnerHTML={{ __html: ERROR_QUEUE_SCRIPT }} nonce={nonce} />
 				<HeadContent />
 				{/* biome-ignore lint/security/noDangerouslySetInnerHtml: fixed first-party script constant, never user input */}
 				<script dangerouslySetInnerHTML={{ __html: ZOD_NO_EVAL_SCRIPT }} nonce={nonce} />
@@ -44,7 +51,7 @@ const RootComponent = () => {
 			</head>
 			<body>
 				<ThemeProvider storageKey={THEME_STORAGE_KEY}>
-					<Outlet />
+					{children}
 					<Toaster />
 				</ThemeProvider>
 				<Scripts />
@@ -54,7 +61,6 @@ const RootComponent = () => {
 };
 
 export const Route = createRootRouteWithContext<RouterContext>()({
-	component: RootComponent,
 	// Without a nonce (a client render, a unit test) no policy is sent.
 	headers: ({ ssr }) =>
 		ssr?.nonce ? securityHeaders({ connectOrigins: CONNECT_ORIGINS, dev: import.meta.env.DEV, nonce: ssr.nonce }) : undefined,
@@ -71,4 +77,5 @@ export const Route = createRootRouteWithContext<RouterContext>()({
 			{ title: "Todo" },
 		],
 	}),
+	shellComponent: RootDocument,
 });

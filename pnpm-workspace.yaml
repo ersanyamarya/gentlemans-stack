@@ -103,10 +103,12 @@ catalog:
   "@opentelemetry/instrumentation-ioredis": ^0.75.0
   # Browser (libs/observability/web). sdk-trace-web has no 3.x line: sdk-trace's TracerProvider + StackContextManager replace WebTracerProvider; fetch and document load come from browser-instrumentation (the classic instrumentation-fetch/-document-load are deprecated).
   "@opentelemetry/core": ^3.2.0
+  "@opentelemetry/exporter-logs-otlp-http": ^0.303.0
   "@opentelemetry/exporter-metrics-otlp-http": ^0.303.0
   "@opentelemetry/exporter-trace-otlp-http": ^0.303.0
   "@opentelemetry/browser-instrumentation": ^0.15.0
   "@opentelemetry/resources": ^3.2.0
+  "@opentelemetry/sdk-logs": ^3.2.0
   "@opentelemetry/sdk-metrics": ^3.2.0
   web-vitals: ^6.2.3
 
