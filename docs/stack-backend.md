@@ -88,9 +88,9 @@ The server side of the stack: the HTTP server, the contract layer, schemas, stor
 - Trade-off. It adds one more service to run (`LOCAL_INFRA` starts it locally). Memory providers lose their state on
   restart and are not shared between processes. Cache tags in `todo-service` are per service, because contract metadata
   is static, so a write clears every workspace's cached list.
-- Status. Built for the cache and the shared rate-limit store. Background job queues on BullMQ are planned, not built,
-  and BullMQ is not a dependency. The plan adds a queue connector and a worker entry, and needs a short proposal first.
-  See "Background jobs with BullMQ on Redis" in the [roadmap](backlog.md).
+- Status. Built for the cache, the shared rate-limit store and background jobs. `connectors/queue-connector` wraps BullMQ,
+  and iam-service sends its account mails through it. A queue needs a Redis that never evicts keys and a user allowed to
+  run `INFO`. Scheduled jobs are not built.
 
 ### Audit log
 

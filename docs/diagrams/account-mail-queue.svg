@@ -1,0 +1,145 @@
+<svg
+	aria-labelledby="mail-queue-title mail-queue-desc"
+	height="392"
+	role="img"
+	viewBox="0 0 920 392"
+	width="920"
+	xmlns="http://www.w3.org/2000/svg">
+	<title id="mail-queue-title">Account mail queue</title>
+	<desc id="mail-queue-desc">
+		Better Auth queues an account mail in Redis and answers without waiting. A worker in iam-service takes the job and sends it
+		to the SMTP server. A failed send goes back to the queue, five tries in all. The log records each result.
+	</desc>
+	<defs>
+		<marker id="mail-queue-ar" markerHeight="6" markerWidth="8" orient="auto" refX="7" refY="3">
+			<polygon class="arr" points="0 0, 8 3, 0 6" />
+		</marker>
+		<style>
+		:root {
+			--paper: #f3f7f4;
+			--raised: #ffffff;
+			--ink: #0b1a12;
+			--muted: #4a5e53;
+			--rule: #cbd9d0;
+			--accent: #0a7a3c;
+			--tint: rgba(10, 122, 60, 0.08);
+		}
+		@media (prefers-color-scheme: dark) {
+			:root {
+				--paper: #020705;
+				--raised: #07110d;
+				--ink: #e3eee8;
+				--muted: #91a69a;
+				--rule: rgba(98, 245, 157, 0.26);
+				--accent: #62f59d;
+				--tint: rgba(98, 245, 157, 0.14);
+			}
+		}
+		text {
+			font-family: Inter, system-ui, -apple-system, "Segoe UI", sans-serif;
+			font-size: 12px;
+			fill: var(--muted);
+		}
+		.bg {
+			fill: var(--paper);
+		}
+		.mask {
+			fill: var(--paper);
+		}
+		.box {
+			fill: var(--raised);
+			stroke: var(--ink);
+			stroke-width: 1;
+		}
+		.store {
+			fill: var(--raised);
+			stroke: var(--muted);
+			stroke-width: 1;
+		}
+		.zone {
+			fill: none;
+			stroke: var(--rule);
+			stroke-width: 1;
+		}
+		.dash {
+			stroke-dasharray: 4 4;
+		}
+		.focal {
+			fill: var(--tint);
+			stroke: var(--accent);
+			stroke-width: 1;
+		}
+		.n {
+			font-size: 15px;
+			font-weight: 600;
+			fill: var(--ink);
+		}
+		.s {
+			font-size: 12px;
+			fill: var(--muted);
+		}
+		.a {
+			fill: var(--accent);
+		}
+		.k {
+			font-size: 12px;
+			font-weight: 600;
+			fill: var(--ink);
+		}
+		.line {
+			fill: none;
+			stroke: var(--muted);
+			stroke-width: 1;
+		}
+		.lacc {
+			fill: none;
+			stroke: var(--accent);
+			stroke-width: 1.2;
+		}
+		.arr {
+			fill: var(--muted);
+		}
+		.arra {
+			fill: var(--accent);
+		}
+		</style>
+	</defs>
+	<rect class="bg" height="100%" width="100%" />
+	<path class="line" d="M220 112 H368" marker-end="url(#mail-queue-ar)" />
+	<rect class="mask" height="16" width="48" x="270" y="92" />
+	<text class="s" text-anchor="middle" x="294" y="104">queue</text>
+	<path class="line" d="M550 96 H698" marker-end="url(#mail-queue-ar)" />
+	<rect class="mask" height="16" width="64" x="592" y="76" />
+	<text class="s" text-anchor="middle" x="624" y="88">take job</text>
+	<path class="line" d="M700 128 H552" marker-end="url(#mail-queue-ar)" />
+	<rect class="mask" height="16" width="96" x="576" y="136" />
+	<text class="s" text-anchor="middle" x="624" y="148">failed: retry</text>
+	<path class="line" d="M820 144 V238" marker-end="url(#mail-queue-ar)" />
+	<rect class="mask" height="16" width="48" x="796" y="184" />
+	<text class="s" text-anchor="middle" x="820" y="196">send</text>
+	<path class="line" d="M760 144 V184 Q760 192 752 192 H468 Q460 192 460 200 V238" marker-end="url(#mail-queue-ar)" />
+	<rect class="mask" height="16" width="96" x="560" y="184" />
+	<text class="s" text-anchor="middle" x="608" y="196">sent, failed</text>
+	<rect class="box" height="64" rx="6" width="180" x="40" y="80" />
+	<text class="n" text-anchor="middle" x="130" y="109">Better Auth</text>
+	<text class="s" text-anchor="middle" x="130" y="127">answers at once</text>
+	<rect class="store" height="64" rx="6" width="180" x="370" y="80" />
+	<text class="n" text-anchor="middle" x="460" y="109">Redis</text>
+	<text class="s" text-anchor="middle" x="460" y="127">auth-mail jobs</text>
+	<rect class="focal" height="64" rx="6" width="180" x="700" y="80" />
+	<text class="n" text-anchor="middle" x="790" y="109">Mail worker</text>
+	<text class="s" text-anchor="middle" x="790" y="127">in iam-service</text>
+	<rect class="store" height="64" rx="6" width="180" x="370" y="240" />
+	<text class="n" text-anchor="middle" x="460" y="269">Log</text>
+	<text class="s" text-anchor="middle" x="460" y="287">kind and user id only</text>
+	<rect class="box" height="64" rx="6" width="180" x="700" y="240" />
+	<text class="n" text-anchor="middle" x="790" y="269">SMTP server</text>
+	<text class="s" text-anchor="middle" x="790" y="287">Mailpit locally</text>
+	<line class="lacc" x1="40" x2="880" y1="360" y2="360" />
+	<line class="lacc" x1="40" x2="40" y1="352" y2="368" />
+	<line class="lacc" x1="880" x2="880" y1="352" y2="368" />
+	<rect class="mask" height="16" width="520" x="200" y="352" />
+	<text class="s" style="fill:var(--accent)" text-anchor="middle" x="460" y="364">
+		Retries after 30 s, then 1, 2 and 4 minutes; a finished job is deleted
+	</text>
+</svg>

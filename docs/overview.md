@@ -14,7 +14,7 @@ admin portal and workspaces, with written rules that AI assistants follow. Setup
 ![todo-ui and todo-mobile call todo-service and iam-service, which store in MongoDB and Redis; telemetry goes to the Collector and Grafana](diagrams/system-map.svg)
 
 - Two services. `services/iam-service` signs people in with Better Auth and owns workspaces, members, invitations and
-  the audit feed. `services/todo-service` is the worked example of a product API. Each one serves typed RPC under `/rpc`,
+  the audit feed, and sends account mails through a Redis queue. `services/todo-service` is the worked example of a product API. Each one serves typed RPC under `/rpc`,
   plain HTTP under `/api`, an OpenAPI document and a Scalar reference at `/docs`.
 - Two apps. `apps/todo-ui` is the TanStack Start web app. `apps/todo-mobile` is a Flutter app themed from the same
   tokens; it signs in against iam-service with a bearer token and lists workspaces and todos, read-only.

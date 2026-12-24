@@ -2,7 +2,7 @@ import { createHash } from "node:crypto";
 import { createMemoryRateLimitProvider } from "@gentlemans-stack/rate-limit/memory-rate-limit-provider";
 import { createRateLimiter } from "@gentlemans-stack/rate-limit/rate-limiter";
 import { describe, expect, it, vi } from "vitest";
-import { createAuthMailer } from "../src/lib/email/auth-mailer";
+import { createAuthMailer, createDisabledAuthMailer } from "../src/lib/email/auth-mailer";
 import type { AuthMailInput } from "../src/lib/email/mails";
 
 const WINDOW_MS = 900_000;
@@ -20,15 +20,15 @@ const smtpError = (fields: object = {}) =>
 
 const setup = (overrides: Partial<Parameters<typeof createAuthMailer>[0]> = {}) => {
 	let time = 0;
-	const emailSender = { send: vi.fn().mockResolvedValue({ accepted: ["ada@example.com"] }) };
+	const queue = { add: vi.fn().mockResolvedValue(undefined) };
 	const logger = { error: vi.fn(), info: vi.fn(), warn: vi.fn() };
 	const now = () => time;
 	const rateLimiter = createRateLimiter(createMemoryRateLimitProvider({ now }), now);
-	const mailer = createAuthMailer({ emailSender, logger, rateLimiter, webAppUrl: "https://app.example.com", ...overrides });
+	const mailer = createAuthMailer({ logger, queue, rateLimiter, ...overrides });
 	const advance = (ms: number) => {
 		time += ms;
 	};
-	return { advance, emailSender, logger, mailer };
+	return { advance, logger, mailer, queue };
 };
 
 type Logger = ReturnType<typeof setup>["logger"];
@@ -41,27 +41,21 @@ const findLeaks = (logger: Logger): string[] => {
 };
 
 describe("createAuthMailer", () => {
-	it("sends the rendered mail and logs only the kind and the user id", async () => {
-		const { emailSender, logger, mailer } = setup();
+	it("queues the mail as it is and logs nothing", async () => {
+		const { logger, mailer, queue } = setup();
 
 		expect(mailer.send(input)).toBeUndefined();
 		await mailer.drain();
 
-		expect(emailSender.send).toHaveBeenCalledExactlyOnceWith({
-			html: expect.stringContaining("https://app.example.com/reset-password#token=s3cret-t0ken"),
-			subject: "Reset your password",
-			text: expect.stringContaining("Ada Lovelace"),
-			to: "ada@example.com",
-		});
-		expect(logger.info.mock.calls).toEqual([[{ kind: "resetPassword", message: "Auth mail sent", userId: "user-1" }]]);
+		expect(queue.add).toHaveBeenCalledExactlyOnceWith(input);
+		expect(logger.info).not.toHaveBeenCalled();
 		expect(logger.error).not.toHaveBeenCalled();
 		expect(logger.warn).not.toHaveBeenCalled();
-		expect(findLeaks(logger)).toEqual([]);
 	});
 
 	it("returns before any work starts, so the response time does not show that an account exists", async () => {
 		const check = vi.fn().mockResolvedValue({ allowed: true, remaining: 2, retryAfterMs: 0 });
-		const { emailSender, mailer } = setup({ rateLimiter: { check } });
+		const { mailer, queue } = setup({ rateLimiter: { check } });
 
 		mailer.send(input);
 		// Microtasks run before a response is written, so nothing may have started after them either.
@@ -69,39 +63,26 @@ describe("createAuthMailer", () => {
 		expect(check).not.toHaveBeenCalled();
 
 		await mailer.drain();
-		expect(emailSender.send).toHaveBeenCalledOnce();
-	});
-
-	it("logs a rejected send with its codes and nothing else", async () => {
-		const { emailSender, logger, mailer } = setup();
-		emailSender.send.mockRejectedValue(smtpError({ code: "EENVELOPE", response: "550 ada@example.com", responseCode: 550 }));
-
-		mailer.send(input);
-		await mailer.drain();
-
-		expect(logger.error.mock.calls).toEqual([
-			[{ errorCode: "EENVELOPE", kind: "resetPassword", message: "Auth mail failed", smtpResponseCode: 550, userId: "user-1" }],
-		]);
-		expect(logger.info).not.toHaveBeenCalled();
-		expect(findLeaks(logger)).toEqual([]);
+		expect(queue.add).toHaveBeenCalledOnce();
 	});
 
 	it.each([
-		["an address after a code", { code: "E ada@example.com", responseCode: "550 ada@example.com" }],
-		["an address before a code", { code: "ada@example.com E", responseCode: Number.NaN }],
-		["codes that are not text", { code: ["EAUTH"], responseCode: ["ada@example.com"] }],
-		["no codes", {}],
-	])("drops %s from the log", async (_name, fields) => {
-		const { emailSender, logger, mailer } = setup();
-		emailSender.send.mockRejectedValue(smtpError(fields));
+		["a code", { code: "ECONNREFUSED" }, "ECONNREFUSED"],
+		["an address after a code", { code: "E ada@example.com", responseCode: "550 ada@example.com" }, undefined],
+		["an address before a code", { code: "ada@example.com E", responseCode: Number.NaN }, undefined],
+		["codes that are not text", { code: ["EAUTH"], responseCode: ["ada@example.com"] }, undefined],
+		["no codes", {}, undefined],
+	])("logs a mail it could not queue, with %s", async (_name, fields, errorCode) => {
+		const { logger, mailer, queue } = setup();
+		queue.add.mockRejectedValue(smtpError(fields));
 
 		mailer.send(input);
 		await mailer.drain();
 
 		expect(logger.error).toHaveBeenCalledExactlyOnceWith({
-			errorCode: undefined,
+			errorCode,
 			kind: "resetPassword",
-			message: "Auth mail failed",
+			message: "Auth mail not queued",
 			smtpResponseCode: undefined,
 			userId: "user-1",
 		});
@@ -109,40 +90,41 @@ describe("createAuthMailer", () => {
 	});
 
 	it.each([
-		["an error", smtpError({ code: "EAUTH" }), "EAUTH"],
-		["nothing", undefined, undefined],
-	])("contains a sender that throws %s synchronously", async (_name, thrown, errorCode) => {
-		const { emailSender, logger, mailer } = setup();
-		emailSender.send.mockImplementation(() => {
+		["an error", smtpError({ code: "EAUTH" })],
+		["nothing", undefined],
+	])("contains a queue that throws %s synchronously", async (_name, thrown) => {
+		const { logger, mailer, queue } = setup();
+		queue.add.mockImplementation(() => {
 			throw thrown;
 		});
 
 		expect(() => mailer.send(input)).not.toThrow();
 		await expect(mailer.drain()).resolves.toBeUndefined();
 
-		expect(logger.error).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ errorCode, message: "Auth mail failed" }));
+		expect(logger.error).toHaveBeenCalledOnce();
 		expect(findLeaks(logger)).toEqual([]);
 	});
 
 	it("contains a logger that throws", async () => {
-		const { logger, mailer } = setup();
-		logger.info.mockImplementation(() => {
+		const { logger, mailer, queue } = setup();
+		queue.add.mockRejectedValue(smtpError());
+		logger.error.mockImplementation(() => {
 			throw smtpError();
 		});
 
 		expect(() => mailer.send(input)).not.toThrow();
 		await expect(mailer.drain()).resolves.toBeUndefined();
-		expect(logger.info).toHaveBeenCalledOnce();
+		expect(logger.error).toHaveBeenCalledOnce();
 	});
 
 	it("skips and logs the fourth mail within 15 minutes, then sends again", async () => {
-		const { advance, emailSender, logger, mailer } = setup();
+		const { advance, logger, mailer, queue } = setup();
 		for (let count = 0; count < 4; count += 1) {
 			mailer.send(input);
 		}
 		await mailer.drain();
 
-		expect(emailSender.send).toHaveBeenCalledTimes(3);
+		expect(queue.add).toHaveBeenCalledTimes(3);
 		expect(logger.warn.mock.calls).toEqual([
 			[{ kind: "resetPassword", message: "Auth mail skipped: rate limit reached", userId: "user-1" }],
 		]);
@@ -151,12 +133,12 @@ describe("createAuthMailer", () => {
 		advance(WINDOW_MS - 1);
 		mailer.send(input);
 		await mailer.drain();
-		expect(emailSender.send).toHaveBeenCalledTimes(3);
+		expect(queue.add).toHaveBeenCalledTimes(3);
 
 		advance(1);
 		mailer.send(input);
 		await mailer.drain();
-		expect(emailSender.send).toHaveBeenCalledTimes(4);
+		expect(queue.add).toHaveBeenCalledTimes(4);
 	});
 
 	it("counts each kind and address on its own, under a hashed key", async () => {
@@ -185,12 +167,12 @@ describe("createAuthMailer", () => {
 			},
 		],
 	])("still sends when the limiter %s", async (_name, check) => {
-		const { emailSender, logger, mailer } = setup({ rateLimiter: { check } });
+		const { logger, mailer, queue } = setup({ rateLimiter: { check } });
 
 		mailer.send(input);
 		await mailer.drain();
 
-		expect(emailSender.send).toHaveBeenCalledOnce();
+		expect(queue.add).toHaveBeenCalledOnce();
 		expect(logger.warn).toHaveBeenCalledExactlyOnceWith({
 			errorCode: "ECONNREFUSED",
 			kind: "resetPassword",
@@ -205,10 +187,10 @@ describe("createAuthMailer", () => {
 		await expect(setup().mailer.drain()).resolves.toBeUndefined();
 	});
 
-	it("drains only after every send has finished, also one started while draining", async () => {
-		const { emailSender, logger, mailer } = setup();
+	it("drains only after every mail is queued, also one started while draining", async () => {
+		const { mailer, queue } = setup();
 		const answers: (() => void)[] = [];
-		emailSender.send.mockImplementation(() => new Promise<void>((resolve) => answers.push(resolve)));
+		queue.add.mockImplementation(() => new Promise<void>((resolve) => answers.push(resolve)));
 		const drained = vi.fn();
 
 		mailer.send(input);
@@ -216,15 +198,30 @@ describe("createAuthMailer", () => {
 		await vi.waitFor(() => expect(answers).toHaveLength(1));
 		mailer.send({ ...input, kind: "verifyEmail" });
 		await vi.waitFor(() => expect(answers).toHaveLength(2));
-		expect(logger.info).not.toHaveBeenCalled();
 
 		answers[0]?.();
-		await vi.waitFor(() => expect(logger.info).toHaveBeenCalledOnce());
 		await new Promise((resolve) => setTimeout(resolve, 0));
 		expect(drained).not.toHaveBeenCalled();
 
 		answers[1]?.();
 		await draining;
-		expect(logger.info).toHaveBeenCalledTimes(2);
+		expect(drained).toHaveBeenCalledOnce();
+	});
+});
+
+describe("createDisabledAuthMailer", () => {
+	it("sends nothing and logs only the kind and the user id", async () => {
+		const logger = { error: vi.fn(), info: vi.fn(), warn: vi.fn() };
+		const mailer = createDisabledAuthMailer(logger);
+
+		mailer.send(input);
+
+		await expect(mailer.drain()).resolves.toBeUndefined();
+		expect(logger.info).toHaveBeenCalledExactlyOnceWith({
+			kind: "resetPassword",
+			message: "Auth mail skipped: email is turned off",
+			userId: "user-1",
+		});
+		expect(findLeaks(logger)).toEqual([]);
 	});
 });

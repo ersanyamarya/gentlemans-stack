@@ -5,6 +5,7 @@ import { MongoMemoryReplSet } from "mongodb-memory-server";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import type { IamAuth } from "../src/lib/auth";
 import { createIamAuth } from "../src/lib/auth";
+import { createAuthMailJob } from "../src/lib/email/auth-mail-job";
 import { createAuthMailer } from "../src/lib/email/auth-mailer";
 
 const BASE_URL = "http://localhost:33001";
@@ -27,11 +28,13 @@ beforeAll(async () => {
 	client = new MongoClient(mongod.getUri());
 	await client.connect();
 	const silent = () => undefined;
+	const logger = { error: silent, info: silent, warn: silent };
+	const job = createAuthMailJob({ emailSender: { send: (mail) => deliver(mail) }, logger, webAppUrl: ORIGIN });
 	mailer = createAuthMailer({
-		emailSender: { send: (mail) => deliver(mail) },
-		logger: { error: silent, info: silent, warn: silent },
+		logger,
+		// Runs each job at once: the queue itself is covered by queue-connector, and by e2e against Redis.
+		queue: { add: (mail) => job.handle(mail, { attempt: 1, enqueuedAt: Date.now() }) },
 		rateLimiter: createRateLimiter(createMemoryRateLimitProvider()),
-		webAppUrl: ORIGIN,
 	});
 	auth = createIamAuth({
 		appName: "test-app",

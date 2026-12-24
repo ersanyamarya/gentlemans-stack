@@ -1,18 +1,20 @@
 import { ResetPasswordEmail, VerifyEmailEmail } from "@gentlemans-stack/email-templates";
+import { z } from "zod";
 
 /** Better Auth's default lifetime for both tokens. */
-const TOKEN_MINUTES = 60;
+export const TOKEN_MINUTES = 60;
 
-export type AuthMailKind = "resetPassword" | "verifyEmail";
-
-export type AuthMailInput = {
-	kind: AuthMailKind;
-	name: string;
-	to: string;
-	token: string;
+export const authMailSchema = z.object({
+	kind: z.enum(["resetPassword", "verifyEmail"]),
+	name: z.string(),
+	to: z.string(),
+	token: z.string(),
 	/** For the log, where the address must not appear. */
-	userId: string;
-};
+	userId: z.string(),
+});
+
+export type AuthMailInput = z.infer<typeof authMailSchema>;
+export type AuthMailKind = AuthMailInput["kind"];
 
 /** A missing kind fails to compile. */
 const mails = {

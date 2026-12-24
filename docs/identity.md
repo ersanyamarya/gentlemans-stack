@@ -22,8 +22,8 @@ never reads its user data.
   `Authorization: Bearer` to iam-service and todo-service. A two-factor account still gets a `set-auth-token`, for a
   session IAM has already deleted, so the app checks `twoFactorRedirect` in the body first (two-factor sign-in is not
   supported on mobile yet).
-- Account mails. IAM sends the password reset and verification mails itself, without making the request wait, so no
-  answer shows that an account exists. Verification is not required to sign in, and a reset ends every session.
+- Account mails. IAM queues the password reset and verification mails without making the request wait, so no answer
+  shows that an account exists. Verification is not required to sign in, and a reset ends every session.
 - Session check. todo-service passes the caller's cookie or token to iam-service's `get-session` endpoint with the
   cookie cache off, and caches the answer for `TODO_SERVICE_IAM_SESSION_CACHE_TTL_MS` (60 seconds by default).
 - Workspaces. A workspace has members with one of four roles: `owner`, `admin`, `member` or `viewer`. Each role lists
@@ -34,6 +34,13 @@ never reads its user data.
   role for the admin portal, and sign-up never grants it.
 
 ![How a browser or a service call becomes a session: todo-service asks iam-service with the cookie cache off and caches the answer for the TTL](diagrams/auth-session-flow.svg)
+
+Account mails go through a queue, so a mail server outage does not lose them:
+
+![Better Auth queues a mail in Redis and answers at once; a worker in iam-service sends it over SMTP, and a failed send goes back to the queue](diagrams/account-mail-queue.svg)
+
+A mail whose link has expired is dropped instead of sent. The request's trace continues into the job, and a mail can be
+sent twice if the worker dies while sending.
 
 ## Why it's this way
 
@@ -50,6 +57,7 @@ never reads its user data.
   [service README](../services/iam-service/README.md) lists every procedure, intent and server rule.
 - `models/workspace-model/src/workspace-model.ts` defines the roles and the intents each role may perform.
 - `domains/workspace-domain` stores workspaces, members and invitations. todo-service reads it only to find a member's role.
+- `services/iam-service/src/lib/email/` queues and sends the mails; `connectors/queue-connector` wraps BullMQ.
 - `libs/auth` holds `createIamSessionAuthProvider`, `createAuthenticateMiddleware` and `createRequireIntent`.
 - `scripts/checks/check-iam-boundary.mjs`, run by `pnpm check:iam-boundary`, fails when code outside iam-service names Better
   Auth's collections.

@@ -33,6 +33,10 @@ Password reset and email verification mails over SMTP, with the pages they open 
 
 A retried `todo.create` with the same `Idempotency-Key` replays the first response: [libs/idempotency](../libs/idempotency/README.md).
 
+### Background jobs (built)
+
+Account mails are queued in Redis with BullMQ and retried: [connectors/queue-connector](../connectors/queue-connector/README.md).
+
 ### Rate limits (built)
 
 Fixed-window limits driven by contract metadata, with memory, Redis and MongoDB stores: [libs/rate-limit](../libs/rate-limit/README.md).
@@ -198,18 +202,15 @@ Found in a review of what a production SaaS needs beyond what the stack has. Mos
 
 ### Backend (not started)
 
-- **Retries for account mails.** A reset or verification mail is sent once; a failed one is only logged. Moving them onto
-  the background jobs below gives them retries.
 - **Data migrations and backups.** A versioned migration path beyond Mongoose index creation on boot, and a backup and restore guide.
 - **Optimistic concurrency** on mutating endpoints, so two edits to one record cannot silently overwrite each other.
 - **Idempotency beyond todo create.** A MongoDB store for services without Redis, and wiring in the generators.
 - **Billing** (optional add-on). Plans, subscriptions, usage limits and a Stripe webhook receiver.
 
-### Background jobs with BullMQ on Redis (planned)
+### Background jobs follow-ups (not started)
 
-Not built yet, and BullMQ is not a dependency. Redis already serves the cache and the shared rate-limit store. The plan
-adds a queue connector and a worker entry so emails, cleanup and webhooks run with retries and schedules. It needs a
-short proposal first: the connector, job contracts, and how a trace continues from the request into the job.
+The queue runs account mails only. Not built: scheduled jobs, webhook delivery, a worker as its own process, a dashboard,
+and queue wiring in the generators.
 
 ### Frontend (not started)
 

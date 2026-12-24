@@ -75,8 +75,8 @@ Each entry has a rule, the place in the repo that shows it, and a way to spot a 
 
 - Rule. Build the least that works, and build it only when it is needed.
 - In this repo. The checklist in "Implementation principles" in [AGENTS.md](../AGENTS.md) runs from "does this need to
-  exist" to "the minimum that works". The backlog shows the rule at work: `docs/backlog.md` says BullMQ queues are planned
-  and that BullMQ is not a dependency, so no queue code exists yet.
+  exist" to "the minimum that works". The backlog shows the rule at work: `docs/backlog.md` says billing is not built,
+  so no billing code exists yet.
 - How to spot a violation. A flag, an option or an abstraction that has one caller, or code added for a feature that is only
   on the roadmap.
 

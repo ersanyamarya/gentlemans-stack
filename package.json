@@ -98,6 +98,7 @@
     "@vitest/ui": "catalog:",
     "better-auth": "catalog:",
     "bson": "catalog:",
+    "bullmq": "catalog:",
     "class-variance-authority": "catalog:",
     "clsx": "catalog:",
     "cmdk": "catalog:",

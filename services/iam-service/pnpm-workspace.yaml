@@ -11,3 +11,5 @@ allowBuilds:
   unrs-resolver: true
   "@firebase/util": true
   protobufjs: true
+  # Optional native speed-up for BullMQ's serializer; the JavaScript fallback is enough.
+  msgpackr-extract: false

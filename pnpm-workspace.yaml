@@ -22,6 +22,8 @@ allowBuilds:
   unrs-resolver: true
   "@firebase/util": true
   protobufjs: true
+  # Optional native speed-up for BullMQ's serializer; the JavaScript fallback is enough.
+  msgpackr-extract: false
 
 catalog:
   # Nx family
@@ -62,6 +64,7 @@ catalog:
   # Backend runtime
   "@better-auth/passkey": ^1.7.31
   better-auth: ^1.7.31
+  bullmq: ^6.9.1
   hono: ^5.0.4
   qrcode.react: ^4.2.0
   "@hono/node-server": ^2.1.13
@@ -180,3 +183,4 @@ overrides:
   qs: ^6.17.2
 minimumReleaseAgeExclude:
   - glob@15.0.5
+  - bullmq@6.9.1

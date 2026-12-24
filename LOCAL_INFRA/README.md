@@ -108,11 +108,14 @@ one-time bootstrap, so adding a file just needs a restart, not a wiped volume.
 
 To add one, drop a new file next to
 [`redis/acl.d/10-todo-service.acl`](redis/acl.d/10-todo-service.acl), e.g.
-`redis/acl.d/20-my-service.acl`:
+`redis/acl.d/30-my-service.acl`:
 
 ```
 user my_service on >my_service_local_dev ~my-service:* &my-service:* +@all -@dangerous
 ```
+
+A service that runs a job queue also needs `+info` after `-@dangerous`, as in
+[`redis/acl.d/20-iam-service.acl`](redis/acl.d/20-iam-service.acl).
 
 Then point the service's Redis URI at it, keeping every key it writes under that same prefix
 (`my-service:*`) — the ACL will refuse anything outside it:
@@ -147,9 +150,6 @@ switching backend means editing the Collector config: it has commented exporter 
 | Logs and traces | `correlation.json` | One trace's spans beside its logs; failed and slow traces; log search |
 | Mail queue and data | `jobs-and-data.json` | Mail jobs and their log, MongoDB connections, database and Redis calls |
 | Web app | `web-app.json` | Web vitals, calls from the browser, browser errors |
-
-The mail job graphs and table read `auth-mail` spans, which only a mail queue writes, so they stay empty while `iam-service`
-sends mail without one. The mail log works either way.
 
 To follow a problem from one signal to another:
 

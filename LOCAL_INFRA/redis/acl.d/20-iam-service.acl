@@ -1,0 +1,3 @@
+# iam-service queues account mails here. Keys stay under iam-service:, and +info is needed by BullMQ (it reads the server
+# version), although -@dangerous takes it away.
+user iam_service on >iam_service_local_dev ~iam-service:* &iam-service:* +@all -@dangerous +info
