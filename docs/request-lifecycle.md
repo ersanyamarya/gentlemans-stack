@@ -39,6 +39,9 @@ Anything thrown on the way becomes one public error (see [errors](errors.md)).
 - Audit runs before the intent guard, so a refused attempt still leaves a `denied` row.
 - The span starts after the intent guard, so it carries the caller and the workspace.
 - The cache runs after the permission check, so a cached list is never served to a caller who may not read it.
+- With Redis down a request fails or carries on within about a second per Redis call. The cache is skipped, so reads and most
+  writes still work. A rate limited or idempotent call, such as creating a todo, is refused: a duplicate is worse than a failed
+  create.
 - Idempotency is innermost, so a saved response is only replayed to a caller who passed every check above.
 - Adding a concern is one more `.use(...)` line, not an edit to every handler.
 

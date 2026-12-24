@@ -8,6 +8,16 @@ export type RedisConfig = {
 	uri: string;
 };
 
+/**
+ * ioredis holds a command back while Redis is away and retries it 20 times, so a request that needs several would hang for most
+ * of a minute. Failing fast lets the caller answer or carry on without Redis; the connection still comes back by itself.
+ */
+const FAIL_FAST_OPTIONS = {
+	/** For a Redis that accepts the connection and never answers. */
+	commandTimeout: 1000,
+	enableOfflineQueue: false,
+} satisfies RedisOptions;
+
 const REDIS_STATUS_MAP: Readonly<Record<RedisStatus, Status>> = {
 	close: "disconnected",
 	connect: "connecting",
@@ -29,7 +39,7 @@ export const createRedisConnector: ConnectorFactory<RedisConfig, Redis> = (logge
 	return {
 		connect: async (): Promise<ConnectorInfo> => {
 			logger.info({ message: "Connecting to Redis", name, status: "Connecting" });
-			const redis = new Redis(uri, { ...options, lazyConnect: true });
+			const redis = new Redis(uri, { ...FAIL_FAST_OPTIONS, ...options, lazyConnect: true });
 			connection = redis;
 
 			redis.on("ready", () => {
