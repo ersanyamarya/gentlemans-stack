@@ -7,3 +7,9 @@ useDefault = true
 [[allowlists]]
 description = "Prose false positive in a skill reference"
 paths = ['''\.claude/skills/flutter-sync-engine/references/advanced-patterns\.md''']
+
+# A made-up token in a test that checks tokens are removed from error text. Its signature part reads "s3cr3t-sig_nature".
+[[allowlists]]
+description = "Fake JWT in the web-privacy test"
+regexTarget = "match"
+regexes = ['''eyJhbGciOiJIUzI1NiJ9\.eyJzdWIiOiIxMjM0In0\.s3cr3t-sig_nature''']
