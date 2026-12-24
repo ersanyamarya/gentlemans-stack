@@ -104,6 +104,8 @@ describe("createSessionMiddleware", () => {
 			unauthenticated("missing_token")
 		);
 		expect(getSession).not.toHaveBeenCalled();
+		expect(metrics.authFailures.add).toHaveBeenCalledWith(0, { cause: "invalid_token" });
+		expect(metrics.authFailures.add).toHaveBeenCalledWith(0, { cause: "missing_token" });
 		expect(metrics.authFailures.add).toHaveBeenCalledWith(1, { cause: "missing_token" });
 	});
 

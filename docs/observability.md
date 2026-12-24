@@ -22,7 +22,9 @@ trace, a trace to its logs, and a slow point on a graph to the trace behind it.
 - Logs come from evlog: one wide event per request, shipped to the Collector as an OTLP log record stamped with the
   active span's `traceId` and `spanId`. A plain log line, such as a job's, gets them too when it is written inside a span.
 - The browser (`apps/todo-ui`) sends document load and fetch spans and Core Web Vitals, and passes `traceparent` only
-  to the API origins, so one trace runs from a click to the database.
+  to the API origins, so one trace runs from a click to the database. Its metrics hold only what is new since the last export,
+  and the Collector adds them up. A production Collector needs the same `delta_to_cumulative` processor if its backend wants
+  running totals, as Prometheus does.
 - The Collector in `LOCAL_INFRA` strips credential headers and query strings from traces and logs, then forwards everything
   to Grafana LGTM (Tempo for traces, Loki for logs, Prometheus for metrics).
 

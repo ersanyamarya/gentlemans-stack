@@ -185,14 +185,14 @@ describe("createAuthenticateMiddleware metrics", () => {
 			{ context }
 		);
 
-	it("counts a rejected request as an auth failure", async () => {
+	it("starts the auth failure count at zero, then counts a rejected request", async () => {
 		metrics.authFailures.add.mockClear();
 
 		await expect(run(providerReturning(undefined), createContext("Bearer abc"))).rejects.toMatchObject({
 			code: "USER_UNAUTHENTICATED",
 		});
 
-		expect(metrics.authFailures.add).toHaveBeenCalledTimes(1);
+		expect(metrics.authFailures.add.mock.calls).toEqual([[0], [1]]);
 	});
 
 	it("does not count an authenticated request", async () => {
@@ -200,6 +200,6 @@ describe("createAuthenticateMiddleware metrics", () => {
 
 		await run(providerReturning({ claims: {}, id: "user-1", roles: [] }), createContext("Bearer abc"));
 
-		expect(metrics.authFailures.add).not.toHaveBeenCalled();
+		expect(metrics.authFailures.add).not.toHaveBeenCalledWith(1);
 	});
 });

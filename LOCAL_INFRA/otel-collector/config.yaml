@@ -66,6 +66,10 @@ processors:
             replace_all_patterns(log.cache, "value", "((?:[a-zA-Z][a-zA-Z0-9+.-]*://|(?:\\B|\\\\[nrt])/)[^\\s\"<>?#]*)[?#](?:[^\\s\"<>\\\\]|\\\\[^\"nrt\\\\])+?(:[0-9]{1,7}:[0-9]{1,7})?([)'`\\],.;]*)([\\s\"<>]|\\\\[\"nrt\\\\]|\\\\?$$)", "$$1$$2$$3$$4")
           - set(log.attributes, ParseJSON(log.cache["attributes"])) where log.cache["attributes"] != String(log.attributes)
           - set(log.body, log.cache["body"]) where log.body != nil and log.cache["body"] != String(log.body)
+  # Browsers send only what is new since their last export, because every page load starts from zero. Prometheus needs running
+  # totals, so they are added up here. Services already send totals, which pass through. A total unused for a day is dropped.
+  delta_to_cumulative:
+    max_stale: 24h
   batch: {}
 
 exporters:
@@ -80,7 +84,7 @@ service:
       exporters: [otlp_http/lgtm]
     metrics:
       receivers: [otlp]
-      processors: [memory_limiter, batch]
+      processors: [memory_limiter, delta_to_cumulative, batch]
       exporters: [otlp_http/lgtm]
     traces:
       receivers: [otlp]
