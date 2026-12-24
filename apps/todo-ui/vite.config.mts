@@ -11,8 +11,9 @@ import packageJson from "./package.json" with { type: "json" };
 process.env.VITE_RELEASE ||= packageJson.version;
 
 // From Vite 8.3 (Rolldown 1.4) the client build merges shared modules into one entry chunk, which was 255-320 KB gzip against the
-// 150 KB per-file budget in budget.json. A vendor group puts node_modules into chunks of its own (the largest is about 62 KB gzip).
-const vendorGroups = [{ maxSize: 700 * 1024, name: "vendor", test: /node_modules/u }];
+// 150 KB per-file budget in budget.json, so React gets a chunk of its own. Do not group all of node_modules: that splits
+// TanStack Router across chunks that import each other, and the production page fails to start (`x is not a constructor`).
+const vendorGroups = [{ name: "react", test: /node_modules.*[\\/](?:react|react-dom|scheduler)[\\/]/u }];
 
 export default defineConfig({
 	cacheDir: "../../node_modules/.vite/apps/todo-ui",

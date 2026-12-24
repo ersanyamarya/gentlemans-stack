@@ -4,7 +4,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { test } from "node:test";
-import { measureBudgets } from "../lib/bundle-size.mjs";
+import { findImportCycles, measureBudgets } from "../lib/bundle-size.mjs";
 
 const LARGEST_FILE = /assets\/a\.js/u;
 const NO_MATCH = /matches no file/u;
@@ -49,5 +49,20 @@ test("an each budget measures the largest file", () => {
 test("a glob that matches nothing is an error, so a renamed folder cannot hide a regression", () => {
 	withDir({ "a.txt": "x" }, (dir) => {
 		assert.throws(() => measureBudgets({ budgets: [{ glob: "assets/*.js", maxGzipKb: 1, name: "js" }], dir }), NO_MATCH);
+	});
+});
+
+test("finds chunks that import each other, through static imports only", () => {
+	const files = {
+		"assets/a.js": 'import{x}from"./b.js";export const a=1;',
+		"assets/b.js": 'export*from"./c.js";',
+		"assets/c.js": 'import"./a.js";const d=()=>import("./d.js");',
+		"assets/d.js": 'const c=()=>import("./c.js");',
+	};
+	withDir(files, (dir) => {
+		assert.deepEqual(findImportCycles(dir), ["assets/a.js -> assets/b.js -> assets/c.js -> assets/a.js"]);
+	});
+	withDir({ "assets/a.js": 'import{x}from"./b.js";', "assets/b.js": "export const x=1;" }, (dir) => {
+		assert.deepEqual(findImportCycles(dir), []);
 	});
 });

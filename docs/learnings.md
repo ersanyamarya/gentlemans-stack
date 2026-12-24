@@ -12,6 +12,14 @@ one approach beat another go to trail (`trail note`, saved in `.trail/learnings/
 New entries go at the top. Keep each one short: what was learned, and why it matters. Delete an entry once the code or
 another doc states it or it stops being true.
 
+## 2026-12-24 — A vendor chunk group can break the production page while every check passes
+
+Grouping all of `node_modules` into one chunk group (`codeSplitting.groups` in Rolldown) split TanStack Router across chunks
+that import each other, and the built `todo-ui` threw `x is not a constructor` before it hydrated. The build succeeded,
+unit tests and e2e passed (they use the dev server), and the page still looked right because the server rendered it. Group
+only what is safe (React), and `check-bundle-size.mjs` now fails on chunks that import each other. Open the production build
+in a browser after changing chunking.
+
 ## 2026-12-23 — Account mails: what the sign-in library does by default
 
 - `GET /verify-email` verifies the address as soon as it is opened, so a mail scanner would do it. Mails link to a web page
