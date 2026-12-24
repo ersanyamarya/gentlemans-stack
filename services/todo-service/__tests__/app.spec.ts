@@ -76,15 +76,23 @@ const createTodoDouble = () => createDependencyDouble<TodoDomainRepository>(["li
 
 const createAuditDouble = () => ({ record: vi.fn((event: object) => Promise.resolve(event)) });
 
-const createApp = (todo: ReturnType<typeof createTodoDouble> = createTodoDouble(), audit = createAuditDouble()) =>
+const memoryStores = () => ({
+	cache: createCacheStore(createMemoryCacheProvider()),
+	idempotencyStore: createMemoryIdempotencyStore(),
+	rateLimiter: createRateLimiter(createMemoryRateLimitProvider()),
+});
+
+const createApp = (
+	todo: ReturnType<typeof createTodoDouble> = createTodoDouble(),
+	audit = createAuditDouble(),
+	stores = memoryStores()
+) =>
 	createTodoServiceApp({
 		authProvider: createDevAuthProvider({ roles: [] }),
-		cache: createCacheStore(createMemoryCacheProvider()),
+		...stores,
 		corsOrigins: [ORIGIN],
 		domains: { audit, todo } as unknown as TodoServiceDomains,
 		getHealthData: undefined,
-		idempotencyStore: createMemoryIdempotencyStore(),
-		rateLimiter: createRateLimiter(createMemoryRateLimitProvider()),
 		resolveRole: async ({ userId, workspaceId }) => ROLES[`${userId}:${workspaceId}`],
 		serviceName: "todo-service",
 		serviceVersion: "0.0.1",
@@ -218,6 +226,24 @@ describe("todo-service HTTP service", () => {
 			expect(response.status).toBe(200);
 			expect(await response.json()).toEqual([todoFixture()]);
 			expect(todo.list).toHaveBeenCalledWith(WORKSPACE_ID);
+		});
+
+		it("lists and creates todos while Redis is down", async () => {
+			const down = () => Promise.reject(new Error("Redis is down"));
+			const todo = createTodoDouble();
+			todo.list.mockResolvedValue([todoFixture()]);
+			todo.create.mockResolvedValue(todoFixture());
+			const app = createApp(todo, createAuditDouble(), {
+				cache: { ...memoryStores().cache, get: down, invalidateTag: down, set: down },
+				idempotencyStore: { claim: down, release: down, save: down },
+				rateLimiter: { check: down },
+			});
+			const create = authedPost(createBody());
+			create.headers.set("idempotency-key", "key-1");
+
+			expect((await app.fetch(list("viewer-1"))).status).toBe(200);
+			expect((await app.fetch(create)).status).toBe(200);
+			expect(todo.create).toHaveBeenCalledOnce();
 		});
 
 		it("serves a cached list on a second call without hitting the domain again", async () => {

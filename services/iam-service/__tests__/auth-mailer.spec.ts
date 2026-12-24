@@ -24,11 +24,12 @@ const setup = (overrides: Partial<Parameters<typeof createAuthMailer>[0]> = {}) 
 	const logger = { error: vi.fn(), info: vi.fn(), warn: vi.fn() };
 	const now = () => time;
 	const rateLimiter = createRateLimiter(createMemoryRateLimitProvider({ now }), now);
-	const mailer = createAuthMailer({ logger, queue, rateLimiter, ...overrides });
+	const sendNow = vi.fn().mockResolvedValue(undefined);
+	const mailer = createAuthMailer({ logger, queue, rateLimiter, sendNow, ...overrides });
 	const advance = (ms: number) => {
 		time += ms;
 	};
-	return { advance, logger, mailer, queue };
+	return { advance, logger, mailer, queue, sendNow };
 };
 
 type Logger = ReturnType<typeof setup>["logger"];
@@ -72,9 +73,10 @@ describe("createAuthMailer", () => {
 		["an address before a code", { code: "ada@example.com E", responseCode: Number.NaN }, undefined],
 		["codes that are not text", { code: ["EAUTH"], responseCode: ["ada@example.com"] }, undefined],
 		["no codes", {}, undefined],
-	])("logs a mail it could not queue, with %s", async (_name, fields, errorCode) => {
-		const { logger, mailer, queue } = setup();
-		queue.add.mockRejectedValue(smtpError(fields));
+	])("sends a mail it could not queue at once, and logs a failure with %s", async (_name, fields, errorCode) => {
+		const { logger, mailer, queue, sendNow } = setup();
+		queue.add.mockRejectedValue(new Error("Redis is not connected"));
+		sendNow.mockRejectedValue(smtpError(fields));
 
 		mailer.send(input);
 		await mailer.drain();
@@ -82,10 +84,18 @@ describe("createAuthMailer", () => {
 		expect(logger.error).toHaveBeenCalledExactlyOnceWith({
 			errorCode,
 			kind: "resetPassword",
-			message: "Auth mail not queued",
+			message: "Auth mail failed",
 			smtpResponseCode: undefined,
 			userId: "user-1",
 		});
+		expect(logger.warn).toHaveBeenCalledExactlyOnceWith({
+			errorCode: undefined,
+			kind: "resetPassword",
+			message: "Auth mail not queued, sending it now",
+			smtpResponseCode: undefined,
+			userId: "user-1",
+		});
+		expect(sendNow).toHaveBeenCalledExactlyOnceWith(input);
 		expect(findLeaks(logger)).toEqual([]);
 	});
 
@@ -93,7 +103,7 @@ describe("createAuthMailer", () => {
 		["an error", smtpError({ code: "EAUTH" })],
 		["nothing", undefined],
 	])("contains a queue that throws %s synchronously", async (_name, thrown) => {
-		const { logger, mailer, queue } = setup();
+		const { logger, mailer, queue, sendNow } = setup();
 		queue.add.mockImplementation(() => {
 			throw thrown;
 		});
@@ -101,13 +111,24 @@ describe("createAuthMailer", () => {
 		expect(() => mailer.send(input)).not.toThrow();
 		await expect(mailer.drain()).resolves.toBeUndefined();
 
-		expect(logger.error).toHaveBeenCalledOnce();
+		expect(logger.warn).toHaveBeenCalledOnce();
+		expect(sendNow).toHaveBeenCalledOnce();
 		expect(findLeaks(logger)).toEqual([]);
 	});
 
+	it("does not send a queued mail a second time", async () => {
+		const { mailer, sendNow } = setup();
+
+		mailer.send(input);
+		await mailer.drain();
+
+		expect(sendNow).not.toHaveBeenCalled();
+	});
+
 	it("contains a logger that throws", async () => {
-		const { logger, mailer, queue } = setup();
+		const { logger, mailer, queue, sendNow } = setup();
 		queue.add.mockRejectedValue(smtpError());
+		sendNow.mockRejectedValue(smtpError());
 		logger.error.mockImplementation(() => {
 			throw smtpError();
 		});

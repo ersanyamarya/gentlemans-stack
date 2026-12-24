@@ -72,7 +72,7 @@ const enforceRateLimit = async (
 			// biome-ignore lint/performance/noAwaitInLoops: rules run in order so a refused call is not counted against later rules
 			result = await rateLimiter.check({ key: `accessToken:${tokenId}:${windowMs}`, limit, windowMs });
 		} catch (error) {
-			logger.error("Rate limit store failed; letting the access token request through", { error, windowMs });
+			logger.warn("Rate limit store failed; letting the access token request through", { error, windowMs });
 			continue;
 		}
 		if (!result.allowed) {

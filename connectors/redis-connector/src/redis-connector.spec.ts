@@ -59,7 +59,7 @@ describe("createRedisConnector", () => {
 		const info = await connector.connect();
 
 		expect(Redis).toHaveBeenCalledWith(config.uri, {
-			commandTimeout: 1000,
+			commandTimeout: 500,
 			enableOfflineQueue: false,
 			lazyConnect: true,
 			maxRetriesPerRequest: 2,
@@ -96,13 +96,32 @@ describe("createRedisConnector", () => {
 		expect(() => connector.getConnection()).toThrow("Redis connector is not connected");
 	});
 
-	it("cleans up and preserves the connection error", async () => {
+	it("starts without Redis, logs that, and keeps reconnecting", async () => {
 		connectError = new Error("connection refused");
 		const connector = createRedisConnector(logger, config);
 
-		await expect(connector.connect()).rejects.toThrow("connection refused");
+		const info = await connector.connect();
+
+		expect(info.healthCheck()).toEqual({ connected: false, status: "disconnected" });
+		expect(connector.getConnection()).toBe(redisClient);
+		expect(redisClient.disconnect).not.toHaveBeenCalled();
+		expect(logger.error).toHaveBeenCalledWith({
+			error: "connection refused",
+			message: "Redis is not reachable, starting without it",
+			name: "shared-cache",
+			status: "Error",
+		});
+	});
+
+	it("stops reconnecting on shutdown while Redis is away", async () => {
+		const connector = createRedisConnector(logger, config);
+		await connector.connect();
+		redisClient.status = "reconnecting";
+
+		await connector.disconnect();
+
 		expect(redisClient.disconnect).toHaveBeenCalledOnce();
-		expect(() => connector.getConnection()).toThrow("Redis connector is not connected");
+		expect(redisClient.quit).not.toHaveBeenCalled();
 	});
 
 	it("gracefully quits and clears the connection", async () => {
@@ -133,10 +152,41 @@ describe("createRedisConnector", () => {
 		handlers.ready();
 		handlers.error(new Error("read failed"));
 		handlers.close();
-		handlers.reconnecting();
-
 		expect(logger.info).toHaveBeenCalledWith(expect.objectContaining({ status: "✅ Connected" }));
 		expect(logger.error).toHaveBeenCalledWith(expect.objectContaining({ error: "read failed", status: "Error" }));
+		expect(logger.warn).toHaveBeenCalledOnce();
+	});
+
+	it("names an error that has no message", async () => {
+		const connector = createRedisConnector(logger, config);
+		await connector.connect();
+		const handlers = Object.fromEntries(redisClient.on.mock.calls);
+
+		handlers.error(Object.assign(new Error("replaced"), { code: "ECONNREFUSED", message: "" }));
+		handlers.error(Object.assign(new TypeError("replaced"), { message: "" }));
+
+		expect(logger.error).toHaveBeenCalledWith(expect.objectContaining({ error: "ECONNREFUSED" }));
+		expect(logger.error).toHaveBeenCalledWith(expect.objectContaining({ error: "TypeError" }));
+	});
+
+	it("logs an outage once, not on every reconnect", async () => {
+		const connector = createRedisConnector(logger, config);
+		await connector.connect();
+		const handlers = Object.fromEntries(redisClient.on.mock.calls);
+		const outage = () => {
+			for (const cause of ["ECONNREFUSED", "ECONNREFUSED", "WRONGPASS"]) {
+				handlers.error(new Error(cause));
+				handlers.close();
+			}
+		};
+
+		outage();
+		expect(logger.warn).toHaveBeenCalledOnce();
+		expect(logger.error).toHaveBeenCalledTimes(2);
+
+		handlers.ready();
+		outage();
 		expect(logger.warn).toHaveBeenCalledTimes(2);
+		expect(logger.error).toHaveBeenCalledTimes(4);
 	});
 });

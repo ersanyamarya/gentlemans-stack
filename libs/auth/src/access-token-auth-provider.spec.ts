@@ -219,7 +219,7 @@ describe("createAccessTokenAuthProvider", () => {
 		expect(await createProvider(createConfig()).verifyToken(TOKEN, createRequest(logger, rateLimiter))).toMatchObject({
 			id: OWNER_ID,
 		});
-		expect(logger.error).toHaveBeenCalled();
+		expect(logger.warn).toHaveBeenCalled();
 	});
 
 	it("uses only the rate limit rules it is given", async () => {

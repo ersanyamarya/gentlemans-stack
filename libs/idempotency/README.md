@@ -21,7 +21,7 @@ A procedure opts in with `meta({ idempotent: true })`. The client sends the `Ide
 | Same key, different input | Refused: `idempotency_key_reused` |
 | Empty key or over 255 characters | Refused: `idempotency_key_invalid` |
 | The handler fails | The key is released, so a retry runs again |
-| The store is down | Refused with the store's error |
+| The store is down | Refused with the store's error, or run unprotected and logged with `onStoreFailure: "open"` |
 
 ## Usage
 

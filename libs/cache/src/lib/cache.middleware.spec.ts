@@ -7,7 +7,7 @@ import { createMemoryCacheProvider } from "./memory-cache-provider.js";
 
 type TestContext = CacheContext;
 
-const logger = { error: vi.fn() };
+const logger = { warn: vi.fn() };
 
 const buildProcedure = (meta: CacheMeta, handler: () => unknown) =>
 	os.$context<TestContext>().$meta<CacheMeta>({}).use(createCacheMiddleware<TestContext>()).meta(meta).handler(handler);
@@ -58,11 +58,23 @@ describe("createCacheMiddleware", () => {
 		await expect(cache.get("stale-b")).resolves.toBeUndefined();
 	});
 
+	it("still answers when only the write fails", async () => {
+		const error = new Error("Redis went away");
+		const cache = { ...createCacheStore(createMemoryCacheProvider()), set: () => Promise.reject(error) };
+		logger.warn.mockClear();
+		const procedure = buildProcedure({ cache: ["todo"] }, () => "read");
+
+		await expect(call(procedure, undefined, { context: { cache, logger }, path: ["todos", "list"] })).resolves.toBe("read");
+
+		expect(logger.warn.mock.calls).toEqual([["Could not write the cache", { error, path: "todos/list" }]]);
+	});
+
 	it("still answers, and logs each failure, when the store is down", async () => {
 		const error = new Error("Redis is down");
 		const down = () => Promise.reject(error);
-		const cache = { ...createCacheStore(createMemoryCacheProvider()), get: down, invalidateTag: down, set: down };
-		logger.error.mockClear();
+		const set = vi.fn(down);
+		const cache = { ...createCacheStore(createMemoryCacheProvider()), get: down, invalidateTag: down, set };
+		logger.warn.mockClear();
 
 		await expect(
 			call(
@@ -79,10 +91,11 @@ describe("createCacheMiddleware", () => {
 			)
 		).resolves.toBe("saved");
 
-		expect(logger.error.mock.calls).toEqual([
+		expect(logger.warn.mock.calls).toEqual([
 			["Could not read the cache", { error, path: "todos/list" }],
-			["Could not write the cache", { error, path: "todos/list" }],
 			["Could not invalidate the cache", { error, path: "todos/create" }],
 		]);
+		// A second try would only make the caller wait again.
+		expect(set).not.toHaveBeenCalled();
 	});
 });

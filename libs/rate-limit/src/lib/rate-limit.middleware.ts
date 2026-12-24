@@ -26,7 +26,7 @@ export type RateLimitMeta = Readonly<{
 /** Context shape the middleware needs. Generic over the caller's full context so it never imports the composition root. */
 export type RateLimitContext = {
 	logger: {
-		error: (message: string, fields?: Record<string, unknown>) => void;
+		warn: (message: string, fields?: Record<string, unknown>) => void;
 	};
 	rateLimiter: RateLimiter;
 	/** Headers the transport adds to the HTTP response, such as `Retry-After` on a refused request. */
@@ -71,7 +71,7 @@ export const createRateLimitMiddleware = <TContext extends RateLimitContext>(opt
 					if (config.onStoreFailure !== "open") {
 						throw error;
 					}
-					context.logger.error("Rate limit store failed; letting the request through", {
+					context.logger.warn("Rate limit store failed; letting the request through", {
 						dimension,
 						error,
 						path: path.join("/"),

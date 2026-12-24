@@ -12,6 +12,8 @@ export type AuthMailerDeps = {
 	logger: MailLogger;
 	queue: { add: (mail: AuthMailInput) => Promise<void> };
 	rateLimiter: RateLimiter;
+	/** Sends without the queue, so without retries. Used only when the queue is down. */
+	sendNow: (mail: AuthMailInput) => Promise<void>;
 };
 
 export type AuthMailer = {
@@ -23,9 +25,9 @@ export type AuthMailer = {
 
 /**
  * Queues account mails in the background, so neither the time a request takes nor its answer shows that an account exists.
- * The auth mail job sends them and retries.
+ * The auth mail job sends them and retries. While the queue is down each mail is sent once, directly.
  */
-export const createAuthMailer = ({ logger, queue, rateLimiter }: AuthMailerDeps): AuthMailer => {
+export const createAuthMailer = ({ logger, queue, rateLimiter, sendNow }: AuthMailerDeps): AuthMailer => {
 	const running = new Set<Promise<void>>();
 
 	const isAllowed = async ({ kind, to, userId }: AuthMailInput): Promise<boolean> => {
@@ -50,8 +52,14 @@ export const createAuthMailer = ({ logger, queue, rateLimiter }: AuthMailerDeps)
 		}
 		try {
 			await queue.add(input);
+			return;
 		} catch (error: unknown) {
-			logger.error({ ...describeMailError(error), kind, message: "Auth mail not queued", userId });
+			logger.warn({ ...describeMailError(error), kind, message: "Auth mail not queued, sending it now", userId });
+		}
+		try {
+			await sendNow(input);
+		} catch (error: unknown) {
+			logger.error({ ...describeMailError(error), kind, message: "Auth mail failed", userId });
 		}
 	};
 

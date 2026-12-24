@@ -39,7 +39,7 @@ Account mails go through a queue, so a mail server outage does not lose them:
 
 ![Better Auth queues a mail in Redis and answers at once; a worker in iam-service sends it over SMTP, and a failed send goes back to the queue](diagrams/account-mail-queue.svg)
 
-A mail whose link has expired is dropped instead of sent. The request's trace continues into the job, and a mail can be
+A mail whose link has expired is dropped instead of sent. While Redis is down a mail is sent once, directly, without retries. The request's trace continues into the job, and a mail can be
 sent twice if the worker dies while sending.
 
 ## Why it's this way

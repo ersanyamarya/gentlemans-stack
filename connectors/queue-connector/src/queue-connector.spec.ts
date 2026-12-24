@@ -12,6 +12,7 @@ const mocks = vi.hoisted(() => {
 		queueArgs: [] as unknown[],
 		spans: { end: vi.fn(), setStatus: vi.fn() },
 		closed: [] as string[],
+		connect: vi.fn(async () => undefined),
 		info: vi.fn(async () => ""),
 		redis,
 		trace: { active: "active" as unknown },
@@ -23,10 +24,13 @@ const mocks = vi.hoisted(() => {
 vi.mock("ioredis", () => ({
 	Redis: function createRedisDouble(_uri: string, options: unknown) {
 		const redis = {
-			connect: vi.fn(async () => undefined),
+			connect: mocks.connect,
 			disconnect: vi.fn(() => mocks.closed.push("disconnect")),
 			info: mocks.info,
 			on: (event: string, handler: Handler) => {
+				mocks.listeners.push({ event, handler });
+			},
+			once: (event: string, handler: Handler) => {
 				mocks.listeners.push({ event, handler });
 			},
 			options,
@@ -177,12 +181,13 @@ describe("createQueueConnector", () => {
 		expect(raise).toHaveLength(4);
 		for (const listener of raise) {
 			listener(new Error("NOPERM"));
-			vi.advanceTimersByTime(10_000);
+			vi.advanceTimersByTime(60_000);
 		}
 		expect(log.error).toHaveBeenCalledTimes(4);
 		expect(log.error).toHaveBeenLastCalledWith({ error: "NOPERM", message: "🚨 Queue error", name: "queue", status: "Error" });
-		raise[0]?.(new Error("NOPERM"));
-		vi.advanceTimersByTime(9999);
+		raise[0]?.(Object.assign(new Error("replaced"), { code: "ECONNREFUSED", message: "" }));
+		expect(log.error).toHaveBeenLastCalledWith(expect.objectContaining({ error: "ECONNREFUSED" }));
+		vi.advanceTimersByTime(59_999);
 		raise[0]?.(new Error("NOPERM"));
 		expect(log.error).toHaveBeenCalledTimes(5);
 		vi.useRealTimers();
@@ -216,7 +221,7 @@ describe("createQueueConnector", () => {
 		const { info } = await setup();
 
 		expect(mocks.redis.map(({ options }) => options)).toEqual([
-			{ lazyConnect: true, maxRetriesPerRequest: 1 },
+			{ commandTimeout: 1000, lazyConnect: true, maxRetriesPerRequest: 1 },
 			{ lazyConnect: true, maxRetriesPerRequest: null },
 		]);
 		expect(await info.healthCheck()).toEqual({ connected: true, status: "connected" });
@@ -234,6 +239,54 @@ describe("createQueueConnector", () => {
 		await expect(connector.connect()).rejects.toThrow("NOPERM info");
 		expect(mocks.closed).toEqual(["disconnect", "disconnect"]);
 		expect(() => connector.getConnection()).toThrow("not connected");
+	});
+
+	it("starts without Redis, then refuses jobs until it is back", async () => {
+		mocks.connect.mockRejectedValueOnce(new Error("ECONNREFUSED"));
+		const { log, queue } = await setup();
+		const [producer] = mocks.redis;
+
+		expect(log.warn).toHaveBeenCalledWith({
+			message: "Redis is not reachable, starting without the queue",
+			name: "queue",
+			status: "Error",
+		});
+		expect(mocks.info).not.toHaveBeenCalled();
+		if (producer) {
+			producer.status = "reconnecting";
+		}
+		await expect(queue.add({ to: "a" })).rejects.toThrow("Redis is not connected");
+		if (producer) {
+			producer.status = "ready";
+		}
+		await queue.add({ to: "a" });
+		expect(mocks.add).toHaveBeenCalledOnce();
+	});
+
+	it("starts the worker only once Redis is there", async () => {
+		const { queue } = await setup();
+		const [, consumer] = mocks.redis;
+		if (consumer) {
+			consumer.status = "reconnecting";
+		}
+
+		queue.process(vi.fn(), vi.fn());
+		expect(mocks.workers).toHaveLength(0);
+
+		mocks.listeners.find(({ event }) => event === "ready")?.handler();
+		expect(mocks.workers).toHaveLength(1);
+	});
+
+	it("does not wait for Redis to shut down", async () => {
+		const { connector } = await setup();
+		for (const redis of mocks.redis) {
+			redis.status = "reconnecting";
+		}
+
+		await connector.disconnect();
+
+		expect(mocks.closed).toEqual(["queue", "disconnect", "disconnect"]);
+		expect(mocks.redis.some(({ quit }) => quit.mock.calls.length > 0)).toBe(false);
 	});
 
 	it("closes workers before queues and connections, once", async () => {

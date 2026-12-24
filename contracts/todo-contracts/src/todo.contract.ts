@@ -62,7 +62,7 @@ const create = withRateLimit
 		idempotent: true,
 		intent: "todo:create",
 		invalidatesCache: ["todo"],
-		rateLimit: { rules: [{ by: "ip", limit: 30, windowMs: 60_000 }] },
+		rateLimit: { onStoreFailure: "open", rules: [{ by: "ip", limit: 30, windowMs: 60_000 }] },
 	})
 	.input(createTodoInputSchema)
 	.output(todoSchema);
