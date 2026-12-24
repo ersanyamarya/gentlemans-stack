@@ -16,7 +16,7 @@ This page is generated from the comment at the top of each script. Edit that com
 | Group | Script | What it does |
 | ----- | ------ | ------------ |
 | Checks | [`check-built-links.mjs`](#scriptscheckscheck-built-linksmjs) | Fail when a built docs site has an internal link or asset that would answer 404 on GitHub Pages. |
-|  | [`check-bundle-size.mjs`](#scriptscheckscheck-bundle-sizemjs) | Check an app's built files against its gzip size budget. |
+|  | [`check-bundle-size.mjs`](#scriptscheckscheck-bundle-sizemjs) | Check an app's built files: the gzip size budget, and no chunks that import each other. |
 |  | [`check-iam-boundary.mjs`](#scriptscheckscheck-iam-boundarymjs) | Fail when code outside `services/iam-service` reads Better Auth's collections. |
 |  | [`check-mutations.mjs`](#scriptscheckscheck-mutationsmjs) | Check that the tests notice when the code a change touches breaks. |
 |  | [`docs-lint.mjs`](#scriptschecksdocs-lintmjs) | Check that the docs keep the shared shape. |
@@ -62,7 +62,7 @@ node scripts/checks/check-built-links.mjs [dist-dir] [base-path]
 
 ### `scripts/checks/check-bundle-size.mjs`
 
-Check an app's built files against its gzip size budget.
+Check an app's built files: the gzip size budget, and no chunks that import each other.
 
 Reads `apps/<app>/budget.json` (`{ dir, budgets: [{ name, glob, maxGzipKb, scope? }] }`, where `dir` is relative to the app).
 `scope` is `total` (the default: the files that match the glob are summed) or `each` (every file has its own limit).

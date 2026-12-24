@@ -1,5 +1,5 @@
 /**
- * Check an app's built files against its gzip size budget.
+ * Check an app's built files: the gzip size budget, and no chunks that import each other.
  *
  * Reads `apps/<app>/budget.json` (`{ dir, budgets: [{ name, glob, maxGzipKb, scope? }] }`, where `dir` is relative to the app).
  * `scope` is `total` (the default: the files that match the glob are summed) or `each` (every file has its own limit).
@@ -9,7 +9,7 @@
 import { existsSync, readFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { formatRows, measureBudgets } from "../lib/bundle-size.mjs";
+import { findImportCycles, formatRows, measureBudgets } from "../lib/bundle-size.mjs";
 import { isHelpRequested, printHelp } from "../lib/help.mjs";
 
 const HELP = {
@@ -53,6 +53,15 @@ console.log(formatRows(rows));
 if (rows.some((row) => !row.ok)) {
 	console.error(
 		`\n${app} is over its size budget. Raise it in apps/${app}/budget.json only on purpose, and say why in the pull request.`
+	);
+	process.exitCode = 1;
+}
+
+const cycles = findImportCycles(builtDir);
+
+if (cycles.length > 0) {
+	console.error(
+		`\nFAIL ${app} has chunks that import each other, so the built page may not start. Change how vite.config.mts splits chunks:\n${cycles.slice(0, 5).join("\n")}`
 	);
 	process.exit(1);
 }

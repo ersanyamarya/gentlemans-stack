@@ -1,13 +1,16 @@
 /**
- * Measures the gzip size of built files against budgets: `measureBudgets` and `formatRows`.
+ * Checks built files: gzip size against budgets (`measureBudgets`, `formatRows`) and chunks that import each other
+ * (`findImportCycles`).
  *
  * Used by: `checks/check-bundle-size.mjs`.
  */
 import { globSync, readFileSync } from "node:fs";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import { gzipSync } from "node:zlib";
 
 const BYTES_PER_KB = 1024;
+// A static import or re-export of a sibling chunk, minified or not. A dynamic `import(` is not one: it runs later.
+const STATIC_IMPORT = /(?:\bfrom|\bimport)\s*["'`](?<path>\.\.?\/[^"'`]+\.m?js)["'`]/gu;
 
 const gzipBytes = (file) => gzipSync(readFileSync(file)).length;
 
@@ -42,3 +45,38 @@ export const formatRows = (rows) =>
 	rows
 		.map((row) => `${row.ok ? "ok  " : "FAIL"} ${row.name}: ${row.actualKb.toFixed(1)} KB gzip (budget ${row.maxKb} KB)`)
 		.join("\n");
+
+/**
+ * Chunks under `dir` that import each other, as `a.js -> b.js -> a.js`. One chunk then runs before the other has defined
+ * what it needs, and the page can fail to start although the build succeeded.
+ */
+export const findImportCycles = (dir) => {
+	const graph = new Map(
+		globSync("**/*.{js,mjs}", { cwd: dir }).map((file) => [
+			file,
+			[...readFileSync(join(dir, file), "utf8").matchAll(STATIC_IMPORT)].map((match) => join(dirname(file), match.groups.path)),
+		])
+	);
+	const done = new Set();
+	const path = [];
+	const cycles = [];
+	const visit = (file) => {
+		if (path.includes(file)) {
+			cycles.push([...path.slice(path.indexOf(file)), file].join(" -> "));
+			return;
+		}
+		if (done.has(file)) {
+			return;
+		}
+		path.push(file);
+		for (const next of graph.get(file) ?? []) {
+			visit(next);
+		}
+		path.pop();
+		done.add(file);
+	};
+	for (const file of graph.keys()) {
+		visit(file);
+	}
+	return cycles;
+};
