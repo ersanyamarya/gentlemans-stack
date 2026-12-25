@@ -120,32 +120,26 @@ The static site at gentlemans-stack.sanyamarya.com, with status badges on roadma
 
 ## IAM follow-ups
 
-### One identity story: Better Auth or Firebase (not started)
+### Identity choice follow-ups (not started)
 
-The stack ships two ways to sign people in, and they do not share a contract. This is the roadmap item to make them one, or to
-let a project choose.
+A new project picks Better Auth or Firebase ([identity.md](identity.md)). What is left:
 
-- **Better Auth** runs in `services/iam-service`: sessions, workspaces and intent-based roles. Other services resolve callers
-  through `createIamSessionAuthProvider` (`--auth=iam`) and check roles with `createRequireIntent` ([identity.md](identity.md)).
-- **Firebase** is `platforms/gcp/auth-firebase`, an admin-SDK provider added by `--platform=gcp`. It verifies ID tokens and knows
-  nothing about workspaces or roles.
-- **The projects built on the stack went three ways.** squadcred verifies Firebase ID tokens with its own provider (the JWT
-  provider against Google's keys) and its own roles. mqtizer5 uses the `auth-firebase` package and its own roles. DeskMate keeps a
-  frozen copy of `libs/auth` with no Firebase or IAM, and pairs phones by PIN.
-- **Where it hurts.** `libs/auth` mixes the contract (`AuthProvider`, `Principal`) with IAM-shaped parts: `createRequireIntent`,
-  the `not_a_member` cause every project's `UnauthorizedReason` must list, the IAM session provider, and a dependency on
-  `libs/observability`. `libs/server-setup` imports `libs/auth`, so a project that never uses IAM still compiles all of it.
-  Every Firebase project writes its own workspace and role code, and [identity.md](identity.md) describes only the Better Auth path.
-- **Options for the proposal.**
-  1. Split `libs/auth` first, whichever way follows: a core with the provider contract and the principal, and optional packages
-     for IAM sessions and intent guards (`auth-iam`) and for Firebase (`auth-firebase`), so a project syncs only what it uses and
-     the core needs no `not_a_member` or observability.
-  2. Unify: one membership and role model behind the same contract, with Better Auth and Firebase as two providers of it, so a
-     handler's role checks are written once. Firebase would need a workspace store the stack owns.
-  3. Choose: an `--identity=better-auth|firebase|none` choice in `init-project` and the generators that picks the providers, the
-     libraries to sync and the docs, with each choice complete on its own.
-- **Done when** a new project picks its identity at creation and compiles with only that choice, `identity.md` covers both, and
-  squadcred, mqtizer5 and DeskMate can run on the stack's packages instead of their own copies.
+- **Try Firebase for real.** It has only run against the emulator. Check a real Firebase project, Google and Apple sign-in on
+  real phones, and the web build in Safari and Firefox.
+- **Delete an account in the app**: the Firebase user, the Better Auth user, memberships and the Apple token. The App Store
+  requires this for apps that create accounts, so a Firebase project needs it before release.
+- **Admin screens** for a Firebase project, in the Flutter app.
+- **A deploy target** for the Flutter web build.
+- **Flutter web for Better Auth** projects.
+- **Move squadcred, mqtizer5 and DeskMate** onto the stack packages.
+  - User ids are the main cost. squadcred and mqtizer5 identify people by Firebase uid, and iam-service uses Better Auth's own
+    ids. Moving means creating a Better Auth user and a `firebase` account row per person, then rewriting every stored uid, or
+    keeping a uid lookup through `account.accountId`. Test it on a copy of the data first.
+  - squadcred stores the uid as the user's `_id`. It can take a smaller step first: swap its own token check for
+    `platforms/gcp/auth-firebase` and keep its uids.
+  - mqtizer5 already uses `auth-firebase` and stores the uid as `firebaseAuthID`. It has its own `workspaces` collection and
+    roles, so it needs a data migration or its own `resolveRole`, which `createRequireIntent` accepts.
+  - DeskMate can stop excluding `libs/auth`, since the core no longer needs observability or `not_a_member`.
 
 ### Known gaps from the IAM security review (planned)
 

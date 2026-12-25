@@ -7,8 +7,8 @@
 	xmlns="http://www.w3.org/2000/svg">
 	<title id="auth-session-flow-title">Session check between services</title>
 	<desc id="auth-session-flow-desc">
-		Sequence of a browser request with a session cookie, where todo-service asks iam-service for the session with the cookie cache
-		off and caches the answer for the configured TTL.
+		Sequence of a request with a session cookie or a bearer token, where todo-service asks iam-service for the session with the
+		cookie cache off and caches the answer for the configured TTL.
 	</desc>
 	<defs>
 		<marker id="auth-session-flow-ar" markerHeight="6" markerWidth="8" orient="auto" refX="7" refY="3">
@@ -113,7 +113,7 @@
 	<line class="zone dash" x1="616" x2="616" y1="72" y2="384" />
 	<path class="line" d="M104 120 H360" marker-end="url(#auth-session-flow-ar)" />
 	<rect class="mask" height="16" width="108" x="178" y="96" />
-	<text class="s" text-anchor="middle" x="232" y="108">request, cookie</text>
+	<text class="s" text-anchor="middle" x="232" y="108">request</text>
 	<path class="lacc" d="M360 176 H616" marker-end="url(#auth-session-flow-aa)" />
 	<rect class="mask" height="16" width="84" x="446" y="152" />
 	<text class="s" style="fill:var(--accent)" text-anchor="middle" x="488" y="164">get-session</text>
@@ -127,8 +127,8 @@
 	<rect class="mask" height="16" width="76" x="194" y="336" />
 	<text class="s" text-anchor="middle" x="232" y="348">response</text>
 	<rect class="box" height="56" rx="6" width="160" x="24" y="16" />
-	<text class="n" text-anchor="middle" x="104" y="44">Browser</text>
-	<text class="s" text-anchor="middle" x="104" y="64">session cookie</text>
+	<text class="n" text-anchor="middle" x="104" y="44">Browser or app</text>
+	<text class="s" text-anchor="middle" x="104" y="64">cookie or token</text>
 	<rect class="box" height="56" rx="6" width="160" x="280" y="16" />
 	<text class="n" text-anchor="middle" x="360" y="44">todo-service</text>
 	<text class="s" text-anchor="middle" x="360" y="64">caches the session</text>

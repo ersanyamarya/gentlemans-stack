@@ -13,11 +13,12 @@ admin portal and workspaces, with written rules that AI assistants follow. Setup
 
 ![todo-ui and todo-mobile call todo-service and iam-service, which store in MongoDB and Redis; telemetry goes to the Collector and Grafana](diagrams/system-map.svg)
 
-- Two services. `services/iam-service` signs people in with Better Auth and owns workspaces, members, invitations and
-  the audit feed, and sends account mails through a Redis queue. `services/todo-service` is the worked example of a product API. Each one serves typed RPC under `/rpc`,
+- Two services. `services/iam-service` signs people in and owns workspaces, members, invitations and the audit feed. `services/todo-service` is the worked example of a product API. Each one serves typed RPC under `/rpc`,
   plain HTTP under `/api`, an OpenAPI document and a Scalar reference at `/docs`.
 - Two apps. `apps/todo-ui` is the TanStack Start web app. `apps/todo-mobile` is a Flutter app themed from the same
   tokens; it signs in against iam-service with a bearer token and lists workspaces and todos, read-only.
+- Sign-in. A new project picks Better Auth (the default) or Firebase. With Firebase, `apps/todo-mobile` is the web app too
+  and there is no `apps/todo-ui`. [Identity](identity.md) compares them.
 - Error reporting. Web app and service errors go through the OpenTelemetry Collector to one Grafana dashboard with
   alerts, with no vendor SDK. See [errors](observability.md#errors).
 - Local infrastructure. `LOCAL_INFRA` starts MongoDB (a single-node replica set), Redis, Mailpit (a local mail

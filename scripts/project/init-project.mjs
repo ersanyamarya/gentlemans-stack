@@ -82,6 +82,9 @@ const EXAMPLE_E2E_PASSWORD = /\s*`E2E_PASSWORD`\n[\s\S]*?#tests\)\./u;
 const EXAMPLE_PROVIDER = /; the todo-service README shows[\s\S]*?README\.md\)\)/u;
 const EXAMPLE_LAYOUT = /: todo, /gu;
 const EXAMPLE_LINK = /\[(?<app>apps\/todo-[a-z]+)\]\(\.\.\/apps\/todo-[a-z]+\/README\.md[^)]*\)/gu;
+// A Firebase project's CI already passes its inputs and has no budgets job.
+const VERIFY_WITHOUT_INPUTS = /(?<uses>uses: \.\/\.github\/workflows\/_verify\.yml\n)(?! {4}with:)/u;
+const BUDGETS_JOB = /\n {2}budgets:\n(?: {4}.*\n)+/u;
 const EXAMPLE_README_LINES = [
 	"pnpm nx serve todo-service",
 	"pnpm nx dev todo-ui",
@@ -425,6 +428,19 @@ const editText = (path, edit) => {
 	return true;
 };
 
+/** Editor launch entries that start a project which is gone. */
+const dropLaunchers = (names) => {
+	for (const path of [".claude/launch.json", ".vscode/launch.json"]) {
+		editText(path, (text) => {
+			const launch = JSON.parse(text);
+			const kept = launch.configurations.filter((entry) => !names.some((target) => JSON.stringify(entry).includes(target)));
+			return kept.length === launch.configurations.length
+				? text
+				: `${JSON.stringify({ ...launch, configurations: kept }, null, 2)}\n`;
+		});
+	}
+};
+
 const removeDocsSite = () => {
 	if (!existsSync(join(root, DOCS_DIR))) {
 		return { candidates: [], deleted: [], edited: [] };
@@ -463,6 +479,7 @@ const removeDocsSite = () => {
 		return [...lines.slice(0, start), ...lines.slice(end + 1)].join("\n");
 	});
 	touch("AGENTS.md", (text) => dropLines(text, (line) => line.startsWith("pnpm docs:build ")));
+	dropLaunchers(["apps/docs", "docs:dev"]);
 	touch("README.md", (text) => text.replace(README_SITE_SENTENCE, "").replace(README_SHARE_CARD, "").replace(README_CREDIT, ""));
 	touch("docs/DOC_TEMPLATE.md", (text) => text.replace(TEMPLATE_SITE_SENTENCE, ""));
 	touch("docs/backlog.md", (text) =>
@@ -489,7 +506,14 @@ const removeDocsSite = () => {
 // ---- docs that describe the todo example, so docs-lint passes after --drop-example.
 const removeExampleDocs = () => {
 	// A Firebase project's CI runs the Flutter app's browser test, and the app goes with the example.
-	editText(".github/workflows/ci.yml", (text) => text.replace("e2e-web-project: todo-mobile", 'e2e-web-project: ""'));
+	// Without the todo web app there is nothing to run end to end or to hold to a bundle budget.
+	editText(".github/workflows/ci.yml", (text) =>
+		text
+			.replace("e2e-web-project: todo-mobile", 'e2e-web-project: ""')
+			.replace(VERIFY_WITHOUT_INPUTS, '$<uses>    with:\n      e2e-project: ""\n')
+			.replace(BUDGETS_JOB, "")
+	);
+	editText(".github/workflows/deploy-cloud-run.yml", (text) => text.replace("default: todo-service", "default: iam-service"));
 	editText("README.md", (text) =>
 		dropLines(text, (line) => EXAMPLE_README_LINES.some((start) => line.startsWith(start)))
 			.replace(EXAMPLE_INTRO, "")
@@ -591,7 +615,11 @@ if (hasMobile && !(renameMobile || dropExample || skipInstall) && available("flu
 for (const dir of exampleDirs) {
 	rmSync(join(root, dir), { force: true, recursive: true });
 }
+if (identity === "firebase" || dropExample) {
+	dropLaunchers(["todo-ui"]);
+}
 if (dropExample) {
+	dropLaunchers(["todo-service"]);
 	removeExampleDocs();
 }
 

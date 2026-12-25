@@ -58,6 +58,10 @@ const dropTarget = (name) => ({
 	to: "",
 });
 
+/** The two rows and bullets the stack's pages use to offer both methods; each project states its own. */
+const README_ROW = /^\| Identity \| One IAM service .*\n/mu;
+const OVERVIEW_CHOICE = /^- Sign-in\. A new project picks.*\n(?: {2}.*\n)*/mu;
+
 const BETTER_AUTH_SPECS = [
 	"auth-mail-job",
 	"auth-mailer",
@@ -93,6 +97,18 @@ const betterAuth = {
 		{ file: `${APP}/README.md`, from: "## Running in a browser", to: dropSection("## Running in a browser") },
 		{ file: `${APP}/CLAUDE.md`, from: /^- The app also runs in a browser.*\n/mu, to: "- Keep `lib/` free of `dart:io`.\n" },
 		{ file: `${IAM}/README.md`, from: "## Firebase sign-in", to: dropSection("## Firebase sign-in") },
+		{
+			file: "README.md",
+			from: README_ROW,
+			to: "| Identity | One IAM service on Better Auth: cookie and bearer sessions, two-factor, passkeys, GitHub and Discord linking, account deletion |\n",
+		},
+		{ file: "README.md", from: /^platforms\/gcp\/auth-firebase .*\n/mu, to: "" },
+		{ file: "README.md", from: "+ auth-firebase dep, ", to: "+ " },
+		{ file: "docs/overview.md", from: OVERVIEW_CHOICE, to: "" },
+		{ file: "docs/identity.md", from: "### Firebase sign-in", to: dropSection("### Firebase sign-in") },
+		{ file: "docs/identity.md", from: "### Which to choose", to: dropSection("### Which to choose") },
+		{ file: "docs/stack-backend.md", from: "### Firebase sign-in", to: dropSection("### Firebase sign-in") },
+		{ file: "docs/stack.md", from: /^\| Identity \| \[Firebase sign-in\].*\n/mu, to: "" },
 		{
 			file: ".claude/skills/library-adapter-tests/SKILL.md",
 			from: /^- Vendor providers are tested in their platform package.*\n {2}`platforms\/gcp\/\.claude.*\n/mu,
@@ -164,7 +180,35 @@ const firebase = {
 		dropBlock(".env.example", "# todo-ui e2e", "E2E_PASSWORD="),
 		{ file: `${APP}/swagger_parser.yaml`, from: /^\s*- \/auth\/sign-(?:in|up)\/email\n/gmu, to: "" },
 		{ file: `${APP}/swagger_parser.yaml`, from: "email sign-up/in, sign-out", to: "sign-out" },
+		// The store tool writes the website's images into the React app; there is none, so they go to the build folder.
+		{ file: `${APP}/brand-assets.config.json`, from: '"../todo-ui/public"', to: '"build/website"' },
 		{ file: `${IAM}/README.md`, from: "## Better Auth", to: dropSection("## Better Auth") },
+		{
+			file: "README.md",
+			from: README_ROW,
+			to: "| Identity | One IAM service: Firebase sign-in with email, Google and Apple; sessions, roles and bans in Better Auth |\n",
+		},
+		{ file: "docs/overview.md", from: OVERVIEW_CHOICE, to: "" },
+		// The system map draws todo-ui.
+		{ file: "docs/overview.md", from: /^!\[todo-ui .*\(diagrams\/system-map\.svg\)\n\n/mu, to: "" },
+		{
+			file: "docs/overview.md",
+			from: /^- Two apps\..*\n(?: {2}.*\n)*/mu,
+			to: "- One app. `apps/todo-mobile` is a Flutter app for iOS, Android and the web, themed from the design tokens. It signs in\n  with Firebase and lists workspaces and todos, read-only.\n",
+		},
+		{
+			file: "docs/overview.md",
+			from: "`services/todo-service` and `apps/todo-ui`",
+			to: "`services/todo-service` and `apps/todo-mobile`",
+		},
+		{
+			file: "docs/stack-backend.md",
+			from: /two-factor \(TOTP\), passkeys, account linking[\s\S]*?for the account page\./u,
+			to: "and Firebase sign-in (below) in place of its own.",
+		},
+		{ file: "docs/stack-backend.md", from: "(with `@better-auth/passkey`) ", to: "" },
+		{ file: "docs/identity.md", from: "### Better Auth sign-in", to: dropSection("### Better Auth sign-in") },
+		{ file: "docs/identity.md", from: "### Which to choose", to: dropSection("### Which to choose") },
 		{ file: "README.md", from: " → `apps/todo-ui`", to: "" },
 		{ file: "README.md", from: /^(?:pnpm nx (?:dev todo-ui|run todo-ui:)|node \S+ todo-ui |apps\/todo-ui ).*\n/gmu, to: "" },
 		{ file: "README.md", from: /\s*`E2E_PASSWORD`\n[\s\S]*?#tests\)\./u, to: "" },
@@ -179,6 +223,7 @@ const firebase = {
 		`${APP}/lib/core/auth/sign_in/better_auth.dart`,
 		`${APP}/test/better_auth_test.dart`,
 		"apps/todo-ui",
+		"docs/diagrams/account-mail-queue.svg",
 	],
 };
 

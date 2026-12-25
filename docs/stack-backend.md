@@ -141,11 +141,10 @@ The server side of the stack: the HTTP server, the contract layer, schemas, stor
   who someone is with an ID token. Better Auth keeps the user, the session and the roles, as in the section above. Only email,
   Google and Apple tokens with a verified email become a session. The code is in `services/iam-service/src/lib/sign-in/firebase/`.
 - Why we chose it. The user chose Firebase for cross-platform Flutter apps, so one codebase serves iOS, Android and web.
-- Status. Built, not active. The active method is Better Auth. Switching is the one export line in
-  `services/iam-service/src/lib/sign-in/index.ts`. Setup, the emulator and the operator steps are in the
-  [iam-service README](../services/iam-service/README.md#firebase-sign-in).
-- The risk. The plugin has one main maintainer and few users, and it sits in the sign-in path. Its source is read for each
-  version, and the plugin is updated by hand. The reasoning is in `docs/identity-plan.md`, "The risk of the plugin".
+- Status. Built. A project picks it with `init-project --identity=firebase`; Better Auth sign-in is the default. Setup, the
+  emulator and the operator steps are in the [iam-service README](../services/iam-service/README.md#firebase-sign-in).
+- The risk. The plugin has one main maintainer and few users, and it sits in the sign-in path. So the version is pinned, and
+  an update is made by hand: read the source diff, then run the emulator specs.
 - The fallback. If the plugin is abandoned or breaks, replace it with a small Better Auth plugin of our own. Keep the same
   paths (`/firebase-auth/sign-in-with-email`, `/firebase-auth/sign-in-with-google`) and the same `account` rows (`providerId`
   `firebase`, `accountId` the Firebase uid). The app and the data do not change.

@@ -18,7 +18,7 @@ Gentleman's Stack is made by [Sanyam Arya](https://sanyamarya.com).
 | Area | Included |
 | --- | --- |
 | Backend | Contract-first Hono + oRPC services over MongoDB, a generated OpenAPI spec and `/docs`, Redis cache, per-procedure rate limits, security headers |
-| Identity | One IAM service on Better Auth: cookie and bearer sessions, two-factor, passkeys, GitHub and Discord linking, account deletion |
+| Identity | One IAM service that keeps sessions with Better Auth. A new project picks its sign-in: Better Auth (two-factor, passkeys, GitHub and Discord linking, account deletion) or Firebase (email, Google, Apple) |
 | Admin | An admin portal to create users, change roles, ban, impersonate, set passwords, manage sessions and remove accounts |
 | Workspaces | Soft tenancy: workspaces, members, invitations, intent-based roles, and an audit log with an Activity view, in one shared database. To call them teams or tenants, ask your AI assistant to rename them; `AGENTS.md` and the layer rules show it every place to change |
 | Web | TanStack Start app, shadcn/ui design system, schema-driven forms from one Zod schema, en and de messages |

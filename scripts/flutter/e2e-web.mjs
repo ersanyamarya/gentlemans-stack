@@ -35,7 +35,8 @@ if (!(app && existsSync(join(root, "apps", app)))) {
 const SERVICES = [
 	{ name: "iam-service", url: "http://localhost:33001/" },
 	{ name: "todo-service", url: "http://localhost:33002/" },
-];
+	// A project made with --drop-example has no todo-service.
+].filter(({ name }) => existsSync(join(root, "services", name)));
 // GitHub's runners ship a chromedriver that matches their Chrome, outside PATH on some images.
 const chromedriver = process.env.CHROMEWEBDRIVER ? join(process.env.CHROMEWEBDRIVER, "chromedriver") : "chromedriver";
 

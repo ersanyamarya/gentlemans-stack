@@ -110,6 +110,38 @@ const leftovers = () => {
 	results.push({ label: "nothing left of the other identity", passed: found.length === 0 });
 };
 
+/** Files that run or deploy something, which must not name a project this one does not have. */
+const RUNNERS = [
+	".claude/launch.json",
+	".github/workflows/ci.yml",
+	".github/workflows/deploy-cloud-run.yml",
+	".vscode/launch.json",
+	"apps/acme-app-mobile/brand-assets.config.json",
+];
+const PROJECTS = [
+	["apps/docs", /apps\/docs|docs:dev/u],
+	["apps/todo-ui", /todo-ui|acme-app-web-app/u],
+	["apps/todo-mobile", /todo-mobile|acme-app-mobile/u],
+	["services/todo-service", /todo-service/u],
+];
+const RENAMED = { "apps/todo-mobile": "apps/acme-app-mobile", "apps/todo-ui": "apps/acme-app-web-app" };
+const deadReferences = () => {
+	const gone = PROJECTS.filter(([dir]) => ![dir, RENAMED[dir] ?? dir].some((path) => existsSync(join(project, path))));
+	const found = RUNNERS.filter((file) => existsSync(join(project, file))).flatMap((file) => {
+		const text = readFileSync(join(project, file), "utf8");
+		return gone.filter(([, pattern]) => pattern.test(text)).map(([dir]) => `${file} still names ${dir}`);
+	});
+	// The default of `_verify.yml` is the todo web app, so without it the caller has to say otherwise.
+	const ci = readFileSync(join(project, ".github/workflows/ci.yml"), "utf8");
+	if (gone.some(([dir]) => dir === "apps/todo-ui") && !ci.includes('e2e-project: ""')) {
+		found.push("ci.yml leaves the e2e job on the todo web app");
+	}
+	for (const problem of found) {
+		console.error(`Dead reference: ${problem}`);
+	}
+	results.push({ label: "nothing runs a project that is gone", passed: found.length === 0 });
+};
+
 const mobile = "acme-app-mobile";
 const initialised = run("init-project", "node", [
 	"scripts/project/init-project.mjs",
@@ -124,6 +156,7 @@ const initialised = run("init-project", "node", [
 ]);
 if (initialised) {
 	leftovers();
+	deadReferences();
 	run("verify", "pnpm", ["verify"]);
 	withEmulator("test", "pnpm nx run-many -t test");
 	run("test:scripts", "pnpm", ["test:scripts"]);

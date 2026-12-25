@@ -47,6 +47,9 @@ A service generated with `--contracts` depends on those packages but still calls
 | `--platform=gcp\|none` | `none` | Adds `@gentlemans-stack/auth-firebase` as a dependency and a tsconfig reference when `platforms/gcp/auth-firebase` exists in the workspace (it is deleted by `init-project` for Better Auth projects); otherwise only the other gcp wiring applies. |
 | `--deploy=cloud-run\|none` | `none` | Needs `--platform=gcp`. Writes `services/<x>/cloud-run.config.sh` and a `deploy` target that runs `platforms/gcp/cloud-run/deploy-cloud-run.sh`. |
 
+The generators have no identity flag: `init-project --identity=better-auth|firebase` picks the sign-in method once, for the
+whole project (see [identity](identity.md)).
+
 The cloud flags default to `none`, so the core stays cloud-free (see [platforms](platforms.md)). For a web app,
 `--observability=otel` also adds the root-route start-up and `VITE_OTEL_COLLECTOR_URL`.
 

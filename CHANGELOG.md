@@ -6,7 +6,15 @@ format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/). Every p
 
 ## Unreleased
 
+### Added
+
+- A new project picks its sign-in method: `init-project --identity=better-auth` (the default) or `--identity=firebase`, and keeps only that one. See [identity](docs/identity.md).
+- Firebase sign-in with email, Google and Apple, on the same Better Auth sessions, workspaces and roles.
+- `apps/todo-mobile` can run with Firebase sign-in on iOS, Android and the web. In a Firebase project it replaces `todo-ui`.
+
 ### Changed
+
+- Accepting an invite now requires a verified email address. With Better Auth, invites therefore need working mail.
 
 - IAM sessions and intent guards moved to a new package. Import `createIamSessionAuthProvider` and `createRequireIntent` from `@gentlemans-stack/auth-iam`.
 - `createAuthenticateMiddleware` no longer counts failures itself. Pass `{ onFailure }` to keep the `auth.failures` metric.

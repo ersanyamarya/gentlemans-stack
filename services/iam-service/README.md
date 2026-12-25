@@ -91,8 +91,8 @@ Better Auth 1.7.x is mounted at `/api/auth/*` through the `mounts` option of `se
 
 ## Firebase sign-in
 
-Firebase sign-in is built but not active. The active method is Better Auth. To switch, change the one export line in
-`src/lib/sign-in/index.ts` from `./better-auth` to `./firebase`. The Firebase code is in `src/lib/sign-in/firebase/`. It uses
+`src/lib/sign-in/index.ts` names the active sign-in method: `./better-auth`, or `./firebase` in a project created with
+`init-project --identity=firebase`. The Firebase code is in `src/lib/sign-in/firebase/`. It uses
 `better-auth-firebase-auth` 2.2.4 and `firebase-admin`. Both are pinned in the catalog of `pnpm-workspace.yaml`. The plugin's
 risk and fallback are in [stack-backend](../../docs/stack-backend.md#firebase-sign-in).
 
