@@ -59,6 +59,7 @@ const configSchema = z.object({
 			.describe("IAM_SERVICE_WEB_APP_URL"),
 	}),
 	logLevel: z.enum(["error", "warn", "info", "debug"]).default("info").describe("LOG_LEVEL"),
+	mongoDbName: z.string().default("gentlemans-stack").describe("MONGO_DB_NAME"),
 	mongoUri: z.string().describe("MONGO_URI"),
 	nodeEnv: z.enum(["development", "production", "test"]).default("development").describe("NODE_ENV"),
 	redisUri: z.string().optional().describe("IAM_SERVICE_REDIS_URI"),

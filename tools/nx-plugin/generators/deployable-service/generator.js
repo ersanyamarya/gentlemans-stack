@@ -179,6 +179,7 @@ const getTypeScriptReferences = (usesMongoDb, usesGcp, usesOtel, contracts, doma
 
 const createConfig = ({
 	className,
+	databaseName,
 	envPrefix,
 	usesIam,
 	usesMongoDb,
@@ -186,7 +187,7 @@ const createConfig = ({
 import { z } from "zod";
 
 const configSchema = z.object({
-	${usesIam ? `iam: z.object({\n\t\tsessionCacheTtlMs: numberTransformSchema.default(60_000).describe("${envPrefix}_IAM_SESSION_CACHE_TTL_MS"),\n\t\ttimeoutMs: numberTransformSchema.default(3000).describe("${envPrefix}_IAM_TIMEOUT_MS"),\n\t\turl: z.string().default("http://localhost:33001").describe("${envPrefix}_IAM_URL"),\n\t}),\n\t` : ""}${usesMongoDb ? `mongoUri: z.string().describe("MONGO_URI"),\n\t` : ""}logLevel: z.enum(["error", "warn", "info", "debug"]).default("info").describe("LOG_LEVEL"),
+	${usesIam ? `iam: z.object({\n\t\tsessionCacheTtlMs: numberTransformSchema.default(60_000).describe("${envPrefix}_IAM_SESSION_CACHE_TTL_MS"),\n\t\ttimeoutMs: numberTransformSchema.default(3000).describe("${envPrefix}_IAM_TIMEOUT_MS"),\n\t\turl: z.string().default("http://localhost:33001").describe("${envPrefix}_IAM_URL"),\n\t}),\n\t` : ""}${usesMongoDb ? `mongoDbName: z.string().default("${databaseName}").describe("MONGO_DB_NAME"),\n\tmongoUri: z.string().describe("MONGO_URI"),\n\t` : ""}logLevel: z.enum(["error", "warn", "info", "debug"]).default("info").describe("LOG_LEVEL"),
 	nodeEnv: z.enum(["development", "production", "test"]).default("development").describe("NODE_ENV"),
 	server: z.object({
 		address: z.string().describe("${envPrefix}_API_ADDRESS"),
@@ -272,7 +273,7 @@ export const create${className}App = ({ ${authDestructure}cache, ${domainsDestru
 `;
 };
 
-const createMain = ({ className, databaseName, domains, projectName, usesIam, usesMongoDb, usesOtel }) => {
+const createMain = ({ className, domains, projectName, usesIam, usesMongoDb, usesOtel }) => {
 	const hasDomains = domains.length > 0;
 	const mongoImport = usesMongoDb ? 'import { createMongoDBConnector } from "@gentlemans-stack/mongodb-connector";\n' : "";
 	const domainImports = domains
@@ -287,7 +288,7 @@ const createMain = ({ className, databaseName, domains, projectName, usesIam, us
 		name: "${projectName}-mongodb",
 		options: {
 			autoIndex: true,
-			dbName: "${databaseName}",
+			dbName: config.mongoDbName,
 			maxPoolSize: 10,
 			minPoolSize: 1,
 			serverSelectionTimeoutMS: 5000,
@@ -623,16 +624,13 @@ async function deployableServiceGenerator(tree, options) {
 		],
 	}));
 
-	tree.write(`${projectRoot}/src/lib/config/index.ts`, createConfig({ className, envPrefix, usesIam, usesMongoDb }));
+	tree.write(`${projectRoot}/src/lib/config/index.ts`, createConfig({ className, databaseName, envPrefix, usesIam, usesMongoDb }));
 	tree.write(`${projectRoot}/src/lib/create-app.ts`, createApp({ className, domains, usesIam, usesOtel }));
 	tree.write(`${projectRoot}/src/lib/openapi-schemas.ts`, createOpenApiSchemas());
 	if (usesOtel) {
 		tree.write(`${projectRoot}/src/instrument.ts`, createInstrument(projectName));
 	}
-	tree.write(
-		`${projectRoot}/src/main.ts`,
-		createMain({ className, databaseName, domains, projectName, usesIam, usesMongoDb, usesOtel })
-	);
+	tree.write(`${projectRoot}/src/main.ts`, createMain({ className, domains, projectName, usesIam, usesMongoDb, usesOtel }));
 	tree.write(`${projectRoot}/__tests__/app.spec.ts`, createAppSpec({ className, domains, projectName, usesIam }));
 	tree.write(`${projectRoot}/vitest.config.mts`, createVitestConfig(projectName));
 	writeJson(

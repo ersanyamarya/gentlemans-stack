@@ -63,7 +63,6 @@ describe("loadConfigFromEnv", () => {
 	it("builds a value from several variables, and leaves an unset one as written", () => {
 		vi.stubEnv("SPEC_HOST", "localhost");
 		vi.stubEnv("SPEC_PORT", "3000");
-		// biome-ignore lint/security/noSecrets: a template of variable names, not a credential
 		const schema = z.object({ url: z.string().describe("http://$SPEC_HOST:$SPEC_PORT/$SPEC_UNSET") });
 
 		expect(loadConfigFromEnv(schema)).toEqual({ url: "http://localhost:3000/$SPEC_UNSET" });

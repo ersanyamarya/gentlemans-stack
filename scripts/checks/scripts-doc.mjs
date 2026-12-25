@@ -37,6 +37,7 @@ const OUTPUT = "docs/scripts.md";
 // The folders of scripts/, in the order the page lists them. A new folder is added here with a one-line description.
 const GROUPS = [
 	{ about: "Fail-fast checks that run in the git hooks and in CI.", dir: "checks", title: "Checks" },
+	{ about: "Local development infrastructure.", dir: "infra", title: "Local infrastructure" },
 	{ about: "Version bump and release readiness.", dir: "release", title: "Release" },
 	{ about: "Build and run service images, and keep their dependencies in sync.", dir: "docker", title: "Docker" },
 	{ about: "For a project made from the stack.", dir: "project", title: "Project setup" },

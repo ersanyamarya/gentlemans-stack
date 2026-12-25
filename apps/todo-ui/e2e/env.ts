@@ -4,9 +4,17 @@ import path from "node:path";
 import type { APIRequestContext } from "@playwright/test";
 import { request } from "@playwright/test";
 
-export const IAM_URL = "http://localhost:33001";
-export const TODO_URL = "http://localhost:33002";
-export const UI_URL = "http://localhost:4200";
+// The root .env (gitignored) holds this checkout's ports and may hold E2E_PASSWORD. A missing file is fine.
+try {
+	// biome-ignore lint/correctness/noGlobalDirnameFilename: Playwright loads this package (no "type": "module") as CommonJS, where import.meta fails
+	process.loadEnvFile(path.join(__dirname, "../../../.env"));
+} catch {
+	// No root .env.
+}
+
+export const IAM_URL = process.env.VITE_IAM_SERVICE_URL ?? "http://localhost:33001";
+export const TODO_URL = process.env.VITE_TODO_SERVICE_URL ?? "http://localhost:33002";
+export const UI_URL = `http://localhost:${process.env.UI_PORT ?? 4200}`;
 
 /** Session cookies of the run's throwaway user. Gitignored: they are live credentials until the session expires. */
 // biome-ignore lint/correctness/noGlobalDirnameFilename: Playwright loads this package (no "type": "module") as CommonJS, where import.meta fails
