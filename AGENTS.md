@@ -56,8 +56,9 @@ Rules to follow.
 - Only `services/iam-service` reads Better Auth's collections (`pnpm check:iam-boundary`). Every service shares one
   MongoDB database, so a domain owns collections, not a database.
 - Every observability API is a no-op when `OTEL_SDK_DISABLED=true`, which tests set.
-- `models/todo-model`, `contracts/todo-contracts`, `domains/todo-domain`, `services/todo-service` and `apps/todo-ui` are
-  the worked example. Point a generator at it and diff against it. Do not hand-copy a real product's code.
+- The `todo-*` projects (a model, contracts, a domain, a service and a web app) are the worked example. While they are
+  here, point a generator at them and diff against them; without them, use the workspace chain: `models/workspace-model`,
+  `contracts/workspace-contracts`, `domains/workspace-domain` and `services/iam-service`. Do not hand-copy a real product's code.
 
 New endpoint: model, then contract, then repository method, then handler, then the docs, as in
 [docs/adding-an-endpoint.md](docs/adding-an-endpoint.md). New Flutter app: see
@@ -66,7 +67,7 @@ New endpoint: model, then contract, then repository method, then handler, then t
 
 ## Conventions
 
-- **Forms** are one `*-form.tsx` file: a Zod 4 schema annotated with `ui.*` (`@gentlemans-stack/design-system/form`), an optional `defineLayout`, and `useAppForm({ schema, onSubmit })` with `<SchemaFields />`. Labels and messages are `() => m.key()` functions so they follow the locale; `ui.*` goes outermost and never in `models/*`; only `design-system/src/form/` imports `@tanstack/react-form`. Shared rules live in `apps/todo-ui/src/lib/form-schemas.ts`; tables use `DataTable`; single-field forms stay on `useState`. The recipe, widget table and gotchas are in the `form-builder` skill.
+- **Forms** are one `*-form.tsx` file: a Zod 4 schema annotated with `ui.*` (`@gentlemans-stack/design-system/form`), an optional `defineLayout`, and `useAppForm({ schema, onSubmit })` with `<SchemaFields />`. Labels and messages are `() => m.key()` functions so they follow the locale; `ui.*` goes outermost and never in `models/*`; only `design-system/src/form/` imports `@tanstack/react-form`. Shared rules live in `apps/<app>/src/lib/form-schemas.ts`; tables use `DataTable`; single-field forms stay on `useState`. The recipe, widget table and gotchas are in the `form-builder` skill.
 - **GitHub Actions** live in `.github/`: composite actions in `.github/actions/<name>/`, reusable workflows named `_*.yml`
   at the top of `.github/workflows/` (GitHub loads no subfolders), and thin entry workflows that call them. Every workflow
   sets `permissions: contents: read` and widens it per job; never use `pull_request_target`. Run `actionlint` before pushing.
@@ -80,7 +81,7 @@ New endpoint: model, then contract, then repository method, then handler, then t
   `tokens.json` and bundled by the generator (WOFF2 for web, TTF copied into each Flutter app). No Google Fonts, Typekit or other
   hosted `<link>`, `@import` or package; a new web app or Flutter app gets its fonts from the tokens, never from a URL.
 - **Package names**: every workspace package is `@gentlemans-stack/<name>` for imports and `package.json`, and its Nx project
-  name is the short `<name>` (`pnpm nx run todo-model:test`). Docs use the short name for a package and the scoped name only in imports.
+  name is the short `<name>` (`pnpm nx run workspace-model:test`). Docs use the short name for a package and the scoped name only in imports.
 - **Object keys sorted alphabetically** throughout (Zod shapes, Mongoose fields, log payloads).
   Biome/ultracite enforces this; `pnpm fix` reorders for you.
 - **Formatting**: tabs, 132-char lines, Biome via ultracite. A `lefthook` pre-commit hook runs
@@ -110,6 +111,8 @@ New endpoint: model, then contract, then repository method, then handler, then t
   safe in parallel.
 - **Logging** via `evlog` only, with no `console.log`. Request-scoped logger from context; module-level
   `topLogger` at startup.
+- **Workspace dependencies** are added with pnpm, never by editing `package.json` or adding `tsconfig` paths:
+  `pnpm add @gentlemans-stack/<name> --filter @gentlemans-stack/<consumer> --workspace`, then `pnpm nx sync`.
 - **External dependencies** used by any workspace package must also be listed in the root
   `package.json` `devDependencies`, using the shared pnpm catalog entry.
 - **Public IDs and dates are serialized**. Model packages validate strings; domains convert

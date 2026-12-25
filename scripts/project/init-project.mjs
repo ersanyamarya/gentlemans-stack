@@ -65,6 +65,21 @@ const DOCS_REF = /apps\/docs|docs:(?:build|dev|deploy|check-links)|fumadocs/iu;
 const DOCS_SCRIPT = /^docs:(?:build|check-links|deploy|deploy:dry|dev)$/u;
 const HEADING_LINE = /^(?<hashes>#{1,6}) /u;
 const TRAILING_COMMA = /,(?<closing>\s*[\]}])/gu;
+// What README.md and docs/backlog.md say about the todo example, removed with --drop-example.
+const EXAMPLE_INTRO = /\s*The Todo chain\n[\s\S]*?diff against\./u;
+const EXAMPLE_E2E_PASSWORD = /\s*`E2E_PASSWORD`\n[\s\S]*?#tests\)\./u;
+const EXAMPLE_PROVIDER = /; the todo-service README shows[\s\S]*?README\.md\)\)/u;
+const EXAMPLE_LAYOUT = /: todo, /gu;
+const EXAMPLE_LINK = /\[(?<app>apps\/todo-[a-z]+)\]\(\.\.\/apps\/todo-[a-z]+\/README\.md[^)]*\)/gu;
+const EXAMPLE_README_LINES = [
+	"pnpm nx serve todo-service",
+	"pnpm nx dev todo-ui",
+	"pnpm nx run todo-ui:",
+	"node scripts/checks/check-bundle-size.mjs todo-ui",
+	"services/todo-service ",
+	"apps/todo-ui ",
+	"apps/todo-mobile ",
+];
 const TSCONFIG_DOCS_REF = /\s*\{\s*"path":\s*"\.\/apps\/docs"\s*\},?/u;
 const README_SITE_SENTENCE = / ?The same Markdown builds the documentation site[^\n]*/u;
 // The share card under the README's title lives in apps/docs, which init removes.
@@ -476,6 +491,23 @@ const removeDocsSite = () => {
 	return { deleted, edited };
 };
 
+// ---- docs that describe the todo example, so docs-lint passes after --drop-example.
+const removeExampleDocs = () => {
+	editText("README.md", (text) =>
+		dropLines(text, (line) => EXAMPLE_README_LINES.some((start) => line.startsWith(start)))
+			.replace(EXAMPLE_INTRO, "")
+			.replace("Open `http://localhost:4200`, sign up, and create a workspace and a todo. ", "")
+			.replace(EXAMPLE_E2E_PASSWORD, "")
+			.replace(EXAMPLE_PROVIDER, "")
+			.replace(EXAMPLE_LAYOUT, ": ")
+			.replace("; todo-ui signs in against it", "")
+			.replace("the Todo chain instead", "the workspace chain instead")
+			.replace("A click in todo-ui", "A click in a web app")
+			.replace("for todo-ui,", "for a web app,")
+	);
+	editText("docs/backlog.md", (text) => dropSection(text, "## todo-mobile follow-ups").replace(EXAMPLE_LINK, "$<app>"));
+};
+
 const step = (message) => console.log(`\n==> ${message}`);
 const warnings = [];
 if (skipMobile && hasMobile && !dropExample) {
@@ -550,6 +582,9 @@ if (renameMobile) {
 }
 for (const dir of exampleDirs) {
 	rmSync(join(root, dir), { force: true, recursive: true });
+}
+if (dropExample) {
+	removeExampleDocs();
 }
 
 step("Rewriting names");

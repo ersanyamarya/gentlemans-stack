@@ -1,123 +1,87 @@
 # Handler and Transport Patterns
 
-Adapt these patterns to actual contracts and dependency types. Build valid data from shared schemas; do not silence invalid fixtures with casts. All examples below are drawn from `services/todo-service/__tests__/app.spec.ts` — read that file for the full, current version.
+Adapt these patterns to actual contracts and dependency types. Build valid data from shared schemas; do not silence invalid fixtures with casts. The examples drive iam-service's workspace procedures; `services/iam-service/__tests__/workspaces.spec.ts` covers the same routes with real repositories.
 
 ## Transport Spec (recommended default)
 
-Drive the service's real composition root through its Fetch-compatible `app.fetch`, injecting a dependency double for the domain repository:
+Drive the service's real composition root through its Fetch-compatible `app.fetch`, with doubles for the repositories and for Better Auth's `getSession`. A service that does not depend on the test helpers yet needs `pnpm add @gentlemans-stack/test-support --filter <service> --workspace -D` first:
 
 ```typescript
-import { createDependencyDouble } from "@gentlemans-stack/test-support";
-import type { TodoDomainRepository } from "@gentlemans-stack/todo-domain";
-import { Types } from "mongoose";
-import { describe, expect, it } from "vitest";
-import { createTodoServiceApp, type TodoServiceDomains } from "../src/lib/create-app";
+import type { AuditDomainRepository } from "@gentlemans-stack/audit-domain";
+import { createCacheStore } from "@gentlemans-stack/cache/cache-store";
+import { createMemoryCacheProvider } from "@gentlemans-stack/cache/memory-cache-provider";
+import { createMemoryRateLimitProvider } from "@gentlemans-stack/rate-limit/memory-rate-limit-provider";
+import { createRateLimiter } from "@gentlemans-stack/rate-limit/rate-limiter";
+import { createDependencyDouble, generateObjectId } from "@gentlemans-stack/test-support";
+import type { InvitationDomainRepository, WorkspaceDomainRepository } from "@gentlemans-stack/workspace-domain";
+import { expect, it, vi } from "vitest";
+import type { IamAuth } from "../src/lib/auth";
+import { createIamServiceApp } from "../src/lib/create-app";
 
-const createTodoDouble = () => createDependencyDouble<TodoDomainRepository>(["list", "create", "complete", "delete"]);
+const workspaceFixture = () => ({
+	createdAt: new Date().toISOString(),
+	id: generateObjectId(),
+	members: [{ role: "owner" as const, userId: "user-1" }],
+	name: "Home",
+});
 
-const createApp = (todo: ReturnType<typeof createTodoDouble> = createTodoDouble()) =>
-	createTodoServiceApp({
-		domains: { todo } as unknown as TodoServiceDomains,
+const createApp = () => {
+	const workspace = createDependencyDouble<WorkspaceDomainRepository>(["create", "findById", "findMemberRole"]);
+	const audit = createDependencyDouble<AuditDomainRepository>(["record"]);
+	const getSession = vi.fn().mockResolvedValue({ user: { email: "person@example.com", id: "user-1", role: "user" } });
+	const app = createIamServiceApp({
+		auth: { api: { generateOpenAPISchema: vi.fn(), getSession }, handler: vi.fn() } as unknown as IamAuth,
+		cache: createCacheStore(createMemoryCacheProvider()),
+		corsOrigins: [],
+		domains: { audit, invitation: {} as InvitationDomainRepository, workspace },
 		getHealthData: undefined,
-		serviceName: "todo-service",
+		rateLimiter: createRateLimiter(createMemoryRateLimitProvider()),
+		serviceName: "iam-service",
 		serviceVersion: "0.0.1",
 	});
+	return { app, getSession, workspace };
+};
 
-it("creates a todo for an authenticated caller", async () => {
-	const todo = createTodoDouble();
-	todo.create.mockResolvedValue(todoFixture());
-	const app = createApp(todo);
+const createRequest = (headers: Record<string, string> = { authorization: "Bearer test-token" }) =>
+	new Request("http://localhost/api/workspaces", {
+		body: JSON.stringify({ name: "Home" }),
+		headers: { "content-type": "application/json", ...headers },
+		method: "POST",
+	});
 
-	const response = await app.fetch(
-		new Request("http://localhost/api/", {
-			body: JSON.stringify({ title: "Write plan" }),
-			headers: { authorization: "Bearer dev-token", "content-type": "application/json" },
-			method: "POST",
-		})
-	);
+it("creates a workspace owned by the caller", async () => {
+	const { app, workspace } = createApp();
+	workspace.create.mockResolvedValue(workspaceFixture());
+
+	const response = await app.fetch(createRequest());
 
 	expect(response.status).toBe(200);
-	expect(todo.create).toHaveBeenCalledWith("Write plan");
+	expect(workspace.create).toHaveBeenCalledWith({ name: "Home", ownerId: "user-1" });
 });
 ```
 
 ## Auth Denial
 
 ```typescript
-it("rejects creating a todo without a bearer token", async () => {
-	const app = createApp();
+it("rejects creating a workspace without a credential", async () => {
+	const { app, workspace } = createApp();
 
-	const response = await app.fetch(
-		new Request("http://localhost/api/", {
-			body: JSON.stringify({ title: "Write plan" }),
-			headers: { "content-type": "application/json" },
-			method: "POST",
-		})
-	);
+	const response = await app.fetch(createRequest({}));
 
 	expect(response.status).toBe(401);
+	expect(workspace.create).not.toHaveBeenCalled();
 });
 ```
 
 ## Dependency Failure
 
 ```typescript
-const expectedError = new Error("database unavailable");
-todo.create.mockRejectedValue(expectedError);
+it("answers 500 when the repository fails", async () => {
+	const { app, workspace } = createApp();
+	workspace.create.mockRejectedValue(new Error("database unavailable"));
 
-const response = await app.fetch(
-	new Request("http://localhost/api/", {
-		body: JSON.stringify({ title: "Write plan" }),
-		headers: { authorization: "Bearer dev-token", "content-type": "application/json" },
-		method: "POST",
-	})
-);
+	const response = await app.fetch(createRequest());
 
-expect(response.status).toBeGreaterThanOrEqual(500);
-```
-
-## Contract Validation
-
-Invoke through the real router so input/output schemas execute. Assert rejection/status and that the dependency was not called; do not test Zod itself exhaustively.
-
-## OpenAPI Route Coverage
-
-```typescript
-it("serves an OpenAPI document describing the todo endpoints", async () => {
-	const app = createApp();
-	const response = await app.fetch(new Request("http://localhost/openapi.json"));
-	const spec = (await response.json()) as { paths?: Record<string, unknown> };
-
-	expect(response.status).toBe(200);
-	expect(Object.keys(spec.paths ?? {}).sort()).toEqual(["/", "/{id}", "/{id}/complete"]);
+	expect(response.status).toBe(500);
 });
 ```
-
-## Isolated Middleware Spec (auth/role logic itself)
-
-Only when testing `createAuthenticateMiddleware`/`requireRole` directly, rather than through a full service app — inject a fake `AuthProvider`:
-
-```typescript
-import { createAuthenticateMiddleware, requireRole } from "@gentlemans-stack/auth";
-import type { AuthProvider } from "@gentlemans-stack/auth";
-
-const fakeAuthProvider: AuthProvider = { verifyToken: vi.fn() };
-
-it("rejects an insufficient role", async () => {
-	(fakeAuthProvider.verifyToken as Mock).mockResolvedValue({ claims: {}, id: "user-1", roles: ["viewer"] });
-	// build a minimal context + call the middleware chain directly, or through createRouterClient
-	// on a tiny test router guarded by requireRole("admin")
-});
-```
-
-## Review Matrix
-
-| Concern                     | Handler/transport unit         | Notes                                         |
-| ---------------------------- | -------------------------------- | ---------------------------------------------- |
-| Contract validation          | Yes, through the real router     | Don't re-test Zod itself exhaustively         |
-| Handler branching            | Exhaustive meaningful paths      |                                                |
-| Repository calls             | Typed double                     | Never a real Mongo connection                 |
-| Persistence/schema/query     | No                                | See `domain-repository-tests`                 |
-| Token verification           | Real `DevAuthProvider` via header, or a fake `AuthProvider` when testing middleware in isolation | Never a real JWKS/secret |
-| Auth/role boundary           | Arrange bearer header + roles    | 401 (no/invalid token) vs. 403 (wrong role)   |
-| HTTP status/headers/routes   | Yes                               | Drive through `app.fetch`                     |

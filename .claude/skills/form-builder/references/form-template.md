@@ -40,5 +40,30 @@ export const InviteForm = ({ onInvite }: { onInvite: (value: InviteInput) => Pro
 };
 ```
 
-In a dialog: swap `form.Form` for `form.Dialog` (props `open`, `onOpenChange`, `title`, `submitLabel`, `trigger`) and build
-`onSubmit` with `useFormDialog` as in `apps/todo-ui/src/features/admin/create-user-dialog.tsx`.
+The two `../../lib/` imports are app files: `form-schemas.ts` holds the shared Zod builders, and `form-labels.ts` returns the
+`SchemaFieldsLabels` object from the app's messages. Create them if the app has none.
+
+## Dialog form
+
+Swap `form.Form` for `form.Dialog` (props `open`, `onOpenChange`, `title`, `submitLabel`, `trigger`) and build `onSubmit` with
+the app's `useFormDialog`. It awaits the mutation and keeps the dialog filled when it fails. If the app has no such hook, add
+`src/lib/use-form-dialog.ts`:
+
+```ts
+import { useCallback } from "react";
+
+export const useFormDialog = <V>({ onDone, submit }: { onDone?: () => void; submit: (value: V) => Promise<unknown> }) =>
+	useCallback(
+		async ({ formApi, value }: { formApi: { reset: () => void }; value: V }) => {
+			try {
+				await submit(value);
+			} catch {
+				// The mutation's own error handling reports it.
+				return;
+			}
+			formApi.reset();
+			onDone?.();
+		},
+		[onDone, submit]
+	);
+```
