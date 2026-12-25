@@ -25,6 +25,15 @@ flutter:
   uses-material-design: true
   # Files are copied from ui-libs/design-tokens/fonts by `pnpm nx run design-tokens:generate`.
   fonts:
+<% if (hasWeb) { -%>
+    # Flutter's web engine downloads Roboto from Google unless the app bundles a family of that name.
+    - family: Roboto
+      fonts:
+        - asset: assets/fonts/Inter-Medium.ttf
+<% } -%>
+    - family: NotoEmoji
+      fonts:
+        - asset: assets/fonts/NotoEmoji-Medium.ttf
     - family: Inter
       fonts:
         - asset: assets/fonts/Inter-Medium.ttf

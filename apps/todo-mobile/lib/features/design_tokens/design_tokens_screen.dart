@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'package:todo_mobile/core/theme/app_tokens.g.dart';
+import 'package:todo_mobile/widgets/centered_content.dart';
 
 /// Shows the generated design tokens the way `/design` shows them on the web.
 class DesignTokensScreen extends StatelessWidget {
@@ -11,64 +12,66 @@ class DesignTokensScreen extends StatelessWidget {
     final text = Theme.of(context).textTheme;
     return Scaffold(
       appBar: AppBar(title: const Text('Design tokens')),
-      body: ListView(
-        padding: const EdgeInsets.all(16),
-        children: [
-          Text('Colors', style: text.titleMedium),
-          const SizedBox(height: 8),
-          for (final entry in AppTokens.light.entries.entries)
-            _ColorRow(
-              name: entry.key,
-              light: entry.value,
-              dark: AppTokens.dark.entries[entry.key]!,
+      body: CenteredContent(
+        child: ListView(
+          padding: const EdgeInsets.all(16),
+          children: [
+            Text('Colors', style: text.titleMedium),
+            const SizedBox(height: 8),
+            for (final entry in AppTokens.light.entries.entries)
+              _ColorRow(
+                name: entry.key,
+                light: entry.value,
+                dark: AppTokens.dark.entries[entry.key]!,
+              ),
+            const SizedBox(height: 24),
+            Text('Status', style: text.titleMedium),
+            const SizedBox(height: 8),
+            _StatusChip(
+              label: 'Danger',
+              background: Theme.of(context).colorScheme.errorContainer,
+              foreground: Theme.of(context).colorScheme.onErrorContainer,
             ),
-          const SizedBox(height: 24),
-          Text('Status', style: text.titleMedium),
-          const SizedBox(height: 8),
-          _StatusChip(
-            label: 'Danger',
-            background: Theme.of(context).colorScheme.errorContainer,
-            foreground: Theme.of(context).colorScheme.onErrorContainer,
-          ),
-          _StatusChip(
-            label: 'Info',
-            background: context.status.infoContainer,
-            foreground: context.status.onInfoContainer,
-          ),
-          _StatusChip(
-            label: 'Success',
-            background: context.status.successContainer,
-            foreground: context.status.onSuccessContainer,
-          ),
-          _StatusChip(
-            label: 'Warning',
-            background: context.status.warningContainer,
-            foreground: context.status.onWarningContainer,
-          ),
-          const SizedBox(height: 24),
-          Text('Shape', style: text.titleMedium),
-          const SizedBox(height: 8),
-          const Row(
-            children: [
-              _ShapeBox(label: 'control', radius: AppTokens.controlRadius),
-              SizedBox(width: 16),
-              _ShapeBox(label: 'card', radius: AppTokens.cardRadius),
-            ],
-          ),
-          const SizedBox(height: 24),
-          Text('Type', style: text.titleMedium),
-          const SizedBox(height: 8),
-          Text('Display · bold', style: text.headlineLarge),
-          Text('Heading · semibold', style: text.headlineSmall),
-          Text('Body · medium', style: text.bodyLarge),
-          const SizedBox(height: 24),
-          Text('Motion', style: text.titleMedium),
-          const SizedBox(height: 8),
-          Text(
-            '${AppTokens.motionDuration.inMilliseconds}ms · ${AppTokens.motionCurve}',
-            style: text.bodyMedium,
-          ),
-        ],
+            _StatusChip(
+              label: 'Info',
+              background: context.status.infoContainer,
+              foreground: context.status.onInfoContainer,
+            ),
+            _StatusChip(
+              label: 'Success',
+              background: context.status.successContainer,
+              foreground: context.status.onSuccessContainer,
+            ),
+            _StatusChip(
+              label: 'Warning',
+              background: context.status.warningContainer,
+              foreground: context.status.onWarningContainer,
+            ),
+            const SizedBox(height: 24),
+            Text('Shape', style: text.titleMedium),
+            const SizedBox(height: 8),
+            const Row(
+              children: [
+                _ShapeBox(label: 'control', radius: AppTokens.controlRadius),
+                SizedBox(width: 16),
+                _ShapeBox(label: 'card', radius: AppTokens.cardRadius),
+              ],
+            ),
+            const SizedBox(height: 24),
+            Text('Type', style: text.titleMedium),
+            const SizedBox(height: 8),
+            Text('Display · bold', style: text.headlineLarge),
+            Text('Heading · semibold', style: text.headlineSmall),
+            Text('Body · medium', style: text.bodyLarge),
+            const SizedBox(height: 24),
+            Text('Motion', style: text.titleMedium),
+            const SizedBox(height: 8),
+            Text(
+              '${AppTokens.motionDuration.inMilliseconds}ms · ${AppTokens.motionCurve}',
+              style: text.bodyMedium,
+            ),
+          ],
+        ),
       ),
     );
   }

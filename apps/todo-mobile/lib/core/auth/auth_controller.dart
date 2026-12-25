@@ -266,9 +266,14 @@ class AuthController extends ChangeNotifier {
     notifyListeners();
     // A stale token would ride along on the request and make the check below
     // pass without a new session.
-    await _store.clear();
+    final cleared = _store.clear();
+    // Started before anything is awaited: a browser opens a sign-in popup only
+    // while the tap is being handled. Storage runs its calls in order, so the
+    // token is gone before the request reads it.
+    final attempt = call()..ignore();
+    await cleared;
     try {
-      final result = await call();
+      final result = await attempt;
       _busy = false;
       switch (result) {
         case null:

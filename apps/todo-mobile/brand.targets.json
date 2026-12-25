@@ -6,7 +6,8 @@
       "dir": "assets/icon",
       "platforms": {
         "android": true,
-        "ios": true
+        "ios": true,
+        "web": true
       },
       "splash": {
         "brandingBottomPadding": 24,

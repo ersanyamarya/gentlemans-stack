@@ -21,7 +21,8 @@ never reads its user data.
   `set-auth-token` response header after sign-in or sign-up, keeps it in the platform's secure storage and sends it as
   `Authorization: Bearer` to iam-service and todo-service. A two-factor account still gets a `set-auth-token`, for a
   session IAM has already deleted, so the app checks `twoFactorRedirect` in the body first (two-factor sign-in is not
-  supported on mobile yet).
+  supported on mobile yet). In a Firebase project the same app also runs in a browser. There it sends an `Origin`, so both services'
+  trusted origins must list it, and it keeps the token in the browser's storage.
 - Account mails. IAM queues the password reset and verification mails without making the request wait, so no answer
   shows that an account exists. Verification is not required to sign in, and a reset ends every session. Accepting an
   invite does require a verified address (`email_unverified`), so with Better Auth invites need working mail: the

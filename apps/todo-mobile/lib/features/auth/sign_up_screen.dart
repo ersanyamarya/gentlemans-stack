@@ -62,7 +62,7 @@ class _SignUpScreenState extends State<SignUpScreen> {
         ),
         TextFormField(
           controller: _email,
-          autofillHints: const [AutofillHints.email],
+          autofillHints: const [AutofillHints.username, AutofillHints.email],
           decoration: const InputDecoration(labelText: 'Email'),
           keyboardType: TextInputType.emailAddress,
           textInputAction: TextInputAction.next,

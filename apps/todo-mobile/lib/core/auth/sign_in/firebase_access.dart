@@ -59,10 +59,15 @@ String? firebaseSetupProblem({
     : null;
 
 /// Whether a Firebase error [code] means the person closed the sheet. The
-/// native Apple sheet on iOS says `canceled`; the browser-based flow says
-/// `web-context-canceled`.
-bool isCancelledSignIn(String code) =>
-    code == 'canceled' || code == 'web-context-canceled';
+/// native Apple sheet on iOS says `canceled`; the browser-based flow on a phone
+/// says `web-context-canceled`; the others come from a popup on the web.
+bool isCancelledSignIn(String code) => const {
+  'canceled',
+  'cancelled-popup-request',
+  'popup-closed-by-user',
+  'user-cancelled',
+  'web-context-canceled',
+}.contains(code);
 
 /// Set with `--dart-define=AUTH_EMULATOR=true`. Ignored in release builds.
 const _emulatorRequested = bool.fromEnvironment('AUTH_EMULATOR');
@@ -74,20 +79,28 @@ const _authEmulatorPort = 9099;
 /// needs it to return an ID token.
 const _googleServerClientId = String.fromEnvironment('GOOGLE_SERVER_CLIENT_ID');
 
-/// The [FirebaseAccess] the app uses: `firebase_auth`, `google_sign_in`, and the
-/// Auth emulator when asked for.
+/// The [FirebaseAccess] the app uses: `firebase_auth`, `google_sign_in` (not on
+/// the web, where Firebase opens a popup itself), and the Auth emulator when
+/// asked for.
 final class FirebaseAuthAccess implements FirebaseAccess {
-  FirebaseAuthAccess({required this.emulatorHost, bool? emulator})
-    : emulator = emulator ?? (_emulatorRequested && !kReleaseMode);
+  FirebaseAuthAccess({
+    required this.emulatorHost,
+    FirebaseAuth? auth,
+    bool? emulator,
+    this.web = kIsWeb,
+  }) : _injectedAuth = auth,
+       emulator = emulator ?? (_emulatorRequested && !kReleaseMode);
 
   /// Where the Auth emulator runs as seen from this device: `localhost` on the
   /// iOS simulator, `10.0.2.2` on the Android emulator.
   final String emulatorHost;
   final bool emulator;
+  final bool web;
 
+  final FirebaseAuth? _injectedAuth;
   bool _googleReady = false;
 
-  FirebaseAuth get _auth => FirebaseAuth.instance;
+  FirebaseAuth get _auth => _injectedAuth ?? FirebaseAuth.instance;
 
   User _user() {
     final user = _auth.currentUser;
@@ -145,6 +158,7 @@ final class FirebaseAuthAccess implements FirebaseAccess {
 
   @override
   Future<bool> signInWithGoogle() async {
+    if (web) return await _signInWithPopup(GoogleAuthProvider());
     if (!_googleReady) {
       await GoogleSignIn.instance.initialize(
         serverClientId: _googleServerClientId.isEmpty
@@ -173,8 +187,21 @@ final class FirebaseAuthAccess implements FirebaseAccess {
     final provider = AppleAuthProvider()
       ..addScope('email')
       ..addScope('name');
+    if (web) return await _signInWithPopup(provider);
     try {
       await _auth.signInWithProvider(provider);
+    } on FirebaseAuthException catch (error) {
+      if (isCancelledSignIn(error.code)) return false;
+      rethrow;
+    }
+    return true;
+  }
+
+  /// A browser opens a popup only while the tap is being handled, so nothing
+  /// may be awaited before this call. Returns false when the person closes it.
+  Future<bool> _signInWithPopup(AuthProvider provider) async {
+    try {
+      await _auth.signInWithPopup(provider);
     } on FirebaseAuthException catch (error) {
       if (isCancelledSignIn(error.code)) return false;
       rethrow;

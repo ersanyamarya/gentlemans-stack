@@ -39,6 +39,9 @@ final class FirebaseSignIn
       "Can't reach the server. Check your connection and try again.";
   static const genericMessage = 'Something went wrong. Try again.';
   static const refusedMessage = 'Could not confirm your sign-in. Try again.';
+  static const popupBlockedMessage =
+      'Your browser blocked the sign-in window. '
+      'Allow popups for this site, then try again.';
   static const linkedElsewhereMessage =
       'This sign-in is linked to a different email address. '
       "Ask the app's owner for help.";
@@ -168,6 +171,7 @@ final class FirebaseSignIn
     'user-disabled' => disabledMessage,
     'too-many-requests' => tooManyMessage,
     'network-request-failed' => offlineMessage,
+    'popup-blocked' => popupBlockedMessage,
     _ => genericMessage,
   };
 

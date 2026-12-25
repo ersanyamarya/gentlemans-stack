@@ -29,7 +29,8 @@ names such as `bg-success`, and to Material's `error*` roles plus `context.statu
 
 - One source means a brand change is one edit, and no platform drifts from the others.
 - Fonts are files in `ui-libs/design-tokens/fonts/`, bundled into each app, so nothing loads from a font CDN and the apps
-  work offline.
+  work offline. The emoji font (`font.emoji`, `flutterOnly`) is for Flutter in a browser, which would otherwise fetch
+  emoji from Google; web apps and phones use their own.
 - Generated files can be checked: `pnpm nx run design-tokens:generate-check` fails when an output is stale.
 
 ## In the code

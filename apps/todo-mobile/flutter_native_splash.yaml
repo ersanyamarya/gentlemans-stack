@@ -12,7 +12,7 @@ flutter_native_splash:
   fullscreen: false
   android: true
   ios: true
-  web: false
+  web: true
   android_12:
     color: "#F3F7F4"
     color_dark: "#020705"

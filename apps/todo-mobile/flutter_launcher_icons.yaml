@@ -14,3 +14,8 @@ flutter_launcher_icons:
   image_path_ios_dark_transparent: "assets/icon/dark.png"
   image_path_ios_tinted_grayscale: "assets/icon/tinted.png"
   desaturate_tinted_to_grayscale_ios: true
+
+  web:
+    generate: true
+    background_color: "#F3F7F4"
+    theme_color: "#0B1A12"

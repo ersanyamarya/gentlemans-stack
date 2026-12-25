@@ -103,10 +103,82 @@ person can try again. A 401 from any other request ends the session in IAM and i
 ### Still needs a check with a real Firebase project
 
 - Google and Apple sign-in on a device. Both need the console setup above and cannot be checked on the emulator.
+- Google and Apple popups in a browser, on the hosted domain: authorized domains, Apple's Service ID and return URL, and
+  the Content-Security-Policy. Check Safari and Firefox too: they block popups more strictly than Chrome, which is the only
+  browser checked.
 - Apple's name on the first sign-in. Apple sends it only then. On iOS `firebase_auth` passes it to Firebase with the
   credential, so the app has no code for it. Check on a device that the name shows up.
 - The Crashlytics symbol upload (`scripts/flutter/build-bundles.mjs`) runs only when the app depends on
   `firebase_crashlytics` and `android/app/google-services.json` exists.
+
+## Running in a browser
+
+A Firebase project's web app is this same app. A Better Auth project uses `apps/todo-ui` instead.
+
+```bash
+pnpm nx run todo-mobile:run-web -- --dart-define=AUTH_EMULATOR=true   # http://localhost:4200
+pnpm nx run todo-mobile:build-web                                     # build/web, for any static host
+```
+
+`run-web` serves on port 4200, the origin both services trust by default, or on the worktree's `UI_PORT`. Google and
+Apple sign-in open a popup, so allow popups for the site. The session token goes into `flutter_secure_storage`, which on
+the web needs HTTPS or `localhost` and keeps the token in the browser's local storage, where any script running on the page
+can reach it. The Content-Security-Policy below limits which scripts run.
+
+### Browser test
+
+`e2e-web` signs up, verifies, reloads twice and lists workspaces and todos in Chrome. It needs Firebase active in the app and
+in iam-service, both services and the Auth emulator running, port 4200 free, and a `chromedriver` of your Chrome's major
+version listening on port 4444:
+
+```bash
+npx @puppeteer/browsers install chromedriver@<major-version>
+chromedriver --port=4444     # the installed binary, in its own terminal
+pnpm nx run todo-mobile:e2e-web
+```
+
+The test binding neither writes the browser's address nor reads it, so `test_driver/web_test.dart` puts the todo page's
+address there before the second reload, and the test hands it to the app.
+
+### Set up Firebase for the web
+
+- Authentication > Settings > Authorized domains: add the domain that serves the app. Add `localhost` to sign in from a
+  local run against the real project: projects created after April 28, 2025 no longer list it.
+- Apple: create a Service ID with the return URL `https://<project-id>.firebaseapp.com/__/auth/handler`, and a Sign in
+  with Apple private key. Enter the Service ID, team ID, key ID and key in the Firebase console.
+- Apple: register `noreply@<project-id>.firebaseapp.com` with Apple's private email relay, or verification and reset mails
+  never reach people who hide their address.
+
+### Host it
+
+- Build with the services' URLs: `pnpm nx run todo-mobile:build-web -- --dart-define=IAM_BASE_URL=https://iam.example.com/api
+  --dart-define=TODO_BASE_URL=https://todo.example.com/api`.
+- **Everything in `env/.env` is public.** It is served as a file of the web app. Put no secret in it.
+- Add the app's origin to `IAM_SERVICE_TRUSTED_ORIGINS` and `TODO_SERVICE_TRUSTED_ORIGINS`.
+- Routes live after `#`, so the host needs no rewrite rules.
+- Send `Cross-Origin-Opener-Policy: same-origin-allow-popups`. `same-origin` cuts the popup off from the app.
+- Send a Content-Security-Policy. This one passed a release build against the Auth emulator, with the real-project hosts
+  in place of the emulator's (**not yet checked against a real project**):
+
+  ```text
+  default-src 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'none';
+  script-src 'self' 'wasm-unsafe-eval' <hashes> https://www.gstatic.com https://apis.google.com https://accounts.google.com;
+  style-src 'self' 'unsafe-inline' https://accounts.google.com; img-src 'self' data: blob:; font-src 'self' data:;
+  worker-src 'self' blob:;
+  connect-src 'self' <iam-origin> <todo-origin> https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://www.gstatic.com;
+  frame-src https://<project-id>.firebaseapp.com https://accounts.google.com
+  ```
+
+  `<hashes>` are the three inline scripts of the splash screen and FlutterFire:
+  `'sha256-LEIgqV9+9hWnNcFZ7vYClnAB0Fj6CI1idm4CgGmnQ5g=' 'sha256-BToENoKT61FWvWUv2IT8qovej60FBkeYKIAGV49Ub8o='
+  'sha256-rXPFHG1JtSNk1lquy3l/ZIzJAX0804MfSyj1M9ik14A='`. They change when Flutter, `flutter_native_splash` or FlutterFire
+  change them. The browser console then names the new hash.
+
+Nothing comes from Google's font server. The app bundles its own fonts, a monochrome emoji font
+(Noto Emoji) among them, and CanvasKit, and `web/flutter_bootstrap.js` points Flutter's fallback-font address at the app
+itself. **A character none of the bundled fonts has, such as Hindi, Arabic or Chinese text, shows as an empty box in the
+browser.** To support a language, bundle a font for it. The app still loads the Firebase SDK from `www.gstatic.com` and
+Google's sign-in script from `accounts.google.com`. Phones use their own fonts for what the app's lack.
 
 ## Structure
 

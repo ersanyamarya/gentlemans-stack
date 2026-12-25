@@ -99,6 +99,28 @@
       },
       "dependsOn": ["pub-get", "design-tokens:generate"]
     },
+    "build-web": {
+      "command": "flutter build web --no-web-resources-cdn",
+      "options": {
+        "cwd": "{projectRoot}"
+      },
+      "dependsOn": ["pub-get", "design-tokens:generate"]
+    },
+    "run-web": {
+      "command": "flutter run -d chrome --web-hostname=localhost --web-port=${UI_PORT:-4200} --no-web-resources-cdn",
+      "options": {
+        "cwd": "{projectRoot}"
+      },
+      "dependsOn": ["pub-get", "design-tokens:generate"],
+      "continuous": true
+    },
+    "e2e-web": {
+      "command": "flutter drive --driver=test_driver/web_test.dart --target=integration_test/web_test.dart -d web-server --browser-name=chrome --web-hostname=localhost --web-port=${UI_PORT:-4200} --no-web-resources-cdn --dart-define=AUTH_EMULATOR=true",
+      "options": {
+        "cwd": "{projectRoot}"
+      },
+      "dependsOn": ["pub-get", "design-tokens:generate"]
+    },
     "run-all": {
       "command": "node scripts/flutter/run-all.mjs {projectName} {args}",
       "options": {
