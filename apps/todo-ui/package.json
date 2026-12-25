@@ -97,6 +97,11 @@
           "cwd": "apps/todo-ui"
         }
       },
+      "dev": {
+        "dependsOn": [
+          "generate-i18n"
+        ]
+      },
       "e2e": {
         "cache": false,
         "executor": "nx:run-commands",

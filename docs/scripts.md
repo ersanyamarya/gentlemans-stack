@@ -24,6 +24,7 @@ This page is generated from the comment at the top of each script. Edit that com
 and dependencies. |
 |  | [`scripts-doc.mjs`](#scriptschecksscripts-docmjs) | Build `docs/scripts.md`, the docs page that lists every script, from the comment at the top of each script. |
 |  | [`serve-static.mjs`](#scriptschecksserve-staticmjs) | Serve a static build under a base path the way GitHub Pages does. |
+| Local infrastructure | [`worktree-env.mjs`](#scriptsinfraworktree-envmjs) | Give a git worktree its own `.env`, so it can run the app and the e2e tests next to the other worktrees. |
 | Release | [`bump-version.mjs`](#scriptsreleasebump-versionmjs) | Bump one version across the monorepo in lockstep. |
 |  | [`release-plan.mjs`](#scriptsreleaserelease-planmjs) | Check that a release tag is ready to publish and say which packages it publishes. |
 | Docker | [`build-docker-image.mjs`](#scriptsdockerbuild-docker-imagemjs) | Build, and optionally push, a service's Docker image. |
@@ -162,6 +163,24 @@ node scripts/checks/serve-static.mjs <dir> <base-path>
 ```
 
 **Used by:** the `serve-pages` target of `apps/docs`.
+
+## Local infrastructure
+
+Local development infrastructure.
+
+### `scripts/infra/worktree-env.mjs`
+
+Give a git worktree its own `.env`, so it can run the app and the e2e tests next to the other worktrees.
+
+Run inside the new worktree. It copies the main checkout's `.env`, adds the app URLs that only `.env.example` names, with the app ports moved up by number x 100, a Mongo
+database of its own (`<database>-wt<number>`, which it lets the app's Mongo user write to) and Redis database <number>.
+The containers are shared, so `pnpm infra:up` must be running.
+
+```bash
+node scripts/infra/worktree-env.mjs <number>
+```
+
+**Used by:** you, by hand, after `git worktree add`.
 
 ## Release
 

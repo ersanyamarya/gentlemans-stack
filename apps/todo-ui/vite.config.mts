@@ -43,5 +43,5 @@ export default defineConfig({
 		},
 	},
 	root: import.meta.dirname,
-	server: { host: "localhost", port: 4200 },
+	server: { host: "localhost", port: Number(process.env.UI_PORT ?? 4200) },
 });

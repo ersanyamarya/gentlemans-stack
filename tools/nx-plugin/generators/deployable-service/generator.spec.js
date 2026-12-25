@@ -70,10 +70,11 @@ describe("deployableServiceGenerator", () => {
 		assert.ok(appTsConfig.references.some(({ path }) => path === "../../connectors/mongodb-connector/tsconfig.lib.json"));
 		assert.ok(main.includes("createMongoDBConnector"));
 		assert.ok(main.includes("@gentlemans-stack/mongodb-connector"));
-		assert.ok(main.includes("dbName:") && main.includes("gentlemans-stack"));
+		assert.ok(main.includes("dbName: config.mongoDbName"));
 		assert.ok(config.includes("MONGO_URI"));
 		assert.ok(config.includes("numberTransformSchema"));
 		assert.ok(config.includes("@gentlemans-stack/configuration"));
+		assert.ok(config.includes("default('gentlemans-stack').describe('MONGO_DB_NAME')"));
 		assert.ok(!config.includes("global-types"));
 		assert.ok(createApp.includes("createDevAuthProvider"));
 		assert.ok(createApp.includes("createAuthenticateMiddleware"));

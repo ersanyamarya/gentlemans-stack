@@ -99,7 +99,7 @@ const startIamService = async () => {
 		name: "iam-service-mongodb",
 		options: {
 			autoIndex: true,
-			dbName: "gentlemans-stack",
+			dbName: config.mongoDbName,
 			maxPoolSize: 10,
 			minPoolSize: 1,
 			serverSelectionTimeoutMS: 5000,

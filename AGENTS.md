@@ -106,9 +106,10 @@ New endpoint: model, then contract, then repository method, then handler, then t
   skill, ask before you run `pnpm eval:skills --tag <skill>`: it makes real model calls ([.claude/evals/README.md](.claude/evals/README.md)).
 - **Pull requests** fill `.github/pull_request_template.md`: why, where to look, what was and was not checked, and the output of
   `pnpm review:focus`. Explain every line it lists under a loosened check.
-- **One worktree at a time runs the app or the e2e tests.** Ports and the database are shared, and Playwright reuses a server
-  that is already running, so e2e in one worktree can test another worktree's code and pass. Editing, typecheck and unit tests are
-  safe in parallel.
+- **Set up every new git worktree before it runs the app or the e2e tests**, however it was made (`git worktree add` or a
+  harness's own worktree tool): inside it run `pnpm install`, then `node scripts/infra/worktree-env.mjs <number>` (1 to 15, unused
+  by other worktrees; needs `pnpm infra:up`). Without that, ports and the database are shared, and Playwright reuses a server that
+  is already running, so e2e in one worktree can test another worktree's code and pass.
 - **Logging** via `evlog` only, with no `console.log`. Request-scoped logger from context; module-level
   `topLogger` at startup.
 - **Workspace dependencies** are added with pnpm, never by editing `package.json` or adding `tsconfig` paths:

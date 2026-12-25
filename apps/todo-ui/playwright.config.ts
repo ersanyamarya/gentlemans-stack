@@ -1,14 +1,5 @@
-import path from "node:path";
 import { defineConfig, devices } from "@playwright/test";
 import { IAM_URL, STORAGE_STATE, TODO_URL, UI_URL } from "./e2e/env";
-
-// The root .env (gitignored) may hold E2E_PASSWORD. A missing file is fine: the variable can come from the shell.
-try {
-	// biome-ignore lint/correctness/noGlobalDirnameFilename: Playwright loads this package (no "type": "module") as CommonJS, where import.meta fails
-	process.loadEnvFile(path.join(__dirname, "../../.env"));
-} catch {
-	// No root .env.
-}
 
 /**
  * End-to-end tests against real services: Mongo, Redis and Mailpit (`pnpm infra:up`), iam-service, todo-service and todo-ui. Running

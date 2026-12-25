@@ -81,6 +81,15 @@ Open `http://localhost:4200`, sign up, and create a workspace and a todo. `.env.
 IAM variables are listed in [services/iam-service/README.md](services/iam-service/README.md#configuration). `E2E_PASSWORD`
 (at least 8 characters, never committed) is only for the `todo-ui:e2e` Playwright run (CI uses its own value, see [docs/ci-cd.md](docs/ci-cd.md)); see [apps/todo-ui/README.md](apps/todo-ui/README.md#tests).
 
+To run a second copy from a git worktree at the same time, give it its own `.env`, with a number from 1 to 15 that no other
+worktree uses:
+
+```bash
+git worktree add ../my-branch && cd ../my-branch
+pnpm install
+node scripts/infra/worktree-env.mjs 1   # ports +100 (web app on 4300), its own Mongo and Redis database
+```
+
 Every service answers on the same routes:
 
 | Route | Description |
