@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
-import { authMailQueue, createAuthMailJob } from "../src/lib/email/auth-mail-job";
-import type { AuthMailInput } from "../src/lib/email/mails";
+import { authMailQueue, createAuthMailJob } from "../src/lib/sign-in/better-auth/email/auth-mail-job";
+import type { AuthMailInput } from "../src/lib/sign-in/better-auth/email/mails";
 
 const HOUR_MS = 3_600_000;
 const mail: AuthMailInput = {

@@ -7,6 +7,7 @@ import type { IamAuth } from "../src/lib/auth";
 import { createIamAuth } from "../src/lib/auth";
 import type { CreateSessionMiddlewareParams, SessionMiddlewareContext } from "../src/lib/session.middleware";
 import { createSessionMiddleware } from "../src/lib/session.middleware";
+import { createBetterAuthSignIn } from "../src/lib/sign-in/better-auth/method";
 
 const metrics = vi.hoisted(() => ({ authFailures: { add: vi.fn() }, invitesAccepted: { add: vi.fn() } }));
 vi.mock("@gentlemans-stack/observability", () => ({ createMetrics: () => metrics, getTraceContext: () => undefined }));
@@ -34,9 +35,9 @@ beforeAll(async () => {
 		cookieCacheSeconds: 60,
 		db: client.db(DB_NAME),
 		logger: { info: () => undefined },
-		mailer: { send: () => undefined },
 		secret: "test-secret-test-secret-test-secret-1234",
 		sessionExpiresDays: 7,
+		signIn: createBetterAuthSignIn({ appName: "test-app", baseURL: "http://localhost:33001", mailer: { send: () => undefined } }),
 		trustedOrigins: ["http://localhost:4200"],
 	});
 });

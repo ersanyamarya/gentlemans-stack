@@ -1,11 +1,14 @@
 import { describe, expect, it } from "vitest";
 import type { AccountAuditState } from "../src/lib/account-audit";
 import { resolveAccountAction } from "../src/lib/account-audit";
+import { createBetterAuthSignIn } from "../src/lib/sign-in/better-auth/method";
 
 const state = (overrides: Partial<AccountAuditState>): AccountAuditState => ({
 	failed: false,
 	hasNewSession: false,
 	path: "/unknown",
+	signInPaths: createBetterAuthSignIn({ appName: "test-app", baseURL: "http://localhost:33001", mailer: { send: () => undefined } })
+		.signInPaths,
 	twoFactorWasEnabled: false,
 	...overrides,
 });

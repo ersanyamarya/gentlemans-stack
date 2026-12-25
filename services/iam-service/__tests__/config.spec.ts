@@ -22,7 +22,7 @@ describe("loadIamServiceConfig email settings", () => {
 	});
 
 	it("points at the local mail catcher by default", () => {
-		expect(load().email).toEqual({
+		expect(load().signIn.email).toEqual({
 			enabled: true,
 			from: "Gentleman's Stack <no-reply@localhost>",
 			smtpHost: "localhost",
@@ -33,12 +33,12 @@ describe("loadIamServiceConfig email settings", () => {
 	});
 
 	it("uses TLS from the start on port 465 only", () => {
-		expect(load({ IAM_SERVICE_SMTP_PORT: "465" }).email.smtpSecure).toBe(true);
-		expect(load({ IAM_SERVICE_SMTP_PORT: "587" }).email.smtpSecure).toBe(false);
+		expect(load({ IAM_SERVICE_SMTP_PORT: "465" }).signIn.email.smtpSecure).toBe(true);
+		expect(load({ IAM_SERVICE_SMTP_PORT: "587" }).signIn.email.smtpSecure).toBe(false);
 	});
 
 	it("drops a trailing slash from the web app URL", () => {
-		expect(load({ IAM_SERVICE_WEB_APP_URL: "https://app.example.com/" }).email.webAppUrl).toBe("https://app.example.com");
+		expect(load({ IAM_SERVICE_WEB_APP_URL: "https://app.example.com/" }).signIn.email.webAppUrl).toBe("https://app.example.com");
 	});
 
 	it.each(["IAM_SERVICE_SMTP_USER", "IAM_SERVICE_SMTP_PASSWORD"])("refuses %s without the other half", (key) => {
@@ -46,15 +46,17 @@ describe("loadIamServiceConfig email settings", () => {
 	});
 
 	it("accepts a user and password together", () => {
-		const { email } = load({ IAM_SERVICE_SMTP_PASSWORD: "secret", IAM_SERVICE_SMTP_USER: "mailer" });
+		const { email } = load({ IAM_SERVICE_SMTP_PASSWORD: "secret", IAM_SERVICE_SMTP_USER: "mailer" }).signIn;
 
 		expect(email).toMatchObject({ smtpPassword: "secret", smtpUser: "mailer" });
 	});
 
 	it("needs Redis only while mail is on", () => {
-		expect(load().redisUri).toBe("redis://localhost:6379");
-		expect(load({ IAM_SERVICE_EMAIL_ENABLED: "false" })).toMatchObject({ email: { enabled: false }, redisUri: undefined });
-		expect(load({ IAM_SERVICE_EMAIL_ENABLED: "false", IAM_SERVICE_REDIS_URI: "" }).redisUri).toBeUndefined();
+		expect(load().signIn.redisUri).toBe("redis://localhost:6379");
+		expect(load({ IAM_SERVICE_EMAIL_ENABLED: "false" })).toMatchObject({
+			signIn: { email: { enabled: false }, redisUri: undefined },
+		});
+		expect(load({ IAM_SERVICE_EMAIL_ENABLED: "false", IAM_SERVICE_REDIS_URI: "" }).signIn.redisUri).toBeUndefined();
 		expect(() => load({ IAM_SERVICE_EMAIL_ENABLED: "true", IAM_SERVICE_REDIS_URI: "" })).toThrow(
 			"IAM_SERVICE_REDIS_URI is required"
 		);
@@ -70,7 +72,7 @@ describe("loadIamServiceConfig email settings", () => {
 		const production = { IAM_SERVICE_BASE_URL: "https://auth.example.com", NODE_ENV: "production" };
 
 		expect(() => load(production)).toThrow("IAM_SERVICE_WEB_APP_URL must be an https URL");
-		expect(load({ ...production, IAM_SERVICE_WEB_APP_URL: "https://app.example.com" }).email.webAppUrl).toBe(
+		expect(load({ ...production, IAM_SERVICE_WEB_APP_URL: "https://app.example.com" }).signIn.email.webAppUrl).toBe(
 			"https://app.example.com"
 		);
 	});

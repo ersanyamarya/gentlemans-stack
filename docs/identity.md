@@ -53,11 +53,11 @@ sent twice if the worker dies while sending.
 
 ## In the code
 
-- `services/iam-service/src/lib/auth.ts` sets up Better Auth, and `handlers/` holds the workspace procedures. The
+- `services/iam-service/src/lib/auth.ts` sets up Better Auth around the sign-in method in `src/lib/sign-in/`, and `handlers/` holds the workspace procedures. The
   [service README](../services/iam-service/README.md) lists every procedure, intent and server rule.
 - `models/workspace-model/src/workspace-model.ts` defines the roles and the intents each role may perform.
 - `domains/workspace-domain` stores workspaces, members and invitations. todo-service reads it only to find a member's role.
-- `services/iam-service/src/lib/email/` queues and sends the mails; `connectors/queue-connector` wraps BullMQ.
+- `services/iam-service/src/lib/sign-in/better-auth/email/` queues and sends the mails; `connectors/queue-connector` wraps BullMQ.
 - `libs/auth` holds the provider contract and `createAuthenticateMiddleware`; `libs/auth-iam` holds
   `createIamSessionAuthProvider` and `createRequireIntent`.
 - `scripts/checks/check-iam-boundary.mjs`, run by `pnpm check:iam-boundary`, fails when code outside iam-service names Better

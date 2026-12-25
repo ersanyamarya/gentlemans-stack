@@ -2,8 +2,8 @@ import { createHash } from "node:crypto";
 import { createMemoryRateLimitProvider } from "@gentlemans-stack/rate-limit/memory-rate-limit-provider";
 import { createRateLimiter } from "@gentlemans-stack/rate-limit/rate-limiter";
 import { describe, expect, it, vi } from "vitest";
-import { createAuthMailer, createDisabledAuthMailer } from "../src/lib/email/auth-mailer";
-import type { AuthMailInput } from "../src/lib/email/mails";
+import { createAuthMailer, createDisabledAuthMailer } from "../src/lib/sign-in/better-auth/email/auth-mailer";
+import type { AuthMailInput } from "../src/lib/sign-in/better-auth/email/mails";
 
 const WINDOW_MS = 900_000;
 const input: AuthMailInput = {

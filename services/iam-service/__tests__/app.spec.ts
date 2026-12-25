@@ -11,6 +11,7 @@ import { createConnection } from "mongoose";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { createIamAuth } from "../src/lib/auth";
 import { createIamServiceApp } from "../src/lib/create-app";
+import { createBetterAuthSignIn } from "../src/lib/sign-in/better-auth/method";
 
 const BASE_URL = "http://localhost:33001";
 const ORIGIN = "http://localhost:4200";
@@ -37,9 +38,9 @@ beforeAll(async () => {
 		cookieCacheSeconds: 60,
 		db: client.db("gentlemans-stack-test"),
 		logger: { info: () => undefined },
-		mailer: { send: sendMail },
 		secret: "test-secret-test-secret-test-secret-1234",
 		sessionExpiresDays: 7,
+		signIn: createBetterAuthSignIn({ appName: APP_NAME, baseURL: BASE_URL, mailer: { send: sendMail } }),
 		trustedOrigins: [ORIGIN],
 	});
 	app = createIamServiceApp({
@@ -280,9 +281,9 @@ describe("iam-service HTTP service", () => {
 			cookieDomain: "example.com",
 			db: client.db("gentlemans-stack-test"),
 			logger: { info: () => undefined },
-			mailer: { send: () => undefined },
 			secret: "test-secret-test-secret-test-secret-1234",
 			sessionExpiresDays: 7,
+			signIn: createBetterAuthSignIn({ appName: APP_NAME, baseURL: BASE_URL, mailer: { send: () => undefined } }),
 			trustedOrigins: [ORIGIN],
 			trustedProxies: ["10.0.0.0/8"],
 		});

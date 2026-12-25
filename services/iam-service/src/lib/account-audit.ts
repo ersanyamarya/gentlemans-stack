@@ -4,16 +4,6 @@ import type { AuditAction, AuditEventInput } from "@gentlemans-stack/audit-model
 import { getTraceContext } from "@gentlemans-stack/observability";
 import { createAuthMiddleware } from "better-auth/api";
 
-/** Paths that end in a new session for the person signing in (password, social, passkey, or a second factor). */
-const SIGN_IN_PATHS = new Set([
-	"/callback/:id",
-	"/passkey/verify-authentication",
-	"/sign-in/email",
-	"/sign-in/social",
-	"/two-factor/verify-backup-code",
-	"/two-factor/verify-otp",
-	"/two-factor/verify-totp",
-]);
 const SESSION_REVOKE_PATHS = new Set(["/revoke-other-sessions", "/revoke-session", "/revoke-sessions"]);
 const SERVICE = "iam-service";
 const MAX_USER_AGENT_LENGTH = 200;
@@ -24,6 +14,8 @@ export type AccountAuditState = {
 	/** A session was created by this request. */
 	hasNewSession: boolean;
 	path: string;
+	/** The sign-in method's endpoints that end in a new session. */
+	signInPaths: readonly string[];
 	/** The signed-in user's two-factor flag as it was when the request arrived. */
 	twoFactorWasEnabled: boolean;
 };
@@ -36,6 +28,7 @@ export const resolveAccountAction = ({
 	failed,
 	hasNewSession,
 	path,
+	signInPaths,
 	twoFactorWasEnabled,
 }: AccountAuditState): AuditAction | undefined => {
 	if (failed) {
@@ -51,7 +44,7 @@ export const resolveAccountAction = ({
 	if (path === "/two-factor/verify-totp" && !twoFactorWasEnabled && !hasNewSession) {
 		return "two_factor_enabled";
 	}
-	if (hasNewSession && SIGN_IN_PATHS.has(path)) {
+	if (hasNewSession && signInPaths.includes(path)) {
 		return "signed_in";
 	}
 	if (path === "/change-password") {
@@ -86,6 +79,7 @@ const resolveParties = <User>(action: AuditAction | undefined, sessionUser: User
 export type AccountAuditDeps = {
 	auditRepository: { record: (event: AuditEventInput) => Promise<unknown> };
 	logger: { error: (event: { message: string; [key: string]: unknown }) => void };
+	signInPaths: readonly string[];
 };
 
 /**
@@ -93,13 +87,14 @@ export type AccountAuditDeps = {
  * They belong to the user, not to a workspace, so there is no `workspaceId`. Best effort: a failed write is logged and the
  * request is unaffected. For impersonation the actor is the admin and the target is the impersonated user.
  */
-export const createAccountAuditHook = ({ auditRepository, logger }: AccountAuditDeps) =>
+export const createAccountAuditHook = ({ auditRepository, logger, signInPaths }: AccountAuditDeps) =>
 	createAuthMiddleware(async (ctx) => {
 		const sessionUser = ctx.context.session?.user;
 		const action = resolveAccountAction({
 			failed: ctx.context.returned instanceof Error,
 			hasNewSession: Boolean(ctx.context.newSession),
 			path: ctx.path,
+			signInPaths,
 			twoFactorWasEnabled: Boolean((sessionUser as { twoFactorEnabled?: boolean } | undefined)?.twoFactorEnabled),
 		});
 		const { target, user } = resolveParties(action, sessionUser, ctx.context.newSession?.user);
