@@ -37,7 +37,7 @@ second proxy they see the wrong address.
 ## In the code
 
 - The `platforms` zone in `.fallowrc.json` sets what a platform may import, and no core zone may import it.
-  `fallow architecture --boundaries` fails on a breach.
+  `fallow architecture --only-rules boundaries` fails on a breach.
 - `deployable-service --platform=gcp --deploy=cloud-run` wires a service to both packages (see [generators](generators.md)).
 - The [Cloud Run README](../platforms/gcp/cloud-run/README.md) covers deploying.
 

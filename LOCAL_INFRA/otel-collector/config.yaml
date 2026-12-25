@@ -88,25 +88,28 @@ processors:
   # totals, so they are added up here. Services already send totals, which pass through. A total unused for a day is dropped.
   delta_to_cumulative:
     max_stale: 24h
-  batch: {}
 
 exporters:
   otlp_http/lgtm:
     endpoint: http://lgtm:4318
+    # Batching happens in the exporter's queue; the `batch` processor is deprecated.
+    sending_queue:
+      batch:
+        enabled: true
 
 service:
   pipelines:
     logs:
       receivers: [otlp]
-      processors: [memory_limiter, transform/redact, batch]
+      processors: [memory_limiter, transform/redact]
       exporters: [otlp_http/lgtm]
     metrics:
       receivers: [otlp, redis, mongodb]
-      processors: [memory_limiter, delta_to_cumulative, batch]
+      processors: [memory_limiter, delta_to_cumulative]
       exporters: [otlp_http/lgtm]
     traces:
       receivers: [otlp]
-      processors: [memory_limiter, transform/redact, batch]
+      processors: [memory_limiter, transform/redact]
       exporters: [otlp_http/lgtm]
 
 # --- Other backends: replace `otlp_http/lgtm` in the pipelines with one of these. -------------------------------------------

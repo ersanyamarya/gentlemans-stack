@@ -4,6 +4,14 @@ What each release of the stack contains, newest first; the text under a version 
 format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/). Every publishable package keeps its own
 `CHANGELOG.md` and is published only when it has an entry for the release version (see [docs/ci-cd.md](docs/ci-cd.md#releasing)).
 
+## Unreleased
+
+### Changed
+
+- Dependencies updated, including `fallow` 4 and `nodemailer` 11. `pnpm check:layers` now runs `fallow architecture --only-rules boundaries`.
+- The local OpenTelemetry Collector batches in the exporter; its `batch` processor is deprecated.
+- Local MongoDB is 8.0. An existing volume keeps its data and its 7.0 compatibility level.
+
 ## 1.2.0 (2026-12-22)
 
 ### Added

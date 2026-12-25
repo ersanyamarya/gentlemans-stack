@@ -38,7 +38,7 @@ data, and only a service sees both. Two folders sit outside the stack of layers.
 ## In the code
 
 - `.fallowrc.json` names a zone for each layer and the zones it may import. `boundary-violation` is `error`.
-- `fallow architecture --boundaries` fails on any import that breaks a rule. `pnpm check:layers`
+- `fallow architecture --only-rules boundaries` fails on any import that breaks a rule. `pnpm check:layers`
   runs it, as part of `pnpm verify`, so the pre-push hook and CI fail on a breach.
 - fallow ignores the imports of a file that is in no zone, so a new folder under `libs/` is unchecked until it is listed.
 - The worked example runs through every layer: `models/todo-model`, `contracts/todo-contracts`, `domains/todo-domain`,
