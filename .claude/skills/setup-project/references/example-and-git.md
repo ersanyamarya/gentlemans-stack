@@ -11,8 +11,9 @@ point a generator at it and diff against it. Several repo skills and docs name i
   (`todo-model`, `todo-contracts`, `todo-domain`, `todo-service`) keep their names as the example resource. Delete them
   later, once the first real feature exists.
 - **Drop:** `--drop-example` removes every top-level `<layer>/todo-*` project found at run time, then lists `exampleRefs`
-  (lines that still name a removed project). Expect dozens, mostly in `.claude/skills/*`, `docs/*` and `.claude/launch.json`.
-  Each needs a human decision: point the skill at a new example, or delete the line. Typecheck will not catch prose.
+  (lines that still name a removed project). It edits `README.md` and `docs/backlog.md` itself; expect the rest mostly in
+  `docs/*` and `.claude/launch.json`. Each needs a human decision: point it at a new example, or delete the line. Typecheck
+  will not catch prose.
 - Dropping a service also drops what it wired into (route table, compose, CI). Run `pnpm nx run-many -t typecheck,test`
   and `pnpm verify` after, and fix what breaks before reporting done.
 

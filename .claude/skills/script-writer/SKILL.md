@@ -13,7 +13,7 @@ user-invocable: true
 
 ## Procedure
 
-> Before writing any code, apply the implementation checklist in [CLAUDE.md](../../../CLAUDE.md): YAGNI → reuse what exists → stdlib → native platform feature → installed dependency → one line → only then the minimum that works.
+> Before writing any code, apply the implementation checklist in [AGENTS.md](../../../AGENTS.md#implementation-principles): YAGNI → reuse what exists → stdlib → native platform feature → installed dependency → one line → only then the minimum that works.
 
 This repo is Node-only for tooling scripts: zero bash, no shared shell helpers, no shell signal traps or `awk`-based help parsing. Every script is a plain ES module (`.mjs`) run directly with `node scripts/<group>/<name>.mjs`. The one shared module is [scripts/lib/help.mjs](../../../scripts/lib/help.mjs) (`isHelpRequested`/`printHelp`) — reuse it for `--help`, don't reimplement it per script.
 
