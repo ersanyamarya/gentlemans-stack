@@ -158,7 +158,7 @@ let a project choose.
 
 ### Workspaces follow-ups (not started)
 
-- Invites: send the invite by mail instead of a link to copy, and require a verified email on accept.
+- Invites: send the invite by mail instead of a link to copy.
 - Cache tags in todo-service are per service (`todo`), because contract meta is static; a write clears every
   workspace's cached list.
 

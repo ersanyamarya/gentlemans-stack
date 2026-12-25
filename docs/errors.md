@@ -27,7 +27,7 @@ failure, such as a database message or a stack, goes to the log with the request
 | `INPUT_VALIDATION_ERROR` | 400 | The input fails its schema; `data.issues` lists why |
 | `SYNTAX_ERROR` | 400 | The body is not JSON |
 | `USER_UNAUTHENTICATED` | 401 | No valid session or token |
-| `USER_UNAUTHORIZED` | 403 | The caller's role does not allow the intent |
+| `USER_UNAUTHORIZED` | 403 | The caller's role does not allow the intent, the invite is for another address (`email_mismatch`), or the caller's address is not verified yet (`email_unverified`) |
 | `RESOURCE_NOT_FOUND` | 404 | The thing asked for does not exist for this caller |
 | `RESOURCE_CONFLICT` | 409 | The change clashes with current state, such as removing the last owner |
 | `RATE_LIMIT_EXCEEDED` | 429 | Too many calls from one client |

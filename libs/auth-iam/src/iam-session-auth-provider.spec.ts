@@ -9,7 +9,7 @@ const URL = "http://iam.test/api/auth/get-session";
 const SESSION_URL = `${URL}?disableCookieCache=true`;
 const COOKIE = "better-auth.session_token=cookie-secret-123";
 const BEARER = "bearer-secret-456";
-const USER = { email: "ada@example.com", id: "user-1", image: null, name: "Ada", role: "admin" };
+const USER = { email: "ada@example.com", emailVerified: true, id: "user-1", image: null, name: "Ada", role: "admin" };
 
 const createLogger = () => ({
 	error: vi.fn<IamSessionLogger["error"]>(),
@@ -90,10 +90,18 @@ describe("createIamSessionAuthProvider", () => {
 		const principal = await createProvider(createFetch()).verifyToken(COOKIE, createRequest({ cookie: COOKIE }));
 
 		expect(principal).toEqual({
-			claims: { email: "ada@example.com", image: undefined, name: "Ada" },
+			claims: { email: "ada@example.com", emailVerified: true, image: undefined, name: "Ada" },
 			id: "user-1",
 			roles: ["admin"],
 		});
+	});
+
+	it("reports an unverified address as unverified", async () => {
+		const fetch = createFetch(respond(200, { session: {}, user: { ...USER, emailVerified: false } }));
+
+		const principal = await createProvider(fetch).verifyToken(COOKIE, createRequest({ cookie: COOKIE }));
+
+		expect(principal?.claims).toMatchObject({ emailVerified: false });
 	});
 
 	it.each([

@@ -207,6 +207,8 @@
   "invite_joined": "Du bist {workspace} beigetreten.",
   "invite_mismatch_description": "Sie wurde an eine andere E-Mail-Adresse gesendet als die, mit der du angemeldet bist. Melde dich ab und mit der eingeladenen Adresse an.",
   "invite_mismatch_title": "Diese Einladung gilt für ein anderes Konto",
+  "invite_unverified_description": "Diese Einladung gilt für Ihre Adresse. Bestätigen Sie zuerst die Adresse: Öffnen Sie den Bestätigungslink in Ihrem Postfach und rufen Sie diese Einladung danach erneut auf.",
+  "invite_unverified_title": "Bestätigen Sie zuerst Ihre E-Mail-Adresse",
   "invite_pending": "Du wurdest zu {workspace} als {role} eingeladen.",
   "invite_pending_title": "Offene Einladungen",
   "invite_ready_description": "Du wurdest zu einem Arbeitsbereich eingeladen. Tritt bei, um seine Aufgaben und Mitglieder zu sehen.",

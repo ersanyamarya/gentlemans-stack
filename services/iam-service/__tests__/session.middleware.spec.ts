@@ -85,11 +85,18 @@ describe("createSessionMiddleware", () => {
 		const context = createContext({ cookie });
 
 		await expect(authenticate(context)).resolves.toEqual({
-			claims: { email: "cookie@example.com", image: undefined, name: "Person" },
+			claims: { email: "cookie@example.com", emailVerified: false, image: undefined, name: "Person" },
 			id,
 			roles: ["user"],
 		});
 		expect(context.logger.setUser).toHaveBeenCalledWith(id);
+	});
+
+	it("reports whether the caller's address is verified", async () => {
+		const { cookie, id } = await signUp("verified-claim@example.com");
+		await (await auth.$context).internalAdapter.updateUser(id, { emailVerified: true });
+
+		await expect(authenticate(createContext({ cookie }))).resolves.toMatchObject({ claims: { emailVerified: true } });
 	});
 
 	it("resolves a bearer session through the bearer plugin", async () => {

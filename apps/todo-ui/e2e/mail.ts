@@ -1,4 +1,4 @@
-import type { APIRequestContext } from "@playwright/test";
+import type { APIRequestContext, Page } from "@playwright/test";
 import { expect } from "@playwright/test";
 
 /** Mailpit's web port (LOCAL_INFRA), which also serves its HTTP API. */
@@ -32,4 +32,12 @@ export const mailedLink = async ({ api, subject, to }: { api: APIRequestContext;
 		throw new Error(`The "${subject}" mail has no link with a token.`);
 	}
 	return link;
+};
+
+/** Confirms the signed-in person's address the way a person does: the link in the sign-up mail, then the button. */
+export const confirmEmail = async ({ email, page }: { email: string; page: Page }) => {
+	await page.goto(await mailedLink({ api: page.context().request, subject: "Confirm your email", to: email }));
+	await page.waitForLoadState("networkidle");
+	await page.getByRole("button", { name: "Confirm my email" }).click();
+	await expect(page.getByRole("status")).toHaveText("Your email is confirmed.");
 };

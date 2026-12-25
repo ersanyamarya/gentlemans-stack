@@ -184,6 +184,7 @@ describe("workspace audit rows", () => {
 	it("records an accepted invite in the workspace feed, joined with the member", async () => {
 		const owner = await signUp("owner");
 		const invitee = await signUp("invitee");
+		await (await auth.$context).internalAdapter.updateUser(invitee.id, { emailVerified: true });
 		const workspaceId = await seed(owner);
 		const email = (await auth.api.getSession({ headers: new Headers({ cookie: invitee.cookie }) }))?.user.email ?? "";
 		const invite = await json(await request(owner, "POST", `/workspaces/${workspaceId}/invitations`, { email, role: "member" }));

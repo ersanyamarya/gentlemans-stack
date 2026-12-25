@@ -23,6 +23,8 @@ export type IamSessionRequestContext = {
 /** The profile fields of the IAM user, carried on the principal. */
 export type IamSessionClaims = {
 	email: string | undefined;
+	/** Whether IAM has verified the email address. Only a verified address may accept an invitation. */
+	emailVerified: boolean;
 	image: string | undefined;
 	name: string | undefined;
 };
@@ -54,7 +56,7 @@ type ForwardedCredential = { headers: Record<string, string>; key: string };
 
 type CacheEntry = { expiresAt: number; principal: Principal<IamSessionClaims> };
 
-type IamUser = { email?: unknown; id?: unknown; image?: unknown; name?: unknown; role?: unknown };
+type IamUser = { email?: unknown; emailVerified?: unknown; id?: unknown; image?: unknown; name?: unknown; role?: unknown };
 
 /** Better Auth answers a cookie request from its signed cache for minutes; a service must see a ban or revocation at once. */
 const withoutCookieCache = (url: string): string => {
@@ -92,7 +94,12 @@ const toRoles = (role: unknown): string[] =>
 		: [];
 
 const toPrincipal = (user: IamUser & { id: string }): Principal<IamSessionClaims> => ({
-	claims: { email: optionalString(user.email), image: optionalString(user.image), name: optionalString(user.name) },
+	claims: {
+		email: optionalString(user.email),
+		emailVerified: user.emailVerified === true,
+		image: optionalString(user.image),
+		name: optionalString(user.name),
+	},
 	id: user.id,
 	roles: toRoles(user.role),
 });

@@ -207,6 +207,8 @@
   "invite_joined": "You joined {workspace}.",
   "invite_mismatch_description": "It was sent to a different email than the one you are signed in with. Sign out and sign in with the invited address.",
   "invite_mismatch_title": "This invite is for another account",
+  "invite_unverified_description": "This invite is for your address. Confirm the address first: open the confirmation link in your mail, then open this invite again.",
+  "invite_unverified_title": "Confirm your email first",
   "invite_pending": "You are invited to {workspace} as {role}.",
   "invite_pending_title": "Pending invitations",
   "invite_ready_description": "You were invited to a workspace. Join it to see its todos and members.",

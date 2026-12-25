@@ -82,7 +82,12 @@ export const createSessionMiddleware = <TContext extends SessionMiddlewareContex
 		}
 
 		const principal: Principal<IamSessionClaims> = {
-			claims: { email: user.email, image: user.image ?? undefined, name: user.name ?? undefined },
+			claims: {
+				email: user.email,
+				emailVerified: user.emailVerified === true,
+				image: user.image ?? undefined,
+				name: user.name ?? undefined,
+			},
 			id: user.id,
 			roles: toRoles(user.role),
 		};

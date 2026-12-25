@@ -19,6 +19,11 @@ const hashToken = (token: string) => createHash("sha256").update(token).digest("
 
 const notFound = (resource: string) => new AppError("RESOURCE_NOT_FOUND", { resource });
 
+/** An unverified address can be typed by anyone, so it may not accept an invite that names it. */
+const isVerified = (context: { principal: { claims: { emailVerified: boolean } } }) => context.principal.claims.emailVerified;
+
+const unverified = () => new AppError("USER_UNAUTHORIZED", { cause: "email_unverified" });
+
 /** The audit hook for an accepted invite: the row joins the accept transaction, so it exists exactly when the member joined. */
 const recordAccepted =
 	(context: { audit: { record: (options: AuditRecordOptions) => Promise<unknown> } }): MemberAuditHook =>
@@ -68,8 +73,11 @@ export const createInvitationHandlers = ({
 	};
 
 	return {
-		accept: open.invitations.accept.handler(async ({ context, input }) =>
-			joinedWorkspace(
+		accept: open.invitations.accept.handler(async ({ context, input }) => {
+			if (!isVerified(context)) {
+				throw unverified();
+			}
+			return joinedWorkspace(
 				await invitationRepository.acceptInvitation({
 					audit: recordAccepted(context),
 					email: context.principal.claims.email,
@@ -77,11 +85,14 @@ export const createInvitationHandlers = ({
 					tokenHash: hashToken(input.token),
 					userId: callerId(context),
 				})
-			)
-		),
+			);
+		}),
 
-		acceptMine: open.invitations.acceptMine.handler(async ({ context, input }) =>
-			joinedWorkspace(
+		acceptMine: open.invitations.acceptMine.handler(async ({ context, input }) => {
+			if (!isVerified(context)) {
+				throw unverified();
+			}
+			return joinedWorkspace(
 				await invitationRepository.acceptInvitation({
 					audit: recordAccepted(context),
 					email: context.principal.claims.email,
@@ -89,8 +100,8 @@ export const createInvitationHandlers = ({
 					now: new Date(),
 					userId: callerId(context),
 				})
-			)
-		),
+			);
+		}),
 
 		create: guarded.invitations.create.handler(async ({ context, input }) => {
 			const token = randomBytes(32).toString("base64url");
@@ -110,6 +121,10 @@ export const createInvitationHandlers = ({
 		),
 
 		listMine: open.invitations.listMine.handler(async ({ context }) => {
+			// Nothing is listed until the address is verified: an unverified person sees no invite, and so cannot learn one exists.
+			if (!isVerified(context)) {
+				return [];
+			}
 			const invitations = await invitationRepository.listForEmail({
 				email: context.principal.claims.email,
 				now: new Date(),

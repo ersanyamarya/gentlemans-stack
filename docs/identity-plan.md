@@ -152,9 +152,9 @@ an invite.
 
 | Done | Task | Model |
 |---|---|---|
-| [ ] | Add `emailVerified` to `IamSessionClaims`, filled by `session.middleware.ts` and by `createIamSessionAuthProvider`. `invitations.accept` and `acceptMine` refuse an unverified caller with a new `email_unverified` cause in `models/app-error-model`, and `listMine` returns an empty list. Specs cover both states. | claude-agent/sonnet |
-| [ ] | Show the new refusal in todo-ui with a "verify your email" message, and update the invite e2e specs to verify the invitee through Mailpit. | claude-agent/sonnet |
-| [ ] | Update the iam-service README, `docs/errors.md` and `docs/identity.md`, including that invites need working mail with Better Auth. Remove the finished half of the invites bullet in `docs/backlog.md`. | claude-agent/haiku |
+| [x] | Add `emailVerified` to `IamSessionClaims`, filled by `session.middleware.ts` and by `createIamSessionAuthProvider`. `invitations.accept` and `acceptMine` refuse an unverified caller with a new `email_unverified` cause in `models/app-error-model`, and `listMine` returns an empty list. Specs cover both states. | claude-agent/sonnet |
+| [x] | Show the new refusal in todo-ui with a "verify your email" message, and update the invite e2e specs to verify the invitee through Mailpit. | claude-agent/sonnet |
+| [x] | Update the iam-service README, `docs/errors.md` and `docs/identity.md`, including that invites need working mail with Better Auth. Remove the finished half of the invites bullet in `docs/backlog.md`. | claude-agent/haiku |
 
 ## Phase 3: Firebase sign-in on iOS and Android
 
@@ -288,3 +288,4 @@ None.
 | 2026-12-25 | For the README task: deleting a Firebase user must also remove the Better Auth user, or a later owner of that address gets the old account. `checkRevoked` needs real credentials; verify the exact role first. |
 | 2026-12-25 | For phase 3: when Firebase or the credentials are down, the plugin answers 401, not 503, so the app must not sign the person out on a 401 from the sign-in endpoints. |
 | 2026-12-25 | Phase 1 done. With the index line set to Firebase, both built services ran against the emulator: an owner created a workspace and a todo with the bearer token, and a viewer got 403. |
+| 2026-12-25 | Phase 2: the check is in the `accept` and `acceptMine` handlers, before the repository is called, so a refused accept never uses the invite. `listMine` returns nothing for an unverified address, so it cannot show that an invite exists. The flag is `emailVerified` on the claims, from Better Auth's `user.emailVerified` (or the token's `email_verified` once Firebase is active). |
