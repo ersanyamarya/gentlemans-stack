@@ -2,7 +2,7 @@ import { createQueueConnector } from "@gentlemans-stack/queue-connector";
 import type { RateLimiter } from "@gentlemans-stack/rate-limit/rate-limit-provider";
 import { createSMTPEmailConnector } from "@gentlemans-stack/smtp-email-connector";
 import type { log } from "evlog";
-import type { StartedSignIn } from "../types";
+import type { StartedSignIn, StartSignInParams } from "../types";
 import type { loadSignInConfig } from "./config";
 import { authMailQueue, createAuthMailJob } from "./email/auth-mail-job";
 import { createAuthMailer, createDisabledAuthMailer } from "./email/auth-mailer";
@@ -66,15 +66,13 @@ const startAuthMail = async ({ email, logger, rateLimiter, redisUri }: StartAuth
 	};
 };
 
-type StartSignInParams = {
-	appName: string;
-	baseURL: string;
-	config: ReturnType<typeof loadSignInConfig>;
-	logger: typeof log;
-	rateLimiter: RateLimiter;
-};
-
-export const startSignIn = async ({ appName, baseURL, config, logger, rateLimiter }: StartSignInParams) => {
+export const startSignIn = async ({
+	appName,
+	baseURL,
+	config,
+	logger,
+	rateLimiter,
+}: StartSignInParams<ReturnType<typeof loadSignInConfig>>) => {
 	const { discordClientId, discordClientSecret, githubClientId, githubClientSecret, redisUri } = config;
 	const mail = redisUri
 		? await startAuthMail({ email: config.email, logger, rateLimiter, redisUri })

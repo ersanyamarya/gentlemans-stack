@@ -1,7 +1,7 @@
 import { createQueueConnector } from "@gentlemans-stack/queue-connector";
 import { createSMTPEmailConnector } from "@gentlemans-stack/smtp-email-connector";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { startSignIn } from "../src/lib/sign-in";
+import { startSignIn } from "../src/lib/sign-in/better-auth";
 
 vi.mock("@gentlemans-stack/queue-connector", () => ({ createQueueConnector: vi.fn() }));
 vi.mock("@gentlemans-stack/smtp-email-connector", () => ({ createSMTPEmailConnector: vi.fn() }));
