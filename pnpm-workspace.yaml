@@ -64,6 +64,7 @@ catalog:
   # Backend runtime
   "@better-auth/passkey": ^1.7.32
   better-auth: ^1.7.32
+  better-auth-firebase-auth: 2.2.4
   bullmq: ^6.9.1
   hono: ^5.0.5
   qrcode.react: ^4.2.0
