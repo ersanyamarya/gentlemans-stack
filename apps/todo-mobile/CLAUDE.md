@@ -11,6 +11,8 @@ package `todo_mobile`, Android `applicationId` / iOS bundle id prefix `com.gentl
 - **Base URLs** come from `--dart-define`, then `env/.env` (gitignored; template `env/.env.example`), then the local
   fallback, all in `ApiConfig`. Never hardcode a URL elsewhere, and keep `env/` a folder asset: a missing `.env` listed as
   a file asset breaks `flutter test` and every build.
+- **Running on a device or emulator:** pass `IAM_BASE_URL` and `TODO_BASE_URL` with `--dart-define` every time, with the host
+  for that platform (README, "Pass the URLs for the platform you run on"). Do not rely on or edit `env/.env` for it.
 - **Auth:** the session token lives only in `TokenStore` and the auth interceptor; never log it, put it in an exception
   message or show it. Screens get `AuthController` and the generated clients through the router, not globals.
 - **Theme:** colors, radii, text styles and motion come from `lib/core/theme/`. `app_tokens.g.dart` and `assets/fonts/` are generated from
