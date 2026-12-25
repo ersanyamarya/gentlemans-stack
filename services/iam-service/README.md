@@ -88,6 +88,89 @@ Better Auth 1.7.x is mounted at `/api/auth/*` through the `mounts` option of `se
 - Better Auth writes its collections (`user`, `session`, `account` and `verification`) into the shared `gentlemans-stack` database, next to the service's own. Only this service writes them.
 - The adapter receives both `client` and `db` (`mongodbAdapter(db, { client })`), so Better Auth's multi-document writes run in transactions. This requires a replica set in every environment: local infra runs one (see [LOCAL_INFRA](../../LOCAL_INFRA/README.md#replica-set)), and production must be a replica set or Atlas.
 
+## Firebase sign-in
+
+Firebase sign-in is built but not active. The active method is Better Auth. To switch, change the one export line in
+`src/lib/sign-in/index.ts` from `./better-auth` to `./firebase`. The Firebase code is in `src/lib/sign-in/firebase/`. It uses
+`better-auth-firebase-auth` 2.2.4 and `firebase-admin`. Both are pinned in the catalog of `pnpm-workspace.yaml`. The plugin's
+risk and fallback are in [stack-backend](../../docs/stack-backend.md#firebase-sign-in).
+
+### Project and credentials
+
+1. Set `IAM_SERVICE_FIREBASE_PROJECT_ID` to the Firebase project id. It is required only when Firebase is the active method.
+2. Outside Google Cloud, set `GOOGLE_APPLICATION_CREDENTIALS` to the path of a service account key file. `firebase-admin` reads it
+   through Google's application default credentials. Keep the key file out of the repository.
+3. Give that service account the `firebaseauth.users.get` permission in the project. Sign-in checks revocation and calls
+   `getUser`, and both call Firebase, so a deployed service needs real credentials. Grant a role that includes the
+   permission.
+
+### Emulator
+
+1. Run `pnpm infra:firebase`. It starts Auth on `127.0.0.1:9099`, the emulator web page on port 4000, and uses the project
+   `demo-gentlemans-stack`.
+2. Set `FIREBASE_AUTH_EMULATOR_HOST=127.0.0.1:9099` before you run the service or its specs.
+
+The emulator accepts unsigned tokens, and the service logs a warning when it starts with the variable set. The service refuses
+to start with it when `NODE_ENV=production`. Another project's emulator on ports 9099 or 4000 clashes with this one.
+
+The specs are `__tests__/firebase-sign-in.spec.ts` and `__tests__/firebase-app.spec.ts`. Without the variable they are skipped.
+CI does not set it, so CI does not run them yet. Run them with `pnpm nx run iam-service:test`.
+
+### Who can sign in
+
+- Only a Firebase ID token from the `password` (email), `google.com` or `apple.com` provider, with a verified email, becomes a
+  session. Other tokens are refused.
+- Email sign-in is `POST /api/auth/firebase-auth/sign-in-with-email`. Google and Apple sign-in are both
+  `POST /api/auth/firebase-auth/sign-in-with-google`.
+- Each endpoint accepts 10 sign-ins a minute per client IP.
+- Better Auth's own sign-up, password, password reset, email change, verification, social link and account deletion routes are
+  off. Firebase sends the verification and reset mails.
+
+### First admin
+
+1. Sign in once through the app. This creates the person's `user` document with role `user`. Sign-up never grants a role.
+2. Set `role` to `admin` on that document in the `user` collection. Use the database named by
+   `IAM_SERVICE_AUTH_DATABASE_NAME`, or the shared database when it is unset.
+
+### Blocking a person
+
+1. Ban the person in Better Auth as an admin: `POST /api/auth/admin/ban-user`. The ban deletes their sessions and refuses new ones.
+   Ban first. Disabling the user in Firebase only stops their next sign-in.
+2. Optional: disable the user in Firebase too.
+
+How fast the ban takes effect: workspace calls and bearer requests read the session from the database on each call, so the ban
+applies at once. A browser cookie session can stay valid for up to `IAM_SERVICE_SESSION_COOKIE_CACHE_SECONDS`, 300 by default.
+todo-service keeps its answer about a session for up to 60 seconds (`TODO_SERVICE_IAM_SESSION_CACHE_TTL_MS`).
+
+### Deleting a person
+
+Deleting a Firebase user does not delete the Better Auth user. Delete that user too with `POST /api/auth/admin/remove-user`.
+Otherwise the next person who gets that email address and signs in is linked to the old account.
+
+### What a password reset does
+
+Firebase sends the reset mail and changes the password. Firebase then moves the user's `tokensValidAfterTime`. At that person's
+next sign-in, iam-service ends the sessions created before that time. The new session is not ended. Until the person signs in
+again, their old sessions stay valid. Password changes and resets made in Firebase are not in the audit feed.
+
+### Sign-in refused with 409
+
+A sign-in gets 409 `EMAIL_IN_USE` when a new Firebase user would be linked to an existing person by email, and that person's
+earlier Firebase account now has another address. The check compares the earlier account's current address with the token's
+address. The code has no operator action that clears this. `POST /api/auth/unlink-account` is off. The link is the `account`
+row with `providerId` `firebase` and `accountId` set to the earlier Firebase uid.
+
+### Updating the plugin
+
+1. Change the `better-auth-firebase-auth` version in `pnpm-workspace.yaml` by hand. It is pinned to `2.2.4`.
+2. Read the source diff between the old and new versions.
+3. Run the emulator specs (see Emulator).
+4. Do the same when `better-auth` changes its minor version, because the plugin uses Better Auth's internals.
+
+If the plugin is abandoned or breaks, replace it with a small Better Auth plugin of our own. Keep the same paths,
+`/firebase-auth/sign-in-with-email` and `/firebase-auth/sign-in-with-google`, and the same `account` rows (`providerId`
+`firebase`, `accountId` the Firebase uid). The app and the data then stay the same.
+
 ## Run locally
 
 Run `pnpm infra:up`, then the `serve` target with the variables from Configuration set in the root `.env`.
@@ -129,6 +212,7 @@ Add these values to the repository root `.env`.
 | `IAM_SERVICE_API_ADDRESS` | required | Externally advertised service address. |
 | `IAM_SERVICE_API_HOST` | `0.0.0.0` | Listener host. |
 | `IAM_SERVICE_API_PORT` | `33001` | Listener port. |
+| `IAM_SERVICE_FIREBASE_PROJECT_ID` | required only with Firebase sign-in | Firebase project id. Read only when Firebase is the active sign-in method (see [Firebase sign-in](#firebase-sign-in)). |
 
 `LOG_LEVEL` and `NODE_ENV` are shared logging/runtime configuration.
 
