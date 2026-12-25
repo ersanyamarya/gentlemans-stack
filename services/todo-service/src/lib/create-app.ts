@@ -2,11 +2,13 @@ import { AppError } from "@gentlemans-stack/app-errors";
 import type { AuditDomainRepository } from "@gentlemans-stack/audit-domain";
 import { createAuditMiddleware } from "@gentlemans-stack/audit-domain";
 import type { AuthProvider, Principal } from "@gentlemans-stack/auth";
-import { createAuthenticateMiddleware, createRequireIntent } from "@gentlemans-stack/auth";
+import { createAuthenticateMiddleware } from "@gentlemans-stack/auth";
+import { createRequireIntent } from "@gentlemans-stack/auth-iam";
 import { createCacheMiddleware } from "@gentlemans-stack/cache/cache.middleware";
 import type { CacheStore } from "@gentlemans-stack/cache/cache-store";
 import { createIdempotencyMiddleware } from "@gentlemans-stack/idempotency/idempotency.middleware";
 import type { IdempotencyStore } from "@gentlemans-stack/idempotency/idempotency-store";
+import { createMetrics } from "@gentlemans-stack/observability";
 import { createSpanMiddleware } from "@gentlemans-stack/observability/orpc-middleware";
 import type { RateLimiter } from "@gentlemans-stack/rate-limit/rate-limit-provider";
 import { createClientIpRateLimitMiddleware } from "@gentlemans-stack/server-setup/client-ip-rate-limit";
@@ -58,7 +60,12 @@ export const createTodoServiceApp = ({
 	serviceName,
 	serviceVersion,
 }: CreateTodoServiceAppParams) => {
-	const authenticate = createAuthenticateMiddleware<RequestContext, unknown>(authProvider);
+	const { authFailures } = createMetrics();
+	// Prometheus cannot see a series' first value as an increase, so start at zero and the first event counts.
+	authFailures.add(0);
+	const authenticate = createAuthenticateMiddleware<RequestContext, unknown>(authProvider, {
+		onFailure: () => authFailures.add(1),
+	});
 	const requireIntent = createRequireIntent<AuthenticatedContext, WorkspaceIntent, WorkspaceRole>({
 		isIntentAllowed: isRoleAllowed,
 		resolveRole: ({ userId, workspaceId }) => resolveRole({ userId, workspaceId }),

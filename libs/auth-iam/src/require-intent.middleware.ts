@@ -1,6 +1,6 @@
 import { AppError } from "@gentlemans-stack/app-errors";
+import type { Principal } from "@gentlemans-stack/auth";
 import { os } from "@orpc/server";
-import type { Principal } from "./provider";
 
 /** Procedure metadata `createRequireIntent` reads: the intent a caller's workspace role must allow. */
 export type IntentMeta<TIntent extends string = string> = Readonly<{

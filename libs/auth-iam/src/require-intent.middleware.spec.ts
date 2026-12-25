@@ -1,7 +1,7 @@
+import type { Principal } from "@gentlemans-stack/auth";
 import { call, os } from "@orpc/server";
 import type { Mock } from "vitest";
 import { describe, expect, it, vi } from "vitest";
-import type { Principal } from "./provider";
 import type { IntentMeta } from "./require-intent.middleware";
 import { createRequireIntent } from "./require-intent.middleware";
 

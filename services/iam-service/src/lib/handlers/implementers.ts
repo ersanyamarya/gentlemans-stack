@@ -1,7 +1,8 @@
 import type { AuditDomainRepository } from "@gentlemans-stack/audit-domain";
 import { createAuditMiddleware } from "@gentlemans-stack/audit-domain";
-import type { IamSessionClaims, Principal } from "@gentlemans-stack/auth";
-import { createRequireIntent } from "@gentlemans-stack/auth";
+import type { Principal } from "@gentlemans-stack/auth";
+import type { IamSessionClaims } from "@gentlemans-stack/auth-iam";
+import { createRequireIntent } from "@gentlemans-stack/auth-iam";
 import { createSpanMiddleware } from "@gentlemans-stack/observability/orpc-middleware";
 import { createClientIpRateLimitMiddleware } from "@gentlemans-stack/server-setup/client-ip-rate-limit";
 import type { RequestContext } from "@gentlemans-stack/server-setup/context";

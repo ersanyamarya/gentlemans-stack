@@ -10,7 +10,7 @@ const SERVICE_SERVER_RATE_LIMITER_OPTION = /serviceServerApp\(router, \{[\s\S]*r
 
 const DEV_AUTH_PROVIDER = /createDevAuthProvider\(\)/u;
 const AUTH_PROVIDER_PARAM = /authProvider: AuthProvider<RequestContext, unknown>/u;
-const AUTHENTICATE_WITH_PROVIDER = /createAuthenticateMiddleware<RequestContext, unknown>\(authProvider\)/u;
+const AUTHENTICATE_WITH_PROVIDER = /createAuthenticateMiddleware<RequestContext, unknown>\(\s*authProvider,\s*\{\s*onFailure/u;
 const IAM_PROVIDER_CALL = /createIamSessionAuthProvider\(\{/u;
 const GET_SESSION_PATH = /\/api\/auth\/get-session/u;
 const IAM_URL_ENV = /NOTIFICATIONS_API_IAM_URL/u;
@@ -51,6 +51,20 @@ const generateService = async (overrides = {}) => {
 };
 
 describe("deployableServiceGenerator", () => {
+	it("adds the IAM auth package only with --auth=iam, and counts auth failures only with telemetry", async () => {
+		const read = (tree, path) => tree.read(`services/notifications-api/${path}`, "utf8");
+		const iam = await generateService({ auth: "iam" });
+		const plain = await generateService({ observability: "none" });
+
+		assert.ok(read(iam, "package.json").includes("@gentlemans-stack/auth-iam"));
+		assert.ok(read(iam, "tsconfig.app.json").includes("libs/auth-iam/"));
+		assert.ok(read(iam, "src/main.ts").includes("createIamSessionAuthProvider } from '@gentlemans-stack/auth-iam'"));
+		assert.ok(read(iam, "src/lib/create-app.ts").includes("onFailure: () => authFailures.add(1)"));
+		assert.ok(!read(plain, "package.json").includes("auth-iam"));
+		assert.ok(!read(plain, "tsconfig.app.json").includes("auth-iam"));
+		assert.ok(!read(plain, "src/lib/create-app.ts").includes("authFailures"));
+	});
+
 	it("creates a runnable MongoDB service using workspace conventions", async () => {
 		const tree = await generateService();
 		const packageJson = readJson(tree, "services/notifications-api/package.json");

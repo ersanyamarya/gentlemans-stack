@@ -41,6 +41,9 @@
       "path": "../../libs/configuration/tsconfig.lib.json"
     },
     {
+      "path": "../../libs/auth-iam/tsconfig.lib.json"
+    },
+    {
       "path": "../../libs/auth/tsconfig.lib.json"
     },
     {

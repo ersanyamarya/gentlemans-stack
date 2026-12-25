@@ -1,5 +1,4 @@
 import { AppError, isAppError } from "@gentlemans-stack/app-errors";
-import { createMetrics } from "@gentlemans-stack/observability";
 import { os } from "@orpc/server";
 import type { AuthProvider, Principal } from "./provider";
 
@@ -75,19 +74,22 @@ export const authenticateRequest = async <TContext extends AuthenticateRequestCo
 	return principal;
 };
 
+export type AuthenticateMiddlewareOptions = {
+	/** Called once for each refused request, so a service can count them without this package depending on telemetry. */
+	onFailure?: () => void;
+};
+
 /**
  * Runs `authenticateRequest`, names the caller in the request log, and attaches the `Principal` to context. Pair with
  * `requireRole(...)` on individual procedures to enforce access; this middleware only authenticates, it never authorizes.
  */
 export const createAuthenticateMiddleware = <TContext extends AuthenticateContext, TClaims = Record<string, unknown>>(
-	authProvider: AuthProvider<TContext, TClaims>
-) => {
-	const { authFailures } = createMetrics();
-	// Prometheus cannot see a series' first value as an increase, so start at zero and the first event counts.
-	authFailures.add(0);
-	return os.$context<TContext>().middleware(async ({ context, next, procedure }) => {
+	authProvider: AuthProvider<TContext, TClaims>,
+	{ onFailure }: AuthenticateMiddlewareOptions = {}
+) =>
+	os.$context<TContext>().middleware(async ({ context, next, procedure }) => {
 		const principal = await authenticateRequest({ authProvider, context, procedure }).catch((error: unknown) => {
-			authFailures.add(1);
+			onFailure?.();
 			throw error;
 		});
 		context.logger.setUser(principal.id);
@@ -99,6 +101,5 @@ export const createAuthenticateMiddleware = <TContext extends AuthenticateContex
 			},
 		});
 	});
-};
 
 export type AuthenticateMiddleware = ReturnType<typeof createAuthenticateMiddleware>;

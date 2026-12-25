@@ -58,7 +58,8 @@ sent twice if the worker dies while sending.
 - `models/workspace-model/src/workspace-model.ts` defines the roles and the intents each role may perform.
 - `domains/workspace-domain` stores workspaces, members and invitations. todo-service reads it only to find a member's role.
 - `services/iam-service/src/lib/email/` queues and sends the mails; `connectors/queue-connector` wraps BullMQ.
-- `libs/auth` holds `createIamSessionAuthProvider`, `createAuthenticateMiddleware` and `createRequireIntent`.
+- `libs/auth` holds the provider contract and `createAuthenticateMiddleware`; `libs/auth-iam` holds
+  `createIamSessionAuthProvider` and `createRequireIntent`.
 - `scripts/checks/check-iam-boundary.mjs`, run by `pnpm check:iam-boundary`, fails when code outside iam-service names Better
   Auth's collections.
 

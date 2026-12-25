@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 import { AppError } from "@gentlemans-stack/app-errors";
-import type { AuthProvider, Principal } from "./provider";
+import type { AuthProvider, Principal } from "@gentlemans-stack/auth";
 
 const BEARER_REGEX = /^Bearer\s+(?<token>\S+)\s*$/iu;
 const MAX_CACHE_ENTRIES = 1000;

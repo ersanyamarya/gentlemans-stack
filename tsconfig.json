@@ -101,6 +101,9 @@
     },
     {
       "path": "./connectors/queue-connector"
+    },
+    {
+      "path": "./libs/auth-iam"
     }
   ],
   "compilerOptions": {

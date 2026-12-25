@@ -12,6 +12,12 @@ import { describe, expect, it, vi } from "vitest";
 import type { TodoServiceDomains } from "../src/lib/create-app";
 import { createTodoServiceApp } from "../src/lib/create-app";
 
+const authFailures = vi.hoisted(() => ({ add: vi.fn() }));
+vi.mock("@gentlemans-stack/observability", async (importOriginal) => ({
+	...(await importOriginal<typeof import("@gentlemans-stack/observability")>()),
+	createMetrics: () => ({ authFailures }),
+}));
+
 const TODO_ID = "507f1f77bcf86cd799439011";
 const WORKSPACE_ID = "507f1f77bcf86cd799439022";
 const OTHER_WORKSPACE_ID = "507f1f77bcf86cd799439033";
@@ -548,5 +554,17 @@ describe("todo-service HTTP service", () => {
 
 		expect(response.status).toBe(500);
 		expect(await response.json()).toEqual(INTERNAL_SERVICE_ERROR_BODY);
+	});
+});
+
+describe("todo service auth failure metric", () => {
+	it("starts at zero and counts each request without a credential", async () => {
+		authFailures.add.mockClear();
+		const app = createApp();
+
+		const response = await app.fetch(list());
+
+		expect(response.status).toBe(401);
+		expect(authFailures.add.mock.calls).toEqual([[0], [1]]);
 	});
 });

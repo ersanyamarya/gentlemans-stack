@@ -1,5 +1,6 @@
 import { AppError } from "@gentlemans-stack/app-errors";
-import type { IamSessionClaims, Principal } from "@gentlemans-stack/auth";
+import type { Principal } from "@gentlemans-stack/auth";
+import type { IamSessionClaims } from "@gentlemans-stack/auth-iam";
 import { createMetrics } from "@gentlemans-stack/observability";
 import { os } from "@orpc/server";
 import type { IamAuth } from "./auth";

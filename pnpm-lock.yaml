@@ -1352,15 +1352,31 @@ importers:
       '@gentlemans-stack/app-errors':
         specifier: workspace:*
         version: link:../app-errors
-      '@gentlemans-stack/observability':
-        specifier: workspace:*
-        version: link:../observability
       '@orpc/server':
         specifier: 'catalog:'
         version: 1.17.4(@opentelemetry/api@1.10.0)(crossws@0.4.17(srvx@1.0.11))(ws@8.23.2)
       jose:
         specifier: 'catalog:'
         version: 6.3.1
+    devDependencies:
+      '@types/node':
+        specifier: 'catalog:'
+        version: 26.6.12
+      vitest:
+        specifier: 'catalog:'
+        version: 5.1.2(@opentelemetry/api@1.10.0)(@types/node@26.6.12)(@vitest/coverage-v8@5.1.2)(@vitest/ui@5.1.2)(jsdom@31.3.0(@noble/hashes@2.5.0))(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))
+
+  libs/auth-iam:
+    dependencies:
+      '@gentlemans-stack/app-errors':
+        specifier: workspace:*
+        version: link:../app-errors
+      '@gentlemans-stack/auth':
+        specifier: workspace:*
+        version: link:../auth
+      '@orpc/server':
+        specifier: 'catalog:'
+        version: 1.17.4(@opentelemetry/api@1.10.0)(crossws@0.4.17(srvx@1.0.11))(ws@8.23.2)
     devDependencies:
       '@types/node':
         specifier: 'catalog:'
@@ -1692,6 +1708,9 @@ importers:
       '@gentlemans-stack/auth':
         specifier: workspace:*
         version: link:../../libs/auth
+      '@gentlemans-stack/auth-iam':
+        specifier: workspace:*
+        version: link:../../libs/auth-iam
       '@gentlemans-stack/cache':
         specifier: workspace:*
         version: link:../../libs/cache
@@ -1837,6 +1856,9 @@ importers:
       '@gentlemans-stack/auth':
         specifier: workspace:*
         version: link:../../libs/auth
+      '@gentlemans-stack/auth-iam':
+        specifier: workspace:*
+        version: link:../../libs/auth-iam
       '@gentlemans-stack/cache':
         specifier: workspace:*
         version: link:../../libs/cache

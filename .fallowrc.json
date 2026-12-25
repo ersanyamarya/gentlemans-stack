@@ -163,7 +163,8 @@
           "connectors/*/src/**",
           "libs/app-errors/src/**",
           "libs/request-logger/src/**",
-          "libs/auth/src/**"
+          "libs/auth/src/**",
+          "libs/auth-iam/src/**"
         ]
       },
       {

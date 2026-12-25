@@ -8,6 +8,8 @@ format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/). Every p
 
 ### Changed
 
+- IAM sessions and intent guards moved to a new package. Import `createIamSessionAuthProvider` and `createRequireIntent` from `@gentlemans-stack/auth-iam`.
+- `createAuthenticateMiddleware` no longer counts failures itself. Pass `{ onFailure }` to keep the `auth.failures` metric.
 - Dependencies updated, including `fallow` 4 and `nodemailer` 11. `pnpm check:layers` now runs `fallow architecture --only-rules boundaries`.
 - The local OpenTelemetry Collector batches in the exporter; its `batch` processor is deprecated.
 - Local MongoDB is 8.0. An existing volume keeps its data and its 7.0 compatibility level.

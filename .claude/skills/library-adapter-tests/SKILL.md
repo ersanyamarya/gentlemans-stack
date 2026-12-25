@@ -21,7 +21,7 @@ Service handlers, auth middleware wiring and Hono transport belong to `service-h
 Check `@gentlemans-stack/test-support` before writing a fixture or double; keep adapter-specific setup in the owning suite.
 An integration suite never falls back to a developer or production service.
 
-## Auth providers (`libs/auth`)
+## Auth providers (`libs/auth`, and `libs/auth-iam` for the IAM session provider)
 
 Copy the shape of the `*.spec.ts` beside each provider. Principals are `{ claims, id, roles }`.
 

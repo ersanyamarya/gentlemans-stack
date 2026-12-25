@@ -1,8 +1,8 @@
 import { isAppError } from "@gentlemans-stack/app-errors";
+import { createAuthProviderChain } from "@gentlemans-stack/auth";
 import { describe, expect, it, vi } from "vitest";
 import type { IamSessionFetch, IamSessionLogger, IamSessionResponse } from "./iam-session-auth-provider";
 import { createIamSessionAuthProvider } from "./iam-session-auth-provider";
-import { createAuthProviderChain } from "./provider-chain";
 
 const URL = "http://iam.test/api/auth/get-session";
 // Services ask for a fresh read: Better Auth's signed cookie cache would delay a ban or revocation.
