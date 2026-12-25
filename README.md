@@ -54,6 +54,7 @@ npx tiged ersanyamarya/gentlemans-stack my-app && node my-app/scripts/project/in
 ```
 
 Pass flags to skip the questions (`--slug`, `--scope`, `--name`, `--org-id`, `--repo`, or `--yes` for defaults),
+`--identity firebase` for Firebase sign-in instead of Better Auth (the project keeps one and drops the other),
 `--drop-example` to delete the Todo example instead, and `--dry-run` to print the plan first
 (`node scripts/project/init-project.mjs --help`). The [docs site](https://gentlemans-stack.sanyamarya.com/) has a version that
 fills in the exact command for your project name. A `git clone` of the stack loses its history too (the script deletes

@@ -18,6 +18,9 @@ This page is generated from the comment at the top of each script. Edit that com
 | Checks | [`check-built-links.mjs`](#scriptscheckscheck-built-linksmjs) | Fail when a built docs site has an internal link or asset that would answer 404 on GitHub Pages. |
 |  | [`check-bundle-size.mjs`](#scriptscheckscheck-bundle-sizemjs) | Check an app's built files: the gzip size budget, and no chunks that import each other. |
 |  | [`check-iam-boundary.mjs`](#scriptscheckscheck-iam-boundarymjs) | Fail when code outside `services/iam-service` reads Better Auth's collections. |
+|  | [`check-identity.mjs`](#scriptscheckscheck-identitymjs) | Prove that `init-project --identity=<i>` gives a working project: copy this checkout to a temporary folder, run
+init-project there, then verify, test, lint the docs and check that nothing of the other identity is left. For Firebase
+the tests run with the Auth emulator, and the Flutter web app is built and browser-tested. |
 |  | [`check-mutations.mjs`](#scriptscheckscheck-mutationsmjs) | Check that the tests notice when the code a change touches breaks. |
 |  | [`docs-lint.mjs`](#scriptschecksdocs-lintmjs) | Check that the docs keep the shared shape. |
 |  | [`review-focus.mjs`](#scriptschecksreview-focusmjs) | List what a person should read first in a change: silenced or loosened checks, sign-in and public API code, AI instructions
@@ -40,6 +43,9 @@ and dependencies. |
 |  | [`build-release.mjs`](#scriptsflutterbuild-releasemjs) | Build, install and launch a release build of a Flutter app on every connected device. |
 |  | [`bundle-fonts.mjs`](#scriptsflutterbundle-fontsmjs) | Replace the `google_fonts` package with fonts bundled in a Flutter app. |
 |  | [`codegen.mjs`](#scriptsfluttercodegenmjs) | Regenerate a Flutter app's Dart code once with `build_runner`. |
+|  | [`e2e-web.mjs`](#scriptsfluttere2e-webmjs) | Run a Flutter app's browser test with everything it talks to: builds and starts iam-service and todo-service, starts
+chromedriver, runs the app's `e2e-web` target and stops them. MongoDB, Redis and the Auth emulator must be up, and the
+repository root needs a `.env`. |
 |  | [`filter-app-spec.mjs`](#scriptsflutterfilter-app-specmjs) | Write an OpenAPI document without the website-only parts. |
 |  | [`generate-assets.mjs`](#scriptsfluttergenerate-assetsmjs) | Regenerate a Flutter app's launcher icons and native splash screens from its artwork. |
 |  | [`rename-app.mjs`](#scriptsflutterrename-appmjs) | Set a Flutter app's display name on every platform folder it has. |
@@ -89,6 +95,21 @@ node scripts/checks/check-iam-boundary.mjs [root]
 ```
 
 **Used by:** `pnpm check:iam-boundary`, which `pnpm verify` runs.
+
+### `scripts/checks/check-identity.mjs`
+
+Prove that `init-project --identity=<i>` gives a working project: copy this checkout to a temporary folder, run
+init-project there, then verify, test, lint the docs and check that nothing of the other identity is left. For Firebase
+the tests run with the Auth emulator, and the Flutter web app is built and browser-tested.
+
+Needs pnpm, Flutter, and for the Firebase browser test Docker (or `--no-infra` with MongoDB and Redis already up) and
+chromedriver. It belongs to the stack: init-project removes it.
+
+```bash
+node scripts/checks/check-identity.mjs --identity <better-auth|firebase> [--drop-example]
+```
+
+**Used by:** `.github/workflows/identity.yml`, and you before changing what an identity keeps.
 
 ### `scripts/checks/check-mutations.mjs`
 
@@ -264,7 +285,7 @@ For a project made from the stack.
 
 Turn a fresh download of the stack into your own project.
 
-Renames the scope, slug, display name, bundle id and repo URLs, renames the two example apps (or drops them), installs,
+Keeps one sign-in method, Better Auth or Firebase, and removes the other (scripts/project/lib/identity.mjs). Renames the scope, slug, display name, bundle id and repo URLs, renames the two example apps (or drops them), installs,
 formats and runs `git init`. It prompts for anything not given as a flag. For standalone projects only: renaming the scope ends
 `sync-from-stack` updates.
 
@@ -272,7 +293,7 @@ Run it once, right after the download:
 `npx tiged ersanyamarya/gentlemans-stack my-app && node my-app/scripts/project/init-project.mjs`
 
 ```bash
-node scripts/project/init-project.mjs [--slug <s>] [--scope <s>] [--name <n>] [--org-id <id>] [--repo <o/n>] [--yes]
+node scripts/project/init-project.mjs [--slug <s>] [--scope <s>] [--name <n>] [--org-id <id>] [--repo <o/n>] [--identity <i>] [--yes]
 ```
 
 **Used by:** you, once, and the `setup-project` skill.
@@ -401,6 +422,20 @@ node scripts/flutter/codegen.mjs [app] [--dry-run]
 ```
 
 **Used by:** the opt-in `codegen` target (the `--codegen` flag of the `mobile-app` generator).
+
+### `scripts/flutter/e2e-web.mjs`
+
+Run a Flutter app's browser test with everything it talks to: builds and starts iam-service and todo-service, starts
+chromedriver, runs the app's `e2e-web` target and stops them. MongoDB, Redis and the Auth emulator must be up, and the
+repository root needs a `.env`.
+
+  pnpm dlx firebase-tools@16.0.1 emulators:exec … "node scripts/flutter/e2e-web.mjs <app>"
+
+```bash
+node scripts/flutter/e2e-web.mjs <app>
+```
+
+**Used by:** the `e2e-web` job of `_verify.yml` in a Firebase project, and `check-identity.mjs`.
 
 ### `scripts/flutter/filter-app-spec.mjs`
 

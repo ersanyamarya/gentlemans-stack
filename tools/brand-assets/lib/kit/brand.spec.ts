@@ -53,7 +53,7 @@ describe("loadBrand", () => {
 		const brand = loadBrand(STACK_FILES);
 		expect(brand.name).toBe("Gentleman's Stack");
 		expect(brand.font).toBe("sans");
-		expect(Object.keys(brand.fonts)).toEqual(["sans", "mono"]);
+		expect(Object.keys(brand.fonts)).toEqual(["emoji", "sans", "mono"]);
 		expect(brand.fonts.sans).toEqual({ family: "Inter" });
 		expect(brand.fontFaces).toMatch(FONT_FACE);
 		for (const theme of ["dark", "light"] as const) {

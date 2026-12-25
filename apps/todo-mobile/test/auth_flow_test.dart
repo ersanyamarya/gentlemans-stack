@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:todo_mobile/core/auth/auth_controller.dart';
+import 'package:todo_mobile/core/auth/sign_in/sign_in_method.dart';
 import 'package:todo_mobile/core/router/app_router.dart';
 import 'package:todo_mobile/core/router/app_routes.dart';
 
 import 'support/fake_api.dart';
+import 'support/fake_sign_in.dart';
 import 'support/test_app.dart';
 
 Future<void> _signIn(WidgetTester tester) async {
@@ -38,7 +40,6 @@ void main() {
   ) async {
     final app = TestApp();
     app.http
-      ..on('POST', '/auth/sign-in/email', signedInReply())
       ..on('GET', '/workspaces', const FakeReply(200, <Object?>[]))
       ..on('POST', '/auth/sign-out', const FakeReply(200, {'success': true}));
     await app.launch(tester);
@@ -50,19 +51,6 @@ void main() {
     await settle(tester);
     expect(find.widgetWithText(FilledButton, 'Sign in'), findsOneWidget);
     expect(app.store.token, isNull);
-  });
-
-  testWidgets('a two-factor account sees the not-supported message', (
-    tester,
-  ) async {
-    final app = TestApp();
-    app.http.on('POST', '/auth/sign-in/email', twoFactorReply());
-    await app.launch(tester);
-
-    await _signIn(tester);
-
-    expect(find.text(AuthController.twoFactorMessage), findsOneWidget);
-    expect(find.widgetWithText(FilledButton, 'Sign in'), findsOneWidget);
   });
 
   testWidgets('empty fields are refused before any request', (tester) async {
@@ -81,9 +69,7 @@ void main() {
     tester,
   ) async {
     final app = TestApp();
-    app.http
-      ..on('POST', '/auth/sign-up/email', signedUpReply())
-      ..on('GET', '/workspaces', const FakeReply(200, <Object?>[]));
+    app.http.on('GET', '/workspaces', const FakeReply(200, <Object?>[]));
     await app.launch(tester);
 
     await tester.tap(find.text('No account? Create one'));
@@ -113,16 +99,18 @@ void main() {
   testWidgets('an error does not follow the person to the other page', (
     tester,
   ) async {
-    final app = TestApp();
-    app.http.on('POST', '/auth/sign-in/email', const FakeReply(401, {}));
+    final app = TestApp(
+      method: FakeSignInMethod()
+        ..failure = const AuthFailure('That did not work.'),
+    );
     await app.launch(tester);
     await _signIn(tester);
-    expect(find.text(AuthController.wrongCredentialsMessage), findsOneWidget);
+    expect(find.text('That did not work.'), findsOneWidget);
 
     await tester.tap(find.text('No account? Create one'));
     await tester.pumpAndSettle();
 
-    expect(find.text(AuthController.wrongCredentialsMessage), findsNothing);
+    expect(find.text('That did not work.'), findsNothing);
   });
 
   test('the guard sends each session state to the right place', () {

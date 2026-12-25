@@ -44,7 +44,7 @@ A service generated with `--contracts` depends on those packages but still calls
 | `--auth=dev\|iam` | `dev` | `dev` is the placeholder `createDevAuthProvider`. `iam` resolves callers through IAM with `createIamSessionAuthProvider` and adds `<PREFIX>_IAM_URL`, `_IAM_TIMEOUT_MS` and `_IAM_SESSION_CACHE_TTL_MS`. |
 | `--observability=otel\|none` | `otel` | Adds the dependency, `src/instrument.ts`, the build entry and `serve` flag, the Dockerfile `--require`, the log drain and the span middleware. |
 | `--database=mongodb\|none` | `mongodb` | MongoDB connector, health check and config wiring. |
-| `--platform=gcp\|none` | `none` | Adds `@gentlemans-stack/auth-firebase` as a dependency and a tsconfig reference. |
+| `--platform=gcp\|none` | `none` | Adds `@gentlemans-stack/auth-firebase` as a dependency and a tsconfig reference when `platforms/gcp/auth-firebase` exists in the workspace (it is deleted by `init-project` for Better Auth projects); otherwise only the other gcp wiring applies. |
 | `--deploy=cloud-run\|none` | `none` | Needs `--platform=gcp`. Writes `services/<x>/cloud-run.config.sh` and a `deploy` target that runs `platforms/gcp/cloud-run/deploy-cloud-run.sh`. |
 
 The cloud flags default to `none`, so the core stays cloud-free (see [platforms](platforms.md)). For a web app,

@@ -8,12 +8,18 @@ import 'package:todo_mobile/core/config/api_config.dart';
 import 'package:todo_mobile/core/router/app_router.dart';
 
 import 'fake_api.dart';
+import 'plain_sign_in.dart';
 
 /// The whole app wired as `main.dart` wires it, but over [FakeHttpAdapter]
 /// and an in-memory token store.
 class TestApp {
-  TestApp({String? token, SignInMethod? method})
-    : store = MemoryTokenStore(token) {
+  /// Pass [method], or [build] for one that needs the app's clients. Without
+  /// either the app signs in with [PlainSignInMethod].
+  TestApp({
+    String? token,
+    SignInMethod? method,
+    SignInMethod Function(ApiClients clients)? build,
+  }) : store = MemoryTokenStore(token) {
     late final AuthController controller;
     clients = ApiClients(
       config: const ApiConfig(
@@ -24,7 +30,11 @@ class TestApp {
       onUnauthorized: () => controller.expire(),
       store: store,
     );
-    controller = AuthController(iam: clients.iam, store: store, method: method);
+    controller = AuthController(
+      iam: clients.iam,
+      store: store,
+      method: method ?? build?.call(clients) ?? PlainSignInMethod(store),
+    );
     auth = controller;
     router = createAppRouter(auth: auth, clients: clients);
   }

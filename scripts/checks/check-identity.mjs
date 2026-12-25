@@ -1,0 +1,155 @@
+#!/usr/bin/env node
+
+/**
+ * Prove that `init-project --identity=<i>` gives a working project: copy this checkout to a temporary folder, run
+ * init-project there, then verify, test, lint the docs and check that nothing of the other identity is left. For Firebase
+ * the tests run with the Auth emulator, and the Flutter web app is built and browser-tested.
+ *
+ * Needs pnpm, Flutter, and for the Firebase browser test Docker (or `--no-infra` with MongoDB and Redis already up) and
+ * chromedriver. It belongs to the stack: init-project removes it.
+ *
+ * Used by: `.github/workflows/identity.yml`, and you before changing what an identity keeps.
+ */
+import { execFileSync, spawnSync } from "node:child_process";
+import { cpSync, existsSync, lstatSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { dirname, join, resolve } from "node:path";
+import { isHelpRequested, printHelp } from "../lib/help.mjs";
+import { IDENTITIES } from "../project/lib/identity.mjs";
+
+const HELP = {
+	description: "Generate a project for one identity in a temporary folder and check it.",
+	options: [
+		{ description: "Show this help message.", flag: "--help, -h" },
+		{ description: "better-auth or firebase (required).", flag: "--identity <i>" },
+		{ description: "Generate without the todo example.", flag: "--drop-example" },
+		{ description: "Do not start MongoDB and Redis; they are already up.", flag: "--no-infra" },
+		{ description: "Keep the temporary folder, for looking into a failure.", flag: "--keep" },
+	],
+	usage: "node scripts/checks/check-identity.mjs --identity <better-auth|firebase> [--drop-example]",
+};
+const args = process.argv.slice(2);
+if (isHelpRequested(args)) {
+	printHelp(HELP);
+	process.exit(0);
+}
+const identity = args[args.indexOf("--identity") + 1];
+if (!(args.includes("--identity") && IDENTITIES.includes(identity))) {
+	console.error(HELP.usage);
+	process.exit(1);
+}
+const dropExample = args.includes("--drop-example");
+const firebase = identity === "firebase";
+
+const stack = resolve(import.meta.dirname, "..", "..");
+const temporary = mkdtempSync(join(tmpdir(), "identity-"));
+const project = join(temporary, "acme-app");
+// The daemon and the hooks would outlive the folder.
+const env = { ...process.env, LEFTHOOK: "0", NX_DAEMON: "false" };
+
+const results = [];
+const run = (label, command, commandArgs) => {
+	console.log(`\n==> ${label}`);
+	const passed = spawnSync(command, commandArgs, { cwd: project, env, stdio: "inherit" }).status === 0;
+	results.push({ label, passed });
+	return passed;
+};
+const withEmulator = (label, command) =>
+	firebase
+		? run(label, "pnpm", [
+				"dlx",
+				"firebase-tools@16.0.1",
+				"emulators:exec",
+				"--only",
+				"auth",
+				"--project",
+				"demo-acme-app",
+				"--config",
+				"platforms/gcp/auth-firebase/firebase.json",
+				command,
+			])
+		: run(label, "sh", ["-c", command]);
+
+// The working tree, so a change can be checked before it is committed.
+const files = execFileSync("git", ["ls-files", "-z", "--cached", "--others", "--exclude-standard"], {
+	cwd: stack,
+	encoding: "utf8",
+})
+	.split("\0")
+	.filter((file) => file && existsSync(join(stack, file)) && !lstatSync(join(stack, file)).isDirectory());
+for (const file of files) {
+	mkdirSync(dirname(join(project, file)), { recursive: true });
+	cpSync(join(stack, file), join(project, file), { recursive: true, verbatimSymlinks: true });
+}
+
+/** What must not be left, as [where to look, pattern]. */
+const FORBIDDEN = {
+	"better-auth": [["", /firebase-admin|better-auth-firebase-auth|\bfirebase_auth\b/u]],
+	firebase: [["services/iam-service", /@better-auth\/passkey|nodemailer|smtp/iu]],
+};
+const SOURCE = /\.(?:dart|json|ts|tsx|yaml)$/u;
+const SKIP = new Set([".git", ".nx", ".dart_tool", ".trail", "build", "coverage", "dist", "node_modules", "out-tsc"]);
+const sources = (dir) =>
+	readdirSync(join(project, dir), { withFileTypes: true }).flatMap((entry) => {
+		const path = join(dir, entry.name);
+		if (entry.isDirectory()) {
+			return SKIP.has(entry.name) ? [] : sources(path);
+		}
+		return SOURCE.test(entry.name) || entry.name === "pubspec.lock" ? [path] : [];
+	});
+const leftovers = () => {
+	const found = FORBIDDEN[identity].flatMap(([dir, pattern]) =>
+		sources(dir).filter((file) => pattern.test(readFileSync(join(project, file), "utf8")))
+	);
+	if (firebase) {
+		found.push(...["apps/todo-ui", "apps/acme-app-web-app"].filter((path) => existsSync(join(project, path))));
+	}
+	for (const path of found) {
+		console.error(`Left over from the other identity: ${path}`);
+	}
+	results.push({ label: "nothing left of the other identity", passed: found.length === 0 });
+};
+
+const mobile = "acme-app-mobile";
+const initialised = run("init-project", "node", [
+	"scripts/project/init-project.mjs",
+	"--yes",
+	"--slug",
+	"acme-app",
+	"--org-id",
+	"com.acme",
+	"--identity",
+	identity,
+	...(dropExample ? ["--drop-example"] : []),
+]);
+if (initialised) {
+	leftovers();
+	run("verify", "pnpm", ["verify"]);
+	withEmulator("test", "pnpm nx run-many -t test");
+	run("test:scripts", "pnpm", ["test:scripts"]);
+	run("docs-lint", "node", ["scripts/checks/docs-lint.mjs"]);
+	if (firebase && !dropExample) {
+		const infra = ["compose", "-f", "LOCAL_INFRA/docker-compose.yml"];
+		const startsInfra = !args.includes("--no-infra");
+		cpSync(join(project, ".env.example"), join(project, ".env"));
+		// A throwaway secret for this run: the example value is refused nowhere but in production.
+		run("build-web", "pnpm", ["nx", "run", `${mobile}:build-web`]);
+		if (!startsInfra || run("infra up", "docker", [...infra, "up", "-d", "--wait", "mongodb", "redis"])) {
+			withEmulator("browser test", `node scripts/flutter/e2e-web.mjs ${mobile}`);
+		}
+		if (startsInfra) {
+			run("infra down", "docker", [...infra, "down", "--volumes"]);
+		}
+	}
+}
+
+console.log(`\n${identity}${dropExample ? " --drop-example" : ""}`);
+for (const { label, passed } of results) {
+	console.log(`  ${passed ? "ok    " : "FAILED"} ${label}`);
+}
+if (args.includes("--keep")) {
+	console.log(`Kept: ${project}`);
+} else {
+	rmSync(temporary, { force: true, recursive: true });
+}
+process.exit(results.every(({ passed }) => passed) ? 0 : 1);

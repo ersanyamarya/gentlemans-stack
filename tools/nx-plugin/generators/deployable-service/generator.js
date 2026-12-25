@@ -130,11 +130,11 @@ const OTEL_DEPENDENCIES = {
 	"@opentelemetry/sdk-node": "catalog:",
 };
 
-const getDependencies = (usesMongoDb, usesGcp, usesIam, usesOtel, contracts, domains) => ({
+const getDependencies = (usesMongoDb, usesAuthFirebase, usesIam, usesOtel, contracts, domains) => ({
 	"@gentlemans-stack/app-errors": "workspace:*",
 	"@gentlemans-stack/auth": "workspace:*",
 	...(usesIam ? { "@gentlemans-stack/auth-iam": "workspace:*" } : {}),
-	...(usesGcp ? { "@gentlemans-stack/auth-firebase": "workspace:*" } : {}),
+	...(usesAuthFirebase ? { "@gentlemans-stack/auth-firebase": "workspace:*" } : {}),
 	"@gentlemans-stack/cache": "workspace:*",
 	"@gentlemans-stack/configuration": "workspace:*",
 	"@gentlemans-stack/contract-kit": "workspace:*",
@@ -163,11 +163,11 @@ const getDependencies = (usesMongoDb, usesGcp, usesIam, usesOtel, contracts, dom
 	zod: "catalog:",
 });
 
-const getTypeScriptReferences = (usesMongoDb, usesGcp, usesIam, usesOtel, contracts, domains) => [
+const getTypeScriptReferences = (usesMongoDb, usesAuthFirebase, usesIam, usesOtel, contracts, domains) => [
 	{ path: "../../libs/app-errors/tsconfig.lib.json" },
 	{ path: "../../libs/auth/tsconfig.lib.json" },
 	...(usesIam ? [{ path: "../../libs/auth-iam/tsconfig.lib.json" }] : []),
-	...(usesGcp ? [{ path: "../../platforms/gcp/auth-firebase/tsconfig.lib.json" }] : []),
+	...(usesAuthFirebase ? [{ path: "../../platforms/gcp/auth-firebase/tsconfig.lib.json" }] : []),
 	{ path: "../../libs/cache/tsconfig.lib.json" },
 	{ path: "../../libs/configuration/tsconfig.lib.json" },
 	{ path: "../../libs/contract-kit/tsconfig.lib.json" },
@@ -514,7 +514,7 @@ const createReadme = ({
 	envPrefix,
 	projectName,
 	usesCloudRun,
-	usesGcp,
+	usesAuthFirebase,
 	usesIam,
 	usesMongoDb,
 	usesOtel,
@@ -566,7 +566,7 @@ ${usesIam ? `4. Callers sign in at IAM and reach this service with the same sess
 - \`PROJECT_ID=<project> REGION=<region> REPOSITORY=<registry> pnpm nx deploy ${projectName}\` — build, push and deploy to Cloud Run with \`cloud-run.config.sh\` (add \`--dry-run\` to print the commands; see \`platforms/gcp/cloud-run/README.md\`).`
 			: ""
 	}${
-		usesGcp
+		usesAuthFirebase
 			? `
 
 ## Firebase auth
@@ -587,6 +587,8 @@ async function deployableServiceGenerator(tree, options) {
 	const contracts = resolveContracts(tree, options.contracts);
 	const domains = resolveDomains(tree, options.domains);
 	const { usesCloudRun, usesGcp } = resolvePlatformOptions(options);
+	// auth-firebase is deleted by init-project for Better Auth projects; wire it only when it is still in the workspace.
+	const usesAuthFirebase = usesGcp && tree.exists("platforms/gcp/auth-firebase/package.json");
 	const usesOtel = (options.observability ?? "otel") === "otel";
 	const usesIam = (options.auth ?? "dev") === "iam";
 
@@ -610,14 +612,14 @@ async function deployableServiceGenerator(tree, options) {
 
 	updateJson(tree, `${projectRoot}/package.json`, (packageJson) => ({
 		...packageJson,
-		dependencies: getDependencies(usesMongoDb, usesGcp, usesIam, usesOtel, contracts, domains),
+		dependencies: getDependencies(usesMongoDb, usesAuthFirebase, usesIam, usesOtel, contracts, domains),
 		devDependencies: { ...packageJson.devDependencies, vitest: "catalog:" },
 		name: `@gentlemans-stack/${projectName}`,
 		nx: { name: projectName, targets: getTargets(projectName, projectRoot, usesCloudRun, usesOtel) },
 	}));
 	updateJson(tree, `${projectRoot}/tsconfig.app.json`, (tsConfig) => ({
 		...tsConfig,
-		references: getTypeScriptReferences(usesMongoDb, usesGcp, usesIam, usesOtel, contracts, domains),
+		references: getTypeScriptReferences(usesMongoDb, usesAuthFirebase, usesIam, usesOtel, contracts, domains),
 	}));
 	updateJson(tree, `${projectRoot}/tsconfig.json`, (tsConfig) => ({
 		...tsConfig,
@@ -712,7 +714,7 @@ async function deployableServiceGenerator(tree, options) {
 			envPrefix,
 			projectName,
 			usesCloudRun,
-			usesGcp,
+			usesAuthFirebase,
 			usesIam,
 			usesMongoDb,
 			usesOtel,

@@ -53,6 +53,23 @@ describe("createIamAuth account options", () => {
 	});
 });
 
+describe("createBetterAuthSignIn sign-in paths", () => {
+	it("counts every way Better Auth starts a session as a sign-in for the audit feed", () => {
+		expect(
+			createBetterAuthSignIn({ appName: "test-app", baseURL: "http://localhost:33001", mailer: { send: () => undefined } })
+				.signInPaths
+		).toEqual([
+			"/callback/:id",
+			"/passkey/verify-authentication",
+			"/sign-in/email",
+			"/sign-in/social",
+			"/two-factor/verify-backup-code",
+			"/two-factor/verify-otp",
+			"/two-factor/verify-totp",
+		]);
+	});
+});
+
 describe("createIamAuth mail options", () => {
 	it("sends verification on sign-up without requiring it, and ends other sessions on a password reset", () => {
 		const { options } = build();

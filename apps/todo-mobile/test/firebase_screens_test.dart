@@ -7,19 +7,6 @@ import 'support/fake_sign_in.dart';
 import 'support/test_app.dart';
 
 void main() {
-  testWidgets('a Better Auth build offers no Google, Apple or password reset', (
-    tester,
-  ) async {
-    final app = TestApp();
-
-    await app.launch(tester);
-
-    expect(find.text('Sign in'), findsWidgets);
-    expect(find.text('Continue with Google'), findsNothing);
-    expect(find.text('Continue with Apple'), findsNothing);
-    expect(find.text('Forgot password?'), findsNothing);
-  });
-
   testWidgets(
     'a Firebase build offers Google, Apple and a reset on the sign-in page',
     (tester) async {

@@ -18,7 +18,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import type { IamAuth } from "../src/lib/auth";
 import { createIamAuth } from "../src/lib/auth";
 import { createIamServiceApp } from "../src/lib/create-app";
-import { createBetterAuthSignIn } from "../src/lib/sign-in/better-auth/method";
+import { createTestSignIn } from "./support/test-sign-in";
 
 const metrics = vi.hoisted(() => ({ authFailures: { add: vi.fn() }, invitesAccepted: { add: vi.fn() } }));
 vi.mock("@gentlemans-stack/observability", () => ({ createMetrics: () => metrics, getTraceContext: () => undefined }));
@@ -55,7 +55,7 @@ beforeAll(async () => {
 		logger: { info: () => undefined },
 		secret: "test-secret-test-secret-test-secret-1234",
 		sessionExpiresDays: 7,
-		signIn: createBetterAuthSignIn({ appName: "test-app", baseURL: BASE_URL, mailer: { send: () => undefined } }),
+		signIn: createTestSignIn(),
 		trustedOrigins: ["http://localhost:4200"],
 	});
 	app = createIamServiceApp({

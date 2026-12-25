@@ -2,7 +2,6 @@ import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 import 'package:todo_mobile/core/auth/auth_interceptor.dart';
 import 'package:todo_mobile/core/auth/auth_user.dart';
-import 'package:todo_mobile/core/auth/sign_in/better_auth.dart';
 import 'package:todo_mobile/core/auth/sign_in/sign_in_method.dart';
 import 'package:todo_mobile/core/auth/token_store.dart';
 import 'package:todo_mobile/core/logging/app_logger.dart';
@@ -22,8 +21,8 @@ class AuthController extends ChangeNotifier {
   AuthController({
     required this._iam,
     required this._store,
-    SignInMethod? method,
-  }) : _method = method ?? BetterAuthSignIn(iam: _iam);
+    required this._method,
+  });
 
   static const twoFactorMessage =
       'Two-factor sign-in is not supported on mobile yet. Sign in on the web.';

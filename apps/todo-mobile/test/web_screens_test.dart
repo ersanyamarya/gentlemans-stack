@@ -74,9 +74,7 @@ void main() {
 
   testWidgets('Enter in the password field signs in', (tester) async {
     final app = TestApp();
-    app.http
-      ..on('POST', '/auth/sign-in/email', signedInReply())
-      ..on('GET', '/workspaces', const FakeReply(200, <Object?>[]));
+    app.http.on('GET', '/workspaces', const FakeReply(200, <Object?>[]));
     await app.launch(tester);
     await tester.enterText(
       find.widgetWithText(TextFormField, 'Email'),

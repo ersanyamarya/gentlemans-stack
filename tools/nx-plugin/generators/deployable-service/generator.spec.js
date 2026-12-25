@@ -40,8 +40,14 @@ const addExistingContract = (tree, contractName) => {
 
 const readJson = (tree, path) => JSON.parse(tree.read(path, "utf8"));
 
-const generateService = async (overrides = {}) => {
+const generateService = async (overrides = {}, { authFirebase = true } = {}) => {
 	const tree = createWorkspaceTree();
+	if (authFirebase) {
+		tree.write(
+			"platforms/gcp/auth-firebase/package.json",
+			`${JSON.stringify({ name: "@gentlemans-stack/auth-firebase" }, null, 2)}\n`
+		);
+	}
 	await deployableServiceGenerator(tree, {
 		database: "mongodb",
 		name: "notifications-api",
@@ -246,6 +252,25 @@ describe("deployableServiceGenerator", () => {
 		assert.equal(packageJson.dependencies["@gentlemans-stack/auth-firebase"], "workspace:*");
 		assert.equal(packageJson.nx.targets.deploy, undefined);
 		assert.ok(!tree.exists("services/notifications-api/cloud-run.config.sh"));
+	});
+
+	it("skips auth-firebase when the workspace no longer has it, and keeps the other gcp wiring", async () => {
+		const tree = await generateService({ deploy: "cloud-run", platform: "gcp" }, { authFirebase: false });
+		const root = "services/notifications-api";
+		const packageJson = readJson(tree, `${root}/package.json`);
+		const appTsConfig = readJson(tree, `${root}/tsconfig.app.json`);
+		const readme = tree.read(`${root}/README.md`, "utf8");
+
+		assert.equal(packageJson.dependencies["@gentlemans-stack/auth-firebase"], undefined);
+		assert.ok(!appTsConfig.references.some(({ path }) => path.includes("auth-firebase")));
+		assert.ok(!readme.includes("auth-firebase"));
+		assert.ok(!readme.includes("createFirebase"));
+		assert.ok(!readme.includes("## Firebase auth"));
+		for (const { path, content } of tree.listChanges().filter((change) => change.path.startsWith(`${root}/`))) {
+			assert.ok(!String(content ?? "").includes("auth-firebase"), `${path} names auth-firebase`);
+		}
+		assert.equal(packageJson.nx.targets.deploy.command, "bash ../../platforms/gcp/cloud-run/deploy-cloud-run.sh notifications-api");
+		assert.ok(tree.exists(`${root}/cloud-run.config.sh`));
 	});
 
 	it("writes a cloud-run config without secrets for a service without MongoDB", async () => {
