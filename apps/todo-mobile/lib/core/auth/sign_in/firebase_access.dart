@@ -1,0 +1,203 @@
+import 'package:firebase_auth/firebase_auth.dart';
+import 'package:firebase_core/firebase_core.dart';
+import 'package:flutter/foundation.dart';
+import 'package:google_sign_in/google_sign_in.dart';
+import 'package:todo_mobile/core/auth/sign_in/sign_in_method.dart';
+import 'package:todo_mobile/firebase_options.dart';
+
+/// The Firebase Auth port the Firebase sign-in method uses. Specs replace it
+/// with a fake; the app uses [FirebaseAuthAccess].
+abstract interface class FirebaseAccess {
+  /// Starts Firebase. Throws [AuthFailure] when it cannot run in this build.
+  Future<void> start();
+
+  /// The signed-in person with their address state read fresh from Firebase,
+  /// or null when nobody is signed in.
+  Future<FirebaseAccount?> currentAccount();
+
+  Future<void> createAccount({required String email, required String password});
+
+  Future<void> setName(String name);
+
+  Future<void> signInWithPassword({
+    required String email,
+    required String password,
+  });
+
+  /// Returns false when the person cancels.
+  Future<bool> signInWithGoogle();
+
+  /// Returns false when the person cancels.
+  Future<bool> signInWithApple();
+
+  Future<void> sendVerificationEmail();
+
+  Future<void> sendPasswordReset(String email);
+
+  /// A fresh ID token for the signed-in person. Never logged.
+  Future<String> idToken();
+
+  Future<void> signOut();
+}
+
+/// The part of a Firebase user the sign-in method reads.
+class FirebaseAccount {
+  const FirebaseAccount({required this.email, required this.emailVerified});
+
+  final String email;
+  final bool emailVerified;
+}
+
+/// Why Firebase cannot run in this build, or null when it can. The demo
+/// project id is a placeholder: it works only against the emulator.
+String? firebaseSetupProblem({
+  required String projectId,
+  required bool emulator,
+}) => projectId.startsWith('demo-') && !emulator
+    ? 'Firebase is not set up for this app yet. '
+          'Run `flutterfire configure`, then start the app again.'
+    : null;
+
+/// Whether a Firebase error [code] means the person closed the sheet. The
+/// native Apple sheet on iOS says `canceled`; the browser-based flow says
+/// `web-context-canceled`.
+bool isCancelledSignIn(String code) =>
+    code == 'canceled' || code == 'web-context-canceled';
+
+/// Set with `--dart-define=AUTH_EMULATOR=true`. Ignored in release builds.
+const _emulatorRequested = bool.fromEnvironment('AUTH_EMULATOR');
+
+/// The Auth emulator's port, as `firebase.json` sets it.
+const _authEmulatorPort = 9099;
+
+/// Set with `--dart-define=GOOGLE_SERVER_CLIENT_ID=<web client id>`. Android
+/// needs it to return an ID token.
+const _googleServerClientId = String.fromEnvironment('GOOGLE_SERVER_CLIENT_ID');
+
+/// The [FirebaseAccess] the app uses: `firebase_auth`, `google_sign_in`, and the
+/// Auth emulator when asked for.
+final class FirebaseAuthAccess implements FirebaseAccess {
+  FirebaseAuthAccess({required this.emulatorHost, bool? emulator})
+    : emulator = emulator ?? (_emulatorRequested && !kReleaseMode);
+
+  /// Where the Auth emulator runs as seen from this device: `localhost` on the
+  /// iOS simulator, `10.0.2.2` on the Android emulator.
+  final String emulatorHost;
+  final bool emulator;
+
+  bool _googleReady = false;
+
+  FirebaseAuth get _auth => FirebaseAuth.instance;
+
+  User _user() {
+    final user = _auth.currentUser;
+    if (user == null) throw StateError('No Firebase user is signed in');
+    return user;
+  }
+
+  @override
+  Future<void> start() async {
+    final options = DefaultFirebaseOptions.currentPlatform;
+    final problem = firebaseSetupProblem(
+      projectId: options.projectId,
+      emulator: emulator,
+    );
+    if (problem != null) throw AuthFailure(problem);
+    await Firebase.initializeApp(options: options);
+    if (emulator) {
+      await _auth.useAuthEmulator(emulatorHost, _authEmulatorPort);
+    }
+  }
+
+  @override
+  Future<FirebaseAccount?> currentAccount() async {
+    final user = _auth.currentUser;
+    if (user == null) return null;
+    await user.reload();
+    final fresh = _auth.currentUser ?? user;
+    return FirebaseAccount(
+      email: fresh.email ?? '',
+      emailVerified: fresh.emailVerified,
+    );
+  }
+
+  @override
+  Future<void> createAccount({
+    required String email,
+    required String password,
+  }) async {
+    await _auth.createUserWithEmailAndPassword(
+      email: email,
+      password: password,
+    );
+  }
+
+  @override
+  Future<void> setName(String name) => _user().updateDisplayName(name);
+
+  @override
+  Future<void> signInWithPassword({
+    required String email,
+    required String password,
+  }) async {
+    await _auth.signInWithEmailAndPassword(email: email, password: password);
+  }
+
+  @override
+  Future<bool> signInWithGoogle() async {
+    if (!_googleReady) {
+      await GoogleSignIn.instance.initialize(
+        serverClientId: _googleServerClientId.isEmpty
+            ? null
+            : _googleServerClientId,
+      );
+      _googleReady = true;
+    }
+    final GoogleSignInAccount account;
+    try {
+      account = await GoogleSignIn.instance.authenticate();
+    } on GoogleSignInException catch (error) {
+      if (error.code == GoogleSignInExceptionCode.canceled) return false;
+      rethrow;
+    }
+    final idToken = account.authentication.idToken;
+    if (idToken == null) throw StateError('Google returned no ID token');
+    await _auth.signInWithCredential(
+      GoogleAuthProvider.credential(idToken: idToken),
+    );
+    return true;
+  }
+
+  @override
+  Future<bool> signInWithApple() async {
+    final provider = AppleAuthProvider()
+      ..addScope('email')
+      ..addScope('name');
+    try {
+      await _auth.signInWithProvider(provider);
+    } on FirebaseAuthException catch (error) {
+      if (isCancelledSignIn(error.code)) return false;
+      rethrow;
+    }
+    return true;
+  }
+
+  @override
+  Future<void> sendVerificationEmail() => _user().sendEmailVerification();
+
+  @override
+  Future<void> sendPasswordReset(String email) =>
+      _auth.sendPasswordResetEmail(email: email);
+
+  @override
+  Future<String> idToken() async {
+    final token = await _user().getIdToken(true);
+    if (token == null || token.isEmpty) {
+      throw StateError('Firebase returned no ID token');
+    }
+    return token;
+  }
+
+  @override
+  Future<void> signOut() => _auth.signOut();
+}

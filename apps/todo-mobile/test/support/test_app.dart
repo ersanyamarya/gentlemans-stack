@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:todo_mobile/app.dart';
 import 'package:todo_mobile/core/auth/api_clients.dart';
 import 'package:todo_mobile/core/auth/auth_controller.dart';
+import 'package:todo_mobile/core/auth/sign_in/sign_in_method.dart';
 import 'package:todo_mobile/core/config/api_config.dart';
 import 'package:todo_mobile/core/router/app_router.dart';
 
@@ -11,7 +12,8 @@ import 'fake_api.dart';
 /// The whole app wired as `main.dart` wires it, but over [FakeHttpAdapter]
 /// and an in-memory token store.
 class TestApp {
-  TestApp({String? token}) : store = MemoryTokenStore(token) {
+  TestApp({String? token, SignInMethod? method})
+    : store = MemoryTokenStore(token) {
     late final AuthController controller;
     clients = ApiClients(
       config: const ApiConfig(
@@ -22,7 +24,7 @@ class TestApp {
       onUnauthorized: () => controller.expire(),
       store: store,
     );
-    controller = AuthController(iam: clients.iam, store: store);
+    controller = AuthController(iam: clients.iam, store: store, method: method);
     auth = controller;
     router = createAppRouter(auth: auth, clients: clients);
   }

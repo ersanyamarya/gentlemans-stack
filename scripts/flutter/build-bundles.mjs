@@ -10,7 +10,7 @@ import { execFileSync } from "node:child_process";
 import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { isHelpRequested, printHelp } from "../lib/help.mjs";
-import { DEFAULT_APP, REPO_ROOT, resolveApp } from "./lib/app.mjs";
+import { crashlyticsUpload, DEFAULT_APP, REPO_ROOT, resolveApp } from "./lib/app.mjs";
 import { DRY_RUN, run, step } from "./lib/devices.mjs";
 
 const PRIVATE_HOST = /^https:\/\/(?:localhost|127\.|10\.|192\.168\.|172\.(?:1[6-9]|2\d|3[01])\.)/u;
@@ -134,8 +134,9 @@ const warnUnsignedAndroid = () => {
 
 /** Dart symbols for Android go to Crashlytics. Skipped when the app has no Firebase config or no Firebase CLI. */
 const uploadCrashlyticsSymbols = (symbols) => {
-	if (!app.firebase) {
-		console.warn("  No android/app/google-services.json: skipping the Crashlytics Dart symbol upload.");
+	const plan = crashlyticsUpload(app);
+	if (!plan.upload) {
+		console.warn(`  Skipping the Crashlytics Dart symbol upload: ${plan.reason}.`);
 		return;
 	}
 	try {

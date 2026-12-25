@@ -59,6 +59,22 @@ export const parseEnv = (text) => {
  * Reads a Flutter app's identifiers from its own files, so no script hardcodes an app.
  * Platforms the app does not have come back as `null`.
  */
+const CRASHLYTICS_DEPENDENCY = /^\s*firebase_crashlytics\s*:/mu;
+
+/** Whether a pubspec lists firebase_crashlytics. `flutterfire configure` writes google-services.json for any Firebase app, so the file alone does not say the app reports crashes. */
+export const dependsOnCrashlytics = (pubspec) => CRASHLYTICS_DEPENDENCY.test(pubspec);
+
+/** Whether Dart symbols go to Crashlytics, and why not when they do not. The upload needs the dependency and the Android config file that holds the app id. */
+export const crashlyticsUpload = ({ crashlytics, firebase }) => {
+	if (!crashlytics) {
+		return { reason: "the app does not depend on firebase_crashlytics", upload: false };
+	}
+	if (!firebase) {
+		return { reason: "no android/app/google-services.json to read the Android app id from", upload: false };
+	}
+	return { reason: undefined, upload: true };
+};
+
 export const resolveApp = (name = DEFAULT_APP) => {
 	const root = join(REPO_ROOT, "apps", name);
 	const pubspec = readText(join(root, "pubspec.yaml"));
@@ -97,6 +113,7 @@ export const resolveApp = (name = DEFAULT_APP) => {
 		android,
 		buildName: firstMatch(pubspec, PUBSPEC_VERSION),
 		buildRunner: BUILD_RUNNER.test(pubspec),
+		crashlytics: dependsOnCrashlytics(pubspec),
 		env: envText === undefined ? undefined : parseEnv(envText),
 		firebase: existsSync(join(root, "android/app/google-services.json"))
 			? join(root, "android/app/google-services.json")

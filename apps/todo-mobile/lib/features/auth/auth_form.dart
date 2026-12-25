@@ -13,6 +13,7 @@ class AuthForm extends StatelessWidget {
     required this.onSubmit,
     required this.submitLabel,
     required this.title,
+    this.secondary = const [],
     super.key,
   });
 
@@ -22,6 +23,9 @@ class AuthForm extends StatelessWidget {
   final String linkLabel;
   final VoidCallback onLink;
   final VoidCallback onSubmit;
+
+  /// Buttons under the submit button, such as Google or Apple sign-in.
+  final List<Widget> secondary;
   final String submitLabel;
   final String title;
 
@@ -35,6 +39,7 @@ class AuthForm extends StatelessWidget {
           listenable: auth,
           builder: (context, _) {
             final error = auth.error;
+            final notice = auth.notice;
             return Form(
               key: formKey,
               child: AutofillGroup(
@@ -43,6 +48,10 @@ class AuthForm extends StatelessWidget {
                   children: [
                     for (final field in fields) ...[
                       field,
+                      const SizedBox(height: 12),
+                    ],
+                    if (notice != null) ...[
+                      Text(notice, style: theme.textTheme.bodyMedium),
                       const SizedBox(height: 12),
                     ],
                     if (error != null) ...[
@@ -75,6 +84,10 @@ class AuthForm extends StatelessWidget {
                             )
                           : Text(submitLabel),
                     ),
+                    for (final widget in secondary) ...[
+                      const SizedBox(height: 8),
+                      widget,
+                    ],
                     const SizedBox(height: 8),
                     TextButton(
                       onPressed: auth.busy ? null : onLink,

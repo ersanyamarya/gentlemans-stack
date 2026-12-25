@@ -23,7 +23,13 @@ class AuthInterceptor extends Interceptor {
   AuthInterceptor({required this._store, this.onUnauthorized});
 
   static const _tokenHeader = 'set-auth-token';
-  static const _signInPaths = {'/auth/sign-in/email', '/auth/sign-up/email'};
+  static const _signInPaths = {
+    '/auth/sign-in/email',
+    '/auth/sign-up/email',
+    // Firebase projects: the plugin's sign-in endpoints, which set the same header.
+    '/auth/firebase-auth/sign-in-with-email',
+    '/auth/firebase-auth/sign-in-with-google',
+  };
 
   final TokenStore _store;
 

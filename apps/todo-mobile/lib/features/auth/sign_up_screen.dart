@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:todo_mobile/core/auth/auth_controller.dart';
 import 'package:todo_mobile/core/router/app_routes.dart';
 import 'package:todo_mobile/features/auth/auth_form.dart';
+import 'package:todo_mobile/features/auth/sign_in_options.dart';
 
 class SignUpScreen extends StatefulWidget {
   const SignUpScreen({required this.auth, super.key});
@@ -49,6 +50,7 @@ class _SignUpScreenState extends State<SignUpScreen> {
         widget.auth.clearError();
         context.go(AppRoutes.login);
       },
+      secondary: [SignInOptions(auth: widget.auth)],
       fields: [
         TextFormField(
           controller: _name,

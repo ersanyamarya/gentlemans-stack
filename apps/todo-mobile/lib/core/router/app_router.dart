@@ -5,6 +5,7 @@ import 'package:todo_mobile/core/router/app_routes.dart';
 import 'package:todo_mobile/features/auth/login_screen.dart';
 import 'package:todo_mobile/features/auth/sign_up_screen.dart';
 import 'package:todo_mobile/features/auth/splash_screen.dart';
+import 'package:todo_mobile/features/auth/verify_email_screen.dart';
 import 'package:todo_mobile/features/design_tokens/design_tokens_screen.dart';
 import 'package:todo_mobile/features/todos/todos_screen.dart';
 import 'package:todo_mobile/features/workspaces/workspaces_screen.dart';
@@ -53,6 +54,10 @@ GoRouter createAppRouter({
       path: AppRoutes.signUp,
       builder: (context, state) => SignUpScreen(auth: auth),
     ),
+    GoRoute(
+      path: AppRoutes.verifyEmail,
+      builder: (context, state) => VerifyEmailScreen(auth: auth),
+    ),
   ],
 );
 
@@ -64,8 +69,14 @@ String? authRedirect(AuthStatus status, String location) => switch (status) {
   AuthStatus.unknown => location == AppRoutes.splash ? null : AppRoutes.splash,
   AuthStatus.signedOut =>
     _signedOutRoutes.contains(location) ? null : AppRoutes.login,
+  // A person whose address is not confirmed has no session, so only the
+  // verification page is open to them.
+  AuthStatus.awaitingVerification =>
+    location == AppRoutes.verifyEmail ? null : AppRoutes.verifyEmail,
   AuthStatus.signedIn =>
-    _signedOutRoutes.contains(location) || location == AppRoutes.splash
+    _signedOutRoutes.contains(location) ||
+            location == AppRoutes.splash ||
+            location == AppRoutes.verifyEmail
         ? AppRoutes.home
         : null,
 };
