@@ -22,6 +22,8 @@ Commands:
   `flutter-e2e-web`, `flutter-filter-app-spec`, `flutter-generate-assets`, `flutter-rename-app`, `flutter-run-all`,
   `flutter-sync-api-schema`, `flutter-stop-hook` (the agent stop hook)
 - Checks: `check-built-links`, `serve-static`
+- Design: `design-tokens` (`--check`): generates CSS variables, Flutter constants and fonts from
+  `ui-libs/design-tokens/src/tokens.json`; needs `dart` when there is a Flutter app
 - Observability: `decode-stack`, `keep-source-maps`
 - Release: `bump`
 

@@ -1,0 +1,65 @@
+---
+name: api-endpoints
+description: "Add or modify API endpoints in this Nx/pnpm monorepo. Use when adding list/create/update/complete/delete-style procedures, Zod resource schemas, oRPC contracts, domain repository methods, service handler wiring, rate limits on an endpoint, or validating generated OpenAPI schemas with no inline/duplicate models."
+argument-hint: "Describe the resource and endpoint(s), e.g. add a description field and an archive endpoint to workspaces"
+---
+
+# API Endpoints
+
+The order is model, contract, repository method, handler, then the docs. Copy the closest existing resource in the same layer.
+
+Missing packages come from the generators of `@gentlemans-stack/nx-plugin` (`model`, `contract`, `domain`,
+`deployable-service`), never by hand.
+
+## Model and contract
+
+- A model's Zod schema holds only portable resource fields. Operation input belongs on the contract procedure.
+- Give every reusable object or enum schema a stable `.meta({ id: "PascalName" })`, or the OpenAPI document gets inline and
+  duplicate definitions.
+- Build error sets as chains: `oc.errors(commonContractErrors)`, then `base.errors(resourceNotFoundContractError)` for
+  procedures that can 404 (the `app-errors` skill). Contracts never import `@gentlemans-stack/app-errors`.
+- `method`, `path`, `summary` and `description` feed the generated docs.
+
+## Repository and handler
+
+- The repository throws `AppError("RESOURCE_NOT_FOUND", { resource })` when a mutation targets a missing document. No
+  handler-level catch-log-rethrow: the transport interceptor normalizes and logs once.
+- Handlers call the repository directly; add no service layer for plain CRUD.
+- A new domain dependency goes into the service's `domains` params type and is built in `main.ts`; no generator re-run.
+
+## Auth
+
+- Build one implementer per access rule: `open` (signed in) and, where access depends on a role or intent, `guarded`. A public
+  procedure skips authentication.
+- For a global role, chain `requireRole(...roles)` after `createAuthenticateMiddleware(authProvider)`, both from
+  `@gentlemans-stack/auth` (the workspace intent guard `createRequireIntent` is in `@gentlemans-stack/auth-iam`).
+  `requireRole()` with no roles requires sign-in only.
+- Order: rate limit first so refused calls count, then authentication, audit, intent.
+
+## Rate limits
+
+- They are contract meta, not handler code: `rateLimit: { rules: [{ by, limit, windowMs }] }` in `.meta(...)` plus
+  `rateLimitContractError` in the errors.
+- `createClientIpRateLimitMiddleware` (`@gentlemans-stack/server-setup`) runs before authentication and knows only `by: "ip"`;
+  a rule with any other `by` throws.
+- For a per-user limit, add a second `createRateLimitMiddleware` after `authenticate` whose `resolveSubject` returns the
+  principal's id for `user` and `undefined` for `ip`, pass `{ otherDimensions: ["user"] }` to the first, and test that the
+  limit refuses a call.
+- Hash personal data (emails) before it becomes a key. A store failure refuses the call; set `onStoreFailure: "open"` only
+  where availability matters more than the limit.
+
+## Check the OpenAPI document
+
+New reusable leaf schemas that the generator would inline go in the service's `src/lib/openapi-schemas.ts`, beside
+`appErrorOpenApiCommonSchemas`. Never hand-add error components.
+
+Start the service in the background (`pnpm nx serve <service>`), fetch the document from its port, stop it, then run
+the checker:
+
+```bash
+mkdir -p tmp
+curl --fail --silent --show-error "http://localhost:$PORT/openapi.json" --output tmp/openapi.json
+python3 ${CLAUDE_SKILL_DIR}/scripts/check-openapi.py tmp/openapi.json
+```
+
+It must print `0 inline definitions` and `0 duplicate shapes`.

@@ -295,6 +295,7 @@ module.exports = {
 	getProjectScope,
 	ORG_ID_PATTERN,
 	PROJECT_NAME_PATTERN,
+	readTreeJson,
 	resolvePlatformOptions,
 	STACK_VERSION,
 	stackDependency,

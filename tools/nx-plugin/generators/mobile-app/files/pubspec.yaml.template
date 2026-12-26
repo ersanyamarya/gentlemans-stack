@@ -29,16 +29,16 @@ flutter:
     # Flutter's web engine downloads Roboto from Google unless the app bundles a family of that name.
     - family: Roboto
       fonts:
-        - asset: assets/fonts/Inter-Medium.ttf
+        - asset: assets/fonts/<%= fonts.sans.files[0].file %>
 <% } -%>
-    - family: NotoEmoji
+    - family: <%= fonts.emoji.family.replaceAll(" ", "") %>
       fonts:
-        - asset: assets/fonts/NotoEmoji-Medium.ttf
-    - family: Inter
+<% for (const file of fonts.emoji.files) { -%>
+        - asset: assets/fonts/<%= file.file %>
+<% } -%>
+    - family: <%= fonts.sans.family.replaceAll(" ", "") %>
       fonts:
-        - asset: assets/fonts/Inter-Medium.ttf
-          weight: 500
-        - asset: assets/fonts/Inter-SemiBold.ttf
-          weight: 600
-        - asset: assets/fonts/Inter-Bold.ttf
-          weight: 700
+<% for (const file of fonts.sans.files) { -%>
+        - asset: assets/fonts/<%= file.file %>
+          weight: <%= file.weight %>
+<% } -%>

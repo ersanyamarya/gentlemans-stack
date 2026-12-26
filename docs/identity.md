@@ -60,7 +60,7 @@ retries, and it can be sent twice if the worker dies while sending.
 - Better Auth's own sign-up, password and account routes are off.
 - A product can read unsigned tokens from the Firebase Auth emulator with `createFirebaseEmulatorAuthProvider` from
   `@gentlemans-stack/auth-firebase/emulator`. It needs `NODE_ENV` set to `development` or `test` and a non-empty
-  `FIREBASE_AUTH_EMULATOR_HOST`, and it accepts any project ID. A deployed service must never run with these settings.
+  `FIREBASE_AUTH_EMULATOR_HOST`, and it accepts any project ID. It always refuses on Cloud Run (`K_SERVICE` set). A deployed service must never run with these settings.
   `iam-service` keeps its own emulator setup.
 - Block a person with a Better Auth ban. Disabling them in Firebase leaves their open sessions working.
 - The code is in `services/iam-service/src/lib/sign-in/firebase/`. Setup, the emulator and the operator steps are in the

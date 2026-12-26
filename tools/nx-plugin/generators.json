@@ -40,6 +40,11 @@
       "factory": "./generators/mobile-app/generator.js#mobileAppGenerator",
       "schema": "./generators/mobile-app/schema.json"
     },
+    "project-files": {
+      "description": "Copy the editor, lint, config, analysis and skill files into a project, once.",
+      "factory": "./generators/project-files/generator.js#projectFilesGenerator",
+      "schema": "./generators/project-files/schema.json"
+    },
     "mobile-app-rename": {
       "description": "Rename a mobile app's folder, Nx project, Dart package, organization (bundle id / applicationId) or display name everywhere.",
       "factory": "./generators/mobile-app-rename/generator.js#mobileAppRenameGenerator",

@@ -1,0 +1,14 @@
+{
+	"$schema": "./node_modules/@biomejs/biome/configuration_schema.json",
+	"extends": ["ultracite/biome/core", "ultracite/biome/react", "ultracite/biome/vitest", "@gentlemans-stack/biome-config"],
+	"files": {
+		"includes": [
+			// Flutter apps, whole: what Biome would lint in them is written by Flutter and its plugins. The mobile-app generator
+			// adds each new app here.
+			"!apps/*/ios",
+			// Generated outputs. Never reformat them.
+			"!**/*.g.ts",
+			"!**/*.g.tsx"
+		]
+	}
+}

@@ -2,12 +2,13 @@ const assert = require("node:assert/strict");
 const { describe, it } = require("node:test");
 const { createTreeWithEmptyWorkspace } = require("@nx/devkit/testing");
 const { deployableWebAppGenerator } = require("./generator");
+const { seedStackWorkspace } = require("../shared/stack-workspace.test-helper");
 
 const SERVICE_NAME = /serviceName: ["']customer-portal["']/u;
 const WEB_IMPORT = /import\(["']@[\w-]+\/observability\/web["']\)/u;
 
 const createWorkspaceTree = () => {
-	const tree = createTreeWithEmptyWorkspace();
+	const tree = createStackTree();
 	tree.write("tsconfig.json", '{"extends":"./tsconfig.base.json","files":[],"references":[]}\n');
 	return tree;
 };
@@ -27,6 +28,8 @@ const addExistingDesignSystem = (tree) => {
 	tree.write("ui-libs/design-system/package.json", '{"name":"@gentlemans-stack/design-system","nx":{"name":"design-system"}}\n');
 	tree.write("ui-libs/design-system/tsconfig.lib.json", "{}\n");
 };
+
+const createStackTree = () => seedStackWorkspace(createTreeWithEmptyWorkspace());
 
 describe("deployableWebAppGenerator", () => {
 	it("creates a localized standalone app with neutral local styles by default", async () => {

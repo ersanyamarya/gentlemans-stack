@@ -1,0 +1,34 @@
+---
+name: library-adapter-tests
+description: "Write, audit, debug, or improve Vitest tests for this repo's libraries and infrastructure adapters. Use for pure utilities, configuration loading, connectors (connectors/*), request logging, error mapping or auth providers; not service handlers or Mongoose domain repositories."
+argument-hint: "Describe the shared library or adapter behavior to test"
+---
+
+# Library and Adapter Tests
+
+Service handlers, auth middleware wiring and Hono transport belong to `service-handler-tests`; Mongoose repositories under
+`domains/*` to `domain-repository-tests`.
+
+| Subject | Boundary |
+| --- | --- |
+| Pure function, schema transform, error mapper | Direct unit test |
+| Consumer of an injected adapter | `createDependencyDouble<T>()`; never a memory server |
+| Configuration loaded with `loadConfigFromEnv` | Stub the environment and `getPackageJsonContent` |
+| A request logger consumer | Double of the underlying structural logger |
+| A MongoDB connector | Ephemeral MongoDB, only for connection and lifecycle behavior |
+| An email connector | Mock `nodemailer.createTransport`, or a local test SMTP server; never send real mail |
+
+Check `@gentlemans-stack/test-support` before writing a fixture or double; keep adapter-specific setup in the owning suite.
+An integration suite never falls back to a developer or production service. The stack packages have their own tests: test how
+the project uses them, not what they do.
+
+## Auth providers
+
+Principals are `{ claims, id, roles }`.
+
+- `createDevAuthProvider({ roles })` is synchronous: `verifyToken(token)` returns the token as `id`, `dev-user` when empty.
+- A project's own provider: cover valid, expired and mis-signed tokens, a missing or malformed roles claim, and an unclaimed
+  token (`undefined`). Sign fixtures with a test-only key.
+- `createAuthProviderChain`: the first principal wins, `undefined` passes on, a throw stops the chain.
+
+Finish with the package's `test` and `typecheck` targets through `pnpm nx`.

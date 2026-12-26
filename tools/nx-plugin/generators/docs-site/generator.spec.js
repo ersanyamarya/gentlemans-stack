@@ -2,13 +2,14 @@ const assert = require("node:assert/strict");
 const { describe, it } = require("node:test");
 const { createTreeWithEmptyWorkspace } = require("@nx/devkit/testing");
 const { docsSiteGenerator } = require("./generator");
+const { seedStackWorkspace } = require("../shared/stack-workspace.test-helper");
 
 const APP_EXISTS = /apps\/docs already exists/u;
 const DOCS_PATH = /docsPath/u;
 const OWNER_NAME = /owner\/name/u;
 const DOMAIN = /domain/u;
 const MISSING_DS = /Design system missing was not found/u;
-const PATCH = "patches/@tanstack__start-static-server-functions@1.167.45.patch";
+const PATCH = "patches/@tanstack__start-static-server-functions@1.167.47.patch";
 
 const WORKSPACE_YAML = `packages:
   - "apps/*"
@@ -52,7 +53,7 @@ const createWorkspaceTree = ({ withDesignSystem = true } = {}) => {
 		tree.write("ui-libs/design-system/package.json", '{"name":"@gentlemans-stack/design-system","nx":{"name":"design-system"}}\n');
 		tree.write("ui-libs/design-system/tsconfig.lib.json", "{}\n");
 	}
-	return tree;
+	return seedStackWorkspace(tree);
 };
 
 const readJson = (tree, path) => JSON.parse(tree.read(path, "utf8"));
@@ -114,7 +115,7 @@ describe("docsSiteGenerator", () => {
 	});
 
 	it("seeds an index page when the docs folder has none", async () => {
-		const tree = createTreeWithEmptyWorkspace();
+		const tree = seedStackWorkspace(createTreeWithEmptyWorkspace());
 		tree.write("tsconfig.json", '{"references":[]}\n');
 		await docsSiteGenerator(tree, { description: "All about it.", name: "handbook", title: "Handbook" });
 
@@ -167,7 +168,7 @@ describe("docsSiteGenerator", () => {
 		assert.ok(tree.exists(PATCH));
 		assert.ok(
 			read(tree, "pnpm-workspace.yaml").includes(
-				`patchedDependencies:\n  '@tanstack/start-static-server-functions@1.167.45': ${PATCH}`
+				`patchedDependencies:\n  '@tanstack/start-static-server-functions@1.167.47': ${PATCH}`
 			)
 		);
 	});
@@ -243,16 +244,17 @@ describe("docsSiteGenerator", () => {
 		assert.deepEqual(Object.keys(devDependencies), Object.keys(devDependencies).sort());
 		assert.ok(yaml.includes("  fumadocs-ui: 16.20.4\n"));
 		assert.ok(yaml.includes('  "@types/mdx": ^2.0.14\n'));
-		assert.ok(yaml.includes('  "@tanstack/start-static-server-functions": 1.167.45\n'));
+		assert.ok(yaml.includes('  "@tanstack/start-static-server-functions": 1.167.47\n'));
 		assert.ok(read(tree, "biome.jsonc").includes("// keep this comment"));
 		assert.deepEqual(readJson(tree, ".fallowrc.json").ignoreDependencies, [
 			"@tanstack/start-static-server-functions",
 			"fumadocs-ui",
 			"zod",
 		]);
-		for (const script of ["checks/serve-static.mjs", "checks/check-built-links.mjs", "lib/built-links.mjs", "lib/help.mjs"]) {
-			assert.ok(tree.exists(`scripts/${script}`), script);
-		}
+		assert.equal(
+			readJson(tree, "apps/docs/package.json").nx.targets["serve-pages"].options.command,
+			"node ../../scripts/checks/serve-static.mjs dist/client /"
+		);
 	});
 
 	it("adds the age exclusions only when pnpm-workspace.yaml already has the key", async () => {
@@ -280,14 +282,12 @@ describe("docsSiteGenerator", () => {
 			packageJson: read(tree, "package.json"),
 			yaml: read(tree, "pnpm-workspace.yaml"),
 		};
-		tree.write("scripts/checks/serve-static.mjs", "// local edit\n");
 		await docsSiteGenerator(tree, { name: "guide", repo: "me/handbook" });
 
 		assert.equal(read(tree, "package.json"), snapshot.packageJson);
 		assert.equal(read(tree, "pnpm-workspace.yaml"), snapshot.yaml);
 		assert.equal(read(tree, ".gitignore"), snapshot.gitignore);
 		assert.equal(read(tree, ".fallowrc.json"), snapshot.fallow);
-		assert.equal(read(tree, "scripts/checks/serve-static.mjs"), "// local edit\n");
 		assert.equal(readJson(tree, "package.json").scripts["docs:build"], "pnpm nx run docs:build");
 		assert.equal(countOf(read(tree, "pnpm-workspace.yaml"), "patchedDependencies:"), 1);
 		assert.equal(readJson(tree, "tsconfig.json").references.filter(({ path }) => path === "./apps/guide").length, 1);
@@ -297,20 +297,20 @@ describe("docsSiteGenerator", () => {
 		const tree = createWorkspaceTree();
 		tree.write(
 			"pnpm-workspace.yaml",
-			`${WORKSPACE_YAML}patchedDependencies:\n  "@tanstack/start-static-server-functions@1.167.45": patches/@tanstack__start-static-server-functions@1.167.45.patch\n`
+			`${WORKSPACE_YAML}patchedDependencies:\n  "@tanstack/start-static-server-functions@1.167.47": patches/@tanstack__start-static-server-functions@1.167.47.patch\n`
 		);
 		await docsSiteGenerator(tree, { name: "docs", repo: "me/handbook" });
 
 		const yaml = read(tree, "pnpm-workspace.yaml");
 		assert.equal(
-			countOf(yaml, 'start-static-server-functions@1.167.45"') + countOf(yaml, "start-static-server-functions@1.167.45'"),
+			countOf(yaml, 'start-static-server-functions@1.167.47"') + countOf(yaml, "start-static-server-functions@1.167.47'"),
 			1
 		);
 	});
 
 	it("does not overwrite a root script that already exists", async () => {
 		const tree = createWorkspaceTree();
-		tree.write("package.json", '{"scripts":{"docs:build":"custom"},"devDependencies":{}}\n');
+		tree.write("package.json", '{"name":"@gentlemans-stack/source","scripts":{"docs:build":"custom"},"devDependencies":{}}\n');
 		await docsSiteGenerator(tree, { name: "docs" });
 
 		assert.equal(readJson(tree, "package.json").scripts["docs:build"], "custom");

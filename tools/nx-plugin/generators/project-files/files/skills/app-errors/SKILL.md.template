@@ -1,0 +1,39 @@
+---
+name: app-errors
+description: "Understand and update this repo's public error model, contract declarations, and backend error handling. Use when changing error codes, metadata, statuses, contract errors, OpenAPI schemas, normalization, or diagnostics."
+argument-hint: "Describe the error change, e.g. add a new unauthorized cause or update an error metadata schema"
+---
+
+# App Errors
+
+The public codes, their statuses and the throwing rules are in the README of each package below, under `node_modules/`; read
+`@gentlemans-stack/app-errors` first.
+
+| Package | Holds |
+| --- | --- |
+| `@gentlemans-stack/app-error-model` | Public codes, names, statuses, metadata schemas and reason enums (browser-safe) |
+| `@gentlemans-stack/contract-kit` | `defineContractErrors`, the shared error sets and the OpenAPI error schemas |
+| `@gentlemans-stack/app-errors` | Backend only: `AppError`, classification, normalization, private context and internal codes |
+| `@gentlemans-stack/server-setup` | Logs and sends the error; normalizes the OpenAPI components |
+
+## Use and extend errors
+
+1. Reuse an existing code with metadata: a missing invoice is `RESOURCE_NOT_FOUND` with `{ resource: "invoice" }`, not
+   `INVOICE_NOT_FOUND`.
+2. The codes come from the stack's package and a project does not add one. A new `cause` of `USER_UNAUTHORIZED` or
+   `RESOURCE_CONFLICT` is an open string, so it needs no change to the model.
+3. Contracts: reference a set made with `defineContractErrors(...)` in `.errors(...)`. Never repeat a status or schema inline,
+   and declare only what the procedure can return.
+4. Typecheck the contracts and the services that use them. If the OpenAPI document changes, run the checker in the
+   `api-endpoints` skill.
+
+## Gotchas
+
+- There is deliberately no public `CONFIGURATION_ERROR`, `MONGO_DB_ERROR` or `UNKNOWN_ERROR`: their payloads leak internals.
+  `handleError` keeps them as the private `internalErrorCode` with a `diagnosticContext`; neither ever reaches a response.
+- A misconfiguration found at request time (a procedure with no RBAC intent) is
+  `new AppError("INTERNAL_SERVICE_ERROR", {}, { cause: "missing_rbac_intent", ... })`.
+- `SYNTAX_ERROR` is only for a body that is not JSON; a `SyntaxError` thrown inside a procedure is an internal failure.
+- A state conflict is `RESOURCE_CONFLICT` with `{ cause, resource }`, declared with `resourceConflictContractError`.
+- `@gentlemans-stack/auth` throws `USER_UNAUTHENTICATED` (`missing_token`, `invalid_token`) and `USER_UNAUTHORIZED`
+  (`insufficient_role`).

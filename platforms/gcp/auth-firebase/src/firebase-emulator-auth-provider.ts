@@ -9,6 +9,10 @@ export type FirebaseEmulatorAuthProviderConfig = {
 };
 
 const assertEmulatorEnvironment = (): void => {
+	// Cloud Run sets `K_SERVICE`, so a deployed service is refused whatever else it is configured with.
+	if (env.K_SERVICE) {
+		throw new Error("createFirebaseEmulatorAuthProvider accepts unsigned tokens and must not run on Cloud Run (K_SERVICE is set)");
+	}
 	// An allowlist, so an unset or unknown NODE_ENV counts as production.
 	if (env.NODE_ENV !== "development" && env.NODE_ENV !== "test") {
 		throw new Error('createFirebaseEmulatorAuthProvider accepts unsigned tokens and needs NODE_ENV to be "development" or "test"');
@@ -21,7 +25,8 @@ const assertEmulatorEnvironment = (): void => {
 /**
  * Reads ID tokens from the Firebase Auth emulator, for local development and tests only. **The emulator does not sign its
  * tokens, so anyone who can reach the service can sign in as any user.** Creating the provider therefore throws unless
- * `NODE_ENV` is `development` or `test` and `FIREBASE_AUTH_EMULATOR_HOST` is set, and no option turns that off.
+ * `NODE_ENV` is `development` or `test` and `FIREBASE_AUTH_EMULATOR_HOST` is set, and always throws on Cloud Run. No option
+ * turns that off.
  *
  * It requires an unsigned token (`alg: none`; a signed one means the app talks to live Firebase), `iss` and `aud` bound to the
  * project, an unexpired `exp`, and a non-empty `sub` (the Firebase uid). Any project ID works, including a real one.

@@ -254,13 +254,13 @@ twice without overwriting an edited file, and `mobile-app` either works or stops
 
 | Done | Task | Model |
 |---|---|---|
-| [ ] | Rework `deployable-web-app` with the shared helpers and `stack-scripts`. Keep existing design systems in the project working. `--createDesignSystem` stops with a clear message before writing when the token generator is missing. | claude-agent/sonnet |
-| [ ] | Rework `docs-site` in the same way: use `stack-scripts` commands instead of copying the checking scripts. | claude-agent/sonnet |
-| [ ] | Rework `mobile-app` and `mobile-app-rename`: use `stack-scripts` for Flutter commands, take `orgId` from the flag or config, and remove the todo and stack text. Without a token generator, stop before writing or calling `flutter create`. Both products have their own `ui-libs/design-tokens`, so test a workspace with one too. | claude-agent/sonnet |
-| [ ] | Add the token generator to `stack-scripts`, let `mobile-app` and `--createDesignSystem` write a starter `tokens.json` and its fonts into the project, and add both to `outside-smoke`. | claude-agent/sonnet |
-| [ ] | Add a `project-files` generator. It writes `.editorconfig`, `analysis_options.yaml` for each Flutter app, `biome.jsonc` extending the shared package, `gentlemans-stack.config.json` and the chosen skills, once. It never overwrites a file that differs; it lists it instead. | claude-agent/sonnet |
-| [ ] | Bundle the skills products use today: `add-flutter-page`, `api-endpoints`, `app-errors`, `domain-repository-tests`, `email-templates`, `library-adapter-tests`, `script-writer` and `service-handler-tests`. Remove paths and examples that exist only in the stack, keep the stack's own skill checks passing, and ask before any `pnpm eval:skills` run. | claude-agent/sonnet |
-| [ ] | Update the plugin README and `docs/generators.md`: install, config file, what each generator needs outside the stack. | claude-agent/haiku |
+| [x] | Rework `deployable-web-app` with the shared helpers and `stack-scripts`. Keep existing design systems in the project working. `--createDesignSystem` stops with a clear message before writing when the token generator is missing. | claude-agent/sonnet |
+| [x] | Rework `docs-site` in the same way: use `stack-scripts` commands instead of copying the checking scripts. | claude-agent/sonnet |
+| [x] | Rework `mobile-app` and `mobile-app-rename`: use `stack-scripts` for Flutter commands, take `orgId` from the flag or config, and remove the todo and stack text. Without a token generator, stop before writing or calling `flutter create`. Both products have their own `ui-libs/design-tokens`, so test a workspace with one too. | claude-agent/sonnet |
+| [x] | Add the token generator to `stack-scripts`, let `mobile-app` and `--createDesignSystem` write a starter `tokens.json` and its fonts into the project, and add both to `outside-smoke`. | claude-agent/sonnet |
+| [x] | Add a `project-files` generator. It writes `.editorconfig`, `analysis_options.yaml` for each Flutter app, `biome.jsonc` extending the shared package, `gentlemans-stack.config.json` and the chosen skills, once. It never overwrites a file that differs; it lists it instead. | claude-agent/sonnet |
+| [x] | Bundle the skills products use today: `add-flutter-page`, `api-endpoints`, `app-errors`, `domain-repository-tests`, `email-templates`, `library-adapter-tests`, `script-writer` and `service-handler-tests`. Remove paths and examples that exist only in the stack, keep the stack's own skill checks passing, and ask before any `pnpm eval:skills` run. | claude-agent/sonnet |
+| [x] | Update the plugin README and `docs/generators.md`: install, config file, what each generator needs outside the stack. | claude-agent/haiku |
 
 ## Phase 8: Release tooling handles 25 packages
 
@@ -364,3 +364,11 @@ A published version can never be replaced. The npm steps need the user's account
 | 2026-12-26 | Phase 6: `gentlemans-stack.config.json` takes a `scope` key. |
 | 2026-12-26 | Phase 6: the `@nx/*` peers are published at the catalog's exact version. |
 | 2026-12-26 | Phase 6: the outside test regenerates the pruned lockfile before the Docker build, because Nx cannot prune packages installed from tarball overrides. |
+| 2026-12-26 | Phase 7: an app generator runs `scripts/...` where the file is in the workspace and `stack-scripts` otherwise. The stack's generator output is unchanged, except that `docs-site` now pins `@tanstack/start-static-server-functions` 1.167.47 and its patch, as `apps/docs` does. |
+| 2026-12-26 | Phase 7: outside the stack the web app and docs site get an explicit `nx:run-commands` executor and a `dev` target. Without `@nx/vite` their `build` target reported success and wrote nothing. |
+| 2026-12-26 | Phase 7: "no token generator" now means a `ui-libs/design-tokens` without `src/tokens.json`, or with nothing to generate from it; with no folder at all a starter is written. The starter is the stack's own tokens and fonts, carried in the plugin tarball. |
+| 2026-12-26 | Phase 7: the token generator stays at `ui-libs/design-tokens/scripts/generate.mjs`; the `stack-scripts` build copies it from there. |
+| 2026-12-26 | Phase 7: `project-files` bundles its own generic copies of the 8 skills, so `.claude/skills` is unchanged and no eval was run. A spec checks names and stack-only paths, not wording, so the copies can drift. Whether to merge them into one source is the user's call. |
+| 2026-12-26 | Phase 7: `init-project` writes the new `orgId` into the config even when the example app keeps its bundle ID, and no longer deletes the link-check scripts, which `stack-scripts` publishes. |
+| 2026-12-26 | Phase 7: `outside-smoke` type-checks and tests before it builds, because esbuild empties the `dist` that `tsc --build` writes to. |
+| 2026-12-26 | Phase 7 ticked. User: the emulator provider also refuses when `K_SERVICE` is set; the `stack-scripts` command names stay; a new telemetry service gets its coverage exclusions inside the stack too; the `@nx/*` peers publish with `^`. |

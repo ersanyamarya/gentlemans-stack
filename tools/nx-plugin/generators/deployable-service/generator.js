@@ -265,7 +265,7 @@ export const load${className}Config = (): ${className}Config => {
 };
 `;
 
-const createApp = ({ className, domains, isStackWorkspace, usesIam, usesOtel }) => {
+const createApp = ({ className, domains, usesIam, usesOtel }) => {
 	const hasDomains = domains.length > 0;
 	const domainImports = domains
 		.map(
@@ -285,9 +285,8 @@ const createApp = ({ className, domains, isStackWorkspace, usesIam, usesOtel }) 
 		: 'import { createAuthenticateMiddleware, createDevAuthProvider } from "@gentlemans-stack/auth";';
 	const authParamField = usesIam ? "\n\tauthProvider: AuthProvider<RequestContext, unknown>;" : "";
 	const authDestructure = usesIam ? "authProvider, " : "";
-	// A new service has no procedure to fail a sign-in on, so outside the stack the callback is left out of its coverage.
-	const coverageNote = isStackWorkspace ? "" : "/* v8 ignore next */ ";
-	const failureOption = usesOtel ? `, { ${coverageNote}onFailure: () => authFailures.add(1) }` : "";
+	// A new service has no procedure to fail a sign-in on, so the callback is left out of its coverage.
+	const failureOption = usesOtel ? ", { /* v8 ignore next */ onFailure: () => authFailures.add(1) }" : "";
 	const authenticateLine = usesIam
 		? `createAuthenticateMiddleware<RequestContext, unknown>(authProvider${failureOption})`
 		: `createAuthenticateMiddleware<RequestContext>(createDevAuthProvider()${failureOption})`;
@@ -699,17 +698,14 @@ async function deployableServiceGenerator(tree, options) {
 	}));
 
 	tree.write(`${projectRoot}/src/lib/config/index.ts`, createConfig({ className, databaseName, envPrefix, usesIam, usesMongoDb }));
-	tree.write(`${projectRoot}/src/lib/create-app.ts`, createApp({ className, domains, isStackWorkspace, usesIam, usesOtel }));
+	tree.write(`${projectRoot}/src/lib/create-app.ts`, createApp({ className, domains, usesIam, usesOtel }));
 	tree.write(`${projectRoot}/src/lib/openapi-schemas.ts`, createOpenApiSchemas());
 	if (usesOtel) {
 		tree.write(`${projectRoot}/src/instrument.ts`, createInstrument(projectName));
 	}
 	tree.write(`${projectRoot}/src/main.ts`, createMain({ className, domains, projectName, usesIam, usesMongoDb, usesOtel }));
 	tree.write(`${projectRoot}/__tests__/app.spec.ts`, createAppSpec({ className, domains, projectName, usesIam }));
-	tree.write(
-		`${projectRoot}/vitest.config.mts`,
-		createVitestConfig(projectName, usesOtel && !isStackWorkspace ? '"src/instrument.ts", ' : "")
-	);
+	tree.write(`${projectRoot}/vitest.config.mts`, createVitestConfig(projectName, usesOtel ? '"src/instrument.ts", ' : ""));
 	writeJson(
 		tree,
 		`${projectRoot}/tsconfig.spec.json`,

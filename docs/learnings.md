@@ -12,6 +12,15 @@ one approach beat another go to trail (`trail note`, saved in `.trail/learnings/
 New entries go at the top. Keep each one short: what was learned, and why it matters. Delete an entry once the code or
 another doc states it or it stops being true.
 
+## 2026-12-26 — A target with only `options.command` can succeed without running
+
+With no `executor`, Nx needs a plugin such as `@nx/vite` to supply one. Without it `nx build` reports success in a few
+milliseconds and writes nothing, so check for the output file.
+
+## 2026-12-26 — Do not run `build` and `typecheck` of a service in one `run-many`
+
+esbuild empties `dist`, where `tsc --build` writes declarations, and typecheck then fails with TS6305.
+
 ## 2026-12-25 — The mutation check can ignore specs that build their subject in `beforeAll`
 
 `pnpm check:mutations` reported breaks in `createIamAuth` options as unnoticed although specs that build the instance in

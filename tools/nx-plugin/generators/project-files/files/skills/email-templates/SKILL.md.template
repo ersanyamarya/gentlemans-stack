@@ -1,0 +1,21 @@
+---
+name: email-templates
+description: "Create or edit React Email templates with typed props, light and dark modes, reusable shared styles, and React Email components. Use for the project's email templates."
+argument-hint: "Describe the email template, its props, content, and action links"
+---
+
+# Email Templates
+
+Templates only: no provider, credential, route or send wiring. Sending is `@gentlemans-stack/email`'s
+`sendEmail(emailClient, { to, subject, template, props })`.
+
+- Each template is one `.tsx` file with a kebab-case name, an exported props type and a default component. Keep them together
+  in one package and export each one from its entry point.
+- Share one layout component (brand name, link, preview text) and import components from `react-email`, not web-only markup.
+- Keep styles in one module. Every styled element pairs an inline `style` (the light fallback) with a `className` that the dark
+  mode styles override. A style two templates share goes there.
+- Colors, font and radius come from the project's design tokens, never a typed hex value. Where `ui-libs/design-tokens` exists,
+  its generator writes `apps/email-templates/src/email-tokens.g.ts` once that folder exists.
+- Put URLs and names in props. Never promise a delivery or response time the system cannot keep.
+
+Preview the templates, check light and dark, then type-check the package.

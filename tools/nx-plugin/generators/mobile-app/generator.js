@@ -1,16 +1,29 @@
 const { execFileSync } = require("node:child_process");
 const { existsSync, rmSync } = require("node:fs");
 const path = require("node:path");
-const { formatFiles, generateFiles, joinPathFragments, names, updateJson, workspaceRoot } = require("@nx/devkit");
 const {
+	formatFiles,
+	generateFiles,
+	installPackagesTask,
+	joinPathFragments,
+	names,
+	updateJson,
+	workspaceRoot,
+} = require("@nx/devkit");
+const { isStackWorkspace, scriptCommand } = require("../shared/app-utils");
+const { ensureDesignTokens, readDesignTokens, runTokenGenerator } = require("../shared/design-tokens");
+const {
+	addRootDevDependencies,
 	assertProjectRootAvailable,
 	ORG_ID_PATTERN,
 	PROJECT_NAME_PATTERN,
+	readTreeJson,
 	toTitle,
 	updateFallowIgnore,
 } = require("../shared/generator-utils");
 
-const DEFAULT_ORG_ID = "com.gentlemansstack";
+const CONFIG_FILE = "gentlemans-stack.config.json";
+const BRAND_ASSETS = "tools/brand-assets/package.json";
 const FALLBACK_DART_SDK = "3.9.0";
 const dartVersionPattern = /Dart SDK version: (?<version>\d+\.\d+\.\d+)/u;
 /** Each platform's build target and the `flutter build` subcommand behind it. */
@@ -22,6 +35,13 @@ const PLATFORM_BUILDS = {
 };
 const DEFAULT_PLATFORMS = "ios,android";
 const FLUTTER_TARGET_DEPENDS_ON = ["pub-get", "design-tokens:generate"];
+
+/** A Flutter script of the workspace, or the same one from `@gentlemans-stack/scripts`. */
+const flutterScript = (tree, name) => scriptCommand(tree, { command: `flutter-${name}`, file: `scripts/flutter/${name}.mjs` });
+
+/** The stack runs brand-assets from source; a project installs it and runs its bin. */
+const brandAssetsCommand = (tree, command) =>
+	tree.exists(BRAND_ASSETS) ? `pnpm nx run brand-assets:${command} --` : `brand-assets ${command}`;
 
 /** Platform folders to create, from `--platforms=ios,android,web,macos`. */
 const parsePlatforms = (value = DEFAULT_PLATFORMS) => {
@@ -63,13 +83,13 @@ const addOptionalTargets = (tree, projectRoot, { codegen, platforms, syncApi }) 
 		}
 		if (syncApi) {
 			targets["sync-api"] = {
-				command: "node scripts/flutter/sync-api-schema.mjs {projectName} {args}",
+				command: `${flutterScript(tree, "sync-api-schema")} {projectName} {args}`,
 				options: { cwd: "{workspaceRoot}" },
 			};
 		}
 		if (codegen) {
 			targets.codegen = {
-				command: "node scripts/flutter/codegen.mjs {projectName} {args}",
+				command: `${flutterScript(tree, "codegen")} {projectName} {args}`,
 				dependsOn: ["pub-get"],
 				options: { cwd: "{workspaceRoot}" },
 			};
@@ -82,7 +102,9 @@ const addOptionalTargets = (tree, projectRoot, { codegen, platforms, syncApi }) 
  * Runs `flutter create --org <orgId> --project-name <packageName> apps/<name>` from the workspace root. The platform folders
  * come from it; it never overwrites the files this generator already wrote.
  */
-const setUpFlutter = ({ orgId, packageName, platforms, projectRoot }) => {
+const setUpFlutter = async ({ orgId, packageName, platforms, projectRoot, tree }) => {
+	// The token generator may have just been added to package.json.
+	await installPackagesTask(tree);
 	try {
 		run(
 			"flutter",
@@ -98,7 +120,7 @@ const setUpFlutter = ({ orgId, packageName, platforms, projectRoot }) => {
 	if (existsSync(imlFile)) {
 		rmSync(imlFile);
 	}
-	run("node", [path.join(workspaceRoot, "ui-libs/design-tokens/scripts/generate.mjs")], workspaceRoot);
+	runTokenGenerator(workspaceRoot);
 	run("flutter", ["pub", "get"], cwd);
 };
 
@@ -115,7 +137,10 @@ async function mobileAppGenerator(tree, options) {
 	if (!PROJECT_NAME_PATTERN.test(options.name ?? "")) {
 		throw new Error("name must use lowercase letters, numbers, and hyphens, and start with a letter.");
 	}
-	const orgId = options.orgId ?? DEFAULT_ORG_ID;
+	const orgId = options.orgId ?? readTreeJson(tree, CONFIG_FILE).orgId;
+	if (!orgId) {
+		throw new Error(`No organization ID: pass --orgId=com.example, or set "orgId" in ${CONFIG_FILE}.`);
+	}
 	if (!ORG_ID_PATTERN.test(orgId)) {
 		throw new Error("orgId must be a reverse-domain name such as com.example.");
 	}
@@ -124,21 +149,37 @@ async function mobileAppGenerator(tree, options) {
 	const { className, fileName } = names(options.name);
 	const projectRoot = joinPathFragments("apps", fileName);
 	assertProjectRootAvailable(tree, projectRoot);
+	if (!options.skipFlutter) {
+		try {
+			execFileSync("flutter", ["--version"], { stdio: "ignore" });
+		} catch (error) {
+			throw new Error("The Flutter SDK is not on PATH. Install it or pass --skipFlutter.", { cause: error });
+		}
+	}
+	// Stops here, before anything is written, when the project's tokens cannot be generated from.
+	ensureDesignTokens(tree);
+	// The pubspec declares what the token generator copies.
+	const { font: fonts } = readDesignTokens(tree);
 
 	const packageName = fileName.replace(/-/gu, "_");
 	// biome-ignore lint/correctness/noGlobalDirnameFilename: this generator is CommonJS, where import.meta is a syntax error
 	generateFiles(tree, path.join(__dirname, "files"), projectRoot, {
+		brandAssets: (command) => brandAssetsCommand(tree, command),
 		className: `${className}App`,
 		dartSdk: detectDartSdk(),
+		fonts,
 		// Which platforms the icon and splash YAML templates configure.
 		hasAndroid: platforms.includes("android"),
 		hasIos: platforms.includes("ios"),
 		hasMacos: platforms.includes("macos"),
+		hasTodoApp: tree.exists("apps/todo-ui"),
 		hasWeb: platforms.includes("web"),
+		inStack: isStackWorkspace(tree),
 		orgId,
 		packageName,
 		projectName: fileName,
 		projectRoot,
+		script: (name) => flutterScript(tree, name),
 		// Lint wants imports in alphabetical order, and where the app's own package falls depends on its name.
 		sortImports: (...statements) => statements.sort().join("\n"),
 		title: toTitle(fileName),
@@ -155,12 +196,16 @@ async function mobileAppGenerator(tree, options) {
 		syncApi: options.syncApi ?? false,
 	});
 	updateFallowIgnore(tree, { add: projectRoot });
+	addRootDevDependencies(tree, [
+		...(tree.exists("scripts/flutter/build-check.mjs") ? [] : ["@gentlemans-stack/scripts"]),
+		...(tree.exists(BRAND_ASSETS) ? [] : ["@gentlemans-stack/brand-assets"]),
+	]);
 	await formatFiles(tree);
 
 	if (options.skipFlutter) {
 		return;
 	}
-	return () => setUpFlutter({ orgId, packageName, platforms, projectRoot });
+	return () => setUpFlutter({ orgId, packageName, platforms, projectRoot, tree });
 }
 
 module.exports = { mobileAppGenerator };

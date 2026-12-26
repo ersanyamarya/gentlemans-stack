@@ -3,6 +3,7 @@ const { describe, it } = require("node:test");
 const { createTreeWithEmptyWorkspace } = require("@nx/devkit/testing");
 const { mobileAppGenerator } = require("../mobile-app/generator");
 const { mobileAppRenameGenerator } = require("./generator");
+const { seedStackWorkspace } = require("../shared/stack-workspace.test-helper");
 
 const NOTHING_ERROR = /Nothing to rename/u;
 const EXISTS_ERROR = /already exists/u;
@@ -11,7 +12,7 @@ const REVERSE_DOMAIN_ERROR = /reverse-domain/u;
 
 /** The platform files `flutter create` would add, reduced to the lines the rename touches. */
 const createApp = async (name = "todo-mobile", orgId = "com.acme") => {
-	const tree = createTreeWithEmptyWorkspace();
+	const tree = createStackTree();
 	tree.write(".fallowrc.json", '{"ignorePatterns":["keep"]}\n');
 	await mobileAppGenerator(tree, { name, orgId, skipFlutter: true });
 	const pkg = name.replace(/-/gu, "_");
@@ -27,6 +28,8 @@ const createApp = async (name = "todo-mobile", orgId = "com.acme") => {
 	tree.write(`${root}/ios/Runner.xcodeproj/project.pbxproj`, `PRODUCT_BUNDLE_IDENTIFIER = ${orgId}.${camel}.RunnerTests;\n`);
 	return tree;
 };
+
+const createStackTree = () => seedStackWorkspace(createTreeWithEmptyWorkspace());
 
 describe("mobileAppRenameGenerator", () => {
 	it("renames the app everywhere", async () => {

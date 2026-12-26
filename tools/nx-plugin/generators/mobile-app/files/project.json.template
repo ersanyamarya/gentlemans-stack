@@ -59,41 +59,41 @@
       "options": { "cwd": "{projectRoot}" }
     },
     "build-check": {
-      "command": "node scripts/flutter/build-check.mjs {projectName} {args}",
+      "command": "<%- script("build-check") %> {projectName} {args}",
       "options": { "cwd": "{workspaceRoot}" },
       "dependsOn": ["pub-get", "design-tokens:generate"]
     },
     "run-all": {
-      "command": "node scripts/flutter/run-all.mjs {projectName} {args}",
+      "command": "<%- script("run-all") %> {projectName} {args}",
       "options": { "cwd": "{workspaceRoot}" },
       "dependsOn": ["design-tokens:generate"]
     },
     "build-release": {
-      "command": "node scripts/flutter/build-release.mjs {projectName} {args}",
+      "command": "<%- script("build-release") %> {projectName} {args}",
       "options": { "cwd": "{workspaceRoot}" },
       "dependsOn": ["design-tokens:generate"]
     },
     "bundle": {
-      "command": "node scripts/flutter/build-bundles.mjs {projectName} {args}",
+      "command": "<%- script("build-bundles") %> {projectName} {args}",
       "options": { "cwd": "{workspaceRoot}" },
       "dependsOn": ["design-tokens:generate"]
     },
     "generate-assets": {
-      "command": "node scripts/flutter/generate-assets.mjs {projectName} {args}",
+      "command": "<%- script("generate-assets") %> {projectName} {args}",
       "options": { "cwd": "{workspaceRoot}" },
       "dependsOn": ["pub-get"]
     },
     "capture": {
-      "command": "pnpm nx run brand-assets:capture -- --app={projectName} {args}",
+      "command": "<%- brandAssets("capture") %> --app={projectName} {args}",
       "options": { "cwd": "{workspaceRoot}" },
       "dependsOn": ["pub-get", "design-tokens:generate"]
     },
     "store-assets": {
-      "command": "pnpm nx run brand-assets:store -- --app={projectName} {args}",
+      "command": "<%- brandAssets("store") %> --app={projectName} {args}",
       "options": { "cwd": "{workspaceRoot}" }
     },
     "rename-app": {
-      "command": "node scripts/flutter/rename-app.mjs {projectName} {args}",
+      "command": "<%- script("rename-app") %> {projectName} {args}",
       "options": { "cwd": "{workspaceRoot}" }
     }
   }

@@ -3,6 +3,7 @@ const PACKAGE_IMPORT = /^import '(?<uri>package:[^']+)'/gmu;
 const { describe, it } = require("node:test");
 const { createTreeWithEmptyWorkspace } = require("@nx/devkit/testing");
 const { mobileAppGenerator } = require("./generator");
+const { seedStackWorkspace } = require("../shared/stack-workspace.test-helper");
 
 const LOWERCASE_ERROR = /lowercase/u;
 const REVERSE_DOMAIN_ERROR = /reverse-domain/u;
@@ -12,9 +13,11 @@ const PLATFORM_TARGET = /^build-(?:apk|ios|macos|web)$/u;
 
 const readJson = (tree, path) => JSON.parse(tree.read(path, "utf8"));
 
+const createStackTree = () => seedStackWorkspace(createTreeWithEmptyWorkspace());
+
 describe("mobileAppGenerator", () => {
 	it("writes a themed Flutter app and an Nx project.json", async () => {
-		const tree = createTreeWithEmptyWorkspace();
+		const tree = createStackTree();
 		tree.write(".fallowrc.json", '{"ignorePatterns":[]}\n');
 		const callback = await mobileAppGenerator(tree, { name: "todo-mobile", skipFlutter: true });
 
@@ -50,7 +53,7 @@ describe("mobileAppGenerator", () => {
 	// flutter analyze fails on relative imports under lib and on unsorted ones, and where the app's package sorts depends on its name.
 	it("imports by package, in alphabetical order, whatever the app is called", async () => {
 		const names = ["aaa", "zed"];
-		const trees = names.map(() => createTreeWithEmptyWorkspace());
+		const trees = names.map(() => createStackTree());
 		await Promise.all(
 			names.map((name, index) => {
 				trees[index].write(".fallowrc.json", '{"ignorePatterns":[]}\n');
@@ -77,7 +80,7 @@ describe("mobileAppGenerator", () => {
 	});
 
 	it("adds a build target per platform and the opt-in targets", async () => {
-		const tree = createTreeWithEmptyWorkspace();
+		const tree = createStackTree();
 		tree.write(".fallowrc.json", '{"ignorePatterns":[]}\n');
 		await mobileAppGenerator(tree, {
 			codegen: true,
@@ -101,7 +104,7 @@ describe("mobileAppGenerator", () => {
 	});
 
 	it("adds the asset targets, the capture harness and the icon and splash YAML to every app", async () => {
-		const tree = createTreeWithEmptyWorkspace();
+		const tree = createStackTree();
 		await mobileAppGenerator(tree, { name: "demo", platforms: "ios,web", skipFlutter: true });
 
 		const { targets } = readJson(tree, "apps/demo/project.json");
@@ -126,7 +129,7 @@ describe("mobileAppGenerator", () => {
 	});
 
 	it("tells Biome to leave the new app alone, and adds no web file to an app without the web", async () => {
-		const tree = createTreeWithEmptyWorkspace();
+		const tree = createStackTree();
 		tree.write("biome.jsonc", '{\n\t"files": { "includes": [\n\t\t\t"!apps/*/ios",\n\t\t\t"!LOCAL_INFRA"\n\t] }\n}\n');
 		await mobileAppGenerator(tree, { name: "demo", platforms: "android", skipFlutter: true });
 
@@ -136,7 +139,7 @@ describe("mobileAppGenerator", () => {
 	});
 
 	it("leaves the opt-in targets out by default", async () => {
-		const tree = createTreeWithEmptyWorkspace();
+		const tree = createStackTree();
 		await mobileAppGenerator(tree, { name: "demo", skipFlutter: true });
 
 		const { targets } = readJson(tree, "apps/demo/project.json");
@@ -151,24 +154,24 @@ describe("mobileAppGenerator", () => {
 	});
 
 	it("rejects an unknown platform", async () => {
-		const tree = createTreeWithEmptyWorkspace();
+		const tree = createStackTree();
 		await assert.rejects(mobileAppGenerator(tree, { name: "demo", platforms: "ios,linux", skipFlutter: true }), PLATFORM_ERROR);
 	});
 
 	it("returns a post-generation callback unless skipFlutter is set", async () => {
-		const tree = createTreeWithEmptyWorkspace();
+		const tree = createStackTree();
 		const callback = await mobileAppGenerator(tree, { name: "demo" });
 		assert.equal(typeof callback, "function");
 	});
 
 	it("rejects invalid names and organizations", async () => {
-		const tree = createTreeWithEmptyWorkspace();
+		const tree = createStackTree();
 		await assert.rejects(mobileAppGenerator(tree, { name: "Bad_Name", skipFlutter: true }), LOWERCASE_ERROR);
 		await assert.rejects(mobileAppGenerator(tree, { name: "demo", orgId: "nodots", skipFlutter: true }), REVERSE_DOMAIN_ERROR);
 	});
 
 	it("rejects an app root that already exists", async () => {
-		const tree = createTreeWithEmptyWorkspace();
+		const tree = createStackTree();
 		await mobileAppGenerator(tree, { name: "demo", skipFlutter: true });
 		await assert.rejects(mobileAppGenerator(tree, { name: "demo", skipFlutter: true }), EXISTS_ERROR);
 	});

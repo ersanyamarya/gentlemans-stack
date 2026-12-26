@@ -1,7 +1,7 @@
 // biome-ignore-all lint/suspicious/noMisplacedAssertion: a smoke script that runs on its own, not a test file
 // biome-ignore-all lint/suspicious/noConditionalExpect: a smoke script that runs on its own, not a test file
 /**
- * Prove the backend generators work outside the stack: make an empty pnpm and Nx workspace under the scope `@acme`, install
+ * Prove the generators work outside the stack: make an empty pnpm and Nx workspace under the scope `@acme`, install
  * every publishable package from a tarball of its `dist-npm/`, run the generators, then install, type-check, test, build and
  * start what they made, and build a Docker image where Docker is running.
  *
@@ -33,6 +33,7 @@ const STACK_PATH = /\.\.\/(?:libs|platforms)\//u;
 const EXAMPLE_NAME = /todo-/iu;
 // Root dev dependencies an empty Nx workspace with TypeScript and Vitest starts with.
 const ROOT_TOOLS = ["@nx/devkit", "@nx/js", "@nx/node", "@nx/vitest", "@types/node", "nx", "tslib", "typescript", "vite", "vitest"];
+const APP_GENERATORS = new Set(["deployable-web-app", "docs-site"]);
 const GENERATORS = [
 	["model", "invoice"],
 	["model", "rbac"],
@@ -52,22 +53,34 @@ const GENERATORS = [
 	["deployable-service", "billing-api", "--contracts=invoice", "--domains=invoice"],
 	["deployable-service", "gateway-api", "--platform=gcp", "--deploy=cloud-run", "--auth=iam"],
 	["deployable-service", "worker-api", "--database=none", "--observability=none"],
+	["docs-site", "handbook", "--designSystem=none"],
+	["deployable-web-app", "shop-web", "--designSystem=none"],
+	// Writes the starter design tokens and fonts, installs, and generates from them.
+	["deployable-web-app", "admin-web", "--createDesignSystem=brand-ui"],
+	["mobile-app", "pocket", "--orgId=com.acme", "--skipFlutter"],
 ];
 const SERVICES = [
 	{ mongo: true, name: "billing-api", otel: true, prefix: "BILLING_API" },
 	{ mongo: true, name: "gateway-api", otel: true, prefix: "GATEWAY_API" },
 	{ mongo: false, name: "worker-api", otel: false, prefix: "WORKER_API" },
 ];
-const GENERATED = ["connectors", "contracts", "domains", "models", "services", "tools"];
+const GENERATED = ["apps", "connectors", "contracts", "domains", "models", "services", "tools", "ui-libs"];
+const APP_SCRIPT_PATH = /scripts\/(?:checks|docker|flutter|observability)\//u;
+const EDITED = [".editorconfig", ".claude/skills/app-errors/SKILL.md"];
 const NEW_PROJECTS = [
+	"admin-web",
 	"billing-api",
+	"brand-ui",
+	"design-tokens",
 	"gateway-api",
+	"handbook",
 	"invoice-contracts",
 	"invoice-domain",
 	"invoice-mcp",
 	"invoice-model",
 	"rbac-model",
 	"search-connector",
+	"shop-web",
 	"user-model",
 	"worker-api",
 ];
@@ -201,17 +214,27 @@ const checkGenerated = (workspace) => {
 		new RegExp(`@gentlemans-stack/(?:${NEW_PROJECTS.join("|")})\\b`, "u"),
 	];
 	const files = [
-		...GENERATED.flatMap((folder) => globSync(`${folder}/**/*`, { cwd: workspace, exclude: ["**/node_modules/**"] })),
+		...GENERATED.flatMap((folder) =>
+			globSync(`${folder}/**/*`, { cwd: workspace, exclude: ["**/node_modules/**", "**/fonts/**"] })
+		),
 		"package.json",
 		"tsconfig.json",
 	];
-	for (const file of files.filter((name) => statSync(join(workspace, name)).isFile())) {
+	// The docs site's link plugin is tested with made-up repo paths, which point nowhere.
+	const checked = files.filter((name) => !name.endsWith("remark-repo-links.spec.ts") && statSync(join(workspace, name)).isFile());
+	for (const file of checked) {
 		const text = readFileSync(join(workspace, file), "utf8");
 		for (const pattern of forbidden) {
 			const match = pattern.exec(text);
 			if (match) {
 				problems.push(`${file}: ${match[0]}`);
 			}
+		}
+	}
+	for (const file of globSync("apps/*/{package,project}.json", { cwd: workspace })) {
+		const match = APP_SCRIPT_PATH.exec(readFileSync(join(workspace, file), "utf8"));
+		if (match) {
+			problems.push(`${file}: ${match[0]}`);
 		}
 	}
 	assert.deepEqual(problems, [], "generated files still point at the stack");
@@ -308,6 +331,39 @@ export const buildImage = (workspace, name) => {
 	}
 };
 
+/** Run `project-files`, edit two of its files, and run it again: the edits stay. */
+const checkProjectFiles = (workspace) => {
+	const args = ["nx", "g", "@gentlemans-stack/nx-plugin:project-files", "--orgId=com.acme", "--interactive=false"];
+	run(workspace, "pnpm", args);
+	for (const file of EDITED) {
+		writeFileSync(join(workspace, file), "# edited\n");
+	}
+	// The list of kept files is a warning, on stderr.
+	const again = spawnSync("pnpm", args, { cwd: workspace, encoding: "utf8", env: { ...process.env, NX_DAEMON: "false" } });
+	assert.equal(again.status, 0, again.stderr);
+	for (const file of EDITED) {
+		assert.equal(readFileSync(join(workspace, file), "utf8"), "# edited\n", `${file} was overwritten`);
+		assert.ok(`${again.stdout}${again.stderr}`.includes(file), `${file} is not listed:\n${again.stdout}${again.stderr}`);
+	}
+	assert.ok(existsSync(join(workspace, "apps/pocket/analysis_options.yaml")));
+	console.log("ok: project-files runs twice without overwriting an edited file");
+};
+
+/** The starter tokens generate the Flutter constants, and the generated app passes `flutter analyze`. */
+const analyzeMobileApp = (workspace) => {
+	if (spawnSync("flutter", ["--version"], { stdio: "ignore" }).status !== 0) {
+		console.log("skipped: Flutter is not installed, so the mobile app was not analyzed");
+		return;
+	}
+	// Without --skipFlutter, both also run `flutter create` or `pub get` and the token generator.
+	const plugin = "@gentlemans-stack/nx-plugin";
+	run(workspace, "pnpm", ["nx", "g", `${plugin}:mobile-app`, "counter", "--orgId=com.acme", "--platforms=android"]);
+	run(workspace, "pnpm", ["nx", "g", `${plugin}:mobile-app-rename`, "counter", "--newName=wallet"]);
+	run(workspace, "pnpm", ["nx", "run", "wallet:analyze", "--outputStyle=static"]);
+	run(workspace, "pnpm", ["nx", "run", "design-tokens:generate-check", "--outputStyle=static"]);
+	console.log("ok: the renamed mobile app passes flutter analyze");
+};
+
 export const outsideSmoke = async ({ keep = false } = {}) => {
 	const root = findWorkspaceRoot(import.meta.dirname);
 	const temp = mkdtempSync(join(tmpdir(), "outside-smoke-"));
@@ -322,11 +378,24 @@ export const outsideSmoke = async ({ keep = false } = {}) => {
 		run(workspace, "pnpm", ["install", "--no-frozen-lockfile"]);
 		for (const [generator, name, ...options] of GENERATORS) {
 			run(workspace, "pnpm", ["nx", "g", `@gentlemans-stack/nx-plugin:${generator}`, name, ...options]);
+			// Nx loads each app's Vite config for the next run, so the app needs its dependencies first, as a user would.
+			if (APP_GENERATORS.has(generator)) {
+				run(workspace, "pnpm", ["install", "--no-frozen-lockfile"]);
+			}
 		}
 		checkGenerated(workspace);
+		checkProjectFiles(workspace);
 		addProjectCode(workspace);
 		run(workspace, "pnpm", ["install", "--no-frozen-lockfile"]);
-		run(workspace, "pnpm", ["nx", "run-many", "-t", "typecheck", "test", "build", "--outputStyle=static"]);
+		// The Flutter app is checked on its own, where Flutter is installed.
+		// Build afterwards: esbuild empties the `dist` that `tsc --build` writes its declarations to.
+		for (const targets of [["typecheck", "test"], ["build"]]) {
+			run(workspace, "pnpm", ["nx", "run-many", "-t", ...targets, "--exclude=pocket", "--outputStyle=static"]);
+		}
+		for (const site of ["apps/handbook/dist/client/index.html", "apps/shop-web/.output/server/index.mjs"]) {
+			assert.ok(existsSync(join(workspace, site)), `${site} was not built`);
+		}
+		analyzeMobileApp(workspace);
 		await startServices(workspace);
 		buildImage(workspace, "worker-api");
 		console.log("ok: the generators work outside the stack");

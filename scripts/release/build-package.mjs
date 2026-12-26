@@ -31,6 +31,7 @@ const HELP = {
 };
 
 const REPOSITORY = "https://github.com/ersanyamarya/gentlemans-stack";
+const EXACT_VERSION = /^\d/u;
 const BARE_SPECIFIER =
 	/(?:^\s*(?:import|export)\b[^"'\n]*?\bfrom\s*|\bimport\s*\(\s*|^\s*import\s+|^\}\s*from\s*)["'](?<spec>[^."'][^"']*)["']/gmu;
 const LOADABLE = /\.(?:js|json)$/u;
@@ -66,7 +67,8 @@ const OPTIONAL_PEERS = new Set(["@types/react", "firebase-admin"]);
 // These only use the ioredis types, so a product without Redis does not need it.
 const TYPE_ONLY_IOREDIS = new Set(["@gentlemans-stack/cache", "@gentlemans-stack/idempotency", "@gentlemans-stack/rate-limit"]);
 
-const SPECIFIER = /(?<lead>\bfrom\s*|\bimport\s*\(\s*|\bimport\s+)(?<quote>["'])(?<spec>\.{1,2}(?:\/[^"']*)?)\k<quote>/gu;
+// `(?<!@)`: a CSS `@import` named in a script is not a module.
+const SPECIFIER = /(?<!@)(?<lead>\bfrom\s*|\bimport\s*\(\s*|\bimport\s+)(?<quote>["'])(?<spec>\.{1,2}(?:\/[^"']*)?)\k<quote>/gu;
 
 /** The specifier Node can load from `file`, or an error when it points at nothing that was emitted. */
 const resolveSpecifier = (file, spec) => {
@@ -250,7 +252,8 @@ const rangesOf = ({ catalog, manifest, packages, version }) => {
 	for (const name of Object.keys(source).sort()) {
 		const range = concreteRange({ catalog, name, packages, range: source[name], version });
 		if (PEERS.has(name)) {
-			peerDependencies[name] = range;
+			// The plugin runs inside the project's own Nx, so any later release of the same major will do.
+			peerDependencies[name] = name.startsWith("@nx/") && EXACT_VERSION.test(range) ? `^${range}` : range;
 			if (OPTIONAL_PEERS.has(name) || (name === "ioredis" && TYPE_ONLY_IOREDIS.has(manifest.name))) {
 				peerDependenciesMeta[name] = { optional: true };
 			}

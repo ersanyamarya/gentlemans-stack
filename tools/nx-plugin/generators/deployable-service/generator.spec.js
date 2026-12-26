@@ -11,7 +11,8 @@ const SERVICE_SERVER_RATE_LIMITER_OPTION = /serviceServerApp\(router, \{[\s\S]*r
 
 const DEV_AUTH_PROVIDER = /createDevAuthProvider\(\)/u;
 const AUTH_PROVIDER_PARAM = /authProvider: AuthProvider<RequestContext, unknown>/u;
-const AUTHENTICATE_WITH_PROVIDER = /createAuthenticateMiddleware<RequestContext, unknown>\(\s*authProvider,\s*\{\s*onFailure/u;
+const AUTHENTICATE_WITH_PROVIDER =
+	/createAuthenticateMiddleware<RequestContext, unknown>\(\s*authProvider,\s*\{\s*(?:\/\* v8 ignore next \*\/\s*)?onFailure/u;
 const IAM_PROVIDER_CALL = /createIamSessionAuthProvider\(\{/u;
 const GET_SESSION_PATH = /\/api\/auth\/get-session/u;
 const IAM_URL_ENV = /NOTIFICATIONS_API_IAM_URL/u;

@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  * The `stack-scripts <command>` bin of @gentlemans-stack/scripts. It runs one of the stack's scripts, which the package build
- * copies from `scripts/` into the package, in the current folder.
+ * copies from `scripts/` (and the token generator from `ui-libs/design-tokens`) into the package, in the current folder.
  */
 import { spawnSync } from "node:child_process";
 import { join } from "node:path";
@@ -10,6 +10,7 @@ const COMMANDS = {
 	bump: "release/bump-version.mjs",
 	"check-built-links": "checks/check-built-links.mjs",
 	"decode-stack": "observability/decode-stack.mjs",
+	"design-tokens": "../ui-libs/design-tokens/scripts/generate.mjs",
 	"docker-build": "docker/build-docker-image.mjs",
 	"docker-run": "docker/run-docker-image.mjs",
 	"docker-sync-deps": "docker/sync-bundle-dependencies.mjs",

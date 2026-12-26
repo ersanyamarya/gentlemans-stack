@@ -1,0 +1,55 @@
+# Script Template
+
+Full skeleton for a new `scripts/<group>/<name>.mjs`, including the header comment (it says what
+the script does and who runs it) and the `--help` block every script has. Copy this, then fill in the marked sections — don't
+add anything beyond what the script actually needs (YAGNI).
+
+```js
+/**
+ * One sentence: what this script does.
+ *
+ * Details a reader needs: inputs, outputs, side effects, when to run it.
+ *
+ * Used by: the `pnpm` script or Nx target that runs it, or "you, by hand".
+ */
+import { execFileSync } from "node:child_process";
+// ...other node: builtins as needed (node:fs, node:path, node:url)
+import { isHelpRequested, printHelp } from "../lib/help.mjs";
+
+const HELP = {
+	description: "One line: what this script does.",
+	options: [
+		{ description: "Show this help message.", flag: "--help, -h" },
+		// ...one entry per flag or env var the script reads, alphabetical isn't required here —
+		// order by how a caller would reach for them (--help first, then flags, then env vars).
+	],
+	usage: "node scripts/<group>/<name>.mjs <positional-arg> [--some-flag]",
+};
+
+if (isHelpRequested(process.argv.slice(2))) {
+	printHelp(HELP);
+	process.exit(0);
+}
+
+const [, , positionalArg, ...options] = process.argv;
+
+if (!positionalArg) {
+	throw new Error("Usage: node scripts/<group>/<name>.mjs <positional-arg> [--some-flag]");
+}
+
+// ... validate remaining preconditions by throwing Error() early, before doing any work ...
+
+// ... main logic — call out to CLI tools with execFileSync(cmd, args, { stdio: "inherit" }) ...
+```
+
+## The shared help module (`scripts/lib/help.mjs`)
+
+```js
+export const isHelpRequested = (args) => args.includes("--help") || args.includes("-h");
+
+export const printHelp = ({ description, options, usage }) => {
+	const width = Math.max(...options.map(({ flag }) => flag.length));
+	const lines = options.map(({ description, flag }) => `  ${flag.padEnd(width)}  ${description}`);
+	console.log(`${description}\n\nUsage: ${usage}\n\nOptions:\n${lines.join("\n")}`);
+};
+```

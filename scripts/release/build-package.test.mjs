@@ -245,6 +245,12 @@ test("npmCopy files are published as they are, keeping their paths", () => {
 	assert.deepEqual(manifest.files, ["bin", "lib", "CHANGELOG.md", "LICENSE", "README.md"]);
 });
 
+test("a CSS @import written in a copied script is not taken for a module", () => {
+	const root = makeCopyWorkspace({ runner: "export const css = '@import \"./tokens.css\"';\n" });
+	write(root, "lib/help.mjs", "export const help = 1;\n");
+	assert.equal(build(root).status, 0);
+});
+
 test("a copied module that imports a file left out fails the build", () => {
 	const root = makeCopyWorkspace({ runner: 'import "./missing.mjs";\n' });
 	write(root, "lib/help.mjs", "export const help = 1;\n");
@@ -296,4 +302,13 @@ test("a CommonJS package keeps its type and generators, gets the catalog, and ha
 	const failed = build(root);
 	assert.equal(failed.status, 1);
 	assert.ok(failed.stderr.includes("gen/index.js imports unlisted"), failed.stderr);
+});
+
+test("an exact @nx peer is published as a caret range, and another range is left alone", () => {
+	const root = makeWorkspace({ manifest: { peerDependencies: { "@nx/devkit": "23.1.2", "@nx/js": "~23.1.0" } } });
+	const result = build(root);
+	assert.equal(result.status, 0, result.stderr);
+	const { peerDependencies } = JSON.parse(out(root, "package.json"));
+	assert.equal(peerDependencies["@nx/devkit"], "^23.1.2");
+	assert.equal(peerDependencies["@nx/js"], "~23.1.0");
 });

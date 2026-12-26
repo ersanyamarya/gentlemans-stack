@@ -231,13 +231,8 @@ const isRemovedForIdentity = (file) =>
 	STACK_FILES.includes(file) || plan.paths.some((path) => file === path || file.startsWith(`${path}/`));
 
 const DOCS_DIR = "apps/docs";
-const DOCS_FILES = [
-	"scripts/checks/serve-static.mjs",
-	"scripts/checks/check-built-links.mjs",
-	"scripts/checks/built-links.test.mjs",
-	"scripts/lib/built-links.mjs",
-	".github/workflows/docs.yml",
-];
+// The link checks stay: `tools/stack-scripts` publishes them, and the docs-site generator runs them.
+const DOCS_FILES = [".github/workflows/docs.yml"];
 
 const hasMobile = existsSync(join(root, "apps/todo-mobile"));
 const hasWeb = existsSync(join(root, "apps/todo-ui")) && !plan.paths.includes("apps/todo-ui");
@@ -575,6 +570,10 @@ if (git === "init" || git === "reset") {
 	run("git", ["init", "-q"]);
 } else if (existsSync(join(root, ".git"))) {
 	warnings.push("Kept the existing .git. Pass --reset-git to delete it and start fresh.");
+}
+// Also when the example app keeps the stack's bundle ID: new apps get the user's.
+if (editText("gentlemans-stack.config.json", (text) => `${JSON.stringify({ ...JSON.parse(text), orgId }, null, 2)}\n`)) {
+	step(`New mobile apps use the organisation ID ${orgId}`);
 }
 step("Removing the stack's own docs site");
 const docsSite = removeDocsSite();

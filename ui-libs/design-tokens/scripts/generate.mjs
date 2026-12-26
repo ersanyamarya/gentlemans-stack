@@ -7,8 +7,24 @@ import { tmpdir } from "node:os";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { compress } from "wawoff2";
+import { isHelpRequested, printHelp } from "../../../scripts/lib/help.mjs";
+import { findProjectRoot } from "../../../scripts/lib/project.mjs";
 
-const root = resolve(dirname(fileURLToPath(import.meta.url)), "../../..");
+if (isHelpRequested(process.argv.slice(2))) {
+	printHelp({
+		description:
+			"Generate the web CSS variables, Flutter constants and fonts, email colors and a swatch page from ui-libs/design-tokens/src/tokens.json.",
+		options: [
+			{ description: "Show this help message.", flag: "--help, -h" },
+			{ description: "Write nothing; exit 1 when a generated file is stale.", flag: "--check" },
+		],
+		usage: "node ui-libs/design-tokens/scripts/generate.mjs [--check]",
+	});
+	process.exit(0);
+}
+
+// Run as `stack-scripts design-tokens`, the file is inside the installed package, so the project is where it was started.
+const root = process.env.STACK_SCRIPTS_COMMAND ? findProjectRoot() : resolve(dirname(fileURLToPath(import.meta.url)), "../../..");
 const tokens = JSON.parse(readFileSync(resolve(root, "ui-libs/design-tokens/src/tokens.json"), "utf8"));
 const check = process.argv.includes("--check");
 const banner = "GENERATED from ui-libs/design-tokens/src/tokens.json. Do not edit; run `pnpm nx run design-tokens:generate`.";
@@ -172,7 +188,7 @@ const doc = `<!-- ${banner} -->
 # Design tokens
 
 Source: \`ui-libs/design-tokens/src/tokens.json\`. Web consumes \`tokens.css\`; each Flutter app consumes \`lib/core/theme/app_tokens.g.dart\`; email templates consume \`apps/email-templates/src/email-tokens.g.ts\`.
-The live view is the \`/design\` route in \`apps/todo-ui\` and the Design tokens screen in the mobile app.
+The live view is ${existsSync(resolve(root, "apps/todo-ui")) ? "the `/design` route in `apps/todo-ui` and " : ""}the Design tokens screen in the mobile app.
 
 | Token | Light | Dark |
 | ----- | ----- | ---- |
@@ -190,7 +206,8 @@ ${swatchRows}
 `;
 
 // ---- Outputs ------------------------------------------------------------
-const flutterApps = readdirSync(resolve(root, "apps"), { withFileTypes: true })
+const appsDir = resolve(root, "apps");
+const flutterApps = (existsSync(appsDir) ? readdirSync(appsDir, { withFileTypes: true }) : [])
 	.filter((e) => e.isDirectory() && existsSync(resolve(root, "apps", e.name, "pubspec.yaml")))
 	.map((e) => e.name);
 // Any ui-libs/* package whose globals.css imports ./tokens.css gets its own copy (generated design systems included).

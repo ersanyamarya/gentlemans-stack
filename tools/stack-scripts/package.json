@@ -9,6 +9,9 @@
   "bin": {
     "stack-scripts": "bin/stack-scripts.mjs"
   },
+  "dependencies": {
+    "wawoff2": "catalog:"
+  },
   "npmCopy": [
     {
       "files": [
@@ -44,7 +47,8 @@
         "scripts/lib/workspace.mjs",
         "scripts/observability/decode-stack.mjs",
         "scripts/observability/keep-source-maps.mjs",
-        "scripts/release/bump-version.mjs"
+        "scripts/release/bump-version.mjs",
+        "ui-libs/design-tokens/scripts/generate.mjs"
       ],
       "from": "../.."
     }

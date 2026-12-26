@@ -17,7 +17,8 @@
  * - patches/@tanstack__start-static-server-functions@<version>.patch (only for a non-root base)
  * - tsconfig.json: references gets ./apps/<name>
  * - .fallowrc.json: ignoreDependencies gets fumadocs-ui and @tanstack/start-static-server-functions
- * - scripts/checks/serve-static.mjs, scripts/checks/check-built-links.mjs, scripts/lib/built-links.mjs, scripts/lib/help.mjs (only when missing)
+ * - no script files: the checks are `scripts/checks/*.mjs` where the workspace has them, else `stack-scripts` commands, with
+ *   @gentlemans-stack/scripts added to the root devDependencies
  * - <docsPath>/meta.json, and <docsPath>/index.md when the folder has no page with a title (only when missing)
  *
  * It does not touch nx.json (the Vite and Vitest plugins infer the dev and test targets) or the root README.
@@ -25,10 +26,15 @@
 const fs = require("node:fs");
 const path = require("node:path");
 const { formatFiles, generateFiles, joinPathFragments, names, updateJson } = require("@nx/devkit");
+const { infersViteTargets, isStackWorkspace, runnableTargets, scriptCommand } = require("../shared/app-utils");
 const {
+	addRootDevDependencies,
 	addRootTypeScriptReference,
 	assertProjectRootAvailable,
 	createProjectTsConfig,
+	ensureCatalog,
+	ensureWorkspaceRoot,
+	getProjectScope,
 	toTitle,
 	writeJson,
 } = require("../shared/generator-utils");
@@ -36,7 +42,8 @@ const {
 // biome-ignore lint/correctness/noGlobalDirnameFilename: this generator is CommonJS, where import.meta is a syntax error
 const FILES_DIR = path.join(__dirname, "files");
 const START_STATIC = "@tanstack/start-static-server-functions";
-const START_STATIC_VERSION = "1.167.45";
+// The version apps/docs builds with, and the one the base-path patch is written for.
+const START_STATIC_VERSION = "1.167.47";
 const PATCH_PATH = `patches/@tanstack__start-static-server-functions@${START_STATIC_VERSION}.patch`;
 const SORTED_GENERATED_IGNORES = ["fumadocs-ui", START_STATIC];
 const DEFAULT_DESIGN_SYSTEM = "design-system";
@@ -46,7 +53,10 @@ const projectNamePattern = /^[a-z][a-z0-9-]*$/u;
 const docsPathPattern = /^(?!.*\.\.)[A-Za-z0-9._-]+(?:\/[A-Za-z0-9._-]+)*$/u;
 const domainPattern = /^(?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.)+[a-z]{2,}$/u;
 const repoPattern = /^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/u;
-const packageScopePattern = /^@gentlemans-stack\//u;
+const packageScopePattern = /^@[^/]+\//u;
+const DOCS_LINT = "scripts/checks/docs-lint.mjs";
+const SERVE_STATIC = { command: "serve-static", file: "scripts/checks/serve-static.mjs" };
+const CHECK_LINKS = { command: "check-built-links", file: "scripts/checks/check-built-links.mjs" };
 const commentLinePattern = /^\s*#/u;
 const indentedLinePattern = /^\s/u;
 const catalogLinePattern = /^ {2}"?(?<name>[^":\s]+)"?:/u;
@@ -115,21 +125,24 @@ const normalizeOptions = (tree, options) => {
 
 	return {
 		base,
+		checkLinksCommand: scriptCommand(tree, CHECK_LINKS),
 		description: options.description ?? "Documentation for this project.",
 		designSystem: resolveDesignSystem(tree, options.designSystem),
 		docsPath: docsPath.replace(trailingSlashPattern, ""),
 		domain,
+		hasDocsLint: tree.exists(DOCS_LINT),
 		isRootBase: base === "/",
 		landing,
 		projectName,
 		projectRoot: joinPathFragments("apps", projectName),
 		repo,
+		scope: getProjectScope(tree),
 		search,
 		title,
 	};
 };
 
-const createAppPackage = ({ base, designSystem, docsPath, projectName, projectRoot }) => ({
+const createAppPackage = (tree, { base, designSystem, docsPath, projectName, projectRoot, scope }) => ({
 	dependencies: {
 		...(designSystem ? { [designSystem.packageName]: "workspace:*" } : {}),
 		"@tanstack/react-router": "catalog:",
@@ -152,27 +165,31 @@ const createAppPackage = ({ base, designSystem, docsPath, projectName, projectRo
 		vite: "catalog:",
 		vitest: "catalog:",
 	},
-	name: `@gentlemans-stack/${projectName}`,
+	name: `${scope}/${projectName}`,
 	nx: {
 		name: projectName,
-		targets: {
+		targets: runnableTargets(tree, {
 			build: {
 				dependsOn: ["^build"],
 				inputs: ["production", "^production", `{workspaceRoot}/${docsPath}/**/*.md`, { externalDependencies: ["vite"] }],
 				options: { command: "NODE_ENV=production vite build", cwd: projectRoot },
 			},
+			// Without `@nx/vite` nothing infers it.
+			...(isStackWorkspace(tree) || infersViteTargets(tree)
+				? {}
+				: { dev: { continuous: true, dependsOn: ["^build"], options: { command: "vite", cwd: projectRoot } } }),
 			"serve-pages": {
 				continuous: true,
 				dependsOn: ["build"],
 				executor: "nx:run-commands",
-				options: { command: `node ../../scripts/checks/serve-static.mjs dist/client ${base}`, cwd: projectRoot },
+				options: { command: `${scriptCommand(tree, { ...SERVE_STATIC, prefix: "../../" })} dist/client ${base}`, cwd: projectRoot },
 			},
 			test: { options: { command: "vitest run --passWithNoTests", cwd: projectRoot } },
 			typecheck: {
 				dependsOn: ["^typecheck"],
 				options: { command: "tsc --build tsconfig.app.json --emitDeclarationOnly", cwd: projectRoot },
 			},
-		},
+		}),
 	},
 	private: true,
 	type: "module",
@@ -230,7 +247,7 @@ const createApp = (tree, options) => {
 	assertProjectRootAvailable(tree, projectRoot);
 	const pages = writeDocsContent(tree, options);
 
-	writeJson(tree, `${projectRoot}/package.json`, createAppPackage(options));
+	writeJson(tree, `${projectRoot}/package.json`, createAppPackage(tree, options));
 	writeJson(tree, `${projectRoot}/tsconfig.json`, createProjectTsConfig([{ path: "./tsconfig.app.json" }]));
 	writeJson(tree, `${projectRoot}/tsconfig.app.json`, createTsConfig(designSystem));
 	writeJson(tree, `${projectRoot}/site-pages.json`, pages);
@@ -257,10 +274,10 @@ const compareKeys = (a, b) => {
 const sortKeys = (record) => Object.fromEntries(Object.entries(record).sort(([a], [b]) => compareKeys(a, b)));
 
 const rootScripts = (options) => {
-	const { base, projectName, projectRoot } = options;
+	const { base, checkLinksCommand, projectName, projectRoot } = options;
 	return {
 		"docs:build": `pnpm nx run ${projectName}:build`,
-		"docs:check-links": `pnpm docs:build && node scripts/checks/check-built-links.mjs ${projectRoot}/dist/client ${base}`,
+		"docs:check-links": `pnpm docs:build && ${checkLinksCommand} ${projectRoot}/dist/client ${base}`,
 		"docs:dev": `pnpm nx run ${projectName}:dev`,
 	};
 };
@@ -369,12 +386,16 @@ const updateRootFiles = (tree, options) => {
 	const dependencies = SITE_DEPENDENCIES;
 
 	updateRootPackageJson(tree, options);
+	// The stack has these at its root; without them nothing in the site type-checks.
+	addRootDevDependencies(tree, ["@types/node", "@types/react", "@types/react-dom"]);
+	// The stack's versions, which the templates are tested with.
+	ensureCatalog(tree, Object.keys(dependencies));
 	updateWorkspaceYaml(tree, options, dependencies);
 	if (!isRootBase) {
 		copyIfMissing(tree, PATCH_PATH, "patches/start-static-server-functions.patch");
 	}
-	for (const script of ["checks/serve-static.mjs", "checks/check-built-links.mjs", "lib/built-links.mjs", "lib/help.mjs"]) {
-		copyIfMissing(tree, `scripts/${script}`, `scripts/${script}`);
+	if (!(tree.exists(SERVE_STATIC.file) && tree.exists(CHECK_LINKS.file))) {
+		addRootDevDependencies(tree, ["@gentlemans-stack/scripts"]);
 	}
 	if (tree.exists(".fallowrc.json")) {
 		updateJson(tree, ".fallowrc.json", (config) => ({
@@ -386,6 +407,10 @@ const updateRootFiles = (tree, options) => {
 
 async function docsSiteGenerator(tree, rawOptions) {
 	const options = normalizeOptions(tree, rawOptions);
+	assertProjectRootAvailable(tree, options.projectRoot);
+	if (!isStackWorkspace(tree)) {
+		ensureWorkspaceRoot(tree, "apps");
+	}
 	createApp(tree, options);
 	updateRootFiles(tree, options);
 	await formatFiles(tree);

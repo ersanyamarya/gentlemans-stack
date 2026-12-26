@@ -8,5 +8,6 @@ the release version.
 
 ### Added
 
+- `design-tokens` (`--check`) generates CSS variables, Flutter constants and fonts from `ui-libs/design-tokens`.
 - First release on npm: the `stack-scripts` command, with its Docker, Flutter, check, observability, release and agent stop-hook
   commands, and the `gentlemans-stack.config.json` settings.

@@ -6,6 +6,7 @@ const PROJECT_ID = "my-product-prod-1a2b3";
 const ISSUER = `https://securetoken.google.com/${PROJECT_ID}`;
 const HOST = "127.0.0.1:9099";
 const NODE_ENV_ERROR = /accepts unsigned tokens and needs NODE_ENV to be "development" or "test"/u;
+const CLOUD_RUN_ERROR = /must not run on Cloud Run/u;
 const HOST_ERROR = /accepts unsigned tokens and needs FIREBASE_AUTH_EMULATOR_HOST to be set/u;
 
 const inOneHour = () => Math.floor(Date.now() / 1000) + 3600;
@@ -19,6 +20,7 @@ const provider = () => createFirebaseEmulatorAuthProvider({ projectId: PROJECT_I
 beforeEach(() => {
 	vi.stubEnv("NODE_ENV", "test");
 	vi.stubEnv("FIREBASE_AUTH_EMULATOR_HOST", HOST);
+	vi.stubEnv("K_SERVICE", undefined);
 });
 
 afterEach(() => {
@@ -26,6 +28,13 @@ afterEach(() => {
 });
 
 describe("creating the emulator provider", () => {
+	it.each(["development", "test"])("refuses on Cloud Run even with NODE_ENV %s and the host set", (nodeEnv) => {
+		vi.stubEnv("NODE_ENV", nodeEnv);
+		vi.stubEnv("K_SERVICE", "my-service");
+
+		expect(provider).toThrow(CLOUD_RUN_ERROR);
+	});
+
 	const nodeEnvs = ["development", "test", "production", "staging", "Test", "", undefined];
 	const hosts = [HOST, undefined, "", "  \t "];
 	const cases = nodeEnvs.flatMap((nodeEnv) =>

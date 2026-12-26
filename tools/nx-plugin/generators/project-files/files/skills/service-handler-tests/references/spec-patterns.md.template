@@ -1,0 +1,77 @@
+# Handler and Transport Patterns
+
+Adapt these to the actual contracts and dependency types. Build valid data from the shared schemas; do not silence invalid
+fixtures with casts. The example is a service with one `invoice` domain.
+
+## Transport Spec (recommended default)
+
+Drive the service's real composition root through its Fetch-compatible `app.fetch`, with doubles for the repositories. A service
+that does not depend on the test helpers yet needs `pnpm add -D @gentlemans-stack/test-support --filter <service>` first.
+
+```typescript
+import { createCacheStore } from "@gentlemans-stack/cache/cache-store";
+import { createMemoryCacheProvider } from "@gentlemans-stack/cache/memory-cache-provider";
+import { createMemoryRateLimitProvider } from "@gentlemans-stack/rate-limit/memory-rate-limit-provider";
+import { createRateLimiter } from "@gentlemans-stack/rate-limit/rate-limiter";
+import { createDependencyDouble, generateObjectId } from "@gentlemans-stack/test-support";
+import { expect, it } from "vitest";
+import { createBillingApiApp } from "../src/lib/create-app";
+
+type Invoices = Parameters<typeof createBillingApiApp>[0]["domains"]["invoice"];
+
+const createApp = () => {
+	const invoice = createDependencyDouble<Invoices>(["create"]);
+	const app = createBillingApiApp({
+		cache: createCacheStore(createMemoryCacheProvider()),
+		domains: { invoice },
+		getHealthData: undefined,
+		rateLimiter: createRateLimiter(createMemoryRateLimitProvider()),
+		serviceName: "billing-api",
+		serviceVersion: "0.0.1",
+	});
+	return { app, invoice };
+};
+
+const createRequest = (headers: Record<string, string> = { authorization: "Bearer test-token" }) =>
+	new Request("http://localhost/api/invoices", {
+		body: JSON.stringify({ title: "First" }),
+		headers: { "content-type": "application/json", ...headers },
+		method: "POST",
+	});
+
+it("creates an invoice", async () => {
+	const { app, invoice } = createApp();
+	invoice.create.mockResolvedValue({ createdAt: new Date().toISOString(), id: generateObjectId(), title: "First" });
+
+	const response = await app.fetch(createRequest());
+
+	expect(response.status).toBe(200);
+	expect(invoice.create).toHaveBeenCalledWith({ title: "First" });
+});
+```
+
+## Auth Denial
+
+```typescript
+it("rejects creating an invoice without a credential", async () => {
+	const { app, invoice } = createApp();
+
+	const response = await app.fetch(createRequest({}));
+
+	expect(response.status).toBe(401);
+	expect(invoice.create).not.toHaveBeenCalled();
+});
+```
+
+## Dependency Failure
+
+```typescript
+it("answers 500 when the repository fails", async () => {
+	const { app, invoice } = createApp();
+	invoice.create.mockRejectedValue(new Error("database unavailable"));
+
+	const response = await app.fetch(createRequest());
+
+	expect(response.status).toBe(500);
+});
+```

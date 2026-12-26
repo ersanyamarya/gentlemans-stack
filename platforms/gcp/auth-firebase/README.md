@@ -85,6 +85,7 @@ createFirebaseEmulatorAuthProvider({ projectId }): {
 - Creating the provider throws unless both are set:
   - `NODE_ENV` is exactly `development` or `test`. An unset or other value counts as production.
   - `FIREBASE_AUTH_EMULATOR_HOST` is set and not blank.
+- It always throws when `K_SERVICE` is set, which Cloud Run does for every service.
 - No option turns these checks off.
 - It accepts only unsigned tokens (`alg: none`). A signed token means the app talks to live Firebase, so it is refused.
 - `iss` and `aud` must match `projectId`, `exp` is required and must be in the future, and `sub` (the uid) must not be empty.
