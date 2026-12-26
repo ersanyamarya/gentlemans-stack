@@ -291,7 +291,7 @@ and the pull request is green.
 | [x] | With the `release-prep` skill, turn "Unreleased" in the root `CHANGELOG.md` into the 1.3.0 entry, checked against all commits since `v1.2.0` (69 on 2026-12-26). Write a 1.3.0 entry for each of the 24. `brand-assets` had only test changes at planning time, so it gets no entry unless that changed. The user confirms the text. | claude-agent/sonnet |
 | [x] | Run `pnpm verify`, all tests, `pnpm test:scripts`, `pnpm check:mutations`, every `pack-smoke`, `outside-smoke`, `node scripts/checks/docs-lint.mjs` and `trail check`. Run `npm publish --dry-run` in each `dist-npm` and review the file lists. | claude-agent/sonnet |
 | [x] | **USER YES:** commit, push the branch and open the pull request with the template and `pnpm review:focus` output. | claude-agent/sonnet |
-| [ ] | **USER YES:** run the Release workflow by hand on the branch with tag `v1.3.0`. It plans, builds and does a dry run, and publishes nothing. | claude-agent/sonnet |
+| [x] | **USER YES:** run the Release workflow by hand on the branch with tag `v1.3.0`. It plans, builds and does a dry run, and publishes nothing. | claude-agent/sonnet |
 
 ## Phase 10: Publish
 
@@ -303,9 +303,9 @@ A published version can never be replaced. The npm steps need the user's account
 
 | Done | Task | Model |
 |---|---|---|
-| [ ] | Build all 24 as `1.3.0-rc.0`, run the smokes on that build, and show the user the plan from `first-publish.mjs`. | claude-agent/sonnet |
-| [ ] | **USER YES, user runs it:** `node scripts/release/first-publish.mjs --version 1.3.0-rc.0 --publish`. npm asks for two-factor approval on an interactive publish, so expect prompts. If it stops, run it again; it continues with what is missing. | claude-agent/sonnet |
-| [ ] | Run the smokes in a fresh project installed from the registry at `1.3.0-rc.0`. Fix problems on the branch; a new attempt needs `rc.1` and another yes. | claude-agent/sonnet |
+| [x] | Build all 24 as `1.3.0-rc.0`, run the smokes on that build, and show the user the plan from `first-publish.mjs`. | claude-agent/sonnet |
+| [x] | **USER YES, user runs it:** `node scripts/release/first-publish.mjs --version 1.3.0-rc.0 --publish`. npm asks for two-factor approval on an interactive publish, so expect prompts. If it stops, run it again; it continues with what is missing. | claude-agent/sonnet |
+| [x] | Run the smokes in a fresh project installed from the registry at `1.3.0-rc.0`. Fix problems on the branch; a new attempt needs `rc.1` and another yes. | claude-agent/sonnet |
 | [ ] | **USER YES:** merge the pull request once its checks pass and the rc works. Do this before the next row, so the 2 days are not spent waiting for review. | claude-agent/sonnet |
 | [ ] | **USER YES, user runs it, on the day of the tag:** `node scripts/release/first-publish.mjs --trust`, choosing npm's option to skip two-factor prompts for 5 minutes. Check that all 24 are listed. | claude-agent/sonnet |
 | [ ] | **USER YES, same day, at most 2 days later:** on an up-to-date `main`, run the release plan for `v1.3.0`, then `git tag v1.3.0` and `git push origin v1.3.0`. Watch `release.yml`. If some packages fail, fix their trusted publisher and re-run the job; it skips versions already on npm. An expired publisher must be deleted and added again. | claude-agent/sonnet |
@@ -380,3 +380,4 @@ A published version can never be replaced. The npm steps need the user's account
 | 2026-12-26 | Phase 8: `init-project` also removes the README lines that run a removed publish target, and keeps `release.yml`. A copy now has no publishable package, so `release-plan` rejects a `v*` tag there; whether to drop the release workflow and hook from copies is the user's call. |
 | 2026-12-26 | Phase 9: `brand-assets` gets a 1.3.0 entry after all, because `mobile-app` writes `brand-assets ^1.3.0` into products. |
 | 2026-12-26 | A release is rehearsed against a local Verdaccio (`source:local-registry`, Nx `@nx/js:verdaccio` with `location: "none"` so npm and yarn settings are untouched). `init-project` now removes it, `release.yml`, `release-plan`, `first-publish` and the pre-push tag check from a copy, which replaces the Phase 8 choice to keep `release.yml`. |
+| 2026-12-26 | Phase 10: the 24 new packages are on npm at `1.3.0-rc.0` and pass the smokes installed from the registry. On the first generator run one service answered its health route with 403; the full rerun passed, cause unknown. |
