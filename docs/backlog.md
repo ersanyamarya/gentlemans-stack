@@ -109,6 +109,11 @@ The static site at gentlemans-stack.sanyamarya.com, with status badges on roadma
   changes since the previous `v*` tag. With one package, a forgotten entry already fails the plan.
 - **A non-Google deploy workflow.** [deploy-fly.md](deploy-fly.md) is an example guide only, not a supported target.
 
+## New projects on the published packages (planned)
+
+The packages are on npm. A project made by `init-project` still carries the stack's source; make it install the packages
+instead, after one existing product has moved to them.
+
 ## Packaging (not started)
 
 - **Finish the packaging.** The libs, connectors, Cloud Run scripts, nx-plugin and shared scripts are on npm from 1.3.0

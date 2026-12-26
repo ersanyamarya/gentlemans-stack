@@ -210,6 +210,8 @@ Cloud.
 - **Restore everywhere, save only on the default branch.** A pull request's caches cannot be read by other pull requests,
   so saving them only adds eviction pressure on the repository's quota. The `save-caches` action does nothing except on a
   push to the default branch, and `pnpm/setup` gets `save-cache` false everywhere else.
+- **mongod is downloaded before the tests.** Spec files that start together race for the download's lock file, so the setup
+  action downloads it once, and so does the `publish` job, which restores no mongod cache.
 - **System packages are not cached.** Playwright's `install-deps` runs on every e2e job.
 - **Affected tests.** `nrwl/nx-set-shas` exports the base and head commits, so `nx affected` tests only what a pull
   request touches.
