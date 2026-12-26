@@ -124,12 +124,15 @@ The static site at gentlemans-stack.sanyamarya.com, with status badges on roadma
 
 A new project picks its sign-in method ([identity.md](identity.md)). What is left:
 
-- **Try Firebase for real.** It has only run against the emulator. Check a real Firebase project, Google and Apple sign-in on
-  real phones, and the web build in Safari and Firefox.
+- **Finish trying Firebase for real.** Email, Google and Apple sign-in work on an iPhone against a real project. Check an
+  Android phone, Apple's name on the first sign-in, and the web build against a real project, also in Safari and Firefox.
 - **Delete an account in the app**: the Firebase user, the IAM user, memberships and the Apple token. The App Store
   requires this for apps that create accounts, so a Firebase project needs it before release.
 - **Admin screens** for a Firebase project, in the Flutter app.
 - **A deploy target** for the Flutter web build.
+- **Own mails and links with Firebase**: create the verification and reset links with the Firebase Admin SDK
+  (`generateEmailVerificationLink`, `generatePasswordResetLink`), send them over SMTP in our own templates and host the page
+  that completes them. A Firebase project removes the SMTP, queue and template code today, so that has to be kept and shared.
 - **Flutter web for projects that have `todo-ui`.**
 - **Move squadcred, mqtizer5 and DeskMate** onto the stack packages.
   - User ids are the main cost. squadcred and mqtizer5 identify people by Firebase uid, and iam-service makes its own.
