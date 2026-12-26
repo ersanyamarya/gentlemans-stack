@@ -274,6 +274,8 @@ if (renameMobile || !hasMobile || dropExample) {
 }
 rules.set(oldScope.replaceAll("-", "_"), slug.replaceAll("-", "_"));
 rules.set(oldScope, slug);
+// The installed @gentlemans-stack/scripts reads the config by this name, so it keeps it.
+rules.set("gentlemans-stack.config.json", "gentlemans-stack.config.json");
 // The stack's own web address: renaming only its first part would point the new project at someone else's domain.
 rules.set(`${oldScope}.sanyamarya.com`, `${slug}.example.com`);
 rules.set("GentlemansStack", pascal);
@@ -321,7 +323,10 @@ const renamePaths = (dir, done) => {
 		if (entry.isDirectory()) {
 			renamePaths(path, done);
 		}
-		const next = pathRules.reduce((current, [from, to]) => current.replaceAll(from, to), entry.name);
+		const next =
+			entry.name === "gentlemans-stack.config.json"
+				? entry.name
+				: pathRules.reduce((current, [from, to]) => current.replaceAll(from, to), entry.name);
 		if (next !== entry.name && !existsSync(join(root, dir, next))) {
 			renameSync(join(root, path), join(root, dir ? `${dir}/${next}` : next));
 			done.push(`${path} -> ${dir ? `${dir}/${next}` : next}`);

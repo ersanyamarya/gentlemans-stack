@@ -1,17 +1,17 @@
 /**
  * Resolves a Flutter app under `apps/` (folder, bundle ids, platforms) from its own files, so no script hardcodes an app.
  *
- * Also exports `REPO_ROOT`, `DEFAULT_APP`, `parseEnv` and `parseApp`.
+ * Also exports `REPO_ROOT`, `APP_ARGUMENT`, `parseEnv` and `parseApp`.
  *
  * Used by: every script in `scripts/flutter/`.
  */
 import { existsSync, readFileSync } from "node:fs";
-import { dirname, join, resolve } from "node:path";
-import { fileURLToPath } from "node:url";
+import { join } from "node:path";
 import { isHelpRequested, printHelp } from "../../lib/help.mjs";
+import { findProjectRoot, requireSetting } from "../../lib/project.mjs";
 
-export const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..", "..");
-export const DEFAULT_APP = "todo-mobile";
+export const REPO_ROOT = findProjectRoot();
+export const APP_ARGUMENT = "Flutter app under apps/ (default: defaultApp in gentlemans-stack.config.json).";
 
 const APPLICATION_ID = /applicationId\s*=\s*"(?<id>[^"]+)"/u;
 const DEBUG_ID_SUFFIX = /\bdebug\s*\{[^}]*?applicationIdSuffix\s*=\s*"(?<suffix>[^"]*)"/u;
@@ -75,7 +75,8 @@ export const crashlyticsUpload = ({ crashlytics, firebase }) => {
 	return { reason: undefined, upload: true };
 };
 
-export const resolveApp = (name = DEFAULT_APP) => {
+export const resolveApp = (given) => {
+	const name = given ?? requireSetting({ flag: "[app]", key: "defaultApp", root: REPO_ROOT });
 	const root = join(REPO_ROOT, "apps", name);
 	const pubspec = readText(join(root, "pubspec.yaml"));
 	if (!pubspec) {
@@ -134,5 +135,5 @@ export const parseApp = (help) => {
 		printHelp(help);
 		process.exit(0);
 	}
-	return resolveApp(args.find((arg) => !arg.startsWith("-")) ?? DEFAULT_APP);
+	return resolveApp(args.find((arg) => !arg.startsWith("-")));
 };

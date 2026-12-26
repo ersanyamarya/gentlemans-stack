@@ -231,7 +231,10 @@ libs/               Foundation packages: configuration, cache, contract-kit, app
 connectors/         Isolated infrastructure adapters plus the shared connector-factory contract (MongoDB, Redis, SMTP)
 domains/            Mongoose schemas and repositories, reusable by any service: todo, workspace, audit
 platforms/gcp/auth-firebase  Firebase AuthProvider (firebase-admin or JWKS); core never imports platforms/
-platforms/gcp/cloud-run  Bash deploy/cleanup scripts for Cloud Run and Artifact Registry (not an Nx project)
+platforms/gcp/cloud-run  Bash deploy/cleanup scripts for Cloud Run and Artifact Registry, published as bins
+tools/biome-config   the shared Biome settings, published as @gentlemans-stack/biome-config
+tools/stack-scripts  publishes the Docker, Flutter, release and check scripts as `stack-scripts <command>`
+gentlemans-stack.config.json  this project's names for those scripts: default app, Docker builder, org ID
 ui-libs/design-tokens  tokens.json: single source for the web theme and every Flutter app's theme
 ui-libs/design-system  shadcn/ui components + Tailwind v4 theme (tokens.css is generated), source-only like libs/*; `pnpm nx run design-system:storybook` shows them; the `data-table` subpath adds TanStack Table (`DataTable`) and the `form` subpath adds the schema-driven form builder
 services/todo-service  Composition root: config + connectors + server-setup + auth + todo-contracts + todo-domain

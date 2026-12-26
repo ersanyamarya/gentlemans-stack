@@ -24,6 +24,7 @@ const HELP = {
 
 const readJson = (file) => JSON.parse(readFileSync(file, "utf8"));
 
+const MODULE = /\.m?js$/u;
 const UNRESOLVED_RANGE = /"(?:workspace|catalog):/u;
 
 /** The package's folder and those of every workspace package it needs, directly or not. */
@@ -41,8 +42,9 @@ const closureOf = (dir, packages, found = new Set()) => {
 
 /** Every import path a manifest offers, with `*` exports expanded against the built files. */
 const importsOf = (outDir, { exports, name }) =>
-	Object.entries(exports).flatMap(([key, target]) => {
-		if (key === "./package.json") {
+	Object.entries(exports ?? {}).flatMap(([key, target]) => {
+		// A config file such as biome.shared.jsonc is not a module; the package's smoke.mjs checks it.
+		if (key === "./package.json" || (typeof target === "string" && !MODULE.test(target))) {
 			return [];
 		}
 		const path = `${name}${key.slice(1)}`;
@@ -106,27 +108,29 @@ export const packSmoke = (dir, extras = []) => {
 			}
 		}
 		const paths = importsOf(outDirs[0], manifests[0]);
-		writeFileSync(join(project, "consumer.mjs"), paths.map((path) => `await import("${path}");\n`).join(""));
-		run(process.execPath, ["consumer.mjs"]);
-		writeFileSync(
-			join(project, "consumer.ts"),
-			`${paths.map((path, index) => `import * as m${index} from "${path}";`).join("\n")}\nexport const all = [${paths.map((_, index) => `m${index}`).join(", ")}];\n`
-		);
-		const tsc = createRequire(import.meta.url).resolve("typescript/bin/tsc");
-		run(process.execPath, [
-			tsc,
-			"--noEmit",
-			"--strict",
-			"--skipLibCheck",
-			"false",
-			"--module",
-			"nodenext",
-			"--target",
-			"es2023",
-			"--types",
-			nodeTypes ? "node" : "",
-			"consumer.ts",
-		]);
+		if (paths.length > 0) {
+			writeFileSync(join(project, "consumer.mjs"), paths.map((path) => `await import("${path}");\n`).join(""));
+			run(process.execPath, ["consumer.mjs"]);
+			writeFileSync(
+				join(project, "consumer.ts"),
+				`${paths.map((path, index) => `import * as m${index} from "${path}";`).join("\n")}\nexport const all = [${paths.map((_, index) => `m${index}`).join(", ")}];\n`
+			);
+			const tsc = createRequire(import.meta.url).resolve("typescript/bin/tsc");
+			run(process.execPath, [
+				tsc,
+				"--noEmit",
+				"--strict",
+				"--skipLibCheck",
+				"false",
+				"--module",
+				"nodenext",
+				"--target",
+				"es2023",
+				"--types",
+				nodeTypes ? "node" : "",
+				"consumer.ts",
+			]);
+		}
 		const smoke = join(packageDir, "smoke.mjs");
 		if (existsSync(smoke)) {
 			copyFileSync(smoke, join(project, "smoke.mjs"));
@@ -151,5 +155,5 @@ if (import.meta.main) {
 		process.exit(1);
 	}
 	const paths = packSmoke(dir, extras);
-	console.log(`ok: installed from tarballs, imported and type-checked ${paths.join(", ")}`);
+	console.log(`ok: installed from tarballs${paths.length > 0 ? `, imported and type-checked ${paths.join(", ")}` : ""}`);
 }

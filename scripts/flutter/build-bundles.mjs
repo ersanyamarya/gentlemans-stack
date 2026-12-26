@@ -10,7 +10,7 @@ import { execFileSync } from "node:child_process";
 import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { isHelpRequested, printHelp } from "../lib/help.mjs";
-import { crashlyticsUpload, DEFAULT_APP, REPO_ROOT, resolveApp } from "./lib/app.mjs";
+import { APP_ARGUMENT, crashlyticsUpload, REPO_ROOT, resolveApp } from "./lib/app.mjs";
 import { DRY_RUN, run, step } from "./lib/devices.mjs";
 
 const PRIVATE_HOST = /^https:\/\/(?:localhost|127\.|10\.|192\.168\.|172\.(?:1[6-9]|2\d|3[01])\.)/u;
@@ -21,7 +21,7 @@ const HELP = {
 		"Build release store artifacts for a Flutter app: an Android App Bundle (.aab), an iOS IPA and/or a Mac App Store package (.pkg). All are obfuscated with split debug info, copied to dist/<app>/release, and the symbols go to dist/<app>/symbols.",
 	options: [
 		{ description: "Show this help message.", flag: "--help, -h" },
-		{ description: `Flutter app under apps/ (default: ${DEFAULT_APP}).`, flag: "[app]" },
+		{ description: APP_ARGUMENT, flag: "[app]" },
 		{ description: "Build the Android App Bundle (.aab).", flag: "--appbundle" },
 		{ description: "Build the iOS IPA (.ipa), one file for iPhone and iPad.", flag: "--ipa" },
 		{ description: "Build the signed Mac App Store package (.pkg). Needs a macos/ target.", flag: "--macos" },
@@ -55,7 +55,7 @@ if (!(want.appbundle || want.ipa || want.macos)) {
 	throw new Error("Pick at least one of --appbundle, --ipa, --macos or --all.");
 }
 
-const app = resolveApp(args.find((arg) => !arg.startsWith("-")) ?? DEFAULT_APP);
+const app = resolveApp(args.find((arg) => !arg.startsWith("-")));
 if ((want.appbundle && !app.android) || (want.ipa && !app.ios) || (want.macos && !app.macos)) {
 	throw new Error(`apps/${app.name} has no target for the requested platform(s).`);
 }

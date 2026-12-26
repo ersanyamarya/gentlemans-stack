@@ -7,9 +7,9 @@
  */
 import { execFileSync } from "node:child_process";
 import { accessSync, constants, readFileSync } from "node:fs";
-import { dirname, resolve } from "node:path";
-import { fileURLToPath } from "node:url";
+import { resolve } from "node:path";
 import { isHelpRequested, printHelp } from "../lib/help.mjs";
+import { findProjectRoot } from "../lib/project.mjs";
 
 const HELP = {
 	description:
@@ -33,7 +33,7 @@ if (options.length > 0) {
 	throw new Error(`Unsupported options: ${options.join(", ")}`);
 }
 
-const workspaceRoot = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..");
+const workspaceRoot = findProjectRoot();
 const environmentFile = resolve(workspaceRoot, ".env");
 
 accessSync(environmentFile, constants.R_OK);

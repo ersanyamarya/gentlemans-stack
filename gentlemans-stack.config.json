@@ -1,0 +1,5 @@
+{
+  "defaultApp": "todo-mobile",
+  "dockerBuilder": "gentlemans-stack-multiarch",
+  "orgId": "com.gentlemansstack"
+}

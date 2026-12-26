@@ -11,8 +11,8 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync
 import { join } from "node:path";
 import { isHelpRequested, printHelp } from "../lib/help.mjs";
 import { filterAppSpec } from "./filter-app-spec.mjs";
-import { DEFAULT_SPEC_URLS, resolveSpecUrls, specNames } from "./lib/api-specs.mjs";
-import { DEFAULT_APP, resolveApp } from "./lib/app.mjs";
+import { resolveSpecUrls, specNames } from "./lib/api-specs.mjs";
+import { APP_ARGUMENT, resolveApp } from "./lib/app.mjs";
 import { DRY_RUN, run, step } from "./lib/devices.mjs";
 
 const HELP = {
@@ -20,11 +20,9 @@ const HELP = {
 		"Fetch each backend OpenAPI document an app reads, drop the website-only operations (tag \"Web\") and write the app's schemes/<name>.json. The names come from the app's swagger_parser.yaml (schema_path: schemes/<name>.json); without one it writes schemes/openapi.json. If the app uses swagger_parser, also regenerate its Dart clients.",
 	options: [
 		{ description: "Show this help message.", flag: "--help, -h" },
-		{ description: `Flutter app under apps/ (default: ${DEFAULT_APP}).`, flag: "[app]" },
+		{ description: APP_ARGUMENT, flag: "[app]" },
 		{
-			description: `Override one spec's URL (defaults: ${Object.entries(DEFAULT_SPEC_URLS)
-				.map(([name, url]) => `${name}=${url}`)
-				.join(", ")}). A bare URL works when the app reads one spec. Repeatable. The backends must be running.`,
+			description: "Override one spec's URL (the defaults are the local services).",
 			flag: "--url <name>=<url>",
 		},
 	],
@@ -51,7 +49,7 @@ for (let i = 0; i < args.length; i += 1) {
 		positional.push(args[i]);
 	}
 }
-const app = resolveApp(positional[0] ?? DEFAULT_APP);
+const app = resolveApp(positional[0]);
 const swaggerParserYaml = join(app.root, "swagger_parser.yaml");
 const specs = resolveSpecUrls(specNames(existsSync(swaggerParserYaml) ? readFileSync(swaggerParserYaml, "utf8") : ""), urlArgs);
 

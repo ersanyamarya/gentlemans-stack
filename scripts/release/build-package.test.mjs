@@ -216,3 +216,47 @@ test("declarations ship the @types of what they import, as an optional peer for 
 	assert.deepEqual(manifest.peerDependencies, { "@types/react": "^19.1.0", react: "^19.0.0" });
 	assert.deepEqual(manifest.peerDependenciesMeta, { "@types/react": { optional: true } });
 });
+
+/** A workspace whose library has no TypeScript and lists what to publish in `npmCopy`. */
+const makeCopyWorkspace = ({ manifest = {}, runner = 'import "../lib/help.mjs";\n' } = {}) =>
+	makeWorkspace({
+		files: { "bin/run.mjs": runner },
+		manifest: {
+			bin: { run: "bin/run.mjs" },
+			dependencies: {},
+			exports: { "./package.json": "./package.json" },
+			npmCopy: [
+				{ files: ["bin/run.mjs"], from: "." },
+				{ files: ["lib/help.mjs"], from: "../.." },
+			],
+			...manifest,
+		},
+	});
+
+test("npmCopy files are published as they are, keeping their paths", () => {
+	const root = makeCopyWorkspace();
+	write(root, "lib/help.mjs", "export const help = 1;\n");
+	const result = build(root);
+	assert.equal(result.status, 0, result.stderr);
+	assert.equal(out(root, "lib/help.mjs"), "export const help = 1;\n");
+	const manifest = JSON.parse(out(root, "package.json"));
+	assert.deepEqual(manifest.bin, { run: "bin/run.mjs" });
+	assert.deepEqual(manifest.exports, { "./package.json": "./package.json" });
+	assert.deepEqual(manifest.files, ["bin", "lib", "CHANGELOG.md", "LICENSE", "README.md"]);
+});
+
+test("a copied module that imports a file left out fails the build", () => {
+	const root = makeCopyWorkspace({ runner: 'import "./missing.mjs";\n' });
+	write(root, "lib/help.mjs", "export const help = 1;\n");
+	const result = build(root);
+	assert.equal(result.status, 1);
+	assert.ok(result.stderr.includes('bin/run.mjs imports ./missing.mjs, which is not in "npmCopy"'), result.stderr);
+});
+
+test("a copied module that imports an unlisted package fails the build", () => {
+	const root = makeCopyWorkspace({ runner: 'import "unlisted";\n' });
+	write(root, "lib/help.mjs", "export const help = 1;\n");
+	const result = build(root);
+	assert.equal(result.status, 1);
+	assert.ok(result.stderr.includes("bin/run.mjs imports unlisted, but package.json lists no such dependency"), result.stderr);
+});

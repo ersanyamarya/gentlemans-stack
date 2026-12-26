@@ -35,6 +35,7 @@
     "@babel/preset-react": "catalog:",
     "@better-auth/passkey": "catalog:",
     "@biomejs/biome": "catalog:",
+    "@gentlemans-stack/biome-config": "workspace:*",
     "@hono/node-server": "catalog:",
     "@inlang/paraglide-js": "catalog:",
     "@modelcontextprotocol/sdk": "catalog:",

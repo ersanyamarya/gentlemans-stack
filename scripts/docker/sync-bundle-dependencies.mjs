@@ -11,6 +11,7 @@ import { readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { builtinModules } from "node:module";
 import { join } from "node:path";
 import { isHelpRequested, printHelp } from "../lib/help.mjs";
+import { findProjectRoot } from "../lib/project.mjs";
 
 const HELP = {
 	description: "Sync an Nx project's package.json dependencies with the external modules its build output actually requires.",
@@ -38,6 +39,9 @@ const requirePattern = /require\(["'](?<name>[^"']+)["']\)/gu;
 if (!projectName) {
 	throw new Error("Usage: pnpm sync:deploy-deps <nx-project-name> [--check] [--skip-build]");
 }
+
+// Every path below is relative to the project root.
+process.chdir(findProjectRoot());
 
 const runPnpm = (commandArgs) => execFileSync("pnpm", commandArgs, { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] });
 

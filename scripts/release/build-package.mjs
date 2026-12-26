@@ -5,6 +5,9 @@
  * declarations, adds the file extensions Node needs to relative imports, and writes a `package.json` with concrete version
  * ranges in place of `catalog:` and `workspace:*`. Publish from `dist-npm/`.
  *
+ * A package with no TypeScript (config, scripts) lists its files in `npmCopy` instead: `[{ from, files }]`, with `from`
+ * relative to the package. They are copied as they are, keeping their paths under `from`.
+ *
  * Used by: the `build` target of each publishable library, and `scripts/release/pack-smoke.mjs`.
  */
 import { spawnSync } from "node:child_process";
@@ -101,11 +104,11 @@ const packageOf = (spec) =>
 
 /** A dependency left out of the manifest can still resolve by luck after install, so it is caught here. */
 const checkImports = ({ dist, listed }) => {
-	for (const name of globSync("**/*.{js,d.ts}", { cwd: dist })) {
+	for (const name of globSync("**/*.{js,mjs,d.ts}", { cwd: dist })) {
 		for (const match of readFileSync(join(dist, name), "utf8").matchAll(BARE_SPECIFIER)) {
 			const { spec } = match.groups;
 			if (!(isBuiltin(spec) || listed.has(packageOf(spec)))) {
-				throw new Error(`dist/${name} imports ${spec}, but package.json lists no such dependency.`);
+				throw new Error(`${name} imports ${spec}, but package.json lists no such dependency.`);
 			}
 		}
 	}
@@ -173,6 +176,25 @@ const compile = ({ manifest, out, packageDir, root }) => {
 	}
 };
 
+/** Copy the `npmCopy` files, and fail when a copied module imports a file that was left behind. */
+const copyFiles = ({ outDir, packageDir, spec }) => {
+	const copied = spec.flatMap(({ files, from }) =>
+		files.map((file) => {
+			cpSync(join(packageDir, from, file), join(outDir, file));
+			return file;
+		})
+	);
+	for (const file of copied.filter((name) => name.endsWith(".mjs"))) {
+		for (const match of readFileSync(join(outDir, file), "utf8").matchAll(SPECIFIER)) {
+			const { spec: imported } = match.groups;
+			if (!existsSync(resolve(outDir, dirname(file), imported))) {
+				throw new Error(`${file} imports ${imported}, which is not in "npmCopy".`);
+			}
+		}
+	}
+	return copied;
+};
+
 const publishedTarget = (name, target) => {
 	const source = typeof target === "string" ? target : (target.default ?? target.import ?? target.types);
 	if (source === "./package.json") {
@@ -236,33 +258,43 @@ export const buildPackage = ({ dir, version }) => {
 		throw new Error(`${manifest.name} needs a "description" in its package.json.`);
 	}
 	const directory = packageDir.slice(root.length + 1);
-	const exports = Object.fromEntries(
-		Object.entries(manifest.exports ?? {}).map(([name, target]) => [name, publishedTarget(name, target)])
-	);
-	if (Object.keys(exports).length === 0) {
-		throw new Error(`${manifest.name} has no "exports", so nothing could be imported from it.`);
+	const { bin, npmCopy } = manifest;
+	// Copied files are published under their own paths, so their exports need no rewriting.
+	const exports = npmCopy
+		? manifest.exports
+		: Object.fromEntries(Object.entries(manifest.exports ?? {}).map(([name, target]) => [name, publishedTarget(name, target)]));
+	if (Object.keys(exports ?? {}).length === 0 && !bin) {
+		throw new Error(`${manifest.name} has no "exports" or "bin", so nothing could be used from it.`);
 	}
 	const catalog = catalogOf(root);
 	const ranges = rangesOf({ catalog, manifest, packages: workspacePackages(root), version });
+	const listed = () => new Set([manifest.name, ...Object.keys(ranges.dependencies), ...Object.keys(ranges.peerDependencies)]);
 	const outDir = join(packageDir, "dist-npm");
 	rmSync(outDir, { force: true, recursive: true });
 	mkdirSync(outDir, { recursive: true });
-	compile({ manifest, out: join(outDir, "dist"), packageDir, root });
-	addExtensions(join(outDir, "dist"));
-	addTypePackages({ catalog, dist: join(outDir, "dist"), manifest, ranges });
-	const listed = new Set([manifest.name, ...Object.keys(ranges.dependencies), ...Object.keys(ranges.peerDependencies)]);
-	checkImports({ dist: join(outDir, "dist"), listed });
+	let files = ["dist"];
+	if (npmCopy) {
+		const copied = copyFiles({ outDir, packageDir, spec: npmCopy });
+		files = [...new Set(copied.map((file) => file.split("/")[0]))].sort();
+		checkImports({ dist: outDir, listed: listed() });
+	} else {
+		compile({ manifest, out: join(outDir, "dist"), packageDir, root });
+		addExtensions(join(outDir, "dist"));
+		addTypePackages({ catalog, dist: join(outDir, "dist"), manifest, ranges });
+		checkImports({ dist: join(outDir, "dist"), listed: listed() });
+	}
 	for (const file of ["README.md", "CHANGELOG.md"]) {
 		cpSync(join(packageDir, file), join(outDir, file));
 	}
 	cpSync(join(root, "LICENSE"), join(outDir, "LICENSE"));
 	const published = {
+		...(bin ? { bin } : {}),
 		bugs: { url: `${REPOSITORY}/issues` },
 		...Object.fromEntries(Object.entries(ranges).filter(([, value]) => Object.keys(value).length > 0)),
 		description: manifest.description,
 		engines: manifest.engines ?? { node: ">=22.18" },
-		exports,
-		files: ["dist", "CHANGELOG.md", "LICENSE", "README.md"],
+		...(exports ? { exports } : {}),
+		files: [...files, "CHANGELOG.md", "LICENSE", "README.md"],
 		homepage: `${REPOSITORY}/tree/main/${directory}#readme`,
 		license: "MIT",
 		name: manifest.name,

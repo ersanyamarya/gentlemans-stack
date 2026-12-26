@@ -1,0 +1,21 @@
+{
+  "name": "@gentlemans-stack/biome-config",
+  "version": "1.2.0",
+  "private": false,
+  "description": "The shared Biome settings of gentlemans-stack projects",
+  "exports": {
+    ".": "./biome.shared.jsonc",
+    "./package.json": "./package.json"
+  },
+  "peerDependencies": {
+    "@biomejs/biome": "catalog:"
+  },
+  "npmCopy": [
+    {
+      "files": [
+        "biome.shared.jsonc"
+      ],
+      "from": "."
+    }
+  ]
+}

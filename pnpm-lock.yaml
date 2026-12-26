@@ -575,6 +575,9 @@ importers:
       '@biomejs/biome':
         specifier: 'catalog:'
         version: 2.6.12
+      '@gentlemans-stack/biome-config':
+        specifier: workspace:*
+        version: link:tools/biome-config
       '@hono/node-server':
         specifier: 'catalog:'
         version: 2.1.13(hono@5.0.5)
@@ -1697,6 +1700,8 @@ importers:
         specifier: 'catalog:'
         version: 5.1.2(@opentelemetry/api@1.10.0)(@types/node@26.6.12)(@vitest/coverage-v8@5.1.2)(@vitest/ui@5.1.2)(jsdom@31.3.0(@noble/hashes@2.5.0))(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))
 
+  platforms/gcp/cloud-run: {}
+
   services/iam-service:
     dependencies:
       '@better-auth/passkey':
@@ -1984,6 +1989,12 @@ importers:
         specifier: 'catalog:'
         version: 5.1.2(@opentelemetry/api@1.10.0)(@types/node@26.6.12)(@vitest/coverage-v8@5.1.2)(@vitest/ui@5.1.2)(jsdom@31.3.0(@noble/hashes@2.5.0))(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))
 
+  tools/biome-config:
+    dependencies:
+      '@biomejs/biome':
+        specifier: 'catalog:'
+        version: 2.6.12
+
   tools/brand-assets:
     dependencies:
       opentype.js:
@@ -2017,6 +2028,8 @@ importers:
       '@nx/node':
         specifier: 'catalog:'
         version: 24.2.1(@babel/traverse@7.29.18(supports-color@8.1.1))(@swc/core@1.16.32(@swc/helpers@0.5.24))(@types/node@26.6.12)(@zkochan/js-yaml@0.0.7)(babel-plugin-macros@3.1.0)(eslint@10.10.0(jiti@2.7.0)(supports-color@8.1.1))(express@5.3.0(supports-color@8.1.1))(nx@24.2.1(@swc/core@1.16.32(@swc/helpers@0.5.24))(typescript@6.0.3))(supports-color@8.1.1)(typescript@6.0.3)
+
+  tools/stack-scripts: {}
 
   ui-libs/design-system:
     dependencies:

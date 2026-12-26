@@ -13,7 +13,7 @@ import { appendFileSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFi
 import { tmpdir } from "node:os";
 import { join, relative } from "node:path";
 import { isHelpRequested, printHelp } from "../lib/help.mjs";
-import { DEFAULT_APP, resolveApp } from "./lib/app.mjs";
+import { APP_ARGUMENT, resolveApp } from "./lib/app.mjs";
 import { DRY_RUN, step } from "./lib/devices.mjs";
 
 const HELP = {
@@ -22,7 +22,7 @@ const HELP = {
 	options: [
 		{ description: "Show this help message.", flag: "--help, -h" },
 		{ description: "scan | fetch | verify.", flag: "<command>" },
-		{ description: `Flutter app under apps/ (default: ${DEFAULT_APP}).`, flag: "[app]" },
+		{ description: APP_ARGUMENT, flag: "[app]" },
 		{ description: "fetch: family folder name in google/fonts, lowercase (the scan's `dir`).", flag: "--family <dir>" },
 		{ description: "fetch: comma-separated weights (default 400).", flag: "--weights 400,700" },
 		{ description: "fetch: also download italics.", flag: "--italic" },
@@ -85,7 +85,7 @@ const flagValue = (name) => {
 	return i === -1 ? undefined : args[i + 1];
 };
 const positionals = args.filter((arg, i) => !(arg.startsWith("-") || FLAGS_WITH_VALUE.has(args[i - 1])));
-const [command, appName = DEFAULT_APP] = positionals;
+const [command, appName] = positionals;
 const app = resolveApp(appName);
 
 const walk = (dir, files = []) => {

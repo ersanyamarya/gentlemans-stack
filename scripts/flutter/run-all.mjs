@@ -6,7 +6,7 @@
  * Used by: the `run-all` target of every generated Flutter app.
  */
 import { join } from "node:path";
-import { DEFAULT_APP, parseApp } from "./lib/app.mjs";
+import { APP_ARGUMENT, parseApp } from "./lib/app.mjs";
 import { connectedDevices, installAndroid, launchAndroid, quitMacos, run, startIosDebugRun, step } from "./lib/devices.mjs";
 
 const HELP = {
@@ -14,7 +14,7 @@ const HELP = {
 		"Build, install and launch a debug build of a Flutter app on every connected Android phone, iPhone and this Mac. Android goes through adb, iOS keeps `flutter run` alive in the background, macOS opens the debug .app.",
 	options: [
 		{ description: "Show this help message.", flag: "--help, -h" },
-		{ description: `Flutter app under apps/ (default: ${DEFAULT_APP}).`, flag: "[app]" },
+		{ description: APP_ARGUMENT, flag: "[app]" },
 	],
 	usage: "node scripts/flutter/run-all.mjs [app]",
 };

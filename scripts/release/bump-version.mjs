@@ -7,16 +7,16 @@
  * Used by: `pnpm bump`, the first step of a release (see `docs/ci-cd.md`).
  */
 import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
-import { dirname, join, relative, resolve } from "node:path";
+import { join, relative } from "node:path";
 import { createInterface } from "node:readline/promises";
-import { fileURLToPath } from "node:url";
 import { isHelpRequested, printHelp } from "../lib/help.mjs";
+import { findProjectRoot } from "../lib/project.mjs";
 
 const VERSION_FIELD = /"version":\s*"/u;
 const PUBSPEC_LINE = /^version:.*$/mu;
 const PACKAGE_VERSION = /(?<before>"version":\s*")[^"]*(?<after>")/u;
 
-const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..");
+const ROOT = findProjectRoot();
 const LEVELS = ["major", "minor", "patch"];
 const PUBSPEC_VERSION = /^version:\s*(?<major>\d+)\.(?<minor>\d+)\.(?<patch>\d+)\+(?<build>\d+)\s*$/mu;
 

@@ -24,7 +24,7 @@
 #   RUNTIME_SERVICE_ACCOUNT  Runtime identity (default: <service>-runtime@<project>.iam.gserviceaccount.com)
 #   SERVICE_CONFIG           Path to the service config (default: services/<service>/cloud-run.config.sh, then apps/<service>/...)
 #   ENV_FILE                 Local env file with secret sources (default: <repo>/.env)
-#   REPO_ROOT                Workspace root (default: three levels above this script)
+#   REPO_ROOT                Project root (default: the nearest folder at or above this one with pnpm-workspace.yaml)
 #   IMAGE_TAG                Tag to deploy (default: latest). Any other value is also put on the built image, so a commit SHA gives an immutable tag.
 #
 # Examples:
@@ -55,8 +55,14 @@ trap 'echo -e "\nAborted by user (Ctrl+C). Exiting."; exit 130' INT
 # SOURCE UTILITIES
 # =========================
 
-SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-REPO_ROOT="${REPO_ROOT:-$(cd "$SCRIPT_DIR/../../.." && pwd)}"
+# npm links a bin as a symlink, so follow links to the folder that really holds the script.
+SCRIPT_PATH="${BASH_SOURCE[0]}"
+while [[ -L "$SCRIPT_PATH" ]]; do
+   link_dir="$(cd -P "$(dirname "$SCRIPT_PATH")" && pwd)"
+   SCRIPT_PATH="$(readlink "$SCRIPT_PATH")"
+   [[ "$SCRIPT_PATH" == /* ]] || SCRIPT_PATH="$link_dir/$SCRIPT_PATH"
+done
+SCRIPT_DIR="$(cd -P "$(dirname "$SCRIPT_PATH")" && pwd)"
 LIB_SH="$SCRIPT_DIR/lib.sh"
 
 if [[ ! -f "$LIB_SH" ]]; then
@@ -65,6 +71,7 @@ if [[ ! -f "$LIB_SH" ]]; then
 fi
 # shellcheck disable=SC1090,SC1091
 source "$LIB_SH"
+REPO_ROOT="${REPO_ROOT:-$(project_root)}"
 
 # =========================
 # ARGUMENT PARSING

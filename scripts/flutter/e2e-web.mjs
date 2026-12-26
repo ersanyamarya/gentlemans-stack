@@ -11,9 +11,10 @@
  */
 import { spawn, spawnSync } from "node:child_process";
 import { existsSync } from "node:fs";
-import { join, resolve } from "node:path";
+import { join } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 import { isHelpRequested, printHelp } from "../lib/help.mjs";
+import { findProjectRoot } from "../lib/project.mjs";
 
 const HELP = {
 	description: "Run a Flutter app's browser test with the services and chromedriver it needs.",
@@ -26,7 +27,7 @@ if (isHelpRequested(args)) {
 	process.exit(0);
 }
 const [app] = args;
-const root = resolve(import.meta.dirname, "..", "..");
+const root = findProjectRoot();
 if (!(app && existsSync(join(root, "apps", app)))) {
 	console.error(HELP.usage);
 	process.exit(1);

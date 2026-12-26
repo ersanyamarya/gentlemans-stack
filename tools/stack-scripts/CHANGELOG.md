@@ -1,0 +1,12 @@
+# Changelog
+
+All notable changes to `@gentlemans-stack/scripts` are listed here, newest first. The format follows
+[Keep a Changelog](https://keepachangelog.com/en/1.0.0/). A release publishes this package only when it has an entry for
+the release version.
+
+## Unreleased
+
+### Added
+
+- First release on npm: the `stack-scripts` command, with its Docker, Flutter, check, observability, release and agent stop-hook
+  commands, and the `gentlemans-stack.config.json` settings.

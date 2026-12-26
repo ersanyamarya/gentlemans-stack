@@ -1,0 +1,26 @@
+{
+  "name": "@gentlemans-stack/cloud-run",
+  "version": "1.2.0",
+  "private": false,
+  "description": "Deploy and clean up services on Google Cloud Run",
+  "exports": {
+    "./package.json": "./package.json"
+  },
+  "bin": {
+    "cleanup-gcp": "cleanup-gcp.sh",
+    "deploy-cloud-run": "deploy-cloud-run.sh",
+    "deploy-gcp": "deploy-gcp.sh"
+  },
+  "npmCopy": [
+    {
+      "files": [
+        "artifact-registry-cleanup-policy.json",
+        "cleanup-gcp.sh",
+        "deploy-cloud-run.sh",
+        "deploy-gcp.sh",
+        "lib.sh"
+      ],
+      "from": "."
+    }
+  ]
+}

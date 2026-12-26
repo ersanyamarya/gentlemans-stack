@@ -6,7 +6,6 @@ packages:
   - "ui-libs/*"
   - "domains/*"
   - "platforms/*/*"
-  - "!platforms/gcp/cloud-run"
   - "services/*"
   - "apps/*"
   - "tools/*"

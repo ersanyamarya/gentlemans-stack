@@ -217,6 +217,9 @@ The package keeps exporting `./src/*.ts` inside the monorepo. This compiles `src
 declarations, adds the file extensions Node needs to relative imports, and writes a `package.json` with concrete version
 ranges in place of `catalog:` and `workspace:*`. Publish from `dist-npm/`.
 
+A package with no TypeScript (config, scripts) lists its files in `npmCopy` instead: `[{ from, files }]`, with `from`
+relative to the package. They are copied as they are, keeping their paths under `from`.
+
 ```bash
 node scripts/release/build-package.mjs <package-dir> [--version <x>]
 ```
@@ -278,7 +281,7 @@ which also enables pushing), `DOCKER_PUSH` (`true` to push), `DOCKER_PLATFORMS` 
 (one more tag, such as a commit SHA).
 
 ```bash
-node scripts/docker/build-docker-image.mjs <image-name>
+node scripts/docker/build-docker-image.mjs <image-name> [--builder <name>]
 ```
 
 **Used by:** the `docker:build` target of `todo-service`, `iam-service` and `todo-ui`.

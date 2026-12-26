@@ -5,7 +5,7 @@
     "ultracite/biome/react",
     "ultracite/biome/vitest",
     "ultracite/biome/tanstack",
-    "./biome.shared.jsonc"
+    "@gentlemans-stack/biome-config"
   ],
   "files": {
     "includes": [

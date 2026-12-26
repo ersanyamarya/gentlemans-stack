@@ -14,8 +14,7 @@
     "scripts/docker/build-docker-image.mjs",
     "scripts/docker/run-docker-image.mjs",
     "ui-libs/design-tokens/scripts/generate.mjs",
-    "apps/todo-mobile",
-    "platforms/gcp/cloud-run"
+    "apps/todo-mobile"
   ],
   "ignoreDependencies": [
     "@babel/preset-react",
