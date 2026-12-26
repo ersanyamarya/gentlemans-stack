@@ -4,6 +4,10 @@ const {
 	addRootTypeScriptReference,
 	assertProjectRootAvailable,
 	createProjectTsConfig,
+	addRootDevDependencies,
+	ensureCatalogFor,
+	ensureWorkspaceRoot,
+	getProjectScope,
 	PROJECT_NAME_PATTERN,
 	writeJson,
 } = require("../shared/generator-utils");
@@ -107,7 +111,7 @@ const createTargets = (projectRoot) => ({
 	},
 });
 
-const createPackageJson = ({ projectName, projectRoot, workspacePackages }) => ({
+const createPackageJson = ({ projectName, projectRoot, scope, workspacePackages }) => ({
 	dependencies: Object.fromEntries(
 		Object.entries({
 			"@modelcontextprotocol/sdk": "catalog:",
@@ -119,7 +123,7 @@ const createPackageJson = ({ projectName, projectRoot, workspacePackages }) => (
 		}).sort(([left], [right]) => left.localeCompare(right))
 	),
 	devDependencies: { esbuild: "catalog:", vitest: "catalog:" },
-	name: `@gentlemans-stack/${projectName}`,
+	name: `${scope}/${projectName}`,
 	nx: { name: projectName, targets: createTargets(projectRoot) },
 	private: true,
 	version: "0.0.1",
@@ -184,6 +188,9 @@ async function mcpServerGenerator(tree, options) {
 	const projectRoot = joinPathFragments("tools", fileName);
 	assertProjectRootAvailable(tree, projectRoot);
 
+	ensureWorkspaceRoot(tree, "tools");
+	const scope = getProjectScope(tree);
+
 	const workspacePackages = new Set(
 		[options.contractsPackage, options.accessPolicyImport, options.tokenPrefixImport].map(toPackageName)
 	);
@@ -195,8 +202,10 @@ async function mcpServerGenerator(tree, options) {
 	writeJson(
 		tree,
 		`${projectRoot}/package.json`,
-		toPackageJsonOrder(createPackageJson({ projectName: fileName, projectRoot, workspacePackages }))
+		toPackageJsonOrder(createPackageJson({ projectName: fileName, projectRoot, scope, workspacePackages }))
 	);
+	ensureCatalogFor(tree, `${projectRoot}/package.json`);
+	addRootDevDependencies(tree, ["@nx/esbuild", "@vitest/coverage-v8", "esbuild", "vitest"]);
 	writeFormattedJson(
 		tree,
 		`${projectRoot}/tsconfig.json`,
@@ -229,6 +238,7 @@ async function mcpServerGenerator(tree, options) {
 		envPrefix: options.envPrefix,
 		hasDefaultApiUrl: defaultApiUrl !== "",
 		projectName: fileName,
+		scope,
 		tokenPrefixImport: options.tokenPrefixImport,
 	});
 

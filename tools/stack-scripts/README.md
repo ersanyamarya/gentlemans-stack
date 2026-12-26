@@ -27,7 +27,7 @@ Commands:
 
 ## Settings
 
-Settings come from an optional `gentlemans-stack.config.json` beside `pnpm-workspace.yaml`. It takes three keys, each a non-empty
+Settings come from an optional `gentlemans-stack.config.json` beside `pnpm-workspace.yaml`. It takes four keys, each a non-empty
 string, and rejects any other key:
 
 | Key | Meaning |
@@ -35,6 +35,7 @@ string, and rejects any other key:
 | `defaultApp` | The Flutter app used when none is named |
 | `dockerBuilder` | The buildx builder for multi-platform pushes |
 | `orgId` | The organisation ID of new apps |
+| `scope` | The npm scope the Nx generators give new packages, such as `@acme` (default: the root `package.json` name's) |
 
 ```json
 {

@@ -4,12 +4,16 @@ const {
 	assertProjectRootAvailable,
 	createLibraryTsConfig,
 	createProjectTsConfig,
+	ensureCatalogFor,
+	ensureWorkspaceRoot,
+	getProjectScope,
+	stackDependency,
 	writeJson,
 } = require("../shared/generator-utils");
 
-const createPackageJson = (projectName) => ({
+const createPackageJson = ({ contractKit, projectName, scope }) => ({
 	dependencies: {
-		"@gentlemans-stack/contract-kit": "workspace:*",
+		"@gentlemans-stack/contract-kit": contractKit,
 		"@orpc/contract": "catalog:",
 		zod: "catalog:",
 	},
@@ -18,7 +22,7 @@ const createPackageJson = (projectName) => ({
 		"./package.json": "./package.json",
 	},
 	main: "./src/index.ts",
-	name: `@gentlemans-stack/${projectName}`,
+	name: `${scope}/${projectName}`,
 	nx: { name: projectName },
 	private: true,
 	types: "./src/index.ts",
@@ -57,7 +61,7 @@ export const ${propertyName}Contract = {
 };
 `;
 
-const createReadme = (projectName, resourceName, className, propertyName) => `# @gentlemans-stack/${projectName}
+const createReadme = (scope, projectName, resourceName, className, propertyName) => `# ${scope}/${projectName}
 
 oRPC contract for **${resourceName}**: the typed request/response surface a service implements and clients call against.
 
@@ -83,20 +87,24 @@ async function contractGenerator(tree, options) {
 	const projectRoot = joinPathFragments("contracts", projectName);
 
 	assertProjectRootAvailable(tree, projectRoot);
+	ensureWorkspaceRoot(tree, "contracts");
+	const scope = getProjectScope(tree);
+	const contractKit = stackDependency(tree, "@gentlemans-stack/contract-kit");
 
-	writeJson(tree, `${projectRoot}/package.json`, createPackageJson(projectName));
+	writeJson(tree, `${projectRoot}/package.json`, createPackageJson({ contractKit: contractKit.range, projectName, scope }));
+	ensureCatalogFor(tree, `${projectRoot}/package.json`);
 	writeJson(tree, `${projectRoot}/tsconfig.json`, createProjectTsConfig([{ path: "./tsconfig.lib.json" }]));
 	writeJson(
 		tree,
 		`${projectRoot}/tsconfig.lib.json`,
 		createLibraryTsConfig({
 			exclude: ["src/**/*.test.ts", "src/**/*.spec.ts"],
-			references: [{ path: "../../libs/contract-kit/tsconfig.lib.json" }],
+			references: contractKit.references,
 		})
 	);
 	tree.write(`${projectRoot}/src/index.ts`, `export * from "./${resourceName}.contract";\n`);
 	tree.write(`${projectRoot}/src/${resourceName}.contract.ts`, createContract(resourceName, className, propertyName));
-	tree.write(`${projectRoot}/README.md`, createReadme(projectName, resourceName, className, propertyName));
+	tree.write(`${projectRoot}/README.md`, createReadme(scope, projectName, resourceName, className, propertyName));
 
 	addRootTypeScriptReference(tree, projectRoot);
 	await formatFiles(tree);

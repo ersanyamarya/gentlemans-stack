@@ -1,6 +1,7 @@
 const assert = require("node:assert/strict");
 const { describe, it } = require("node:test");
 const { createTreeWithEmptyWorkspace } = require("@nx/devkit/testing");
+const { seedStackWorkspace } = require("../shared/stack-workspace.test-helper");
 const { mcpServerGenerator } = require("./generator");
 
 const LOWERCASE_ERROR = /lowercase/u;
@@ -20,6 +21,7 @@ const OPTIONS = {
 const createTree = () => {
 	const tree = createTreeWithEmptyWorkspace();
 	tree.write("tsconfig.json", '{"extends":"./tsconfig.base.json","files":[],"references":[]}\n');
+	seedStackWorkspace(tree);
 	tree.write("contracts/todo-contracts/package.json", '{"name":"@gentlemans-stack/todo-contracts"}\n');
 	tree.write("models/rbac-model/package.json", '{"name":"@gentlemans-stack/rbac-model"}\n');
 	return tree;

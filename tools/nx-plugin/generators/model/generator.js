@@ -4,10 +4,14 @@ const {
 	assertProjectRootAvailable,
 	createLibraryTsConfig,
 	createProjectTsConfig,
+	addRootDevDependencies,
+	ensureCatalogFor,
+	ensureWorkspaceRoot,
+	getProjectScope,
 	writeJson,
 } = require("../shared/generator-utils");
 
-const createPackageJson = (projectName) => ({
+const createPackageJson = (scope, projectName) => ({
 	dependencies: { zod: "catalog:" },
 	devDependencies: { vitest: "catalog:" },
 	exports: {
@@ -15,7 +19,7 @@ const createPackageJson = (projectName) => ({
 		"./package.json": "./package.json",
 	},
 	main: "./src/index.ts",
-	name: `@gentlemans-stack/${projectName}`,
+	name: `${scope}/${projectName}`,
 	nx: { name: projectName },
 	private: true,
 	types: "./src/index.ts",
@@ -48,7 +52,7 @@ describe("${propertyName}Schema", () => {
 });
 `;
 
-const createVitestConfig = (projectName) => `import { defineConfig } from "vitest/config";
+const createVitestConfig = (scope, projectName) => `import { defineConfig } from "vitest/config";
 
 export default defineConfig(() => ({
 	cacheDir: "../../node_modules/.vite/models/${projectName}",
@@ -64,13 +68,13 @@ export default defineConfig(() => ({
 		},
 		environment: "node",
 		include: ["src/**/*.spec.ts"],
-		name: "@gentlemans-stack/${projectName}",
+		name: "${scope}/${projectName}",
 		watch: false,
 	},
 }));
 `;
 
-const createReadme = (projectName, resourceName) => `# @gentlemans-stack/${projectName}
+const createReadme = (scope, projectName, resourceName) => `# ${scope}/${projectName}
 
 Browser-safe runtime schemas and inferred types for the portable **${resourceName}** representation.
 
@@ -84,8 +88,12 @@ async function modelGenerator(tree, options) {
 	const projectRoot = joinPathFragments("models", projectName);
 
 	assertProjectRootAvailable(tree, projectRoot);
+	ensureWorkspaceRoot(tree, "models");
+	const scope = getProjectScope(tree);
 
-	writeJson(tree, `${projectRoot}/package.json`, createPackageJson(projectName));
+	writeJson(tree, `${projectRoot}/package.json`, createPackageJson(scope, projectName));
+	ensureCatalogFor(tree, `${projectRoot}/package.json`);
+	addRootDevDependencies(tree, ["@vitest/coverage-v8", "vitest"]);
 	writeJson(tree, `${projectRoot}/tsconfig.json`, createProjectTsConfig([{ path: "./tsconfig.lib.json" }]));
 	writeJson(tree, `${projectRoot}/tsconfig.lib.json`, createLibraryTsConfig({ exclude: ["src/**/*.test.ts", "src/**/*.spec.ts"] }));
 	tree.write(
@@ -94,8 +102,8 @@ async function modelGenerator(tree, options) {
 	);
 	tree.write(`${projectRoot}/src/${propertyName}-model.ts`, createModel(className, propertyName));
 	tree.write(`${projectRoot}/src/${propertyName}-model.spec.ts`, createSpec(className, propertyName));
-	tree.write(`${projectRoot}/vitest.config.mts`, createVitestConfig(projectName));
-	tree.write(`${projectRoot}/README.md`, createReadme(projectName, resourceName));
+	tree.write(`${projectRoot}/vitest.config.mts`, createVitestConfig(scope, projectName));
+	tree.write(`${projectRoot}/README.md`, createReadme(scope, projectName, resourceName));
 
 	addRootTypeScriptReference(tree, projectRoot);
 	await formatFiles(tree);

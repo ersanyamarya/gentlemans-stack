@@ -1,0 +1,349 @@
+// biome-ignore-all lint/suspicious/noMisplacedAssertion: a smoke script that runs on its own, not a test file
+// biome-ignore-all lint/suspicious/noConditionalExpect: a smoke script that runs on its own, not a test file
+/**
+ * Prove the backend generators work outside the stack: make an empty pnpm and Nx workspace under the scope `@acme`, install
+ * every publishable package from a tarball of its `dist-npm/`, run the generators, then install, type-check, test, build and
+ * start what they made, and build a Docker image where Docker is running.
+ *
+ * Used by: the `outside-smoke` target of nx-plugin, which builds the packages first.
+ */
+import assert from "node:assert/strict";
+import { execFileSync, spawn, spawnSync } from "node:child_process";
+import { copyFileSync, existsSync, globSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { createRequire } from "node:module";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { setTimeout } from "node:timers/promises";
+import { isHelpRequested, printHelp } from "../../scripts/lib/help.mjs";
+import { catalogOf, findWorkspaceRoot, workspacePackages } from "../../scripts/lib/workspace.mjs";
+
+const HELP = {
+	description: "Generate a project outside the stack from the packed packages, then install, type-check, test, build and start it.",
+	options: [
+		{ description: "Show this help message.", flag: "--help, -h" },
+		{ description: "Keep the temporary workspace and print its path.", flag: "--keep" },
+	],
+	usage: "node tools/nx-plugin/outside-smoke.mjs [--keep]",
+};
+
+const SCOPE = "@acme";
+const GENERATED_SPEC = /\.(?:spec|test-helper)\.js$/u;
+const WORKSPACE_STACK_DEPENDENCY = /"@gentlemans-stack\/[^"]+":\s*"workspace:/u;
+const STACK_PATH = /\.\.\/(?:libs|platforms)\//u;
+const EXAMPLE_NAME = /todo-/iu;
+// Root dev dependencies an empty Nx workspace with TypeScript and Vitest starts with.
+const ROOT_TOOLS = ["@nx/devkit", "@nx/js", "@nx/node", "@nx/vitest", "@types/node", "nx", "tslib", "typescript", "vite", "vitest"];
+const GENERATORS = [
+	["model", "invoice"],
+	["model", "rbac"],
+	["model", "user"],
+	["contract", "invoice"],
+	["domain", "invoice"],
+	["connector", "search"],
+	[
+		"mcp-server",
+		"invoice-mcp",
+		"--envPrefix=INVOICE",
+		`--contractsPackage=${SCOPE}/invoice-contracts`,
+		"--contractExport=invoiceContract",
+		`--accessPolicyImport=${SCOPE}/rbac-model`,
+		`--tokenPrefixImport=${SCOPE}/user-model`,
+	],
+	["deployable-service", "billing-api", "--contracts=invoice", "--domains=invoice"],
+	["deployable-service", "gateway-api", "--platform=gcp", "--deploy=cloud-run", "--auth=iam"],
+	["deployable-service", "worker-api", "--database=none", "--observability=none"],
+];
+const SERVICES = [
+	{ mongo: true, name: "billing-api", otel: true, prefix: "BILLING_API" },
+	{ mongo: true, name: "gateway-api", otel: true, prefix: "GATEWAY_API" },
+	{ mongo: false, name: "worker-api", otel: false, prefix: "WORKER_API" },
+];
+const GENERATED = ["connectors", "contracts", "domains", "models", "services", "tools"];
+const NEW_PROJECTS = [
+	"billing-api",
+	"gateway-api",
+	"invoice-contracts",
+	"invoice-domain",
+	"invoice-mcp",
+	"invoice-model",
+	"rbac-model",
+	"search-connector",
+	"user-model",
+	"worker-api",
+];
+// The project's own code that the MCP server imports.
+const PROJECT_CODE = {
+	"models/rbac-model": {
+		source:
+			'export const isIntentAllowedForAccessToken = (intent: string, scope: "read" | "write"): boolean =>\n\tscope === "write" || intent.endsWith(":read");\n',
+		spec: 'it("lets a read token read", () => expect(isIntentAllowedForAccessToken("invoice:read", "read")).toBe(true));\n',
+		specImport: 'import { isIntentAllowedForAccessToken } from "./index";\n',
+	},
+	"models/user-model": {
+		source: 'export const ACCESS_TOKEN_PREFIX = "acme_pat_";\n',
+		spec: 'it("names the token prefix", () => expect(ACCESS_TOKEN_PREFIX).toBe("acme_pat_"));\n',
+		specImport: 'import { ACCESS_TOKEN_PREFIX } from "./index";\n',
+	},
+};
+
+const readJson = (file) => JSON.parse(readFileSync(file, "utf8"));
+const writeJson = (file, value) => writeFileSync(file, `${JSON.stringify(value, null, 2)}\n`);
+
+const run = (cwd, command, args, env = {}) => {
+	console.log(`> ${command} ${args.join(" ")}`);
+	const result = spawnSync(command, args, {
+		cwd,
+		encoding: "utf8",
+		env: { ...process.env, CI: "true", NX_DAEMON: "false", NX_NO_CLOUD: "true", NX_TUI: "false", ...env },
+		maxBuffer: 64 * 1024 * 1024,
+	});
+	if (result.status !== 0) {
+		throw new Error(`${command} ${args.join(" ")} failed:\n${result.stdout}\n${result.stderr}`);
+	}
+	return result.stdout;
+};
+
+/** Pack the `dist-npm/` of every publishable package, as `{ name: tarball path }`. */
+const packAll = (root, into) => {
+	const tarballs = {};
+	for (const [name, { dir }] of workspacePackages(root)) {
+		const project = join(dir, "project.json");
+		if (!(existsSync(project) && readJson(project).tags?.includes("publish:npm"))) {
+			continue;
+		}
+		const outDir = join(dir, "dist-npm");
+		// brand-assets publishes its source folder and is not used by any generator.
+		if (!existsSync(join(outDir, "package.json"))) {
+			assert.equal(name, "@gentlemans-stack/brand-assets", `${outDir} is not built. Build it first.`);
+			continue;
+		}
+		const file = run(into, "npm", ["pack", outDir, "--silent"]).trim().split("\n").at(-1);
+		tarballs[name] = join(into, file);
+	}
+	return tarballs;
+};
+
+/** Every file the plugin's sources hold must be in its tarball: npm leaves some names out without saying so. */
+const checkPluginFiles = (root, tarball) => {
+	const source = join(root, "tools/nx-plugin");
+	const expected = globSync("generators/**/*", { cwd: source })
+		.filter((file) => statSync(join(source, file)).isFile() && !GENERATED_SPEC.test(file))
+		.map((file) => `package/${file}`);
+	const packed = new Set(execFileSync("tar", ["-tzf", tarball], { encoding: "utf8" }).split("\n"));
+	assert.deepEqual(
+		expected.filter((file) => !packed.has(file)),
+		[],
+		"files missing from the nx-plugin tarball"
+	);
+};
+
+const createWorkspace = ({ root, tarballs, workspace }) => {
+	const catalog = catalogOf(root);
+	writeJson(join(workspace, "package.json"), {
+		devDependencies: {
+			"@gentlemans-stack/nx-plugin": `^${readJson(join(root, "tools/nx-plugin/package.json")).version}`,
+			...Object.fromEntries(ROOT_TOOLS.map((name) => [name, catalog.get(name)])),
+		},
+		name: `${SCOPE}/source`,
+		packageManager: readJson(join(root, "package.json")).packageManager,
+		private: true,
+	});
+	writeFileSync(
+		join(workspace, "pnpm-workspace.yaml"),
+		[
+			"packages:",
+			'  - "packages/*"',
+			"",
+			"allowBuilds:",
+			...["@parcel/watcher", "@swc/core", "esbuild", "mongodb-memory-server", "nx", "protobufjs", "unrs-resolver"].map(
+				(name) => `  "${name}": true`
+			),
+			"  msgpackr-extract: false",
+			"",
+			"overrides:",
+			...Object.entries(tarballs).map(([name, file]) => `  "${name}": "file:${file}"`),
+			"",
+		].join("\n")
+	);
+	writeJson(join(workspace, "nx.json"), {
+		analytics: false,
+		namedInputs: { default: ["{projectRoot}/**/*"], production: ["default", "!{projectRoot}/**/*.spec.ts"] },
+		neverConnectToCloud: true,
+		plugins: [
+			{ options: { typecheck: { targetName: "typecheck" } }, plugin: "@nx/js/typescript" },
+			{ options: { testMode: "run", testTargetName: "test" }, plugin: "@nx/vitest" },
+		],
+		targetDefaults: { "@nx/esbuild:esbuild": { cache: true, dependsOn: ["^build"] } },
+	});
+	const base = readJson(join(root, "tsconfig.base.json"));
+	const { customConditions: _, ...compilerOptions } = base.compilerOptions;
+	writeJson(join(workspace, "tsconfig.base.json"), { ...base, compilerOptions });
+	writeJson(join(workspace, "tsconfig.json"), { compileOnSave: false, extends: "./tsconfig.base.json", files: [], references: [] });
+};
+
+const addProjectCode = (workspace) => {
+	for (const [project, { source, spec, specImport }] of Object.entries(PROJECT_CODE)) {
+		const index = join(workspace, project, "src/index.ts");
+		writeFileSync(index, `${readFileSync(index, "utf8")}${source}`);
+		const [file] = globSync("src/*.spec.ts", { cwd: join(workspace, project) });
+		const path = join(workspace, project, file);
+		writeFileSync(path, `${specImport}${readFileSync(path, "utf8")}${spec}`);
+	}
+};
+
+/** Nothing generated may point into the stack's repository or take its scope. */
+const checkGenerated = (workspace) => {
+	const problems = [];
+	const forbidden = [
+		WORKSPACE_STACK_DEPENDENCY,
+		STACK_PATH,
+		EXAMPLE_NAME,
+		new RegExp(`@gentlemans-stack/(?:${NEW_PROJECTS.join("|")})\\b`, "u"),
+	];
+	const files = [
+		...GENERATED.flatMap((folder) => globSync(`${folder}/**/*`, { cwd: workspace, exclude: ["**/node_modules/**"] })),
+		"package.json",
+		"tsconfig.json",
+	];
+	for (const file of files.filter((name) => statSync(join(workspace, name)).isFile())) {
+		const text = readFileSync(join(workspace, file), "utf8");
+		for (const pattern of forbidden) {
+			const match = pattern.exec(text);
+			if (match) {
+				problems.push(`${file}: ${match[0]}`);
+			}
+		}
+	}
+	assert.deepEqual(problems, [], "generated files still point at the stack");
+};
+
+const waitForHealth = async ({ child, output, url }) => {
+	for (let attempt = 0; attempt < 100; attempt += 1) {
+		assert.equal(child.exitCode, null, `the service exited:\n${output.join("")}`);
+		// biome-ignore lint/performance/noAwaitInLoops: polling until the service listens
+		const response = await fetch(url).catch(() => undefined);
+		if (response) {
+			assert.equal(response.status, 200);
+			return response.json();
+		}
+		await setTimeout(200);
+	}
+	throw new Error(`no answer from ${url}:\n${output.join("")}`);
+};
+
+/** Start each built service with a local MongoDB only, and ask for its health route. */
+const startServices = async (workspace) => {
+	const { MongoMemoryServer } = createRequire(join(workspace, "domains/invoice-domain/package.json"))("mongodb-memory-server");
+	const mongo = await MongoMemoryServer.create();
+	try {
+		// One at a time, so a failure names its service.
+		for (const [index, { mongo: usesMongo, name, otel, prefix }] of SERVICES.entries()) {
+			const port = 33_900 + index;
+			const cwd = join(workspace, "services", name);
+			const output = [];
+			const child = spawn(process.execPath, [...(otel ? ["--require", "./dist/instrument.js"] : []), "dist/main.js"], {
+				cwd,
+				env: {
+					...process.env,
+					[`${prefix}_API_ADDRESS`]: `http://localhost:${port}`,
+					[`${prefix}_API_PORT`]: String(port),
+					NODE_ENV: "production",
+					...(usesMongo ? { MONGO_URI: mongo.getUri() } : {}),
+				},
+			});
+			child.stdout.on("data", (data) => output.push(String(data)));
+			child.stderr.on("data", (data) => output.push(String(data)));
+			try {
+				// biome-ignore lint/performance/noAwaitInLoops: the services start one at a time
+				const health = await waitForHealth({ child, output, url: `http://localhost:${port}/` });
+				assert.equal(health.status, "ok", JSON.stringify(health));
+				assert.equal(health.service.name, `${SCOPE}/${name}`);
+				console.log(`ok: ${name} answers its health route`);
+			} finally {
+				child.kill();
+			}
+		}
+	} finally {
+		await mongo.stop();
+	}
+};
+
+/**
+ * Build one image with the published `stack-scripts docker-build`. The stack packages are not on npm yet, so their tarballs
+ * go into the build context. Nx cannot prune a lockfile whose packages come from tarball overrides (it keeps the whole root
+ * one), so the lockfile is made again inside `dist`, as its message suggests.
+ */
+export const buildImage = (workspace, name) => {
+	if (spawnSync("docker", ["info"], { stdio: "ignore" }).status !== 0) {
+		console.log("skipped: Docker is not running, so no image was built");
+		return;
+	}
+	run(workspace, "pnpm", ["nx", "prune", name]);
+	const dist = join(workspace, "services", name, "dist");
+	mkdirSync(join(dist, "tarballs"), { recursive: true });
+	const overrides = globSync("*.tgz", { cwd: join(workspace, "../tarballs") }).map((file) => {
+		copyFileSync(join(workspace, "../tarballs", file), join(dist, "tarballs", file));
+		const manifest = execFileSync("tar", ["-xzOf", join(dist, "tarballs", file), "package/package.json"], { encoding: "utf8" });
+		return `  "${JSON.parse(manifest).name}": "file:tarballs/${file}"`;
+	});
+	const config = join(dist, "pnpm-workspace.yaml");
+	writeFileSync(config, `${readFileSync(config, "utf8").trimEnd()}\noverrides:\n${overrides.join("\n")}\n`);
+	rmSync(join(dist, "pnpm-lock.yaml"));
+	run(dist, "pnpm", ["install", "--lockfile-only"]);
+	const service = join(workspace, "services", name);
+	const dockerfile = join(service, "Dockerfile");
+	writeFileSync(
+		dockerfile,
+		readFileSync(dockerfile, "utf8").replace("COPY dist .\n", "COPY dist .\nCOPY dist/tarballs tarballs\n")
+	);
+	// A name of its own, so removing it cannot touch an image the user has.
+	const image = `outside-smoke-${process.pid}/${name}`;
+	try {
+		// The bin the `docker:build` target runs. Running the target itself would restore `dist` from the cache.
+		run(service, join(workspace, "node_modules/.bin/stack-scripts"), ["docker-build", name], { DOCKER_IMAGE_NAME: image });
+		console.log(`ok: built the Docker image of ${name}`);
+	} finally {
+		const { version } = readJson(join(service, "package.json"));
+		spawnSync("docker", ["image", "rm", "--force", `${image}:latest`, `${image}:${version}`], { stdio: "inherit" });
+	}
+};
+
+export const outsideSmoke = async ({ keep = false } = {}) => {
+	const root = findWorkspaceRoot(import.meta.dirname);
+	const temp = mkdtempSync(join(tmpdir(), "outside-smoke-"));
+	const workspace = join(temp, "workspace");
+	const packed = join(temp, "tarballs");
+	mkdirSync(workspace);
+	mkdirSync(packed);
+	try {
+		const tarballs = packAll(root, packed);
+		checkPluginFiles(root, tarballs["@gentlemans-stack/nx-plugin"]);
+		createWorkspace({ root, tarballs, workspace });
+		run(workspace, "pnpm", ["install", "--no-frozen-lockfile"]);
+		for (const [generator, name, ...options] of GENERATORS) {
+			run(workspace, "pnpm", ["nx", "g", `@gentlemans-stack/nx-plugin:${generator}`, name, ...options]);
+		}
+		checkGenerated(workspace);
+		addProjectCode(workspace);
+		run(workspace, "pnpm", ["install", "--no-frozen-lockfile"]);
+		run(workspace, "pnpm", ["nx", "run-many", "-t", "typecheck", "test", "build", "--outputStyle=static"]);
+		await startServices(workspace);
+		buildImage(workspace, "worker-api");
+		console.log("ok: the generators work outside the stack");
+	} finally {
+		if (keep) {
+			console.log(`kept ${temp}`);
+		} else {
+			rmSync(temp, { force: true, recursive: true });
+		}
+	}
+};
+
+if (import.meta.main) {
+	const args = process.argv.slice(2);
+	if (isHelpRequested(args)) {
+		printHelp(HELP);
+		process.exit(0);
+	}
+	await outsideSmoke({ keep: args.includes("--keep") });
+}

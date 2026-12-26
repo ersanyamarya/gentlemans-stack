@@ -5,13 +5,16 @@
  * declarations, adds the file extensions Node needs to relative imports, and writes a `package.json` with concrete version
  * ranges in place of `catalog:` and `workspace:*`. Publish from `dist-npm/`.
  *
- * A package with no TypeScript (config, scripts) lists its files in `npmCopy` instead: `[{ from, files }]`, with `from`
- * relative to the package. They are copied as they are, keeping their paths under `from`.
+ * A package with no TypeScript (config, scripts, the CommonJS Nx plugin) lists its files in `npmCopy` instead:
+ * `[{ from, files }]`, with `from` relative to the package. They are copied as they are, keeping their paths under `from`. A
+ * file with `*` is a glob and one starting with `!` leaves matches out. `npmCatalog` names a JSON file to write the stack's
+ * catalog versions into, and `npmType` sets the
+ * published `type` (default: module).
  *
  * Used by: the `build` target of each publishable library, and `scripts/release/pack-smoke.mjs`.
  */
 import { spawnSync } from "node:child_process";
-import { cpSync, existsSync, globSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { cpSync, existsSync, globSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { createRequire, isBuiltin } from "node:module";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
@@ -31,6 +34,7 @@ const REPOSITORY = "https://github.com/ersanyamarya/gentlemans-stack";
 const BARE_SPECIFIER =
 	/(?:^\s*(?:import|export)\b[^"'\n]*?\bfrom\s*|\bimport\s*\(\s*|^\s*import\s+|^\}\s*from\s*)["'](?<spec>[^."'][^"']*)["']/gmu;
 const LOADABLE = /\.(?:js|json)$/u;
+const REQUIRE_SPECIFIER = /\brequire\(\s*["'](?<spec>[^."'][^"']*)["']\s*\)/gu;
 const TRAILING_SLASH = /\/$/u;
 const TS_EXTENSION = /\.tsx?$/u;
 
@@ -103,9 +107,10 @@ const packageOf = (spec) =>
 		.join("/");
 
 /** A dependency left out of the manifest can still resolve by luck after install, so it is caught here. */
-const checkImports = ({ dist, listed }) => {
+const checkImports = ({ commonJs = false, dist, listed }) => {
 	for (const name of globSync("**/*.{js,mjs,d.ts}", { cwd: dist })) {
-		for (const match of readFileSync(join(dist, name), "utf8").matchAll(BARE_SPECIFIER)) {
+		// CommonJS loads with require(). Its `import` lines are templates of the files a generator writes.
+		for (const match of readFileSync(join(dist, name), "utf8").matchAll(commonJs ? REQUIRE_SPECIFIER : BARE_SPECIFIER)) {
 			const { spec } = match.groups;
 			if (!(isBuiltin(spec) || listed.has(packageOf(spec)))) {
 				throw new Error(`${name} imports ${spec}, but package.json lists no such dependency.`);
@@ -176,10 +181,21 @@ const compile = ({ manifest, out, packageDir, root }) => {
 	}
 };
 
+/** The files of one `npmCopy` entry: names as they are, globs expanded, `!` entries left out. */
+const filesOf = ({ cwd, files }) => {
+	const left = files.filter((file) => file.startsWith("!")).map((file) => file.slice(1));
+	return files
+		.filter((file) => !file.startsWith("!"))
+		.flatMap((file) =>
+			file.includes("*") ? globSync(file, { cwd, exclude: left }).filter((match) => statSync(join(cwd, match)).isFile()) : [file]
+		)
+		.sort();
+};
+
 /** Copy the `npmCopy` files, and fail when a copied module imports a file that was left behind. */
 const copyFiles = ({ outDir, packageDir, spec }) => {
 	const copied = spec.flatMap(({ files, from }) =>
-		files.map((file) => {
+		filesOf({ cwd: join(packageDir, from), files }).map((file) => {
 			cpSync(join(packageDir, from, file), join(outDir, file));
 			return file;
 		})
@@ -276,7 +292,7 @@ export const buildPackage = ({ dir, version }) => {
 	if (npmCopy) {
 		const copied = copyFiles({ outDir, packageDir, spec: npmCopy });
 		files = [...new Set(copied.map((file) => file.split("/")[0]))].sort();
-		checkImports({ dist: outDir, listed: listed() });
+		checkImports({ commonJs: manifest.npmType === "commonjs", dist: outDir, listed: listed() });
 	} else {
 		compile({ manifest, out: join(outDir, "dist"), packageDir, root });
 		addExtensions(join(outDir, "dist"));
@@ -287,6 +303,10 @@ export const buildPackage = ({ dir, version }) => {
 		cpSync(join(packageDir, file), join(outDir, file));
 	}
 	cpSync(join(root, "LICENSE"), join(outDir, "LICENSE"));
+	if (manifest.npmCatalog) {
+		const versions = Object.fromEntries([...catalog].sort(([left], [right]) => left.localeCompare(right)));
+		writeFileSync(join(outDir, manifest.npmCatalog), `${JSON.stringify(versions, null, 2)}\n`);
+	}
 	const published = {
 		...(bin ? { bin } : {}),
 		bugs: { url: `${REPOSITORY}/issues` },
@@ -295,12 +315,14 @@ export const buildPackage = ({ dir, version }) => {
 		engines: manifest.engines ?? { node: ">=22.18" },
 		...(exports ? { exports } : {}),
 		files: [...files, "CHANGELOG.md", "LICENSE", "README.md"],
+		...(manifest.generators ? { generators: manifest.generators } : {}),
 		homepage: `${REPOSITORY}/tree/main/${directory}#readme`,
 		license: "MIT",
 		name: manifest.name,
 		publishConfig: { access: "public" },
 		repository: { directory, type: "git", url: `git+${REPOSITORY}.git` },
-		type: "module",
+		// Only copied files can be CommonJS; compiled packages are always ES modules.
+		type: (npmCopy && manifest.npmType) || "module",
 		version: version ?? manifest.version,
 	};
 	writeFileSync(join(outDir, "package.json"), `${JSON.stringify(published, null, 2)}\n`);

@@ -34,6 +34,24 @@ hidden source maps and reads `VITE_RELEASE` ([errors](observability.md#errors)).
 
 There is no generator for a `platforms/<cloud>/<pkg>` package yet; hand-write it like `platforms/gcp/auth-firebase`.
 
+## Outside the stack
+
+`@gentlemans-stack/nx-plugin` is published to npm, and `model`, `contract`, `domain`, `connector`, `mcp-server` and
+`deployable-service` work in any pnpm and Nx workspace. The app generators are not ready for that yet.
+
+- New packages get the project's npm scope: `scope` in `gentlemans-stack.config.json`, else the scope of the root
+  `package.json` name. With neither, the generator stops and says so.
+- A stack package that is a folder of the workspace is a `workspace:*` dependency with a tsconfig reference. Otherwise it
+  comes from npm at the plugin's version.
+- Missing `catalog:` entries are added to `pnpm-workspace.yaml` with the stack's versions; existing entries are not
+  changed. Missing root dev dependencies, tsconfig files and package globs are added too.
+- A service calls the `stack-scripts` and `deploy-cloud-run` bins when the script folders are not in the workspace, takes
+  Firebase auth from npm with `--platform=gcp`, and names its database after the scope.
+- An empty workspace still has to approve build scripts in `allowBuilds` (pnpm lists the ones it skipped).
+
+`pnpm nx run nx-plugin:outside-smoke` proves this: it packs every package, generates a project under `@acme`, installs,
+type-checks, tests, builds and starts it, and builds a Docker image when Docker is running.
+
 ## Service flags
 
 A service generated with `--contracts` depends on those packages but still calls `implement({})`, because a contract in
@@ -44,8 +62,8 @@ A service generated with `--contracts` depends on those packages but still calls
 | `--auth=dev\|iam` | `dev` | `dev` is the placeholder `createDevAuthProvider`. `iam` resolves callers through IAM with `createIamSessionAuthProvider` and adds `<PREFIX>_IAM_URL`, `_IAM_TIMEOUT_MS` and `_IAM_SESSION_CACHE_TTL_MS`. |
 | `--observability=otel\|none` | `otel` | Adds the dependency, `src/instrument.ts`, the build entry and `serve` flag, the Dockerfile `--require`, the log drain and the span middleware. |
 | `--database=mongodb\|none` | `mongodb` | MongoDB connector, health check and config wiring. |
-| `--platform=gcp\|none` | `none` | Adds `@gentlemans-stack/auth-firebase` as a dependency and a tsconfig reference when `platforms/gcp/auth-firebase` exists in the workspace (it is deleted by `init-project` for Better Auth projects); otherwise only the other gcp wiring applies. |
-| `--deploy=cloud-run\|none` | `none` | Needs `--platform=gcp`. Writes `services/<x>/cloud-run.config.sh` and a `deploy` target that runs `platforms/gcp/cloud-run/deploy-cloud-run.sh`. |
+| `--platform=gcp\|none` | `none` | Adds `@gentlemans-stack/auth-firebase`: from the workspace when `platforms/gcp/auth-firebase` exists, from npm outside the stack. In a stack workspace without that folder (`init-project` deletes it for Better Auth projects) only the other gcp wiring applies. |
+| `--deploy=cloud-run\|none` | `none` | Needs `--platform=gcp`. Writes `services/<x>/cloud-run.config.sh` and a `deploy` target that runs `platforms/gcp/cloud-run/deploy-cloud-run.sh`, or the `deploy-cloud-run` bin outside the stack. |
 
 The generators have no identity flag: `init-project --identity=better-auth|firebase` picks the sign-in method once, for the
 whole project (see [identity](identity.md)).

@@ -238,13 +238,13 @@ type-checks, tests and builds everything. The same generators inside the stack s
 
 | Done | Task | Model |
 |---|---|---|
-| [ ] | Add the outside test first: `outside-smoke` makes a temp pnpm and Nx workspace (`package.json`, `pnpm-workspace.yaml`, `nx.json`, both root tsconfig files), points every `@gentlemans-stack/*` name at its tarball with pnpm `overrides`, runs a generator list, and fails if generated files contain `workspace:*` for a stack package, `../../libs/`, `todo-` or an `@gentlemans-stack` name for a new package. | claude-agent/sonnet |
-| [ ] | Make `tools/nx-plugin` publishable: `project.json`, a build that copies the JavaScript, schemas, templates and `generators.json` without specs, `@nx/*` peers, and a list of dependency versions generated from the stack's catalog at build time. Check that no template is lost by npm's file filters. | claude-agent/sonnet |
-| [ ] | Add shared helpers in `generators/shared/generator-utils.js`: the project scope (from `gentlemans-stack.config.json`, else the root `package.json` name, else a clear error); and a stack dependency, which is `workspace:*` with a `tsconfig` reference when that package is in the workspace, and otherwise a version matching the plugin with no reference. | claude-agent/sonnet |
-| [ ] | Add a helper for third-party versions: keep `catalog:` and add missing entries to the project's `pnpm-workspace.yaml` without changing existing entries or comments. Test an empty file, an existing catalog and an entry with another version. | claude-agent/sonnet |
-| [ ] | Use the helpers in `model`, `contract`, `domain`, `connector` and `mcp-server`, including their README text and vitest settings. Create a missing root file they need, or fail with its name. | claude-agent/sonnet |
-| [ ] | Use them in `deployable-service`. Replace script paths with `stack-scripts` and the Cloud Run bin when those folders are not in the workspace. Add Firebase auth for `--platform=gcp` from npm instead of dropping it. Default the MongoDB name to the project's name. | claude-agent/sonnet |
-| [ ] | Extend `outside-smoke`: start the generated service with no cloud, check its health route, and build its Docker image where Docker is available. Cover `--auth`, `--observability` and `--platform` choices. | claude-agent/sonnet |
+| [x] | Add the outside test first: `outside-smoke` makes a temp pnpm and Nx workspace (`package.json`, `pnpm-workspace.yaml`, `nx.json`, both root tsconfig files), points every `@gentlemans-stack/*` name at its tarball with pnpm `overrides`, runs a generator list, and fails if generated files contain `workspace:*` for a stack package, `../../libs/`, `todo-` or an `@gentlemans-stack` name for a new package. | claude-agent/sonnet |
+| [x] | Make `tools/nx-plugin` publishable: `project.json`, a build that copies the JavaScript, schemas, templates and `generators.json` without specs, `@nx/*` peers, and a list of dependency versions generated from the stack's catalog at build time. Check that no template is lost by npm's file filters. | claude-agent/sonnet |
+| [x] | Add shared helpers in `generators/shared/generator-utils.js`: the project scope (from `gentlemans-stack.config.json`, else the root `package.json` name, else a clear error); and a stack dependency, which is `workspace:*` with a `tsconfig` reference when that package is in the workspace, and otherwise a version matching the plugin with no reference. | claude-agent/sonnet |
+| [x] | Add a helper for third-party versions: keep `catalog:` and add missing entries to the project's `pnpm-workspace.yaml` without changing existing entries or comments. Test an empty file, an existing catalog and an entry with another version. | claude-agent/sonnet |
+| [x] | Use the helpers in `model`, `contract`, `domain`, `connector` and `mcp-server`, including their README text and vitest settings. Create a missing root file they need, or fail with its name. | claude-agent/sonnet |
+| [x] | Use them in `deployable-service`. Replace script paths with `stack-scripts` and the Cloud Run bin when those folders are not in the workspace. Add Firebase auth for `--platform=gcp` from npm instead of dropping it. Default the MongoDB name to the project's name. | claude-agent/sonnet |
+| [x] | Extend `outside-smoke`: start the generated service with no cloud, check its health route, and build its Docker image where Docker is available. Cover `--auth`, `--observability` and `--platform` choices. | claude-agent/sonnet |
 
 ## Phase 7: App generators and project files work outside the stack
 
@@ -359,3 +359,8 @@ A published version can never be replaced. The npm steps need the user's account
 | 2026-12-26 | Phase 5: `cleanup-gcp --dry-run` still lists resources with `gcloud` (read-only, unchanged), so its smoke only runs `--help`. |
 | 2026-12-26 | For Phase 8: `bump` skips `platforms/*/*`, so `cloud-run` and `auth-firebase` would not be bumped. |
 | 2026-12-26 | For Phase 7: `docs-site` template comments still mention `docs-lint`, and `init-project --skip-install` leaves the stack's `orgId` in `gentlemans-stack.config.json`. |
+| 2026-12-26 | Phase 6: `build-package.mjs` packs the plugin too, through `npmCopy` globs, `npmCatalog` (writes the catalog versions) and a `require()` import check for CommonJS; no second packer. |
+| 2026-12-26 | Phase 6: the coverage fix for telemetry services (`src/instrument.ts` and the sign-in failure callback left out) applies only outside a stack workspace, so in-stack output stays byte-identical. In the stack such a new service still misses its thresholds. |
+| 2026-12-26 | Phase 6: `gentlemans-stack.config.json` takes a `scope` key. |
+| 2026-12-26 | Phase 6: the `@nx/*` peers are published at the catalog's exact version. |
+| 2026-12-26 | Phase 6: the outside test regenerates the pruned lockfile before the Docker build, because Nx cannot prune packages installed from tarball overrides. |

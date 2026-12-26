@@ -1,7 +1,8 @@
 /**
  * Find the project a script runs in and read its optional `gentlemans-stack.config.json`, so no script hardcodes a project's
  * names. The settings are `defaultApp` (the Flutter app used when none is named), `dockerBuilder` (the buildx builder for
- * multi-platform pushes) and `orgId` (the organisation ID of new apps).
+ * multi-platform pushes), `orgId` (the organisation ID of new apps) and `scope` (the npm scope the generators give new
+ * packages, such as "@acme"; without it they take it from the root package.json name).
  *
  * Used by: the Docker, Flutter, agent hook and bump scripts.
  */
@@ -10,7 +11,7 @@ import { join, resolve } from "node:path";
 import { findWorkspaceRoot } from "./workspace.mjs";
 
 export const CONFIG_FILE = "gentlemans-stack.config.json";
-const KEYS = ["defaultApp", "dockerBuilder", "orgId"];
+const KEYS = ["defaultApp", "dockerBuilder", "orgId", "scope"];
 
 /** The nearest folder at or above `from` with a pnpm-workspace.yaml, or `from` itself when there is none. */
 export const findProjectRoot = (from = process.cwd()) => {

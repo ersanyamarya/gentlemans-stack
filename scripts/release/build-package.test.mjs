@@ -260,3 +260,40 @@ test("a copied module that imports an unlisted package fails the build", () => {
 	assert.equal(result.status, 1);
 	assert.ok(result.stderr.includes("bin/run.mjs imports unlisted, but package.json lists no such dependency"), result.stderr);
 });
+
+test("an npmCopy glob copies what matches and leaves out the ! entries", () => {
+	const root = makeCopyWorkspace({
+		manifest: { npmCopy: [{ files: ["bin/run.mjs", "gen/**/*", "!gen/**/*.spec.js"], from: "." }] },
+		runner: "export {};\n",
+	});
+	write(root, "packages/lib/gen/a/index.js", "module.exports = {};\n");
+	write(root, "packages/lib/gen/a/index.spec.js", "test\n");
+	write(root, "packages/lib/gen/a/files/x.template", "x\n");
+	const result = build(root);
+	assert.equal(result.status, 0, result.stderr);
+	assert.equal(out(root, "gen/a/files/x.template"), "x\n");
+	assert.equal(existsSync(join(root, "packages/lib/dist-npm/gen/a/index.spec.js")), false);
+});
+
+test("a CommonJS package keeps its type and generators, gets the catalog, and has its require() calls checked", () => {
+	const manifest = {
+		generators: "./generators.json",
+		npmCatalog: "gen/versions.json",
+		npmCopy: [{ files: ["gen/index.js"], from: "." }],
+		npmType: "commonjs",
+	};
+	const root = makeCopyWorkspace({ manifest });
+	// The `import` line is inside a template, so it is not an import of this package.
+	write(root, "packages/lib/gen/index.js", 'const { join } = require("node:path");\nconst t = `\nimport "templated";\n`;\n');
+	const result = build(root);
+	assert.equal(result.status, 0, result.stderr);
+	const published = JSON.parse(out(root, "package.json"));
+	assert.equal(published.type, "commonjs");
+	assert.equal(published.generators, "./generators.json");
+	assert.equal(JSON.parse(out(root, "gen/versions.json"))["left-pad"], "^1.3.0");
+
+	write(root, "packages/lib/gen/index.js", 'require("unlisted");\n');
+	const failed = build(root);
+	assert.equal(failed.status, 1);
+	assert.ok(failed.stderr.includes("gen/index.js imports unlisted"), failed.stderr);
+});
