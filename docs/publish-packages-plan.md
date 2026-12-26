@@ -163,13 +163,13 @@ server with plain Node.
 
 | Done | Task | Model |
 |---|---|---|
-| [ ] | Repeat the `app-error-model` setup for `app-errors`, `auth`, `cache`, `contract-kit`, `rate-limit` and `request-logger`: `project.json`, `private: false`, `CHANGELOG.md`. | claude-agent/haiku |
-| [ ] | Do the same for `server-setup` and `auth-firebase`. Check each generated manifest against the dependency table, including the optional peers and the `./admin` and `./jwks` subpaths. | claude-agent/sonnet |
-| [ ] | Add an optional `favicon` (a URL or data URI) to `ServiceServerOptions` in `libs/server-setup/src/lib/service-server.ts`, used by the `/docs` page and escaped for the HTML attribute. The default stays `brandFavicon`. Test the default, a custom value and a value with a quote in it. | claude-agent/sonnet |
-| [ ] | Extend the `server-setup` smoke: from installed tarballs, create a service server with a one-procedure router, a custom favicon and the memory cache and rate limiter, listen on a free port, and check the health route, `/docs`, `/openapi.json` and one call. | claude-agent/sonnet |
-| [ ] | Add a smoke for `auth-firebase`: `./jwks` loads in a project without `firebase-admin`, and `./admin` loads with it. | claude-agent/haiku |
-| [ ] | Update the nine READMEs for npm readers: install command with peers, one runnable example, the `API` section, and full GitHub URLs in place of repo-relative links. Say that the stack packages are upgraded together. | claude-agent/haiku |
-| [ ] | Check what the new `build` targets do elsewhere: `@nx/esbuild` builds depend on `^build`, and `pnpm verify` builds everything. Compare service bundles and `pnpm verify` time before and after, and log both. | claude-agent/sonnet |
+| [x] | Repeat the `app-error-model` setup for `app-errors`, `auth`, `cache`, `contract-kit`, `rate-limit` and `request-logger`: `project.json`, `private: false`, `CHANGELOG.md`. | claude-agent/haiku |
+| [x] | Do the same for `server-setup` and `auth-firebase`. Check each generated manifest against the dependency table, including the optional peers and the `./admin` and `./jwks` subpaths. | claude-agent/sonnet |
+| [x] | Add an optional `favicon` (a URL or data URI) to `ServiceServerOptions` in `libs/server-setup/src/lib/service-server.ts`, used by the `/docs` page and escaped for the HTML attribute. The default stays `brandFavicon`. Test the default, a custom value and a value with a quote in it. | claude-agent/sonnet |
+| [x] | Extend the `server-setup` smoke: from installed tarballs, create a service server with a one-procedure router, a custom favicon and the memory cache and rate limiter, listen on a free port, and check the health route, `/docs`, `/openapi.json` and one call. | claude-agent/sonnet |
+| [x] | Add a smoke for `auth-firebase`: `./jwks` loads in a project without `firebase-admin`, and `./admin` loads with it. | claude-agent/haiku |
+| [x] | Update the nine READMEs for npm readers: install command with peers, one runnable example, the `API` section, and full GitHub URLs in place of repo-relative links. Say that the stack packages are upgraded together. | claude-agent/haiku |
+| [x] | Check what the new `build` targets do elsewhere: `@nx/esbuild` builds depend on `^build`, and `pnpm verify` builds everything. Compare service bundles and `pnpm verify` time before and after, and log both. | claude-agent/sonnet |
 
 ## Phase 2: The other libraries and the connectors install
 
@@ -344,3 +344,6 @@ A published version can never be replaced. The npm steps need the user's account
 | 2026-12-26 | User: the token generator goes into `@gentlemans-stack/scripts`; the generators write a starter `tokens.json` and fonts that the product owns. No UI library is published. |
 | 2026-12-26 | User: the names `@gentlemans-stack/scripts` (command `stack-scripts`) and `@gentlemans-stack/biome-config` are confirmed. |
 | 2026-12-26 | User: `init-project` creating projects that install from npm comes after 1.3.0, once one product has moved. |
+| 2026-12-26 | Phase 1: a clean build of the services took 7 s before and 8 s after the library build targets; the `iam-service` bundle grew from 168,069 to 168,264 bytes and `todo-service` from 121,500 to 121,695 (the favicon option). |
+| 2026-12-26 | Packages that have `@orpc/server` as a peer also declare `@opentelemetry/api` as an optional peer, because the types of `@orpc/*` import it. |
+| 2026-12-26 | The build fails when published code imports a package the manifest does not list, and `pack-smoke` runs a package's `smoke.mjs` in the installed project. |

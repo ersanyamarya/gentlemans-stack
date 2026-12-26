@@ -2,12 +2,13 @@
  * Install a built package from tarballs in an empty project, to prove it works outside the monorepo.
  *
  * It packs the package's `dist-npm/` and that of every workspace package it needs, installs them with their peers in a temp
- * folder, imports every export with plain `node` and type-checks a strict `nodenext` consumer. Build the packages first.
+ * folder, imports every export with plain `node` and type-checks a strict `nodenext` consumer. A `smoke.mjs` in the package
+ * folder then runs inside that project, to check behaviour. Build the packages first.
  *
  * Used by: the `pack-smoke` target of each publishable library.
  */
 import { execFileSync } from "node:child_process";
-import { existsSync, globSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { copyFileSync, existsSync, globSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
@@ -120,6 +121,11 @@ export const packSmoke = (dir) => {
 			nodeTypes ? "node" : "",
 			"consumer.ts",
 		]);
+		const smoke = join(packageDir, "smoke.mjs");
+		if (existsSync(smoke)) {
+			copyFileSync(smoke, join(project, "smoke.mjs"));
+			run(process.execPath, ["smoke.mjs"]);
+		}
 		return paths;
 	} finally {
 		rmSync(project, { force: true, recursive: true });

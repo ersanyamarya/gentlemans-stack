@@ -9,7 +9,7 @@
  */
 import { spawnSync } from "node:child_process";
 import { cpSync, existsSync, globSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { createRequire } from "node:module";
+import { createRequire, isBuiltin } from "node:module";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { isHelpRequested, printHelp } from "../lib/help.mjs";
@@ -25,6 +25,8 @@ const HELP = {
 };
 
 const REPOSITORY = "https://github.com/ersanyamarya/gentlemans-stack";
+const BARE_SPECIFIER =
+	/(?:^\s*(?:import|export)\b[^"'\n]*?\bfrom\s*|\bimport\s*\(\s*|^\s*import\s+|^\}\s*from\s*)["'](?<spec>[^."'][^"']*)["']/gmu;
 const LOADABLE = /\.(?:js|json)$/u;
 const TRAILING_SLASH = /\/$/u;
 const TS_EXTENSION = /\.tsx?$/u;
@@ -90,6 +92,25 @@ const addExtensions = (dist) => {
 	}
 };
 
+/** The package a bare specifier belongs to: `hono/cors` is `hono`, `@s/lib/sub` is `@s/lib`. */
+const packageOf = (spec) =>
+	spec
+		.split("/")
+		.slice(0, spec.startsWith("@") ? 2 : 1)
+		.join("/");
+
+/** A dependency left out of the manifest can still resolve by luck after install, so it is caught here. */
+const checkImports = ({ dist, listed }) => {
+	for (const name of globSync("**/*.{js,d.ts}", { cwd: dist })) {
+		for (const match of readFileSync(join(dist, name), "utf8").matchAll(BARE_SPECIFIER)) {
+			const { spec } = match.groups;
+			if (!(isBuiltin(spec) || listed.has(packageOf(spec)))) {
+				throw new Error(`dist/${name} imports ${spec}, but package.json lists no such dependency.`);
+			}
+		}
+	}
+};
+
 const compile = ({ manifest, out, packageDir, root }) => {
 	const temp = mkdtempSync(join(tmpdir(), "build-package-"));
 	const config = join(packageDir, "tsconfig.npm-build.tmp.json");
@@ -140,25 +161,32 @@ const publishedTarget = (name, target) => {
 	return { types: `${path}.d.ts`, default: `${path}.js` };
 };
 
+/** The published range of one dependency, in place of `catalog:` or `workspace:*`. */
+const concreteRange = ({ catalog, name, packages, range, version }) => {
+	if (range.startsWith("workspace:")) {
+		const internal = packages.get(name);
+		if (!internal) {
+			throw new Error(`${name} is "${range}" but is not a workspace package.`);
+		}
+		return `^${version ?? internal.manifest.version}`;
+	}
+	if (!range.startsWith("catalog:")) {
+		return range;
+	}
+	const listed = catalog.get(name);
+	if (!listed) {
+		throw new Error(`${name} is "catalog:" but has no entry in pnpm-workspace.yaml.`);
+	}
+	return listed;
+};
+
 const rangesOf = ({ catalog, manifest, packages, version }) => {
 	const dependencies = {};
 	const peerDependencies = {};
 	const peerDependenciesMeta = {};
 	const source = { ...manifest.peerDependencies, ...manifest.dependencies };
 	for (const name of Object.keys(source).sort()) {
-		let range = source[name];
-		if (range.startsWith("workspace:")) {
-			const internal = packages.get(name);
-			if (!internal) {
-				throw new Error(`${name} is "${range}" but is not a workspace package.`);
-			}
-			range = `^${version ?? internal.manifest.version}`;
-		} else if (range.startsWith("catalog:")) {
-			range = catalog.get(name);
-			if (!range) {
-				throw new Error(`${name} is "catalog:" but has no entry in pnpm-workspace.yaml.`);
-			}
-		}
+		const range = concreteRange({ catalog, name, packages, range: source[name], version });
 		if (PEERS.has(name)) {
 			peerDependencies[name] = range;
 			if (OPTIONAL_PEERS.has(name) || (name === "ioredis" && TYPE_ONLY_IOREDIS.has(manifest.name))) {
@@ -167,6 +195,11 @@ const rangesOf = ({ catalog, manifest, packages, version }) => {
 		} else {
 			dependencies[name] = range;
 		}
+	}
+	// The types of @orpc/* import this optional peer of theirs, so a consumer that checks library types needs it.
+	if (peerDependencies["@orpc/server"] && !peerDependencies["@opentelemetry/api"]) {
+		peerDependencies["@opentelemetry/api"] = catalog.get("@opentelemetry/api");
+		peerDependenciesMeta["@opentelemetry/api"] = { optional: true };
 	}
 	return { dependencies, peerDependencies, peerDependenciesMeta };
 };
@@ -191,6 +224,8 @@ export const buildPackage = ({ dir, version }) => {
 	mkdirSync(outDir, { recursive: true });
 	compile({ manifest, out: join(outDir, "dist"), packageDir, root });
 	addExtensions(join(outDir, "dist"));
+	const listed = new Set([manifest.name, ...Object.keys(ranges.dependencies), ...Object.keys(ranges.peerDependencies)]);
+	checkImports({ dist: join(outDir, "dist"), listed });
 	for (const file of ["README.md", "CHANGELOG.md"]) {
 		cpSync(join(packageDir, file), join(outDir, file));
 	}

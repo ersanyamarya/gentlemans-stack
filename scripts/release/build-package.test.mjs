@@ -15,6 +15,7 @@ const WORKSPACE = `packages:
 
 catalog:
   # a comment
+  "@opentelemetry/api": ^1.9.0
   "@orpc/server": ^1.2.3
   firebase-admin: ^14.0.0
   ioredis: ^5.0.0
@@ -123,11 +124,15 @@ test("the manifest has concrete ranges, peers and published paths", () => {
 	const manifest = JSON.parse(out(root, "package.json"));
 	assert.deepEqual(manifest.dependencies, { "@s/util": "^3.4.5", "left-pad": "^1.3.0" });
 	assert.deepEqual(manifest.peerDependencies, {
+		"@opentelemetry/api": "^1.9.0",
 		"@orpc/server": "^1.2.3",
 		"firebase-admin": "^14.0.0",
 		ioredis: "^5.0.0",
 	});
-	assert.deepEqual(manifest.peerDependenciesMeta, { "firebase-admin": { optional: true } });
+	assert.deepEqual(manifest.peerDependenciesMeta, {
+		"@opentelemetry/api": { optional: true },
+		"firebase-admin": { optional: true },
+	});
 	assert.deepEqual(manifest.exports, {
 		".": { default: "./dist/index.js", types: "./dist/index.d.ts" },
 		"./*": { default: "./dist/sub/*.js", types: "./dist/sub/*.d.ts" },
@@ -178,4 +183,14 @@ test("a missing catalog entry is refused", () => {
 	const result = build(root);
 	assert.equal(result.status, 1);
 	assert.ok(result.stderr.includes("has no entry in pnpm-workspace.yaml"), result.stderr);
+});
+
+test("an import of a package the manifest does not list fails the build", () => {
+	const root = makeWorkspace({
+		files: { "src/index.ts": 'import { x } from "unlisted/sub";\nexport const y = x;\n' },
+	});
+	write(root, "node_modules/unlisted/sub.d.ts", "export declare const x: string;\n");
+	const result = build(root);
+	assert.equal(result.status, 1);
+	assert.ok(result.stderr.includes("imports unlisted/sub, but package.json lists no such dependency"), result.stderr);
 });

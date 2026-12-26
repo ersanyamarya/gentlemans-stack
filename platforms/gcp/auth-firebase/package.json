@@ -1,7 +1,8 @@
 {
   "name": "@gentlemans-stack/auth-firebase",
   "version": "0.0.1",
-  "private": true,
+  "private": false,
+  "description": "Firebase ID token authentication providers, with the Admin SDK or with Google's public keys",
   "exports": {
     "./admin": {
       "types": "./src/firebase-admin-auth-provider.ts",
@@ -24,8 +25,5 @@
     "@types/node": "catalog:",
     "jose": "catalog:",
     "vitest": "catalog:"
-  },
-  "nx": {
-    "name": "auth-firebase"
   }
 }

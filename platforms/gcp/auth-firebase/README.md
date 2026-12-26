@@ -1,7 +1,7 @@
 # @gentlemans-stack/auth-firebase
 
 Firebase Auth ID-token providers for `@gentlemans-stack/auth`'s `AuthProvider` contract. A GCP platform package: only
-services and apps import it, never the core (see the `platforms` zone in `.fallowrc.json`).
+services and apps import it, never the core (see the `platforms` zone in [`.fallowrc.json`](https://github.com/ersanyamarya/gentlemans-stack/blob/main/.fallowrc.json)).
 
 Two providers, each behind its own subpath so a service loads only the SDK it uses. There is no root export.
 
@@ -9,6 +9,31 @@ Two providers, each behind its own subpath so a service loads only the SDK it us
 | --- | --- | --- |
 | `@gentlemans-stack/auth-firebase/admin` | `createFirebaseAdminAuthProvider<TLogger, TOwner>({ resolveOwner })` | The service already runs `firebase-admin` and must cut off disabled or revoked accounts at once. |
 | `@gentlemans-stack/auth-firebase/jwks` | `createFirebaseJwksAuthProvider({ projectId, jwksUrl? })`, `FIREBASE_JWKS_URL` | Verifying the token is enough and the service should not pull in `firebase-admin`. |
+
+## Install
+
+```bash
+pnpm add @gentlemans-stack/auth-firebase @gentlemans-stack/app-errors
+```
+
+Required peer: `@gentlemans-stack/app-errors` ^1.2.0.
+Optional peer `firebase-admin` ^14.7.0: needed only for the `/admin` subpath (`pnpm add firebase-admin`). The `/jwks` subpath does not need it.
+Optional peer `@opentelemetry/api` is not declared by this package.
+
+The stack packages are released together; upgrade them together.
+
+## Example
+
+```ts
+import { createFirebaseJwksAuthProvider } from "@gentlemans-stack/auth-firebase/jwks";
+
+const auth = createFirebaseJwksAuthProvider({ projectId: "my-firebase-project" });
+
+export const whoIs = async (idToken: string) => {
+	const principal = await auth.verifyToken(idToken);
+	return principal.id; // the Firebase uid
+};
+```
 
 ## API
 
@@ -48,6 +73,6 @@ createFirebaseJwksAuthProvider({ projectId, jwksUrl = FIREBASE_JWKS_URL }): {
 
 ## Testing
 
-`pnpm nx test auth-firebase`. The `admin` specs mock `firebase-admin/auth` with `vi.hoisted` + `vi.mock`; the `jwks`
+For contributors to the stack: `pnpm nx test auth-firebase`. The `admin` specs mock `firebase-admin/auth` with `vi.hoisted` + `vi.mock`; the `jwks`
 specs sign real RS256 tokens against a local JWKS server. No real credentials. Guidance: the nested
-`platforms/gcp/.claude/skills/firebase-auth-tests` skill.
+[`firebase-auth-tests`](https://github.com/ersanyamarya/gentlemans-stack/blob/main/platforms/gcp/.claude/skills/firebase-auth-tests) skill.

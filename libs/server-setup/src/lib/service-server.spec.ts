@@ -73,6 +73,29 @@ const echoHandler = vi.fn(async (request: Request) =>
 	Response.json({ body: request.method === "POST" ? await request.text() : null, method: request.method, url: request.url })
 );
 
+const ICON_LINK = /<link rel="icon" href="(?<href>[^"]*)" \/>/u;
+const SVG_DATA_URI = /^data:image\/svg\+xml/u;
+
+const docsIcon = async (favicon?: string) => {
+	const app = serviceServerApp(router, { ...serviceOptions, favicon });
+	const html = await (await app.fetch(new Request("http://localhost/docs"))).text();
+	return ICON_LINK.exec(html)?.groups?.href;
+};
+
+describe("the /docs favicon", () => {
+	it("is the stack's icon by default", async () => {
+		expect(await docsIcon()).toMatch(SVG_DATA_URI);
+	});
+
+	it("is the product's own when given", async () => {
+		expect(await docsIcon("https://example.com/icon.png")).toBe("https://example.com/icon.png");
+	});
+
+	it("cannot break out of the attribute", async () => {
+		expect(await docsIcon('/a.png?x=1&y="><script>')).toBe("/a.png?x=1&amp;y=&quot;>&lt;script>");
+	});
+});
+
 describe("serviceServerApp without mounts", () => {
 	it("serves the oRPC spec exactly as createOrpcServer generates it", async () => {
 		expect(await getSpec(createApp())).toEqual(await baselineSpec());

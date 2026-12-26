@@ -3,6 +3,31 @@
 Bearer-token authentication behind one small contract, plus a role check. No vendor SDK: vendor providers (Firebase and
 others) live in platform packages and implement `AuthProvider`.
 
+## Install
+
+```bash
+pnpm add @gentlemans-stack/auth @gentlemans-stack/app-errors @orpc/server
+```
+
+Required peers: `@gentlemans-stack/app-errors` ^1.2.0 and `@orpc/server` ^1.17.4.
+Optional peer `@opentelemetry/api` ^1.10.0: this package's source never imports it, so leave it out.
+
+The stack packages are released together; upgrade them together.
+
+## Example
+
+```ts
+import { createAuthenticateMiddleware, createJwtAuthProvider, requireRole } from "@gentlemans-stack/auth";
+
+const authProvider = createJwtAuthProvider({
+	audience: "my-api",
+	issuer: "https://issuer.example.com/",
+	jwksUrl: "https://issuer.example.com/.well-known/jwks.json",
+});
+const authenticate = createAuthenticateMiddleware(authProvider);
+// Attach to a procedure: publicImplementer.use(authenticate).use(requireRole("admin"))
+```
+
 ## API
 
 ### Contract
@@ -39,13 +64,13 @@ Types: `AuthenticateContext`, `AuthenticateRequestContext`, `AuthenticateRequest
 `createJwtAuthProvider` and `createDevAuthProvider` are typed as a one-argument `verifyToken` that always returns a
 principal, so a vendor provider can wrap them; both still fit any `AuthProvider` slot.
 
-IAM sessions and workspace intent guards are in [`@gentlemans-stack/auth-iam`](../auth-iam/README.md), so a project that does
+IAM sessions and workspace intent guards are in [`@gentlemans-stack/auth-iam`](https://github.com/ersanyamarya/gentlemans-stack/blob/main/libs/auth-iam/README.md), so a project that does
 not use IAM compiles neither.
 
 ## What a project's error model must contain
 
 `requireRole` throws `USER_UNAUTHORIZED` with the cause `insufficient_role`, so every project's `UnauthorizedReason` (in its
-own `models/app-error-model`) must list it, or the kit stops compiling. `auth-iam` also needs `not_a_member`. A project adds
+own [`models/app-error-model`](https://github.com/ersanyamarya/gentlemans-stack/blob/main/models/app-error-model)) must list it, or the kit stops compiling. `auth-iam` also needs `not_a_member`. A project adds
 its own causes beside them, such as `insufficient_plan_tier`.
 
 ## Access tokens
@@ -81,6 +106,8 @@ wider type when providers differ. Roles-to-intents policy and anything product-s
 Specs sit next to each source file.
 
 ## Commands
+
+For contributors to the stack:
 
 ```bash
 pnpm nx run auth:typecheck   # type-check the package

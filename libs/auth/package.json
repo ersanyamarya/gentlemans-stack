@@ -1,7 +1,8 @@
 {
   "name": "@gentlemans-stack/auth",
   "version": "1.2.0",
-  "private": true,
+  "private": false,
+  "description": "Authentication providers and middleware for oRPC services: JWT, access tokens and provider chains",
   "exports": {
     ".": {
       "types": "./src/index.ts",
@@ -20,8 +21,5 @@
   "devDependencies": {
     "@types/node": "catalog:",
     "vitest": "catalog:"
-  },
-  "nx": {
-    "name": "auth"
   }
 }

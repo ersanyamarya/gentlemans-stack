@@ -241,7 +241,8 @@ pnpm bump [major|minor|patch] [--dry-run] [--yes]
 Install a built package from tarballs in an empty project, to prove it works outside the monorepo.
 
 It packs the package's `dist-npm/` and that of every workspace package it needs, installs them with their peers in a temp
-folder, imports every export with plain `node` and type-checks a strict `nodenext` consumer. Build the packages first.
+folder, imports every export with plain `node` and type-checks a strict `nodenext` consumer. A `smoke.mjs` in the package
+folder then runs inside that project, to check behaviour. Build the packages first.
 
 ```bash
 node scripts/release/pack-smoke.mjs <package-dir>
