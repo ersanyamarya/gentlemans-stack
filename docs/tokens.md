@@ -25,6 +25,11 @@ Edit `tokens.json`, then run `pnpm nx run design-tokens:generate`. It rewrites t
 Status colours (danger, info, success and warning, each in base, on, container and onContainer) map to shadcn class
 names such as `bg-success`, and to Material's `error*` roles plus `context.status` in Flutter.
 
+A project may add its own colours, radii and fonts. They are generated under their token names (`glassRim` is
+`--glass-rim` and `color-glass-rim`; `onKit` is `--kit-foreground` when there is a `kit`), and a name the shadcn mapping
+already uses, such as `--accent`, keeps the mapped value. A project needs no copy of the generator: it runs
+`stack-scripts design-tokens`.
+
 ## Why it's this way
 
 - One source means a brand change is one edit, and no platform drifts from the others.

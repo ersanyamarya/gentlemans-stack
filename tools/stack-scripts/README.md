@@ -1,6 +1,6 @@
 # @gentlemans-stack/scripts
 
-The Docker, Flutter, release and check scripts of gentlemans-stack projects, behind one command.
+The Docker, Flutter, release and check scripts, and the agent skills, of gentlemans-stack projects, behind one command.
 
 ## Install
 
@@ -23,9 +23,14 @@ Commands:
   `flutter-sync-api-schema`, `flutter-stop-hook` (the agent stop hook)
 - Checks: `check-built-links`, `serve-static`
 - Design: `design-tokens` (`--check`): generates CSS variables, Flutter constants and fonts from
-  `ui-libs/design-tokens/src/tokens.json`; needs `dart` when there is a Flutter app
+  `ui-libs/design-tokens/src/tokens.json`; needs `dart` when there is a Flutter app. Your own colors, radii and fonts are
+  generated under their token names
 - Observability: `decode-stack`, `keep-source-maps`
 - Release: `bump`
+- Agents: `skills` (`--check`, `--dry-run`, `--force`, `--keep-edited`): copies the stack's agent skills into `.claude/skills`.
+  Run it after an upgrade and commit the result, including `.claude/skills/.stack-skills.json`. It never touches your own skills,
+  and writes nothing when you have edited a file it would change. Symlinks are skipped, so agentry shelf skills linked into
+  `.claude/skills` stay managed by agentry.
 
 ## Settings
 

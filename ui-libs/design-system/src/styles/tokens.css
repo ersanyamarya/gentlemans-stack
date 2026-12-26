@@ -84,8 +84,9 @@
 	--secondary-foreground: #0B1A12;
 	--duration-standard: 150ms;
 	--ease-standard: cubic-bezier(0.2, 0, 0, 1);
-	--font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
 	--font-sans: Inter, system-ui, -apple-system, "Segoe UI", sans-serif;
+	--font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+	--border-width: 1px;
 	--radius: 8px;
 	--radius-card: 12px;
 	color-scheme: light;

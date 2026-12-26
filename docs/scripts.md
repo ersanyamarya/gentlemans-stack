@@ -38,6 +38,8 @@ and dependencies. |
 |  | [`sync-bundle-dependencies.mjs`](#scriptsdockersync-bundle-dependenciesmjs) | Keep a deployable project's `package.json` dependencies equal to what its build output actually requires. |
 | Project setup | [`init-project.mjs`](#scriptsprojectinit-projectmjs) | Turn a fresh download of the stack into your own project. |
 |  | [`sync-from-stack.mjs`](#scriptsprojectsync-from-stackmjs) | Copy the stack's kit paths into a project that follows the stack. |
+|  | [`sync-skills.mjs`](#scriptsprojectsync-skillsmjs) | Copy the stack's agent skills into this project's `.claude/skills`, as `stack-scripts skills`. A lock file records what was
+copied, so an update never overwrites a skill file the project edited, and never touches the project's own skills. |
 | Error reporting | [`decode-stack.mjs`](#scriptsobservabilitydecode-stackmjs) | Turns a minified production stack back into original files and lines. |
 |  | [`keep-source-maps.mjs`](#scriptsobservabilitykeep-source-mapsmjs) | Moves a web build's source maps out of the public folder, so they are never served. |
 |  | [`shoot-dashboards.mjs`](#scriptsobservabilityshoot-dashboardsmjs) | Takes the Grafana dashboard screenshots shown in the docs. |
@@ -368,6 +370,17 @@ node scripts/project/sync-from-stack.mjs [--check | --dry-run] [--force] [--stac
 ```
 
 **Used by:** the `stack-sync` job of `.github/workflows/_verify.yml` (with `--check`), and you, in a synced project.
+
+### `scripts/project/sync-skills.mjs`
+
+Copy the stack's agent skills into this project's `.claude/skills`, as `stack-scripts skills`. A lock file records what was
+copied, so an update never overwrites a skill file the project edited, and never touches the project's own skills.
+
+```bash
+node scripts/project/sync-skills.mjs [--check | --dry-run] [--force | --keep-edited]
+```
+
+**Used by:** a project after it upgrades the stack's packages.
 
 ## Error reporting
 
