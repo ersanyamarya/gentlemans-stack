@@ -2,11 +2,13 @@ const assert = require("node:assert/strict");
 const NOT_IMPLEMENTED_ASSERTION = /toThrow\(\s*.createRedisConnector is not implemented/u;
 const { describe, it } = require("node:test");
 const { createTreeWithEmptyWorkspace } = require("@nx/devkit/testing");
+const { seedStackWorkspace } = require("../shared/stack-workspace.test-helper");
 const { connectorGenerator } = require("./generator");
 
-const createWorkspaceTree = () => {
+const createWorkspaceTree = (options) => {
 	const tree = createTreeWithEmptyWorkspace();
 	tree.write("tsconfig.json", '{"extends":"./tsconfig.base.json","files":[],"references":[]}\n');
+	seedStackWorkspace(tree, options);
 	return tree;
 };
 
@@ -14,7 +16,7 @@ const readJson = (tree, path) => JSON.parse(tree.read(path, "utf8"));
 
 describe("connectorGenerator", () => {
 	it("creates the shared connector factory package", async () => {
-		const tree = createWorkspaceTree();
+		const tree = createWorkspaceTree({ except: ["connectors/connector-factory"] });
 		await connectorGenerator(tree, { name: "connector-factory" });
 
 		const packageJson = readJson(tree, "connectors/connector-factory/package.json");
@@ -55,7 +57,7 @@ describe("connectorGenerator", () => {
 	});
 
 	it("does not duplicate the connector suffix", async () => {
-		const tree = createWorkspaceTree();
+		const tree = createWorkspaceTree({ except: ["connectors/mongodb-connector"] });
 		await connectorGenerator(tree, { name: "mongodb-connector" });
 
 		assert.ok(tree.exists("connectors/mongodb-connector/package.json"));

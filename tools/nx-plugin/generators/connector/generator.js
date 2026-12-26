@@ -6,6 +6,11 @@ const {
 	createNodeLibraryTsConfig,
 	createProjectTsConfig,
 	createVitestSpecTsConfig,
+	addRootDevDependencies,
+	ensureCatalogFor,
+	ensureWorkspaceRoot,
+	getProjectScope,
+	stackDependency,
 	writeJson,
 } = require("../shared/generator-utils");
 
@@ -22,8 +27,8 @@ const getProjectName = (name) => {
 	return `${fileName.replace(connectorSuffixPattern, "")}-connector`;
 };
 
-const createDependencies = (projectName, dependencies) => ({
-	...(projectName === CONNECTOR_FACTORY ? { evlog: "catalog:" } : { "@gentlemans-stack/connector-factory": "workspace:*" }),
+const createDependencies = (projectName, dependencies, factory) => ({
+	...(projectName === CONNECTOR_FACTORY ? { evlog: "catalog:" } : { "@gentlemans-stack/connector-factory": factory.range }),
 	...Object.fromEntries(normalizeDependencies(dependencies).map((dependency) => [dependency, "catalog:"])),
 });
 
@@ -128,9 +133,9 @@ describe("create${className}Connector", () => {
 `;
 };
 
-const createReadme = (projectName) => {
+const createReadme = (scope, projectName) => {
 	const connectorName = projectName.replace(connectorSuffixPattern, "");
-	return `# @gentlemans-stack/${projectName}
+	return `# ${scope}/${projectName}
 
 Source-only ${connectorName} connector package.
 
@@ -147,9 +152,12 @@ Generated connector packages own one external resource lifecycle and depend on
 async function connectorGenerator(tree, options) {
 	const projectName = getProjectName(options.name);
 	const projectRoot = joinPathFragments("connectors", projectName);
-	const packageName = `@gentlemans-stack/${projectName}`;
 
 	assertProjectRootAvailable(tree, projectRoot);
+	ensureWorkspaceRoot(tree, "connectors");
+	const scope = getProjectScope(tree);
+	const packageName = `${scope}/${projectName}`;
+	const factory = stackDependency(tree, "@gentlemans-stack/connector-factory");
 
 	await libraryGenerator(tree, {
 		bundler: "none",
@@ -167,7 +175,7 @@ async function connectorGenerator(tree, options) {
 	tree.delete(`${projectRoot}/src/lib/${projectName}.ts`);
 	tree.write(sourceFile, projectName === CONNECTOR_FACTORY ? createFactorySource() : createConnectorSource(projectName));
 	tree.write(`${projectRoot}/src/${projectName}.spec.ts`, createSpecSource(projectName));
-	tree.write(`${projectRoot}/README.md`, createReadme(projectName));
+	tree.write(`${projectRoot}/README.md`, createReadme(scope, projectName));
 	writeJson(
 		tree,
 		`${projectRoot}/tsconfig.json`,
@@ -178,7 +186,11 @@ async function connectorGenerator(tree, options) {
 		`${projectRoot}/tsconfig.lib.json`,
 		createNodeLibraryTsConfig({
 			exclude: ["src/**/*.spec.ts"],
-			references: projectName === CONNECTOR_FACTORY ? [] : [{ path: "../connector-factory/tsconfig.lib.json" }],
+			// A sibling connector is referenced relative to connectors/.
+			references:
+				projectName === CONNECTOR_FACTORY
+					? []
+					: factory.references.map(({ path }) => ({ path: path.replace("../../connectors/", "../") })),
 		})
 	);
 	writeJson(
@@ -193,7 +205,7 @@ async function connectorGenerator(tree, options) {
 
 	updateJson(tree, `${projectRoot}/package.json`, (packageJson) => ({
 		...packageJson,
-		dependencies: createDependencies(projectName, options.dependencies),
+		dependencies: createDependencies(projectName, options.dependencies, factory),
 		devDependencies: createDevDependencies(options.devDependencies),
 		exports: {
 			".": { default: `./src/${projectName}.ts`, import: `./src/${projectName}.ts`, types: `./src/${projectName}.ts` },
@@ -205,6 +217,8 @@ async function connectorGenerator(tree, options) {
 		types: `./src/${projectName}.ts`,
 	}));
 
+	ensureCatalogFor(tree, `${projectRoot}/package.json`);
+	addRootDevDependencies(tree, ["@vitest/coverage-v8", "vitest"]);
 	addRootTypeScriptReference(tree, projectRoot);
 	await formatFiles(tree);
 }

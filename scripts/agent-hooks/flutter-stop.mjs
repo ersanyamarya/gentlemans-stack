@@ -8,8 +8,9 @@
  */
 import { spawnSync } from "node:child_process";
 import { existsSync } from "node:fs";
-import { dirname, join, resolve } from "node:path";
+import { dirname, join } from "node:path";
 import { isHelpRequested, printHelp } from "../lib/help.mjs";
+import { findProjectRoot } from "../lib/project.mjs";
 
 const HELP = {
 	description:
@@ -23,7 +24,7 @@ if (isHelpRequested(process.argv.slice(2))) {
 	process.exit(0);
 }
 
-const root = resolve(process.env.CLAUDE_PROJECT_DIR ?? process.cwd());
+const root = findProjectRoot(process.env.CLAUDE_PROJECT_DIR);
 
 const capture = (command, args, cwd) => spawnSync(command, args, { cwd, encoding: "utf8" });
 

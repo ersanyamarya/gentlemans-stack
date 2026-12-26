@@ -3,7 +3,7 @@
 /**
  * Turn a fresh download of the stack into your own project.
  *
- * Keeps one sign-in method, Better Auth or Firebase, and removes the other (scripts/project/lib/identity.mjs). Renames the scope, slug, display name, bundle id and repo URLs, renames the two example apps (or drops them), installs,
+ * Keeps one sign-in method, Better Auth or Firebase, and removes the other (scripts/project/lib/identity.mjs). The copy publishes nothing to npm, so it loses the release workflow and tag check (scripts/project/lib/publishing.mjs). Renames the scope, slug, display name, bundle id and repo URLs, renames the two example apps (or drops them), installs,
  * formats and runs `git init`. It prompts for anything not given as a flag. For standalone projects only: renaming the scope ends
  * `sync-from-stack` updates.
  *
@@ -19,6 +19,7 @@ import { createInterface } from "node:readline/promises";
 import { fileURLToPath } from "node:url";
 import { isHelpRequested, printHelp } from "../lib/help.mjs";
 import { applyIdentity, DEFAULT_IDENTITY, IDENTITIES, identityPlan } from "./lib/identity.mjs";
+import { RELEASE_DEPENDENCIES, removeReleaseFlow, stopPublishing } from "./lib/publishing.mjs";
 import { dropUnusedDependencies } from "./lib/unused-dependencies.mjs";
 
 const HELP = {
@@ -231,13 +232,8 @@ const isRemovedForIdentity = (file) =>
 	STACK_FILES.includes(file) || plan.paths.some((path) => file === path || file.startsWith(`${path}/`));
 
 const DOCS_DIR = "apps/docs";
-const DOCS_FILES = [
-	"scripts/checks/serve-static.mjs",
-	"scripts/checks/check-built-links.mjs",
-	"scripts/checks/built-links.test.mjs",
-	"scripts/lib/built-links.mjs",
-	".github/workflows/docs.yml",
-];
+// The link checks stay: `tools/stack-scripts` publishes them, and the docs-site generator runs them.
+const DOCS_FILES = [".github/workflows/docs.yml"];
 
 const hasMobile = existsSync(join(root, "apps/todo-mobile"));
 const hasWeb = existsSync(join(root, "apps/todo-ui")) && !plan.paths.includes("apps/todo-ui");
@@ -274,6 +270,10 @@ if (renameMobile || !hasMobile || dropExample) {
 }
 rules.set(oldScope.replaceAll("-", "_"), slug.replaceAll("-", "_"));
 rules.set(oldScope, slug);
+// The installed @gentlemans-stack/scripts reads the config by this name, so it keeps it.
+rules.set("gentlemans-stack.config.json", "gentlemans-stack.config.json");
+// The same name inside a test's regex.
+rules.set("gentlemans-stack\\.config\\.json", "gentlemans-stack\\.config\\.json");
 // The stack's own web address: renaming only its first part would point the new project at someone else's domain.
 rules.set(`${oldScope}.sanyamarya.com`, `${slug}.example.com`);
 rules.set("GentlemansStack", pascal);
@@ -321,7 +321,10 @@ const renamePaths = (dir, done) => {
 		if (entry.isDirectory()) {
 			renamePaths(path, done);
 		}
-		const next = pathRules.reduce((current, [from, to]) => current.replaceAll(from, to), entry.name);
+		const next =
+			entry.name === "gentlemans-stack.config.json"
+				? entry.name
+				: pathRules.reduce((current, [from, to]) => current.replaceAll(from, to), entry.name);
 		if (next !== entry.name && !existsSync(join(root, dir, next))) {
 			renameSync(join(root, path), join(root, dir ? `${dir}/${next}` : next));
 			done.push(`${path} -> ${dir ? `${dir}/${next}` : next}`);
@@ -571,14 +574,27 @@ if (git === "init" || git === "reset") {
 } else if (existsSync(join(root, ".git"))) {
 	warnings.push("Kept the existing .git. Pass --reset-git to delete it and start fresh.");
 }
+// Also when the example app keeps the stack's bundle ID: new apps get the user's.
+if (editText("gentlemans-stack.config.json", (text) => `${JSON.stringify({ ...JSON.parse(text), orgId }, null, 2)}\n`)) {
+	step(`New mobile apps use the organisation ID ${orgId}`);
+}
 step("Removing the stack's own docs site");
 const docsSite = removeDocsSite();
 step(`Keeping ${identity} sign-in`);
 const identityChanges = applyIdentity({ plan, root });
+// After the identity, which may have removed a package.
+step("Making the stack's published packages private");
+stopPublishing(root);
+step("Removing the npm release workflow and the release tag check");
+removeReleaseFlow(root);
 for (const file of STACK_FILES) {
 	rmSync(join(root, file), { force: true });
 }
-const unused = dropUnusedDependencies({ candidates: [...docsSite.candidates, ...plan.candidates], files: listFiles(), root });
+const unused = dropUnusedDependencies({
+	candidates: [...docsSite.candidates, ...plan.candidates, ...RELEASE_DEPENDENCIES],
+	files: listFiles(),
+	root,
+});
 if (!skipInstall) {
 	// Removed dependencies leave the lockfile out of sync and pnpm re-resolves: versions can differ from
 	// the stack's lockfile (a pruned lockfile fails pnpm's patch-hash check, so it is not edited by hand).
@@ -643,7 +659,6 @@ if (!skipInstall) {
 	// Deleted projects leave TypeScript references and script pages behind; `verify` fails on both.
 	step("pnpm nx sync");
 	run("pnpm", ["nx", "sync"]);
-	run("node", ["scripts/checks/scripts-doc.mjs", "--write"]);
 	if (renameMobile && available("flutter")) {
 		step("Sorting the Flutter imports for the new package name");
 		run("dart", ["fix", "--apply", "--code=directives_ordering"], { cwd: join(root, "apps", mobileName) });
@@ -651,6 +666,8 @@ if (!skipInstall) {
 	step("pnpm fix");
 	fixed = run("pnpm", ["fix"]).status === 0 ? "ok" : "failed";
 }
+// Removed scripts leave docs/scripts.md stale, which docs-lint reports.
+run("node", ["scripts/checks/scripts-doc.mjs", "--write"]);
 step("docs-lint");
 docsLint = run("node", ["scripts/checks/docs-lint.mjs"]).status === 0 ? "ok" : "failed";
 if (has("--verify") && !skipInstall) {

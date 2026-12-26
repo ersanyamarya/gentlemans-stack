@@ -1,10 +1,10 @@
-// Shared by every gentlemans-stack project and kept identical by sync-from-stack (plan 5.1); edit it in the stack.
+// Shared by every gentlemans-stack project and published as @gentlemans-stack/biome-config; edit it in the stack.
 // Biome does not follow an extends inside an extended file, so the ultracite presets are listed in each biome.jsonc,
 // before this file. Project-specific ignores and overrides belong in biome.jsonc.
 //
 // Ultracite's rules apply as shipped, with the two exceptions below that its presets get wrong for this stack.
 {
-  "$schema": "./node_modules/@biomejs/biome/configuration_schema.json",
+  "$schema": "https://biomejs.dev/schemas/2.6.12/schema.json",
   "formatter": {
     // Biome 2.6 also formats Markdown, YAML and SVG. The stack formats code only: Biome re-escapes `<name>` in the Markdown that
     // agents read raw (AGENTS.md), pads tables to the longest cell, turns `[main]` into `[ main ]` in workflows, and rewrites

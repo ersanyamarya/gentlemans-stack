@@ -1,11 +1,16 @@
 const { createInterface } = require("node:readline/promises");
-const { execFileSync } = require("node:child_process");
-const path = require("node:path");
-const { formatFiles, joinPathFragments, names, workspaceRoot } = require("@nx/devkit");
+const { formatFiles, installPackagesTask, joinPathFragments, names, workspaceRoot } = require("@nx/devkit");
+const { infersViteTargets, isStackWorkspace, runnableTargets, scriptCommand } = require("../shared/app-utils");
+const { assertDesignTokens, ensureDesignTokens, runTokenGenerator } = require("../shared/design-tokens");
 const {
+	addRootDevDependencies,
 	addRootTypeScriptReference,
 	assertProjectRootAvailable,
 	createProjectTsConfig,
+	ensureCatalogFor,
+	ensureWorkspaceRoot,
+	getProjectScope,
+	stackDependency,
 	writeJson,
 } = require("../shared/generator-utils");
 
@@ -18,7 +23,7 @@ const SHARED_APP_SHELL_EXPORTS = [
 ];
 
 const localePattern = /^[a-z]{2}(?:-[A-Z]{2})?$/u;
-const packageScopePattern = /^@gentlemans-stack\//u;
+const packageScopePattern = /^@[^/]+\//u;
 const projectNamePattern = /^[a-z][a-z0-9-]*$/u;
 
 const parseLocalization = (options) => {
@@ -144,7 +149,9 @@ const createDesignSystemPackage = (tree, designSystemName) => {
 	const projectRoot = joinPathFragments("ui-libs", projectName);
 	assertProjectRootAvailable(tree, projectRoot);
 
-	const packageName = `@gentlemans-stack/${projectName}`;
+	const packageName = `${getProjectScope(tree)}/${projectName}`;
+	ensureDesignTokens(tree);
+	ensureWorkspaceRoot(tree, "ui-libs");
 	tree.write(
 		`${projectRoot}/package.json`,
 		`${JSON.stringify(
@@ -248,6 +255,7 @@ const createDesignSystemPackage = (tree, designSystemName) => {
 		`# ${packageName}\n\nSource-only shadcn/ui design system generated for this workspace.\n\nAdd components with \`pnpm dlx shadcn@latest add <component> -c ${projectRoot}\`, then export them from \`src/index.ts\`. Consuming Vite apps must alias \`@\` to this package's \`src\` directory because generated shadcn components use the scoped \`@/*\` imports.\n`
 	);
 	addRootTypeScriptReference(tree, projectRoot);
+	ensureCatalogFor(tree, `${projectRoot}/package.json`);
 	return { packageName, projectName, projectRoot };
 };
 
@@ -319,7 +327,10 @@ ${forDesignSystem ? "\t\tfont-family: var(--font-sans);\n" : ""}		margin: 0;
 
 // With telemetry, the build also moves its source maps out of the public folder, and the values it bakes into the bundle
 // are cache inputs, so a new one rebuilds.
-const createBuildTarget = (projectRoot, usesOtel) => ({
+const DOCKER_SCRIPT = "scripts/docker/build-docker-image.mjs";
+const SOURCE_MAPS_SCRIPT = "scripts/observability/keep-source-maps.mjs";
+
+const createBuildTarget = (tree, projectRoot, usesOtel) => ({
 	dependsOn: ["generate-i18n", "^build"],
 	...(usesOtel
 		? {
@@ -331,21 +342,25 @@ const createBuildTarget = (projectRoot, usesOtel) => ({
 					{ env: "VITE_API_ORIGINS" },
 					{ env: "VITE_OTEL_COLLECTOR_URL" },
 					{ env: "VITE_RELEASE" },
-					"{workspaceRoot}/scripts/observability/keep-source-maps.mjs",
+					tree.exists(SOURCE_MAPS_SCRIPT)
+						? `{workspaceRoot}/${SOURCE_MAPS_SCRIPT}`
+						: { externalDependencies: ["@gentlemans-stack/scripts"] },
 				],
 				outputs: ["{projectRoot}/.output", "{projectRoot}/.source-maps"],
 			}
 		: {}),
 	options: {
-		command: `NODE_ENV=production vite build${usesOtel ? " && node ../../scripts/observability/keep-source-maps.mjs ." : ""}`,
+		command: `NODE_ENV=production vite build${
+			usesOtel ? ` && ${scriptCommand(tree, { command: "keep-source-maps", file: SOURCE_MAPS_SCRIPT, prefix: "../../" })} .` : ""
+		}`,
 		cwd: projectRoot,
 	},
 });
 
-const createAppPackage = ({ designSystem, projectName, projectRoot, usesOtel }) => ({
+const createAppPackage = (tree, { designSystem, projectName, projectRoot, usesOtel }) => ({
 	dependencies: {
 		...(designSystem ? { [designSystem.packageName]: "workspace:*" } : {}),
-		...(usesOtel ? { "@gentlemans-stack/observability": "workspace:*" } : {}),
+		...(usesOtel ? { "@gentlemans-stack/observability": stackDependency(tree, "@gentlemans-stack/observability").range } : {}),
 		"@tanstack/react-router": "catalog:",
 		"@tanstack/react-start": "catalog:",
 		react: "catalog:",
@@ -361,18 +376,22 @@ const createAppPackage = ({ designSystem, projectName, projectRoot, usesOtel }) 
 		vite: "catalog:",
 		vitest: "catalog:",
 	},
-	name: `@gentlemans-stack/${projectName}`,
+	name: `${getProjectScope(tree)}/${projectName}`,
 	nx: {
 		name: projectName,
-		targets: {
-			build: createBuildTarget(projectRoot, usesOtel),
+		targets: runnableTargets(tree, {
+			build: createBuildTarget(tree, projectRoot, usesOtel),
+			// Without `@nx/vite` nothing infers it.
+			...(isStackWorkspace(tree) || infersViteTargets(tree)
+				? {}
+				: { dev: { continuous: true, dependsOn: ["generate-i18n"], options: { command: "vite", cwd: projectRoot } } }),
 			"docker:build": {
-				command: `node ../../scripts/docker/build-docker-image.mjs ${projectName}`,
+				command: `${scriptCommand(tree, { command: "docker-build", file: DOCKER_SCRIPT, prefix: "../../" })} ${projectName}`,
 				dependsOn: ["build"],
 				options: { cwd: projectRoot },
 			},
 			"docker:run": {
-				command: `node ../../scripts/docker/run-docker-image.mjs ${projectName}`,
+				command: `${scriptCommand(tree, { command: "docker-run", file: "scripts/docker/run-docker-image.mjs", prefix: "../../" })} ${projectName}`,
 				options: { cwd: projectRoot },
 			},
 			"generate-i18n": {
@@ -398,7 +417,7 @@ const createAppPackage = ({ designSystem, projectName, projectRoot, usesOtel }) 
 				dependsOn: ["generate-i18n", "^typecheck"],
 				options: { command: "tsc --build tsconfig.app.json --emitDeclarationOnly", cwd: projectRoot },
 			},
-		},
+		}),
 	},
 	private: true,
 	version: "0.0.1",
@@ -544,8 +563,9 @@ export const ErrorScreen = ({ reset }: ErrorComponentProps) => {
 `;
 
 const createObservability = (
-	projectName
-) => `/** The local Collector (\`pnpm infra:up\`). Development uses it unless told otherwise. */
+	projectName,
+	collectorHint
+) => `/** The local Collector${collectorHint}. Development uses it unless told otherwise. */
 const DEV_COLLECTOR_URL = "http://localhost:4318";
 
 /** Origins of this app's own APIs, comma separated. Only these get a \`traceparent\` header. */
@@ -788,7 +808,7 @@ const localeMessages = (locale) => {
 	return translations[locale] ?? translations.en;
 };
 
-const createTsConfig = (designSystem, usesOtel) => ({
+const createTsConfig = (designSystem, observabilityReferences) => ({
 	compilerOptions: {
 		jsx: "react-jsx",
 		lib: ["dom"],
@@ -804,7 +824,7 @@ const createTsConfig = (designSystem, usesOtel) => ({
 	include: ["src/**/*.ts", "src/**/*.tsx"],
 	references: [
 		...(designSystem ? [{ path: `../../${designSystem.projectRoot}/tsconfig.lib.json` }] : []),
-		...(usesOtel ? [{ path: "../../libs/observability/tsconfig.lib.json" }] : []),
+		...observabilityReferences,
 	],
 });
 
@@ -813,9 +833,11 @@ const createWebApp = (tree, options, designSystem) => {
 	const usesOtel = observability === "otel";
 	assertProjectRootAvailable(tree, projectRoot);
 
-	writeJson(tree, `${projectRoot}/package.json`, createAppPackage({ designSystem, projectName, projectRoot, usesOtel }));
+	ensureWorkspaceRoot(tree, "apps");
+	writeJson(tree, `${projectRoot}/package.json`, createAppPackage(tree, { designSystem, projectName, projectRoot, usesOtel }));
 	writeJson(tree, `${projectRoot}/tsconfig.json`, createProjectTsConfig([{ path: "./tsconfig.app.json" }]));
-	writeJson(tree, `${projectRoot}/tsconfig.app.json`, createTsConfig(designSystem, usesOtel));
+	const observabilityReferences = usesOtel ? stackDependency(tree, "@gentlemans-stack/observability").references : [];
+	writeJson(tree, `${projectRoot}/tsconfig.app.json`, createTsConfig(designSystem, observabilityReferences));
 	tree.write(`${projectRoot}/vite.config.mts`, createViteConfig({ baseLocale, designSystem, locales, projectName, usesOtel }));
 	tree.write(
 		`${projectRoot}/vitest.config.mts`,
@@ -831,7 +853,10 @@ const createWebApp = (tree, options, designSystem) => {
 	tree.write(`${projectRoot}/src/routeTree.gen.ts`, createRouteTree());
 	tree.write(`${projectRoot}/src/routes/__root.tsx`, createRootRoute(designSystem, shellExports, projectName, usesOtel));
 	if (usesOtel) {
-		tree.write(`${projectRoot}/src/lib/observability.ts`, createObservability(projectName));
+		tree.write(
+			`${projectRoot}/src/lib/observability.ts`,
+			createObservability(projectName, isStackWorkspace(tree) ? " (`pnpm infra:up`)" : "")
+		);
 	}
 	tree.write(`${projectRoot}/src/routes/index.tsx`, createIndexRoute(locales, designSystem, shellExports));
 	if (!designSystem) {
@@ -846,20 +871,31 @@ const createWebApp = (tree, options, designSystem) => {
 		'# syntax=docker/dockerfile:1\n\nFROM docker.io/node:26-alpine AS runner\n\nWORKDIR /app\n\nCOPY --chown=node:node .output .\n\nUSER node\n\nENV NODE_ENV=production\n\nEXPOSE 3000\n\nHEALTHCHECK --interval=30s --timeout=3s CMD wget -qO- http://localhost:3000/ || exit 1\n\nCMD [ "node", "server/index.mjs" ]\n'
 	);
 	tree.write(`${projectRoot}/.dockerignore`, "dist\nnode_modules\nout-tsc\n");
+	const decodeScript = "scripts/observability/decode-stack.mjs";
+	const decodeCommand = tree.exists(decodeScript) ? decodeScript : "stack-scripts decode-stack";
 	tree.write(
 		`${projectRoot}/README.md`,
-		`# @gentlemans-stack/${projectName}\n\nGenerated TanStack Start SSR application with Paraglide URL localization, Tailwind CSS v4, Vitest, and Nitro's standalone Node server output.\n\n- Locales: ${locales.join(", ")} (base: ${baseLocale})\n- Design system: ${designSystem?.packageName ?? "app-local neutral theme"}\n${usesOtel ? "- Telemetry: browser traces, web vitals and errors (as log records) go to `VITE_OTEL_COLLECTOR_URL` (development defaults to `http://localhost:4318`; set it empty to turn off). Add this app's origin to the Collector's CORS list. List your API origins in `VITE_API_ORIGINS` (comma separated) so only they get a `traceparent` header. `VITE_RELEASE` names the release in error reports; the build keeps source maps in `.source-maps/<release>/` for `scripts/observability/decode-stack.mjs`.\\n" : ""}\n## Commands\n\n- \`pnpm nx dev ${projectName}\` — run locally.\n- \`pnpm nx test ${projectName}\` — run tests.\n- \`pnpm nx typecheck ${projectName}\` — type-check the app.\n- \`pnpm nx build ${projectName}\` — build the Nitro output.\n- \`pnpm nx docker:build ${projectName}\` — build the runtime image.\n`
+		`# ${getProjectScope(tree)}/${projectName}\n\nGenerated TanStack Start SSR application with Paraglide URL localization, Tailwind CSS v4, Vitest, and Nitro's standalone Node server output.\n\n- Locales: ${locales.join(", ")} (base: ${baseLocale})\n- Design system: ${designSystem?.packageName ?? "app-local neutral theme"}\n${usesOtel ? `- Telemetry: browser traces, web vitals and errors (as log records) go to \`VITE_OTEL_COLLECTOR_URL\` (development defaults to \`http://localhost:4318\`; set it empty to turn off). Add this app's origin to the Collector's CORS list. List your API origins in \`VITE_API_ORIGINS\` (comma separated) so only they get a \`traceparent\` header. \`VITE_RELEASE\` names the release in error reports; the build keeps source maps in \`.source-maps/<release>/\` for \`${decodeCommand}\`.\\n` : ""}\n## Commands\n\n- \`pnpm nx dev ${projectName}\` — run locally.\n- \`pnpm nx test ${projectName}\` — run tests.\n- \`pnpm nx typecheck ${projectName}\` — type-check the app.\n- \`pnpm nx build ${projectName}\` — build the Nitro output.\n- \`pnpm nx docker:build ${projectName}\` — build the runtime image.\n`
 	);
 	addRootTypeScriptReference(tree, projectRoot);
+	ensureCatalogFor(tree, `${projectRoot}/package.json`);
+	addRootDevDependencies(tree, [
+		"@types/node",
+		"@types/react",
+		"@types/react-dom",
+		"@vitest/coverage-v8",
+		"typescript",
+		"vite",
+		"vitest",
+		...(tree.exists(DOCKER_SCRIPT) ? [] : ["@gentlemans-stack/scripts"]),
+	]);
 };
 
 /** A new design system imports ./tokens.css, which only exists once the token generator has written it. */
-const generateDesignTokens = () => {
+const generateDesignTokens = async (tree) => {
+	await installPackagesTask(tree);
 	try {
-		execFileSync("node", [path.join(workspaceRoot, "ui-libs/design-tokens/scripts/generate.mjs")], {
-			cwd: workspaceRoot,
-			stdio: "inherit",
-		});
+		runTokenGenerator(workspaceRoot);
 	} catch (error) {
 		console.warn(`Could not run design-tokens:generate (${error.message}); run it before building the app.`);
 	}
@@ -867,13 +903,19 @@ const generateDesignTokens = () => {
 
 async function deployableWebAppGenerator(tree, rawOptions) {
 	const options = await normalizeOptions(tree, rawOptions);
+	// Everything that can stop the generator does so before it writes.
+	getProjectScope(tree);
+	assertProjectRootAvailable(tree, options.projectRoot);
+	if (options.createDesignSystem) {
+		assertDesignTokens(tree);
+	}
 	const designSystem = options.createDesignSystem
 		? createDesignSystemPackage(tree, options.createDesignSystem)
 		: resolveExistingDesignSystem(tree, options.existingDesignSystem);
 	createWebApp(tree, options, designSystem);
 	await formatFiles(tree);
 	if (options.createDesignSystem) {
-		return () => generateDesignTokens();
+		return () => generateDesignTokens(tree);
 	}
 }
 

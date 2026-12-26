@@ -3,6 +3,10 @@ import { z } from "zod";
 const UNAUTHENTICATED_CAUSES = ["expired_token", "invalid_token", "missing_token"] as const;
 export const unauthenticatedReasonSchema = z.enum(UNAUTHENTICATED_CAUSES).meta({ id: "UnauthenticatedReason" });
 
+/**
+ * The unauthorized causes the stack's own code raises, for clients that branch on them. `USER_UNAUTHORIZED` metadata keeps
+ * `cause` an open string, so a product can add its own without changing this model.
+ */
 const UNAUTHORIZED_CAUSES = ["email_mismatch", "email_unverified", "insufficient_role", "not_a_member"] as const;
 export const unauthorizedReasonSchema = z.enum(UNAUTHORIZED_CAUSES).meta({ id: "UnauthorizedReason" });
 
@@ -50,7 +54,7 @@ export const unauthenticatedErrorMetadataSchema = z
 
 export const unauthorizedErrorMetadataSchema = z
 	.object({
-		cause: unauthorizedReasonSchema,
+		cause: z.string(),
 	})
 	.meta({ id: "UnauthorizedErrorMetadata" });
 

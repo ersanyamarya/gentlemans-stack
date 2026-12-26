@@ -48,7 +48,14 @@ trap 'echo -e "\nAborted by user (Ctrl+C). Exiting."; exit 130' INT
 # SOURCE UTILITIES
 # =========================
 
-SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+# npm links a bin as a symlink, so follow links to the folder that really holds the script.
+SCRIPT_PATH="${BASH_SOURCE[0]}"
+while [[ -L "$SCRIPT_PATH" ]]; do
+   link_dir="$(cd -P "$(dirname "$SCRIPT_PATH")" && pwd)"
+   SCRIPT_PATH="$(readlink "$SCRIPT_PATH")"
+   [[ "$SCRIPT_PATH" == /* ]] || SCRIPT_PATH="$link_dir/$SCRIPT_PATH"
+done
+SCRIPT_DIR="$(cd -P "$(dirname "$SCRIPT_PATH")" && pwd)"
 LIB_SH="$SCRIPT_DIR/lib.sh"
 CLEANUP_POLICY="$SCRIPT_DIR/artifact-registry-cleanup-policy.json"
 

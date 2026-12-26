@@ -29,8 +29,11 @@ const makeRepo = ({ packages, rootChangelog, rootVersion, tag }) => {
 	if (rootChangelog) {
 		write(root, "CHANGELOG.md", rootChangelog);
 	}
-	for (const { changelog, dir, name, version } of packages) {
-		write(root, `${dir}/package.json`, JSON.stringify({ name, version }));
+	for (const { changelog, dir, files = {}, name, version, ...manifest } of packages) {
+		write(root, `${dir}/package.json`, JSON.stringify({ name, version, ...manifest }));
+		for (const [file, text] of Object.entries(files)) {
+			write(root, `${dir}/${file}`, text);
+		}
 		write(root, `${dir}/project.json`, JSON.stringify({ name: name.split("/")[1], tags: ["publish:npm"] }));
 		if (changelog) {
 			write(root, `${dir}/CHANGELOG.md`, changelog);
@@ -178,4 +181,59 @@ test("--notes cannot be combined with --json", () => {
 	const result = run(makeRepo(GOOD), ["v1.2.3", "--notes", "--json"]);
 	assert.notEqual(result.status, 0);
 	assert.ok(result.stderr.includes("Usage: node scripts/release/release-plan.mjs"), result.stderr);
+});
+
+const OLD = { changelog: ENTRY("1.2.2"), dir: "libs/beta", name: "@s/beta", version: "1.2.3" };
+const DEPENDENT = { ...GOOD.packages[0], dependencies: { "@s/beta": "workspace:*" } };
+
+/** `npm view` answering from a fixed list, so --registry runs without the network. */
+const fakeNpm = (published) => {
+	const bin = mkdtempSync(join(tmpdir(), "release-plan-npm-"));
+	made.push(bin);
+	writeFileSync(
+		join(bin, "npm"),
+		`#!/bin/sh\ncase "$2" in ${published.map((spec) => `${spec}) echo "\${2##*@}";;`).join(" ")} *) echo E404 >&2; exit 1;; esac\n`,
+		{ mode: 0o755 }
+	);
+	return { ...process.env, PATH: `${bin}:${process.env.PATH}` };
+};
+
+test("a package that depends on one with no entry for the version is a problem", () => {
+	for (const kind of ["dependencies", "peerDependencies"]) {
+		const dependent = { ...GOOD.packages[0], [kind]: { "@s/beta": "workspace:*" } };
+		const result = run(makeRepo({ ...GOOD, packages: [dependent, OLD] }), ["v1.2.3"]);
+		assert.equal(result.status, 1, kind);
+		assert.ok(result.stderr.includes("@s/alpha depends on @s/beta"), result.stderr);
+	}
+});
+
+test("a dependency with an entry, or one that is only for development, is no problem", () => {
+	const entry = { ...OLD, changelog: ENTRY("1.2.3") };
+	assert.equal(run(makeRepo({ ...GOOD, packages: [DEPENDENT, entry] }), ["v1.2.3"]).status, 0);
+	const development = { ...GOOD.packages[0], devDependencies: { "@s/beta": "workspace:*" } };
+	assert.equal(run(makeRepo({ ...GOOD, packages: [development, OLD] }), ["v1.2.3"]).status, 0);
+});
+
+test("--registry accepts a dependency whose version is already on npm, and only that version", () => {
+	const root = makeRepo({ ...GOOD, packages: [DEPENDENT, OLD] });
+	const planWith = (published) =>
+		spawnSync("node", [script, "v1.2.3", "--registry"], { cwd: root, encoding: "utf8", env: fakeNpm(published) });
+	const found = planWith(["@s/beta@1.2.3"]);
+	assert.equal(found.status, 0, found.stderr);
+	const missing = planWith(["@s/beta@1.2.2"]);
+	assert.equal(missing.status, 1);
+	assert.ok(missing.stderr.includes("depends on @s/beta"), missing.stderr);
+});
+
+test("a package the plugin's generators write into projects counts as its dependency", () => {
+	const plugin = {
+		...GOOD.packages[0],
+		files: { "generators/app/generator.js": 'addDevDependencies(tree, ["@s/beta"]);\n' },
+		generators: "./generators.json",
+	};
+	const result = run(makeRepo({ ...GOOD, packages: [plugin, OLD] }), ["v1.2.3"]);
+	assert.equal(result.status, 1);
+	assert.ok(result.stderr.includes("@s/alpha depends on @s/beta"), result.stderr);
+	const specOnly = { ...plugin, files: { "generators/app/generator.spec.js": 'expect("@s/beta");\n' } };
+	assert.equal(run(makeRepo({ ...GOOD, packages: [specOnly, OLD] }), ["v1.2.3"]).status, 0);
 });

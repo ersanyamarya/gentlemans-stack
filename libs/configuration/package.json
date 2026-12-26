@@ -1,7 +1,8 @@
 {
   "name": "@gentlemans-stack/configuration",
-  "version": "1.2.0",
-  "private": true,
+  "version": "1.3.0",
+  "private": false,
+  "description": "Load and validate service configuration from the environment with Zod",
   "exports": {
     ".": {
       "types": "./src/index.ts",
@@ -18,8 +19,5 @@
   "devDependencies": {
     "@types/node": "catalog:",
     "vitest": "catalog:"
-  },
-  "nx": {
-    "name": "configuration"
   }
 }

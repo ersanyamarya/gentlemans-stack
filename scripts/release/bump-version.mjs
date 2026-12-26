@@ -7,16 +7,17 @@
  * Used by: `pnpm bump`, the first step of a release (see `docs/ci-cd.md`).
  */
 import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
-import { dirname, join, relative, resolve } from "node:path";
+import { join, relative } from "node:path";
 import { createInterface } from "node:readline/promises";
-import { fileURLToPath } from "node:url";
 import { isHelpRequested, printHelp } from "../lib/help.mjs";
+import { findProjectRoot } from "../lib/project.mjs";
+import { workspacePackages } from "../lib/workspace.mjs";
 
 const VERSION_FIELD = /"version":\s*"/u;
 const PUBSPEC_LINE = /^version:.*$/mu;
 const PACKAGE_VERSION = /(?<before>"version":\s*")[^"]*(?<after>")/u;
 
-const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..");
+const ROOT = findProjectRoot();
 const LEVELS = ["major", "minor", "patch"];
 const PUBSPEC_VERSION = /^version:\s*(?<major>\d+)\.(?<minor>\d+)\.(?<patch>\d+)\+(?<build>\d+)\s*$/mu;
 
@@ -57,25 +58,11 @@ const flutterPubspecs = () =>
 		.map((entry) => join(ROOT, "apps", entry.name, "pubspec.yaml"))
 		.filter((file) => existsSync(file) && PUBSPEC_VERSION.test(readFileSync(file, "utf8")));
 
-/** The root package.json plus <dir>/<name>/package.json for each single-level `dir/*` glob in pnpm-workspace.yaml. */
-const workspacePackageJsons = () => {
-	const yaml = readFileSync(join(ROOT, "pnpm-workspace.yaml"), "utf8");
-	const globs = [...yaml.matchAll(/^\s*-\s*["']?(?<directory>[\w.-]+)\/\*["']?\s*$/gmu)].map((match) => match[1]);
-	const files = [join(ROOT, "package.json")];
-	for (const glob of globs) {
-		const base = join(ROOT, glob);
-		if (!existsSync(base)) {
-			continue;
-		}
-		for (const entry of readdirSync(base, { withFileTypes: true })) {
-			const file = join(base, entry.name, "package.json");
-			if (entry.isDirectory() && existsSync(file)) {
-				files.push(file);
-			}
-		}
-	}
-	return files.filter((file) => VERSION_FIELD.test(readFileSync(file, "utf8")));
-};
+/** The root package.json plus that of every package the globs in pnpm-workspace.yaml match, when it has a version. */
+const workspacePackageJsons = () =>
+	[join(ROOT, "package.json"), ...[...workspacePackages(ROOT).values()].map(({ dir }) => join(dir, "package.json")).sort()].filter(
+		(file) => VERSION_FIELD.test(readFileSync(file, "utf8"))
+	);
 
 const pubspecs = flutterPubspecs();
 if (pubspecs.length === 0) {

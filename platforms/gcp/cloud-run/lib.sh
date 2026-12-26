@@ -25,6 +25,19 @@ log_error() {
    echo -e "${RED}[$(_timestamp)] [ERROR]${NC} $*" >&2
 }
 
+# The nearest folder at or above the current one with a pnpm-workspace.yaml, else the current folder.
+project_root() {
+   local dir="$PWD"
+   while [[ "$dir" != "/" ]]; do
+      if [[ -f "$dir/pnpm-workspace.yaml" ]]; then
+         printf '%s\n' "$dir"
+         return 0
+      fi
+      dir="$(dirname "$dir")"
+   done
+   printf '%s\n' "$PWD"
+}
+
 # Print the first lines of the calling script's header comment as help text.
 print_help() {
    awk 'NR == 1 && /^#!/ {next} /^#/{sub(/^# ?/,""); print; next} /^$/{if (NR>1) print ""; next} {exit}' "$0"

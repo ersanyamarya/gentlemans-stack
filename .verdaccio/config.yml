@@ -1,0 +1,33 @@
+# Local registry for rehearsing a release (docs/ci-cd.md, "Releasing"). Never a real registry.
+storage: ../tmp/local-registry/storage
+
+auth:
+  htpasswd:
+    file: ../tmp/local-registry/htpasswd
+
+uplinks:
+  npmjs:
+    url: https://registry.npmjs.org/
+
+packages:
+  # No proxy: our own packages come only from what the rehearsal published.
+  '@gentlemans-stack/*':
+    access: $all
+    publish: $all
+    unpublish: $all
+  '**':
+    access: $all
+    publish: $all
+    unpublish: $all
+    proxy: npmjs
+
+max_body_size: 100mb
+
+# Verdaccio 7 rejects the placeholder token of a publish with 401 unless it signs JWTs.
+security:
+  api:
+    jwt:
+      sign:
+        expiresIn: 7d
+
+log: { type: stdout, format: pretty, level: warn }

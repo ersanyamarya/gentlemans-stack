@@ -3,6 +3,7 @@ const DEFERRED_START = /Promise\.resolve\(\)\s*\.then\(startWebhooksApi\)\s*\.ca
 const EMPTY_IMPLEMENT = /implement\(\{\}\)\s*\.\$context/u;
 const { describe, it } = require("node:test");
 const { createTreeWithEmptyWorkspace } = require("@nx/devkit/testing");
+const { seedStackWorkspace } = require("../shared/stack-workspace.test-helper");
 const { deployableServiceGenerator } = require("./generator");
 
 const RUN_INSTRUMENTATION = /runInstrumentation\(\{ serviceName: ["']notifications-api["'] \}\)/u;
@@ -10,7 +11,8 @@ const SERVICE_SERVER_RATE_LIMITER_OPTION = /serviceServerApp\(router, \{[\s\S]*r
 
 const DEV_AUTH_PROVIDER = /createDevAuthProvider\(\)/u;
 const AUTH_PROVIDER_PARAM = /authProvider: AuthProvider<RequestContext, unknown>/u;
-const AUTHENTICATE_WITH_PROVIDER = /createAuthenticateMiddleware<RequestContext, unknown>\(\s*authProvider,\s*\{\s*onFailure/u;
+const AUTHENTICATE_WITH_PROVIDER =
+	/createAuthenticateMiddleware<RequestContext, unknown>\(\s*authProvider,\s*\{\s*(?:\/\* v8 ignore next \*\/\s*)?onFailure/u;
 const IAM_PROVIDER_CALL = /createIamSessionAuthProvider\(\{/u;
 const GET_SESSION_PATH = /\/api\/auth\/get-session/u;
 const IAM_URL_ENV = /NOTIFICATIONS_API_IAM_URL/u;
@@ -21,6 +23,7 @@ const createWorkspaceTree = () => {
 	const tree = createTreeWithEmptyWorkspace();
 	tree.write("pnpm-workspace.yaml", 'packages:\n  - "tools/*"\nallowBuilds:\n  protobufjs: true\n');
 	tree.write("tsconfig.json", '{"extends":"./tsconfig.base.json","files":[],"references":[]}\n');
+	seedStackWorkspace(tree);
 	return tree;
 };
 

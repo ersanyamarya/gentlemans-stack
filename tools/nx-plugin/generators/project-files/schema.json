@@ -1,0 +1,18 @@
+{
+  "$schema": "https://json-schema.org/draft-07/schema",
+  "title": "ProjectFiles",
+  "type": "object",
+  "properties": {
+    "orgId": {
+      "description": "Reverse-domain organization written to gentlemans-stack.config.json for new mobile apps.",
+      "pattern": "^[a-z][a-z0-9]*(\\.[a-z][a-z0-9]*)+$",
+      "type": "string"
+    },
+    "skills": {
+      "default": "all",
+      "description": "Skills to copy into .claude/skills: all, none, or a comma-separated list of names.",
+      "type": "string"
+    }
+  },
+  "additionalProperties": false
+}

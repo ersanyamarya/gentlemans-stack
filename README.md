@@ -117,15 +117,31 @@ Errors dashboard; [docs/observability.md](docs/observability.md#errors) explains
 
 ## Starting a product
 
+`sync-from-stack` is deprecated from 1.3.0. A product installs the stack's packages from npm with pnpm and copies the rest once.
+What replaces each synced path:
+
+| Synced path or replacement | Replacement in 1.3.0 |
+|---|---|
+| `libs`, `connectors`, `platforms/gcp`, `tools/nx-plugin` | The `@gentlemans-stack/*` packages on npm |
+| `scripts/flutter`, `scripts/agent-hooks`, `scripts/lib/help.mjs`, the Docker, bump and dependency-sync scripts | Commands in `@gentlemans-stack/scripts` (`stack-scripts`) |
+| `biome.shared.jsonc` | `@gentlemans-stack/biome-config` |
+| `.claude/skills/*`, `.editorconfig`, `analysis_options.yaml` | Copied once by a new `project-files` generator |
+| `tools/image-gen-tools` | `@gentlemans-stack/brand-assets`, already published |
+| Replace `@gentlemans-stack/` with the product's scope | Not needed: imports keep `@gentlemans-stack/`, and generators read the product's scope |
+| Replace `DEFAULT_APP` and `gentlemans-stack-multiarch` | `defaultApp` and `dockerBuilder` in `gentlemans-stack.config.json` |
+| Replace `com.gentlemansstack` | `orgId` in the same file, or `--orgId`; no stack default outside the stack |
+| Replace `x-gentlemans-stack-response` | Nothing: it is an internal OpenAPI marker in `contract-kit`, the same for everyone |
+| Exclude `brand-favicon.g.ts` | The `favicon` option of `server-setup` |
+
 1. Run the one-liner in Getting started for a standalone project, or clone this repo (or use it as a template) to stay
    synced with the stack.
-2. To stay synced, keep the `@gentlemans-stack/*` scope. Shared code reaches a product through
+2. Deprecated from 1.3.0: to stay synced, keep the `@gentlemans-stack/*` scope. Shared code reaches a product through
    `node scripts/project/sync-from-stack.mjs --check` and the same command without `--check`; renaming the scope would cut that
    link. The one-liner (or the `setup-project` skill) renames it for you, so it suits projects that take no further stack
    updates.
-   A project takes only the kit it needs: `paths` in `stack-sync.json` lists the libraries, `exclude` drops one it replaces. Three
-   link in a chain: `libs/server-setup` imports `libs/auth`, and `libs/auth` imports `libs/observability` and needs
-   `insufficient_role` and `not_a_member` in the project's `UnauthorizedReason`. A project with no backend takes none of them
+   A project takes only the kit it needs: `paths` in `stack-sync.json` lists the libraries, `exclude` drops one it replaces. Some
+   link in a chain: `libs/server-setup` imports `libs/auth`, and both import `libs/app-errors`, which needs a
+   `models/app-error-model` with the stack's error codes. A project with no backend takes none of them
    (a brand-only project needs only `tools/brand-assets`). A backend with its own sign-in keeps its own `libs/auth` with the
    same exports and excludes the stack's, as DeskMate does, which also leaves `libs/observability` out.
 3. Rebrand the web and Flutter themes in `ui-libs/design-tokens/src/tokens.json`, then `pnpm nx run design-tokens:generate`.
@@ -209,7 +225,7 @@ pnpm check:mutations [package folder]                         # break the change
 pnpm review:focus                                             # what a reviewer should read first in your changes
 pnpm eval:skills --tag <skill>                                # test an AI skill with real model calls (needs Claude Code 2.1.269 or later)
 pnpm docs:scripts                                             # rebuild docs/scripts.md from the header comment of each script (pnpm check:scripts-doc checks it)
-node scripts/project/sync-from-stack.mjs [--check|--dry-run]          # in a project: copy kit paths from the stack (stack-sync.json)
+node scripts/project/sync-from-stack.mjs [--check|--dry-run]          # deprecated from 1.3.0; in a project: copy kit paths from the stack (stack-sync.json)
 node scripts/checks/docs-lint.mjs                                    # check doc headings, relative links and pnpm/node commands (template: docs/DOC_TEMPLATE.md)
 pnpm check                                                    # Biome (ultracite) lint/format check
 pnpm fix                                                      # apply lint/format fixes
@@ -231,7 +247,10 @@ libs/               Foundation packages: configuration, cache, contract-kit, app
 connectors/         Isolated infrastructure adapters plus the shared connector-factory contract (MongoDB, Redis, SMTP)
 domains/            Mongoose schemas and repositories, reusable by any service: todo, workspace, audit
 platforms/gcp/auth-firebase  Firebase AuthProvider (firebase-admin or JWKS); core never imports platforms/
-platforms/gcp/cloud-run  Bash deploy/cleanup scripts for Cloud Run and Artifact Registry (not an Nx project)
+platforms/gcp/cloud-run  Bash deploy/cleanup scripts for Cloud Run and Artifact Registry, published as bins
+tools/biome-config   the shared Biome settings, published as @gentlemans-stack/biome-config
+tools/stack-scripts  publishes the Docker, Flutter, release and check scripts as `stack-scripts <command>`
+gentlemans-stack.config.json  this project's names for those scripts: default app, Docker builder, org ID
 ui-libs/design-tokens  tokens.json: single source for the web theme and every Flutter app's theme
 ui-libs/design-system  shadcn/ui components + Tailwind v4 theme (tokens.css is generated), source-only like libs/*; `pnpm nx run design-system:storybook` shows them; the `data-table` subpath adds TanStack Table (`DataTable`) and the `form` subpath adds the schema-driven form builder
 services/todo-service  Composition root: config + connectors + server-setup + auth + todo-contracts + todo-domain

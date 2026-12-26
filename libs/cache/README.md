@@ -2,6 +2,28 @@
 
 Provider-agnostic JSON caching with in-memory and Redis adapters.
 
+## Install
+
+```bash
+pnpm add @gentlemans-stack/cache @orpc/server
+```
+
+Required peer: `@orpc/server` ^1.17.4.
+Optional peer `ioredis` ^6.2.0: needed only for `createRedisCacheProvider`, which takes a connected `Redis` client from ioredis. The in-memory provider does not need it.
+Optional peer `@opentelemetry/api` ^1.10.0: this package's source never imports it, so leave it out.
+
+The stack packages are released together; upgrade them together.
+
+## Example
+
+```ts
+import { createCacheStore } from "@gentlemans-stack/cache/cache-store";
+import { createMemoryCacheProvider } from "@gentlemans-stack/cache/memory-cache-provider";
+
+const cache = createCacheStore(createMemoryCacheProvider(), { defaultTtlMs: 60_000 });
+console.log(await cache.getOrSet("greeting", async () => "hello")); // "hello"
+```
+
 ## API
 
 - `createCacheStore` (config: `CacheStoreConfig`): the store contract the services use.
@@ -70,6 +92,8 @@ A store that is down never fails the request. The failure is logged, a read coun
 the old entry until its TTL ends.
 
 ## Commands
+
+For contributors to the stack:
 
 ```bash
 pnpm nx run cache:typecheck   # type-check the package

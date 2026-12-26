@@ -1,7 +1,8 @@
 {
   "name": "@gentlemans-stack/request-logger",
-  "version": "1.2.0",
-  "private": true,
+  "version": "1.3.0",
+  "private": false,
+  "description": "Request-scoped structured logging on evlog",
   "exports": {
     ".": {
       "types": "./src/index.ts",
@@ -17,8 +18,5 @@
   },
   "devDependencies": {
     "@types/node": "catalog:"
-  },
-  "nx": {
-    "name": "request-logger"
   }
 }

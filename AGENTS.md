@@ -95,9 +95,9 @@ New endpoint: model, then contract, then repository method, then handler, then t
   rejects a pushed `v*` tag whose versions or changelogs are not ready, then `pnpm verify`, then the script tests when `scripts/` changed,
   then the tests of the projects the push affects (`nx affected` against `origin/main`). They check the working tree and take
   about 15 seconds.
-- **Shared lint and format config**: `biome.shared.jsonc`, `.editorconfig` and every Flutter app's `analysis_options.yaml`
+- **Shared lint and format config**: `tools/biome-config/biome.shared.jsonc` (`@gentlemans-stack/biome-config`), `.editorconfig` and every Flutter app's `analysis_options.yaml`
   (`lint/strict`) are identical across gentlemans-stack projects; change them in the stack. Ultracite's rules apply as shipped:
-  `biome.shared.jsonc` holds the formatter (tabs, 132 columns, code files only) and one retuned rule, `useConsistentTypeDefinitions`
+  The Biome file holds the formatter (tabs, 132 columns, code files only) and one retuned rule, `useConsistentTypeDefinitions`
   set to `type`, so an object shape is a `type`, not an `interface`. `biome.jsonc` keeps only this repo's ignores for generated files, the Playwright
   `useConsistentTestIt` override and the presets it lists itself (Biome doesn't follow an `extends` inside an extended file). A
   rule Biome gets wrong is silenced on that line with `biome-ignore` and the reason, never in the config.
@@ -113,6 +113,9 @@ New endpoint: model, then contract, then repository method, then handler, then t
   harness's own worktree tool): inside it run `pnpm install`, then `node scripts/infra/worktree-env.mjs <number>` (1 to 15, unused
   by other worktrees; needs `pnpm infra:up`). Without that, ports and the database are shared, and Playwright reuses a server that
   is already running, so e2e in one worktree can test another worktree's code and pass.
+- **Scripts that ship**: `tools/stack-scripts` publishes the files its `package.json` lists from `scripts/` as `stack-scripts <command>`, and
+  `platforms/gcp/cloud-run` publishes its shell scripts as bins. They find the project with `scripts/lib/project.mjs` and take its names
+  from `gentlemans-stack.config.json`; never use a script's own path as the project root or hardcode an app name in one.
 - **Logging** via `evlog` only, with no `console.log`. Request-scoped logger from context; module-level
   `topLogger` at startup.
 - **Workspace dependencies** are added with pnpm, never by editing `package.json` or adding `tsconfig` paths:

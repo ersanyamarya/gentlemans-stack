@@ -1,0 +1,48 @@
+# @gentlemans-stack/scripts
+
+The Docker, Flutter, release and check scripts of gentlemans-stack projects, behind one command.
+
+## Install
+
+```bash
+pnpm add -D @gentlemans-stack/scripts
+```
+
+The stack packages are released together; upgrade them together.
+
+## API
+
+`pnpm exec stack-scripts --help` lists the commands, and `pnpm exec stack-scripts <command> --help` shows one command's options.
+Each command runs in the project you call it from.
+
+Commands:
+
+- Docker: `docker-build`, `docker-run`, `docker-sync-deps`
+- Flutter: `flutter-build-bundles`, `flutter-build-check`, `flutter-build-release`, `flutter-bundle-fonts`, `flutter-codegen`,
+  `flutter-e2e-web`, `flutter-filter-app-spec`, `flutter-generate-assets`, `flutter-rename-app`, `flutter-run-all`,
+  `flutter-sync-api-schema`, `flutter-stop-hook` (the agent stop hook)
+- Checks: `check-built-links`, `serve-static`
+- Design: `design-tokens` (`--check`): generates CSS variables, Flutter constants and fonts from
+  `ui-libs/design-tokens/src/tokens.json`; needs `dart` when there is a Flutter app
+- Observability: `decode-stack`, `keep-source-maps`
+- Release: `bump`
+
+## Settings
+
+Settings come from an optional `gentlemans-stack.config.json` beside `pnpm-workspace.yaml`. It takes four keys, each a non-empty
+string, and rejects any other key:
+
+| Key | Meaning |
+| --- | --- |
+| `defaultApp` | The Flutter app used when none is named |
+| `dockerBuilder` | The buildx builder for multi-platform pushes |
+| `orgId` | The organisation ID of new apps |
+| `scope` | The npm scope the Nx generators give new packages, such as `@acme` (default: the root `package.json` name's) |
+
+```json
+{
+  "defaultApp": "my-app",
+  "dockerBuilder": "my-builder",
+  "orgId": "com.example"
+}
+```

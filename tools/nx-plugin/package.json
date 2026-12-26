@@ -1,7 +1,12 @@
 {
   "name": "@gentlemans-stack/nx-plugin",
-  "version": "1.2.0",
-  "private": true,
+  "version": "1.3.0",
+  "private": false,
+  "description": "Nx generators for gentlemans-stack projects: models, contracts, domains, connectors, services, apps and MCP servers",
+  "exports": {
+    "./generators.json": "./generators.json",
+    "./package.json": "./package.json"
+  },
   "scripts": {
     "test": "node --test generators/*/*.spec.js"
   },
@@ -10,7 +15,33 @@
     "@nx/js": "catalog:",
     "@nx/node": "catalog:"
   },
+  "peerDependencies": {
+    "@nx/devkit": "catalog:",
+    "@nx/js": "catalog:",
+    "@nx/node": "catalog:"
+  },
   "generators": "./generators.json",
+  "npmCatalog": "generators/shared/versions.json",
+  "npmCopy": [
+    {
+      "files": [
+        "generators.json",
+        "generators/**/*",
+        "!generators/**/*.spec.js",
+        "!generators/**/*.test-helper.js"
+      ],
+      "from": "."
+    },
+    {
+      "files": [
+        "ui-libs/design-tokens/src/tokens.json",
+        "ui-libs/design-tokens/fonts/*.ttf",
+        "ui-libs/design-tokens/fonts/LICENSES.txt"
+      ],
+      "from": "../.."
+    }
+  ],
+  "npmType": "commonjs",
   "nx": {
     "name": "nx-plugin"
   }

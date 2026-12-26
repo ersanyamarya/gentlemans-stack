@@ -10,11 +10,13 @@
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { isHelpRequested, printHelp } from "../lib/help.mjs";
+import { findProjectRoot, requireSetting } from "../lib/project.mjs";
 
 const HELP = {
 	description: "Build (and optionally push) a service's Docker image, tagged with `latest` and the package version.",
 	options: [
 		{ description: "Show this help message.", flag: "--help, -h" },
+		{ description: "Builder for multi-platform pushes (default: dockerBuilder in the config).", flag: "--builder <name>" },
 		{ description: "Env var. Registry image name; also enables --push.", flag: "DOCKER_IMAGE_NAME" },
 		{ description: "Env var. Push the built image when set to 'true'.", flag: "DOCKER_PUSH" },
 		{ description: "Env var. Comma-separated build platforms (default: linux/amd64).", flag: "DOCKER_PLATFORMS" },
@@ -23,7 +25,7 @@ const HELP = {
 			flag: "DOCKER_EXTRA_TAG",
 		},
 	],
-	usage: "node scripts/docker/build-docker-image.mjs <image-name>",
+	usage: "node scripts/docker/build-docker-image.mjs <image-name> [--builder <name>]",
 };
 
 if (isHelpRequested(process.argv.slice(2))) {
@@ -31,12 +33,13 @@ if (isHelpRequested(process.argv.slice(2))) {
 	process.exit(0);
 }
 
-const [, , imageName] = process.argv;
+const args = process.argv.slice(2);
+const builderFlag = args.indexOf("--builder");
+const [imageName] = args.filter((_, index) => builderFlag === -1 || (index !== builderFlag && index !== builderFlag + 1));
 const outputImageName = process.env.DOCKER_IMAGE_NAME ?? imageName;
 const shouldPush = process.env.DOCKER_PUSH === "true";
 const platforms = process.env.DOCKER_PLATFORMS ?? "linux/amd64";
 const extraTag = process.env.DOCKER_EXTRA_TAG;
-const multiPlatformBuilder = "gentlemans-stack-multiarch";
 
 if (!imageName) {
 	throw new Error("Usage: node scripts/docker/build-docker-image.mjs <image-name>");
@@ -52,7 +55,11 @@ if (typeof version !== "string" || version.length === 0) {
 	throw new Error("The service package.json must define a version.");
 }
 
+let multiPlatformBuilder;
 if (shouldPush && platforms.includes(",")) {
+	multiPlatformBuilder =
+		(builderFlag === -1 ? undefined : args[builderFlag + 1]) ??
+		requireSetting({ flag: "--builder <name>", key: "dockerBuilder", root: findProjectRoot() });
 	let builderReady = false;
 
 	try {

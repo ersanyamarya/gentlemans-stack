@@ -1,7 +1,13 @@
 const { formatFiles, joinPathFragments, names, updateJson } = require("@nx/devkit");
 const { applicationGenerator } = require("@nx/node");
 const {
+	addRootDevDependencies,
 	assertProjectRootAvailable,
+	ensureCatalogFor,
+	ensureWorkspaceRoot,
+	findStackFolder,
+	getProjectScope,
+	stackDependency,
 	createVitestSpecTsConfig,
 	resolvePlatformOptions,
 	writeJson,
@@ -50,7 +56,40 @@ const resolveContracts = (tree, contractNames = []) =>
 		propertyName,
 	}));
 
-const getTargets = (projectName, projectRoot, usesCloudRun, usesOtel) => ({
+const CLOUD_RUN_SCRIPT = "platforms/gcp/cloud-run/deploy-cloud-run.sh";
+const DOCKER_SCRIPT = "scripts/docker/build-docker-image.mjs";
+
+/** The command of each script: the file in a stack workspace, otherwise the bin of the published package. */
+const getScriptCommands = (tree, projectName) => {
+	const hasDockerScripts = tree.exists(DOCKER_SCRIPT);
+	return {
+		deploy: tree.exists(CLOUD_RUN_SCRIPT) ? `bash ../../${CLOUD_RUN_SCRIPT} ${projectName}` : `deploy-cloud-run ${projectName}`,
+		dockerBuild: hasDockerScripts ? `node ../../${DOCKER_SCRIPT} ${projectName}` : `stack-scripts docker-build ${projectName}`,
+		dockerRun: hasDockerScripts
+			? `node ../../scripts/docker/run-docker-image.mjs ${projectName}`
+			: `stack-scripts docker-run ${projectName}`,
+		syncDeps: hasDockerScripts
+			? `node scripts/docker/sync-bundle-dependencies.mjs ${projectName} --check --skip-build`
+			: `stack-scripts docker-sync-deps ${projectName} --check --skip-build`,
+	};
+};
+
+/** Where generated text sends the reader: a folder of the stack workspace, otherwise the published package's README. */
+const getReadmeLinks = (tree) => ({
+	cloudRunDocs: tree.exists(CLOUD_RUN_SCRIPT)
+		? { readme: "that folder's README", readmePath: "`platforms/gcp/cloud-run/README.md`", script: CLOUD_RUN_SCRIPT }
+		: {
+				readme: "the @gentlemans-stack/cloud-run README",
+				readmePath: "the `@gentlemans-stack/cloud-run` README",
+				script: "deploy-cloud-run",
+			},
+	observabilityDocs: tree.exists("libs/observability/package.json")
+		? "`libs/observability`"
+		: "the `@gentlemans-stack/observability` README",
+	todoServiceNote: tree.exists("services/todo-service/package.json") ? " (see `services/todo-service`)" : "",
+});
+
+const getTargets = (commands, projectName, projectRoot, usesCloudRun, usesOtel) => ({
 	build: {
 		configurations: {
 			development: {},
@@ -81,16 +120,16 @@ const getTargets = (projectName, projectRoot, usesCloudRun, usesOtel) => ({
 	},
 	...(usesCloudRun
 		? {
-				deploy: { command: `bash ../../platforms/gcp/cloud-run/deploy-cloud-run.sh ${projectName}`, options: { cwd: projectRoot } },
+				deploy: { command: commands.deploy, options: { cwd: projectRoot } },
 			}
 		: {}),
 	"docker:build": {
-		command: `node ../../scripts/docker/build-docker-image.mjs ${projectName}`,
+		command: commands.dockerBuild,
 		dependsOn: ["build", "prune"],
 		options: { cwd: projectRoot },
 	},
 	"docker:run": {
-		command: `node ../../scripts/docker/run-docker-image.mjs ${projectName}`,
+		command: commands.dockerRun,
 		options: { cwd: projectRoot },
 	},
 	prune: { dependsOn: ["prune-lockfile", "copy-workspace-modules"], executor: "nx:noop" },
@@ -117,7 +156,7 @@ const getTargets = (projectName, projectRoot, usesCloudRun, usesOtel) => ({
 		},
 	},
 	"sync-deploy-deps": {
-		command: `node scripts/docker/sync-bundle-dependencies.mjs ${projectName} --check --skip-build`,
+		command: commands.syncDeps,
 		dependsOn: ["build"],
 	},
 });
@@ -130,19 +169,31 @@ const OTEL_DEPENDENCIES = {
 	"@opentelemetry/sdk-node": "catalog:",
 };
 
-const getDependencies = (usesMongoDb, usesAuthFirebase, usesIam, usesOtel, contracts, domains) => ({
-	"@gentlemans-stack/app-errors": "workspace:*",
-	"@gentlemans-stack/auth": "workspace:*",
-	...(usesIam ? { "@gentlemans-stack/auth-iam": "workspace:*" } : {}),
-	...(usesAuthFirebase ? { "@gentlemans-stack/auth-firebase": "workspace:*" } : {}),
-	"@gentlemans-stack/cache": "workspace:*",
-	"@gentlemans-stack/configuration": "workspace:*",
-	"@gentlemans-stack/contract-kit": "workspace:*",
-	...(usesMongoDb ? { "@gentlemans-stack/mongodb-connector": "workspace:*" } : {}),
-	...(usesOtel ? { "@gentlemans-stack/observability": "workspace:*" } : {}),
-	"@gentlemans-stack/rate-limit": "workspace:*",
-	...Object.fromEntries(domains.map(({ packageName }) => [packageName, "workspace:*"])),
-	"@gentlemans-stack/server-setup": "workspace:*",
+/** The stack packages a service uses, in the order of its dependencies; contracts and domains sit before server-setup. */
+const getStackPackages = (usesMongoDb, usesAuthFirebase, usesIam, usesOtel) =>
+	[
+		"app-errors",
+		"auth",
+		usesIam && "auth-iam",
+		usesAuthFirebase && "auth-firebase",
+		"cache",
+		"configuration",
+		"contract-kit",
+		usesMongoDb && "mongodb-connector",
+		usesOtel && "observability",
+		"rate-limit",
+		"server-setup",
+	]
+		.filter(Boolean)
+		.map((shortName) => `@gentlemans-stack/${shortName}`);
+
+const getDependencies = (tree, stackPackages, { contracts, domains, usesMongoDb, usesOtel }) => ({
+	...Object.fromEntries(
+		[...stackPackages.slice(0, -1), ...domains.map(({ packageName }) => packageName), stackPackages.at(-1)].map((name) => [
+			name,
+			stackPackages.includes(name) ? stackDependency(tree, name).range : "workspace:*",
+		])
+	),
 	"@hono/node-server": "catalog:",
 	// The shared libraries in the bundle import it (and `jose`) with telemetry off and dev auth too.
 	"@opentelemetry/api": "catalog:",
@@ -163,21 +214,19 @@ const getDependencies = (usesMongoDb, usesAuthFirebase, usesIam, usesOtel, contr
 	zod: "catalog:",
 });
 
-const getTypeScriptReferences = (usesMongoDb, usesAuthFirebase, usesIam, usesOtel, contracts, domains) => [
-	{ path: "../../libs/app-errors/tsconfig.lib.json" },
-	{ path: "../../libs/auth/tsconfig.lib.json" },
-	...(usesIam ? [{ path: "../../libs/auth-iam/tsconfig.lib.json" }] : []),
-	...(usesAuthFirebase ? [{ path: "../../platforms/gcp/auth-firebase/tsconfig.lib.json" }] : []),
-	{ path: "../../libs/cache/tsconfig.lib.json" },
-	{ path: "../../libs/configuration/tsconfig.lib.json" },
-	{ path: "../../libs/contract-kit/tsconfig.lib.json" },
-	...(usesOtel ? [{ path: "../../libs/observability/tsconfig.lib.json" }] : []),
-	{ path: "../../libs/rate-limit/tsconfig.lib.json" },
-	...(usesMongoDb ? [{ path: "../../connectors/mongodb-connector/tsconfig.lib.json" }] : []),
-	...contracts.map(({ projectRoot }) => ({ path: `../../${projectRoot}/tsconfig.lib.json` })),
-	...domains.map(({ projectRoot }) => ({ path: `../../${projectRoot}/tsconfig.lib.json` })),
-	{ path: "../../libs/server-setup/tsconfig.lib.json" },
-];
+const getTypeScriptReferences = (tree, stackPackages, { contracts, domains }) => {
+	const projectReferences = [...contracts, ...domains].map(({ projectRoot }) => ({
+		path: `../../${projectRoot}/tsconfig.lib.json`,
+	}));
+	// The connector is referenced after the libraries, and server-setup last.
+	const connector = "@gentlemans-stack/mongodb-connector";
+	const libraries = stackPackages.slice(0, -1).sort((left, right) => Number(left === connector) - Number(right === connector));
+	return [
+		...libraries.flatMap((name) => stackDependency(tree, name).references),
+		...projectReferences,
+		...stackDependency(tree, stackPackages.at(-1)).references,
+	];
+};
 
 const createConfig = ({
 	className,
@@ -236,7 +285,8 @@ const createApp = ({ className, domains, usesIam, usesOtel }) => {
 		: 'import { createAuthenticateMiddleware, createDevAuthProvider } from "@gentlemans-stack/auth";';
 	const authParamField = usesIam ? "\n\tauthProvider: AuthProvider<RequestContext, unknown>;" : "";
 	const authDestructure = usesIam ? "authProvider, " : "";
-	const failureOption = usesOtel ? ", { onFailure: () => authFailures.add(1) }" : "";
+	// A new service has no procedure to fail a sign-in on, so the callback is left out of its coverage.
+	const failureOption = usesOtel ? ", { /* v8 ignore next */ onFailure: () => authFailures.add(1) }" : "";
 	const authenticateLine = usesIam
 		? `createAuthenticateMiddleware<RequestContext, unknown>(authProvider${failureOption})`
 		: `createAuthenticateMiddleware<RequestContext>(createDevAuthProvider()${failureOption})`;
@@ -388,10 +438,11 @@ ${usesMongoDb ? `start${className}()` : `Promise.resolve().then(start${className
 };
 
 const createCloudRunConfig = ({
+	cloudRunDocs,
 	envPrefix,
 	usesMongoDb,
 	usesOtel,
-}) => `# Sourced by platforms/gcp/cloud-run/deploy-cloud-run.sh; non-secret values only (see that folder's README).
+}) => `# Sourced by ${cloudRunDocs.script}; non-secret values only (see ${cloudRunDocs.readme}).
 # The port the app listens on: the default of ${envPrefix}_API_PORT in its config.
 SERVICE_PORT=33003
 # The generated app authenticates with createDevAuthProvider(); swap in a real provider before allowing public traffic.
@@ -475,7 +526,7 @@ describe("${projectName} HTTP service", () => {
 `;
 };
 
-const createVitestConfig = (projectName) => `import { defineConfig } from "vitest/config";
+const createVitestConfig = (projectName, uncovered) => `import { defineConfig } from "vitest/config";
 
 export default defineConfig(() => ({
 	cacheDir: "../../node_modules/.vite/services/${projectName}",
@@ -483,7 +534,7 @@ export default defineConfig(() => ({
 	test: {
 		coverage: {
 			enabled: true,
-			exclude: ["**/*.d.ts", "**/*.spec.*", "vite.config.mts", "src/main.ts", "src/lib/config/**"],
+			exclude: ["**/*.d.ts", "**/*.spec.*", "vite.config.mts", ${uncovered}"src/main.ts", "src/lib/config/**"],
 			include: ["src/**/*.ts"],
 			provider: "v8" as const,
 			reporter: ["text-summary"],
@@ -509,6 +560,10 @@ const getContractWiring = (contracts) => {
 
 const createReadme = ({
 	className,
+	cloudRunDocs,
+	observabilityDocs,
+	scope,
+	todoServiceNote,
 	contracts,
 	domains,
 	envPrefix,
@@ -524,7 +579,7 @@ const createReadme = ({
 			? ` the ${domains.map(({ propertyName }) => propertyName).join(", ")} domain repositor${domains.length > 1 ? "ies" : "y"}, but`
 			: "";
 
-	return `# @gentlemans-stack/${projectName}
+	return `# ${scope}/${projectName}
 
 Generated Hono/oRPC service shell. It includes health, Scalar docs, OpenAPI, RPC, and REST transports, ${usesIam ? "an authenticate middleware backed by IAM's session endpoint (`createIamSessionAuthProvider`)," : "a `DevAuthProvider`-backed authenticate middleware,"} and${domainsNote} no product procedures yet.
 
@@ -543,7 +598,9 @@ ${usesMongoDb ? "- `MONGO_URI` — MongoDB connection URI, shared by every servi
 - \`LOG_LEVEL\` and \`NODE_ENV\` — shared logging/runtime configuration.
 ${
 	usesOtel
-		? "- `OTEL_EXPORTER_OTLP_ENDPOINT` (optional) — Collector URL, for example `http://localhost:4318`; `OTEL_SDK_DISABLED=true` turns telemetry off (see `libs/observability`).\n"
+		? "- `OTEL_EXPORTER_OTLP_ENDPOINT` (optional) — Collector URL, for example `http://localhost:4318`; `OTEL_SDK_DISABLED=true` turns telemetry off (see " +
+			observabilityDocs +
+			").\n"
 		: ""
 }
 ## Complete the service
@@ -551,7 +608,7 @@ ${
 1. ${contracts.length > 0 ? `${getContractWiring(contracts)} Implement their procedures` : "Generate a contract under `contracts/<name>-contracts`, add it with the generator's `--contracts` option, and implement its procedures"} in \`src/lib/create-app.ts\` and, if needed, generate a domain in \`domains/<name>-domain\`.
 2. Replace the empty router in \`src/lib/create-app.ts\` with the contract's typed handlers, using \`requireRole(...)\` from \`@gentlemans-stack/auth\` where a procedure needs authorization.
 3. Register only this service's shared OpenAPI schemas in \`src/lib/openapi-schemas.ts\`.
-${usesIam ? `4. Callers sign in at IAM and reach this service with the same session cookie or bearer token; point \`${envPrefix}_IAM_URL\` at it. A workspace-scoped procedure also needs \`createRequireIntent\` from \`@gentlemans-stack/auth-iam\` with a \`resolveRole\` (see \`services/todo-service\`).` : "4. Swap `createDevAuthProvider()` for `createJwtAuthProvider(...)` in `src/lib/create-app.ts` once real authentication is needed."}
+${usesIam ? `4. Callers sign in at IAM and reach this service with the same session cookie or bearer token; point \`${envPrefix}_IAM_URL\` at it. A workspace-scoped procedure also needs \`createRequireIntent\` from \`@gentlemans-stack/auth-iam\` with a \`resolveRole\`${todoServiceNote}.` : "4. Swap `createDevAuthProvider()` for `createJwtAuthProvider(...)` in `src/lib/create-app.ts` once real authentication is needed."}
 
 ## Commands
 
@@ -563,7 +620,7 @@ ${usesIam ? `4. Callers sign in at IAM and reach this service with the same sess
 - \`pnpm nx docker:build ${projectName}\` — build the container image.${
 		usesCloudRun
 			? `
-- \`PROJECT_ID=<project> REGION=<region> REPOSITORY=<registry> pnpm nx deploy ${projectName}\` — build, push and deploy to Cloud Run with \`cloud-run.config.sh\` (add \`--dry-run\` to print the commands; see \`platforms/gcp/cloud-run/README.md\`).`
+- \`PROJECT_ID=<project> REGION=<region> REPOSITORY=<registry> pnpm nx deploy ${projectName}\` — build, push and deploy to Cloud Run with \`cloud-run.config.sh\` (add \`--dry-run\` to print the commands; see ${cloudRunDocs.readmePath}).`
 			: ""
 	}${
 		usesAuthFirebase
@@ -582,13 +639,16 @@ async function deployableServiceGenerator(tree, options) {
 	const { className, constantName } = names(projectName);
 	const projectRoot = joinPathFragments("services", projectName);
 	const usesMongoDb = (options.database ?? "mongodb") === "mongodb";
-	const databaseName = options.databaseName ?? "gentlemans-stack";
+	const scope = getProjectScope(tree);
+	const databaseName = options.databaseName ?? scope.slice(1);
 	const envPrefix = options.envPrefix ?? constantName;
 	const contracts = resolveContracts(tree, options.contracts);
 	const domains = resolveDomains(tree, options.domains);
 	const { usesCloudRun, usesGcp } = resolvePlatformOptions(options);
-	// auth-firebase is deleted by init-project for Better Auth projects; wire it only when it is still in the workspace.
-	const usesAuthFirebase = usesGcp && tree.exists("platforms/gcp/auth-firebase/package.json");
+	// auth-firebase is deleted by init-project for Better Auth projects, so a stack workspace wires it only when it is still
+	// there. Any other workspace takes it from npm.
+	const isStackWorkspace = findStackFolder(tree, "@gentlemans-stack/server-setup") !== undefined;
+	const usesAuthFirebase = usesGcp && (!isStackWorkspace || findStackFolder(tree, "@gentlemans-stack/auth-firebase") !== undefined);
 	const usesOtel = (options.observability ?? "otel") === "otel";
 	const usesIam = (options.auth ?? "dev") === "iam";
 
@@ -596,6 +656,9 @@ async function deployableServiceGenerator(tree, options) {
 		throw new Error("--domains requires --database=mongodb.");
 	}
 	assertProjectRootAvailable(tree, projectRoot);
+
+	getBuildPolicy(tree);
+	ensureWorkspaceRoot(tree, "services");
 
 	await applicationGenerator(tree, {
 		bundler: "esbuild",
@@ -610,16 +673,21 @@ async function deployableServiceGenerator(tree, options) {
 		useProjectJson: false,
 	});
 
+	const commands = getScriptCommands(tree, projectName);
+	const stackPackages = getStackPackages(usesMongoDb, usesAuthFirebase, usesIam, usesOtel);
+	const hasCloudRunScripts = tree.exists(CLOUD_RUN_SCRIPT);
+	const { cloudRunDocs, observabilityDocs, todoServiceNote } = getReadmeLinks(tree);
+
 	updateJson(tree, `${projectRoot}/package.json`, (packageJson) => ({
 		...packageJson,
-		dependencies: getDependencies(usesMongoDb, usesAuthFirebase, usesIam, usesOtel, contracts, domains),
+		dependencies: getDependencies(tree, stackPackages, { contracts, domains, usesMongoDb, usesOtel }),
 		devDependencies: { ...packageJson.devDependencies, vitest: "catalog:" },
-		name: `@gentlemans-stack/${projectName}`,
-		nx: { name: projectName, targets: getTargets(projectName, projectRoot, usesCloudRun, usesOtel) },
+		name: `${scope}/${projectName}`,
+		nx: { name: projectName, targets: getTargets(commands, projectName, projectRoot, usesCloudRun, usesOtel) },
 	}));
 	updateJson(tree, `${projectRoot}/tsconfig.app.json`, (tsConfig) => ({
 		...tsConfig,
-		references: getTypeScriptReferences(usesMongoDb, usesAuthFirebase, usesIam, usesOtel, contracts, domains),
+		references: getTypeScriptReferences(tree, stackPackages, { contracts, domains }),
 	}));
 	updateJson(tree, `${projectRoot}/tsconfig.json`, (tsConfig) => ({
 		...tsConfig,
@@ -637,7 +705,7 @@ async function deployableServiceGenerator(tree, options) {
 	}
 	tree.write(`${projectRoot}/src/main.ts`, createMain({ className, domains, projectName, usesIam, usesMongoDb, usesOtel }));
 	tree.write(`${projectRoot}/__tests__/app.spec.ts`, createAppSpec({ className, domains, projectName, usesIam }));
-	tree.write(`${projectRoot}/vitest.config.mts`, createVitestConfig(projectName));
+	tree.write(`${projectRoot}/vitest.config.mts`, createVitestConfig(projectName, usesOtel ? '"src/instrument.ts", ' : ""));
 	writeJson(
 		tree,
 		`${projectRoot}/tsconfig.spec.json`,
@@ -700,15 +768,19 @@ async function deployableServiceGenerator(tree, options) {
 	);
 	tree.write(
 		`${projectRoot}/pnpm-workspace.yaml`,
-		["packages:", '  - "."', '  - "workspace_modules/@gentlemans-stack/*"', getBuildPolicy(tree)].join("\n")
+		["packages:", '  - "."', `  - "workspace_modules/${scope}/*"`, getBuildPolicy(tree)].join("\n")
 	);
 	if (usesCloudRun) {
-		tree.write(`${projectRoot}/cloud-run.config.sh`, createCloudRunConfig({ envPrefix, usesMongoDb, usesOtel }));
+		tree.write(`${projectRoot}/cloud-run.config.sh`, createCloudRunConfig({ cloudRunDocs, envPrefix, usesMongoDb, usesOtel }));
 	}
 	tree.write(
 		`${projectRoot}/README.md`,
 		createReadme({
 			className,
+			cloudRunDocs,
+			observabilityDocs,
+			scope,
+			todoServiceNote,
 			contracts,
 			domains,
 			envPrefix,
@@ -720,6 +792,16 @@ async function deployableServiceGenerator(tree, options) {
 			usesOtel,
 		})
 	);
+
+	ensureCatalogFor(tree, `${projectRoot}/package.json`);
+	addRootDevDependencies(tree, [
+		"@nx/esbuild",
+		"@vitest/coverage-v8",
+		"esbuild",
+		"vitest",
+		...(tree.exists(DOCKER_SCRIPT) ? [] : ["@gentlemans-stack/scripts"]),
+		...(usesCloudRun && !hasCloudRunScripts ? ["@gentlemans-stack/cloud-run"] : []),
+	]);
 
 	await formatFiles(tree);
 }

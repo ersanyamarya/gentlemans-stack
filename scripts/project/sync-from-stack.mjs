@@ -5,6 +5,9 @@
  * non-zero when a kit file was hand-edited or is behind the stack and writes nothing; `--dry-run` lists what would change;
  * `--force` overwrites files that were edited by hand.
  *
+ * Deprecated from 1.3.0: a product installs the stack's packages from npm with pnpm and copies the rest once. The replacement
+ * table is in the README under "Starting a product". Kept in the stack until the products have moved.
+ *
  * Used by: the `stack-sync` job of `.github/workflows/_verify.yml` (with `--check`), and you, in a synced project.
  */
 import { execFileSync } from "node:child_process";
@@ -15,7 +18,8 @@ import { fileURLToPath } from "node:url";
 import { isHelpRequested, printHelp } from "../lib/help.mjs";
 
 const HELP = {
-	description: "Copy the gentlemans-stack kit paths listed in stack-sync.json into this project, rewriting the package scope.",
+	description:
+		'Deprecated from 1.3.0: install the stack\'s packages from npm instead (see the replacement table in the README, "Starting a product"). Copies the gentlemans-stack kit paths listed in stack-sync.json into this project, rewriting the package scope.',
 	options: [
 		{ description: "Show this help message.", flag: "--help, -h" },
 		{ description: "Exit non-zero when a kit file was hand-edited or is behind the stack; write nothing.", flag: "--check" },

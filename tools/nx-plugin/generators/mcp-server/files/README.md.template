@@ -17,7 +17,7 @@ You need Node.js 20 or later and a personal access token (it starts with the pre
 {
   "mcpServers": {
     "<%= projectName %>": {
-      "args": ["-y", "@gentlemans-stack/<%= projectName %>"],
+      "args": ["-y", "<%= scope %>/<%= projectName %>"],
       "command": "npx",
       "env": { "<%= envPrefix %>_TOKEN": "<token>" }
     }

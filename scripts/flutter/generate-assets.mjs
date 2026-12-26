@@ -8,7 +8,7 @@
  */
 import { existsSync } from "node:fs";
 import { join } from "node:path";
-import { DEFAULT_APP, parseApp } from "./lib/app.mjs";
+import { APP_ARGUMENT, parseApp } from "./lib/app.mjs";
 import { DRY_RUN, run, step } from "./lib/devices.mjs";
 
 const HELP = {
@@ -16,7 +16,7 @@ const HELP = {
 		"Regenerate the launcher icons and the native splash screens from the artwork in the app's assets/icon/ and its flutter_launcher_icons.yaml and flutter_native_splash.yaml. Overwrites the committed platform files, so run it when the artwork changes.",
 	options: [
 		{ description: "Show this help message.", flag: "--help, -h" },
-		{ description: `Flutter app under apps/ (default: ${DEFAULT_APP}).`, flag: "[app]" },
+		{ description: APP_ARGUMENT, flag: "[app]" },
 		{ description: "Print the commands without running them.", flag: "--dry-run" },
 	],
 	usage: "node scripts/flutter/generate-assets.mjs [app] [--dry-run]",

@@ -12,6 +12,15 @@ one approach beat another go to trail (`trail note`, saved in `.trail/learnings/
 New entries go at the top. Keep each one short: what was learned, and why it matters. Delete an entry once the code or
 another doc states it or it stops being true.
 
+## 2026-12-26 — A target with only `options.command` can succeed without running
+
+With no `executor`, Nx needs a plugin such as `@nx/vite` to supply one. Without it `nx build` reports success in a few
+milliseconds and writes nothing, so check for the output file.
+
+## 2026-12-26 — Do not run `build` and `typecheck` of a service in one `run-many`
+
+esbuild empties `dist`, where `tsc --build` writes declarations, and typecheck then fails with TS6305.
+
 ## 2026-12-25 — The mutation check can ignore specs that build their subject in `beforeAll`
 
 `pnpm check:mutations` reported breaks in `createIamAuth` options as unnoticed although specs that build the instance in
@@ -302,7 +311,7 @@ the stack's HEAD SHA, so it can look older than the synced content while the sta
   `isLoading` always falsy and `data?.` unnecessary, where `tsc` types them `boolean` and `... | undefined`. Following it would
   have crashed `activity-tab.tsx` before its first load, so those two lines carry a `biome-ignore` with the reason.
   `JSON.stringify` is typed `string` but returns `undefined` for a function or symbol, so `cache-store.ts` annotates it.
-- **Biome 2.6 formats Markdown, YAML and SVG; the stack formats code only** (`formatter.includes` in `biome.shared.jsonc`). Left
+- **Biome 2.6 formats Markdown, YAML and SVG; the stack formats code only** (`formatter.includes` in `tools/biome-config/biome.shared.jsonc`). Left
   on, it rewrote about 270 files, including the `AGENTS.md` tables (it escaped `<package>` as `&lt;package&gt;`) and `pubspec.yaml`.
   SVG attributes are still sorted by an assist, so the generated SVGs stay in `files.includes`.
 - **`pnpm dlx ultracite fix` in the pre-commit hook ignored the pinned version** and fetched the latest, so the hook and
@@ -637,7 +646,8 @@ block, which a static check cannot follow.
 ## 2026-10-19 — Platforms layer and Firebase auth
 
 - **fallow ignores unzoned files.** A `platforms` zone alone would not stop `libs/cache`, `libs/rate-limit` or `libs/test-support` importing a platform unnoticed, so they sit in a `standalone-libs` zone (`.fallowrc.json`). The gate is `fallow architecture --boundaries`; plain `fallow check` exits 1 on unrelated findings, so it can't serve as one.
-- **`platforms/*/*` matched the script-only folder `platforms/gcp/cloud-run`**, so fallow warned about a missing `package.json`. `pnpm-workspace.yaml` excludes it (`!platforms/gcp/cloud-run`) and `.fallowrc.json` lists it in `ignorePatterns`; fallow's `workspaces.patterns` has no negation. Add the same pair for any script-only folder under `platforms/`.
+- **`platforms/*/*` matches `platforms/gcp/cloud-run`**, which holds only shell scripts. It has a `package.json` so they publish as bins;
+  a script-only folder with none needs a `!` pattern in `pnpm-workspace.yaml` and an entry in `ignorePatterns` in `.fallowrc.json`.
 - **A new workspace package needs a root `tsconfig.json` reference**, or every `pnpm nx` run refuses with "workspace is out of sync". Run `pnpm nx sync`; `pnpm nx sync:check` is the read-only diagnosis.
 - **The nested skill `platforms/gcp/.claude/skills/firebase-auth-tests`** loads once Claude works on files under that directory, so products without GCP never see it.
 

@@ -8,7 +8,7 @@
 import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { isHelpRequested, printHelp } from "../lib/help.mjs";
-import { DEFAULT_APP, resolveApp } from "./lib/app.mjs";
+import { APP_ARGUMENT, resolveApp } from "./lib/app.mjs";
 import { run, step } from "./lib/devices.mjs";
 
 const PLATFORM_FOLDERS = ["android", "ios", "macos", "web", "windows", "linux"];
@@ -18,7 +18,7 @@ const HELP = {
 		"Set the display name of a Flutter app on every platform folder it has, with the rename package (setAppName). Activates the rename package globally first.",
 	options: [
 		{ description: "Show this help message.", flag: "--help, -h" },
-		{ description: `Flutter app under apps/ (default: ${DEFAULT_APP}).`, flag: "[app]" },
+		{ description: APP_ARGUMENT, flag: "[app]" },
 		{ description: 'Display name to set, for example --name "My App".', flag: "--name <name>" },
 		{ description: "Print the commands without running them.", flag: "--dry-run" },
 	],
@@ -37,7 +37,7 @@ if (!name || name.startsWith("-")) {
 	throw new Error('--name requires a value, for example --name "My App".');
 }
 const positional = args.filter((arg, i) => !arg.startsWith("-") && i !== nameIndex + 1);
-const app = resolveApp(positional[0] ?? DEFAULT_APP);
+const app = resolveApp(positional[0]);
 const targets = PLATFORM_FOLDERS.filter((platform) => existsSync(join(app.root, platform)));
 
 step("Activating the rename package...");

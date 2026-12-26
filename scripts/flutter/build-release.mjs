@@ -9,7 +9,7 @@
 import { mkdirSync, rmSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
-import { DEFAULT_APP, parseApp } from "./lib/app.mjs";
+import { APP_ARGUMENT, parseApp } from "./lib/app.mjs";
 import { connectedDevices, installAndroid, installIos, launchAndroid, launchIos, quitMacos, run, step } from "./lib/devices.mjs";
 
 const HELP = {
@@ -17,7 +17,7 @@ const HELP = {
 		"Build, install and launch a RELEASE build of a Flutter app on every connected Android phone, iPhone and this Mac. A release build runs standalone, so unplug afterwards. macOS is installed to ~/Applications, replacing any earlier copy.",
 	options: [
 		{ description: "Show this help message.", flag: "--help, -h" },
-		{ description: `Flutter app under apps/ (default: ${DEFAULT_APP}).`, flag: "[app]" },
+		{ description: APP_ARGUMENT, flag: "[app]" },
 	],
 	usage: "node scripts/flutter/build-release.mjs [app]",
 };

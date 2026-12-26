@@ -2,9 +2,45 @@
 
 Hono transport for an oRPC router: `serviceServerApp` mounts the OpenAPI handler (`/api`), the RPC handler (`/rpc`), health at `healthRoute` (default `/`; move it when `/` belongs to a UI), `/openapi.json` and `/docs`, and `createOrpcServer` builds the handlers and the OpenAPI document. Also exports the request `context`, `exceptions`, `graceful-shutdown` and `free-port` (`findFreePort({ from, host, attempts?, exclude? })`: the first port from `from` upward that `host` can listen on; `exclude` holds ports already picked but not listening yet).
 
+## Install
+
+```bash
+pnpm add @gentlemans-stack/server-setup @gentlemans-stack/app-errors @hono/node-server @orpc/openapi @orpc/server @orpc/zod evlog hono
+```
+
+Required peers: `@gentlemans-stack/app-errors` ^1.2.0, `@hono/node-server` ^2.1.13, `@orpc/openapi` ^1.17.4, `@orpc/server` ^1.17.4, `@orpc/zod` ^1.17.4, `evlog` ^2.41.0 and `hono` ^5.0.5.
+Optional peer `@opentelemetry/api` ^1.10.0: this package's source never imports it, so leave it out.
+The auth, cache, contract-kit, rate-limit and request-logger packages install with it as dependencies.
+
+The stack packages are released together; upgrade them together.
+
+## Example
+
+```ts
+import { createCacheStore } from "@gentlemans-stack/cache/cache-store";
+import { createMemoryCacheProvider } from "@gentlemans-stack/cache/memory-cache-provider";
+import { createMemoryRateLimitProvider } from "@gentlemans-stack/rate-limit/memory-rate-limit-provider";
+import { createRateLimiter } from "@gentlemans-stack/rate-limit/rate-limiter";
+import { serviceServerApp } from "@gentlemans-stack/server-setup/service-server";
+import { serve } from "@hono/node-server";
+import { os } from "@orpc/server";
+
+const router = os.router({ ping: os.route({ method: "GET", path: "/ping" }).handler(() => ({ pong: true })) });
+const app = serviceServerApp(router, {
+	cache: createCacheStore(createMemoryCacheProvider()),
+	commonSchemas: {},
+	rateLimiter: createRateLimiter(createMemoryRateLimitProvider()),
+	serviceName: "my-service",
+	serviceVersion: "0.1.0",
+});
+
+serve({ fetch: app.fetch, port: 3000 }); // GET http://localhost:3000/api/ping answers { "pong": true }
+```
+
 ## API
 
 - `createOrpcServer`, `serviceServerApp`: build the HTTP server for a service. `serviceServerApp` also takes `mounts` (see Mounts) and `corsOrigins` (see CORS).
+- `favicon`: option of `serviceServerApp`, a URL or data URI for the `/docs` page icon. Without it the page shows the Gentleman's Stack icon.
 - `openApiNormalizer`: option of `serviceServerApp` and `createOrpcServer` that normalizes the generated OpenAPI document (config: `OpenApiNormalizerOptions`). With no option you get the stack behaviour.
 - `findFreePort`, `gracefulShutdown`, `handleUncaughtException`, `handleUnhandledRejection`: process helpers.
 - `exceptions`, `./context`: error and request-context helpers.
@@ -91,6 +127,8 @@ serviceServerApp(router, { ...options, corsOrigins: ["http://localhost:4200"] })
 - It does not reach `mounts`; each mount has its own `corsOrigins`.
 
 ## Commands
+
+For contributors to the stack:
 
 ```bash
 pnpm nx run server-setup:typecheck   # type-check the package

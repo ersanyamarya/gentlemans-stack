@@ -1,6 +1,7 @@
 const { execFileSync } = require("node:child_process");
 const path = require("node:path");
 const { formatFiles, joinPathFragments, names, visitNotIgnoredFiles, workspaceRoot } = require("@nx/devkit");
+const { assertDesignTokens, runTokenGenerator } = require("../shared/design-tokens");
 const { ORG_ID_PATTERN, PROJECT_NAME_PATTERN, toTitle, updateFallowIgnore } = require("../shared/generator-utils");
 
 const textFilePattern =
@@ -69,10 +70,7 @@ const createRewrites = (before, after) => {
 };
 
 const runFlutterRefresh = (projectRoot) => {
-	execFileSync("node", [path.join(workspaceRoot, "ui-libs/design-tokens/scripts/generate.mjs")], {
-		cwd: workspaceRoot,
-		stdio: "inherit",
-	});
+	runTokenGenerator(workspaceRoot);
 	execFileSync("flutter", ["pub", "get"], { cwd: path.join(workspaceRoot, projectRoot), stdio: "inherit" });
 };
 
@@ -142,6 +140,10 @@ async function mobileAppRenameGenerator(tree, options) {
 		throw new Error(`${newRoot} already exists.`);
 	}
 
+	if (!options.skipFlutter) {
+		// The token generator runs afterwards, so stop now if it cannot.
+		assertDesignTokens(tree);
+	}
 	const current = readApp(tree, oldRoot);
 	const before = describeNames({ ...current, fileName: oldFileName, title: toTitle(oldFileName) });
 	const after = describeNames({

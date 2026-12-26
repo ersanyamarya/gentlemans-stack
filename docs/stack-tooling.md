@@ -35,10 +35,10 @@ The tools that build, check, generate and document the code. Each choice has fiv
   `platforms/gcp/cloud-run`, which wraps the `gcloud` CLI. Anywhere else, shell logic is a signal to reach for an
   installed dependency or the standard library. Maintainer to confirm.
 - Other options. ESLint with Prettier, Oxlint, Husky for hooks.
-- Trade-off. Ultracite's rules apply as shipped: `biome.shared.jsonc` retunes one rule (`useConsistentTypeDefinitions`: object shapes are `type`s), and `biome.jsonc` has one override (the
+- Trade-off. Ultracite's rules apply as shipped: `@gentlemans-stack/biome-config` retunes one rule (`useConsistentTypeDefinitions`: object shapes are `type`s), and `biome.jsonc` has one override (the
   Playwright e2e files, where `useConsistentTestIt` cannot apply). Exceptions are `biome-ignore` comments with a reason (see
   [learnings](learnings.md)). Biome 2.6 also formats Markdown, YAML and SVG; the stack formats code only, because it re-escapes
-  `<name>` in the Markdown that agents read raw. Biome's config is shared: `biome.shared.jsonc`, `.editorconfig` and every Flutter app's
+  `<name>` in the Markdown that agents read raw. Biome's config is shared: the `@gentlemans-stack/biome-config` package, `.editorconfig` and every Flutter app's
   `analysis_options.yaml` are identical across Gentleman's Stack projects, so they change in the stack. Type-aware rules
   cost about 10 seconds per run, so the after-edit hook skips them and they run in `pnpm run check` and the pre-commit hook.
 - Status. Built.
@@ -120,8 +120,8 @@ listing icons and the website images. Everything app-specific lives in each app'
 holds no app data and every app gets the same output. The schema and an example are in the
 [tool's README](../tools/brand-assets/README.md#configuration).
 
-- What we chose. One tool in the stack, configured per app and run by skills. It reaches products through
-  `sync-from-stack` like any kit path. `mobile-app` always generates the three targets (`generate-assets`, `capture`,
+- What we chose. One tool in the stack, configured per app and run by skills. It is published as `@gentlemans-stack/brand-assets`;
+  a product that still syncs it through `sync-from-stack` gets it that way (sync is deprecated from 1.3.0; the replacement table is in the README, "Starting a product"). `mobile-app` always generates the three targets (`generate-assets`, `capture`,
   `store-assets`). Output is named the same in every project and lives under `dist/`, which is gitignored. Website images
   are written to `website.publicDir` and committed, because the site deploys from them.
 - Why we chose it. Colors and the font are design-token names, read from the product's own `tokens.json`, and the font

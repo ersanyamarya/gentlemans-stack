@@ -1,0 +1,23 @@
+---
+name: script-writer
+description: "Generate a new plain-Node (.mjs) script in scripts/ following the repo's script conventions (no bash, no utils.sh, no argument-parsing library). Use when adding a new script under scripts/, also when the request says bash or shell script, or asking how the existing scripts are structured."
+user-invocable: true
+---
+
+# Write a Script
+
+Every script is a plain ES module (`.mjs`) run with `node scripts/<group>/<name>.mjs`: no bash, no shared shell helpers.
+Before writing one, check that `scripts/`, a root `package.json` one-liner, an installed dependency or a `stack-scripts` command
+does not already do it.
+
+1. Confirm with the user what is unclear: the purpose, the arguments and their defaults, and the kebab-case file name.
+2. Create `scripts/<group>/<name>.mjs` from [references/script-template.md](references/script-template.md), including the
+   `--help` block. Put `isHelpRequested` and `printHelp` in `scripts/lib/help.mjs` once and reuse it.
+3. House rules:
+   - A header comment says what the script does, with `Used by:` as the last paragraph.
+   - No shebang line. Read arguments from `process.argv`; add no parsing library until the flags outgrow that.
+   - Throw a descriptive `Error` as early as possible. Read config from `process.env` with `??` defaults.
+   - Run commands with `execFileSync`/`spawnSync` and an argument array, never a shell string.
+   - Add only the flags the caller needs.
+4. Run it with `--help`, with no arguments and on the happy path.
+5. Wire it into a `package.json` script or an Nx target.

@@ -31,6 +31,8 @@ export type ServiceMount = {
 
 export type ServiceServerOptions = Omit<OrpcServerOptions, "apiUrl"> & {
 	cache: CacheStore;
+	/** Icon of the `/docs` page, as a URL or data URI. Defaults to the Gentleman's Stack icon. */
+	favicon?: string;
 	getHealthData?: GetHealthData;
 	/** Where the health/metadata document is served. Defaults to `/`; set it when `/` belongs to a UI. */
 	healthRoute?: string;
@@ -100,6 +102,7 @@ export const serviceServerApp = <T extends { [k: string]: ContractRouter<Record<
 		cache,
 		commonSchemas,
 		corsOrigins,
+		favicon = brandFavicon,
 		getHealthData,
 		healthRoute = "/",
 		includeBearerAuth,
@@ -157,7 +160,9 @@ export const serviceServerApp = <T extends { [k: string]: ContractRouter<Record<
 	);
 	app.get("/openapi.json", async (c) => c.json(await getOpenApiSpec()));
 
-	app.get("/docs", (c) => c.html(openAPIDocsHTML(`${serviceName} API Reference`, "/openapi.json")));
+	app.get("/docs", (c) =>
+		c.html(openAPIDocsHTML({ favicon, openApiJsonUrl: "/openapi.json", title: `${serviceName} API Reference` }))
+	);
 
 	app.all("/api/*", async (c) => {
 		const orpcContext = createOrpcRequestContext(c, { cache, rateLimiter });
@@ -197,14 +202,16 @@ export const serviceServerApp = <T extends { [k: string]: ContractRouter<Record<
 	};
 };
 
-const openAPIDocsHTML = (title: string, openApiJsonUrl: string) => `
+const escapeAttribute = (value: string) => value.replaceAll("&", "&amp;").replaceAll('"', "&quot;").replaceAll("<", "&lt;");
+
+const openAPIDocsHTML = ({ favicon, openApiJsonUrl, title }: { favicon: string; openApiJsonUrl: string; title: string }) => `
 <!DOCTYPE html>
 <html>
   <head>
     <title>${title}</title>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <link rel="icon" type="image/svg+xml" href="${brandFavicon}" />
+    <link rel="icon" href="${escapeAttribute(favicon)}" />
     <style>body { margin: 0; }</style>
   </head>
   <body>

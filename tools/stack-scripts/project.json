@@ -1,0 +1,32 @@
+{
+  "$schema": "../../node_modules/nx/schemas/project-schema.json",
+  "name": "scripts",
+  "projectType": "library",
+  "sourceRoot": "tools/stack-scripts",
+  "tags": ["publish:npm"],
+  "targets": {
+    "build": {
+      "executor": "nx:run-commands",
+      "cache": true,
+      "inputs": [
+        "production",
+        "{workspaceRoot}/LICENSE",
+        "{workspaceRoot}/pnpm-workspace.yaml",
+        "{workspaceRoot}/scripts/lib/workspace.mjs",
+        "{workspaceRoot}/scripts/release/build-package.mjs",
+        "{workspaceRoot}/scripts/**/*.mjs"
+      ],
+      "outputs": ["{projectRoot}/dist-npm"],
+      "options": {
+        "command": "node scripts/release/build-package.mjs tools/stack-scripts"
+      }
+    },
+    "pack-smoke": {
+      "executor": "nx:run-commands",
+      "dependsOn": ["build"],
+      "options": {
+        "command": "node scripts/release/pack-smoke.mjs tools/stack-scripts"
+      }
+    }
+  }
+}

@@ -14,10 +14,11 @@ so a project can run anywhere Docker runs and add a cloud by adding a package.
 
 Today there are two packages, both for Google Cloud.
 
-- `platforms/gcp/auth-firebase` holds two Firebase `AuthProvider`s built on `libs/auth`, each behind its own subpath
-  export: `./admin` and `./jwks`.
-- `platforms/gcp/cloud-run` holds the Cloud Run deploy and cleanup scripts. They are bash, not an Nx project, and build
-  on the core `docker:build` target.
+- `platforms/gcp/auth-firebase` holds Firebase `AuthProvider`s built on `libs/auth`, each behind its own subpath
+  export: `./admin` and `./jwks`. `./emulator` is for local development and tests only: it accepts unsigned tokens and
+  refuses to start unless `NODE_ENV` is `development` or `test` and `FIREBASE_AUTH_EMULATOR_HOST` is set, and always on Cloud Run.
+- `platforms/gcp/cloud-run` holds the Cloud Run deploy and cleanup scripts. They are bash, published as
+  `@gentlemans-stack/cloud-run`, and build on the core `docker:build` target.
 
 A platform package may import `models/`, other platforms, `connectors/` and these libs: `app-errors`, `auth`, `configuration`
 and `request-logger`. It may not import `libs/cache` or `libs/rate-limit` (the `platforms` rule in `.fallowrc.json`). Only

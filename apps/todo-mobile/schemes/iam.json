@@ -78,17 +78,13 @@
         "type": "object",
         "properties": {
           "cause": {
-            "$ref": "#/components/schemas/UnauthorizedReason"
+            "type": "string"
           }
         },
         "required": ["cause"]
       },
       "UnauthenticatedReason": {
         "enum": ["expired_token", "invalid_token", "missing_token"],
-        "type": "string"
-      },
-      "UnauthorizedReason": {
-        "enum": ["email_mismatch", "insufficient_role", "not_a_member"],
         "type": "string"
       },
       "ValidationIssue": {

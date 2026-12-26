@@ -1,11 +1,13 @@
 const assert = require("node:assert/strict");
 const { describe, it } = require("node:test");
 const { createTreeWithEmptyWorkspace } = require("@nx/devkit/testing");
+const { seedStackWorkspace } = require("../shared/stack-workspace.test-helper");
 const { modelGenerator } = require("./generator");
 
 const createWorkspaceTree = () => {
 	const tree = createTreeWithEmptyWorkspace();
 	tree.write("tsconfig.json", '{"extends":"./tsconfig.base.json","files":[],"references":[]}\n');
+	seedStackWorkspace(tree);
 	return tree;
 };
 

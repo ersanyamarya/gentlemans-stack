@@ -33,6 +33,9 @@ failure, such as a database message or a stack, goes to the log with the request
 | `RATE_LIMIT_EXCEEDED` | 429 | Too many calls from one client |
 | `INTERNAL_SERVICE_ERROR` | 500 | Anything the caller cannot fix |
 
+The `cause` of `USER_UNAUTHORIZED` and `RESOURCE_CONFLICT` is an open string, so a product adds its own causes without changing
+the shared model.
+
 ## Why it's this way
 
 - A public code exists only for a failure the client can act on. A client cannot fix a database outage, so it gets 500

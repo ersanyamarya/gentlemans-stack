@@ -10,6 +10,8 @@ import { join } from "node:path";
 const REGEX_CHARS = /[.*+?^${}()|[\]\\]/gu;
 const PATCH_PATH = /patches\/[^\s'"]+/u;
 const TRAILING_COMMA = /,(?<closing>\s*[\]}])/gu;
+// The root's own typechecks and build scripts run it, so it stays when the last project that listed it goes.
+const ROOT_TOOLS = new Set(["typescript"]);
 
 const escapeRegex = (text) => text.replace(REGEX_CHARS, "\\$&");
 
@@ -35,7 +37,7 @@ export const dropUnusedDependencies = ({ candidates, files, root }) => {
 		.map((file) => JSON.parse(read(file)));
 	const usedElsewhere = (name) =>
 		others.some((pkg) => [pkg.dependencies, pkg.devDependencies, pkg.peerDependencies].some((group) => group && name in group));
-	const dropped = [...new Set(candidates)].filter((name) => !usedElsewhere(name));
+	const dropped = [...new Set(candidates)].filter((name) => !(ROOT_TOOLS.has(name) || usedElsewhere(name)));
 	const deleted = [];
 	const edited = [];
 	const edit = (path, change) => {

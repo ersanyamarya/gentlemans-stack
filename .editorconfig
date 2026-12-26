@@ -1,6 +1,6 @@
 # Shared by every gentlemans-stack project and kept identical by sync-from-stack (plan 5.1); edit it in the stack.
 # It mirrors what the formatters already enforce (Biome: tabs, 132 columns; dart format: 2 spaces), so editors match them.
-# Biome ignores this file by default, so it can never fight biome.shared.jsonc.
+# Biome ignores this file by default, so it can never fight @gentlemans-stack/biome-config.
 root = true
 
 [*]

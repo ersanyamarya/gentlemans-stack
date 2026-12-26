@@ -1,0 +1,56 @@
+{
+  "name": "@gentlemans-stack/scripts",
+  "version": "1.3.0",
+  "private": false,
+  "description": "The Docker, Flutter, release and check scripts of gentlemans-stack projects, behind one command",
+  "exports": {
+    "./package.json": "./package.json"
+  },
+  "bin": {
+    "stack-scripts": "bin/stack-scripts.mjs"
+  },
+  "dependencies": {
+    "wawoff2": "catalog:"
+  },
+  "npmCopy": [
+    {
+      "files": [
+        "bin/stack-scripts.mjs"
+      ],
+      "from": "."
+    },
+    {
+      "files": [
+        "scripts/agent-hooks/flutter-stop.mjs",
+        "scripts/checks/check-built-links.mjs",
+        "scripts/checks/serve-static.mjs",
+        "scripts/docker/build-docker-image.mjs",
+        "scripts/docker/run-docker-image.mjs",
+        "scripts/docker/sync-bundle-dependencies.mjs",
+        "scripts/flutter/build-bundles.mjs",
+        "scripts/flutter/build-check.mjs",
+        "scripts/flutter/build-release.mjs",
+        "scripts/flutter/bundle-fonts.mjs",
+        "scripts/flutter/codegen.mjs",
+        "scripts/flutter/e2e-web.mjs",
+        "scripts/flutter/filter-app-spec.mjs",
+        "scripts/flutter/generate-assets.mjs",
+        "scripts/flutter/lib/api-specs.mjs",
+        "scripts/flutter/lib/app.mjs",
+        "scripts/flutter/lib/devices.mjs",
+        "scripts/flutter/rename-app.mjs",
+        "scripts/flutter/run-all.mjs",
+        "scripts/flutter/sync-api-schema.mjs",
+        "scripts/lib/built-links.mjs",
+        "scripts/lib/help.mjs",
+        "scripts/lib/project.mjs",
+        "scripts/lib/workspace.mjs",
+        "scripts/observability/decode-stack.mjs",
+        "scripts/observability/keep-source-maps.mjs",
+        "scripts/release/bump-version.mjs",
+        "ui-libs/design-tokens/scripts/generate.mjs"
+      ],
+      "from": "../.."
+    }
+  ]
+}

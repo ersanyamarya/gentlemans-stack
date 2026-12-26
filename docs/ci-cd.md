@@ -53,7 +53,12 @@ One-time setup:
    empty. Check "Allow `npm publish`" (unchecked, the publisher may only stage) and leave "Allow `npm dist-tag`" unchecked: the
    workflow never runs it. There is no token and no repository secret: the `publish` job has `id-token: write`, and pnpm 12 trades GitHub's
    OIDC token for a short-lived publish token. A package must already exist on npm to have a trusted publisher, so a new
-   package's first version is published by hand with `npm publish --access public` from `dist-npm/`.
+   package's first version is published by hand with `node scripts/release/first-publish.mjs --version <rc> --publish`
+   (a release candidate such as `1.3.0-rc.0`, published with the `next` tag, in dependency order). The script only prints
+   the plan without `--publish`, skips what is already on npm, stops at the first failure, and never reads a token: npm asks
+   for two-factor approval in the terminal. After that, `node scripts/release/first-publish.mjs --trust` adds the workflow
+   as trusted publisher of each new package with `npm trust github` (npm 11.15 or later); it finishes by listing each
+   package's publishers and the time by which the tag must be pushed.
 3. Optionally, on the same page, set Publishing access to "Require two-factor authentication and disallow tokens".
 
 Each release:
@@ -70,10 +75,13 @@ Each release:
 
 What `release.yml` does with the tag:
 
-- **Plan** (before the install, so a bad tag fails in seconds): the tagged commit is on `main`; the tag, the root and every publishable `package.json` carry
+- **Smoke** (`smoke` job, no publish permission, 30-minute limit): checks the release plan, then installs every `tag:publish:npm`
+  package from its tarball (`pack-smoke`) and generates a project from the packed plugin (`outside-smoke`). Nothing is published
+  unless this job passed. On pull requests, the `packages` job in `_verify.yml` runs the same smokes when a publishable package is affected.
+- **Publish** (`publish` job, needs `smoke`, the only job with `id-token: write`): the tagged commit is on `main`; the tag, the root and every publishable `package.json` carry
   the same version; the root changelog has an entry for it; at least one package has an entry; packages whose version is already
   on npm are skipped, so re-running a half-failed release publishes only what is missing.
-- **Publish:** one `pnpm install`, then typecheck, test and build for the planned packages, then `nx release publish --projects`
+- **Build and publish:** one `pnpm install`, then typecheck, test and build for the planned packages, then `nx release publish --projects`
   from each package's `dist-npm`. The build is its own step because `--projects` skips the build that `nx-release-publish`
   depends on.
 - **GitHub release:** a second job with `contents: write` and no install creates the release from the root changelog entry
@@ -83,6 +91,34 @@ To rehearse without a tag, run the workflow by hand (Actions, Release, Run workf
 builds and does a dry run, and publishes nothing. Locally, `act workflow_dispatch -W .github/workflows/release.yml -j publish -e event.json`
 with `{"inputs":{"tag":"v1.2.0"}}` in `event.json` does the same (Docker running; about 5 minutes for the install; run one `act` at a time, a second
 one removes the first one's container). `nx release publish` uses `pnpm publish` here. The rehearsal never reaches the OIDC exchange, which works only on GitHub.
+
+To rehearse the publish and install steps, use a local [Verdaccio](https://verdaccio.org) registry. It serves our
+packages only from what you publish to it (`.verdaccio/config.yml` does not proxy `@gentlemans-stack/*`) and fetches the
+rest from npmjs.
+
+1. In one terminal: `pnpm nx run source:local-registry`. It listens on port 4873 (the next free one if taken), keeps its
+   packages in `tmp/local-registry/` and empties them at each start. It does not change your npm or yarn settings.
+2. In a second terminal, point npm and pnpm at it with throwaway settings, so your own `~/.npmrc` and its tokens are never
+   read:
+
+   ```bash
+   export REHEARSAL="$(mktemp -d)" && : > "$REHEARSAL/globalrc"
+   export npm_config_userconfig="$REHEARSAL/npmrc" npm_config_globalconfig="$REHEARSAL/globalrc" npm_config_cache="$REHEARSAL/cache"
+   export npm_config_registry=http://localhost:4873/ pnpm_config_registry=http://localhost:4873/ pnpm_config_store_dir="$REHEARSAL/store"
+   npm adduser --auth-type=legacy   # any name and password; the account lives in tmp/local-registry/
+   npm config get registry          # must print http://localhost:4873/ before you publish anything
+   ```
+
+3. Give it `brand-assets`, which npm already has and `mobile-app` asks for at the plugin's version: run
+   `pnpm nx run brand-assets:build`, copy `tools/brand-assets/dist-npm` to `$REHEARSAL`, and there run `npm publish --tag next`
+   once with the version npm has (`1.2.0`) and once with the candidate (`npm pkg set version=<v>`). Without the older version,
+   `first-publish` counts it as new and stops, because it has its own build.
+4. `node scripts/release/first-publish.mjs --version 1.3.0-rc.0 --publish`, then run it again: the second run publishes nothing.
+5. Install from the registry in an empty folder outside the repo, and generate a project with the installed
+   `@gentlemans-stack/nx-plugin`.
+6. Stop the registry, then delete `$REHEARSAL` and `tmp/local-registry/`.
+
+Never run `first-publish --trust` in a rehearsal: trusted publishing exists only on npmjs.com.
 
 A package version in `package.json` can be ahead of what npm has: lockstep bumps every package, and only packages with an
 entry are published. If package A is published and depends on package B, give B an entry too, even "Version bump only", so the
@@ -217,7 +253,8 @@ shows the same image on a non-Google host; it is an example only, not a supporte
 
 ### Using the kit in another project
 
-The files that make up the kit are `.github/actions/` and the three `_*.yml` workflows. In a project synced from the stack,
+Copying kit paths with `sync-from-stack` is deprecated from 1.3.0; the README's "Starting a product" has the replacement table. The
+files that make up the kit are `.github/actions/` and the three `_*.yml` workflows. In a project synced from the stack,
 add them to `stack-sync.json` `paths`, then write your own `ci.yml`, `security.yml` and `docs.yml` callers (copy the
 stack's as a starting point), and keep `dependabot.yml` project-owned. The reusable pieces take the Nx project as an input
 (`e2e-project`, `app`), and `init-project.mjs` renames `todo-ui` in every workflow when it renames the app. The e2e job

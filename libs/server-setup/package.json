@@ -1,7 +1,8 @@
 {
   "name": "@gentlemans-stack/server-setup",
-  "version": "1.2.0",
-  "private": true,
+  "version": "1.3.0",
+  "private": false,
+  "description": "Create a Hono and oRPC service server with OpenAPI docs, health checks and graceful shutdown",
   "exports": {
     ".": {
       "types": "./src/index.ts",
@@ -59,8 +60,5 @@
   "devDependencies": {
     "@types/node": "catalog:",
     "vitest": "catalog:"
-  },
-  "nx": {
-    "name": "server-setup"
   }
 }

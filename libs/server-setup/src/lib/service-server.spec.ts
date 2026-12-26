@@ -1,4 +1,6 @@
+import { AppError } from "@gentlemans-stack/app-errors";
 import type { CacheStore } from "@gentlemans-stack/cache/cache-store";
+import { authenticationContractErrors } from "@gentlemans-stack/contract-kit/errors";
 import type { RateLimiter } from "@gentlemans-stack/rate-limit/rate-limit-provider";
 import { os } from "@orpc/server";
 import { describe, expect, it, vi } from "vitest";
@@ -72,6 +74,62 @@ const authDocument = () => ({
 const echoHandler = vi.fn(async (request: Request) =>
 	Response.json({ body: request.method === "POST" ? await request.text() : null, method: request.method, url: request.url })
 );
+
+const COMPONENT_REF = /#\/components\/schemas\/(?<name>\w+)/gu;
+const ICON_LINK = /<link rel="icon" href="(?<href>[^"]*)" \/>/u;
+const SVG_DATA_URI = /^data:image\/svg\+xml/u;
+
+const docsIcon = async (favicon?: string) => {
+	const app = serviceServerApp(router, { ...serviceOptions, favicon });
+	const html = await (await app.fetch(new Request("http://localhost/docs"))).text();
+	return ICON_LINK.exec(html)?.groups?.href;
+};
+
+describe("the /docs favicon", () => {
+	it("is the stack's icon by default", async () => {
+		expect(await docsIcon()).toMatch(SVG_DATA_URI);
+	});
+
+	it("is the product's own when given", async () => {
+		expect(await docsIcon("https://example.com/icon.png")).toBe("https://example.com/icon.png");
+	});
+
+	it("cannot break out of the attribute", async () => {
+		expect(await docsIcon('/a.png?x=1&y="><script>')).toBe("/a.png?x=1&amp;y=&quot;>&lt;script>");
+	});
+});
+
+describe("a product's own unauthorized cause", () => {
+	const guarded = base.router({
+		report: base
+			.errors(authenticationContractErrors)
+			.route({ method: "GET", path: "/report" })
+			.handler(() => {
+				throw new AppError("USER_UNAUTHORIZED", { cause: "plan_limit" });
+			}),
+	});
+	const logger = { error: vi.fn(), info: vi.fn(), setContext: vi.fn(), warn: vi.fn() };
+	const app = createOrpcServer(guarded, { apiUrl: "/api", commonSchemas: {}, serviceName: "test", serviceVersion: "0" });
+
+	it("reaches the client through the contract", async () => {
+		const { response } = await app.openAPIHandler.handle(new Request("http://localhost/api/report"), {
+			context: { logger } as unknown as RequestContext,
+			prefix: "/api",
+		});
+
+		expect(response?.status).toBe(403);
+		expect(await response?.json()).toMatchObject({ code: "USER_UNAUTHORIZED", data: { cause: "plan_limit" } });
+	});
+
+	it("leaves no reference to a missing schema in the OpenAPI document", async () => {
+		const spec = (await app.openApiSpec) as { components?: { schemas?: Record<string, unknown> } };
+		const text = JSON.stringify(spec);
+		const referenced = [...text.matchAll(COMPONENT_REF)].map((match) => match.groups?.name ?? "");
+
+		expect(Object.keys(spec.components?.schemas ?? {})).toEqual(expect.arrayContaining(referenced));
+		expect(text).not.toContain("UnauthorizedReason");
+	});
+});
 
 describe("serviceServerApp without mounts", () => {
 	it("serves the oRPC spec exactly as createOrpcServer generates it", async () => {

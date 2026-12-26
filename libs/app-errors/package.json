@@ -1,7 +1,8 @@
 {
   "name": "@gentlemans-stack/app-errors",
-  "version": "1.2.0",
-  "private": true,
+  "version": "1.3.0",
+  "private": false,
+  "description": "The public error model for oRPC services: typed errors, normalization and safe diagnostics",
   "exports": {
     ".": {
       "types": "./src/index.ts",
@@ -21,8 +22,5 @@
     "@types/node": "catalog:",
     "mongodb": "catalog:",
     "vitest": "catalog:"
-  },
-  "nx": {
-    "name": "app-errors"
   }
 }

@@ -19,8 +19,7 @@
       "type": "string"
     },
     "orgId": {
-      "default": "com.gentlemansstack",
-      "description": "Reverse-domain organization used for the Android applicationId and iOS bundle id.",
+      "description": "Reverse-domain organization used for the Android applicationId and iOS bundle id. Defaults to \"orgId\" in gentlemans-stack.config.json.",
       "pattern": "^[a-z][a-z0-9]*(\\.[a-z][a-z0-9]*)+$",
       "type": "string"
     },

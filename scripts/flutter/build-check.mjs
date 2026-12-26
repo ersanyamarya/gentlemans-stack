@@ -5,7 +5,7 @@
  *
  * Used by: the `build-check` target of every generated Flutter app.
  */
-import { DEFAULT_APP, parseApp } from "./lib/app.mjs";
+import { APP_ARGUMENT, parseApp } from "./lib/app.mjs";
 import { run, step } from "./lib/devices.mjs";
 
 const HELP = {
@@ -13,7 +13,7 @@ const HELP = {
 		"Debug build of every platform a Flutter app has: Android APK, iOS without codesigning, macOS and web. Stops at the first failure.",
 	options: [
 		{ description: "Show this help message.", flag: "--help, -h" },
-		{ description: `Flutter app under apps/ (default: ${DEFAULT_APP}).`, flag: "[app]" },
+		{ description: APP_ARGUMENT, flag: "[app]" },
 		{ description: "Print the commands without running them.", flag: "--dry-run" },
 	],
 	usage: "node scripts/flutter/build-check.mjs [app] [--dry-run]",

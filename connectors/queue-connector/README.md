@@ -2,6 +2,40 @@
 
 Background jobs on Redis through BullMQ. No other package imports BullMQ.
 
+## Install
+
+```bash
+pnpm add @gentlemans-stack/queue-connector @opentelemetry/api bullmq evlog ioredis zod
+```
+
+Required peers: `@opentelemetry/api` ^1.10.0, `bullmq` ^6.9.1, `evlog` ^2.41.0 (a peer of `connector-factory`), `ioredis` ^6.2.0 and `zod` ^4.6.7.
+
+The stack packages are released together; upgrade them together.
+
+## Example
+
+```ts
+import { createQueueConnector } from "@gentlemans-stack/queue-connector";
+import { log } from "evlog";
+import { z } from "zod";
+
+const queues = createQueueConnector(log, { prefix: "my-service", uri: "redis://localhost:6379" });
+await queues.connect();
+
+const emails = queues.getConnection().createQueue({
+	attempts: 3,
+	backoffMs: 1000,
+	name: "emails",
+	schema: z.object({ to: z.string() }),
+});
+
+await emails.add({ to: "ada@example.com" });
+emails.process(
+	async (data) => console.log("sending to", data.to),
+	(failure) => console.error(failure.error)
+);
+```
+
 ## API
 
 `createQueueConnector(logger, { name, prefix, uri })`. After `connect()`, `getConnection().createQueue(definition)` returns:
@@ -26,7 +60,7 @@ Background jobs on Redis through BullMQ. No other package imports BullMQ.
 - The user needs `+info` besides the usual commands, or `connect()` fails.
 - Redis must not evict keys (`maxmemory-policy noeviction`, the default), or jobs are lost.
 
-## Commands
+## Contributor commands
 
 - `pnpm nx typecheck queue-connector`
 - `pnpm nx test queue-connector`

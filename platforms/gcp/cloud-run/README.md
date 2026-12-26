@@ -1,9 +1,18 @@
 # platforms/gcp/cloud-run
 
-Deploy a stack service to Google Cloud Run. Bash scripts around `gcloud`, run from a checkout; this is not an Nx project
-and not a pnpm package (no `package.json`), so it has no build, no tests and nothing imports it. The core stays
-cloud-free: images are built by the core `docker:build` Nx target (`scripts/docker/build-docker-image.mjs`), and these scripts only
-log in to Artifact Registry, push, and deploy.
+Deploy a stack service to Google Cloud Run. Bash scripts around `gcloud`, published as `@gentlemans-stack/cloud-run`. Nothing in
+the core imports them. The core stays cloud-free: images are built by the core `docker:build` Nx target
+(`scripts/docker/build-docker-image.mjs`), and these scripts only log in to Artifact Registry, push, and deploy.
+
+## Install
+
+```bash
+pnpm add -D @gentlemans-stack/cloud-run
+```
+
+The stack packages are released together; upgrade them together.
+
+Install `gcloud` and sign in to the project, and run Docker. The scripts also need `node`, `pnpm` and `python3`.
 
 | File | Purpose |
 | --- | --- |
@@ -12,6 +21,12 @@ log in to Artifact Registry, push, and deploy.
 | `cleanup-gcp.sh` | Audit, and with explicit flags apply, Artifact Registry and Secret Manager cleanup |
 | `artifact-registry-cleanup-policy.json` | Policy applied on each deploy: delete untagged images older than seven days |
 | `lib.sh` | Logging, required-setting checks, the `--dry-run` wrappers (sourced by the three scripts) |
+
+## API
+
+Installed from npm, `@gentlemans-stack/cloud-run` adds three bins: `deploy-cloud-run`, `deploy-gcp` and `cleanup-gcp`. They take
+the options of the scripts of the same name below, and work on the project they are run in: the nearest folder with
+`pnpm-workspace.yaml`, or `REPO_ROOT`.
 
 ## Settings
 
@@ -27,7 +42,7 @@ anywhere.
 | `RUNTIME_SERVICE_ACCOUNT` | deploy | Runtime identity (default `<service>-runtime@<PROJECT_ID>.iam.gserviceaccount.com`, created if missing) |
 | `SERVICE_CONFIG` | deploy | Path to the service config (default `services/<service>/cloud-run.config.sh`, then `apps/<service>/...`) |
 | `ENV_FILE` | deploy | Local file with secret sources (default `<repo>/.env`) |
-| `REPO_ROOT` | deploy | Workspace root (default three levels above the script) |
+| `REPO_ROOT` | deploy | Workspace root (default: the nearest folder at or above the current one with `pnpm-workspace.yaml`) |
 | `IMAGE_TAG` | deploy | Tag to deploy (default `latest`); any other value, such as a commit SHA, is also put on the built image |
 | `SECRET_NAMES` | cleanup | Space-separated secrets to inspect (or repeat `--secret`); none means secret versions are skipped |
 | `DRY_RUN` | all | `true` is the same as `--dry-run` |
@@ -36,14 +51,19 @@ anywhere.
 
 ## Usage
 
+With the package installed, run the bins with `pnpm exec`:
+
 ```bash
 export PROJECT_ID=my-project REGION=us-central1 REPOSITORY=main-registry
-platforms/gcp/cloud-run/deploy-cloud-run.sh --dry-run todo-service   # print the gcloud/docker/pnpm commands
-platforms/gcp/cloud-run/deploy-cloud-run.sh todo-service             # build, push, deploy
-platforms/gcp/cloud-run/deploy-gcp.sh --all --service todo-service
-platforms/gcp/cloud-run/cleanup-gcp.sh                               # report only
-platforms/gcp/cloud-run/cleanup-gcp.sh --apply --delete-untagged-images
+pnpm exec deploy-cloud-run --dry-run todo-service   # print the gcloud/docker/pnpm commands
+pnpm exec deploy-cloud-run todo-service             # build, push, deploy
+pnpm exec deploy-gcp --all --service todo-service
+pnpm exec cleanup-gcp                               # report only
+pnpm exec cleanup-gcp --apply --delete-untagged-images
 ```
+
+From a checkout, the same scripts are in `platforms/gcp/cloud-run/` (`deploy-cloud-run.sh`, `deploy-gcp.sh`, `cleanup-gcp.sh`).
+Run any script with `--help` for its options.
 
 `--dry-run` prints every mutating `gcloud` command and the `pnpm nx docker:build` call prefixed with `[dry-run]`, and skips
 read-only queries (secret existence, tag bindings); it assumes configured secrets already exist. In `cleanup-gcp.sh` the
@@ -156,7 +176,7 @@ done
 ```
 
 todo-service needs a running `iam-service` (`TODO_SERVICE_IAM_URL`). The stack has no Cloud Run config for it yet, so deploy
-it yourself first ([backlog](../../../docs/backlog.md)).
+it yourself first ([backlog](https://github.com/ersanyamarya/gentlemans-stack/blob/main/docs/backlog.md)).
 
 Then set the repository variable `CLOUD_RUN_DEPLOY_ENABLED` to `true` (the workflow skips its job otherwise), and in GitHub, under Settings, Environments, create `production` with yourself as a required reviewer and deployment
 branch `main`. Add these environment variables (none is a credential):

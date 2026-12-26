@@ -1,6 +1,6 @@
 {
   "name": "@gentlemans-stack/source",
-  "version": "1.2.0",
+  "version": "1.3.0",
   "private": true,
   "license": "MIT",
   "scripts": {
@@ -11,7 +11,7 @@
     "check:layers": "fallow architecture --only-rules boundaries",
     "check:mutations": "node scripts/checks/check-mutations.mjs",
     "check:scripts-doc": "node scripts/checks/scripts-doc.mjs",
-    "clean": "pnpm nx reset && rimraf -g \"{libs,connectors,domains,services,apps,ui-libs,tools}/*/{dist,out-tsc,coverage}\" \"platforms/*/*/{dist,out-tsc,coverage}\"",
+    "clean": "pnpm nx reset && rimraf -g \"{libs,connectors,domains,services,apps,ui-libs,tools}/*/{dist,dist-npm,out-tsc,coverage}\" \"platforms/*/*/{dist,dist-npm,out-tsc,coverage}\" \"models/*/dist-npm\"",
     "clean:install": "rimraf node_modules pnpm-lock.yaml && pnpm install",
     "docs:build": "pnpm nx run docs:build",
     "docs:check-links": "pnpm docs:build && node scripts/checks/check-built-links.mjs",
@@ -35,6 +35,7 @@
     "@babel/preset-react": "catalog:",
     "@better-auth/passkey": "catalog:",
     "@biomejs/biome": "catalog:",
+    "@gentlemans-stack/biome-config": "workspace:*",
     "@hono/node-server": "catalog:",
     "@inlang/paraglide-js": "catalog:",
     "@modelcontextprotocol/sdk": "catalog:",
@@ -146,11 +147,27 @@
     "tw-animate-css": "catalog:",
     "typescript": "catalog:",
     "ultracite": "catalog:",
+    "verdaccio": "catalog:",
     "vite": "catalog:",
     "vitest": "catalog:",
     "wawoff2": "catalog:",
     "web-vitals": "catalog:",
     "zod": "catalog:"
   },
-  "packageManager": "pnpm@12.30.1"
+  "packageManager": "pnpm@12.30.1",
+  "nx": {
+    "includedScripts": [],
+    "name": "source",
+    "targets": {
+      "local-registry": {
+        "executor": "@nx/js:verdaccio",
+        "options": {
+          "config": ".verdaccio/config.yml",
+          "location": "none",
+          "port": 4873,
+          "storage": "tmp/local-registry/storage"
+        }
+      }
+    }
+  }
 }

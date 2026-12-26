@@ -1,7 +1,8 @@
 {
   "name": "@gentlemans-stack/queue-connector",
-  "version": "1.2.0",
-  "private": true,
+  "version": "1.3.0",
+  "private": false,
+  "description": "BullMQ queues and workers on Redis",
   "type": "module",
   "exports": {
     ".": {
@@ -23,8 +24,5 @@
   "devDependencies": {
     "@types/node": "catalog:",
     "vitest": "catalog:"
-  },
-  "nx": {
-    "name": "queue-connector"
   }
 }

@@ -5,6 +5,11 @@ const {
 	createNodeLibraryTsConfig,
 	createProjectTsConfig,
 	createVitestSpecTsConfig,
+	addRootDevDependencies,
+	ensureCatalogFor,
+	ensureWorkspaceRoot,
+	getProjectScope,
+	stackDependency,
 	writeJson,
 } = require("../shared/generator-utils");
 
@@ -23,13 +28,13 @@ const testFilePatterns = [
 	"src/**/*.spec.jsx",
 ];
 
-const createPackageJson = (projectName) => ({
+const createPackageJson = ({ projectName, scope, testSupport }) => ({
 	dependencies: {
 		evlog: "catalog:",
 		mongoose: "catalog:",
 	},
 	devDependencies: {
-		"@gentlemans-stack/test-support": "workspace:*",
+		"@gentlemans-stack/test-support": testSupport,
 		"mongodb-memory-server": "catalog:",
 		vitest: "catalog:",
 	},
@@ -38,7 +43,7 @@ const createPackageJson = (projectName) => ({
 		"./package.json": "./package.json",
 	},
 	main: "./src/index.ts",
-	name: `@gentlemans-stack/${projectName}`,
+	name: `${scope}/${projectName}`,
 	nx: { name: projectName },
 	private: true,
 	types: "./src/index.ts",
@@ -151,7 +156,7 @@ describe("create${className}DomainRepository", () => {
 });
 `;
 
-const createReadme = (projectName, resourceName, className) => `# @gentlemans-stack/${projectName}
+const createReadme = (scope, projectName, resourceName, className) => `# ${scope}/${projectName}
 
 Mongoose persistence boundary for **${resourceName}**.
 
@@ -184,8 +189,13 @@ async function domainGenerator(tree, options) {
 	const collectionName = options.collection ?? `${resourceName}s`;
 
 	assertProjectRootAvailable(tree, projectRoot);
+	ensureWorkspaceRoot(tree, "domains");
+	const scope = getProjectScope(tree);
+	const testSupport = stackDependency(tree, "@gentlemans-stack/test-support");
 
-	writeJson(tree, `${projectRoot}/package.json`, createPackageJson(projectName));
+	writeJson(tree, `${projectRoot}/package.json`, createPackageJson({ projectName, scope, testSupport: testSupport.range }));
+	ensureCatalogFor(tree, `${projectRoot}/package.json`);
+	addRootDevDependencies(tree, ["@vitest/coverage-v8", "vitest"]);
 	writeJson(
 		tree,
 		`${projectRoot}/tsconfig.json`,
@@ -196,7 +206,7 @@ async function domainGenerator(tree, options) {
 		`${projectRoot}/tsconfig.lib.json`,
 		createNodeLibraryTsConfig({
 			exclude: testFilePatterns,
-			references: [{ path: "../../libs/test-support/tsconfig.lib.json" }],
+			references: testSupport.references,
 		})
 	);
 	writeJson(
@@ -215,7 +225,7 @@ async function domainGenerator(tree, options) {
 	tree.write(`${projectRoot}/src/${resourceName}.schema.ts`, createSchema(resourceName, className, propertyName, collectionName));
 	tree.write(`${projectRoot}/src/${resourceName}.repository.ts`, createRepository(resourceName, className));
 	tree.write(`${projectRoot}/src/${resourceName}.repository.spec.ts`, createSpec(resourceName, className, projectName));
-	tree.write(`${projectRoot}/README.md`, createReadme(projectName, resourceName, className));
+	tree.write(`${projectRoot}/README.md`, createReadme(scope, projectName, resourceName, className));
 
 	addRootTypeScriptReference(tree, projectRoot);
 	await formatFiles(tree);
