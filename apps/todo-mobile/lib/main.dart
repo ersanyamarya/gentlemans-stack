@@ -5,10 +5,13 @@ import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:todo_mobile/app.dart';
 import 'package:todo_mobile/core/auth/api_clients.dart';
 import 'package:todo_mobile/core/auth/auth_controller.dart';
+import 'package:todo_mobile/core/auth/sign_in/active.dart';
+import 'package:todo_mobile/core/auth/sign_in/sign_in_method.dart';
 import 'package:todo_mobile/core/auth/token_store.dart';
 import 'package:todo_mobile/core/config/api_config.dart';
 import 'package:todo_mobile/core/logging/app_logger.dart';
 import 'package:todo_mobile/core/router/app_router.dart';
+import 'package:todo_mobile/features/auth/setup_required_app.dart';
 
 Future<void> main() async {
   // First, so every bootstrap step below can log.
@@ -28,16 +31,31 @@ Future<void> main() async {
   // app calls the local services (see ApiConfig).
   await dotenv.load(fileName: ApiConfig.envFile, isOptional: true);
 
+  final config = ApiConfig.fromEnvironment();
   final store = SecureTokenStore();
   // The clients report a rejected token to the controller, which needs the
   // clients: bind it late.
   late final AuthController auth;
   final clients = ApiClients(
-    config: ApiConfig.fromEnvironment(),
+    config: config,
     onUnauthorized: () => auth.expire(),
     store: store,
   );
-  auth = AuthController(iam: clients.iam, store: store);
+  auth = AuthController(
+    iam: clients.iam,
+    method: createSignInMethod(clients: clients, config: config),
+    store: store,
+  );
+
+  // The sign-in method starts before anything reads the session. When it
+  // cannot run in this build, the app says why instead of failing later.
+  try {
+    await auth.initialize();
+  } on AuthFailure catch (error) {
+    appLog.severe('The sign-in method cannot start');
+    runApp(SetupRequiredApp(message: error.message));
+    return;
+  }
 
   // The router shows the splash until restore() settles the session.
   unawaited(auth.restore());

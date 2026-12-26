@@ -1,5 +1,6 @@
 import { AppError } from "@gentlemans-stack/app-errors";
-import type { IamSessionClaims, Principal } from "@gentlemans-stack/auth";
+import type { Principal } from "@gentlemans-stack/auth";
+import type { IamSessionClaims } from "@gentlemans-stack/auth-iam";
 import { createMetrics } from "@gentlemans-stack/observability";
 import { os } from "@orpc/server";
 import type { IamAuth } from "./auth";
@@ -81,7 +82,12 @@ export const createSessionMiddleware = <TContext extends SessionMiddlewareContex
 		}
 
 		const principal: Principal<IamSessionClaims> = {
-			claims: { email: user.email, image: user.image ?? undefined, name: user.name ?? undefined },
+			claims: {
+				email: user.email,
+				emailVerified: user.emailVerified === true,
+				image: user.image ?? undefined,
+				name: user.name ?? undefined,
+			},
 			id: user.id,
 			roles: toRoles(user.role),
 		};

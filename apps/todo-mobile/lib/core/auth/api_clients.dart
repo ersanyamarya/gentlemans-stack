@@ -34,10 +34,16 @@ class ApiClients {
       return client;
     }
 
-    iam = IamApi(dio(config.iamBaseUrl));
+    iamDio = dio(config.iamBaseUrl);
+    iam = IamApi(iamDio);
     todo = TodoApi(dio(config.todoBaseUrl));
   }
 
   late final IamApi iam;
+
+  /// The IAM client's Dio, for the calls the generated client does not cover
+  /// (the Firebase sign-in endpoints). It carries the same auth interceptor.
+  late final Dio iamDio;
+
   late final TodoApi todo;
 }

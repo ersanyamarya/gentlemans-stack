@@ -1,15 +1,15 @@
 import { isAppError } from "@gentlemans-stack/app-errors";
+import { createAuthProviderChain } from "@gentlemans-stack/auth";
 import { describe, expect, it, vi } from "vitest";
 import type { IamSessionFetch, IamSessionLogger, IamSessionResponse } from "./iam-session-auth-provider";
 import { createIamSessionAuthProvider } from "./iam-session-auth-provider";
-import { createAuthProviderChain } from "./provider-chain";
 
 const URL = "http://iam.test/api/auth/get-session";
 // Services ask for a fresh read: Better Auth's signed cookie cache would delay a ban or revocation.
 const SESSION_URL = `${URL}?disableCookieCache=true`;
 const COOKIE = "better-auth.session_token=cookie-secret-123";
 const BEARER = "bearer-secret-456";
-const USER = { email: "ada@example.com", id: "user-1", image: null, name: "Ada", role: "admin" };
+const USER = { email: "ada@example.com", emailVerified: true, id: "user-1", image: null, name: "Ada", role: "admin" };
 
 const createLogger = () => ({
 	error: vi.fn<IamSessionLogger["error"]>(),
@@ -90,10 +90,18 @@ describe("createIamSessionAuthProvider", () => {
 		const principal = await createProvider(createFetch()).verifyToken(COOKIE, createRequest({ cookie: COOKIE }));
 
 		expect(principal).toEqual({
-			claims: { email: "ada@example.com", image: undefined, name: "Ada" },
+			claims: { email: "ada@example.com", emailVerified: true, image: undefined, name: "Ada" },
 			id: "user-1",
 			roles: ["admin"],
 		});
+	});
+
+	it("reports an unverified address as unverified", async () => {
+		const fetch = createFetch(respond(200, { session: {}, user: { ...USER, emailVerified: false } }));
+
+		const principal = await createProvider(fetch).verifyToken(COOKIE, createRequest({ cookie: COOKIE }));
+
+		expect(principal?.claims).toMatchObject({ emailVerified: false });
 	});
 
 	it.each([

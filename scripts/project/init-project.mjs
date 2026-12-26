@@ -3,7 +3,7 @@
 /**
  * Turn a fresh download of the stack into your own project.
  *
- * Renames the scope, slug, display name, bundle id and repo URLs, renames the two example apps (or drops them), installs,
+ * Keeps one sign-in method, Better Auth or Firebase, and removes the other (scripts/project/lib/identity.mjs). Renames the scope, slug, display name, bundle id and repo URLs, renames the two example apps (or drops them), installs,
  * formats and runs `git init`. It prompts for anything not given as a flag. For standalone projects only: renaming the scope ends
  * `sync-from-stack` updates.
  *
@@ -18,12 +18,15 @@ import { basename, dirname, join, resolve } from "node:path";
 import { createInterface } from "node:readline/promises";
 import { fileURLToPath } from "node:url";
 import { isHelpRequested, printHelp } from "../lib/help.mjs";
+import { applyIdentity, DEFAULT_IDENTITY, IDENTITIES, identityPlan } from "./lib/identity.mjs";
+import { dropUnusedDependencies } from "./lib/unused-dependencies.mjs";
 
 const HELP = {
 	description:
 		"Turn a fresh download of the stack into your own project. Prompts for anything not given as a flag. Standalone projects only: renaming the scope ends sync-from-stack updates.",
 	options: [
 		{ description: "Show this help message.", flag: "--help, -h" },
+		{ description: "Sign-in: better-auth (default) or firebase. The other one is removed.", flag: "--identity <i>" },
 		{ description: "kebab-case project slug (default: the folder name).", flag: "--slug <s>" },
 		{ description: "npm scope without @ (default: the slug).", flag: "--scope <s>" },
 		{ description: "Display name (default: Title Case of the slug).", flag: "--name <n>" },
@@ -39,7 +42,8 @@ const HELP = {
 		{ description: "Print the plan and write nothing.", flag: "--dry-run" },
 		{ description: "Project root (default: the folder this script lives in).", flag: "--root <dir>" },
 	],
-	usage: "node scripts/project/init-project.mjs [--slug <s>] [--scope <s>] [--name <n>] [--org-id <id>] [--repo <o/n>] [--yes]",
+	usage:
+		"node scripts/project/init-project.mjs [--slug <s>] [--scope <s>] [--name <n>] [--org-id <id>] [--repo <o/n>] [--identity <i>] [--yes]",
 };
 
 const args = process.argv.slice(2);
@@ -48,7 +52,14 @@ if (isHelpRequested(args)) {
 	process.exit(0);
 }
 
-const flag = (option) => (args.includes(option) ? args[args.indexOf(option) + 1] : undefined);
+// `--flag value` and `--flag=value`.
+const flag = (option) => {
+	const joined = args.find((arg) => arg.startsWith(`${option}=`));
+	if (joined) {
+		return joined.slice(option.length + 1);
+	}
+	return args.includes(option) ? args[args.indexOf(option) + 1] : undefined;
+};
 const has = (option) => args.includes(option);
 const root = resolve(flag("--root") ?? join(dirname(fileURLToPath(import.meta.url)), "..", ".."));
 const dryRun = has("--dry-run");
@@ -71,6 +82,9 @@ const EXAMPLE_E2E_PASSWORD = /\s*`E2E_PASSWORD`\n[\s\S]*?#tests\)\./u;
 const EXAMPLE_PROVIDER = /; the todo-service README shows[\s\S]*?README\.md\)\)/u;
 const EXAMPLE_LAYOUT = /: todo, /gu;
 const EXAMPLE_LINK = /\[(?<app>apps\/todo-[a-z]+)\]\(\.\.\/apps\/todo-[a-z]+\/README\.md[^)]*\)/gu;
+// A Firebase project's CI already passes its inputs and has no budgets job.
+const VERIFY_WITHOUT_INPUTS = /(?<uses>uses: \.\/\.github\/workflows\/_verify\.yml\n)(?! {4}with:)/u;
+const BUDGETS_JOB = /\n {2}budgets:\n(?: {4}.*\n)+/u;
 const EXAMPLE_README_LINES = [
 	"pnpm nx serve todo-service",
 	"pnpm nx dev todo-ui",
@@ -88,11 +102,14 @@ const README_CREDIT = /^[^\n]* is made by \[?Sanyam Arya[^\n]*\n\n?/mu;
 const DOCS_SITE_ADDRESS = /^The static site at [^\n]*apps\/docs[^\n]*\n/mu;
 const BACKLOG_SITE_LINK = / See \[apps\/docs\][^\n]*?\)\.?/u;
 const TEMPLATE_SITE_SENTENCE = / Front matter belongs only on a page listed in `apps\/docs\/site-pages\.json`\./u;
-const PATCH_PATH = /patches\/[^\s'"]+/u;
 const NON_WORD = /[^A-Za-z0-9]+(?<letter>.)?/gu;
 const MAX_BUFFER = 268_435_456;
 // Never rewritten: this script (its rule table holds the old names) and the skill that wraps it.
-const SKIP_FILES = [/^scripts\/project\/init-project\.mjs$/u, /^\.claude\/skills\/setup-project\//u, /^\.trail\/cache\//u];
+const SKIP_FILES = [
+	/^scripts\/project\/(?:init-project|lib\/identity)\.mjs$/u,
+	/^\.claude\/skills\/setup-project\//u,
+	/^\.trail\/cache\//u,
+];
 const SKIP_DIRS = new Set([".git", ".nx", "node_modules", "dist", ".dart_tool", "coverage", "out-tsc", "test-results"]);
 
 const fail = (message) => {
@@ -148,6 +165,7 @@ const name = await answer(
 );
 const orgId = await answer("--org-id", "Bundle id prefix", `com.${slug.replaceAll("-", "")}`);
 const repo = await answer("--repo", "GitHub owner/name ('none' to skip)", "none");
+const identity = await answer("--identity", `Sign-in (${IDENTITIES.join(" or ")})`, DEFAULT_IDENTITY);
 rl?.close();
 
 if (!KEBAB.test(scope)) {
@@ -158,6 +176,9 @@ if (!ORG_ID.test(orgId)) {
 }
 if (repo !== "none" && !REPO.test(repo)) {
 	fail(`--repo must be owner/name or none, got "${repo}".`);
+}
+if (!IDENTITIES.includes(identity)) {
+	fail(`--identity must be ${IDENTITIES.join(" or ")}, got "${identity}".`);
 }
 if (scope === oldScope && !dropExample) {
 	fail(`The scope is already "${scope}"; nothing to rename.`);
@@ -197,6 +218,18 @@ const listFiles = () => {
 const isRegularFile = (path) => existsSync(join(root, path)) && lstatSync(join(root, path)).isFile();
 const eligible = () => listFiles().filter((file) => !SKIP_FILES.some((re) => re.test(file)) && isRegularFile(file));
 
+// Checked before anything is written, the git history included.
+const plan = identityPlan(identity);
+try {
+	applyIdentity({ plan, root, write: false });
+} catch (error) {
+	fail(error.message);
+}
+// Tests and checks of the stack itself, which a project made from it cannot pass.
+const STACK_FILES = [".github/workflows/identity.yml", "scripts/checks/check-identity.mjs", "scripts/project/identity.test.mjs"];
+const isRemovedForIdentity = (file) =>
+	STACK_FILES.includes(file) || plan.paths.some((path) => file === path || file.startsWith(`${path}/`));
+
 const DOCS_DIR = "apps/docs";
 const DOCS_FILES = [
 	"scripts/checks/serve-static.mjs",
@@ -207,7 +240,7 @@ const DOCS_FILES = [
 ];
 
 const hasMobile = existsSync(join(root, "apps/todo-mobile"));
-const hasWeb = existsSync(join(root, "apps/todo-ui"));
+const hasWeb = existsSync(join(root, "apps/todo-ui")) && !plan.paths.includes("apps/todo-ui");
 const renameMobile = hasMobile && !dropExample && !skipMobile;
 const webName = `${slug}-web-app`;
 const mobileName = `${slug}-mobile`;
@@ -314,7 +347,9 @@ const scan = () => {
 	const exampleRefs = [];
 	const docsRefs = [];
 	const docsRemoved = (file) => file.startsWith(`${DOCS_DIR}/`) || DOCS_FILES.includes(file);
-	for (const file of eligible().filter((f) => !(docsRemoved(f) || exampleDirs.some((dir) => f.startsWith(`${dir}/`))))) {
+	for (const file of eligible().filter(
+		(f) => !(docsRemoved(f) || isRemovedForIdentity(f) || exampleDirs.some((dir) => f.startsWith(`${dir}/`)))
+	)) {
 		const buffer = readFileSync(join(root, file));
 		if (buffer.includes(0)) {
 			continue;
@@ -393,21 +428,25 @@ const editText = (path, edit) => {
 	return true;
 };
 
+/** Editor launch entries that start a project which is gone. */
+const dropLaunchers = (names) => {
+	for (const path of [".claude/launch.json", ".vscode/launch.json"]) {
+		editText(path, (text) => {
+			const launch = JSON.parse(text);
+			const kept = launch.configurations.filter((entry) => !names.some((target) => JSON.stringify(entry).includes(target)));
+			return kept.length === launch.configurations.length
+				? text
+				: `${JSON.stringify({ ...launch, configurations: kept }, null, 2)}\n`;
+		});
+	}
+};
+
 const removeDocsSite = () => {
 	if (!existsSync(join(root, DOCS_DIR))) {
-		return { deleted: [], edited: [] };
+		return { candidates: [], deleted: [], edited: [] };
 	}
 	const docsPackage = readJson(`${DOCS_DIR}/package.json`);
-	const candidates = new Set([...Object.keys(docsPackage.dependencies ?? {}), ...Object.keys(docsPackage.devDependencies ?? {})]);
-	const others = listFiles()
-		.filter(
-			(f) => f !== "package.json" && f.endsWith("/package.json") && !f.startsWith(`${DOCS_DIR}/`) && !f.includes("node_modules")
-		)
-		.map((f) => readJson(f));
-	const usedElsewhere = (dep) =>
-		others.some((pkg) => [pkg.dependencies, pkg.devDependencies, pkg.peerDependencies].some((group) => group && dep in group));
-	const dropped = [...candidates].filter((dep) => !usedElsewhere(dep));
-
+	const candidates = [...Object.keys(docsPackage.dependencies ?? {}), ...Object.keys(docsPackage.devDependencies ?? {})];
 	const deleted = [DOCS_DIR, ...DOCS_FILES.filter((f) => existsSync(join(root, f)))];
 	for (const path of deleted) {
 		rmSync(join(root, path), { force: true, recursive: true });
@@ -423,36 +462,8 @@ const removeDocsSite = () => {
 		for (const key of Object.keys(pkg.scripts ?? {}).filter((script) => DOCS_SCRIPT.test(script))) {
 			delete pkg.scripts[key];
 		}
-		for (const group of [pkg.dependencies, pkg.devDependencies]) {
-			for (const dep of dropped) {
-				delete group?.[dep];
-			}
-		}
 		return `${JSON.stringify(pkg, null, 2)}\n`;
 	});
-	touch("pnpm-workspace.yaml", (text) => {
-		// `<dep>@<version>: patches/<file>` entries: an unused patch makes pnpm refuse to install, so the patch goes too.
-		const dropEntry = (line) =>
-			dropped.some(
-				(dep) =>
-					new RegExp(`^\\s+['"]?${escapeRegex(dep)}(@[^'":]*)?['"]?:\\s`, "u").test(line) ||
-					new RegExp(`^\\s*- ['"]?${escapeRegex(dep)}@`, "u").test(line)
-			);
-		for (const line of text.split("\n").filter((entry) => dropEntry(entry) && entry.includes("patches/"))) {
-			const patch = PATCH_PATH.exec(line)?.[0];
-			if (patch) {
-				rmSync(join(root, patch), { force: true });
-				deleted.push(patch);
-			}
-		}
-		return dropLines(text, dropEntry);
-	});
-	touch(".fallowrc.json", (text) =>
-		dropLines(text, (line) => dropped.some((dep) => line.trim() === `"${dep}",` || line.trim() === `"${dep}"`)).replace(
-			TRAILING_COMMA,
-			"$1"
-		)
-	);
 	touch("tsconfig.json", (text) => text.replace(TSCONFIG_DOCS_REF, "").replace(TRAILING_COMMA, "$1"));
 	touch("biome.jsonc", (text) => dropLines(text, (line) => line.includes('"!apps/docs/.source"')));
 	touch(".gitignore", (text) => {
@@ -468,6 +479,7 @@ const removeDocsSite = () => {
 		return [...lines.slice(0, start), ...lines.slice(end + 1)].join("\n");
 	});
 	touch("AGENTS.md", (text) => dropLines(text, (line) => line.startsWith("pnpm docs:build ")));
+	dropLaunchers(["apps/docs", "docs:dev"]);
 	touch("README.md", (text) => text.replace(README_SITE_SENTENCE, "").replace(README_SHARE_CARD, "").replace(README_CREDIT, ""));
 	touch("docs/DOC_TEMPLATE.md", (text) => text.replace(TEMPLATE_SITE_SENTENCE, ""));
 	touch("docs/backlog.md", (text) =>
@@ -488,11 +500,20 @@ const removeDocsSite = () => {
 	touch("docs/stack-tooling.md", (text) =>
 		dropSection(text, "## Docs").replace(", one image tool and Fumadocs.", " and one image tool.")
 	);
-	return { deleted, edited };
+	return { candidates, deleted, edited };
 };
 
 // ---- docs that describe the todo example, so docs-lint passes after --drop-example.
 const removeExampleDocs = () => {
+	// A Firebase project's CI runs the Flutter app's browser test, and the app goes with the example.
+	// Without the todo web app there is nothing to run end to end or to hold to a bundle budget.
+	editText(".github/workflows/ci.yml", (text) =>
+		text
+			.replace("e2e-web-project: todo-mobile", 'e2e-web-project: ""')
+			.replace(VERIFY_WITHOUT_INPUTS, '$<uses>    with:\n      e2e-project: ""\n')
+			.replace(BUDGETS_JOB, "")
+	);
+	editText(".github/workflows/deploy-cloud-run.yml", (text) => text.replace("default: todo-service", "default: iam-service"));
 	editText("README.md", (text) =>
 		dropLines(text, (line) => EXAMPLE_README_LINES.some((start) => line.startsWith(start)))
 			.replace(EXAMPLE_INTRO, "")
@@ -526,6 +547,7 @@ if (dryRun) {
 				dryRun: true,
 				exampleRefs: { count: exampleRefs.length, sample: exampleRefs.slice(0, 10) },
 				git: gitMode(),
+				identity: { name: identity, remove: plan.paths },
 				leftovers: { count: leftovers.length, sample: leftovers.slice(0, 10) },
 				replacements: Object.fromEntries([...counts].sort((a, b) => b[1] - a[1])),
 				rules: Object.fromEntries(rules),
@@ -551,14 +573,20 @@ if (git === "init" || git === "reset") {
 }
 step("Removing the stack's own docs site");
 const docsSite = removeDocsSite();
+step(`Keeping ${identity} sign-in`);
+const identityChanges = applyIdentity({ plan, root });
+for (const file of STACK_FILES) {
+	rmSync(join(root, file), { force: true });
+}
+const unused = dropUnusedDependencies({ candidates: [...docsSite.candidates, ...plan.candidates], files: listFiles(), root });
 if (!skipInstall) {
-	// The docs site's dependencies are gone, so the lockfile is out of sync and pnpm re-resolves: versions can differ from
+	// Removed dependencies leave the lockfile out of sync and pnpm re-resolves: versions can differ from
 	// the stack's lockfile (a pruned lockfile fails pnpm's patch-hash check, so it is not edited by hand).
 	step("pnpm install (first pass, the generators need it)");
 	if (run("pnpm", ["install", "--no-frozen-lockfile"]).status !== 0) {
 		fail("pnpm install failed; fix that, then run this script again.");
 	}
-	warnings.push("pnpm re-resolved after the docs site was removed, so some versions can differ from the stack's lockfile.");
+	warnings.push("pnpm re-resolved after dependencies were removed, so some versions can differ from the stack's lockfile.");
 }
 if (renameMobile) {
 	step(`Renaming the Flutter app to ${mobileName}`);
@@ -580,10 +608,18 @@ if (renameMobile) {
 		fail("mobile-app-rename failed; nothing else was changed. Fix it, or pass --skip-mobile.");
 	}
 }
+// Without the rename nothing else updates pubspec.lock after the identity's packages were removed.
+if (hasMobile && !(renameMobile || dropExample || skipInstall) && available("flutter")) {
+	run("flutter", ["pub", "get"], { cwd: join(root, "apps/todo-mobile") });
+}
 for (const dir of exampleDirs) {
 	rmSync(join(root, dir), { force: true, recursive: true });
 }
+if (identity === "firebase" || dropExample) {
+	dropLaunchers(["todo-ui"]);
+}
 if (dropExample) {
+	dropLaunchers(["todo-service"]);
 	removeExampleDocs();
 }
 
@@ -628,11 +664,12 @@ console.log(
 			changedFiles: changed.length,
 			checks: { docsLint, fix: fixed, typecheck },
 			docsSite: {
-				deleted: docsSite.deleted,
-				edited: docsSite.edited,
+				deleted: [...docsSite.deleted, ...unused.deleted],
+				edited: [...new Set([...docsSite.edited, ...unused.edited])],
 				refs: { count: docsRefs.length, sample: docsRefs.slice(0, 10) },
 			},
 			droppedExample: exampleDirs,
+			identity: { deleted: identityChanges.deleted, edited: identityChanges.edited, name: identity },
 			exampleRefs: { count: exampleRefs.length, sample: exampleRefs.slice(0, 10) },
 			leftovers: { count: leftovers.length, sample: leftovers.slice(0, 10) },
 			renamed: { count: renamed.length, sample: renamed.slice(0, 10) },
@@ -642,9 +679,24 @@ console.log(
 		2
 	)
 );
-console.log(`
-Next:
+const app = renameMobile ? mobileName : "todo-mobile";
+const FIREBASE_APP = dropExample
+	? ""
+	: `
+  pnpm nx run ${app}:run-web -- --dart-define=AUTH_EMULATOR=true
+Before real users, connect your Firebase project:
+  cd apps/${app} && flutterfire configure --project=<your-project-id> --platforms=android,ios,web`;
+const NEXT = {
+	"better-auth": `
   cp .env.example .env     # set IAM_SERVICE_AUTH_SECRET to a random string of at least 32 characters
   pnpm infra:up
-  pnpm nx serve iam-service   # then todo-service, then: pnpm nx dev ${dropExample ? "<your-web-app>" : webName}
+  pnpm nx serve iam-service   # then todo-service, then: pnpm nx dev ${dropExample ? "<your-web-app>" : webName}`,
+	firebase: `
+  cp .env.example .env     # set IAM_SERVICE_AUTH_SECRET to a random string of at least 32 characters
+  pnpm infra:up
+  pnpm infra:firebase         # the Auth emulator, in its own terminal
+  pnpm nx serve iam-service   # then todo-service${FIREBASE_APP}`,
+};
+console.log(`
+Next:${NEXT[identity]}
 The README and the logo still describe the stack; replace them when you are ready (the logo: redraw docs/brand/mark.svg, then pnpm brand).`);

@@ -35,7 +35,7 @@ Missing packages come from the `model`, `contract`, `domain` and `deployable-ser
   `guarded` (also checks the contract's `intent` against the caller's workspace role with `createRequireIntent`). A public
   procedure skips authentication.
 - For a global role instead of a workspace intent, chain `requireRole(...roles)` after
-  `createAuthenticateMiddleware(authProvider)`, both from `libs/auth`. `requireRole()` with no roles requires sign-in only.
+  `createAuthenticateMiddleware(authProvider)`, both from `libs/auth` (the intent guard is in `libs/auth-iam`). `requireRole()` with no roles requires sign-in only.
 - Order: rate limit first so refused calls count, then authentication, audit, intent
   ([request lifecycle](../../../docs/request-lifecycle.md)).
 

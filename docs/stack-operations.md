@@ -61,7 +61,7 @@ This is the least negotiable opinion in the stack. The core assumes no cloud hos
   and opted into by a service or app. `deployable-service` takes `--platform=gcp|none` and `--deploy=cloud-run|none`, and
   both default to `none`.
 - Why we chose it. Docker is portable. Nothing in the core imports a platform package, and `fallow architecture
-  --boundaries` fails on a core to platform import, so products that never pick that cloud never load its SDKs. Each
+  --only-rules boundaries` fails on a core to platform import, so products that never pick that cloud never load its SDKs. Each
   vendor SDK sits behind its own subpath export.
 - Other options. Building on one cloud's SDKs in the core, a serverless-first layout.
 - Trade-off. Only a Cloud Run deploy kit exists. A deploy guide for one non-GCP target and a CD workflow are not

@@ -319,6 +319,7 @@ abstract final class AppTokens {
   static const Color darkWarning = Color(0xFFFBBF24);
   static const Color darkWarningContainer = Color(0xFF451A03);
 
+  static const emojiFontFamily = 'NotoEmoji';
   static const fontFamily = 'Inter';
   static const monoFontFamily = 'JetBrainsMono';
   static const controlRadius = 8.0;

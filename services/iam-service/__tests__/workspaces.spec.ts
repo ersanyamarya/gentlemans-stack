@@ -16,6 +16,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { IamAuth } from "../src/lib/auth";
 import { createIamAuth } from "../src/lib/auth";
 import { createIamServiceApp } from "../src/lib/create-app";
+import { createTestSignIn } from "./support/test-sign-in";
 
 const BASE_URL = "http://localhost:33001";
 const DB_NAME = "workspaces-test";
@@ -39,9 +40,9 @@ beforeAll(async () => {
 		cookieCacheSeconds: 60,
 		db: client.db(DB_NAME),
 		logger: { info: () => undefined },
-		mailer: { send: () => undefined },
 		secret: "test-secret-test-secret-test-secret-1234",
 		sessionExpiresDays: 7,
+		signIn: createTestSignIn(),
 		trustedOrigins: ["http://localhost:4200"],
 	});
 	app = createIamServiceApp({

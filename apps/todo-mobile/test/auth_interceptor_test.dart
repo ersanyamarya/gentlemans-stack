@@ -3,7 +3,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:todo_mobile/core/auth/api_clients.dart';
 import 'package:todo_mobile/core/auth/auth_interceptor.dart';
 import 'package:todo_mobile/core/config/api_config.dart';
-import 'package:todo_mobile/data/api/iam/iam_api.dart';
 
 import 'support/fake_api.dart';
 
@@ -57,9 +56,7 @@ void main() {
   test('keeps the set-auth-token IAM returns on sign-in', () async {
     http.on('POST', '/auth/sign-in/email', signedInReply());
 
-    await clients.iam.default2.signInEmail(
-      body: const SignInEmailRequest(email: 'a@b.c', password: 'pw'),
-    );
+    await clients.iamDio.post<Object?>('/auth/sign-in/email');
 
     expect(store.token, secretToken);
   });
@@ -67,9 +64,7 @@ void main() {
   test('refuses a two-factor answer and keeps no token', () async {
     http.on('POST', '/auth/sign-in/email', twoFactorReply());
 
-    final call = clients.iam.default2.signInEmail(
-      body: const SignInEmailRequest(email: 'a@b.c', password: 'pw'),
-    );
+    final call = clients.iamDio.post<Object?>('/auth/sign-in/email');
 
     await expectLater(
       call,

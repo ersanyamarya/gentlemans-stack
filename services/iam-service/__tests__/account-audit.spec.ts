@@ -6,6 +6,7 @@ const state = (overrides: Partial<AccountAuditState>): AccountAuditState => ({
 	failed: false,
 	hasNewSession: false,
 	path: "/unknown",
+	signInPaths: ["/callback/:id", "/passkey/verify-authentication", "/sign-in/email", "/sign-in/social", "/two-factor/verify-totp"],
 	twoFactorWasEnabled: false,
 	...overrides,
 });

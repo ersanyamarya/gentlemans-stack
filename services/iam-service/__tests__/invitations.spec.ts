@@ -18,6 +18,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import type { IamAuth } from "../src/lib/auth";
 import { createIamAuth } from "../src/lib/auth";
 import { createIamServiceApp } from "../src/lib/create-app";
+import { createTestSignIn } from "./support/test-sign-in";
 
 const metrics = vi.hoisted(() => ({ authFailures: { add: vi.fn() }, invitesAccepted: { add: vi.fn() } }));
 vi.mock("@gentlemans-stack/observability", () => ({ createMetrics: () => metrics, getTraceContext: () => undefined }));
@@ -52,9 +53,9 @@ beforeAll(async () => {
 		cookieCacheSeconds: 60,
 		db: client.db(DB_NAME),
 		logger: { info: () => undefined },
-		mailer: { send: () => undefined },
 		secret: "test-secret-test-secret-test-secret-1234",
 		sessionExpiresDays: 7,
+		signIn: createTestSignIn(),
 		trustedOrigins: ["http://localhost:4200"],
 	});
 	app = createIamServiceApp({
@@ -84,11 +85,14 @@ type Person = { cookie: string; email: string; id: string };
 
 let sequence = 0;
 
-/** Signs a user up in process with a unique email and returns their id, email and cookie header. */
-const signUp = async (name: string): Promise<Person> => {
+/** Signs a user up in process with a unique email and returns their id, email and cookie header. Verified unless `verified` is false. */
+const signUp = async (name: string, { verified = true }: { verified?: boolean } = {}): Promise<Person> => {
 	sequence += 1;
 	const email = `${name}-${sequence}-${Date.now()}@example.com`;
 	const { headers, response } = await auth.api.signUpEmail({ body: { email, name, password: PASSWORD }, returnHeaders: true });
+	if (verified) {
+		await (await auth.$context).internalAdapter.updateUser(response.user.id, { emailVerified: true });
+	}
 	const pairs = headers.getSetCookie().map((value) => value.split(";")[0] ?? "");
 	const cookie = [...new Map(pairs.map((pair) => [pair.split("=")[0], pair])).values()].join("; ");
 	return { cookie, email, id: response.user.id };
@@ -316,6 +320,23 @@ describe("invitations.accept", () => {
 		expect((await accept(invitee, token)).status).toBe(200);
 	});
 
+	it("refuses an unverified address as 403 email_unverified, and accepts once it is verified", async () => {
+		const owner = await signUp("owner");
+		const workspaceId = await seed(owner);
+		const unverified = await signUp("unverified", { verified: false });
+		const { token } = (await json(await invite(owner, workspaceId, unverified.email))) as { token: string };
+
+		expect(await errorOf(await accept(unverified, token))).toEqual({
+			code: "USER_UNAUTHORIZED",
+			data: { cause: "email_unverified" },
+			status: 403,
+		});
+		expect(await memberIds(workspaceId)).not.toContain(unverified.id);
+
+		await (await auth.$context).internalAdapter.updateUser(unverified.id, { emailVerified: true });
+		expect((await accept(unverified, token)).status).toBe(200);
+	});
+
 	it("refuses a signed-in user with another email as 403 email_mismatch", async () => {
 		const { token, workspaceId } = await seedInvite();
 		const intruder = await signUp("intruder");
@@ -443,6 +464,20 @@ describe("invitations.listMine and acceptMine", () => {
 			status: 403,
 		});
 		expect(await memberIds(workspaceId)).not.toContain(intruder.id);
+	});
+
+	it("lists nothing for an unverified address, and acceptMine refuses it as 403 email_unverified", async () => {
+		const owner = await signUp("owner");
+		const workspaceId = await seed(owner);
+		const unverified = await signUp("unverified", { verified: false });
+		const { id } = (await json(await invite(owner, workspaceId, unverified.email))) as { id: string };
+
+		expect(await (await request(unverified, "GET", "/invitations/mine")).json()).toEqual([]);
+		expect(await errorOf(await request(unverified, "POST", `/invitations/${id}/accept`))).toEqual({
+			code: "USER_UNAUTHORIZED",
+			data: { cause: "email_unverified" },
+			status: 403,
+		});
 	});
 
 	it("hides an invite whose workspace was deleted", async () => {

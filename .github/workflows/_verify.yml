@@ -9,6 +9,10 @@ on:
         description: Nx project whose `e2e` target runs against real services. Empty skips the e2e job.
         type: string
         default: todo-ui
+      e2e-web-project:
+        description: Flutter app whose browser test runs against real services and the Firebase Auth emulator. Empty skips it.
+        type: string
+        default: ""
       e2e-services:
         description: Services of LOCAL_INFRA/docker-compose.yml that the e2e job starts.
         type: string
@@ -160,6 +164,42 @@ jobs:
         with:
           nx-key: ${{ steps.setup.outputs.nx-key }}
           playwright-key: ${{ steps.setup.outputs.playwright-key }}
+
+  # The web app of a Firebase project is its Flutter app, so this takes the place of the e2e job there.
+  e2e-web:
+    name: e2e-web
+    if: inputs.e2e-web-project != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - id: setup
+        uses: ./.github/actions/setup
+        with:
+          scope: e2e-web
+          flutter: true
+          node-version: ${{ inputs.node-version }}
+          pnpm-version: ${{ inputs.pnpm-version }}
+      - name: Write the test environment
+        run: |
+          cp .env.example .env
+          auth_secret="$(openssl rand -hex 32)"
+          echo "::add-mask::${auth_secret}"
+          sed -i "s|^IAM_SERVICE_AUTH_SECRET=.*|IAM_SERVICE_AUTH_SECRET=${auth_secret}|" .env
+      - run: docker compose -f LOCAL_INFRA/docker-compose.yml up -d --wait mongodb redis
+      # The emulator's project id is the one the app and the services are configured with in .env.example.
+      - env:
+          APP: ${{ inputs.e2e-web-project }}
+        run: |
+          project="$(sed -n 's/^IAM_SERVICE_FIREBASE_PROJECT_ID=//p' .env)"
+          pnpm dlx firebase-tools@16.0.1 emulators:exec --only auth --project "$project" \
+            --config platforms/gcp/auth-firebase/firebase.json "node scripts/flutter/e2e-web.mjs $APP"
+      - name: Stop the local services
+        if: always()
+        run: docker compose -f LOCAL_INFRA/docker-compose.yml down
+      - uses: ./.github/actions/save-caches
+        with:
+          nx-key: ${{ steps.setup.outputs.nx-key }}
 
   changes:
     name: changes

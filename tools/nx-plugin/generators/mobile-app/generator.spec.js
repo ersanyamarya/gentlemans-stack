@@ -121,6 +121,18 @@ describe("mobileAppGenerator", () => {
 		assert.ok(splash.includes("web: true") && !splash.includes("android_12"));
 		const pubspec = tree.read("apps/demo/pubspec.yaml", "utf8");
 		assert.ok(pubspec.includes("flutter_launcher_icons:") && pubspec.includes("integration_test:"));
+		assert.ok(pubspec.includes("family: Roboto") && pubspec.includes("family: NotoEmoji"));
+		assert.ok(tree.read("apps/demo/web/flutter_bootstrap.js", "utf8").includes('fontFallbackBaseUrl: "assets/'));
+	});
+
+	it("tells Biome to leave the new app alone, and adds no web file to an app without the web", async () => {
+		const tree = createTreeWithEmptyWorkspace();
+		tree.write("biome.jsonc", '{\n\t"files": { "includes": [\n\t\t\t"!apps/*/ios",\n\t\t\t"!LOCAL_INFRA"\n\t] }\n}\n');
+		await mobileAppGenerator(tree, { name: "demo", platforms: "android", skipFlutter: true });
+
+		assert.ok(tree.read("biome.jsonc", "utf8").includes('"!apps/demo",'));
+		assert.ok(!tree.exists("apps/demo/web/flutter_bootstrap.js"));
+		assert.ok(!tree.read("apps/demo/pubspec.yaml", "utf8").includes("family: Roboto"));
 	});
 
 	it("leaves the opt-in targets out by default", async () => {

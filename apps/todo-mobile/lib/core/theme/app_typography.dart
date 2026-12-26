@@ -1,8 +1,15 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 import 'package:todo_mobile/core/theme/app_tokens.g.dart';
 
-const _fallback = ['Helvetica Neue', 'Roboto', 'sans-serif'];
+// In a browser Flutter has no system emoji font and would fetch one from Google. Phones use their own.
+const _fallback = [
+  if (kIsWeb) AppTokens.emojiFontFamily,
+  'Helvetica Neue',
+  'Roboto',
+  'sans-serif',
+];
 
 TextStyle _style(double size, FontWeight weight, Color color) => TextStyle(
   fontFamily: AppTokens.fontFamily,

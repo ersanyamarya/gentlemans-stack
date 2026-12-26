@@ -86,3 +86,6 @@ slop-auditor/
 context-mode/
 debug-storybook.log
 .impeccable
+
+# Firebase emulator
+firebase-debug.log

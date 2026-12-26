@@ -1,26 +1,28 @@
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 import 'package:todo_mobile/core/auth/auth_interceptor.dart';
+import 'package:todo_mobile/core/auth/auth_user.dart';
+import 'package:todo_mobile/core/auth/sign_in/sign_in_method.dart';
 import 'package:todo_mobile/core/auth/token_store.dart';
 import 'package:todo_mobile/core/logging/app_logger.dart';
 import 'package:todo_mobile/data/api/iam/iam_api.dart';
 
-enum AuthStatus { unknown, signedOut, signedIn }
+export 'package:todo_mobile/core/auth/auth_user.dart';
 
-/// The signed-in person, as IAM's session reports them.
-@immutable
-class AuthUser {
-  const AuthUser({required this.email, required this.id, required this.name});
-
-  final String email;
-  final String id;
-  final String name;
-}
+enum AuthStatus { unknown, signedOut, signedIn, awaitingVerification }
 
 /// The app's session state. The router listens to it ([ChangeNotifier]) to
-/// send a signed-out person to the login page.
+/// send a signed-out person to the login page, and a person whose address is
+/// not confirmed yet to the verification page.
+///
+/// The session (the IAM token, restore and sign-out) is the same for every
+/// sign-in method. How a person proves who they are is the [SignInMethod].
 class AuthController extends ChangeNotifier {
-  AuthController({required this._iam, required this._store});
+  AuthController({
+    required this._iam,
+    required this._store,
+    required this._method,
+  });
 
   static const twoFactorMessage =
       'Two-factor sign-in is not supported on mobile yet. Sign in on the web.';
@@ -28,39 +30,66 @@ class AuthController extends ChangeNotifier {
   static const offlineMessage =
       "Can't reach the server. Check your connection and try again.";
   static const genericMessage = 'Something went wrong. Try again.';
+  static const notConfirmedMessage =
+      'Your email is not confirmed yet. Open the link in your mail, then try again.';
+  static const resetSentMessage =
+      'If this address has an account, we sent a link to reset its password.';
+  static const verificationSentMessage = 'We sent the confirmation link again.';
 
   final IamApi _iam;
   final TokenStore _store;
+  final SignInMethod _method;
 
   AuthStatus _status = AuthStatus.unknown;
   AuthUser? _user;
+  String? _pendingEmail;
   String? _error;
+  String? _notice;
   bool _busy = false;
   bool _restoreFailed = false;
 
   AuthStatus get status => _status;
   AuthUser? get user => _user;
 
+  /// The address waiting for confirmation, while [status] is
+  /// [AuthStatus.awaitingVerification].
+  String? get pendingEmail => _pendingEmail;
+
+  /// The sign-in method in use, so screens can show the buttons it offers.
+  SignInMethod get method => _method;
+
   /// A message for the person after a failed sign-in, sign-up or restore.
   String? get error => _error;
 
-  /// True while a sign-in, sign-up or sign-out request runs.
+  /// A message for the person that is not an error, such as "we sent the link
+  /// again".
+  String? get notice => _notice;
+
+  /// True while a sign-in, sign-up, verification check or sign-out runs.
   bool get busy => _busy;
 
-  /// True when the last [restore] could not reach IAM and kept the token, so
-  /// trying [restore] again may sign the person straight back in.
+  /// True when the last [restore] could not reach IAM or the sign-in method and
+  /// kept what it had, so trying [restore] again may sign the person straight
+  /// back in.
   bool get canRetryRestore => _restoreFailed;
 
   /// Forgets the last error, for example when the person moves between the
   /// sign-in and sign-up pages.
   void clearError() {
-    if (_error == null) return;
+    if (_error == null && _notice == null) return;
     _error = null;
+    _notice = null;
     notifyListeners();
   }
 
-  /// Reads the stored token and asks IAM for its session. A missing or expired
-  /// token signs out; an unreachable server keeps the token for the next try.
+  /// Runs the sign-in method's start-up step. Throws [AuthFailure] when the
+  /// method cannot run in this build.
+  Future<void> initialize() => _method.initialize();
+
+  /// Reads the stored token and asks IAM for its session. Without a token, or
+  /// when the session has expired, the sign-in method may finish a sign-in
+  /// without a password. An unreachable server keeps the token for the next
+  /// try.
   Future<void> restore() async {
     final String? token;
     try {
@@ -75,7 +104,7 @@ class AuthController extends ChangeNotifier {
       return;
     }
     if (token == null || token.isEmpty) {
-      _set(AuthStatus.signedOut);
+      await _continueSignIn();
       return;
     }
     try {
@@ -83,7 +112,7 @@ class AuthController extends ChangeNotifier {
       if (session == null) {
         authLog.info('Stored session has expired');
         await _store.clear();
-        _set(AuthStatus.signedOut);
+        await _continueSignIn();
         return;
       }
       final user = session.user;
@@ -95,7 +124,7 @@ class AuthController extends ChangeNotifier {
     } on DioException catch (error) {
       if (error.response?.statusCode == 401) {
         await _store.clear();
-        _set(AuthStatus.signedOut);
+        await _continueSignIn();
         return;
       }
       authLog.warning('Session restore failed: ${_describe(error)}');
@@ -105,31 +134,69 @@ class AuthController extends ChangeNotifier {
   }
 
   Future<void> signIn({required String email, required String password}) =>
-      _authenticate('Sign-in', () async {
-        final response = await _iam.default2.signInEmail(
-          body: SignInEmailRequest(email: email, password: password),
-        );
-        final user = response.user;
-        return AuthUser(email: user.email, id: user.id, name: user.name);
-      });
+      _authenticate(
+        'Sign-in',
+        () => _method.signIn(email: email, password: password),
+      );
 
   Future<void> signUp({
     required String email,
     required String name,
     required String password,
-  }) => _authenticate('Sign-up', () async {
-    final response = await _iam.default2.signUpWithEmailAndPassword(
-      body: SignUpWithEmailAndPasswordRequest(
-        email: email,
-        name: name,
-        password: password,
-      ),
-    );
-    final user = response.user;
-    return AuthUser(email: user.email, id: user.id, name: user.name);
-  });
+  }) => _authenticate(
+    'Sign-up',
+    () => _method.signUp(email: email, name: name, password: password),
+  );
 
-  /// Signs out on the server when it can, and always forgets the token here.
+  /// The Google button. Does nothing when the method has no Google sign-in.
+  Future<void> signInWithGoogle() {
+    final method = _method;
+    if (method case final SignInWithGoogle google) {
+      return _authenticate('Google sign-in', google.signInWithGoogle);
+    }
+    return _authenticate('Google sign-in', _cancelled);
+  }
+
+  /// The Apple button. Does nothing when the method has no Apple sign-in.
+  Future<void> signInWithApple() {
+    final method = _method;
+    if (method case final SignInWithApple apple) {
+      return _authenticate('Apple sign-in', apple.signInWithApple);
+    }
+    return _authenticate('Apple sign-in', _cancelled);
+  }
+
+  /// Stands in for a sign-in the method cannot offer: it ends as a cancel.
+  static Future<SignInResult?> _cancelled() async => null;
+
+  /// The verification page's "I have verified": asks the method whether the
+  /// address is confirmed now, and if so finishes the sign-in.
+  Future<void> checkVerification() => _authenticate(
+    'Verification check',
+    _method.continueSignIn,
+    pendingError: notConfirmedMessage,
+  );
+
+  /// Sends the confirmation link again, when the method can.
+  Future<void> resendVerification() async {
+    if (_method case final SendsVerification sender) {
+      await _runNotice(sender.sendVerificationEmail, verificationSentMessage);
+    }
+  }
+
+  /// Sends a reset link, when the method can. The same message is shown for
+  /// every address, so the screen does not reveal which accounts exist.
+  Future<void> sendPasswordReset({required String email}) async {
+    if (_method case final ResetsPassword resetter) {
+      await _runNotice(
+        () => resetter.sendPasswordReset(email: email),
+        resetSentMessage,
+      );
+    }
+  }
+
+  /// Signs out on the server when it can, signs the method out, and always
+  /// forgets the token here.
   Future<void> signOut() async {
     _busy = true;
     notifyListeners();
@@ -139,6 +206,7 @@ class AuthController extends ChangeNotifier {
       authLog.warning('Sign-out request failed: ${_describe(error)}');
     } finally {
       await _store.clear();
+      await _signOutOfMethod();
       _busy = false;
       authLog.info('Signed out');
       _set(AuthStatus.signedOut);
@@ -146,37 +214,93 @@ class AuthController extends ChangeNotifier {
   }
 
   /// Called when IAM or todo-service rejects the token: the session expired
-  /// or was revoked elsewhere.
+  /// or was revoked elsewhere. The method signs out too, so a Firebase user
+  /// does not come back on the next start with a new session.
   Future<void> expire() async {
     await _store.clear();
+    await _signOutOfMethod();
     if (_status == AuthStatus.signedIn) {
       authLog.info('Session expired; signing out');
       _set(AuthStatus.signedOut);
     }
   }
 
+  /// Settles the status from a method's answer without a password.
+  Future<void> _continueSignIn() async {
+    try {
+      _settle(await _method.continueSignIn());
+    } on AuthFailure catch (error) {
+      authLog.info('Restoring the sign-in was refused');
+      _set(AuthStatus.signedOut, error: error.message);
+    } on DioException catch (error) {
+      authLog.warning('Session restore failed: ${_describe(error)}');
+      _set(AuthStatus.signedOut, error: _messageFor(error));
+      _restoreFailed = true;
+    } on Object catch (error) {
+      authLog.warning('Session restore failed (${error.runtimeType})');
+      _set(AuthStatus.signedOut, error: genericMessage);
+      _restoreFailed = true;
+    }
+  }
+
+  void _settle(SignInResult? result) => switch (result) {
+    null => _set(AuthStatus.signedOut),
+    SignedInResult(:final user) => _set(AuthStatus.signedIn, user: user),
+    VerificationPendingResult(:final email) => _set(
+      AuthStatus.awaitingVerification,
+      pendingEmail: email,
+    ),
+  };
+
+  /// Runs one sign-in step. [pendingError] is shown when the step ends with
+  /// the address still unconfirmed.
   Future<void> _authenticate(
     String action,
-    Future<AuthUser> Function() call,
-  ) async {
+    Future<SignInResult?> Function() call, {
+    String? pendingError,
+  }) async {
     _busy = true;
     _error = null;
+    _notice = null;
     notifyListeners();
     // A stale token would ride along on the request and make the check below
     // pass without a new session.
-    await _store.clear();
+    final cleared = _store.clear();
+    // Started before anything is awaited: a browser opens a sign-in popup only
+    // while the tap is being handled. Storage runs its calls in order, so the
+    // token is gone before the request reads it.
+    final attempt = call()..ignore();
+    await cleared;
     try {
-      final user = await call();
-      if (await _store.read() == null) {
-        // IAM answered without a set-auth-token, so there is no session.
-        authLog.warning('$action returned no session token');
-        _busy = false;
-        _set(AuthStatus.signedOut, error: genericMessage);
-        return;
-      }
-      authLog.info('$action succeeded');
+      final result = await attempt;
       _busy = false;
-      _set(AuthStatus.signedIn, user: user);
+      switch (result) {
+        case null:
+          // The person cancelled a Google or Apple sheet: no error to show.
+          authLog.info('$action was cancelled');
+          _set(AuthStatus.signedOut);
+        case VerificationPendingResult(:final email):
+          authLog.info('$action waits for the address to be confirmed');
+          _set(
+            AuthStatus.awaitingVerification,
+            pendingEmail: email,
+            error: pendingError,
+          );
+        case SignedInResult(:final user):
+          if (await _store.read() == null) {
+            // IAM answered without a set-auth-token, so there is no session.
+            authLog.warning('$action returned no session token');
+            _set(AuthStatus.signedOut, error: genericMessage);
+            return;
+          }
+          authLog.info('$action succeeded');
+          _set(AuthStatus.signedIn, user: user);
+      }
+    } on AuthFailure catch (error) {
+      authLog.info('$action was refused');
+      await _store.clear();
+      _busy = false;
+      _set(AuthStatus.signedOut, error: error.message);
     } on DioException catch (error) {
       authLog.info('$action failed: ${_describe(error)}');
       await _store.clear();
@@ -194,11 +318,57 @@ class AuthController extends ChangeNotifier {
     }
   }
 
-  void _set(AuthStatus status, {AuthUser? user, String? error}) {
+  Future<void> _runNotice(Future<void> Function() call, String message) async {
+    _busy = true;
+    _error = null;
+    _notice = null;
+    notifyListeners();
+    // The status stays as it is; only the message changes, so the address
+    // still waiting on the verification page is kept.
+    final status = _status;
+    final pending = _pendingEmail;
+    try {
+      await call();
+      _busy = false;
+      _set(status, pendingEmail: pending, notice: message);
+    } on AuthFailure catch (error) {
+      _busy = false;
+      _set(status, pendingEmail: pending, error: error.message);
+    } on DioException catch (error) {
+      _busy = false;
+      _set(status, pendingEmail: pending, error: _messageFor(error));
+    } on Object catch (error) {
+      authLog.warning('Sending a mail failed (${error.runtimeType})');
+      _busy = false;
+      _set(status, pendingEmail: pending, error: genericMessage);
+    }
+  }
+
+  Future<void> _signOutOfMethod() async {
+    try {
+      await _method.signOut();
+    } on Object catch (error) {
+      authLog.warning(
+        'Signing out of the sign-in method failed (${error.runtimeType})',
+      );
+    }
+  }
+
+  void _set(
+    AuthStatus status, {
+    AuthUser? user,
+    String? pendingEmail,
+    String? error,
+    String? notice,
+  }) {
     _restoreFailed = false;
     _status = status;
     _user = status == AuthStatus.signedIn ? user : null;
+    _pendingEmail = status == AuthStatus.awaitingVerification
+        ? pendingEmail
+        : null;
     _error = error;
+    _notice = notice;
     notifyListeners();
   }
 

@@ -10,7 +10,7 @@ const SERVICE_SERVER_RATE_LIMITER_OPTION = /serviceServerApp\(router, \{[\s\S]*r
 
 const DEV_AUTH_PROVIDER = /createDevAuthProvider\(\)/u;
 const AUTH_PROVIDER_PARAM = /authProvider: AuthProvider<RequestContext, unknown>/u;
-const AUTHENTICATE_WITH_PROVIDER = /createAuthenticateMiddleware<RequestContext, unknown>\(authProvider\)/u;
+const AUTHENTICATE_WITH_PROVIDER = /createAuthenticateMiddleware<RequestContext, unknown>\(\s*authProvider,\s*\{\s*onFailure/u;
 const IAM_PROVIDER_CALL = /createIamSessionAuthProvider\(\{/u;
 const GET_SESSION_PATH = /\/api\/auth\/get-session/u;
 const IAM_URL_ENV = /NOTIFICATIONS_API_IAM_URL/u;
@@ -40,8 +40,14 @@ const addExistingContract = (tree, contractName) => {
 
 const readJson = (tree, path) => JSON.parse(tree.read(path, "utf8"));
 
-const generateService = async (overrides = {}) => {
+const generateService = async (overrides = {}, { authFirebase = true } = {}) => {
 	const tree = createWorkspaceTree();
+	if (authFirebase) {
+		tree.write(
+			"platforms/gcp/auth-firebase/package.json",
+			`${JSON.stringify({ name: "@gentlemans-stack/auth-firebase" }, null, 2)}\n`
+		);
+	}
 	await deployableServiceGenerator(tree, {
 		database: "mongodb",
 		name: "notifications-api",
@@ -51,6 +57,20 @@ const generateService = async (overrides = {}) => {
 };
 
 describe("deployableServiceGenerator", () => {
+	it("adds the IAM auth package only with --auth=iam, and counts auth failures only with telemetry", async () => {
+		const read = (tree, path) => tree.read(`services/notifications-api/${path}`, "utf8");
+		const iam = await generateService({ auth: "iam" });
+		const plain = await generateService({ observability: "none" });
+
+		assert.ok(read(iam, "package.json").includes("@gentlemans-stack/auth-iam"));
+		assert.ok(read(iam, "tsconfig.app.json").includes("libs/auth-iam/"));
+		assert.ok(read(iam, "src/main.ts").includes("createIamSessionAuthProvider } from '@gentlemans-stack/auth-iam'"));
+		assert.ok(read(iam, "src/lib/create-app.ts").includes("onFailure: () => authFailures.add(1)"));
+		assert.ok(!read(plain, "package.json").includes("auth-iam"));
+		assert.ok(!read(plain, "tsconfig.app.json").includes("auth-iam"));
+		assert.ok(!read(plain, "src/lib/create-app.ts").includes("authFailures"));
+	});
+
 	it("creates a runnable MongoDB service using workspace conventions", async () => {
 		const tree = await generateService();
 		const packageJson = readJson(tree, "services/notifications-api/package.json");
@@ -232,6 +252,25 @@ describe("deployableServiceGenerator", () => {
 		assert.equal(packageJson.dependencies["@gentlemans-stack/auth-firebase"], "workspace:*");
 		assert.equal(packageJson.nx.targets.deploy, undefined);
 		assert.ok(!tree.exists("services/notifications-api/cloud-run.config.sh"));
+	});
+
+	it("skips auth-firebase when the workspace no longer has it, and keeps the other gcp wiring", async () => {
+		const tree = await generateService({ deploy: "cloud-run", platform: "gcp" }, { authFirebase: false });
+		const root = "services/notifications-api";
+		const packageJson = readJson(tree, `${root}/package.json`);
+		const appTsConfig = readJson(tree, `${root}/tsconfig.app.json`);
+		const readme = tree.read(`${root}/README.md`, "utf8");
+
+		assert.equal(packageJson.dependencies["@gentlemans-stack/auth-firebase"], undefined);
+		assert.ok(!appTsConfig.references.some(({ path }) => path.includes("auth-firebase")));
+		assert.ok(!readme.includes("auth-firebase"));
+		assert.ok(!readme.includes("createFirebase"));
+		assert.ok(!readme.includes("## Firebase auth"));
+		for (const { path, content } of tree.listChanges().filter((change) => change.path.startsWith(`${root}/`))) {
+			assert.ok(!String(content ?? "").includes("auth-firebase"), `${path} names auth-firebase`);
+		}
+		assert.equal(packageJson.nx.targets.deploy.command, "bash ../../platforms/gcp/cloud-run/deploy-cloud-run.sh notifications-api");
+		assert.ok(tree.exists(`${root}/cloud-run.config.sh`));
 	});
 
 	it("writes a cloud-run config without secrets for a service without MongoDB", async () => {

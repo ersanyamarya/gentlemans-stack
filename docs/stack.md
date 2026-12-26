@@ -42,6 +42,7 @@ How the pieces fit together is in [architecture](architecture.md). Setup and com
 | Backend | [Redis](stack-backend.md#redis) | Shared cache, rate-limit store and BullMQ job queue | Built |
 | Backend | [Audit log](stack-backend.md#audit-log) | Our own Mongo model, written by middleware, in the change's transaction where it matters | Built |
 | Identity | [Better Auth](stack-backend.md#better-auth) | Database-backed sessions that can be revoked, in one IAM service | Built |
+| Identity | [Firebase sign-in](stack-backend.md#firebase-sign-in) | Firebase proves who someone is, Better Auth keeps the session; a pinned plugin, chosen at project creation | Built |
 | Frontend | [TanStack Start, Router and Query](stack-frontend.md#tanstack-start-router-and-query) | One frontend stack, with typed hooks from the oRPC contract | Built |
 | Frontend | [TanStack Form and Table](stack-frontend.md#tanstack-form-and-table) | Schema-driven forms from the Zod schema, one `DataTable` | Built |
 | Frontend | [shadcn/ui and Tailwind](stack-frontend.md#shadcnui-and-tailwind) | One component and styling system in `ui-libs/design-system` | Built |

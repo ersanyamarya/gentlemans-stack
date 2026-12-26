@@ -13,3 +13,9 @@ paths = ['''\.claude/skills/flutter-sync-engine/references/advanced-patterns\.md
 description = "Fake JWT in the web-privacy test"
 regexTarget = "match"
 regexes = ['''eyJhbGciOiJIUzI1NiJ9\.eyJzdWIiOiIxMjM0In0\.s3cr3t-sig_nature''']
+
+# The made-up API keys of the demo Firebase project, which only works against the Auth emulator. A real key never starts like this.
+[[allowlists]]
+description = "Demo Firebase API keys in firebase_options.dart"
+regexTarget = "match"
+regexes = ['''AIzaSyDemoOn''']

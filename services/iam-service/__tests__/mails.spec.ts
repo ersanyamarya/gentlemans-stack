@@ -1,6 +1,6 @@
 import { ResetPasswordEmail, VerifyEmailEmail } from "@gentlemans-stack/email-templates";
 import { describe, expect, it } from "vitest";
-import { buildAuthMail } from "../src/lib/email/mails";
+import { buildAuthMail } from "../src/lib/sign-in/better-auth/email/mails";
 
 const input = { name: "Ada", to: "ada@example.com", token: "a b+c", userId: "user-1" };
 

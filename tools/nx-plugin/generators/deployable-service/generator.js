@@ -130,10 +130,11 @@ const OTEL_DEPENDENCIES = {
 	"@opentelemetry/sdk-node": "catalog:",
 };
 
-const getDependencies = (usesMongoDb, usesGcp, usesOtel, contracts, domains) => ({
+const getDependencies = (usesMongoDb, usesAuthFirebase, usesIam, usesOtel, contracts, domains) => ({
 	"@gentlemans-stack/app-errors": "workspace:*",
 	"@gentlemans-stack/auth": "workspace:*",
-	...(usesGcp ? { "@gentlemans-stack/auth-firebase": "workspace:*" } : {}),
+	...(usesIam ? { "@gentlemans-stack/auth-iam": "workspace:*" } : {}),
+	...(usesAuthFirebase ? { "@gentlemans-stack/auth-firebase": "workspace:*" } : {}),
 	"@gentlemans-stack/cache": "workspace:*",
 	"@gentlemans-stack/configuration": "workspace:*",
 	"@gentlemans-stack/contract-kit": "workspace:*",
@@ -162,10 +163,11 @@ const getDependencies = (usesMongoDb, usesGcp, usesOtel, contracts, domains) => 
 	zod: "catalog:",
 });
 
-const getTypeScriptReferences = (usesMongoDb, usesGcp, usesOtel, contracts, domains) => [
+const getTypeScriptReferences = (usesMongoDb, usesAuthFirebase, usesIam, usesOtel, contracts, domains) => [
 	{ path: "../../libs/app-errors/tsconfig.lib.json" },
 	{ path: "../../libs/auth/tsconfig.lib.json" },
-	...(usesGcp ? [{ path: "../../platforms/gcp/auth-firebase/tsconfig.lib.json" }] : []),
+	...(usesIam ? [{ path: "../../libs/auth-iam/tsconfig.lib.json" }] : []),
+	...(usesAuthFirebase ? [{ path: "../../platforms/gcp/auth-firebase/tsconfig.lib.json" }] : []),
 	{ path: "../../libs/cache/tsconfig.lib.json" },
 	{ path: "../../libs/configuration/tsconfig.lib.json" },
 	{ path: "../../libs/contract-kit/tsconfig.lib.json" },
@@ -234,13 +236,14 @@ const createApp = ({ className, domains, usesIam, usesOtel }) => {
 		: 'import { createAuthenticateMiddleware, createDevAuthProvider } from "@gentlemans-stack/auth";';
 	const authParamField = usesIam ? "\n\tauthProvider: AuthProvider<RequestContext, unknown>;" : "";
 	const authDestructure = usesIam ? "authProvider, " : "";
+	const failureOption = usesOtel ? ", { onFailure: () => authFailures.add(1) }" : "";
 	const authenticateLine = usesIam
-		? "createAuthenticateMiddleware<RequestContext, unknown>(authProvider)"
-		: "createAuthenticateMiddleware<RequestContext>(createDevAuthProvider())";
+		? `createAuthenticateMiddleware<RequestContext, unknown>(authProvider${failureOption})`
+		: `createAuthenticateMiddleware<RequestContext>(createDevAuthProvider()${failureOption})`;
 
 	return `${domainImports}${authImport}
 import type { CacheStore } from "@gentlemans-stack/cache/cache-store";
-${usesOtel ? 'import { createSpanMiddleware } from "@gentlemans-stack/observability/orpc-middleware";\n' : ""}import type { RateLimiter } from "@gentlemans-stack/rate-limit/rate-limit-provider";
+${usesOtel ? 'import { createMetrics } from "@gentlemans-stack/observability";\nimport { createSpanMiddleware } from "@gentlemans-stack/observability/orpc-middleware";\n' : ""}import type { RateLimiter } from "@gentlemans-stack/rate-limit/rate-limit-provider";
 import type { RequestContext } from "@gentlemans-stack/server-setup/context";
 import { type GetHealthData, serviceServerApp } from "@gentlemans-stack/server-setup/service-server";
 import { implement } from "@orpc/server";
@@ -255,7 +258,7 @@ type Create${className}AppParams = {${authParamField}
 };
 
 export const create${className}App = ({ ${authDestructure}cache, ${domainsDestructure}getHealthData, rateLimiter, serviceName, serviceVersion }: Create${className}AppParams) => {
-	const authenticate = ${authenticateLine};
+${usesOtel ? "\tconst { authFailures } = createMetrics();\n\t// Prometheus cannot see a series' first value as an increase, so start at zero.\n\tauthFailures.add(0);\n" : ""}	const authenticate = ${authenticateLine};
 	const router = implement({}).$context<RequestContext>().use(authenticate)${usesOtel ? ".use(createSpanMiddleware())" : ""}.router({});
 
 	return {
@@ -319,7 +322,7 @@ const createMain = ({ className, domains, projectName, usesIam, usesMongoDb, use
 		? "\n\t\t// Ships logs to the Collector with the active trace id.\n\t\tplugins: [createObservabilityLogPlugin()].filter((plugin) => plugin !== undefined),"
 		: "";
 
-	const authImport = usesIam ? 'import { createIamSessionAuthProvider } from "@gentlemans-stack/auth";\n' : "";
+	const authImport = usesIam ? 'import { createIamSessionAuthProvider } from "@gentlemans-stack/auth-iam";\n' : "";
 	const authSetup = usesIam
 		? `
 	// Caller identity comes from IAM's session endpoint. A slow IAM must not hang a request, so the call is time-limited.
@@ -511,7 +514,7 @@ const createReadme = ({
 	envPrefix,
 	projectName,
 	usesCloudRun,
-	usesGcp,
+	usesAuthFirebase,
 	usesIam,
 	usesMongoDb,
 	usesOtel,
@@ -548,7 +551,7 @@ ${
 1. ${contracts.length > 0 ? `${getContractWiring(contracts)} Implement their procedures` : "Generate a contract under `contracts/<name>-contracts`, add it with the generator's `--contracts` option, and implement its procedures"} in \`src/lib/create-app.ts\` and, if needed, generate a domain in \`domains/<name>-domain\`.
 2. Replace the empty router in \`src/lib/create-app.ts\` with the contract's typed handlers, using \`requireRole(...)\` from \`@gentlemans-stack/auth\` where a procedure needs authorization.
 3. Register only this service's shared OpenAPI schemas in \`src/lib/openapi-schemas.ts\`.
-${usesIam ? `4. Callers sign in at IAM and reach this service with the same session cookie or bearer token; point \`${envPrefix}_IAM_URL\` at it. A workspace-scoped procedure also needs \`createRequireIntent\` with a \`resolveRole\` (see \`services/todo-service\`).` : "4. Swap `createDevAuthProvider()` for `createJwtAuthProvider(...)` in `src/lib/create-app.ts` once real authentication is needed."}
+${usesIam ? `4. Callers sign in at IAM and reach this service with the same session cookie or bearer token; point \`${envPrefix}_IAM_URL\` at it. A workspace-scoped procedure also needs \`createRequireIntent\` from \`@gentlemans-stack/auth-iam\` with a \`resolveRole\` (see \`services/todo-service\`).` : "4. Swap `createDevAuthProvider()` for `createJwtAuthProvider(...)` in `src/lib/create-app.ts` once real authentication is needed."}
 
 ## Commands
 
@@ -563,7 +566,7 @@ ${usesIam ? `4. Callers sign in at IAM and reach this service with the same sess
 - \`PROJECT_ID=<project> REGION=<region> REPOSITORY=<registry> pnpm nx deploy ${projectName}\` — build, push and deploy to Cloud Run with \`cloud-run.config.sh\` (add \`--dry-run\` to print the commands; see \`platforms/gcp/cloud-run/README.md\`).`
 			: ""
 	}${
-		usesGcp
+		usesAuthFirebase
 			? `
 
 ## Firebase auth
@@ -584,6 +587,8 @@ async function deployableServiceGenerator(tree, options) {
 	const contracts = resolveContracts(tree, options.contracts);
 	const domains = resolveDomains(tree, options.domains);
 	const { usesCloudRun, usesGcp } = resolvePlatformOptions(options);
+	// auth-firebase is deleted by init-project for Better Auth projects; wire it only when it is still in the workspace.
+	const usesAuthFirebase = usesGcp && tree.exists("platforms/gcp/auth-firebase/package.json");
 	const usesOtel = (options.observability ?? "otel") === "otel";
 	const usesIam = (options.auth ?? "dev") === "iam";
 
@@ -607,14 +612,14 @@ async function deployableServiceGenerator(tree, options) {
 
 	updateJson(tree, `${projectRoot}/package.json`, (packageJson) => ({
 		...packageJson,
-		dependencies: getDependencies(usesMongoDb, usesGcp, usesOtel, contracts, domains),
+		dependencies: getDependencies(usesMongoDb, usesAuthFirebase, usesIam, usesOtel, contracts, domains),
 		devDependencies: { ...packageJson.devDependencies, vitest: "catalog:" },
 		name: `@gentlemans-stack/${projectName}`,
 		nx: { name: projectName, targets: getTargets(projectName, projectRoot, usesCloudRun, usesOtel) },
 	}));
 	updateJson(tree, `${projectRoot}/tsconfig.app.json`, (tsConfig) => ({
 		...tsConfig,
-		references: getTypeScriptReferences(usesMongoDb, usesGcp, usesOtel, contracts, domains),
+		references: getTypeScriptReferences(usesMongoDb, usesAuthFirebase, usesIam, usesOtel, contracts, domains),
 	}));
 	updateJson(tree, `${projectRoot}/tsconfig.json`, (tsConfig) => ({
 		...tsConfig,
@@ -709,7 +714,7 @@ async function deployableServiceGenerator(tree, options) {
 			envPrefix,
 			projectName,
 			usesCloudRun,
-			usesGcp,
+			usesAuthFirebase,
 			usesIam,
 			usesMongoDb,
 			usesOtel,

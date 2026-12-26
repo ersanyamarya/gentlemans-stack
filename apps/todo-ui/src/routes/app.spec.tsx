@@ -328,6 +328,16 @@ describe("invite page", () => {
 		expect(await screen.findByText("This invite is for another account")).toBeTruthy();
 	});
 
+	it("asks an unverified person to confirm their email first", async () => {
+		auth.session = { user: { name: "Sam" } };
+		auth.accept.mockRejectedValue({ data: { cause: "email_unverified" } });
+		await renderAt(`/dashboard/invite/${TOKEN}`);
+
+		fireEvent.click(await screen.findByRole("button", { name: "Join workspace" }));
+
+		expect(await screen.findByText("Confirm your email first")).toBeTruthy();
+	});
+
 	it("says when the invite expired or was used", async () => {
 		auth.session = { user: { name: "Sam" } };
 		auth.accept.mockRejectedValue({ data: { cause: "invite_expired" } });

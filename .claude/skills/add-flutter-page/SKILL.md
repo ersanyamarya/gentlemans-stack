@@ -13,7 +13,7 @@ Run `flutter` and `pnpm nx run <app>:...` commands from the repo root. Paths bel
 - Screens live in `lib/features/<feature>/<name>_screen.dart`.
 - Paths are constants in `lib/core/router/app_routes.dart`.
 - The route table is `appRouter` in `lib/core/router/app_router.dart`.
-- Screens navigate with `context.push(AppRoutes.x)`, which keeps the back button. Use `context.go` only when the page should replace the stack.
+- Screens navigate with `context.push(AppRoutes.x)`, which keeps the back button. Use `context.go` only when the page should replace the stack. In an app that also runs on the web (it has a `web/` folder and nested routes), make the page a child route of its parent and use `context.go`: the back button stays, the address changes, and a reload keeps the page.
 - A screen imports `app_routes.dart`, never `app_router.dart`. The router imports the screens, so the reverse import is a cycle.
 
 ## Steps

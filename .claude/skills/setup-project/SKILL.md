@@ -25,16 +25,18 @@ the same script from the one-liner in `README.md`.
    - Git history: the script starts fresh by itself when `.git` has the stack as `origin` (it deletes `.git` and runs
      `git init`) and keeps any other history. Offer `--reset-git` or `--keep-git` to override. Read
      `references/example-and-git.md` first.
+   - Sign-in: Better Auth (default) or Firebase. The project keeps one and the other is removed; it cannot be switched
+     later. Firebase makes the Flutter app the web app too, so there is no `todo-ui`, passkeys or two-factor.
    - Never invent an org id or repo. Use `none` where the user has none.
 
 3. **Dry-run**
-   - Execute `node scripts/project/init-project.mjs --dry-run --slug <s> --scope <s> --name "<n>" --org-id <id> --repo <o/n> [--drop-example]`.
+   - Execute `node scripts/project/init-project.mjs --dry-run --slug <s> --scope <s> --name "<n>" --org-id <id> --repo <o/n> --identity <better-auth|firebase> [--drop-example]`.
    - Read `replacements` (hits per rule), `leftovers` and `warnings`. Show the rules and counts, then ask for a go-ahead.
 
 4. **Run it**
    - Re-run the same command without `--dry-run`, adding `--verify` to finish with `pnpm typecheck`. It installs, renames
      the Flutter app with `mobile-app-rename` (see `docs/adding-a-mobile-app.md`), rewrites tracked and new files, renames
-     the example apps `todo-ui` to `<slug>-web-app` and `todo-mobile` to `<slug>-mobile`, reinstalls, runs `pnpm fix` and
+     the example apps `todo-ui` to `<slug>-web-app` and `todo-mobile` to `<slug>-mobile`, keeps the chosen sign-in, reinstalls, runs `pnpm fix` and
      `docs-lint`. It also deletes the stack's own docs site (its app, scripts and dependencies); the
      project's own site comes from `pnpm nx g @gentlemans-stack/nx-plugin:docs-site`. Add `--skip-install` when
      installing is not wanted; the Flutter rename is then skipped too.
@@ -46,6 +48,8 @@ the same script from the one-liner in `README.md`.
    - With `--drop-example`, work through `exampleRefs`: skills, docs and launch config that name the removed projects.
      Fix or delete each, then run `pnpm nx run-many -t typecheck` until it passes.
    - Apply each item in `warnings`.
+   - With Firebase, the app runs on the Auth emulator until the user runs the `flutterfire configure` command the script
+     prints. It needs their Firebase login, so do not run it for them.
 
 6. **Verify and report**
    - Read the `checks` block. Run any check that shows `skipped` or `failed` yourself, and fix failures; do not skip one.

@@ -12,6 +12,11 @@ one approach beat another go to trail (`trail note`, saved in `.trail/learnings/
 New entries go at the top. Keep each one short: what was learned, and why it matters. Delete an entry once the code or
 another doc states it or it stops being true.
 
+## 2026-12-25 — The mutation check can ignore specs that build their subject in `beforeAll`
+
+`pnpm check:mutations` reported breaks in `createIamAuth` options as unnoticed although specs that build the instance in
+`beforeAll` assert on them. A test that builds the instance in its own body caught them.
+
 ## 2026-12-24 — mongo-express restarted for ever
 
 The `mongo-express:1.0` image sets `ME_CONFIG_MONGODB_URL` to a host called `mongo`, so the older `ME_CONFIG_MONGODB_SERVER`

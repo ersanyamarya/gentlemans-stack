@@ -10,9 +10,6 @@ import type { AuthProvider, Principal } from "./provider";
 import { createAuthProviderChain } from "./provider-chain";
 import { requireRole } from "./require-role.middleware";
 
-const metrics = vi.hoisted(() => ({ authFailures: { add: vi.fn() }, invitesAccepted: { add: vi.fn() } }));
-vi.mock("@gentlemans-stack/observability", () => ({ createMetrics: () => metrics }));
-
 type TestContext = AccessTokenRequestContext & {
 	headers: Record<string, string | undefined>;
 	logger: AccessTokenRequestContext["logger"] & { setUser: Mock<(userId: string, userName?: string) => void> };
@@ -174,32 +171,38 @@ describe("createAuthenticateMiddleware with requireRole", () => {
 	});
 });
 
-describe("createAuthenticateMiddleware metrics", () => {
-	const run = (authProvider: AuthProvider, context: TestContext) =>
+describe("createAuthenticateMiddleware onFailure", () => {
+	const run = (authProvider: AuthProvider, context: TestContext, onFailure?: () => void) =>
 		call(
 			os
 				.$context<TestContext>()
-				.use(createAuthenticateMiddleware<TestContext>(authProvider))
+				.use(createAuthenticateMiddleware<TestContext>(authProvider, { onFailure }))
 				.handler(() => "ok"),
 			undefined,
 			{ context }
 		);
 
-	it("starts the auth failure count at zero, then counts a rejected request", async () => {
-		metrics.authFailures.add.mockClear();
+	it("is called once for a refused request", async () => {
+		const onFailure = vi.fn();
 
-		await expect(run(providerReturning(undefined), createContext("Bearer abc"))).rejects.toMatchObject({
+		await expect(run(providerReturning(undefined), createContext("Bearer abc"), onFailure)).rejects.toMatchObject({
 			code: "USER_UNAUTHENTICATED",
 		});
 
-		expect(metrics.authFailures.add.mock.calls).toEqual([[0], [1]]);
+		expect(onFailure).toHaveBeenCalledTimes(1);
 	});
 
-	it("does not count an authenticated request", async () => {
-		metrics.authFailures.add.mockClear();
+	it("is not called for an authenticated request", async () => {
+		const onFailure = vi.fn();
 
-		await run(providerReturning({ claims: {}, id: "user-1", roles: [] }), createContext("Bearer abc"));
+		await run(providerReturning({ claims: {}, id: "user-1", roles: [] }), createContext("Bearer abc"), onFailure);
 
-		expect(metrics.authFailures.add).not.toHaveBeenCalledWith(1);
+		expect(onFailure).not.toHaveBeenCalled();
+	});
+
+	it("refuses without a callback", async () => {
+		await expect(run(providerReturning(undefined), createContext("Bearer abc"))).rejects.toMatchObject({
+			code: "USER_UNAUTHENTICATED",
+		});
 	});
 });

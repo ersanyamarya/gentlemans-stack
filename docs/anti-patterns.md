@@ -53,7 +53,7 @@ Each entry has a rule, the place in the repo that shows it, how to spot a violat
 
 - Rule. A layer imports only from the layers below it.
 - In this repo. The `.fallowrc.json` zones are listed under [Separation of concerns and layering](code-design.md#separation-of-concerns-and-layering).
-- How to spot a violation. `fallow architecture --boundaries` fails.
+- How to spot a violation. `fallow architecture --only-rules boundaries` fails.
 - What to do instead. Move the shared piece down to the lowest layer that both sides may import, or pass it in as a
   parameter.
 

@@ -38,7 +38,7 @@ data, and only a service sees both. Two folders sit outside the stack of layers.
 ## In the code
 
 - `.fallowrc.json` names a zone for each layer and the zones it may import. `boundary-violation` is `error`.
-- `fallow architecture --boundaries` fails on any import that breaks a rule. `pnpm check:layers`
+- `fallow architecture --only-rules boundaries` fails on any import that breaks a rule. `pnpm check:layers`
   runs it, as part of `pnpm verify`, so the pre-push hook and CI fail on a breach.
 - fallow ignores the imports of a file that is in no zone, so a new folder under `libs/` is unchecked until it is listed.
 - The worked example runs through every layer: `models/todo-model`, `contracts/todo-contracts`, `domains/todo-domain`,
@@ -49,6 +49,6 @@ data, and only a service sees both. Two folders sit outside the stack of layers.
 - Move a shared piece down to the lowest layer both sides may import, or pass it in as a parameter.
 - Never import a layer above your own, and never import a platform from the core.
 - `apps/` imports only `models/`, `contracts/`, `libs/contract-kit`, `libs/observability`, `libs/email`, the design system and
-  platforms: not `domains/`, `connectors/`, `libs/auth` or `libs/app-errors`. The `applications` rule in `.fallowrc.json` says so.
+  platforms: not `domains/`, `connectors/`, `libs/auth`, `libs/auth-iam` or `libs/app-errors`. The `applications` rule in `.fallowrc.json` says so.
 - Add a new folder under `libs/` to a zone in `.fallowrc.json`.
 - New packages come from a generator, so they start in the right layer (see [generators](generators.md)).

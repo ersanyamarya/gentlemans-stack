@@ -18,7 +18,7 @@ Gentleman's Stack is made by [Sanyam Arya](https://sanyamarya.com).
 | Area | Included |
 | --- | --- |
 | Backend | Contract-first Hono + oRPC services over MongoDB, a generated OpenAPI spec and `/docs`, Redis cache, per-procedure rate limits, security headers |
-| Identity | One IAM service on Better Auth: cookie and bearer sessions, two-factor, passkeys, GitHub and Discord linking, account deletion |
+| Identity | One IAM service that keeps sessions with Better Auth. A new project picks its sign-in: Better Auth (two-factor, passkeys, GitHub and Discord linking, account deletion) or Firebase (email, Google, Apple) |
 | Admin | An admin portal to create users, change roles, ban, impersonate, set passwords, manage sessions and remove accounts |
 | Workspaces | Soft tenancy: workspaces, members, invitations, intent-based roles, and an audit log with an Activity view, in one shared database. To call them teams or tenants, ask your AI assistant to rename them; `AGENTS.md` and the layer rules show it every place to change |
 | Web | TanStack Start app, shadcn/ui design system, schema-driven forms from one Zod schema, en and de messages |
@@ -54,6 +54,7 @@ npx tiged ersanyamarya/gentlemans-stack my-app && node my-app/scripts/project/in
 ```
 
 Pass flags to skip the questions (`--slug`, `--scope`, `--name`, `--org-id`, `--repo`, or `--yes` for defaults),
+`--identity firebase` for Firebase sign-in instead of Better Auth (the project keeps one and drops the other),
 `--drop-example` to delete the Todo example instead, and `--dry-run` to print the plan first
 (`node scripts/project/init-project.mjs --help`). The [docs site](https://gentlemans-stack.sanyamarya.com/) has a version that
 fills in the exact command for your project name. A `git clone` of the stack loses its history too (the script deletes

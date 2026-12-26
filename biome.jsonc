@@ -12,6 +12,9 @@
       // Platform and infrastructure folders other tools own
       "!LOCAL_INFRA",
       "!apps/*/ios",
+      // Flutter apps, whole. What Biome would lint in them is written by Flutter and its plugins, and the
+      // Content-Security-Policy hashes the splash script as written. The mobile-app generator adds each new app here.
+      "!apps/todo-mobile",
       // Generated outputs. Never reformat them: `pnpm brand --check` and `design-tokens:generate-check` compare their exact text.
       "!ui-libs/design-system/src/styles/tokens.css",
       "!**/*.g.ts",

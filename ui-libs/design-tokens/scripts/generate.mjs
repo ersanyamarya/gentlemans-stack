@@ -58,7 +58,9 @@ const block = (selector, vars) =>
 const TTF = /\.ttf$/u;
 const toWoff2 = (file) => file.replace(TTF, ".woff2");
 const fonts = Object.values(tokens.font);
-const fontFaces = fonts
+// A flutterOnly face gets no CSS and no WOFF2: browsers have their own.
+const webFonts = fonts.filter((font) => !font.flutterOnly);
+const fontFaces = webFonts
 	.flatMap((font) => font.files.map((f) => ({ ...f, family: font.family })))
 	.map(
 		(f) =>
@@ -132,7 +134,7 @@ for (const mode of ["light", "dark"]) {
 		.map(([k, v]) => `  static const Color ${mode}${cap(k)} = ${dartHex(v)};`)
 		.join("\n")}\n\n`;
 }
-dart += `  static const fontFamily = '${tokens.font.sans.family.replace(/ /gu, "")}';\n  static const monoFontFamily = '${tokens.font.mono.family.replace(/ /gu, "")}';\n  static const controlRadius = ${tokens.radius.control}.0;\n  static const cardRadius = ${tokens.radius.card}.0;\n  static const borderWidth = ${tokens.border.width}.0;\n  static const motionDuration = Duration(milliseconds: ${durationMs});\n  static const motionCurve = Cubic(${easing.join(", ")});\n}\n`;
+dart += `  static const emojiFontFamily = '${tokens.font.emoji.family.replace(/ /gu, "")}';\n  static const fontFamily = '${tokens.font.sans.family.replace(/ /gu, "")}';\n  static const monoFontFamily = '${tokens.font.mono.family.replace(/ /gu, "")}';\n  static const controlRadius = ${tokens.radius.control}.0;\n  static const cardRadius = ${tokens.radius.card}.0;\n  static const borderWidth = ${tokens.border.width}.0;\n  static const motionDuration = Duration(milliseconds: ${durationMs});\n  static const motionCurve = Cubic(${easing.join(", ")});\n}\n`;
 
 // Dart output goes through `dart format` so the committed file is stable under the app's format check.
 const formatDart = (source) => {
@@ -215,7 +217,7 @@ const fontFiles = [...fonts.flatMap((font) => font.files.map((f) => f.file)), "L
 let stale = false;
 
 // The TTF files are the source; browsers get a WOFF2 built from each (Flutter cannot load WOFF2).
-for (const file of fonts.flatMap((font) => font.files.map((f) => f.file))) {
+for (const file of webFonts.flatMap((font) => font.files.map((f) => f.file))) {
 	const woff2 = toWoff2(file);
 	const to = resolve(fontSourceDir, woff2);
 	// biome-ignore lint/performance/noAwaitInLoops: wawoff2 shares one WASM heap, so parallel calls produce different bytes.

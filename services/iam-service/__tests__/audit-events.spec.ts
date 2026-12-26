@@ -16,6 +16,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import type { IamAuth } from "../src/lib/auth";
 import { createIamAuth } from "../src/lib/auth";
 import { createIamServiceApp } from "../src/lib/create-app";
+import { createTestSignIn } from "./support/test-sign-in";
 
 const BASE_URL = "http://localhost:33001";
 const DB_NAME = "audit-events-test";
@@ -42,9 +43,9 @@ beforeAll(async () => {
 		cookieCacheSeconds: 60,
 		db: client.db(DB_NAME),
 		logger: { info: () => undefined },
-		mailer: { send: () => undefined },
 		secret: "test-secret-test-secret-test-secret-1234",
 		sessionExpiresDays: 7,
+		signIn: createTestSignIn(),
 		trustedOrigins: ["http://localhost:4200"],
 	});
 	app = createIamServiceApp({
@@ -183,6 +184,7 @@ describe("workspace audit rows", () => {
 	it("records an accepted invite in the workspace feed, joined with the member", async () => {
 		const owner = await signUp("owner");
 		const invitee = await signUp("invitee");
+		await (await auth.$context).internalAdapter.updateUser(invitee.id, { emailVerified: true });
 		const workspaceId = await seed(owner);
 		const email = (await auth.api.getSession({ headers: new Headers({ cookie: invitee.cookie }) }))?.user.email ?? "";
 		const invite = await json(await request(owner, "POST", `/workspaces/${workspaceId}/invitations`, { email, role: "member" }));
@@ -332,5 +334,34 @@ describe("account audit rows", () => {
 		const rows = await getAuditRows(person.id);
 		expect(rows.map(({ action }) => action)).toEqual(expect.arrayContaining(["signed_in", "password_changed"]));
 		expect(rows.every(({ workspaceId }) => workspaceId === undefined)).toBe(true);
+	});
+
+	// Each builds its own instance, so the mutation check ties the hook's wiring to these tests.
+	it.each([
+		{ error: vi.fn(), name: "logs a failed audit write and still signs the person in" },
+		{ error: undefined, name: "still signs the person in when the logger cannot report the failed write" },
+	])("$name", async ({ error }) => {
+		const record = vi.fn(() => Promise.reject(new Error("database down")));
+		const own = createIamAuth({
+			appName: "test-app",
+			auditRepository: { record },
+			baseURL: BASE_URL,
+			client,
+			cookieCacheSeconds: 60,
+			db: client.db(DB_NAME),
+			logger: { error, info: () => undefined },
+			secret: "test-secret-test-secret-test-secret-1234",
+			sessionExpiresDays: 7,
+			signIn: createTestSignIn(),
+			trustedOrigins: ["http://localhost:4200"],
+		});
+		const email = `unrecorded-${crypto.randomUUID()}@example.com`;
+		await own.api.signUpEmail({ body: { email, name: "Unrecorded", password: PASSWORD } });
+
+		const signedIn = await own.api.signInEmail({ body: { email, password: PASSWORD } });
+
+		expect(signedIn.token).toBeTruthy();
+		expect(record).toHaveBeenCalledWith(expect.objectContaining({ action: "signed_in" }));
+		expect(error?.mock.calls ?? []).toEqual(error ? [[expect.objectContaining({ message: "Audit write failed" })]] : []);
 	});
 });

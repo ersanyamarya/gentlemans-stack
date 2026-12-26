@@ -53,6 +53,9 @@ Rules to follow.
   import it (`pnpm check:layers` checks this). Keep each vendor SDK behind its own subpath export.
 - `ui-libs/design-tokens` (`tokens.json`) is the only place colors, radii, fonts and motion are defined. Generated outputs
   are never hand-edited.
+- A project has one sign-in method, Better Auth or Firebase, named in `services/iam-service/src/lib/sign-in/index.ts`.
+  Method-specific code stays in that folder's `better-auth/` or `firebase/`. A new method-specific file or doc section also
+  goes in `scripts/project/lib/identity.mjs`, so `init-project` removes it from projects that did not choose it.
 - Only `services/iam-service` reads Better Auth's collections (`pnpm check:iam-boundary`). Every service shares one
   MongoDB database, so a domain owns collections, not a database.
 - Every observability API is a no-op when `OTEL_SDK_DISABLED=true`, which tests set.

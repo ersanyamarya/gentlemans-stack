@@ -1,0 +1,52 @@
+name: Identity
+
+# Generates a project for each sign-in method and checks it (scripts/checks/check-identity.mjs). It belongs to the stack:
+# init-project removes it.
+on:
+  pull_request:
+    paths: &paths
+      - ".github/actions/setup/**"
+      - ".github/workflows/identity.yml"
+      - "apps/todo-mobile/**"
+      - "libs/auth*/**"
+      - "platforms/gcp/auth-firebase/**"
+      - "pnpm-lock.yaml"
+      - "scripts/checks/check-identity.mjs"
+      - "scripts/flutter/e2e-web.mjs"
+      - "scripts/project/**"
+      - "services/iam-service/**"
+  push:
+    branches: [main]
+    paths: *paths
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+jobs:
+  identity:
+    name: ${{ matrix.identity }} ${{ matrix.example }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        identity: [better-auth, firebase]
+        example: ["", --drop-example]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/setup
+        with:
+          scope: identity
+          install: "false"
+          flutter: true
+      - env:
+          EXAMPLE: ${{ matrix.example }}
+          IDENTITY: ${{ matrix.identity }}
+        # An array, so an empty EXAMPLE adds no argument.
+        run: |
+          read -ra example <<< "$EXAMPLE"
+          node scripts/checks/check-identity.mjs --identity "$IDENTITY" "${example[@]}"

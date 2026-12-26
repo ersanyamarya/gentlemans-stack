@@ -1,5 +1,5 @@
 import { createAuditDomainRepository } from "@gentlemans-stack/audit-domain";
-import { createIamSessionAuthProvider } from "@gentlemans-stack/auth";
+import { createIamSessionAuthProvider } from "@gentlemans-stack/auth-iam";
 import { createCacheStore } from "@gentlemans-stack/cache/cache-store";
 import { createRedisCacheProvider } from "@gentlemans-stack/cache/redis-cache-provider";
 import { createRedisIdempotencyStore } from "@gentlemans-stack/idempotency/redis-idempotency-store";

@@ -11,6 +11,7 @@ import { createConnection } from "mongoose";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { createIamAuth } from "../src/lib/auth";
 import { createIamServiceApp } from "../src/lib/create-app";
+import { createTestSignIn } from "./support/test-sign-in";
 
 const BASE_URL = "http://localhost:33001";
 const ORIGIN = "http://localhost:4200";
@@ -18,7 +19,6 @@ const EMAIL = "person@example.com";
 const PASSWORD = "a-test-password-12345";
 const ADMIN_EMAIL = "boss@example.com";
 const APP_NAME = "test-app";
-const sendMail = vi.fn();
 
 let mongod: MongoMemoryReplSet;
 let client: MongoClient;
@@ -37,9 +37,9 @@ beforeAll(async () => {
 		cookieCacheSeconds: 60,
 		db: client.db("gentlemans-stack-test"),
 		logger: { info: () => undefined },
-		mailer: { send: sendMail },
 		secret: "test-secret-test-secret-test-secret-1234",
 		sessionExpiresDays: 7,
+		signIn: createTestSignIn(),
 		trustedOrigins: [ORIGIN],
 	});
 	app = createIamServiceApp({
@@ -197,7 +197,6 @@ describe("iam-service HTTP service", () => {
 	});
 
 	it.each([
-		["/change-password", 5, "203.0.113.40"],
 		["/admin/set-user-password", 5, "203.0.113.41"],
 		["/admin/ban-user", 10, "203.0.113.42"],
 		["/admin/remove-user", 10, "203.0.113.43"],
@@ -211,36 +210,6 @@ describe("iam-service HTTP service", () => {
 
 		expect(statuses.slice(0, max).every((status) => status !== 429)).toBe(true);
 		expect(statuses[max]).toBe(429);
-	});
-
-	it("rate limits sign-in per client after five attempts in the window", async () => {
-		const headers = { "x-forwarded-for": "203.0.113.9" };
-		const statuses: number[] = [];
-		for (let attempt = 0; attempt < 6; attempt += 1) {
-			// biome-ignore lint/performance/noAwaitInLoops: the attempts must be sequential so the limiter counts them in order
-			statuses.push((await post("/api/auth/sign-in/email", { email: EMAIL, password: "not-the-password-1" }, headers)).status);
-		}
-
-		expect(statuses.slice(0, 5).every((status) => status === 401)).toBe(true);
-		expect(statuses[5]).toBe(429);
-	});
-
-	it.each([
-		["/api/auth/request-password-reset", "resetPassword"],
-		["/api/auth/send-verification-email", "verifyEmail"],
-	])("hands %s to the mailer with the account's address", async (path, kind) => {
-		sendMail.mockClear();
-
-		await post(path, { email: EMAIL });
-
-		await vi.waitFor(() => expect(sendMail).toHaveBeenCalled());
-		expect(sendMail).toHaveBeenCalledWith({
-			kind,
-			name: expect.any(String),
-			to: EMAIL,
-			token: expect.any(String),
-			userId: expect.any(String),
-		});
 	});
 
 	it("keeps the verification token out of the request log", async () => {
@@ -280,9 +249,9 @@ describe("iam-service HTTP service", () => {
 			cookieDomain: "example.com",
 			db: client.db("gentlemans-stack-test"),
 			logger: { info: () => undefined },
-			mailer: { send: () => undefined },
 			secret: "test-secret-test-secret-test-secret-1234",
 			sessionExpiresDays: 7,
+			signIn: createTestSignIn(),
 			trustedOrigins: [ORIGIN],
 			trustedProxies: ["10.0.0.0/8"],
 		});
@@ -303,7 +272,6 @@ describe("iam-service HTTP service", () => {
 	// A native app (todo-mobile) sends no Origin, Referer, Cookie or Sec-Fetch-* headers and keeps only the bearer token.
 	describe("native clients", () => {
 		const NATIVE_EMAIL = "native@example.com";
-		const TWO_FACTOR_EMAIL = "native-2fa@example.com";
 		const ip = { "x-forwarded-for": "203.0.113.40" };
 		const nativePost = (path: string, body: unknown, headers: Record<string, string> = {}) =>
 			app.fetch(
@@ -351,23 +319,6 @@ describe("iam-service HTTP service", () => {
 
 			expect(signOut.status).toBe(200);
 			expect(await sessionEmail(token)).toBeUndefined();
-		});
-
-		it("answers a two-factor account with twoFactorRedirect and no usable session", async () => {
-			await nativePost("/api/auth/sign-up/email", { email: TWO_FACTOR_EMAIL, name: "Guarded", password: PASSWORD });
-			// Turning 2FA on through the API needs a TOTP code; the sign-in hook only reads this flag.
-			await client
-				.db("gentlemans-stack-test")
-				.collection("user")
-				.updateOne({ email: TWO_FACTOR_EMAIL }, { $set: { twoFactorEnabled: true } });
-
-			const signIn = await nativePost("/api/auth/sign-in/email", { email: TWO_FACTOR_EMAIL, password: PASSWORD });
-
-			expect(signIn.status).toBe(200);
-			expect(await signIn.json()).toMatchObject({ twoFactorRedirect: true });
-			// The bearer plugin still sends set-auth-token, for the session the 2FA hook just deleted. A client must check
-			// twoFactorRedirect before it keeps the token; the token itself opens nothing.
-			expect(await sessionEmail(signIn.headers.get("set-auth-token") ?? "")).toBeUndefined();
 		});
 	});
 });

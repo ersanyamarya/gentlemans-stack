@@ -7,6 +7,7 @@ import type { IamAuth } from "../src/lib/auth";
 import { createIamAuth } from "../src/lib/auth";
 import type { CreateSessionMiddlewareParams, SessionMiddlewareContext } from "../src/lib/session.middleware";
 import { createSessionMiddleware } from "../src/lib/session.middleware";
+import { createTestSignIn } from "./support/test-sign-in";
 
 const metrics = vi.hoisted(() => ({ authFailures: { add: vi.fn() }, invitesAccepted: { add: vi.fn() } }));
 vi.mock("@gentlemans-stack/observability", () => ({ createMetrics: () => metrics, getTraceContext: () => undefined }));
@@ -34,9 +35,9 @@ beforeAll(async () => {
 		cookieCacheSeconds: 60,
 		db: client.db(DB_NAME),
 		logger: { info: () => undefined },
-		mailer: { send: () => undefined },
 		secret: "test-secret-test-secret-test-secret-1234",
 		sessionExpiresDays: 7,
+		signIn: createTestSignIn(),
 		trustedOrigins: ["http://localhost:4200"],
 	});
 });
@@ -84,11 +85,18 @@ describe("createSessionMiddleware", () => {
 		const context = createContext({ cookie });
 
 		await expect(authenticate(context)).resolves.toEqual({
-			claims: { email: "cookie@example.com", image: undefined, name: "Person" },
+			claims: { email: "cookie@example.com", emailVerified: false, image: undefined, name: "Person" },
 			id,
 			roles: ["user"],
 		});
 		expect(context.logger.setUser).toHaveBeenCalledWith(id);
+	});
+
+	it("reports whether the caller's address is verified", async () => {
+		const { cookie, id } = await signUp("verified-claim@example.com");
+		await (await auth.$context).internalAdapter.updateUser(id, { emailVerified: true });
+
+		await expect(authenticate(createContext({ cookie }))).resolves.toMatchObject({ claims: { emailVerified: true } });
 	});
 
 	it("resolves a bearer session through the bearer plugin", async () => {

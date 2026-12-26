@@ -102,6 +102,15 @@ const setUpFlutter = ({ orgId, packageName, platforms, projectRoot }) => {
 	run("flutter", ["pub", "get"], cwd);
 };
 
+/** Biome leaves a Flutter app alone: what it would lint there is written by Flutter and its plugins. */
+const ignoreInBiome = (tree, projectRoot) => {
+	const text = tree.read("biome.jsonc", "utf8");
+	const anchor = '"!apps/*/ios",\n';
+	if (text?.includes(anchor)) {
+		tree.write("biome.jsonc", text.replace(anchor, `${anchor}\t\t\t"!${projectRoot}",\n`));
+	}
+};
+
 async function mobileAppGenerator(tree, options) {
 	if (!PROJECT_NAME_PATTERN.test(options.name ?? "")) {
 		throw new Error("name must use lowercase letters, numbers, and hyphens, and start with a letter.");
@@ -134,6 +143,11 @@ async function mobileAppGenerator(tree, options) {
 		sortImports: (...statements) => statements.sort().join("\n"),
 		title: toTitle(fileName),
 	});
+
+	if (!platforms.includes("web")) {
+		tree.delete(joinPathFragments(projectRoot, "web/flutter_bootstrap.js"));
+	}
+	ignoreInBiome(tree, projectRoot);
 
 	addOptionalTargets(tree, projectRoot, {
 		codegen: options.codegen ?? false,

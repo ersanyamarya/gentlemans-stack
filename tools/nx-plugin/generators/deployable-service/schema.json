@@ -65,7 +65,7 @@
     },
     "platform": {
       "default": "none",
-      "description": "Cloud platform packages to wire in. gcp adds @gentlemans-stack/auth-firebase (platforms/gcp) as a dependency.",
+      "description": "Cloud platform packages to wire in. gcp adds @gentlemans-stack/auth-firebase (platforms/gcp) as a dependency when that package exists in the workspace; otherwise it adds only the deploy wiring.",
       "enum": ["gcp", "none"],
       "type": "string"
     }
