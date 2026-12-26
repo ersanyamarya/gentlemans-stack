@@ -123,7 +123,8 @@ person can try again. A 401 from any other request ends the session in IAM and i
 
 ### Still needs a check with a real Firebase project
 
-- Google and Apple sign-in on a device. Both need the console setup above and cannot be checked on the emulator.
+- Google and Apple sign-in on an Android device. Both work on an iPhone. They need the console setup above and cannot be
+  checked on the emulator.
 - Google and Apple popups in a browser, on the hosted domain: authorized domains, Apple's Service ID and return URL, and
   the Content-Security-Policy. Check Safari and Firefox too: they block popups more strictly than Chrome, which is the only
   browser checked.
