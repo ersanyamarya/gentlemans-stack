@@ -201,7 +201,7 @@ Found in a review of what a production SaaS needs beyond what the stack has. Mos
 
 - **Data migrations and backups.** A versioned migration path beyond Mongoose index creation on boot, and a backup and restore guide.
 - **Optimistic concurrency** on mutating endpoints, so two edits to one record cannot silently overwrite each other.
-- **Idempotency beyond todo create.** A MongoDB store for services without Redis, and wiring in the generators.
+- **Idempotency beyond todo create.** Wiring in the generators.
 - **Billing** (optional add-on). Plans, subscriptions, usage limits and a Stripe webhook receiver.
 
 ### Background jobs follow-ups (not started)

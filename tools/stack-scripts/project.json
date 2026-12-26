@@ -14,7 +14,8 @@
         "{workspaceRoot}/pnpm-workspace.yaml",
         "{workspaceRoot}/scripts/lib/workspace.mjs",
         "{workspaceRoot}/scripts/release/build-package.mjs",
-        "{workspaceRoot}/scripts/**/*.mjs"
+        "{workspaceRoot}/scripts/**/*.mjs",
+        "{workspaceRoot}/.claude/skills/**/*"
       ],
       "outputs": ["{projectRoot}/dist-npm"],
       "options": {

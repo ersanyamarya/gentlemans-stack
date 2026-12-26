@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  * The `stack-scripts <command>` bin of @gentlemans-stack/scripts. It runs one of the stack's scripts, which the package build
- * copies from `scripts/` (and the token generator from `ui-libs/design-tokens`) into the package, in the current folder.
+ * copies from `scripts/` (with the token generator from `ui-libs/design-tokens` and the skills from `.claude/skills`) into the package, in the current folder.
  */
 import { spawnSync } from "node:child_process";
 import { join } from "node:path";
@@ -28,6 +28,7 @@ const COMMANDS = {
 	"flutter-sync-api-schema": "flutter/sync-api-schema.mjs",
 	"keep-source-maps": "observability/keep-source-maps.mjs",
 	"serve-static": "checks/serve-static.mjs",
+	skills: "project/sync-skills.mjs",
 };
 
 const [command, ...args] = process.argv.slice(2);

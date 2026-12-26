@@ -30,8 +30,9 @@ const check = process.argv.includes("--check");
 const banner = "GENERATED from ui-libs/design-tokens/src/tokens.json. Do not edit; run `pnpm nx run design-tokens:generate`.";
 
 // ---- CSS ----------------------------------------------------------------
-// Semantic token -> shadcn custom properties.
+// Semantic token -> shadcn custom properties. A project's own colors keep their token names and never replace these.
 const cssVars = (c) => ({
+	...extraVars(c),
 	"--accent": c.surface,
 	"--accent-foreground": c.text,
 	"--background": c.background,
@@ -48,7 +49,7 @@ const cssVars = (c) => ({
 	"--primary": c.accent,
 	"--primary-foreground": c.onAccent,
 	"--ring": c.ring,
-	"--secondary": c.surface,
+	"--secondary": c.surfaceHigh ?? c.surface,
 	"--secondary-foreground": c.text,
 });
 // A status is any color that has a `<name>Container` sibling. danger keeps shadcn's `destructive` names; the rest are new variables.
@@ -66,6 +67,29 @@ const statusVars = (c) =>
 			[`--${cssName(s)}-container-foreground`, c[`on${cap(s)}Container`]],
 		])
 	);
+// Every color the mapping above does not read is the project's own: `glassRim` becomes `--glass-rim`, and `onKit` becomes
+// `--kit-foreground` when there is a `kit` color.
+const SHADCN_SOURCES = new Set([
+	"accent",
+	"background",
+	"border",
+	"input",
+	"onAccent",
+	"raised",
+	"ring",
+	"surface",
+	"surfaceHigh",
+	"text",
+	"textSecondary",
+	...statuses.flatMap((s) => [s, `on${cap(s)}`, `${s}Container`, `on${cap(s)}Container`]),
+]);
+const kebab = (name) => name.replace(/[A-Z]/gu, (letter) => `-${letter.toLowerCase()}`);
+const extraName = (key) => {
+	const base = onPrefix.test(key) ? `${key[2].toLowerCase()}${key.slice(3)}` : key;
+	return base !== key && colorKeys.includes(base) ? `${kebab(base)}-foreground` : kebab(key);
+};
+const extraKeys = colorKeys.filter((key) => !SHADCN_SOURCES.has(key));
+const extraVars = (c) => Object.fromEntries(extraKeys.map((key) => [`--${extraName(key)}`, c[key]]));
 const block = (selector, vars) =>
 	`${selector} {\n${Object.entries(vars)
 		.map(([k, v]) => `\t${k}: ${v};`)
@@ -84,26 +108,28 @@ const fontFaces = webFonts
 	)
 	.join("\n");
 const { durationMs, easing } = tokens.motion;
+// `control` is shadcn's base radius; every other radius keeps its name.
+const radii = Object.entries(tokens.radius).sort(([a], [b]) => Number(b === "control") - Number(a === "control"));
 let css = `/* ${banner} */\n\n${fontFaces}\n`;
 css += block(":root", {
 	...cssVars(tokens.color.light),
 	"--duration-standard": `${durationMs}ms`,
 	"--ease-standard": `cubic-bezier(${easing.join(", ")})`,
-	"--font-mono": tokens.font.mono.webStack,
-	"--font-sans": tokens.font.sans.webStack,
-	"--radius": `${tokens.radius.control}px`,
-	"--radius-card": `${tokens.radius.card}px`,
+	...Object.fromEntries(
+		Object.entries(tokens.font).flatMap(([key, font]) => (font.webStack ? [[`--font-${key}`, font.webStack]] : []))
+	),
+	"--border-width": `${tokens.border.width}px`,
+	...(tokens.glass ? { "--glass-blur": `${tokens.glass.blur}px` } : {}),
+	...Object.fromEntries(radii.map(([key, value]) => [key === "control" ? "--radius" : `--radius-${kebab(key)}`, `${value}px`])),
 	"color-scheme": "light",
 });
 css += `\n${block(".dark", { ...cssVars(tokens.color.dark), "color-scheme": "dark" })}`;
 // Tailwind utilities for the status colors (bg-success, text-success-container-foreground, ...). shadcn's own names are mapped in globals.css.
-css += `\n@theme inline {\n${statuses
-	.flatMap((s) =>
-		["", "-foreground", "-container", "-container-foreground"].map(
-			(suffix) => `\t--color-${cssName(s)}${suffix}: var(--${cssName(s)}${suffix});`
-		)
-	)
-	.join("\n")}\n}\n`;
+const themeNames = [
+	...extraKeys.map(extraName),
+	...statuses.flatMap((s) => ["", "-foreground", "-container", "-container-foreground"].map((suffix) => `${cssName(s)}${suffix}`)),
+];
+css += `\n@theme inline {\n${themeNames.map((name) => `\t--color-${name}: var(--${name});`).join("\n")}\n}\n`;
 
 // ---- Dart ---------------------------------------------------------------
 // #RRGGBB -> 0xFFRRGGBB, #RRGGBBAA -> 0xAARRGGBB.
@@ -150,7 +176,17 @@ for (const mode of ["light", "dark"]) {
 		.map(([k, v]) => `  static const Color ${mode}${cap(k)} = ${dartHex(v)};`)
 		.join("\n")}\n\n`;
 }
-dart += `  static const emojiFontFamily = '${tokens.font.emoji.family.replace(/ /gu, "")}';\n  static const fontFamily = '${tokens.font.sans.family.replace(/ /gu, "")}';\n  static const monoFontFamily = '${tokens.font.mono.family.replace(/ /gu, "")}';\n  static const controlRadius = ${tokens.radius.control}.0;\n  static const cardRadius = ${tokens.radius.card}.0;\n  static const borderWidth = ${tokens.border.width}.0;\n  static const motionDuration = Duration(milliseconds: ${durationMs});\n  static const motionCurve = Cubic(${easing.join(", ")});\n}\n`;
+// `font.sans` is `fontFamily`; every other font is `<key>FontFamily`. Names match the families in each app's pubspec.
+const dartFontConstants = Object.entries(tokens.font).map(
+	([key, font]) => `  static const ${key === "sans" ? "fontFamily" : `${key}FontFamily`} = '${font.family.replace(/ /gu, "")}';\n`
+);
+const dartDouble = (value) => (Number.isInteger(value) ? `${value}.0` : `${value}`);
+const dartSizes = [
+	...radii.map(([key, value]) => [`${key}Radius`, value]),
+	["borderWidth", tokens.border.width],
+	...(tokens.glass ? [["glassBlur", tokens.glass.blur]] : []),
+].map(([name, value]) => `  static const ${name} = ${dartDouble(value)};\n`);
+dart += `${dartFontConstants.join("")}${dartSizes.join("")}  static const motionDuration = Duration(milliseconds: ${durationMs});\n  static const motionCurve = Cubic(${easing.join(", ")});\n}\n`;
 
 // Dart output goes through `dart format` so the committed file is stable under the app's format check.
 const formatDart = (source) => {
@@ -184,6 +220,16 @@ export const emailRadius = { card: ${tokens.radius.card}, control: ${tokens.radi
 
 // ---- Docs ---------------------------------------------------------------
 const swatchRows = colorKeys.map((k) => `| \`${k}\` | \`${tokens.color.light[k]}\` | \`${tokens.color.dark[k]}\` |`).join("\n");
+const valueRows = [
+	...radii.map(([key, value]) => [`radius.${key}`, `${value}px`]),
+	["border.width", `${tokens.border.width}px`],
+	...(tokens.glass ? [["glass.blur", `${tokens.glass.blur}px`]] : []),
+	["motion.durationMs", `${durationMs}ms`],
+	["motion.easing", `cubic-bezier(${easing.join(", ")})`],
+	...Object.entries(tokens.font).flatMap(([key, font]) => (font.flutterOnly ? [] : [[`font.${key}`, font.family]])),
+]
+	.map(([name, value]) => `| \`${name}\` | ${value} |`)
+	.join("\n");
 const doc = `<!-- ${banner} -->
 # Design tokens
 
@@ -196,13 +242,7 @@ ${swatchRows}
 
 | Token | Value |
 | ----- | ----- |
-| \`radius.control\` | ${tokens.radius.control}px |
-| \`radius.card\` | ${tokens.radius.card}px |
-| \`border.width\` | ${tokens.border.width}px |
-| \`motion.durationMs\` | ${durationMs}ms |
-| \`motion.easing\` | cubic-bezier(${easing.join(", ")}) |
-| \`font.sans\` | ${tokens.font.sans.family} |
-| \`font.mono\` | ${tokens.font.mono.family} |
+${valueRows}
 `;
 
 // ---- Outputs ------------------------------------------------------------

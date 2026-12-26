@@ -24,7 +24,8 @@ What the stack guarantees about data and access, and the one guarantee it does n
 ## Idempotency
 
 A procedure with `idempotent` in its contract meta runs once per `Idempotency-Key` and replays its first response to a retry.
-Only `todo.create` opts in today; see [libs/idempotency](../libs/idempotency/README.md). It is not a guarantee: `todo-service`
+Only `todo.create` opts in today; see [libs/idempotency](../libs/idempotency/README.md), whose MongoDB store can also commit the
+saved response in the same transaction as the write. It is not a guarantee: `todo-service`
 keeps the keys in Redis and runs the call unprotected while Redis is down, so a retry during an outage can create a duplicate.
 A procedure where a duplicate does real harm, such as a payment, should leave `onStoreFailure` at `closed`. Optimistic
 concurrency on edits is not built; it is in the [backlog](backlog.md).
