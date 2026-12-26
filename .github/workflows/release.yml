@@ -107,6 +107,11 @@ jobs:
         with:
           nx-cache: false
           scope: release
+      # Downloaded here and not restored from a cache, because this job can publish. Spec files that start together would
+      # race for the download's lock file and fail.
+      - if: steps.plan.outputs.projects != ''
+        name: Download mongod for the tests
+        run: node -e 'require("mongodb-memory-server").MongoBinary.getPath()'
       # `nx release publish --projects` does not run the build the target depends on, so the build is its own step.
       - if: steps.plan.outputs.projects != ''
         name: Typecheck, test and build the packages

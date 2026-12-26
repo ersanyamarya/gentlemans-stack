@@ -117,6 +117,11 @@ runs:
         key: ${{ steps.keys.outputs.mongodb }}
         path: ~/.cache/mongodb-binaries
 
+    # One download before the tests: spec files that start together race for its lock file and fail. A no-op on a cache hit.
+    - if: inputs.install == 'true' && inputs.mongodb-binary == 'true'
+      shell: bash
+      run: node -e 'require("mongodb-memory-server").MongoBinary.getPath()'
+
     - if: inputs.flutter == 'true'
       uses: subosito/flutter-action@v2
       with:
