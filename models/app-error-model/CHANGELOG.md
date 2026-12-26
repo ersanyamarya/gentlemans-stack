@@ -9,3 +9,4 @@ the release version.
 ### Added
 
 - First release on npm, as compiled JavaScript with type declarations.
+- `USER_UNAUTHORIZED` metadata takes any string as `cause`, so a product adds its own. `unauthorizedReasonSchema` lists the stack's causes.

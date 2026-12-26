@@ -193,11 +193,11 @@ enum, the mobile client is regenerated and passes `flutter analyze`, and `pnpm t
 
 | Done | Task | Model |
 |---|---|---|
-| [ ] | In `models/app-error-model/src/app-error-model.ts`, make `unauthorizedErrorMetadataSchema.cause` a `z.string()`. Keep `unauthorizedReasonSchema` as the documented enum, with a comment like the one on `CONFLICT_CAUSES`. Extend the spec: a product cause and every stack cause parse, and a non-string fails. | claude-agent/haiku |
-| [ ] | In `libs/contract-kit/src/errors.ts`, drop `UnauthorizedReason` from `appErrorOpenApiCommonSchemas`, as `ResourceConflictReason` is not there either; update `errors.spec.ts`. Test that a custom cause survives `libs/app-errors` error handling and the generated OpenAPI document has no dangling `$ref`. | claude-agent/sonnet |
-| [ ] | Check every reader of the cause with `trail grep`. Known ones are `workspace-error.ts` and `invite.$token.tsx` in `apps/todo-ui`, which compare strings and need a default branch. No exhaustive switch was found. | claude-agent/haiku |
-| [ ] | Regenerate `apps/todo-mobile/schemes/*.json` and the Dart clients with `scripts/flutter/sync-api-schema.mjs`. The schemes are already stale (no `email_unverified`), so review unrelated changes separately. The committed Dart client has no `UnauthorizedReason` type today; where a product's client has one, the enum becomes a `String`. | claude-agent/sonnet |
-| [ ] | Update the text that says a project's `UnauthorizedReason` must list the stack's causes: root `README.md`, `libs/auth/README.md`, `libs/auth-iam/README.md`, `docs/errors.md` and the `app-errors` skill. Note the client type change in the `app-error-model` and `contract-kit` changelogs. | claude-agent/haiku |
+| [x] | In `models/app-error-model/src/app-error-model.ts`, make `unauthorizedErrorMetadataSchema.cause` a `z.string()`. Keep `unauthorizedReasonSchema` as the documented enum, with a comment like the one on `CONFLICT_CAUSES`. Extend the spec: a product cause and every stack cause parse, and a non-string fails. | claude-agent/haiku |
+| [x] | In `libs/contract-kit/src/errors.ts`, drop `UnauthorizedReason` from `appErrorOpenApiCommonSchemas`, as `ResourceConflictReason` is not there either; update `errors.spec.ts`. Test that a custom cause survives `libs/app-errors` error handling and the generated OpenAPI document has no dangling `$ref`. | claude-agent/sonnet |
+| [x] | Check every reader of the cause with `trail grep`. Known ones are `workspace-error.ts` and `invite.$token.tsx` in `apps/todo-ui`, which compare strings and need a default branch. No exhaustive switch was found. | claude-agent/haiku |
+| [x] | Regenerate `apps/todo-mobile/schemes/*.json` and the Dart clients with `scripts/flutter/sync-api-schema.mjs`. The schemes are already stale (no `email_unverified`), so review unrelated changes separately. The committed Dart client has no `UnauthorizedReason` type today; where a product's client has one, the enum becomes a `String`. | claude-agent/sonnet |
+| [x] | Update the text that says a project's `UnauthorizedReason` must list the stack's causes: root `README.md`, `libs/auth/README.md`, `libs/auth-iam/README.md`, `docs/errors.md` and the `app-errors` skill. Note the client type change in the `app-error-model` and `contract-kit` changelogs. | claude-agent/haiku |
 
 ## Phase 4: Firebase Auth emulator sign-in
 

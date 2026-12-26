@@ -39,3 +39,5 @@ The public codes, their statuses and the throwing rules are in [errors](../../..
 - A state conflict is `RESOURCE_CONFLICT` with `{ cause, resource }`, declared with `resourceConflictContractError`.
 - `libs/auth` throws `USER_UNAUTHENTICATED` (`missing_token`, `invalid_token`) and `USER_UNAUTHORIZED`
   (`insufficient_role`).
+- The `cause` of `USER_UNAUTHORIZED` and `RESOURCE_CONFLICT` is an open string: a product adds its own without changing the
+  model. The enums in `app-error-model` list only the stack's causes.

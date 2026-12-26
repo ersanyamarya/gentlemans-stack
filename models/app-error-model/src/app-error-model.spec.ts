@@ -6,6 +6,7 @@ import {
 	resourceConflictErrorMetadataSchema,
 	resourceConflictReasonSchema,
 	unauthenticatedReasonSchema,
+	unauthorizedErrorMetadataSchema,
 	unauthorizedReasonSchema,
 	validationErrorMetadataSchema,
 } from "./app-error-model";
@@ -43,6 +44,14 @@ describe("public error metadata schemas", () => {
 			expect(unauthorizedReasonSchema.safeParse(cause).success).toBe(true);
 		}
 		expect(unauthorizedReasonSchema.safeParse("database_unavailable").success).toBe(false);
+	});
+
+	it("takes the stack's causes and a product's own on an unauthorized error, but only as a string", () => {
+		for (const cause of [...unauthorizedReasonSchema.options, "plan_limit"]) {
+			expect(unauthorizedErrorMetadataSchema.parse({ cause })).toEqual({ cause });
+		}
+		expect(unauthorizedErrorMetadataSchema.safeParse({ cause: 1 }).success).toBe(false);
+		expect(unauthorizedErrorMetadataSchema.safeParse({}).success).toBe(false);
 	});
 
 	it("strips diagnostic properties from internal service metadata", () => {

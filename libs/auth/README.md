@@ -67,11 +67,10 @@ principal, so a vendor provider can wrap them; both still fit any `AuthProvider`
 IAM sessions and workspace intent guards are in [`@gentlemans-stack/auth-iam`](https://github.com/ersanyamarya/gentlemans-stack/blob/main/libs/auth-iam/README.md), so a project that does
 not use IAM compiles neither.
 
-## What a project's error model must contain
+## Unauthorized causes
 
-`requireRole` throws `USER_UNAUTHORIZED` with the cause `insufficient_role`, so every project's `UnauthorizedReason` (in its
-own [`models/app-error-model`](https://github.com/ersanyamarya/gentlemans-stack/blob/main/models/app-error-model)) must list it, or the kit stops compiling. `auth-iam` also needs `not_a_member`. A project adds
-its own causes beside them, such as `insufficient_plan_tier`.
+`requireRole` throws `USER_UNAUTHORIZED` with the cause `insufficient_role`. `USER_UNAUTHORIZED` metadata takes any string as `cause`, so a project adds its own, such as
+`insufficient_plan_tier`, without changing the error model.
 
 ## Access tokens
 

@@ -1,10 +1,5 @@
 import type { AppErrorCode } from "@gentlemans-stack/app-error-model";
-import {
-	appErrorDefinitions,
-	unauthenticatedReasonSchema,
-	unauthorizedReasonSchema,
-	validationIssueSchema,
-} from "@gentlemans-stack/app-error-model";
+import { appErrorDefinitions, unauthenticatedReasonSchema, validationIssueSchema } from "@gentlemans-stack/app-error-model";
 
 export type ContractErrorDefinition<ErrorCode extends AppErrorCode> = {
 	data: (typeof appErrorDefinitions)[ErrorCode]["metadata"];
@@ -44,6 +39,5 @@ export const rateLimitContractError = defineContractErrors("RATE_LIMIT_EXCEEDED"
 export const appErrorOpenApiCommonSchemas = Object.fromEntries([
 	...Object.values(appErrorDefinitions).map(({ metadata: schema, openApiComponentName }) => [openApiComponentName, { schema }]),
 	["UnauthenticatedReason", { schema: unauthenticatedReasonSchema }],
-	["UnauthorizedReason", { schema: unauthorizedReasonSchema }],
 	["ValidationIssue", { schema: validationIssueSchema }],
 ]);

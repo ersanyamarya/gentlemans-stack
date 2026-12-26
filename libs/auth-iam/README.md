@@ -36,10 +36,10 @@ const sessionAuth = createIamSessionAuthProvider<IamSessionRequestContext>({
 Types: `RequireIntentContext`, `RequireIntentDeps`, `RequireIntentMiddleware`, `IntentMeta`, `Membership`,
 `IamSessionAuthProviderConfig`, `IamSessionClaims`, `IamSessionRequestContext`.
 
-## What a project's error model must contain
+## Unauthorized causes
 
-`createRequireIntent` throws `USER_UNAUTHORIZED` with `not_a_member` and `insufficient_role`, so the project's
-`UnauthorizedReason` must list both.
+`createRequireIntent` throws `USER_UNAUTHORIZED` with `not_a_member` and `insufficient_role`. `USER_UNAUTHORIZED` metadata takes any string as `cause`, so a project adds its own, such as
+`insufficient_plan_tier`, without changing the error model.
 
 ## Contributor commands
 

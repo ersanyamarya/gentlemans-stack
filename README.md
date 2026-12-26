@@ -123,9 +123,9 @@ Errors dashboard; [docs/observability.md](docs/observability.md#errors) explains
    `node scripts/project/sync-from-stack.mjs --check` and the same command without `--check`; renaming the scope would cut that
    link. The one-liner (or the `setup-project` skill) renames it for you, so it suits projects that take no further stack
    updates.
-   A project takes only the kit it needs: `paths` in `stack-sync.json` lists the libraries, `exclude` drops one it replaces. Three
-   link in a chain: `libs/server-setup` imports `libs/auth`, and `libs/auth` imports `libs/observability` and needs
-   `insufficient_role` and `not_a_member` in the project's `UnauthorizedReason`. A project with no backend takes none of them
+   A project takes only the kit it needs: `paths` in `stack-sync.json` lists the libraries, `exclude` drops one it replaces. Some
+   link in a chain: `libs/server-setup` imports `libs/auth`, and both import `libs/app-errors`, which needs a
+   `models/app-error-model` with the stack's error codes. A project with no backend takes none of them
    (a brand-only project needs only `tools/brand-assets`). A backend with its own sign-in keeps its own `libs/auth` with the
    same exports and excludes the stack's, as DeskMate does, which also leaves `libs/observability` out.
 3. Rebrand the web and Flutter themes in `ui-libs/design-tokens/src/tokens.json`, then `pnpm nx run design-tokens:generate`.

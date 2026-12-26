@@ -51,7 +51,6 @@ describe("shared contract error sets", () => {
 			"UnauthenticatedErrorMetadata",
 			"UnauthenticatedReason",
 			"UnauthorizedErrorMetadata",
-			"UnauthorizedReason",
 			"ValidationErrorMetadata",
 			"ValidationIssue",
 		]);

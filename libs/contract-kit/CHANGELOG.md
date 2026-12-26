@@ -9,3 +9,4 @@ the release version.
 ### Added
 
 - First release on npm, as compiled JavaScript with type declarations.
+- `appErrorOpenApiCommonSchemas` no longer has `UnauthorizedReason`, so generated clients see the unauthorized `cause` as a string.
