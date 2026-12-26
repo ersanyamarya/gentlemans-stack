@@ -28,7 +28,9 @@ and dependencies. |
 |  | [`scripts-doc.mjs`](#scriptschecksscripts-docmjs) | Build `docs/scripts.md`, the docs page that lists every script, from the comment at the top of each script. |
 |  | [`serve-static.mjs`](#scriptschecksserve-staticmjs) | Serve a static build under a base path the way GitHub Pages does. |
 | Local infrastructure | [`worktree-env.mjs`](#scriptsinfraworktree-envmjs) | Give a git worktree its own `.env`, so it can run the app and the e2e tests next to the other worktrees. |
-| Release | [`bump-version.mjs`](#scriptsreleasebump-versionmjs) | Bump one version across the monorepo in lockstep. |
+| Release | [`build-package.mjs`](#scriptsreleasebuild-packagemjs) | Build one workspace package into its `dist-npm/` folder, ready to publish to npm. |
+|  | [`bump-version.mjs`](#scriptsreleasebump-versionmjs) | Bump one version across the monorepo in lockstep. |
+|  | [`pack-smoke.mjs`](#scriptsreleasepack-smokemjs) | Install a built package from tarballs in an empty project, to prove it works outside the monorepo. |
 |  | [`release-plan.mjs`](#scriptsreleaserelease-planmjs) | Check that a release tag is ready to publish and say which packages it publishes. |
 | Docker | [`build-docker-image.mjs`](#scriptsdockerbuild-docker-imagemjs) | Build, and optionally push, a service's Docker image. |
 |  | [`run-docker-image.mjs`](#scriptsdockerrun-docker-imagemjs) | Run a service's Docker image locally. |
@@ -207,6 +209,20 @@ node scripts/infra/worktree-env.mjs <number>
 
 Version bump and release readiness.
 
+### `scripts/release/build-package.mjs`
+
+Build one workspace package into its `dist-npm/` folder, ready to publish to npm.
+
+The package keeps exporting `./src/*.ts` inside the monorepo. This compiles `src` (without specs) to JavaScript and
+declarations, adds the file extensions Node needs to relative imports, and writes a `package.json` with concrete version
+ranges in place of `catalog:` and `workspace:*`. Publish from `dist-npm/`.
+
+```bash
+node scripts/release/build-package.mjs <package-dir> [--version <x>]
+```
+
+**Used by:** the `build` target of each publishable library, and `scripts/release/pack-smoke.mjs`.
+
 ### `scripts/release/bump-version.mjs`
 
 Bump one version across the monorepo in lockstep.
@@ -219,6 +235,19 @@ pnpm bump [major|minor|patch] [--dry-run] [--yes]
 ```
 
 **Used by:** `pnpm bump`, the first step of a release (see `docs/ci-cd.md`).
+
+### `scripts/release/pack-smoke.mjs`
+
+Install a built package from tarballs in an empty project, to prove it works outside the monorepo.
+
+It packs the package's `dist-npm/` and that of every workspace package it needs, installs them with their peers in a temp
+folder, imports every export with plain `node` and type-checks a strict `nodenext` consumer. Build the packages first.
+
+```bash
+node scripts/release/pack-smoke.mjs <package-dir>
+```
+
+**Used by:** the `pack-smoke` target of each publishable library.
 
 ### `scripts/release/release-plan.mjs`
 

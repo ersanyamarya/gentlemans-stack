@@ -1,7 +1,8 @@
 {
   "name": "@gentlemans-stack/app-error-model",
   "version": "1.2.0",
-  "private": true,
+  "private": false,
+  "description": "Error codes, causes and metadata schemas shared by a service and its clients, as Zod schemas",
   "exports": {
     ".": {
       "types": "./src/index.ts",
@@ -17,8 +18,5 @@
   },
   "devDependencies": {
     "vitest": "catalog:"
-  },
-  "nx": {
-    "name": "app-error-model"
   }
 }

@@ -1,0 +1,231 @@
+/**
+ * Build one workspace package into its `dist-npm/` folder, ready to publish to npm.
+ *
+ * The package keeps exporting `./src/*.ts` inside the monorepo. This compiles `src` (without specs) to JavaScript and
+ * declarations, adds the file extensions Node needs to relative imports, and writes a `package.json` with concrete version
+ * ranges in place of `catalog:` and `workspace:*`. Publish from `dist-npm/`.
+ *
+ * Used by: the `build` target of each publishable library, and `scripts/release/pack-smoke.mjs`.
+ */
+import { spawnSync } from "node:child_process";
+import { cpSync, existsSync, globSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { createRequire } from "node:module";
+import { tmpdir } from "node:os";
+import { dirname, join, resolve } from "node:path";
+import { isHelpRequested, printHelp } from "../lib/help.mjs";
+import { catalogOf, findWorkspaceRoot, workspacePackages } from "../lib/workspace.mjs";
+
+const HELP = {
+	description: "Build one package into <package-dir>/dist-npm: compiled JavaScript, declarations and a publishable package.json.",
+	options: [
+		{ description: "Show this help message.", flag: "--help, -h" },
+		{ description: "Publish as this version, for the package and its ranges on other workspace packages.", flag: "--version <x>" },
+	],
+	usage: "node scripts/release/build-package.mjs <package-dir> [--version <x>]",
+};
+
+const REPOSITORY = "https://github.com/ersanyamarya/gentlemans-stack";
+const LOADABLE = /\.(?:js|json)$/u;
+const TRAILING_SLASH = /\/$/u;
+const TS_EXTENSION = /\.tsx?$/u;
+
+// The product must share one copy of these with the package, or owns their version.
+const PEERS = new Set([
+	"@biomejs/biome",
+	"@gentlemans-stack/app-errors",
+	"@hono/node-server",
+	"@nx/devkit",
+	"@nx/js",
+	"@nx/node",
+	"@opentelemetry/api",
+	"@orpc/openapi",
+	"@orpc/otel",
+	"@orpc/server",
+	"@orpc/zod",
+	"@types/react",
+	"bullmq",
+	"evlog",
+	"firebase-admin",
+	"hono",
+	"ioredis",
+	"mongoose",
+	"react",
+	"vitest",
+	"zod",
+]);
+const OPTIONAL_PEERS = new Set(["@types/react", "firebase-admin"]);
+// These only use the ioredis types, so a product without Redis does not need it.
+const TYPE_ONLY_IOREDIS = new Set(["@gentlemans-stack/cache", "@gentlemans-stack/idempotency", "@gentlemans-stack/rate-limit"]);
+
+const SPECIFIER = /(?<lead>\bfrom\s*|\bimport\s*\(\s*|\bimport\s+)(?<quote>["'])(?<spec>\.{1,2}(?:\/[^"']*)?)\k<quote>/gu;
+
+/** The specifier Node can load from `file`, or an error when it points at nothing that was emitted. */
+const resolveSpecifier = (file, spec) => {
+	const base = resolve(dirname(file), spec);
+	if (LOADABLE.test(spec) && existsSync(base)) {
+		return spec;
+	}
+	const bare = spec.replace(TS_EXTENSION, "");
+	const target = resolve(dirname(file), bare);
+	if (existsSync(`${target}.js`)) {
+		return `${bare}.js`;
+	}
+	if (existsSync(join(target, "index.js"))) {
+		return `${bare.replace(TRAILING_SLASH, "")}/index.js`;
+	}
+	throw new Error(`${file} imports ${spec}, which resolves to nothing in the build output.`);
+};
+
+const addExtensions = (dist) => {
+	for (const name of globSync("**/*.{js,d.ts}", { cwd: dist })) {
+		const file = join(dist, name);
+		const text = readFileSync(file, "utf8");
+		const fixed = text.replace(SPECIFIER, (...match) => {
+			const { lead, quote, spec } = match.at(-1);
+			return `${lead}${quote}${resolveSpecifier(file, spec)}${quote}`;
+		});
+		if (fixed !== text) {
+			writeFileSync(file, fixed);
+		}
+	}
+};
+
+const compile = ({ manifest, out, packageDir, root }) => {
+	const temp = mkdtempSync(join(tmpdir(), "build-package-"));
+	const config = join(packageDir, "tsconfig.npm-build.tmp.json");
+	const hasNodeTypes = Boolean({ ...manifest.dependencies, ...manifest.devDependencies }["@types/node"]);
+	writeFileSync(
+		config,
+		JSON.stringify({
+			compilerOptions: {
+				composite: false,
+				declaration: true,
+				declarationMap: false,
+				emitDeclarationOnly: false,
+				importHelpers: false,
+				module: "esnext",
+				moduleResolution: "bundler",
+				outDir: temp,
+				rootDir: root,
+				types: hasNodeTypes ? ["node"] : [],
+			},
+			exclude: ["src/**/*.spec.ts", "src/**/*.spec.tsx", "src/**/*.test.ts", "src/**/*.test.tsx"],
+			extends: join(root, "tsconfig.base.json"),
+			include: ["src/**/*.ts", "src/**/*.tsx"],
+		})
+	);
+	try {
+		const tsc = createRequire(import.meta.url).resolve("typescript/bin/tsc");
+		const result = spawnSync(process.execPath, [tsc, "-p", config], { cwd: packageDir, encoding: "utf8" });
+		if (result.status !== 0) {
+			throw new Error(`tsc failed:\n${result.stdout}${result.stderr}`);
+		}
+		// Imported workspace sources are emitted too; only this package's own files are published.
+		cpSync(join(temp, packageDir.slice(root.length + 1), "src"), out, { recursive: true });
+	} finally {
+		rmSync(config, { force: true });
+		rmSync(temp, { force: true, recursive: true });
+	}
+};
+
+const publishedTarget = (name, target) => {
+	const source = typeof target === "string" ? target : (target.default ?? target.import ?? target.types);
+	if (source === "./package.json") {
+		return source;
+	}
+	if (!(source?.startsWith("./src/") && TS_EXTENSION.test(source))) {
+		throw new Error(`Export "${name}" points at ${source}; only TypeScript files under ./src can be published.`);
+	}
+	const path = source.replace("./src/", "./dist/").replace(TS_EXTENSION, "");
+	return { types: `${path}.d.ts`, default: `${path}.js` };
+};
+
+const rangesOf = ({ catalog, manifest, packages, version }) => {
+	const dependencies = {};
+	const peerDependencies = {};
+	const peerDependenciesMeta = {};
+	const source = { ...manifest.peerDependencies, ...manifest.dependencies };
+	for (const name of Object.keys(source).sort()) {
+		let range = source[name];
+		if (range.startsWith("workspace:")) {
+			const internal = packages.get(name);
+			if (!internal) {
+				throw new Error(`${name} is "${range}" but is not a workspace package.`);
+			}
+			range = `^${version ?? internal.manifest.version}`;
+		} else if (range.startsWith("catalog:")) {
+			range = catalog.get(name);
+			if (!range) {
+				throw new Error(`${name} is "catalog:" but has no entry in pnpm-workspace.yaml.`);
+			}
+		}
+		if (PEERS.has(name)) {
+			peerDependencies[name] = range;
+			if (OPTIONAL_PEERS.has(name) || (name === "ioredis" && TYPE_ONLY_IOREDIS.has(manifest.name))) {
+				peerDependenciesMeta[name] = { optional: true };
+			}
+		} else {
+			dependencies[name] = range;
+		}
+	}
+	return { dependencies, peerDependencies, peerDependenciesMeta };
+};
+
+export const buildPackage = ({ dir, version }) => {
+	const packageDir = resolve(dir);
+	const root = findWorkspaceRoot(packageDir);
+	const manifest = JSON.parse(readFileSync(join(packageDir, "package.json"), "utf8"));
+	if (!manifest.description) {
+		throw new Error(`${manifest.name} needs a "description" in its package.json.`);
+	}
+	const directory = packageDir.slice(root.length + 1);
+	const exports = Object.fromEntries(
+		Object.entries(manifest.exports ?? {}).map(([name, target]) => [name, publishedTarget(name, target)])
+	);
+	if (Object.keys(exports).length === 0) {
+		throw new Error(`${manifest.name} has no "exports", so nothing could be imported from it.`);
+	}
+	const ranges = rangesOf({ catalog: catalogOf(root), manifest, packages: workspacePackages(root), version });
+	const outDir = join(packageDir, "dist-npm");
+	rmSync(outDir, { force: true, recursive: true });
+	mkdirSync(outDir, { recursive: true });
+	compile({ manifest, out: join(outDir, "dist"), packageDir, root });
+	addExtensions(join(outDir, "dist"));
+	for (const file of ["README.md", "CHANGELOG.md"]) {
+		cpSync(join(packageDir, file), join(outDir, file));
+	}
+	cpSync(join(root, "LICENSE"), join(outDir, "LICENSE"));
+	const published = {
+		bugs: { url: `${REPOSITORY}/issues` },
+		...Object.fromEntries(Object.entries(ranges).filter(([, value]) => Object.keys(value).length > 0)),
+		description: manifest.description,
+		engines: manifest.engines ?? { node: ">=22.18" },
+		exports,
+		files: ["dist", "CHANGELOG.md", "LICENSE", "README.md"],
+		homepage: `${REPOSITORY}/tree/main/${directory}#readme`,
+		license: "MIT",
+		name: manifest.name,
+		publishConfig: { access: "public" },
+		repository: { directory, type: "git", url: `git+${REPOSITORY}.git` },
+		type: "module",
+		version: version ?? manifest.version,
+	};
+	writeFileSync(join(outDir, "package.json"), `${JSON.stringify(published, null, 2)}\n`);
+	return outDir;
+};
+
+if (import.meta.main) {
+	const args = process.argv.slice(2);
+	if (isHelpRequested(args)) {
+		printHelp(HELP);
+		process.exit(0);
+	}
+	const flag = args.indexOf("--version");
+	const version = flag === -1 ? undefined : args[flag + 1];
+	const [dir] = args.filter((arg, index) => !arg.startsWith("--") && (flag === -1 || index !== flag + 1));
+	if (!dir || (flag !== -1 && !version)) {
+		printHelp(HELP);
+		process.exit(1);
+	}
+	console.log(`built ${buildPackage({ dir, version })}`);
+}

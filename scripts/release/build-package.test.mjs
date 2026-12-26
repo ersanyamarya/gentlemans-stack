@@ -1,0 +1,181 @@
+import assert from "node:assert/strict";
+import { execFileSync, spawnSync } from "node:child_process";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { dirname, join } from "node:path";
+import { after, test } from "node:test";
+import { fileURLToPath } from "node:url";
+
+const here = dirname(fileURLToPath(import.meta.url));
+const script = join(here, "build-package.mjs");
+const made = [];
+
+const WORKSPACE = `packages:
+  - "packages/*"
+
+catalog:
+  # a comment
+  "@orpc/server": ^1.2.3
+  firebase-admin: ^14.0.0
+  ioredis: ^5.0.0
+  left-pad: "^1.3.0" # trailing comment
+
+overrides:
+  left-pad: 0.0.1
+`;
+
+const write = (root, file, text) => {
+	mkdirSync(dirname(join(root, file)), { recursive: true });
+	writeFileSync(join(root, file), typeof text === "string" ? text : JSON.stringify(text));
+};
+
+/** A workspace with a library that depends on another one, and the files a build copies. */
+const makeWorkspace = ({ files = {}, manifest = {} } = {}) => {
+	const root = mkdtempSync(join(tmpdir(), "build-package-test-"));
+	made.push(root);
+	write(root, "pnpm-workspace.yaml", WORKSPACE);
+	write(root, "LICENSE", "MIT");
+	write(root, "tsconfig.base.json", { compilerOptions: { strict: true, target: "es2022" } });
+	write(root, "packages/util/package.json", { name: "@s/util", version: "3.4.5" });
+	const lib = {
+		"package.json": {
+			dependencies: {
+				"@orpc/server": "catalog:",
+				"@s/util": "workspace:*",
+				"firebase-admin": "catalog:",
+				ioredis: "catalog:",
+				"left-pad": "catalog:",
+			},
+			description: "A library",
+			exports: {
+				".": { default: "./src/index.ts", import: "./src/index.ts", types: "./src/index.ts" },
+				"./*": "./src/sub/*.ts",
+				"./package.json": "./package.json",
+			},
+			name: "@s/lib",
+			version: "1.0.0",
+			...manifest,
+		},
+		"CHANGELOG.md": "# Changelog",
+		"README.md": "# lib",
+		"src/folder/index.ts": "export const folder = 1;\n",
+		"src/index.ts": [
+			'import { file } from "./file";',
+			'export * from "./folder";',
+			"export const both = file + 1;",
+			'export type Lazy = import("./file").Named;',
+			'export const load = () => import("./sub/extra");',
+			"",
+		].join("\n"),
+		"src/file.spec.ts": 'throw new Error("a spec must not be built");\n',
+		"src/file.ts": "export const file = 1;\nexport type Named = { a: 1 };\n",
+		"src/sub/extra.ts": "export const extra = 2;\n",
+		...files,
+	};
+	for (const [file, text] of Object.entries(lib)) {
+		write(root, `packages/lib/${file}`, text);
+	}
+	return root;
+};
+
+const build = (root, ...args) => spawnSync("node", [script, "packages/lib", ...args], { cwd: root, encoding: "utf8" });
+const out = (root, file) => readFileSync(join(root, "packages/lib/dist-npm", file), "utf8");
+
+after(() => {
+	for (const root of made) {
+		rmSync(root, { force: true, recursive: true });
+	}
+});
+
+test("--help prints the usage and exits 0", () => {
+	const result = spawnSync("node", [script, "--help"], { encoding: "utf8" });
+	assert.equal(result.status, 0);
+	assert.ok(result.stdout.includes("Usage: node scripts/release/build-package.mjs"), result.stdout);
+});
+
+test("no package directory is an error", () => {
+	assert.equal(spawnSync("node", [script], { encoding: "utf8" }).status, 1);
+});
+
+test("the build loads in plain Node, with file, folder, type and dynamic imports", () => {
+	const root = makeWorkspace();
+	const result = build(root);
+	assert.equal(result.status, 0, result.stderr);
+	const loaded = execFileSync(
+		"node",
+		[
+			"--input-type=module",
+			"-e",
+			'const lib = await import("./packages/lib/dist-npm/dist/index.js"); console.log(lib.both, lib.folder, (await lib.load()).extra)',
+		],
+		{ cwd: root, encoding: "utf8" }
+	);
+	assert.equal(loaded.trim(), "2 1 2");
+	assert.ok(out(root, "dist/index.d.ts").includes('import("./file.js")'), out(root, "dist/index.d.ts"));
+	assert.ok(out(root, "dist/index.d.ts").includes('from "./folder/index.js"'), out(root, "dist/index.d.ts"));
+	assert.ok(!existsSync(join(root, "packages/lib/dist-npm/dist/file.spec.js")));
+	assert.ok(!existsSync(join(root, "packages/lib/tsconfig.npm-build.tmp.json")));
+});
+
+test("the manifest has concrete ranges, peers and published paths", () => {
+	const root = makeWorkspace();
+	assert.equal(build(root).status, 0);
+	const manifest = JSON.parse(out(root, "package.json"));
+	assert.deepEqual(manifest.dependencies, { "@s/util": "^3.4.5", "left-pad": "^1.3.0" });
+	assert.deepEqual(manifest.peerDependencies, {
+		"@orpc/server": "^1.2.3",
+		"firebase-admin": "^14.0.0",
+		ioredis: "^5.0.0",
+	});
+	assert.deepEqual(manifest.peerDependenciesMeta, { "firebase-admin": { optional: true } });
+	assert.deepEqual(manifest.exports, {
+		".": { default: "./dist/index.js", types: "./dist/index.d.ts" },
+		"./*": { default: "./dist/sub/*.js", types: "./dist/sub/*.d.ts" },
+		"./package.json": "./package.json",
+	});
+	assert.equal(manifest.type, "module");
+	assert.equal(manifest.version, "1.0.0");
+	assert.equal(manifest.private, undefined);
+	assert.equal(manifest.repository.directory, "packages/lib");
+	assert.equal(out(root, "LICENSE"), "MIT");
+});
+
+test("ioredis is optional for a package that only uses its types", () => {
+	const root = makeWorkspace({ manifest: { name: "@gentlemans-stack/cache" } });
+	assert.equal(build(root).status, 0);
+	assert.deepEqual(JSON.parse(out(root, "package.json")).peerDependenciesMeta.ioredis, { optional: true });
+});
+
+test("--version sets the package version and the ranges on workspace packages", () => {
+	const root = makeWorkspace();
+	assert.equal(build(root, "--version", "1.3.0-rc.0").status, 0);
+	const manifest = JSON.parse(out(root, "package.json"));
+	assert.equal(manifest.version, "1.3.0-rc.0");
+	assert.equal(manifest.dependencies["@s/util"], "^1.3.0-rc.0");
+});
+
+test("an import that resolves to nothing in the output fails the build", () => {
+	const root = makeWorkspace({
+		files: {
+			"src/index.ts": 'import type { Shape } from "./shape";\nexport const read = (shape: Shape) => shape.a;\n',
+			"src/shape.d.ts": "export type Shape = { a: number };\n",
+		},
+	});
+	const result = build(root);
+	assert.equal(result.status, 1);
+	assert.ok(result.stderr.includes("imports ./shape, which resolves to nothing"), result.stderr);
+});
+
+test("an export outside src is refused", () => {
+	const root = makeWorkspace({ manifest: { exports: { ".": "./index.js" } } });
+	const result = build(root);
+	assert.equal(result.status, 1);
+	assert.ok(result.stderr.includes("only TypeScript files under ./src"), result.stderr);
+});
+
+test("a missing catalog entry is refused", () => {
+	const root = makeWorkspace({ manifest: { dependencies: { "not-listed": "catalog:" } } });
+	const result = build(root);
+	assert.equal(result.status, 1);
+	assert.ok(result.stderr.includes("has no entry in pnpm-workspace.yaml"), result.stderr);
+});
