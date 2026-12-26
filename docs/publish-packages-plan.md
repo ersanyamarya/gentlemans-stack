@@ -207,11 +207,11 @@ be created unless `NODE_ENV` is `development` or `test` and `FIREBASE_AUTH_EMULA
 
 | Done | Task | Model |
 |---|---|---|
-| [ ] | Add `createFirebaseEmulatorAuthProvider({ projectId })` in `platforms/gcp/auth-firebase/src/firebase-emulator-auth-provider.ts`, exported only as `./emulator`. Port the checks from squadcred's `services/squadcred-service/src/lib/auth.ts` (read-only): `alg` is `none`, `iss` and `aud` match, `exp` is in the future, `sub` is not empty. Creating it throws unless both environment conditions hold; an unset `NODE_ENV` and an empty host are refused. Any project ID is allowed. No option turns a guard off. | claude-agent/opus |
-| [ ] | Add specs: each `NODE_ENV` value and unset, with the host set, unset and empty; a real-looking project ID; a signed token; and wrong `iss`, wrong `aud`, expired, missing `exp`, missing `sub` and malformed tokens. Run `pnpm check:mutations` on the changed lines. | claude-agent/sonnet |
-| [ ] | Move `jose` from `devDependencies` to `dependencies` in `auth-firebase`, add `./emulator` to `exports`, and extend the smoke: `./emulator` loads without `firebase-admin`, and creating the provider throws with `NODE_ENV=production` even when the host is set. | claude-agent/haiku |
-| [ ] | Add a spec that signs in against the running emulator, skipped unless `FIREBASE_AUTH_EMULATOR_HOST` is set, following `services/iam-service/__tests__/firebase-app.spec.ts`. | claude-agent/sonnet |
-| [ ] | Document `./emulator` in the package README, `docs/identity.md` and `docs/platforms.md`: both variables it needs, that it accepts unsigned tokens for a real project ID, and that a deployed service must never run with these settings. `iam-service` keeps its own emulator setup. | claude-agent/haiku |
+| [x] | Add `createFirebaseEmulatorAuthProvider({ projectId })` in `platforms/gcp/auth-firebase/src/firebase-emulator-auth-provider.ts`, exported only as `./emulator`. Port the checks from squadcred's `services/squadcred-service/src/lib/auth.ts` (read-only): `alg` is `none`, `iss` and `aud` match, `exp` is in the future, `sub` is not empty. Creating it throws unless both environment conditions hold; an unset `NODE_ENV` and an empty host are refused. Any project ID is allowed. No option turns a guard off. | claude-agent/opus |
+| [x] | Add specs: each `NODE_ENV` value and unset, with the host set, unset and empty; a real-looking project ID; a signed token; and wrong `iss`, wrong `aud`, expired, missing `exp`, missing `sub` and malformed tokens. Run `pnpm check:mutations` on the changed lines. | claude-agent/sonnet |
+| [x] | Move `jose` from `devDependencies` to `dependencies` in `auth-firebase`, add `./emulator` to `exports`, and extend the smoke: `./emulator` loads without `firebase-admin`, and creating the provider throws with `NODE_ENV=production` even when the host is set. | claude-agent/haiku |
+| [x] | Add a spec that signs in against the running emulator, skipped unless `FIREBASE_AUTH_EMULATOR_HOST` is set, following `services/iam-service/__tests__/firebase-app.spec.ts`. | claude-agent/sonnet |
+| [x] | Document `./emulator` in the package README, `docs/identity.md` and `docs/platforms.md`: both variables it needs, that it accepts unsigned tokens for a real project ID, and that a deployed service must never run with these settings. `iam-service` keeps its own emulator setup. | claude-agent/haiku |
 
 ## Phase 5: Lint config, scripts and Cloud Run become packages
 
@@ -351,3 +351,4 @@ A published version can never be replaced. The npm steps need the user's account
 | 2026-12-26 | `pack-smoke` takes `--with <package-dir>` for packages a smoke needs beyond the package's own dependencies. |
 | 2026-12-26 | Published declarations carry the `@types` package of what they import, such as `@types/nodemailer`; `@types/react` is an optional peer. |
 | 2026-12-26 | User: the `observability` smoke starts MongoDB with `mongodb-memory-server`, so CI checks MongoDB spans too. |
+| 2026-12-26 | Phase 4: open question for the user, whether the emulator provider should also refuse when `K_SERVICE` (Cloud Run) is set. Built to the agreed guard: `NODE_ENV` and the emulator host. |

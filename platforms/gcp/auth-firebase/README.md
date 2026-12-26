@@ -39,6 +39,7 @@ export const whoIs = async (idToken: string) => {
 
 - `./admin`: `createFirebaseAdminAuthProvider` (config: `FirebaseAdminAuthProviderConfig`), using `firebase-admin`.
 - `./jwks`: `createFirebaseJwksAuthProvider` (config: `FirebaseJwksAuthProviderConfig`), without `firebase-admin`; `FIREBASE_JWKS_URL`.
+- `./emulator`: `createFirebaseEmulatorAuthProvider({ projectId })`, for local development and tests only. Needs `NODE_ENV` and `FIREBASE_AUTH_EMULATOR_HOST` (see below).
 
 ## `admin`: `firebase-admin`, with revocation
 
@@ -70,6 +71,27 @@ createFirebaseJwksAuthProvider({ projectId, jwksUrl = FIREBASE_JWKS_URL }): {
   service needs one.
 - No revocation check: a disabled account keeps working until its ID token expires (up to an hour).
 - `jwksUrl` is overridable for tests only.
+
+## `emulator`: unsigned tokens, local only
+
+```ts
+createFirebaseEmulatorAuthProvider({ projectId }): {
+	verifyToken: (token: string) => Promise<Principal<JwtProfileClaims>>;
+}
+```
+
+**The emulator does not sign its tokens. Anyone who can reach the service can sign in as any user.**
+
+- Creating the provider throws unless both are set:
+  - `NODE_ENV` is exactly `development` or `test`. An unset or other value counts as production.
+  - `FIREBASE_AUTH_EMULATOR_HOST` is set and not blank.
+- No option turns these checks off.
+- It accepts only unsigned tokens (`alg: none`). A signed token means the app talks to live Firebase, so it is refused.
+- `iss` and `aud` must match `projectId`, `exp` is required and must be in the future, and `sub` (the uid) must not be empty.
+- Any project ID works, including a real one.
+- A deployed service must never run with these settings.
+- Do not write a default `NODE_ENV` into `process.env` in a product. That would make the check pass where it should refuse.
+- `iam-service` keeps its own emulator setup and does not use this export.
 
 ## Testing
 

@@ -14,8 +14,9 @@ so a project can run anywhere Docker runs and add a cloud by adding a package.
 
 Today there are two packages, both for Google Cloud.
 
-- `platforms/gcp/auth-firebase` holds two Firebase `AuthProvider`s built on `libs/auth`, each behind its own subpath
-  export: `./admin` and `./jwks`.
+- `platforms/gcp/auth-firebase` holds Firebase `AuthProvider`s built on `libs/auth`, each behind its own subpath
+  export: `./admin` and `./jwks`. `./emulator` is for local development and tests only: it accepts unsigned tokens and
+  refuses to start unless `NODE_ENV` is `development` or `test` and `FIREBASE_AUTH_EMULATOR_HOST` is set.
 - `platforms/gcp/cloud-run` holds the Cloud Run deploy and cleanup scripts. They are bash, not an Nx project, and build
   on the core `docker:build` target.
 

@@ -9,3 +9,4 @@ the release version.
 ### Added
 
 - First release on npm, as compiled JavaScript with type declarations.
+- `./emulator` export, `createFirebaseEmulatorAuthProvider`, for local development and tests. It accepts unsigned tokens, so it refuses to start unless `NODE_ENV` is `development` or `test` and `FIREBASE_AUTH_EMULATOR_HOST` is set.

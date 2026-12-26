@@ -58,6 +58,10 @@ retries, and it can be sent twice if the worker dies while sending.
   origins must list it, and it keeps the token in the browser's storage. There is no React web app or admin portal.
 - Firebase keeps the passwords and sends the verification and reset mails.
 - Better Auth's own sign-up, password and account routes are off.
+- A product can read unsigned tokens from the Firebase Auth emulator with `createFirebaseEmulatorAuthProvider` from
+  `@gentlemans-stack/auth-firebase/emulator`. It needs `NODE_ENV` set to `development` or `test` and a non-empty
+  `FIREBASE_AUTH_EMULATOR_HOST`, and it accepts any project ID. A deployed service must never run with these settings.
+  `iam-service` keeps its own emulator setup.
 - Block a person with a Better Auth ban. Disabling them in Firebase leaves their open sessions working.
 - The code is in `services/iam-service/src/lib/sign-in/firebase/`. Setup, the emulator and the operator steps are in the
   [service README](../services/iam-service/README.md#firebase-sign-in).

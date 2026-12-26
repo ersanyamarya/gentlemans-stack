@@ -9,6 +9,11 @@
       "import": "./src/firebase-admin-auth-provider.ts",
       "default": "./src/firebase-admin-auth-provider.ts"
     },
+    "./emulator": {
+      "types": "./src/firebase-emulator-auth-provider.ts",
+      "import": "./src/firebase-emulator-auth-provider.ts",
+      "default": "./src/firebase-emulator-auth-provider.ts"
+    },
     "./jwks": {
       "types": "./src/firebase-jwks-auth-provider.ts",
       "import": "./src/firebase-jwks-auth-provider.ts",
@@ -19,11 +24,11 @@
   "dependencies": {
     "@gentlemans-stack/app-errors": "workspace:*",
     "@gentlemans-stack/auth": "workspace:*",
-    "firebase-admin": "catalog:"
+    "firebase-admin": "catalog:",
+    "jose": "catalog:"
   },
   "devDependencies": {
     "@types/node": "catalog:",
-    "jose": "catalog:",
     "vitest": "catalog:"
   }
 }
