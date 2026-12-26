@@ -1,6 +1,6 @@
 {
   "name": "@gentlemans-stack/test-support",
-  "version": "1.2.0",
+  "version": "1.3.0",
   "private": false,
   "description": "Test helpers for oRPC handlers and repositories on Vitest",
   "type": "module",

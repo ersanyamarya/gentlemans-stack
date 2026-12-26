@@ -1,6 +1,6 @@
 {
   "name": "@gentlemans-stack/idempotency",
-  "version": "1.2.0",
+  "version": "1.3.0",
   "private": false,
   "description": "Idempotency keys for oRPC procedures, with memory and Redis stores",
   "type": "module",

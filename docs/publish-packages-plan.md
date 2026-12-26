@@ -287,10 +287,10 @@ and the pull request is green.
 
 | Done | Task | Model |
 |---|---|---|
-| [ ] | Run `pnpm bump minor --dry-run`, check that every version becomes 1.3.0, then run it with `--yes`. | claude-agent/haiku |
-| [ ] | With the `release-prep` skill, turn "Unreleased" in the root `CHANGELOG.md` into the 1.3.0 entry, checked against all commits since `v1.2.0` (69 on 2026-12-26). Write a 1.3.0 entry for each of the 24. `brand-assets` had only test changes at planning time, so it gets no entry unless that changed. The user confirms the text. | claude-agent/sonnet |
-| [ ] | Run `pnpm verify`, all tests, `pnpm test:scripts`, `pnpm check:mutations`, every `pack-smoke`, `outside-smoke`, `node scripts/checks/docs-lint.mjs` and `trail check`. Run `npm publish --dry-run` in each `dist-npm` and review the file lists. | claude-agent/sonnet |
-| [ ] | **USER YES:** commit, push the branch and open the pull request with the template and `pnpm review:focus` output. | claude-agent/sonnet |
+| [x] | Run `pnpm bump minor --dry-run`, check that every version becomes 1.3.0, then run it with `--yes`. | claude-agent/haiku |
+| [x] | With the `release-prep` skill, turn "Unreleased" in the root `CHANGELOG.md` into the 1.3.0 entry, checked against all commits since `v1.2.0` (69 on 2026-12-26). Write a 1.3.0 entry for each of the 24. `brand-assets` had only test changes at planning time, so it gets no entry unless that changed. The user confirms the text. | claude-agent/sonnet |
+| [x] | Run `pnpm verify`, all tests, `pnpm test:scripts`, `pnpm check:mutations`, every `pack-smoke`, `outside-smoke`, `node scripts/checks/docs-lint.mjs` and `trail check`. Run `npm publish --dry-run` in each `dist-npm` and review the file lists. | claude-agent/sonnet |
+| [x] | **USER YES:** commit, push the branch and open the pull request with the template and `pnpm review:focus` output. | claude-agent/sonnet |
 | [ ] | **USER YES:** run the Release workflow by hand on the branch with tag `v1.3.0`. It plans, builds and does a dry run, and publishes nothing. | claude-agent/sonnet |
 
 ## Phase 10: Publish
@@ -379,3 +379,4 @@ A published version can never be replaced. The npm steps need the user's account
 | 2026-12-26 | Phase 8: in `release.yml` the smokes are a separate `smoke` job that `publish` needs, so the packages they install never run in the job with `id-token: write`. The 30-minute limits stay: locally, uncached, `pack-smoke` took 93 s and `outside-smoke` 100 s. |
 | 2026-12-26 | Phase 8: `init-project` also removes the README lines that run a removed publish target, and keeps `release.yml`. A copy now has no publishable package, so `release-plan` rejects a `v*` tag there; whether to drop the release workflow and hook from copies is the user's call. |
 | 2026-12-26 | Phase 9: `brand-assets` gets a 1.3.0 entry after all, because `mobile-app` writes `brand-assets ^1.3.0` into products. |
+| 2026-12-26 | A release is rehearsed against a local Verdaccio (`source:local-registry`, Nx `@nx/js:verdaccio` with `location: "none"` so npm and yarn settings are untouched). `init-project` now removes it, `release.yml`, `release-plan`, `first-publish` and the pre-push tag check from a copy, which replaces the Phase 8 choice to keep `release.yml`. |

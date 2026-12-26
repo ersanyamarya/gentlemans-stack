@@ -92,6 +92,34 @@ builds and does a dry run, and publishes nothing. Locally, `act workflow_dispatc
 with `{"inputs":{"tag":"v1.2.0"}}` in `event.json` does the same (Docker running; about 5 minutes for the install; run one `act` at a time, a second
 one removes the first one's container). `nx release publish` uses `pnpm publish` here. The rehearsal never reaches the OIDC exchange, which works only on GitHub.
 
+To rehearse the publish and install steps, use a local [Verdaccio](https://verdaccio.org) registry. It serves our
+packages only from what you publish to it (`.verdaccio/config.yml` does not proxy `@gentlemans-stack/*`) and fetches the
+rest from npmjs.
+
+1. In one terminal: `pnpm nx run source:local-registry`. It listens on port 4873 (the next free one if taken), keeps its
+   packages in `tmp/local-registry/` and empties them at each start. It does not change your npm or yarn settings.
+2. In a second terminal, point npm and pnpm at it with throwaway settings, so your own `~/.npmrc` and its tokens are never
+   read:
+
+   ```bash
+   export REHEARSAL="$(mktemp -d)" && : > "$REHEARSAL/globalrc"
+   export npm_config_userconfig="$REHEARSAL/npmrc" npm_config_globalconfig="$REHEARSAL/globalrc" npm_config_cache="$REHEARSAL/cache"
+   export npm_config_registry=http://localhost:4873/ pnpm_config_registry=http://localhost:4873/ pnpm_config_store_dir="$REHEARSAL/store"
+   npm adduser --auth-type=legacy   # any name and password; the account lives in tmp/local-registry/
+   npm config get registry          # must print http://localhost:4873/ before you publish anything
+   ```
+
+3. Give it `brand-assets`, which npm already has and `mobile-app` asks for at the plugin's version: run
+   `pnpm nx run brand-assets:build`, copy `tools/brand-assets/dist-npm` to `$REHEARSAL`, and there run `npm publish --tag next`
+   once with the version npm has (`1.2.0`) and once with the candidate (`npm pkg set version=<v>`). Without the older version,
+   `first-publish` counts it as new and stops, because it has its own build.
+4. `node scripts/release/first-publish.mjs --version 1.3.0-rc.0 --publish`, then run it again: the second run publishes nothing.
+5. Install from the registry in an empty folder outside the repo, and generate a project with the installed
+   `@gentlemans-stack/nx-plugin`.
+6. Stop the registry, then delete `$REHEARSAL` and `tmp/local-registry/`.
+
+Never run `first-publish --trust` in a rehearsal: trusted publishing exists only on npmjs.com.
+
 A package version in `package.json` can be ahead of what npm has: lockstep bumps every package, and only packages with an
 entry are published. If package A is published and depends on package B, give B an entry too, even "Version bump only", so the
 version A requires exists on npm.

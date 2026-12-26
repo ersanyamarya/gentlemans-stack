@@ -4,23 +4,64 @@ What each release of the stack contains, newest first; the text under a version 
 format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/). Every publishable package keeps its own
 `CHANGELOG.md` and is published only when it has an entry for the release version (see [docs/ci-cd.md](docs/ci-cd.md#releasing)).
 
-## Unreleased
+## 1.3.0 (2026-12-26)
+
+The stack's libraries, connectors, Cloud Run scripts, Nx generators, shared scripts and lint config are now npm packages, so a product installs them with pnpm instead of copying them with `sync-from-stack`.
+
+### Breaking changes and migration
+
+- `sync-from-stack` is deprecated. Install the `@gentlemans-stack/*` packages and copy the rest once with the `project-files` generator; the README's "Starting a product" has the replacement for each synced path. Imports keep the `@gentlemans-stack/` scope.
+- The shared Biome file moved from `biome.shared.jsonc` to `@gentlemans-stack/biome-config`. Extend that in `biome.jsonc`.
+- The Docker and Flutter scripts read the default app and buildx builder from `defaultApp` and `dockerBuilder` in `gentlemans-stack.config.json`.
+- `iam-service` now needs `IAM_SERVICE_REDIS_URI`, and its Redis user needs `+info`. For development without Redis or a mail server, set `IAM_SERVICE_EMAIL_ENABLED=false`; production refuses it.
+- Accepting an invite now requires a verified email address. With Better Auth, invites therefore need working mail.
+- IAM sessions and intent guards moved to a new package. Import `createIamSessionAuthProvider` and `createRequireIntent` from `@gentlemans-stack/auth-iam`.
+- `createAuthenticateMiddleware` no longer counts failures itself. Pass `{ onFailure }` to keep the `auth.failures` metric.
+- A rate limit rule that nothing enforces now throws on the endpoint's first call. If a second limiter handles that dimension, name it: `createClientIpRateLimitMiddleware({ otherDimensions: ["user"] })`.
+- `USER_UNAUTHORIZED` metadata takes any string as `cause`, and `UnauthorizedReason` left the OpenAPI documents and generated mobile specs. Code that expects only the four stack causes must handle others.
+- Local MongoDB is 8.0. An existing volume keeps its data and its 7.0 compatibility level.
 
 ### Added
 
+- First release on npm of `app-error-model`, `app-errors`, `auth`, `auth-firebase`, `auth-iam`, `biome-config`, `cache`, `cloud-run`, `configuration`, `connector-factory`, `contract-kit`, `email`, `idempotency`, `mongodb-connector`, `nx-plugin`, `observability`, `queue-connector`, `rate-limit`, `redis-connector`, `request-logger`, `scripts`, `server-setup`, `smtp-email-connector` and `test-support`, all under `@gentlemans-stack/`.
+- The generators work in a pnpm and Nx workspace outside the stack, and a new `project-files` generator writes the editor, lint, config, analysis and skill files once.
+- `@gentlemans-stack/scripts` adds the `stack-scripts` command for the Docker, Flutter, check, observability, release and agent hook scripts.
 - A new project picks its sign-in method: `init-project --identity=better-auth` (the default) or `--identity=firebase`, and keeps only that one. See [identity](docs/identity.md).
 - Firebase sign-in with email, Google and Apple, on the same Better Auth sessions, workspaces and roles.
 - `apps/todo-mobile` can run with Firebase sign-in on iOS, Android and the web. In a Firebase project it replaces `todo-ui`.
+- `@gentlemans-stack/auth-firebase/emulator` reads unsigned Firebase Auth emulator tokens for local development and tests. It refuses to start unless `NODE_ENV` is `development` or `test` and `FIREBASE_AUTH_EMULATOR_HOST` is set, and always on Cloud Run.
+- Password reset and email verification mails, with their pages in `todo-ui`, sent through a Redis job queue with five tries, and Mailpit for local mail.
+- Idempotency keys: `todo.create` accepts an `Idempotency-Key` header and replays its first response for a repeat with the same input.
+- Browser errors are reported as OpenTelemetry log records with the stack, masked page path, release and trace id, and production stacks can be decoded from hidden source maps.
+- Linked Grafana dashboards for errors and for the Redis and MongoDB servers, with alerts, and trace ids on plain log lines.
+- Git worktrees can run the app side by side, each with its own ports and databases.
+- `server-setup` takes an optional favicon for its API reference page.
+- A product can add its own unauthorized causes without changing the error model.
+- CI checks the layer rules, coverage minimums, that tests notice broken changed lines and, for publishable packages, an install from the tarball. Pull requests get a template, CODEOWNERS and a review focus report.
+- `scripts/release/first-publish.mjs` publishes a new package's first version and adds its npm trusted publisher.
 
 ### Changed
 
-- Accepting an invite now requires a verified email address. With Better Auth, invites therefore need working mail.
-
-- IAM sessions and intent guards moved to a new package. Import `createIamSessionAuthProvider` and `createRequireIntent` from `@gentlemans-stack/auth-iam`.
-- `createAuthenticateMiddleware` no longer counts failures itself. Pass `{ onFailure }` to keep the `auth.failures` metric.
+- Services start and keep working without Redis. While it is away there is no cache, rate limit or repeat protection, and an account mail is sent once, directly.
+- Service images are about 320 MB smaller.
 - Dependencies updated, including `fallow` 4 and `nodemailer` 11. `pnpm check:layers` now runs `fallow architecture --only-rules boundaries`.
 - The local OpenTelemetry Collector batches in the exporter; its `batch` processor is deprecated.
-- Local MongoDB is 8.0. An existing volume keeps its data and its 7.0 compatibility level.
+- `pnpm bump` and the release plan now also read packages under `platforms/*/*`.
+- The stack-specific skills were trimmed and the general ones removed; each remaining skill has tests (`pnpm eval:skills`).
+
+### Fixed
+
+- Browser metrics: first events are counted, values add up, and INP and CLS are no longer lost when a visitor leaves.
+- The `todo-ui` production build starts in the browser again, and an unknown address shows a not found page.
+- Generated and renamed projects build and pass their own checks.
+- Three Cloud Run deploy bugs, `mongo-express` restarting forever, and the i18n build deleting files the type check reads.
+
+### Security
+
+- A configuration value that fails validation is no longer printed in the startup error.
+- Admin impersonation is recorded in the audit log.
+- The Collector strips URL credentials, queries and fragments from logs as well as traces.
+- `domutils` is overridden to a patched release.
 
 ## 1.2.0 (2026-12-22)
 

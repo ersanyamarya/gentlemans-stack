@@ -171,6 +171,7 @@ catalog:
   lefthook: ^2.3.3
   ioredis: ^6.2.0
   opentype.js: 2.0.2
+  verdaccio: 7.2.0
 patchedDependencies:
   "@tanstack/start-static-server-functions@1.167.47": patches/@tanstack__start-static-server-functions@1.167.47.patch
 

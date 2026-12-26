@@ -1,6 +1,6 @@
 {
   "name": "@gentlemans-stack/cloud-run",
-  "version": "1.2.0",
+  "version": "1.3.0",
   "private": false,
   "description": "Deploy and clean up services on Google Cloud Run",
   "exports": {

@@ -4,8 +4,9 @@ All notable changes to `@gentlemans-stack/idempotency` are listed here, newest f
 [Keep a Changelog](https://keepachangelog.com/en/1.0.0/). A release publishes this package only when it has an entry for
 the release version.
 
-## Unreleased
+## 1.3.0 (2026-12-26)
 
 ### Added
 
 - First release on npm, as compiled JavaScript with type declarations.
+- Idempotency key middleware with memory and Redis stores.

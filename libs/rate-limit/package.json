@@ -1,6 +1,6 @@
 {
   "name": "@gentlemans-stack/rate-limit",
-  "version": "1.2.0",
+  "version": "1.3.0",
   "private": false,
   "description": "Fixed-window rate limiting with memory and Redis stores, and oRPC middleware",
   "type": "module",

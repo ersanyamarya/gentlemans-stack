@@ -339,7 +339,7 @@ For a project made from the stack.
 
 Turn a fresh download of the stack into your own project.
 
-Keeps one sign-in method, Better Auth or Firebase, and removes the other (scripts/project/lib/identity.mjs). The copy publishes nothing to npm (scripts/project/lib/publishing.mjs). Renames the scope, slug, display name, bundle id and repo URLs, renames the two example apps (or drops them), installs,
+Keeps one sign-in method, Better Auth or Firebase, and removes the other (scripts/project/lib/identity.mjs). The copy publishes nothing to npm, so it loses the release workflow and tag check (scripts/project/lib/publishing.mjs). Renames the scope, slug, display name, bundle id and repo URLs, renames the two example apps (or drops them), installs,
 formats and runs `git init`. It prompts for anything not given as a flag. For standalone projects only: renaming the scope ends
 `sync-from-stack` updates.
 

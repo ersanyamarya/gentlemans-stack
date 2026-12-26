@@ -4,8 +4,12 @@ All notable changes to `@gentlemans-stack/redis-connector` are listed here, newe
 [Keep a Changelog](https://keepachangelog.com/en/1.0.0/). A release publishes this package only when it has an entry for
 the release version.
 
-## Unreleased
+## 1.3.0 (2026-12-26)
 
 ### Added
 
 - First release on npm, as compiled JavaScript with type declarations.
+
+### Changed
+
+- Compared with the 1.2.0 source: it answers at once when Redis is down, and a service starts without Redis and reconnects by itself.

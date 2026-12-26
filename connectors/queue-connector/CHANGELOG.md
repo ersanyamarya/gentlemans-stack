@@ -4,7 +4,7 @@ All notable changes to `@gentlemans-stack/queue-connector` are listed here, newe
 [Keep a Changelog](https://keepachangelog.com/en/1.0.0/). A release publishes this package only when it has an entry for
 the release version.
 
-## Unreleased
+## 1.3.0 (2026-12-26)
 
 ### Added
 

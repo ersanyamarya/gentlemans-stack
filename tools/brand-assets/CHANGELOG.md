@@ -4,6 +4,10 @@ All notable changes to `@gentlemans-stack/brand-assets` are listed here, newest 
 [Keep a Changelog](https://keepachangelog.com/en/1.0.0/). A release publishes this package only when it has an entry for
 the release version.
 
+## 1.3.0 (2026-12-26)
+
+No change to the published code since 1.2.0. Released with the stack because the `mobile-app` generator writes `@gentlemans-stack/brand-assets` `^1.3.0` into projects.
+
 ## 1.2.0 (2026-12-22)
 
 ### Added
