@@ -55,7 +55,7 @@ is that device, not your computer.
 |---|---|
 | iOS simulator, a browser on your computer | `localhost` |
 | Android emulator | `10.0.2.2` |
-| A real phone on the same Wi-Fi | `<computer name>.local` (not yet tried; an Android phone may not resolve it) |
+| A real phone on the same Wi-Fi | `<computer name>.local` (works on an iPhone; not tried on Android, which may not resolve it) |
 
 For example, on the Android emulator:
 
