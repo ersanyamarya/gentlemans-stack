@@ -179,11 +179,11 @@ connectors with `observability` from tarballs.
 
 | Done | Task | Model |
 |---|---|---|
-| [ ] | Repeat the package setup for `auth-iam`, `configuration`, `email`, `idempotency` and `test-support`. For `email`, add `@types/react` as an optional peer and install it in the type check. | claude-agent/haiku |
-| [ ] | Repeat it for `connector-factory`, `mongodb-connector`, `queue-connector`, `redis-connector` and `smtp-email-connector`. Check that `ioredis` is a required peer where it is a runtime import, and that declarations using `nodemailer` types resolve for a consumer. | claude-agent/haiku |
-| [ ] | Repeat it for `observability`, with DOM types for `./web` and `./web-errors`. Keep `@orpc/otel` on the exact version the catalog pins, and prove in the smoke that a server span is recorded, since a second `@orpc/shared` copy would lose it silently. | claude-agent/sonnet |
-| [ ] | Smoke a CommonJS service bundle, as the stack's services build, that uses these packages both bundled and as externals, with `instrument.js` loaded through `--require`. Cover `getPackageJsonContent` finding the product's `package.json`, not the package's own. | claude-agent/sonnet |
-| [ ] | Update the eleven READMEs in the same way as in Phase 1. | claude-agent/haiku |
+| [x] | Repeat the package setup for `auth-iam`, `configuration`, `email`, `idempotency` and `test-support`. For `email`, add `@types/react` as an optional peer and install it in the type check. | claude-agent/haiku |
+| [x] | Repeat it for `connector-factory`, `mongodb-connector`, `queue-connector`, `redis-connector` and `smtp-email-connector`. Check that `ioredis` is a required peer where it is a runtime import, and that declarations using `nodemailer` types resolve for a consumer. | claude-agent/haiku |
+| [x] | Repeat it for `observability`, with DOM types for `./web` and `./web-errors`. Keep `@orpc/otel` on the exact version the catalog pins, and prove in the smoke that a server span is recorded, since a second `@orpc/shared` copy would lose it silently. | claude-agent/sonnet |
+| [x] | Smoke a CommonJS service bundle, as the stack's services build, that uses these packages both bundled and as externals, with `instrument.js` loaded through `--require`. Cover `getPackageJsonContent` finding the product's `package.json`, not the package's own. | claude-agent/sonnet |
+| [x] | Update the eleven READMEs in the same way as in Phase 1. | claude-agent/haiku |
 
 ## Phase 3: Products add their own unauthorized causes
 
@@ -347,3 +347,7 @@ A published version can never be replaced. The npm steps need the user's account
 | 2026-12-26 | Phase 1: a clean build of the services took 7 s before and 8 s after the library build targets; the `iam-service` bundle grew from 168,069 to 168,264 bytes and `todo-service` from 121,500 to 121,695 (the favicon option). |
 | 2026-12-26 | Packages that have `@orpc/server` as a peer also declare `@opentelemetry/api` as an optional peer, because the types of `@orpc/*` import it. |
 | 2026-12-26 | The build fails when published code imports a package the manifest does not list, and `pack-smoke` runs a package's `smoke.mjs` in the installed project. |
+| 2026-12-26 | Phase 2: with the stack packages installed and kept external, ioredis recorded no spans, because an ES module `import` skips the require hook. `startObservability` now loads ioredis once with `require`. The `observability` smoke covers a bundled and an external CommonJS service. |
+| 2026-12-26 | `pack-smoke` takes `--with <package-dir>` for packages a smoke needs beyond the package's own dependencies. |
+| 2026-12-26 | Published declarations carry the `@types` package of what they import, such as `@types/nodemailer`; `@types/react` is an optional peer. |
+| 2026-12-26 | User: the `observability` smoke starts MongoDB with `mongodb-memory-server`, so CI checks MongoDB spans too. |

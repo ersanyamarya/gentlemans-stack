@@ -111,6 +111,27 @@ const checkImports = ({ dist, listed }) => {
 	}
 };
 
+/** Published declarations need the `@types` of what they import, though the source lists those as dev dependencies. */
+const addTypePackages = ({ catalog, dist, manifest, ranges }) => {
+	for (const name of globSync("**/*.d.ts", { cwd: dist })) {
+		for (const match of readFileSync(join(dist, name), "utf8").matchAll(BARE_SPECIFIER)) {
+			const imported = packageOf(match.groups.spec);
+			const types = `@types/${imported.replace("@", "").replace("/", "__")}`;
+			const range = imported !== "node" && manifest.devDependencies?.[types];
+			if (!range) {
+				continue;
+			}
+			const published = range.startsWith("catalog:") ? catalog.get(types) : range;
+			if (PEERS.has(types)) {
+				ranges.peerDependencies[types] = published;
+				ranges.peerDependenciesMeta[types] = { optional: true };
+			} else {
+				ranges.dependencies[types] = published;
+			}
+		}
+	}
+};
+
 const compile = ({ manifest, out, packageDir, root }) => {
 	const temp = mkdtempSync(join(tmpdir(), "build-package-"));
 	const config = join(packageDir, "tsconfig.npm-build.tmp.json");
@@ -131,7 +152,10 @@ const compile = ({ manifest, out, packageDir, root }) => {
 				types: hasNodeTypes ? ["node"] : [],
 			},
 			exclude: ["src/**/*.spec.ts", "src/**/*.spec.tsx", "src/**/*.test.ts", "src/**/*.test.tsx"],
-			extends: join(root, "tsconfig.base.json"),
+			// The package's own config carries what its sources need, such as the DOM lib or JSX.
+			extends: existsSync(join(packageDir, "tsconfig.lib.json"))
+				? join(packageDir, "tsconfig.lib.json")
+				: join(root, "tsconfig.base.json"),
 			include: ["src/**/*.ts", "src/**/*.tsx"],
 		})
 	);
@@ -218,12 +242,14 @@ export const buildPackage = ({ dir, version }) => {
 	if (Object.keys(exports).length === 0) {
 		throw new Error(`${manifest.name} has no "exports", so nothing could be imported from it.`);
 	}
-	const ranges = rangesOf({ catalog: catalogOf(root), manifest, packages: workspacePackages(root), version });
+	const catalog = catalogOf(root);
+	const ranges = rangesOf({ catalog, manifest, packages: workspacePackages(root), version });
 	const outDir = join(packageDir, "dist-npm");
 	rmSync(outDir, { force: true, recursive: true });
 	mkdirSync(outDir, { recursive: true });
 	compile({ manifest, out: join(outDir, "dist"), packageDir, root });
 	addExtensions(join(outDir, "dist"));
+	addTypePackages({ catalog, dist: join(outDir, "dist"), manifest, ranges });
 	const listed = new Set([manifest.name, ...Object.keys(ranges.dependencies), ...Object.keys(ranges.peerDependencies)]);
 	checkImports({ dist: join(outDir, "dist"), listed });
 	for (const file of ["README.md", "CHANGELOG.md"]) {

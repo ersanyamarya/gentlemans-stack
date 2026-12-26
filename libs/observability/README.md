@@ -2,7 +2,26 @@
 
 OpenTelemetry for the stack: traces and metrics through the Node SDK over OTLP, with a light API that is a no-op until a service starts the SDK.
 
-![The browser and the services send telemetry over OTLP to the Collector, which forwards it to Grafana](../../docs/diagrams/observability-path.svg)
+![The browser and the services send telemetry over OTLP to the Collector, which forwards it to Grafana](https://github.com/ersanyamarya/gentlemans-stack/blob/main/docs/diagrams/observability-path.svg)
+
+## Install
+
+```bash
+pnpm add @gentlemans-stack/observability @opentelemetry/api @orpc/otel@1.17.4 @orpc/server evlog
+```
+
+Required peers: `@opentelemetry/api` ^1.10.0, `@orpc/otel` 1.17.4 (exact: it must match `@orpc/server`), `@orpc/server` ^1.17.4 and `evlog` ^2.41.0.
+
+The stack packages are released together; upgrade them together.
+
+## Example
+
+```ts
+import { getTraceContext, withSpan } from "@gentlemans-stack/observability";
+
+const total = await withSpan("orders.total", { "order.count": 2 }, async () => 42);
+console.log(total, getTraceContext()?.traceId);
+```
 
 ## API
 
@@ -53,7 +72,7 @@ The sampler, exporters and propagators follow the standard `OTEL_*` variables. T
 
 `vitest.setup.ts` sets `OTEL_SDK_DISABLED=true`. Assert spans with `InMemorySpanExporter` and `SimpleSpanProcessor({ exporter })` from `@opentelemetry/sdk-trace`, as `src/lib/spans.spec.ts` does, never against a running Collector.
 
-## Commands
+## Contributor commands
 
 ```bash
 pnpm nx run observability:typecheck   # type-check the package

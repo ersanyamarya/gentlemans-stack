@@ -194,3 +194,25 @@ test("an import of a package the manifest does not list fails the build", () => 
 	assert.equal(result.status, 1);
 	assert.ok(result.stderr.includes("imports unlisted/sub, but package.json lists no such dependency"), result.stderr);
 });
+
+test("declarations ship the @types of what they import, as an optional peer for React", () => {
+	const root = makeWorkspace({
+		files: {
+			"src/index.ts":
+				'import type { A } from "mailer";\nimport type { B } from "react";\nexport const pick = (a: A, b: B) => [a, b];\n',
+			"tsconfig.lib.json": '{ "extends": "../../tsconfig.base.json", "compilerOptions": { "lib": ["es2022", "dom"] } }',
+		},
+		manifest: {
+			dependencies: { mailer: "^1.0.0", react: "^19.0.0" },
+			devDependencies: { "@types/mailer": "^2.0.0", "@types/react": "^19.1.0" },
+		},
+	});
+	write(root, "node_modules/@types/mailer/index.d.ts", "export type A = { a: 1 };\n");
+	write(root, "node_modules/@types/react/index.d.ts", "export type B = { b: 1 };\n");
+	const result = build(root);
+	assert.equal(result.status, 0, result.stderr);
+	const manifest = JSON.parse(out(root, "package.json"));
+	assert.deepEqual(manifest.dependencies, { "@types/mailer": "^2.0.0", mailer: "^1.0.0" });
+	assert.deepEqual(manifest.peerDependencies, { "@types/react": "^19.1.0", react: "^19.0.0" });
+	assert.deepEqual(manifest.peerDependenciesMeta, { "@types/react": { optional: true } });
+});

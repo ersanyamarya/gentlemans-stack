@@ -1,7 +1,30 @@
 # auth-iam
 
 The IAM side of authentication: a session provider that asks `iam-service` who the caller is, and a guard that checks the
-caller's role in a workspace. It builds on the contract in [`@gentlemans-stack/auth`](../auth/README.md).
+caller's role in a workspace. It builds on the contract in [`@gentlemans-stack/auth`](https://github.com/ersanyamarya/gentlemans-stack/blob/main/libs/auth/README.md).
+
+## Install
+
+```bash
+pnpm add @gentlemans-stack/auth-iam @gentlemans-stack/app-errors @orpc/server
+```
+
+Required peers: `@gentlemans-stack/app-errors` ^1.2.0 and `@orpc/server` ^1.17.4.
+Optional peer `@opentelemetry/api` ^1.10.0: this package's source never imports it, so leave it out.
+
+The stack packages are released together; upgrade them together.
+
+## Example
+
+```ts
+import { createIamSessionAuthProvider, type IamSessionRequestContext } from "@gentlemans-stack/auth-iam";
+
+const sessionAuth = createIamSessionAuthProvider<IamSessionRequestContext>({
+	cacheTtlMs: 60_000,
+	fetch: (url, init) => fetch(url, init),
+	getSessionUrl: () => "http://iam-service:3000/api/auth/get-session",
+});
+```
 
 ## API
 
@@ -18,7 +41,7 @@ Types: `RequireIntentContext`, `RequireIntentDeps`, `RequireIntentMiddleware`, `
 `createRequireIntent` throws `USER_UNAUTHORIZED` with `not_a_member` and `insufficient_role`, so the project's
 `UnauthorizedReason` must list both.
 
-## Commands
+## Contributor commands
 
 ```bash
 pnpm nx run auth-iam:typecheck   # type-check the package

@@ -1,7 +1,8 @@
 {
   "name": "@gentlemans-stack/test-support",
   "version": "1.2.0",
-  "private": true,
+  "private": false,
+  "description": "Test helpers for oRPC handlers and repositories on Vitest",
   "type": "module",
   "exports": {
     ".": {
@@ -20,8 +21,5 @@
   },
   "devDependencies": {
     "@types/node": "catalog:"
-  },
-  "nx": {
-    "name": "test-support"
   }
 }

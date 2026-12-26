@@ -1,7 +1,8 @@
 {
   "name": "@gentlemans-stack/smtp-email-connector",
   "version": "1.2.0",
-  "private": true,
+  "private": false,
+  "description": "SMTP mail transport on Nodemailer",
   "type": "module",
   "exports": {
     ".": {
@@ -21,8 +22,5 @@
     "@types/node": "catalog:",
     "@types/nodemailer": "catalog:",
     "vitest": "catalog:"
-  },
-  "nx": {
-    "name": "smtp-email-connector"
   }
 }

@@ -242,10 +242,11 @@ Install a built package from tarballs in an empty project, to prove it works out
 
 It packs the package's `dist-npm/` and that of every workspace package it needs, installs them with their peers in a temp
 folder, imports every export with plain `node` and type-checks a strict `nodenext` consumer. A `smoke.mjs` in the package
-folder then runs inside that project, to check behaviour. Build the packages first.
+folder then runs inside that project, to check behaviour. `--with` adds packages the smoke needs beyond the package's own
+dependencies. Build the packages first.
 
 ```bash
-node scripts/release/pack-smoke.mjs <package-dir>
+node scripts/release/pack-smoke.mjs <package-dir> [--with <package-dir>...]
 ```
 
 **Used by:** the `pack-smoke` target of each publishable library.

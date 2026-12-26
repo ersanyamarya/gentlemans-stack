@@ -3,7 +3,8 @@
  *
  * It packs the package's `dist-npm/` and that of every workspace package it needs, installs them with their peers in a temp
  * folder, imports every export with plain `node` and type-checks a strict `nodenext` consumer. A `smoke.mjs` in the package
- * folder then runs inside that project, to check behaviour. Build the packages first.
+ * folder then runs inside that project, to check behaviour. `--with` adds packages the smoke needs beyond the package's own
+ * dependencies. Build the packages first.
  *
  * Used by: the `pack-smoke` target of each publishable library.
  */
@@ -18,7 +19,7 @@ import { catalogOf, findWorkspaceRoot, workspacePackages } from "../lib/workspac
 const HELP = {
 	description: "Install a built package and its workspace dependencies from tarballs, then import and type-check every export.",
 	options: [{ description: "Show this help message.", flag: "--help, -h" }],
-	usage: "node scripts/release/pack-smoke.mjs <package-dir>",
+	usage: "node scripts/release/pack-smoke.mjs <package-dir> [--with <package-dir>...]",
 };
 
 const readJson = (file) => JSON.parse(readFileSync(file, "utf8"));
@@ -54,10 +55,15 @@ const importsOf = (outDir, { exports, name }) =>
 		);
 	});
 
-export const packSmoke = (dir) => {
+export const packSmoke = (dir, extras = []) => {
 	const packageDir = resolve(dir);
 	const root = findWorkspaceRoot(packageDir);
-	const outDirs = [...closureOf(packageDir, workspacePackages(root))].map((folder) => {
+	const packages = workspacePackages(root);
+	const found = closureOf(packageDir, packages);
+	for (const extra of extras) {
+		closureOf(resolve(extra), packages, found);
+	}
+	const outDirs = [...found].map((folder) => {
 		const outDir = join(folder, "dist-npm");
 		if (!existsSync(join(outDir, "package.json"))) {
 			throw new Error(`${outDir} is not built. Build it first.`);
@@ -138,10 +144,12 @@ if (import.meta.main) {
 		printHelp(HELP);
 		process.exit(0);
 	}
-	if (!args[0]) {
+	const [dir, ...rest] = args;
+	const extras = rest.filter((arg) => arg !== "--with");
+	if (!dir) {
 		printHelp(HELP);
 		process.exit(1);
 	}
-	const paths = packSmoke(args[0]);
+	const paths = packSmoke(dir, extras);
 	console.log(`ok: installed from tarballs, imported and type-checked ${paths.join(", ")}`);
 }

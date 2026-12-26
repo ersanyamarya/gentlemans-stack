@@ -1,7 +1,8 @@
 {
   "name": "@gentlemans-stack/idempotency",
   "version": "1.2.0",
-  "private": true,
+  "private": false,
+  "description": "Idempotency keys for oRPC procedures, with memory and Redis stores",
   "type": "module",
   "exports": {
     "./package.json": "./package.json",
@@ -15,8 +16,5 @@
   "devDependencies": {
     "@types/node": "catalog:",
     "vitest": "catalog:"
-  },
-  "nx": {
-    "name": "idempotency"
   }
 }
