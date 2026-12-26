@@ -183,6 +183,11 @@ for (const { label, passed } of results) {
 if (args.includes("--keep")) {
 	console.log(`Kept: ${project}`);
 } else {
-	rmSync(temporary, { force: true, recursive: true });
+	try {
+		rmSync(temporary, { force: true, recursive: true });
+	} catch (error) {
+		// On Linux the containers leave files owned by another user in the project; that says nothing about the project.
+		console.warn(`Could not delete ${temporary}: ${error.message}`);
+	}
 }
 process.exit(results.every(({ passed }) => passed) ? 0 : 1);

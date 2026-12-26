@@ -122,19 +122,19 @@ The static site at gentlemans-stack.sanyamarya.com, with status badges on roadma
 
 ### Identity choice follow-ups (not started)
 
-A new project picks Better Auth or Firebase ([identity.md](identity.md)). What is left:
+A new project picks its sign-in method ([identity.md](identity.md)). What is left:
 
 - **Try Firebase for real.** It has only run against the emulator. Check a real Firebase project, Google and Apple sign-in on
   real phones, and the web build in Safari and Firefox.
-- **Delete an account in the app**: the Firebase user, the Better Auth user, memberships and the Apple token. The App Store
+- **Delete an account in the app**: the Firebase user, the IAM user, memberships and the Apple token. The App Store
   requires this for apps that create accounts, so a Firebase project needs it before release.
 - **Admin screens** for a Firebase project, in the Flutter app.
 - **A deploy target** for the Flutter web build.
-- **Flutter web for Better Auth** projects.
+- **Flutter web for projects that have `todo-ui`.**
 - **Move squadcred, mqtizer5 and DeskMate** onto the stack packages.
-  - User ids are the main cost. squadcred and mqtizer5 identify people by Firebase uid, and iam-service uses Better Auth's own
-    ids. Moving means creating a Better Auth user and a `firebase` account row per person, then rewriting every stored uid, or
-    keeping a uid lookup through `account.accountId`. Test it on a copy of the data first.
+  - User ids are the main cost. squadcred and mqtizer5 identify people by Firebase uid, and iam-service makes its own.
+    Moving means creating an IAM user and a `firebase` account row per person, then rewriting every stored uid, or keeping a
+    uid lookup through `account.accountId`. Test it on a copy of the data first.
   - squadcred stores the uid as the user's `_id`. It can take a smaller step first: swap its own token check for
     `platforms/gcp/auth-firebase` and keep its uids.
   - mqtizer5 already uses `auth-firebase` and stores the uid as `firebaseAuthID`. It has its own `workspaces` collection and

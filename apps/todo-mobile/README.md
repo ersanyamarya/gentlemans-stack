@@ -48,7 +48,7 @@ running, regenerate them with `pnpm nx run todo-mobile:sync-api`. Never hand-edi
 ### Pass the URLs for the platform you run on
 
 **Pass `IAM_BASE_URL` and `TODO_BASE_URL` as `--dart-define` on every run, with the host for that platform.** `env/.env` is
-one file for every platform, so a host written there is wrong somewhere: `localhost` on a phone or on the Android emulator
+one file for every platform, so a host set there is wrong somewhere: `localhost` on a phone or on the Android emulator
 is that device, not your computer.
 
 | The app runs on | Host |
@@ -128,7 +128,7 @@ person can try again. A 401 from any other request ends the session in IAM and i
   the Content-Security-Policy. Check Safari and Firefox too: they block popups more strictly than Chrome, which is the only
   browser checked.
 - Apple's name on the first sign-in. Apple sends it only then. On iOS `firebase_auth` passes it to Firebase with the
-  credential, so the app has no code for it. Check on a device that the name shows up.
+  credential, so the app does nothing extra. Check on a device that the name shows up.
 - The Crashlytics symbol upload (`scripts/flutter/build-bundles.mjs`) runs only when the app depends on
   `firebase_crashlytics` and `android/app/google-services.json` exists.
 
