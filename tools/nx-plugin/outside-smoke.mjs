@@ -9,8 +9,10 @@
  */
 import assert from "node:assert/strict";
 import { execFileSync, spawn, spawnSync } from "node:child_process";
+import { once } from "node:events";
 import { copyFileSync, existsSync, globSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
+import { createServer } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { setTimeout } from "node:timers/promises";
@@ -254,14 +256,25 @@ const waitForHealth = async ({ child, output, url }) => {
 	throw new Error(`no answer from ${url}:\n${output.join("")}`);
 };
 
+/** A port nothing is listening on. A fixed one may be taken, for instance by an outgoing connection on the CI runner. */
+const freePort = async () => {
+	const server = createServer().listen(0);
+	await once(server, "listening");
+	const { port } = server.address();
+	server.close();
+	await once(server, "close");
+	return port;
+};
+
 /** Start each built service with a local MongoDB only, and ask for its health route. */
 const startServices = async (workspace) => {
 	const { MongoMemoryServer } = createRequire(join(workspace, "domains/invoice-domain/package.json"))("mongodb-memory-server");
 	const mongo = await MongoMemoryServer.create();
 	try {
 		// One at a time, so a failure names its service.
-		for (const [index, { mongo: usesMongo, name, otel, prefix }] of SERVICES.entries()) {
-			const port = 33_900 + index;
+		for (const { mongo: usesMongo, name, otel, prefix } of SERVICES) {
+			// biome-ignore lint/performance/noAwaitInLoops: the services start one at a time
+			const port = await freePort();
 			const cwd = join(workspace, "services", name);
 			const output = [];
 			const child = spawn(process.execPath, [...(otel ? ["--require", "./dist/instrument.js"] : []), "dist/main.js"], {

@@ -1,4 +1,7 @@
 const assert = require("node:assert/strict");
+const { mkdtempSync, rmSync, writeFileSync } = require("node:fs");
+const { tmpdir } = require("node:os");
+const { delimiter, join } = require("node:path");
 const PACKAGE_IMPORT = /^import '(?<uri>package:[^']+)'/gmu;
 const { describe, it } = require("node:test");
 const { createTreeWithEmptyWorkspace } = require("@nx/devkit/testing");
@@ -160,8 +163,17 @@ describe("mobileAppGenerator", () => {
 
 	it("returns a post-generation callback unless skipFlutter is set", async () => {
 		const tree = createStackTree();
-		const callback = await mobileAppGenerator(tree, { name: "demo" });
-		assert.equal(typeof callback, "function");
+		// The generator only asks whether `flutter` runs, so a stand-in keeps this test independent of the SDK.
+		const bin = mkdtempSync(join(tmpdir(), "fake-flutter-"));
+		writeFileSync(join(bin, "flutter"), "#!/bin/sh\n", { mode: 0o755 });
+		const { PATH } = process.env;
+		process.env.PATH = `${bin}${delimiter}${PATH}`;
+		try {
+			assert.equal(typeof (await mobileAppGenerator(tree, { name: "demo" })), "function");
+		} finally {
+			process.env.PATH = PATH;
+			rmSync(bin, { force: true, recursive: true });
+		}
 	});
 
 	it("rejects invalid names and organizations", async () => {
