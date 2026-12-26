@@ -30,6 +30,7 @@ and dependencies. |
 | Local infrastructure | [`worktree-env.mjs`](#scriptsinfraworktree-envmjs) | Give a git worktree its own `.env`, so it can run the app and the e2e tests next to the other worktrees. |
 | Release | [`build-package.mjs`](#scriptsreleasebuild-packagemjs) | Build one workspace package into its `dist-npm/` folder, ready to publish to npm. |
 |  | [`bump-version.mjs`](#scriptsreleasebump-versionmjs) | Bump one version across the monorepo in lockstep. |
+|  | [`first-publish.mjs`](#scriptsreleasefirst-publishmjs) | Put new package names on npm by hand, once, and give each a trusted publisher. |
 |  | [`pack-smoke.mjs`](#scriptsreleasepack-smokemjs) | Install a built package from tarballs in an empty project, to prove it works outside the monorepo. |
 |  | [`release-plan.mjs`](#scriptsreleaserelease-planmjs) | Check that a release tag is ready to publish and say which packages it publishes. |
 | Docker | [`build-docker-image.mjs`](#scriptsdockerbuild-docker-imagemjs) | Build, and optionally push, a service's Docker image. |
@@ -242,6 +243,21 @@ pnpm bump [major|minor|patch] [--dry-run] [--yes]
 
 **Used by:** `pnpm bump`, the first step of a release (see `docs/ci-cd.md`).
 
+### `scripts/release/first-publish.mjs`
+
+Put new package names on npm by hand, once, and give each a trusted publisher.
+
+npm's trusted publishing cannot create a package name, so the first version of a new package is a release candidate that
+a person publishes; after `--trust`, the release tag publishes the real version through `release.yml`. A package is new
+while npm has no version of it other than release candidates. Without `--publish` or `--trust` nothing changes anywhere.
+npm asks for two-factor approval in the terminal; this script never reads or prints a token.
+
+```bash
+node scripts/release/first-publish.mjs [--version <rc>] [--publish | --trust]
+```
+
+**Used by:** the maintainer, when a release adds packages (see "Releasing" in `docs/ci-cd.md`).
+
 ### `scripts/release/pack-smoke.mjs`
 
 Install a built package from tarballs in an empty project, to prove it works outside the monorepo.
@@ -263,7 +279,8 @@ Check that a release tag is ready to publish and say which packages it publishes
 
 Every publishable package (an Nx project tagged `publish:npm`) and the root `package.json` must carry the tag's version, and
 the root `CHANGELOG.md` must have an entry for it. A package is published when its own `CHANGELOG.md` has an entry for that
-version. Files are read from the git tag, not from the working tree.
+version. A package with an entry must not depend on one without (the versions `nx-plugin` writes count too), unless
+`--registry` finds that version on npm. Files are read from the git tag, not from the working tree.
 
 ```bash
 node scripts/release/release-plan.mjs <v-tag> [--ref <ref>] [--registry] [--json]  |  node scripts/release/release-plan.mjs <v-tag> --notes  |  node scripts/release/release-plan.mjs --from-push
@@ -322,7 +339,7 @@ For a project made from the stack.
 
 Turn a fresh download of the stack into your own project.
 
-Keeps one sign-in method, Better Auth or Firebase, and removes the other (scripts/project/lib/identity.mjs). Renames the scope, slug, display name, bundle id and repo URLs, renames the two example apps (or drops them), installs,
+Keeps one sign-in method, Better Auth or Firebase, and removes the other (scripts/project/lib/identity.mjs). The copy publishes nothing to npm (scripts/project/lib/publishing.mjs). Renames the scope, slug, display name, bundle id and repo URLs, renames the two example apps (or drops them), installs,
 formats and runs `git init`. It prompts for anything not given as a flag. For standalone projects only: renaming the scope ends
 `sync-from-stack` updates.
 
@@ -342,6 +359,9 @@ Copy the stack's kit paths into a project that follows the stack.
 The paths come from the project's `stack-sync.json`, and the npm package scope is rewritten on the way. `--check` exits
 non-zero when a kit file was hand-edited or is behind the stack and writes nothing; `--dry-run` lists what would change;
 `--force` overwrites files that were edited by hand.
+
+Deprecated from 1.3.0: a product installs the stack's packages from npm with pnpm and copies the rest once. The replacement
+table is in the README under "Starting a product". Kept in the stack until the products have moved.
 
 ```bash
 node scripts/project/sync-from-stack.mjs [--check | --dry-run] [--force] [--stack <dir>]

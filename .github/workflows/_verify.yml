@@ -74,6 +74,40 @@ jobs:
         with:
           nx-key: ${{ steps.setup.outputs.nx-key }}
 
+  # Installs each publishable package from a tarball, and generates a project from the packed plugin. Only when one is
+  # affected, so a project that publishes nothing skips it.
+  packages:
+    name: packages
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      actions: read
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - id: setup
+        uses: ./.github/actions/setup
+        with:
+          scope: packages
+          mongodb-binary: true
+          node-version: ${{ inputs.node-version }}
+          pnpm-version: ${{ inputs.pnpm-version }}
+      - uses: nrwl/nx-set-shas@v5
+        with:
+          main-branch-name: ${{ github.event.repository.default_branch }}
+      - id: affected
+        run: echo "count=$(pnpm nx show projects --affected --projects 'tag:publish:npm' --json | jq length)" >> "$GITHUB_OUTPUT"
+      - if: steps.affected.outputs.count != '0'
+        run: pnpm nx affected -t pack-smoke
+      - if: steps.affected.outputs.count != '0'
+        run: pnpm nx run nx-plugin:outside-smoke
+      - uses: ./.github/actions/save-caches
+        with:
+          mongodb-key: ${{ steps.setup.outputs.mongodb-key }}
+          nx-key: ${{ steps.setup.outputs.nx-key }}
+
   test:
     name: test
     runs-on: ubuntu-latest

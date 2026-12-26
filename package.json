@@ -11,7 +11,7 @@
     "check:layers": "fallow architecture --only-rules boundaries",
     "check:mutations": "node scripts/checks/check-mutations.mjs",
     "check:scripts-doc": "node scripts/checks/scripts-doc.mjs",
-    "clean": "pnpm nx reset && rimraf -g \"{libs,connectors,domains,services,apps,ui-libs,tools}/*/{dist,out-tsc,coverage}\" \"platforms/*/*/{dist,out-tsc,coverage}\"",
+    "clean": "pnpm nx reset && rimraf -g \"{libs,connectors,domains,services,apps,ui-libs,tools}/*/{dist,dist-npm,out-tsc,coverage}\" \"platforms/*/*/{dist,dist-npm,out-tsc,coverage}\" \"models/*/dist-npm\"",
     "clean:install": "rimraf node_modules pnpm-lock.yaml && pnpm install",
     "docs:build": "pnpm nx run docs:build",
     "docs:check-links": "pnpm docs:build && node scripts/checks/check-built-links.mjs",

@@ -1,6 +1,6 @@
 {
   "name": "@gentlemans-stack/auth-firebase",
-  "version": "0.0.1",
+  "version": "1.2.0",
   "private": false,
   "description": "Firebase ID token authentication providers, with the Admin SDK or with Google's public keys",
   "exports": {

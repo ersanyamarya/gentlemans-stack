@@ -3,7 +3,7 @@
 /**
  * Turn a fresh download of the stack into your own project.
  *
- * Keeps one sign-in method, Better Auth or Firebase, and removes the other (scripts/project/lib/identity.mjs). Renames the scope, slug, display name, bundle id and repo URLs, renames the two example apps (or drops them), installs,
+ * Keeps one sign-in method, Better Auth or Firebase, and removes the other (scripts/project/lib/identity.mjs). The copy publishes nothing to npm (scripts/project/lib/publishing.mjs). Renames the scope, slug, display name, bundle id and repo URLs, renames the two example apps (or drops them), installs,
  * formats and runs `git init`. It prompts for anything not given as a flag. For standalone projects only: renaming the scope ends
  * `sync-from-stack` updates.
  *
@@ -19,6 +19,7 @@ import { createInterface } from "node:readline/promises";
 import { fileURLToPath } from "node:url";
 import { isHelpRequested, printHelp } from "../lib/help.mjs";
 import { applyIdentity, DEFAULT_IDENTITY, IDENTITIES, identityPlan } from "./lib/identity.mjs";
+import { stopPublishing } from "./lib/publishing.mjs";
 import { dropUnusedDependencies } from "./lib/unused-dependencies.mjs";
 
 const HELP = {
@@ -579,6 +580,9 @@ step("Removing the stack's own docs site");
 const docsSite = removeDocsSite();
 step(`Keeping ${identity} sign-in`);
 const identityChanges = applyIdentity({ plan, root });
+// After the identity, which may have removed a package.
+step("Making the stack's published packages private");
+stopPublishing(root);
 for (const file of STACK_FILES) {
 	rmSync(join(root, file), { force: true });
 }

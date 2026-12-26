@@ -111,8 +111,10 @@ The static site at gentlemans-stack.sanyamarya.com, with status badges on roadma
 
 ## Packaging (not started)
 
-- **Publish the libs.** Publish `@gentlemans-stack/*` to npm and replace `sync-from-stack` with versioned dependencies.
-  This also decides whether `design-tokens` and the web and mobile UI kits become standalone packages.
+- **Finish the packaging.** The libs, connectors, Cloud Run scripts, nx-plugin and shared scripts are on npm from 1.3.0
+  (see [CI and CD](ci-cd.md#releasing)). Still open: move squadcred and mqtizer5 off `sync-from-stack` and then delete it,
+  have `init-project` create projects that install from npm, and decide whether `design-tokens` and the web and mobile UI
+  kits become standalone packages.
 - **A `gentlemans-stack` CLI** (init, add, update, doctor) that wraps the Nx generators and replaces the shell installer.
   A `create-` wrapper would only download the stack and call `scripts/project/init-project.mjs`, which the README one-liner
   already runs through `tiged`; wait until that one-liner has been used on a real project.

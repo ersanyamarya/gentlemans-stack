@@ -117,9 +117,25 @@ Errors dashboard; [docs/observability.md](docs/observability.md#errors) explains
 
 ## Starting a product
 
+`sync-from-stack` is deprecated from 1.3.0. A product installs the stack's packages from npm with pnpm and copies the rest once.
+What replaces each synced path:
+
+| Synced path or replacement | Replacement in 1.3.0 |
+|---|---|
+| `libs`, `connectors`, `platforms/gcp`, `tools/nx-plugin` | The `@gentlemans-stack/*` packages on npm |
+| `scripts/flutter`, `scripts/agent-hooks`, `scripts/lib/help.mjs`, the Docker, bump and dependency-sync scripts | Commands in `@gentlemans-stack/scripts` (`stack-scripts`) |
+| `biome.shared.jsonc` | `@gentlemans-stack/biome-config` |
+| `.claude/skills/*`, `.editorconfig`, `analysis_options.yaml` | Copied once by a new `project-files` generator |
+| `tools/image-gen-tools` | `@gentlemans-stack/brand-assets`, already published |
+| Replace `@gentlemans-stack/` with the product's scope | Not needed: imports keep `@gentlemans-stack/`, and generators read the product's scope |
+| Replace `DEFAULT_APP` and `gentlemans-stack-multiarch` | `defaultApp` and `dockerBuilder` in `gentlemans-stack.config.json` |
+| Replace `com.gentlemansstack` | `orgId` in the same file, or `--orgId`; no stack default outside the stack |
+| Replace `x-gentlemans-stack-response` | Nothing: it is an internal OpenAPI marker in `contract-kit`, the same for everyone |
+| Exclude `brand-favicon.g.ts` | The `favicon` option of `server-setup` |
+
 1. Run the one-liner in Getting started for a standalone project, or clone this repo (or use it as a template) to stay
    synced with the stack.
-2. To stay synced, keep the `@gentlemans-stack/*` scope. Shared code reaches a product through
+2. Deprecated from 1.3.0: to stay synced, keep the `@gentlemans-stack/*` scope. Shared code reaches a product through
    `node scripts/project/sync-from-stack.mjs --check` and the same command without `--check`; renaming the scope would cut that
    link. The one-liner (or the `setup-project` skill) renames it for you, so it suits projects that take no further stack
    updates.
@@ -209,7 +225,7 @@ pnpm check:mutations [package folder]                         # break the change
 pnpm review:focus                                             # what a reviewer should read first in your changes
 pnpm eval:skills --tag <skill>                                # test an AI skill with real model calls (needs Claude Code 2.1.269 or later)
 pnpm docs:scripts                                             # rebuild docs/scripts.md from the header comment of each script (pnpm check:scripts-doc checks it)
-node scripts/project/sync-from-stack.mjs [--check|--dry-run]          # in a project: copy kit paths from the stack (stack-sync.json)
+node scripts/project/sync-from-stack.mjs [--check|--dry-run]          # deprecated from 1.3.0; in a project: copy kit paths from the stack (stack-sync.json)
 node scripts/checks/docs-lint.mjs                                    # check doc headings, relative links and pnpm/node commands (template: docs/DOC_TEMPLATE.md)
 pnpm check                                                    # Biome (ultracite) lint/format check
 pnpm fix                                                      # apply lint/format fixes
