@@ -40,20 +40,19 @@ native macOS. The skill is usable from Phase 8 with the first two; each later ph
 
 ## The format
 
-This is the draft that Phase 0 turns into a spec and Phase 4 freezes. There is one `capture.yaml` per app: in the app's folder in a
-monorepo, or at the root of a single-app project.
+This is the draft from 2026-12-26. Phase 0 turned it into [`tools/capture/SPEC.md`](../tools/capture/SPEC.md) on 2026-12-27, where exact keys, errors and the protocol live; Phase 4 freezes it. There is one `capture.yaml` per app: in the app's folder in a monorepo, or at the root of a single-app project.
 
 | Key | Meaning |
 |---|---|
 | `version` | Format version, `1`. |
 | `app` | Name used in the output path. |
-| `driver` | `flutter`, `harness`, `playwright`, `vhs` or `maestro`. `harness` runs a command in the project that speaks the harness protocol: GPUI, native macOS and anything unusual. |
+| `driver` | `flutter`, `harness`, `playwright` (web apps and browser extensions), `vhs` or `maestro`; Phase 14 adds `vscode` and `electron`. `harness` runs a command in the project that speaks the harness protocol: GPUI, native macOS and anything unusual. |
 | `output` | Output folder, from the project root. Default `dist/<app>`. |
-| `demo` | How the demo data gets in: `method` (`storage`, `backend` or `fakes`), `defines`, `env`, `services` to start and stop, `wipesAppData`. |
+| `demo` | How the demo data gets in: `method` (`storage`, `backend` or `fakes`), `appId`, `defines`, `env`, `services` to start and stop, `wipesAppData`. |
 | `devices` | Named targets. The names `iphone`, `ipad`, `duo`, `duo-closed` and `macos` are the ones `brand-assets` reads. |
 | `themes` | `light`, `dark` or both. |
-| `screens` | One screenshot each per device and theme: `name`, `open`, optional `steps`, `waitMs`, `devices`. |
-| `journeys` | One video tour each: `name`, `steps`, and `outputs`, a list of profile, device and theme. |
+| `screens` | One screenshot each per device and theme: `name`, `open`, optional `steps`, `waitMs`, `devices`, `themes`, `sameAs`, `sameInThemes`. |
+| `journeys` | One video tour each: `name`, `steps` (the first is `open`, run before filming), and `outputs`, a list of profile, device and theme. |
 | `profiles` | The project's own video formats. Built-in ones can be used by name or extended. |
 
 **Steps** are the same words in every driver: `open`, `tap`, `type`, `press`, `scroll`, `wait` (ms), `waitFor`, and `do` (a named
@@ -171,8 +170,9 @@ process and fails. It must do the stopping itself: a failed `expect` leaves `flu
   arguments and the failure paths. Real runs are the "Done when" checks.
 - **Demo data:** made up, with dates relative to today. `DEMO=true` is a compile-time switch, never a setting. Demo builds use their own app
   ID where that is possible, otherwise a simulator kept for captures.
-- **Safety:** when `wipesAppData` is true the tool names the device, and refuses a physical one unless `--allow-physical` is passed. It
-  never boots, erases or installs a simulator or emulator by itself. It never puts secrets in `capture.yaml` or in its output.
+- **Safety:** when `wipesAppData` is true the tool names the device and checks its app ID; on this Mac it refuses an ID that already has data a
+  capture did not create. Physical devices are out of scope and always refused; `--allow-physical` is reserved and errors. It never boots,
+  erases or installs a simulator or emulator by itself. It never puts secrets in `capture.yaml` or in its output.
 - **Never pass quietly:** a missing element, a missing file, a blank image, two screens with the same picture, or light and dark being the
   same all fail with the screen's name. A screen that is meant to repeat says so in the yaml.
 - **Facts checked on 2026-12-26:** Flutter, Xcode 27.2, adb, ffmpeg, scrcpy, xcodegen, cargo and Java 17 are here; Maestro, VHS and `ttyd`
@@ -188,9 +188,9 @@ process and fails. It must do the stopping itself: a failed `expect` leaves `flu
 
 | Done | Task | Model |
 |---|---|---|
-| [ ] | **hello-gpui (scratch repo, nothing is kept):** write an ignored test that opens a window with `HeadlessAppContext::with_platform`, the platform's real text system, `gpui_kit::assets::Assets` and `gpui_platform::current_headless_renderer`, sets scale 2 and saves one `capture_screenshot`. Use this context first because `VisualTestAppContext` drives the real macOS platform, which may refuse to run off the main thread, where Rust tests run. If headless fails, try `VisualTestAppContext` in a test target with `harness = false`. Compare the PNG with a window grab: fonts, icons and colours must match. | claude-agent/sonnet |
-| [ ] | **hello-gpui:** render 300 frames of a page with a scroll, a hover and an animation, moving time on by 1/30 s per frame, and join them with ffmpeg. Read `gpui-0.3.0/src/elements/animation.rs` to see which clock animations use: if it is the real clock, `advance_clock` will not move them. **Pass = the 10 s clip renders in under 2 minutes, motion plays at the right speed and no frame is blank.** Otherwise the fallback is decided: offscreen screenshots stay, and video films the real debug window with the macOS recorder from Phase 5. Log the verdict and numbers. | claude-agent/sonnet |
-| [ ] | **gentlemans-stack:** write `tools/capture/SPEC.md`: every `capture.yaml` key with type, default and error text; the step words and target rules; which driver supports which step; the harness protocol with its version number, each event's fields, timeouts and how the tool stops a hung process; the output layout and `index.json`; the checks; the demo and device safety rules. Check it against `tools/brand-assets/lib/config.ts`, the three Dart harness templates, MQTIZER's `capture_test.dart` and `preview_test.dart`, and nearsocket's `crates/app/src/tests.rs`: each thing they do must be expressible or listed as a `do` function. | claude-agent/opus |
+| [x] | **hello-gpui (scratch repo, nothing is kept):** write an ignored test that opens a window with `HeadlessAppContext::with_platform`, the platform's real text system, `gpui_kit::assets::Assets` and `gpui_platform::current_headless_renderer`, sets scale 2 and saves one `capture_screenshot`. Use this context first because `VisualTestAppContext` drives the real macOS platform, which may refuse to run off the main thread, where Rust tests run. If headless fails, try `VisualTestAppContext` in a test target with `harness = false`. Compare the PNG with a window grab: fonts, icons and colours must match. | claude-agent/sonnet |
+| [x] | **hello-gpui:** render 300 frames of a page with a scroll, a hover and an animation, moving time on by 1/30 s per frame, and join them with ffmpeg. Read `gpui-0.3.0/src/elements/animation.rs` to see which clock animations use: if it is the real clock, `advance_clock` will not move them. **Pass = the 10 s clip renders in under 2 minutes, motion plays at the right speed and no frame is blank.** Otherwise the fallback is decided: offscreen screenshots stay, and video films the real debug window with the macOS recorder from Phase 5. Log the verdict and numbers. | claude-agent/sonnet |
+| [x] | **gentlemans-stack:** write `tools/capture/SPEC.md`: every `capture.yaml` key with type, default and error text; the step words and target rules; which driver supports which step; the harness protocol with its version number, each event's fields, timeouts and how the tool stops a hung process; the output layout and `index.json`; the checks; the demo and device safety rules. Check it against `tools/brand-assets/lib/config.ts`, the three Dart harness templates, MQTIZER's `capture_test.dart` and `preview_test.dart`, and nearsocket's `crates/app/src/tests.rs`: each thing they do must be expressible or listed as a `do` function. | claude-agent/opus |
 
 ## Phase 1: The package runs any project's own harness
 
@@ -204,7 +204,7 @@ process and fails. It must do the stopping itself: a failed `expect` leaves `flu
 | [ ] | **gentlemans-stack:** `src/lib/run-command.ts` (the injected runner, with line streaming, a timeout and stopping the whole process group) and `src/lib/protocol.ts` (writes the plan, reads `CAPTURE ` events anywhere in a line). Test an `error` event, a hang, an exit without `done` and a line that is not valid JSON. | claude-agent/sonnet |
 | [ ] | **gentlemans-stack:** `src/lib/demo-services.ts`: start each `demo.services` command, wait for its `ready` log line or URL, and stop it on success, failure and Ctrl-C. Fail clearly when the service's port is already in use, so a capture never runs against someone else's server. | claude-agent/sonnet |
 | [ ] | **gentlemans-stack:** `src/lib/checks.ts`: expected files exist, no image is a single colour, no two screens match in one device and theme, light differs from dark. Writes `captures/index.json`. Write to a temporary folder and swap it in only when all checks pass, so a failed run keeps the last good captures. | claude-agent/sonnet |
-| [ ] | **gentlemans-stack:** `src/lib/drivers/harness.ts` and `src/cli.ts` with `run` (default), `check` (validate only, starts nothing) and `list`, plus `--app`, `--root`, `--device`, `--theme`, `--only <screen or journey>` and `--allow-physical`. Export `runCapture` and the config types for `brand-assets`. | claude-agent/sonnet |
+| [ ] | **gentlemans-stack:** `src/lib/drivers/harness.ts` and `src/cli.ts` with `run` (default), `check` (validate only, starts nothing) and `list`, plus `--app`, `--root`, `--device`, `--theme`, `--only <screen or journey>` (`--allow-physical` is reserved and errors). Export `runCapture` and the config types for `brand-assets`. | claude-agent/sonnet |
 | [ ] | **gentlemans-stack:** `examples/harness`: a `capture.yaml` and a short Node script that draws two screens with `sharp` in both themes and speaks the protocol. Use it as the end-to-end test. | claude-agent/haiku |
 
 ## Phase 2: Flutter screenshots, and brand-assets on top
@@ -295,16 +295,18 @@ process and fails. It must do the stopping itself: a failed `expect` leaves `flu
 | [ ] | **agentry-labs, skill-architect steps 6 to 8:** run `validate.mjs`, test on the two sample projects, fix what was missed, and write `evals/evals.json` with the tested prompts, including ones that belong to `image-artifact-setup`. | claude-agent/sonnet |
 | [ ] | **agentry-labs:** the catalog chores for a new skill: one line in `bundles.tsv` (topic `misc`), `README.md`, `docs/components.md`, the table in `CLAUDE.md`, `CHANGELOG.md`, and a regenerated cover. Run `node scripts/check-bundles.mjs`. | claude-agent/haiku |
 
-## Phase 9: Web
+## Phase 9: Web and browser extensions
 
-**Value:** Web apps are captured from the same yaml, with nothing added to the app beyond its demo mode.
-**Done when:** `todo-ui` screenshots in both themes and one web clip are written while its demo services start and stop by themselves; a missing test ID fails; the skill sets up a small web project.
+**Value:** Web apps and browser extensions are captured from the same yaml, with nothing added to the app beyond its demo mode.
+**Done when:** `todo-ui` screenshots in both themes and one web clip are written while its demo services start and stop by themselves; a missing test ID fails; NewWrite's options page and a content-script comment modal are captured from its `capture.yaml` with made-up data in a temporary Chromium profile; the skill sets up a small web project and a browser extension.
 
 | Done | Task | Model |
 |---|---|---|
 | [ ] | **gentlemans-stack:** `src/lib/drivers/playwright.ts` with `playwright-core` (already in the catalog), loaded only when used: devices are viewport and scale, themes use `colorScheme`, targets map to test ID, text and label, video uses `page.screencast`. Wait for fonts and hide dev overlays; do not wait for `networkidle` (see `capture-pitfalls.md` in `image-artifact-setup`). A missing browser gives the install command and does not install it. | claude-agent/sonnet |
+| [ ] | **gentlemans-stack:** browser extensions in `tools/capture/SPEC.md` and `src/lib/drivers/playwright.ts`: `playwright.extension` names the unpacked folder; launch Chromium through a persistent context with `--disable-extensions-except` and `--load-extension` and a temporary profile in `stateDir`, and resolve the extension ID from the service worker URL. `open` takes an extension page (`popup.html`, `options.html`) or a local fixture URL served from disk through `playwright.routes`, so content scripts inject without a network request. Add `demo.seed`, a project JS file run in the page or extension page before the first job, to fill `chrome.storage.local` or `localStorage` with made-up data. The `browser` kind keeps `size` and `scale`; themes use `colorScheme`; `wipesAppData` is false because the temporary profile is deleted with the run. | claude-agent/sonnet |
+| [ ] | **netwrite:** add `capture.yaml`, a `demo.seed` script (made-up provider settings, sign-off name and voice samples) and a local LinkedIn-shaped fixture page for `playwright.routes`, so the options page and a comment modal injected by the real content scripts are captured in both themes and one clip. Compare with `scripts/image-gen-tools/generate-store-assets.ts` and replace it only if the user prefers the new pictures. Ask the user before starting: this is a new change in another repo. | claude-agent/sonnet |
 | [ ] | **gentlemans-stack:** `apps/todo-ui/capture.yaml` and its demo data by the own-backend method: a made-up user and todos through the real API, on a separate database so development data is never touched. | claude-agent/sonnet |
-| [ ] | **agentry-labs, with skill-architect in Improve mode:** `references/stack-web.md`, web signs in `detect-surfaces.mjs`, one eval, validate again. | claude-agent/haiku |
+| [ ] | **agentry-labs, with skill-architect in Improve mode:** `references/stack-web.md` (web apps and browser extensions), web and extension signs in `detect-surfaces.mjs`, one eval, validate again. | claude-agent/haiku |
 
 ## Phase 10: Terminal apps
 
@@ -332,15 +334,15 @@ process and fails. It must do the stopping itself: a failed `expect` leaves `flu
 
 ## Phase 12: Native Android
 
-**Value:** Android apps, phone or TV, are captured on an emulator or a phone; Flutter apps get Android captures too.
-**Done when:** OpenCouch on the `nearpane_tv` emulator gives two screens and one clip from its `capture.yaml`; a real phone is refused without `--allow-physical` when the demo wipes data; `todo-mobile` gives Android screenshots.
+**Value:** Android apps, phone or TV, are captured on an emulator (phone image or the TV image); Flutter apps get Android captures too.
+**Done when:** OpenCouch on the `nearpane_tv` emulator gives two screens and one clip from its `capture.yaml`; a real phone is refused before capture, because physical devices are out of scope; `todo-mobile` gives Android screenshots.
 
 | Done | Task | Model |
 |---|---|---|
 | [ ] | **gentlemans-stack:** `src/lib/devices/android.ts` and `src/lib/video/scrcpy-recorder.ts`: port the general parts of MQTIZER's `record-android.ts` (find one device, `scrcpy` to MKV, stop it, rewrite the wrong colour tag before ffmpeg). Do not use the phone's `screenrecord`, which crashes on some OnePlus phones. Leave the notification and broker steps out. | claude-agent/sonnet |
 | [ ] | **gentlemans-stack:** Android in the Maestro driver, with the TV remote keys for `press`, and in the Flutter driver, with screenshots taken through adb on each `shot` event. | claude-agent/sonnet |
 | [ ] | **OpenCouch:** a `demo` build type with its own app ID suffix and `BuildConfig.DEMO`, fakes for Home Assistant, Immich and the service checks, and a `capture.yaml`. Ask the user before starting: this is a new change in another repo. | claude-agent/sonnet |
-| [ ] | **agentry-labs, with skill-architect in Improve mode:** `references/stack-android.md` (phone and TV), detection signs, one eval, validate again. | claude-agent/haiku |
+| [ ] | **agentry-labs, with skill-architect in Improve mode:** `references/stack-android.md` (phone and TV apps), detection signs, one eval, validate again. | claude-agent/haiku |
 
 ## Phase 13: Native macOS
 
@@ -352,6 +354,21 @@ process and fails. It must do the stopping itself: a failed `expect` leaves `flu
 | [ ] | **saidclean:** turn `Tests/DictationCoreTests/ReadmeScreenshots.swift` into a harness for the `harness` driver: read `CAPTURE_PLAN_FILE`, map `open` to named views, print events, keep the fakes and the made-up history. Make its fixed 2026 dates relative to today. Update `scripts/make-readme-images.sh`. | claude-agent/sonnet |
 | [ ] | **gentlemans-stack:** Mac journeys for the `harness` driver with `mac-recorder.ts`, and the general part of the Swift harness in `harnesses/`. In-app drawing covers `open`, `wait` and `do`; if a journey needs real clicks, try a short XCUITest and log whether it is worth supporting. | claude-agent/sonnet |
 | [ ] | **agentry-labs, with skill-architect in Improve mode:** `references/stack-macos.md`, detection signs, one eval, validate again. | claude-agent/haiku |
+
+## Phase 14: VS Code extensions and Electron apps
+
+**Value:** VS Code extensions and standalone Electron apps are captured from the same yaml: the real workbench or app window with made-up data and keyboard-driven UI.
+**Done when:** commitGPT on a temporary git workspace with a fake provider server gives the SCM commit box with a generated message, the Hint input and the model picker in both themes, plus one clip; a small Electron example gives two screens and a 1920x1080 clip; a missing command or target fails; the skill sets up both.
+
+| Done | Task | Model |
+|---|---|---|
+| [ ] | **gentlemans-stack:** extend `tools/capture/SPEC.md` with the `vscode` and `electron` drivers: blocks for extension folder and workspace fixture, Electron app entry and args, device kind (`browser` for Electron; the VS Code window kind decided by the spike below), targets, themes, video source, demo env and state, timeouts and error texts. Both use `playwright-core`, loaded only when the driver is selected. | claude-agent/sonnet |
+| [ ] | **This Mac:** ask the user before installing `electron` for the example, and confirm VS Code (`code` is installed at `/usr/local/bin/code`, version 1.151.1) is the workbench to drive. If either is refused, stop the matching half and log it. | claude-agent/haiku |
+| [ ] | **gentlemans-stack:** spike VS Code first: try launching the installed `code` with `--extensionDevelopmentPath`, temporary user-data and extensions folders, `--disable-workspace-trust` and a remote debugging port, then attach Playwright over CDP to the workbench for targets, keys, themes (`workbench.colorTheme`) and pictures. If its DOM or debugging does not hold, fall back to a `@vscode/test-electron` extension test harness that runs commands and the host window grab; log the verdict and numbers as in Phase 0, then finish `src/lib/drivers/vscode.ts`. | claude-agent/sonnet |
+| [ ] | **gentlemans-stack:** `src/lib/drivers/electron.ts`: launch the app with Playwright's `_electron`, take `firstWindow`, map targets to the page DOM, switch themes with `colorScheme`, capture `page.screenshot()` and record with `recordVideo` or `page.screencast`, and pass `DEMO=true` and `CAPTURE_STATE_DIR` in the environment. Kill the app and its helpers in the process-group cleanup. | claude-agent/sonnet |
+| [ ] | **gentlemans-stack:** `tools/capture/examples/electron`: a small two-screen Electron app with a `DEMO` build, made-up local data in `CAPTURE_STATE_DIR`, both themes and a `capture.yaml`; add its tests to the outside smoke if Electron is installed. | claude-agent/sonnet |
+| [ ] | **commit-gpt:** a temporary git repo fixture with staged files, a local fake OpenAI-compatible service in `demo.services`, and `capture.yaml` screens for the SCM Generate button, the generated commit message, the Hint input and the model picker, in both themes, plus one clip. Do not change the extension's real provider path; fake it through settings (`commit-gpt.openai.baseUrl`) and the service. Ask the user before starting: this is a new change in another repo. | claude-agent/sonnet |
+| [ ] | **agentry-labs, with skill-architect in Improve mode:** `references/stack-vscode.md` and `references/stack-electron.md`, VS Code and Electron signs in `detect-surfaces.mjs`, one eval each, validate again. | claude-agent/haiku |
 
 ## Out of scope
 
@@ -379,3 +396,6 @@ process and fails. It must do the stopping itself: a failed `expect` leaves `flu
 | 2026-12-26 | Flutter and GPUI come first to prove the format; it freezes after Phase 4. |
 | 2026-12-26 | Names confirmed: package bin `stack-capture`, skill name `app-capture-setup`. Assumed, to confirm: skill topic `misc`. |
 | 2026-12-26 | Assumed, to confirm: OpenCouch is the Android test app (only a TV emulator exists here), saidclean the macOS one, and iOS uses a small example app because no native iOS app was found in `~/ws`. |
+| 2026-12-27 | GPUI video uses frames. `HeadlessAppContext::with_platform` (Apple text system, `gpui_kit::assets::Assets`, `gpui_platform::current_headless_renderer`) saved one 920x1040 PNG at scale 2 in 0.23 s matching a real window grab (fonts, icons, colours; dark theme). 300 frames at 1/30 s of a scroll, hover and animation rendered in 44.7 s (~6.7 fps) using `advance_clock`; ffmpeg made a 10.000 s, 300-frame, 920x1040 H.264 MP4 with no blank frames. |
+| 2026-12-27 | `tools/capture/SPEC.md` is written (draft, format and protocol version 1; frozen in Phase 4). Choices made there: one plan per device covering both themes; physical devices always refused (`--allow-physical` reserved, errors); a journey's first `open` runs before filming; every screen and journey works alone; one missing or ambiguous device stops the run before it starts; `duo` and `duo-closed` run separately; Mac captures that wipe data refuse an app ID with data a capture did not create; defaults are startup 10 min (1 min web/terminal), step and shot 10 s, plan 30 min; blank means 99.9% one colour, duplicate means 0.1% differing pixels; crop may lose at most 5%; exit code 2 for bad yaml or usage, 1 for a failed run. |
+| 2026-12-27 | Browser extensions ride the `playwright` driver in Phase 9 (unpacked extension in Chromium, local route fixtures and a `demo.seed` hook). VS Code extensions and Electron apps get their own drivers and a separate Phase 14; Phase 0's one-plan-per-device and safety rules apply to both. |
