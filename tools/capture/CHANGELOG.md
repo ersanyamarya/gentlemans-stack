@@ -8,6 +8,7 @@ the release version.
 
 ### Added
 
+- The `vhs` driver: screenshots and journey videos of terminal apps on `terminal` devices, in both themes. It needs VHS 2 (`brew install vhs`).
 - The `playwright` driver: screenshots and journey videos of web apps and browser extensions in Chromium.
 - `playwright.extension`, `playwright.routes` (pages served from disk) and `demo.seed` (a script that fills the browser's storage) in `capture.yaml`. `playwright.baseUrl` is not needed with an extension.
 - The npm package ships `schemas/`, `examples/` and `harnesses/` (Dart and Rust harness sources). A test checks that the Dart harness matches the `mobile-app` generator's templates.

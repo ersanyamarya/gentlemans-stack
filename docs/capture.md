@@ -16,14 +16,15 @@ The contract is [tools/capture/SPEC.md](../tools/capture/SPEC.md). It is frozen 
 This page explains how to use the tool. SPEC has every key, default and error text, so this page links to it rather than
 repeating them.
 
-Three drivers run today:
+Four drivers run today:
 
 - `flutter`: the Flutter app's integration test, on iOS simulators and on this Mac (`mac-window`).
 - `harness`: the project's own script or test, on `offscreen` frames. Any stack can use it, for example a Rust GPUI app.
 - `playwright`: a web app or a browser extension, in Chromium (`browser`). The project adds nothing but its demo data.
+- `vhs`: a terminal app (`terminal`), drawn by VHS. The project adds nothing but its demo data.
 
-The format also names `vhs` and `maestro` drivers and the `android-emulator` and `terminal` device
-kinds. `check` and `run` refuse them with `... is not available in capture <version>` until a later version runs them. SPEC
+The format also names the `maestro` driver and the `android-emulator` device
+kind. `check` and `run` refuse them with `... is not available in capture <version>` until a later version runs them. SPEC
 5.1 has the planned table.
 
 The package is not on npm yet. Until it is published, run it from this repo:
@@ -147,6 +148,33 @@ screens:
 A content script that reacts to page changes sees nothing on a page that never changes: add the fixture's content after the
 load. The tool never installs Chromium; `npx playwright-core install chromium` does.
 
+## Terminal apps
+
+The `vhs` driver needs VHS 2 (`brew install vhs`). `open` is the shell command that starts the app, and `size` is columns
+and rows:
+
+```yaml
+driver: vhs
+demo:
+  method: storage
+  wipesAppData: false
+devices:
+  term: { kind: terminal, size: [120, 30] }
+screens:
+  - name: home
+    open: sh capture/demo.sh
+    steps:
+      - waitFor: { text: Ready, timeoutMs: 60000 }
+      - press: tab
+```
+
+- **Made-up data.** Every job gets an empty `HOME`. The `open` script fills it, or another folder, and then starts the app. Make
+  the script stop at the first failure (`set -e`, and no pipe that hides one). An app started from the wrong folder shows real data.
+- **Slow starts.** Begin with a `waitFor` on text the app shows when it is ready. In a journey, nothing is filmed before it.
+- **A `waitFor` must be able to fail.** Pick text that only the wanted screen shows, not a menu label that is always there.
+- **Version managers.** A program that is a `mise` or `asdf` shim may refuse to run under an empty `HOME`.
+- SPEC 5.2 has the keys a terminal can press.
+
 ## Adding a screen
 
 1. Add an item to `screens` with a `name` (the file name) and an `open` (for `flutter`, a route that starts with `/`).
@@ -163,7 +191,7 @@ load. The tool never installs Chromium; `npx playwright-core install chromium` d
 3. Run `check`, then `run --only=<name>`.
 
 A journey is filmed once per device and theme, then encoded once for each output. Only `flutter` films on `ios-simulator`
-and `mac-window`. Only `harness` films on `offscreen`, and only `playwright` in a `browser` (SPEC 3.8 and 5.1).
+and `mac-window`. Only `harness` films on `offscreen`, only `playwright` in a `browser` and only `vhs` in a `terminal` (SPEC 3.8 and 5.1).
 
 Two outputs of one journey cannot use the same profile. Add a profile that extends it instead.
 

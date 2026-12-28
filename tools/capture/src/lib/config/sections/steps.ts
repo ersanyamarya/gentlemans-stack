@@ -14,10 +14,25 @@ import {
 import type { Context } from "../context.ts";
 import { isRecord, joinPath, typeMessage } from "../messages.ts";
 import { openProblem, parseKey } from "../rules.ts";
-import type { DeviceKind, Driver, HarnessConfig, ScrollValue, Step, StepWord, Target, TargetKind, WaitForValue } from "../types.ts";
+import type {
+	DeviceKind,
+	Driver,
+	HarnessConfig,
+	Modifier,
+	ScrollValue,
+	Step,
+	StepWord,
+	Target,
+	TargetKind,
+	WaitForValue,
+} from "../types.ts";
 
 /** Everything a step needs beyond the context: the declared harness, and the kinds of the devices it runs on. */
 export type StepScope = Context & { harness: HarnessConfig | undefined; kinds: readonly DeviceKind[] };
+
+const VHS_LETTER = /^[a-z]$/iu;
+const VHS_CTRL_KEYS = ["backspace", "down", "enter", "left", "minus", "right", "space", "up"];
+const VHS_ALT_SHIFT_KEYS = ["enter", "tab"];
 
 type TargetValue = Target & { timeoutMs?: number };
 
@@ -103,6 +118,18 @@ const unsupportedKey = (driver: Driver, key: string, kind: DeviceKind): boolean 
 	return list.includes(key);
 };
 
+/** VHS takes few modified keys: letters with one of Ctrl, Alt and Shift, and a short list of named keys. */
+const vhsRefusesChord = (key: string, modifiers: readonly Modifier[]): boolean => {
+	const [first] = modifiers;
+	if (first === undefined || VHS_LETTER.test(key)) {
+		return modifiers.includes("alt") && modifiers.includes("shift") && !modifiers.includes("ctrl");
+	}
+	if (modifiers.includes("ctrl")) {
+		return !VHS_CTRL_KEYS.includes(key);
+	}
+	return modifiers.length > 1 || !VHS_ALT_SHIFT_KEYS.includes(key);
+};
+
 /** Keys: the name must be known to the tool, and then the driver must be able to press it on these kinds. */
 const checkKey = (scope: StepScope, rawKey: string, keyPath: string): void => {
 	const parsed = parseKey(rawKey);
@@ -115,7 +142,10 @@ const checkKey = (scope: StepScope, rawKey: string, keyPath: string): void => {
 		return;
 	}
 	const { kinds } = scope;
-	if (parsed.modifiers.some((modifier) => !DRIVER_MODIFIERS[driver].includes(modifier))) {
+	const refused =
+		parsed.modifiers.some((modifier) => !DRIVER_MODIFIERS[driver].includes(modifier)) ||
+		(driver === "vhs" && vhsRefusesChord(parsed.key, parsed.modifiers));
+	if (refused) {
 		const kind = kinds[0] ?? DRIVER_KINDS[driver][0] ?? "browser";
 		scope.add(keyPath, `driver "${driver}" cannot press "${rawKey}" on ${kind}`);
 		return;

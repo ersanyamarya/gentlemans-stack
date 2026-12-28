@@ -316,10 +316,10 @@ process and fails. It must do the stopping itself: a failed `expect` leaves `flu
 
 | Done | Task | Model |
 |---|---|---|
-| [ ] | **This Mac:** ask the user before installing VHS (`brew install vhs`, which needs `ttyd` and ffmpeg). If they say no, stop this phase here. | claude-agent/haiku |
-| [ ] | **gentlemans-stack:** `src/lib/drivers/vhs.ts`: turn screens and journeys into a tape file (`Env`, `Hide` and `Show` around startup, `Type`, keys, `Wait+Screen`, `Screenshot`, `Output`). Devices are columns, rows and font size; `tap` is refused by `check`. Quote typed text safely, and confirm that a `Wait` that times out makes `vhs` exit with an error. | claude-agent/sonnet |
-| [ ] | **agentry-labs:** a `capture.yaml` for `agentry tui`. Compare with the current README pictures; replace `capture-tui.py` only if the user prefers the new ones. | claude-agent/sonnet |
-| [ ] | **agentry-labs, with skill-architect in Improve mode:** `references/stack-tui.md`, detection signs, one eval, validate again. | claude-agent/haiku |
+| [x] | **This Mac:** ask the user before installing VHS (`brew install vhs`, which needs `ttyd` and ffmpeg). If they say no, stop this phase here. | claude-agent/haiku |
+| [x] | **gentlemans-stack:** `src/lib/drivers/vhs.ts`: turn screens and journeys into a tape file (`Env`, `Hide` and `Show` around startup, `Type`, keys, `Wait+Screen`, `Screenshot`, `Output`). Devices are columns, rows and font size; `tap` is refused by `check`. Quote typed text safely, and confirm that a `Wait` that times out makes `vhs` exit with an error. | claude-agent/sonnet |
+| [x] | **agentry-labs:** a `capture.yaml` for `agentry tui`. Compare with the current README pictures; replace `capture-tui.py` only if the user prefers the new ones. | claude-agent/sonnet |
+| [x] | **agentry-labs, with skill-architect in Improve mode:** `references/stack-tui.md`, detection signs, one eval, validate again. | claude-agent/haiku |
 
 ## Phase 11: Native iOS and React Native
 
@@ -421,3 +421,5 @@ process and fails. It must do the stopping itself: a failed `expect` leaves `flu
 | 2026-12-28 | Phase 9: with a real backend, data carries over from one job to the next: the dark picture of `todo-ui` showed the light journey's changes. The demo resets the todos before every job; the tool does not. `todo-ui` also needed an `aria-label` on its todo field, and signs up once because sign-in allows 5 tries a minute. |
 | 2026-12-28 | Phase 9: an extension's service worker requests are not intercepted, so `routes` blocking covers pages only. netwrite's pictures are new and `generate-store-assets.ts` is kept until the user chooses. netwrite's options page shows "No providers yet" under a saved provider (its CSS overrides `hidden`); not fixed here. |
 | 2026-12-28 | Phase 9: two fresh agents set up a small web app and a netwrite copy with the skill; both passed. Found: a journey video could end before its last change (the driver now films 500 ms longer), and `dist/<app>` can fall inside a built extension (now refused). The skill gaps they found are fixed; the skill was not tested again after that. |
+| 2026-12-28 | Phase 10: VHS 2.0.1 needs no `ttyd` and has `Set Columns` and `Set Rows`, so the planned measuring tape is not needed. Text is drawn at twice `fontSize`. The `waitFor` steps right after a journey's `open` are not filmed. `home`, `end`, F-keys and several modified keys are refused by `check`, because VHS cannot press them. The driver removes `NO_COLOR` and `FORCE_COLOR`: a shell with both set gave one-colour pictures that passed every check. |
+| 2026-12-28 | Phase 10: the first `agentry tui` run showed the real repository instead of the made-up project: the launcher hid a failed demo setup in a pipe. The launcher now stops on failure. The setup itself failed because git tidied a new repository while agentry cloned it; the launcher turns that off. The README pictures and `capture-tui.py` are unchanged until the user chooses. |

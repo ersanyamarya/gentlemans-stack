@@ -177,7 +177,26 @@ export const DRIVER_UNSUPPORTED_KEYS: Record<Driver, readonly string[]> = {
 	harness: [],
 	maestro: [],
 	playwright: ["back", "center", "menu", "play-pause"],
-	vhs: ["back", "center", "menu", "play-pause"],
+	vhs: [
+		"back",
+		"center",
+		"menu",
+		"play-pause",
+		"home",
+		"end",
+		"f1",
+		"f2",
+		"f3",
+		"f4",
+		"f5",
+		"f6",
+		"f7",
+		"f8",
+		"f9",
+		"f10",
+		"f11",
+		"f12",
+	],
 };
 
 export const MAESTRO_IOS_UNSUPPORTED = ["enter", "backspace"];

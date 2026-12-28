@@ -10,7 +10,7 @@ import { abortError } from "../demo-services.ts";
 import type { JourneyJob, PlanStep, ShotJob } from "../protocol.ts";
 import { PROTOCOL_VERSION } from "../protocol.ts";
 import type { JourneyJobPlan, JourneyRecording } from "../video/journeys.ts";
-import { buildJourneyJobs, buildPlanJobs, cleanPlanJobs } from "./plan-jobs.ts";
+import { buildJourneyJobs, buildPlanJobs, cleanPlanJobs, failure, jobFailure } from "./plan-jobs.ts";
 import { runStep } from "./playwright-steps.ts";
 
 export type BrowserType = typeof Chromium;
@@ -30,8 +30,6 @@ export const loadChromium: LoadChromium = async () => (await import("playwright-
 const messageOf = (error: unknown): string => (error instanceof Error ? error.message : String(error));
 /** Playwright's messages carry colour codes and a long call log after the first line. */
 const shortMessage = (error: unknown): string => stripVTControlCharacters(messageOf(error)).split("\nCall log:")[0] ?? "";
-
-const failure = (message: string): Error => Object.assign(new Error(message), { exitCode: 1 });
 
 /** Checked before a service starts: the browser, the extension, the pages served from disk and the seed script. */
 export const preflightPlaywright = async (
@@ -229,21 +227,6 @@ const seed = async (session: Session, options: PlaywrightRunOptions): Promise<vo
 	});
 };
 
-/** `<device>/<theme>/<name>`, and which step failed, in the words the harness driver uses. */
-const jobFailure = (device: string, job: JourneyJob | ShotJob, step: number | undefined, error: unknown): Error => {
-	const label = `${device}/${job.theme}/${job.name}`;
-	const message = shortMessage(error);
-	if (step === undefined) {
-		return failure(`${label}: ${message}`);
-	}
-	const journey = job.type === "journey";
-	if (step === -1) {
-		return failure(`${label}${journey ? ", step 1 (open)" : ", open"}: ${message}`);
-	}
-	const word = Object.keys(job.steps[step] ?? {})[0] ?? "unknown";
-	return failure(`${label}, step ${journey ? step + 2 : step + 1} (${word}): ${message}`);
-};
-
 const runSteps = async (session: Session, options: PlaywrightRunOptions, job: JourneyJob | ShotJob): Promise<void> => {
 	for (const [index, step] of job.steps.entries()) {
 		try {
@@ -261,7 +244,7 @@ const runSteps = async (session: Session, options: PlaywrightRunOptions, job: Jo
 				);
 			}
 		} catch (error) {
-			throw jobFailure(options.device, job, index, error);
+			throw jobFailure(options.device, job, index, shortMessage(error));
 		}
 	}
 };
@@ -270,12 +253,12 @@ const startJob = async (session: Session, options: PlaywrightRunOptions, job: Jo
 	try {
 		await seed(session, options);
 	} catch (error) {
-		throw jobFailure(options.device, job, undefined, error);
+		throw jobFailure(options.device, job, undefined, shortMessage(error));
 	}
 	try {
 		await openPage(session, options, job.open);
 	} catch (error) {
-		throw jobFailure(options.device, job, -1, error);
+		throw jobFailure(options.device, job, -1, shortMessage(error));
 	}
 	await session.page.waitForTimeout(job.settleMs);
 };

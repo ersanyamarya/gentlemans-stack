@@ -306,7 +306,7 @@ from 0.
 | `label` | semantics label | if declared | accessible label | no | accessibility label |
 | `nth` | yes | yes | yes | no | yes |
 | Modifiers | all | all | all | `ctrl`, `alt`, `shift` | none |
-| Keys not supported | `center`, `menu`, `play-pause` | none | `back`, `center`, `menu`, `play-pause` | the same as `playwright` | iOS: all but `enter`, `backspace`. Android: also `tab`, `back`, `up`, `down`, `left`, `right`, `center`, `menu`, `play-pause`. |
+| Keys not supported | `center`, `menu`, `play-pause` | none | `back`, `center`, `menu`, `play-pause` | those of `playwright`, and `home`, `end`, `f1` to `f12` | iOS: all but `enter`, `backspace`. Android: also `tab`, `back`, `up`, `down`, `left`, `right`, `center`, `menu`, `play-pause`. |
 | Themes | both, in the app | both, in the app | both, `colorScheme` | both, terminal colours | both, system setting, restored afterwards |
 | Picture taken by | simulator: Flutter. Mac and Android: host | harness | tool | tool | Maestro |
 | Video source | host recorder | `offscreen`: frames. `mac-window`: host recorder | `page.screencast` at 30 fps | VHS at 30 fps | host recorder |
@@ -383,10 +383,21 @@ label; a placeholder is none of them. A journey is recorded with `page.screencas
   `demo.seed not found: <path>`, and, for an output folder inside the extension, `output "<folder>" is inside
   playwright.extension, so the captures would ship with the extension. Set output to another folder.`
 
-**vhs.** One tape per job. Startup is between `Hide` and `Show`. `waitFor` is `Wait+Screen@<n>ms /<text>/` with the text escaped.
-A hidden first tape measures one character cell, so `size` gives exact columns and rows. `HOME` is the state folder (8.3) unless
-`demo.env.HOME` is set. A shell command in `open` may prepare that folder first. Terminal colours (background, foreground, then
-ANSI 0 to 15):
+**vhs.** VHS 2 or newer (`VHS 2 or newer is needed. Run: brew install vhs`). One tape per job, run in a folder of its own.
+`size` is columns and rows. Text is drawn at twice `fontSize`, so pictures are sharp.
+
+- **`open`** is a shell command, run with `sh` in the project root on a cleared screen. A command that ends with a status other
+  than 0 fails the job: `open: the command exited with status <n>`.
+- **Startup** is not filmed: it is between `Hide` and `Show`. In a journey, the `waitFor` steps that directly follow the first
+  `open` are part of the startup, so a slow program says with them that it is ready. Recording ends 500 ms after the last step.
+- **`waitFor`** is `Wait+Screen@<n>ms /<text>/` with the text escaped. Error: `"<text>" did not appear within <n> ms`.
+- **Keys.** With modifiers: a letter with `ctrl`, `alt` or `shift`; `enter` and `tab` with `alt` or `shift`; `enter`, `space`,
+  `backspace`, the arrows and `minus` with `ctrl`. `alt-shift` works only together with `ctrl`.
+- **Environment.** `HOME` is an empty folder of the job's own unless `demo.env.HOME` is set; a shell command in `open` may
+  prepare it. `COLORTERM=truecolor` and `LANG=en_US.UTF-8` are set, and `CI`, `NO_COLOR` and `FORCE_COLOR` are removed, so
+  the shell that starts a capture does not change the colours. `demo.env` overrides all of these.
+
+Terminal colours (background, foreground, then ANSI 0 to 15):
 
 | Theme | Colours |
 |---|---|

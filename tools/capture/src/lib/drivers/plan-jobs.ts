@@ -51,3 +51,20 @@ export const cleanPlanJobs = (
 	];
 	return ["light", "dark"].flatMap((theme) => jobs.filter((job) => job.theme === theme));
 };
+
+/** A failed capture, which ends the run with status 1. */
+export const failure = (message: string): Error => Object.assign(new Error(message), { exitCode: 1 });
+
+/** `<device>/<theme>/<name>`, and which step failed, in the words the harness driver uses. */
+export const jobFailure = (device: string, job: JourneyJob | ShotJob, step: number | undefined, message: string): Error => {
+	const label = `${device}/${job.theme}/${job.name}`;
+	if (step === undefined) {
+		return failure(`${label}: ${message}`);
+	}
+	const journey = job.type === "journey";
+	if (step === -1) {
+		return failure(`${label}${journey ? ", step 1 (open)" : ", open"}: ${message}`);
+	}
+	const word = Object.keys(job.steps[step] ?? {})[0] ?? "unknown";
+	return failure(`${label}, step ${journey ? step + 2 : step + 1} (${word}): ${message}`);
+};

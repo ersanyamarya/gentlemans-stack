@@ -16,6 +16,7 @@ import type { FlutterTarget } from "./drivers/flutter-targets.ts";
 import { preflightFlutter } from "./drivers/flutter-targets.ts";
 import { runHarnessDevice } from "./drivers/harness.ts";
 import { preflightPlaywright, runPlaywrightDevice } from "./drivers/playwright.ts";
+import { preflightVhs, runVhsDevice } from "./drivers/vhs.ts";
 import { findProjectRoot, resolveCaptureFile } from "./project.ts";
 import { PROTOCOL_VERSION } from "./protocol.ts";
 import { TOOL_VERSION } from "./version.ts";
@@ -421,6 +422,7 @@ const captureDevices = async (
 				}),
 			harness: () => runHarnessDevice({ ...shared, ...hosted, root: run.root, tempDir: systemTemp }),
 			playwright: () => runPlaywrightDevice({ ...shared, root: run.root, tempDir: systemTemp }),
+			vhs: () => runVhsDevice({ ...shared, root: run.root, tempDir: systemTemp }),
 		};
 		// Availability is checked before anything starts, so the driver is one of these.
 		// biome-ignore lint/performance/noAwaitInLoops: devices share the build folder, so each one must finish before the next starts
@@ -474,6 +476,9 @@ const runDemo = async (
 	const targets =
 		run.config.driver === "flutter" ? preflightFlutter(groups, path.dirname(run.appFile)) : new Map<string, FlutterTarget>();
 	guardAppData(run, targets);
+	if (run.config.driver === "vhs") {
+		preflightVhs();
+	}
 	if (run.config.driver === "playwright") {
 		await preflightPlaywright(run.config, run.root);
 	}
