@@ -147,6 +147,21 @@ screens:
 A content script that reacts to page changes sees nothing on a page that never changes: add the fixture's content after the
 load. The tool never installs Chromium; `npx playwright-core install chromium` does.
 
+A toolbar popup or side panel opened on its own does not show what it works on. Open the web page, then draw it over the
+page with `popup`; later steps find their targets in both:
+
+```yaml
+screens:
+  - name: popup
+    open: "https://www.example.com/article"
+    steps:
+      - popup: popup.html                          # top right, at its own size
+  - name: panel
+    open: "https://www.example.com/article"
+    steps:
+      - popup: { page: sidepanel.html, dock: side } # full height, beside the page
+```
+
 ## Terminal apps
 
 The `vhs` driver needs VHS 2 (`brew install vhs`). `open` is the shell command that starts the app, and `size` is columns

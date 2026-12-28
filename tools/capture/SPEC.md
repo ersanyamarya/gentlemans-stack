@@ -249,7 +249,7 @@ Rules when encoding:
 ## 4. Steps and targets
 
 A step is a map with exactly one step word. Errors: `use exactly one step word per step` and
-`unknown step "<word>"; use open, tap, type, press, scroll, wait, waitFor, do`.
+`unknown step "<word>"; use open, tap, type, press, scroll, wait, waitFor, do, popup`.
 
 | Step | Value | Behaviour |
 |---|---|---|
@@ -261,6 +261,7 @@ A step is a map with exactly one step word. Errors: `use exactly one step word p
 | `wait` | 1 to 60000 | Milliseconds. |
 | `waitFor` | target, plus `timeoutMs` (1 to 600000, default `timeouts.step`) | Continues as soon as the target is visible. |
 | `do` | name | Runs a named function in the project's harness. |
+| `popup` | extension page, or `{ page, dock, size }` | Playwright with `playwright.extension` only (`needs playwright.extension`). Draws the page over the current web page. See 5.2. |
 
 **Keys.** One printable character, `f1` to `f12`, `enter`, `escape`, `tab`, `space`, `backspace`, `delete`, `up`, `down`, `left`,
 `right`, `home`, `end`, `pageup`, `pagedown`, `back`, `center`, `menu`, `play-pause`. Modifiers: `cmd`, `ctrl`, `alt`, `shift`.
@@ -307,6 +308,7 @@ from 0.
 | `type` with `into` | yes | as declared | yes | no | yes | yes |
 | `tap`, `scroll` | yes | as declared | yes | no | yes; `scroll.in` no | yes |
 | `do` | yes | as declared | no | no | no | no |
+| `popup` | no | no | with an extension | no | no | no |
 | `id` | `ValueKey<String>` | harness's own ID | test ID | no | accessibility ID, resource ID, `testID` | test ID |
 | `text` | widget text | if declared | visible text | `waitFor` only | visible text | visible text |
 | `label` | semantics label | if declared | accessible label | no | accessibility label | accessible label |
@@ -379,6 +381,13 @@ label; a placeholder is none of them. A journey is recorded with `page.screencas
   profile, and reads the extension ID from the service worker's URL (`the extension has no service worker, so its ID cannot
   be found`). Page requests to another computer that are not in `routes` are blocked and printed once. Requests made by the
   service worker are **not** intercepted, so seed any API address it calls with a local one.
+- **`popup`** draws an extension page in a frame over the web page, so a picture shows what the extension acts on. A plain
+  popup sits top right at the size its content asks for (25 x 25 to 800 x 600), or at `size`. With `dock: side` it is a side
+  panel: full height, `size[0]` or 360 wide, and the page gives up that width. A later `popup` replaces it, `open` removes it.
+  While it is there, targets are looked for in the popup and in the page (`nth` counts the popup's first). The page must be
+  framed, so the tool loads a copy of the extension with the page added to `web_accessible_resources`; the build is not
+  changed. Errors: `popup: <page> not found in the extension`, `popup "<page>" did not load`. It is not a real browser popup:
+  it has no toolbar and `window.close()` does not close it.
 - **`demo.seed`** is evaluated in the page before each job's `open`: in the extension's origin when there is one (so
   `chrome.storage` works), else after opening `/` of `baseUrl`. A promise as the last expression is awaited; top-level
   `await` is not possible. Error: `demo.seed failed: <message>`.

@@ -8,6 +8,7 @@ the release version.
 
 ### Added
 
+- A `popup` step for browser extensions: the toolbar popup or a side panel is drawn over the web page it works on.
 - VS Code extensions: the `vscode` driver captures the installed VS Code with an empty profile and a made-up workspace, in both themes, with video.
 - Native macOS apps: the `harness` driver films journeys on `mac-window` devices, and `harnesses/swift` draws SwiftUI and AppKit views without Screen Recording permission.
 - Android emulators: screenshots and journey videos with the `flutter` and `maestro` drivers on `android-emulator` devices, with TV remote keys, a fixed status bar and `scrcpy` recording.

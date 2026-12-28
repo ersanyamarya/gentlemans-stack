@@ -282,9 +282,40 @@ const stepDo = (scope: StepScope, value: unknown, wordPath: string): Step | unde
 	return action === undefined ? undefined : { do: action };
 };
 
+const readPopupSize = (scope: StepScope, value: unknown, wordPath: string): [number, number] | undefined => {
+	if (!Array.isArray(value) || value.length !== 2) {
+		scope.add(wordPath, "use [width, height]");
+		return undefined;
+	}
+	const width = scope.read.readWhole(value[0], joinPath(wordPath, 0), { max: 800, min: 25 });
+	const height = scope.read.readWhole(value[1], joinPath(wordPath, 1), { max: 600, min: 25 });
+	return width === undefined || height === undefined ? undefined : [width, height];
+};
+
+const stepPopup = (scope: StepScope, value: unknown, wordPath: string): Step | undefined => {
+	if (scope.driver === "playwright" && scope.playwright?.extension === undefined) {
+		scope.add(wordPath, "needs playwright.extension");
+		return undefined;
+	}
+	if (!isRecord(value)) {
+		const page = scope.read.readString(value, wordPath, { required: true });
+		return page === undefined ? undefined : { popup: { page } };
+	}
+	scope.read.checkAllowedKeys(value, wordPath, ["dock", "page", "size"]);
+	const page = scope.read.readString(value.page, joinPath(wordPath, "page"), { required: true });
+	if (value.dock !== undefined && value.dock !== "side") {
+		scope.add(joinPath(wordPath, "dock"), 'must be "side"');
+	}
+	const size = value.size === undefined ? undefined : readPopupSize(scope, value.size, joinPath(wordPath, "size"));
+	return page === undefined
+		? undefined
+		: { popup: { ...(value.dock === "side" ? { dock: "side" as const } : {}), page, ...(size === undefined ? {} : { size }) } };
+};
+
 const STEP_READERS: Record<StepWord, (scope: StepScope, value: unknown, wordPath: string) => Step | undefined> = {
 	do: stepDo,
 	open: stepOpen,
+	popup: stepPopup,
 	press: stepPress,
 	scroll: stepScroll,
 	tap: stepTap,
@@ -306,7 +337,7 @@ export const validateStep = (scope: StepScope, rawStep: unknown, stepPath: strin
 	}
 	const word = words[0] ?? "";
 	if (!(STEP_WORDS as readonly string[]).includes(word)) {
-		scope.add(stepPath, `unknown step "${word}"; use open, tap, type, press, scroll, wait, waitFor, do`);
+		scope.add(stepPath, `unknown step "${word}"; use open, tap, type, press, scroll, wait, waitFor, do, popup`);
 		return undefined;
 	}
 	const stepWord = word as StepWord;

@@ -11,6 +11,8 @@ import type { JourneyJob, PlanStep, ShotJob } from "../protocol.ts";
 import { PROTOCOL_VERSION } from "../protocol.ts";
 import type { JourneyJobPlan, JourneyRecording } from "../video/journeys.ts";
 import { buildJourneyJobs, buildPlanJobs, cleanPlanJobs, failure, jobFailure } from "./plan-jobs.ts";
+import { popupPages, stageExtension } from "./playwright-popup.ts";
+import type { StepContext } from "./playwright-steps.ts";
 import { runStep } from "./playwright-steps.ts";
 
 export type BrowserType = typeof Chromium;
@@ -88,6 +90,8 @@ export type PlaywrightDeviceResult = {
 /** One window made for one job. Other drivers that drive a web page, such as VS Code, provide their own. */
 export type Session = {
 	close: () => Promise<void>;
+	/** `chrome-extension://<id>/`, when an extension is loaded. */
+	extensionUrl?: string;
 	/** `open`: what it means is the driver's business. `journey` steps run at a pace a person can follow. */
 	openTarget: (target: string, journey: boolean) => Promise<void>;
 	page: Page;
@@ -172,7 +176,10 @@ const openSessions = async (options: PlaywrightRunOptions, chromium: BrowserType
 		};
 	}
 
-	const folder = path.resolve(options.root, extension);
+	const built = path.resolve(options.root, extension);
+	const popups = popupPages(options.config);
+	const folder =
+		popups.length === 0 ? built : stageExtension(built, popups, path.join(options.tempDir, `extension-${options.device}`));
 	let current: BrowserContext | undefined;
 	return {
 		close: async () => current?.close(),
@@ -239,26 +246,28 @@ const seed = async (session: BrowserSession, options: PlaywrightRunOptions): Pro
 
 const browserSession = (options: PlaywrightRunOptions, browser: BrowserSession, close: () => Promise<void>): Session => ({
 	close,
+	...(browser.extensionUrl === undefined ? {} : { extensionUrl: browser.extensionUrl }),
 	openTarget: (target) => openPage(browser, options, target),
 	page: browser.page,
 	seed: () => seed(browser, options),
 });
 
 const runSteps = async (session: Session, options: PlaywrightRunOptions, job: JourneyJob | ShotJob): Promise<void> => {
+	const context: StepContext = {
+		...(session.extensionUrl === undefined ? {} : { extensionUrl: session.extensionUrl }),
+		journey: job.type === "journey",
+		page: session.page,
+		timeoutMs: options.config.timeouts.step,
+	};
 	for (const [index, step] of job.steps.entries()) {
 		try {
 			if ("open" in step) {
 				// biome-ignore lint/performance/noAwaitInLoops: steps happen in order
 				await session.openTarget(step.open, job.type === "journey");
+				// A new page has no popup over it.
+				context.popup = false;
 			} else {
-				await runStep(
-					{
-						journey: job.type === "journey",
-						page: session.page,
-						timeoutMs: options.config.timeouts.step,
-					},
-					step as Exclude<PlanStep, { open: string }>
-				);
+				await runStep(context, step as Exclude<PlanStep, { open: string }>);
 			}
 		} catch (error) {
 			throw jobFailure(options.device, job, index, shortMessage(error));

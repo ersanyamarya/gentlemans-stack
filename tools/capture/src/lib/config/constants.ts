@@ -3,7 +3,10 @@ import type { DeviceKind, Driver, Modifier, ProfileConfig, StepWord, TargetKind 
 export const DRIVERS = ["flutter", "harness", "playwright", "vhs", "maestro", "vscode"] as const;
 export const DEVICE_KINDS = ["ios-simulator", "android-emulator", "mac-window", "offscreen", "browser", "terminal"] as const;
 export const THEMES = ["light", "dark"] as const;
-export const STEP_WORDS = ["open", "tap", "type", "press", "scroll", "wait", "waitFor", "do"] as const;
+/** The steps an app of its own can do, a harness's choices among them. */
+export const APP_STEPS = ["open", "tap", "type", "press", "scroll", "wait", "waitFor", "do"] as const;
+/** `popup` is for browser extensions. */
+export const STEP_WORDS = [...APP_STEPS, "popup"] as const;
 export const TARGET_KINDS = ["id", "text", "label"] as const;
 export const DEMO_METHODS = ["storage", "backend", "fakes"] as const;
 export const FORMATS = ["mp4", "gif"] as const;
@@ -142,10 +145,10 @@ export const BUILT_IN_PROFILES: Readonly<Record<string, Omit<ProfileConfig, "ext
 };
 
 export const DRIVER_STEPS: Record<Driver, readonly StepWord[]> = {
-	flutter: STEP_WORDS,
-	harness: STEP_WORDS,
+	flutter: APP_STEPS,
+	harness: APP_STEPS,
 	maestro: ["open", "tap", "type", "press", "scroll", "wait", "waitFor"],
-	playwright: ["open", "tap", "type", "press", "scroll", "wait", "waitFor"],
+	playwright: ["open", "tap", "type", "press", "scroll", "wait", "waitFor", "popup"],
 	vscode: ["open", "tap", "type", "press", "scroll", "wait", "waitFor"],
 	vhs: ["open", "type", "press", "wait", "waitFor"],
 };

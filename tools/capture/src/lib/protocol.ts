@@ -8,6 +8,7 @@ export const PROTOCOL_VERSION = 1 as const;
 export type PlanStep =
 	| { do: string }
 	| { open: string }
+	| { popup: { dock?: "side"; page: string; size?: [number, number] } }
 	| { press: string }
 	| { scroll: ScrollValue }
 	| { tap: Target }

@@ -13,10 +13,13 @@ export type Target = ({ id: string } | { label: string } | { text: string }) & {
 export type TypeValue = string | { into?: Target; text: string };
 export type ScrollValue = { by: number; in?: Target } | { in?: Target; to: Target };
 export type WaitForValue = Target & { timeoutMs?: number };
+/** An extension page drawn over the web page: a toolbar popup, or with `dock` a side panel. */
+export type PopupValue = { dock?: "side"; page: string; size?: [number, number] };
 
 export type Step =
 	| { do: string }
 	| { open: string }
+	| { popup: PopupValue }
 	| { press: string }
 	| { scroll: ScrollValue }
 	| { tap: Target }

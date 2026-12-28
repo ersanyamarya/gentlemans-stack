@@ -3,6 +3,7 @@ import type { Locator, Page } from "playwright-core";
 import type { Target } from "../config/index.ts";
 import { parseKey } from "../config/rules.ts";
 import type { PlanStep } from "../protocol.ts";
+import { POPUP, showPopup } from "./playwright-popup.ts";
 
 /** How often a target is looked for again (SPEC 4: "repeated until it matches or the step's time runs out"). */
 const POLL_MS = 100;
@@ -11,9 +12,13 @@ const SCROLL_MS = 500;
 const TYPE_DELAY_MS = 60;
 
 export type StepContext = {
+	/** `chrome-extension://<id>/`, for `popup`. */
+	extensionUrl?: string;
 	/** A journey is filmed, so it scrolls and types at a pace a person can follow. */
 	journey: boolean;
 	page: Page;
+	/** Set while a `popup` step's frame is over the page: targets are looked for in both. */
+	popup?: boolean;
 	/** `timeouts.step`. */
 	timeoutMs: number;
 };
@@ -25,7 +30,7 @@ const nameOf = (target: Target): { kind: "id" | "label" | "text"; value: string 
 	return "label" in target ? { kind: "label", value: target.label } : { kind: "text", value: target.text };
 };
 
-const locatorOf = (page: Page, target: Target): Locator => {
+const locatorOf = (page: Pick<Page, "getByLabel" | "getByTestId" | "getByText">, target: Target): Locator => {
 	const { kind, value } = nameOf(target);
 	if (kind === "id") {
 		return page.getByTestId(value);
@@ -33,16 +38,29 @@ const locatorOf = (page: Page, target: Target): Locator => {
 	return kind === "label" ? page.getByLabel(value, { exact: true }) : page.getByText(value, { exact: true });
 };
 
+/** The element at `index`, counting through one place after the other: the popup first, then the page. */
+const nthOf = (places: readonly Locator[], counts: readonly number[], index: number): Locator => {
+	let rest = index;
+	let place = 0;
+	while (rest >= (counts[place] ?? 0)) {
+		rest -= counts[place] ?? 0;
+		place += 1;
+	}
+	return (places[place] as Locator).nth(rest);
+};
+
 /** The one visible element the target names. Several without `nth` is an error, never the first one silently. */
-export const find = async (page: Page, target: Target, timeoutMs: number): Promise<Locator> => {
+export const find = async (page: Page, target: Target, timeoutMs: number, popup = false): Promise<Locator> => {
 	const { kind, value } = nameOf(target);
-	const visible = locatorOf(page, target).filter({ visible: true });
+	const roots = popup ? [page.frameLocator(POPUP), page] : [page];
+	const places = roots.map((root) => locatorOf(root, target).filter({ visible: true }));
 	const deadline = Date.now() + timeoutMs;
 	while (true) {
 		// biome-ignore lint/performance/noAwaitInLoops: one look at a time, until the element shows
-		const count = await visible.count();
+		const counts = await Promise.all(places.map((place) => place.count()));
+		const count = counts.reduce((sum, one) => sum + one, 0);
 		if (target.nth === undefined ? count === 1 : count > target.nth) {
-			return visible.nth(target.nth ?? 0);
+			return nthOf(places, counts, target.nth ?? 0);
 		}
 		if (Date.now() >= deadline) {
 			if (count === 0) {
@@ -101,16 +119,18 @@ const hasTextFocus = (): boolean => {
 };
 
 const typeText = async (context: StepContext, value: { into?: Target; text: string }): Promise<void> => {
-	const { journey, page, timeoutMs } = context;
+	const { journey, page, popup, timeoutMs } = context;
 	const options = { delay: journey ? TYPE_DELAY_MS : 0 };
 	if (value.into !== undefined) {
-		const field = await find(page, value.into, timeoutMs);
+		const field = await find(page, value.into, timeoutMs, popup);
 		await field.click({ timeout: timeoutMs });
 		await field.fill("", { timeout: timeoutMs });
 		await page.keyboard.type(value.text, options);
 		return;
 	}
-	if (!(await page.evaluate(hasTextFocus))) {
+	const inPopup = async (): Promise<boolean> =>
+		popup === true && (await page.frameLocator(POPUP).locator("body").evaluate(hasTextFocus));
+	if (!((await page.evaluate(hasTextFocus)) || (await inPopup()))) {
 		throw new Error("nothing is focused to type into");
 	}
 	await page.keyboard.type(value.text, options);
@@ -141,17 +161,17 @@ const scrollPage = async ({ by, ms }: { by: number; ms: number }): Promise<"move
 };
 
 const scroll = async (context: StepContext, value: Extract<PlanStep, { scroll: unknown }>["scroll"]): Promise<void> => {
-	const { journey, page, timeoutMs } = context;
+	const { journey, page, popup, timeoutMs } = context;
 	const ms = journey ? SCROLL_MS : 0;
 	if ("to" in value) {
-		const target = await find(page, value.to, timeoutMs);
+		const target = await find(page, value.to, timeoutMs, popup);
 		await target.evaluate(async (element, wait) => {
 			element.scrollIntoView({ behavior: wait > 0 ? "smooth" : "instant", block: "center" });
 			await new Promise((resolve) => setTimeout(resolve, wait));
 		}, ms);
 		return;
 	}
-	const area = value.in === undefined ? null : await (await find(page, value.in, timeoutMs)).elementHandle();
+	const area = value.in === undefined ? null : await (await find(page, value.in, timeoutMs, popup)).elementHandle();
 	const amount = { by: value.by, ms };
 	const outcome = area === null ? await page.evaluate(scrollPage, amount) : await area.evaluate(scrollBy, amount);
 	if (outcome === "nothing") {
@@ -166,7 +186,13 @@ const scroll = async (context: StepContext, value: Extract<PlanStep, { scroll: u
 export const runStep = async (context: StepContext, step: Exclude<PlanStep, { open: string }>): Promise<void> => {
 	const { page, timeoutMs } = context;
 	if ("tap" in step) {
-		await (await find(page, step.tap, timeoutMs)).click({ timeout: timeoutMs });
+		await (await find(page, step.tap, timeoutMs, context.popup)).click({ timeout: timeoutMs });
+	} else if ("popup" in step) {
+		if (context.extensionUrl === undefined) {
+			throw new Error("popup needs an extension");
+		}
+		await showPopup(page, context.extensionUrl, step.popup, timeoutMs);
+		context.popup = true;
 	} else if ("type" in step) {
 		await typeText(context, step.type);
 	} else if ("press" in step) {
@@ -177,7 +203,7 @@ export const runStep = async (context: StepContext, step: Exclude<PlanStep, { op
 		await page.waitForTimeout(step.wait);
 	} else if ("waitFor" in step) {
 		const { timeoutMs: waitMs, ...target } = step.waitFor;
-		await find(page, target, waitMs);
+		await find(page, target, waitMs, context.popup);
 	} else {
 		throw new Error('driver "playwright" cannot do "do"');
 	}

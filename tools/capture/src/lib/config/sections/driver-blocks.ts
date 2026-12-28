@@ -1,4 +1,4 @@
-import { STEP_WORDS, TARGET_KINDS } from "../constants.ts";
+import { APP_STEPS, TARGET_KINDS } from "../constants.ts";
 import type { Context } from "../context.ts";
 import { enumMessage, isRecord, joinPath, typeMessage } from "../messages.ts";
 import { isInside, urlHost } from "../rules.ts";
@@ -49,8 +49,7 @@ const readHarnessBlock = (ctx: Context, block: Record<string, unknown>): Harness
 	const command = ctx.read.readString(block.command, "harness.command", { required: true });
 	const args = block.args === undefined ? undefined : ctx.read.readStringList(block.args, "harness.args");
 	const cwd = block.cwd === undefined ? "." : readHarnessCwd(ctx, block.cwd);
-	const steps =
-		block.steps === undefined ? [...STEP_WORDS] : readChoiceList<StepWord>(ctx, block.steps, "harness.steps", STEP_WORDS);
+	const steps = block.steps === undefined ? [...APP_STEPS] : readChoiceList<StepWord>(ctx, block.steps, "harness.steps", APP_STEPS);
 	const targets =
 		block.targets === undefined
 			? ["id" as TargetKind]

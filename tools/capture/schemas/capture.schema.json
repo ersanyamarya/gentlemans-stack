@@ -615,6 +615,62 @@
 								{
 									"type": "object",
 									"properties": {
+										"popup": {
+											"anyOf": [
+												{
+													"type": "string",
+													"description": "Extension page drawn as a toolbar popup, such as popup.html."
+												},
+												{
+													"type": "object",
+													"properties": {
+														"dock": {
+															"description": "Draw it as a side panel.",
+															"type": "string",
+															"enum": [
+																"side"
+															]
+														},
+														"page": {
+															"type": "string",
+															"description": "Extension page."
+														},
+														"size": {
+															"type": "array",
+															"prefixItems": [
+																{
+																	"type": "integer",
+																	"minimum": 25,
+																	"maximum": 800
+																},
+																{
+																	"type": "integer",
+																	"minimum": 25,
+																	"maximum": 600
+																}
+															],
+															"items": false,
+															"minItems": 2,
+															"maxItems": 2
+														}
+													},
+													"required": [
+														"page"
+													],
+													"additionalProperties": false
+												}
+											],
+											"description": "Playwright with an extension only: draw an extension page over the web page."
+										}
+									},
+									"required": [
+										"popup"
+									],
+									"additionalProperties": false
+								},
+								{
+									"type": "object",
+									"properties": {
 										"tap": {
 											"anyOf": [
 												{
@@ -1330,6 +1386,62 @@
 									},
 									"required": [
 										"scroll"
+									],
+									"additionalProperties": false
+								},
+								{
+									"type": "object",
+									"properties": {
+										"popup": {
+											"anyOf": [
+												{
+													"type": "string",
+													"description": "Extension page drawn as a toolbar popup, such as popup.html."
+												},
+												{
+													"type": "object",
+													"properties": {
+														"dock": {
+															"description": "Draw it as a side panel.",
+															"type": "string",
+															"enum": [
+																"side"
+															]
+														},
+														"page": {
+															"type": "string",
+															"description": "Extension page."
+														},
+														"size": {
+															"type": "array",
+															"prefixItems": [
+																{
+																	"type": "integer",
+																	"minimum": 25,
+																	"maximum": 800
+																},
+																{
+																	"type": "integer",
+																	"minimum": 25,
+																	"maximum": 600
+																}
+															],
+															"items": false,
+															"minItems": 2,
+															"maxItems": 2
+														}
+													},
+													"required": [
+														"page"
+													],
+													"additionalProperties": false
+												}
+											],
+											"description": "Playwright with an extension only: draw an extension page over the web page."
+										}
+									},
+									"required": [
+										"popup"
 									],
 									"additionalProperties": false
 								},

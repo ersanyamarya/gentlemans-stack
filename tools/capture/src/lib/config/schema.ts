@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { DEMO_METHODS, DEVICE_KINDS, DRIVERS, FORMATS, STEP_WORDS, TARGET_KINDS, THEMES } from "./constants.ts";
+import { APP_STEPS, DEMO_METHODS, DEVICE_KINDS, DRIVERS, FORMATS, TARGET_KINDS, THEMES } from "./constants.ts";
 
 // The Zod schema mirrors the document for JSON Schema generation. Exact messages and cross-field rules
 // live in validate.ts and sections/.
@@ -44,6 +44,18 @@ const stepSchema = z
 					}),
 				])
 				.describe("Scroll by an amount or to a target."),
+		}),
+		z.strictObject({
+			popup: z
+				.union([
+					z.string().describe("Extension page drawn as a toolbar popup, such as popup.html."),
+					z.strictObject({
+						dock: z.enum(["side"]).optional().describe("Draw it as a side panel."),
+						page: z.string().describe("Extension page."),
+						size: z.tuple([z.number().int().min(25).max(800), z.number().int().min(25).max(600)]).optional(),
+					}),
+				])
+				.describe("Playwright with an extension only: draw an extension page over the web page."),
 		}),
 		z.strictObject({ tap: targetSchema }),
 		z.strictObject({
@@ -185,7 +197,7 @@ export const captureSchema = z
 				args: z.array(z.string()).optional().describe("Executable arguments; without args the command runs through /bin/sh -c."),
 				command: z.string().describe("Harness command."),
 				cwd: z.string().optional().describe("Folder from the project root, default the root."),
-				steps: z.array(z.enum(STEP_WORDS)).optional().describe("Steps this harness can do; open is always included."),
+				steps: z.array(z.enum(APP_STEPS)).optional().describe("Steps this harness can do; open is always included."),
 				targets: z.array(z.enum(TARGET_KINDS)).optional().describe("Target kinds this harness can find; default id."),
 			})
 			.describe("The project's own protocol harness."),
