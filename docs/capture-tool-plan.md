@@ -46,7 +46,7 @@ This is the draft from 2026-12-26. Phase 0 turned it into [`tools/capture/SPEC.m
 |---|---|
 | `version` | Format version, `1`. |
 | `app` | Name used in the output path. |
-| `driver` | `flutter`, `harness`, `playwright` (web apps and browser extensions), `vhs` or `maestro`; Phase 14 adds `vscode` and `electron`. `harness` runs a command in the project that speaks the harness protocol: GPUI, native macOS and anything unusual. |
+| `driver` | `flutter`, `harness`, `playwright` (web apps and browser extensions), `vhs` or `maestro`; Phase 14 adds `vscode`. `harness` runs a command in the project that speaks the harness protocol: GPUI, native macOS and anything unusual. |
 | `output` | Output folder, from the project root. Default `dist/<app>`. |
 | `demo` | How the demo data gets in: `method` (`storage`, `backend` or `fakes`), `appId`, `defines`, `env`, `services` to start and stop, `wipesAppData`. |
 | `devices` | Named targets. The names `iphone`, `ipad`, `duo`, `duo-closed` and `macos` are the ones `brand-assets` reads. |
@@ -356,20 +356,18 @@ process and fails. It must do the stopping itself: a failed `expect` leaves `flu
 | [x] | **gentlemans-stack:** Mac journeys for the `harness` driver with `mac-recorder.ts`, and the general part of the Swift harness in `harnesses/`. In-app drawing covers `open`, `wait` and `do`; if a journey needs real clicks, try a short XCUITest and log whether it is worth supporting. | claude-agent/sonnet |
 | [x] | **agentry-labs, with skill-architect in Improve mode:** `references/stack-macos.md`, detection signs, one eval, validate again. | claude-agent/haiku |
 
-## Phase 14: VS Code extensions and Electron apps
+## Phase 14: VS Code extensions
 
-**Value:** VS Code extensions and standalone Electron apps are captured from the same yaml: the real workbench or app window with made-up data and keyboard-driven UI.
-**Done when:** commitGPT on a temporary git workspace with a fake provider server gives the SCM commit box with a generated message, the Hint input and the model picker in both themes, plus one clip; a small Electron example gives two screens and a 1920x1080 clip; a missing command or target fails; the skill sets up both.
+**Value:** VS Code extensions are captured from the same yaml: the real workbench with made-up data and keyboard-driven UI.
+**Done when:** commitGPT on a temporary git workspace with a fake provider server gives the SCM commit box with a generated message, the Hint input and the model picker in both themes, plus one clip; a missing command or target fails; the skill sets it up.
 
 | Done | Task | Model |
 |---|---|---|
-| [x] | **gentlemans-stack:** extend `tools/capture/SPEC.md` with the `vscode` and `electron` drivers: blocks for extension folder and workspace fixture, Electron app entry and args, device kind (`browser` for Electron; the VS Code window kind decided by the spike below), targets, themes, video source, demo env and state, timeouts and error texts. Both use `playwright-core`, loaded only when the driver is selected. | claude-agent/sonnet |
-| [x] | **This Mac:** ask the user before installing `electron` for the example, and confirm VS Code (`code` is installed at `/usr/local/bin/code`, version 1.151.1) is the workbench to drive. If either is refused, stop the matching half and log it. | claude-agent/haiku |
+| [x] | **gentlemans-stack:** extend `tools/capture/SPEC.md` with the `vscode` driver: block for extension folder and workspace fixture, the window kind decided by the spike below, targets, themes, video source, demo env and state, timeouts and error texts. It uses `playwright-core`, loaded only when the driver is selected. | claude-agent/sonnet |
+| [x] | **This Mac:** confirm VS Code (`code` is installed at `/usr/local/bin/code`, version 1.151.1) is the workbench to drive. | claude-agent/haiku |
 | [x] | **gentlemans-stack:** spike VS Code first: try launching the installed `code` with `--extensionDevelopmentPath`, temporary user-data and extensions folders, `--disable-workspace-trust` and a remote debugging port, then attach Playwright over CDP to the workbench for targets, keys, themes (`workbench.colorTheme`) and pictures. If its DOM or debugging does not hold, fall back to a `@vscode/test-electron` extension test harness that runs commands and the host window grab; log the verdict and numbers as in Phase 0, then finish `src/lib/drivers/vscode.ts`. | claude-agent/sonnet |
-| [ ] | **gentlemans-stack:** `src/lib/drivers/electron.ts`: launch the app with Playwright's `_electron`, take `firstWindow`, map targets to the page DOM, switch themes with `colorScheme`, capture `page.screenshot()` and record with `recordVideo` or `page.screencast`, and pass `DEMO=true` and `CAPTURE_STATE_DIR` in the environment. Kill the app and its helpers in the process-group cleanup. | claude-agent/sonnet |
-| [ ] | **gentlemans-stack:** `tools/capture/examples/electron`: a small two-screen Electron app with a `DEMO` build, made-up local data in `CAPTURE_STATE_DIR`, both themes and a `capture.yaml`; add its tests to the outside smoke if Electron is installed. | claude-agent/sonnet |
 | [x] | **commit-gpt:** a temporary git repo fixture with staged files, a local fake OpenAI-compatible service in `demo.services`, and `capture.yaml` screens for the SCM Generate button, the generated commit message, the Hint input and the model picker, in both themes, plus one clip. Do not change the extension's real provider path; fake it through settings (`commit-gpt.openai.baseUrl`) and the service. Ask the user before starting: this is a new change in another repo. | claude-agent/sonnet |
-| [x] | **agentry-labs, with skill-architect in Improve mode:** `references/stack-vscode.md` and `references/stack-electron.md`, VS Code and Electron signs in `detect-surfaces.mjs`, one eval each, validate again. | claude-agent/haiku |
+| [x] | **agentry-labs, with skill-architect in Improve mode:** `references/stack-vscode.md`, VS Code signs in `detect-surfaces.mjs`, one eval, validate again. | claude-agent/haiku |
 
 ## Out of scope
 
@@ -433,3 +431,4 @@ process and fails. It must do the stopping itself: a failed `expect` leaves `flu
 | 2026-12-28 | Phase 14 spike: Playwright's `_electron.launch` drives VS Code 1.151.1 directly (workbench in 4 s, pictures, keys and `page.screencast` work), so no CDP attach and no `@vscode/test-electron`. The profile needs a short path: VS Code exits when its socket path passes 103 characters. |
 | 2026-12-28 | Phase 14: a `vscode` window is a `browser` device (no new kind), and `open` is a command palette title. The native title bar hides "Extension Development Host". |
 | 2026-12-28 | Added after Phase 14: a `popup` step draws the extension popup or side panel in a frame over the web page (a copy of the extension lists the page as `web_accessible_resources`). Tried only on a made-up test extension; none of the projects has a popup. |
+| 2026-12-28 | Electron apps removed from Phase 14 and the plan for now (user's choice). Earlier rows that mention them are history. |

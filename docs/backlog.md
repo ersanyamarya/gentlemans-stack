@@ -132,9 +132,6 @@ The tool is in [capture](capture.md). The phases still open are in [capture-tool
 - **Publish `@gentlemans-stack/capture`** after a rehearsal of the first publish, one command at a time with the user's yes.
   `brand-assets` must not be published with it as a dependency before it is on npm.
 - **Pin SquadCred and nearsocket** to the published version, instead of the local tool path.
-- **A setup skill** that writes a first `capture.yaml` and demo mode for a new app (Phase 8).
-- **More drivers and stacks:** browsers and browser extensions, terminal apps, native iOS and React Native, Android, native
-  macOS, and Electron and VS Code (Phases 9 to 14).
 
 ## IAM follow-ups
 
