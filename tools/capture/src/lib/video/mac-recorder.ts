@@ -1,4 +1,4 @@
-import { resizeWindow } from "../devices/mac-window.ts";
+import { parkPointer, resizeWindow } from "../devices/mac-window.ts";
 import type { ProgramRunner } from "../devices/program.ts";
 import { runProgram, terminalName } from "../devices/program.ts";
 import type { RunningCommand } from "../run-command.ts";
@@ -70,6 +70,7 @@ export const createMacRecorder = (options: MacRecorderOptions) => {
 			if (problem !== undefined) {
 				throw new Error(problem);
 			}
+			parkPointer(programs);
 			running = {
 				command: startCommand({
 					args: ["-x", "-v", `-R${ORIGIN.x},${ORIGIN.y},${width},${height}`, file],

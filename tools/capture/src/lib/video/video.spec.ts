@@ -244,6 +244,20 @@ describe("simulator recorder", () => {
 });
 
 describe("Mac recorder", () => {
+	it("moves the pointer out of the picture before it records", async () => {
+		const scripts: string[] = [];
+		const answers: ProgramRunner = (_command, args) => {
+			scripts.push(args.join(" "));
+			return { status: 0, stderr: "", stdout: "" };
+		};
+		const recorder = createMacRecorder({ command: "true", leadMs: 0, processName: "App", programs: answers, size: [1440, 810] });
+
+		recorder.start(path.join(dir, "raw.mov"));
+		await recorder.stop();
+
+		expect(scripts.at(-1)).toContain("CGWarpMouseCursorPosition");
+	});
+
 	const record = async (length: string, resize = 0, leadMs = 100) => {
 		const file = path.join(dir, "screencapture");
 		fs.writeFileSync(file, `#!/bin/sh\ntrap 'exit 0' INT\nwhile :; do sleep 0.05; done\n`, { mode: 0o755 });

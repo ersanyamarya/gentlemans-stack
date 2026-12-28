@@ -62,3 +62,18 @@ export const captureWindow = (id: number, target: string, run: ProgramRunner = r
 	}
 	return result.error ?? (result.stderr.trim() || "screencapture failed");
 };
+
+/**
+ * Moves the mouse pointer to the right edge near the bottom of the main display, below a window that is being filmed:
+ * `screencapture -v` always draws the pointer. Best effort, since a pointer in a video is a blemish and not a wrong video.
+ */
+export const parkPointer = (run: ProgramRunner = runProgram): void => {
+	run("osascript", [
+		"-l",
+		"JavaScript",
+		"-e",
+		`ObjC.import(${JSON.stringify("CoreGraphics")});
+		const size = $.CGDisplayBounds($.CGMainDisplayID()).size;
+		$.CGWarpMouseCursorPosition($.CGPointMake(size.width - 1, size.height - 20));`,
+	]);
+};
