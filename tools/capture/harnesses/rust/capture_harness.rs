@@ -26,8 +26,11 @@ pub trait Demo {
     ) -> Result<(AnyWindowHandle, Box<dyn Any>), String>;
     /// The keys that show a page, or `None` for a page it doesn't have.
     fn keys(&self, page: &str) -> Option<&'static [&'static str]>;
-    /// Whether it can draw in the dark.
-    fn has_dark(&self) -> bool;
+    /// Switches the app to its dark theme, after `start` and for a dark job only. Returns false,
+    /// the default, when the app has no dark theme.
+    fn set_dark(&self, _cx: &mut HeadlessAppContext) -> bool {
+        false
+    }
 }
 
 /// How far virtual time moves between two looks.
@@ -444,9 +447,6 @@ impl Page<'_> {
 /// Returns the event that reports it.
 fn shoot(demo: &dyn Demo, plan: &Value, job: &Value) -> Result<Value, Failure> {
     let journey = job["type"] == "journey";
-    if job["theme"] == "dark" && !demo.has_dark() {
-        return Err(fail("theme-failed", "the app has no dark theme"));
-    }
     let size = &plan["device"]["size"];
     let size = (
         size[0].as_f64().unwrap_or_default() as f32,
@@ -465,6 +465,9 @@ fn shoot(demo: &dyn Demo, plan: &Value, job: &Value) -> Result<Value, Failure> {
     let (window, keep) = demo
         .start(&mut cx, &state, size)
         .map_err(|error| fail("not-ready", error))?;
+    if job["theme"] == "dark" && !demo.set_dark(&mut cx) {
+        return Err(fail("theme-failed", "the app has no dark theme"));
+    }
     let scale = plan["device"]["scale"].as_f64().unwrap_or(2.) as f32;
     cx.simulate_window_scale_factor_change(window, scale);
     let mut page = Page {
