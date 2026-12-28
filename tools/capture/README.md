@@ -24,6 +24,16 @@ The first version runs the `harness` driver on an `offscreen` device: the projec
 (`CAPTURE_PLAN_FILE`) and writes `<screen>.png` and `dark/<screen>.png`, reporting events as `CAPTURE {...}` lines.
 [examples/harness](./examples/harness) is a working example.
 
+The `flutter` driver runs a Flutter app's own harness (SPEC 6 and 7): `flutter drive` runs
+`integration_test/capture_harness_test.dart` on each `ios-simulator` device, and the Mac window (`mac-window`) is grabbed
+with `screencapture` after each `CAPTURE_SHOT`. The app's part of the harness is `integration_test/capture_app.dart`
+(start, ready, open a route, set a theme, named steps). An app whose harness file is missing but has the 1.3.0
+`integration_test/capture_test.dart` still runs through the old harness; its `index.json` reports protocol 0.
+
+`pnpm nx run <app>:capture` runs `brand-assets capture`, which runs this tool for an app with `capture.yaml`. Before any
+service or build starts, `run` checks that Flutter is installed, that each simulator resolves to exactly one booted device
+(it never boots or wipes one), and that no two devices name the same simulator.
+
 `capture.yaml` starts with `version: 1`. The JSON Schema is at `schemas/capture.schema.json`. Every problem in the file,
 with its path, is listed at once.
 

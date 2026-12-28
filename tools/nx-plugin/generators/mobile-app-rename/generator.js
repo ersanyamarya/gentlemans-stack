@@ -58,6 +58,7 @@ const createRewrites = (before, after) => {
 			[standalone(before.className), after.className],
 			// Only the places the generator writes the project name: paths, project.json, `nx run <name>:` and "Nx project `<name>`".
 			[new RegExp(`(?<=apps/)${escapeRegExp(before.fileName)}(?![\\w-])`, "gu"), after.fileName],
+			[new RegExp(`(?<=^app: )${escapeRegExp(before.fileName)}$`, "mu"), after.fileName],
 			[new RegExp(`(?<="name": ")${escapeRegExp(before.fileName)}(?=")`, "gu"), after.fileName],
 			[new RegExp(`(?<=nx run )${escapeRegExp(before.fileName)}(?=:)`, "gu"), after.fileName],
 			[new RegExp(`(?<=Nx project \`)${escapeRegExp(before.fileName)}(?=\`)`, "gu"), after.fileName]

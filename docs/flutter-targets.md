@@ -69,13 +69,13 @@ Every generated app has these three targets (no flag). `generate-assets` is a sc
 | Target | Command | Runs | Needs |
 | ------ | ------- | ---- | ----- |
 | `generate-assets` | `scripts/flutter/generate-assets.mjs` | `flutter_launcher_icons` and `flutter_native_splash` | The two YAML files (written by `pnpm brand`) and `assets/icon/light.png` |
-| `capture` | `pnpm nx run brand-assets:capture -- --app=<app>` | `tools/brand-assets/capture.ts` (`flutter drive` on `integration_test/capture_test.dart`) | `apps/<app>/brand-assets.config.json`; booted simulators or this Mac |
+| `capture` | `pnpm nx run brand-assets:capture -- --app=<app>` | `tools/brand-assets/capture.ts` runs the capture tool (`tools/capture`) on `apps/<app>/capture.yaml`; an app with only the 1.3.0 `capture` block keeps its `flutter drive` run | `apps/<app>/capture.yaml`; booted simulators or this Mac |
 | `store-assets` | `pnpm nx run brand-assets:store -- --app=<app>` | `tools/brand-assets/store.ts` (cards, feature graphic, listing icons into `dist/<app>/store/`) | The config and the captures |
 
 `generate-assets` skips a step whose YAML is missing and exits 0, so an app without icons yet is not an error. It
 overwrites committed platform files, so run it when the artwork changes, not on every build. The generator also writes
-the capture harness (`integration_test/capture_test.dart`, `test_driver/integration_test.dart`, an empty
-`integration_test/capture_actions.dart`) and adds `flutter_launcher_icons`, `flutter_native_splash` and
+the capture files (`capture.yaml`, the shared harness `integration_test/capture_harness_test.dart`, the app's part
+`integration_test/capture_app.dart`, and `test_driver/integration_test.dart`) and adds `flutter_launcher_icons`, `flutter_native_splash` and
 `integration_test` to the dev dependencies. Colors in the YAML are placeholders; `pnpm brand` regenerates both files and
 the PNGs from the logo (`docs/brand/mark.svg`) and the theme (see
 [brand and logo](brand.md)).

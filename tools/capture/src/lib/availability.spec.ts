@@ -13,17 +13,27 @@ describe("checkAvailable", () => {
 		expect(checkAvailable(exampleConfig())).toEqual([]);
 	});
 
+	it("accepts the Flutter driver on an iOS simulator and on this Mac", () => {
+		const config = exampleConfig();
+		const problems = checkAvailable({
+			...config,
+			devices: { iphone: { kind: "ios-simulator", simulator: "iphone" }, macos: { kind: "mac-window", size: [1440, 900] } },
+			driver: "flutter",
+		});
+		expect(problems).toEqual([]);
+	});
+
 	it("names a driver, device kind and journeys that are not available yet", () => {
 		const config = exampleConfig();
 		const problems = checkAvailable({
 			...config,
-			devices: { ...config.devices, phone: { kind: "ios-simulator" } as never },
-			driver: "flutter",
+			devices: { ...config.devices, phone: { kind: "android-emulator" } as never },
+			driver: "vhs",
 			journeys: [{ name: "tour" } as never],
 		});
 		expect(problems).toEqual([
-			{ message: `driver "flutter" is not available in capture ${TOOL_VERSION}`, path: "driver" },
-			{ message: `device kind "ios-simulator" is not available in capture ${TOOL_VERSION}`, path: "devices.phone.kind" },
+			{ message: `driver "vhs" is not available in capture ${TOOL_VERSION}`, path: "driver" },
+			{ message: `device kind "android-emulator" is not available in capture ${TOOL_VERSION}`, path: "devices.phone.kind" },
 			{ message: `journeys are not available in capture ${TOOL_VERSION}`, path: "journeys" },
 		]);
 	});

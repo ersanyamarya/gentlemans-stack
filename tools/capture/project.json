@@ -17,7 +17,11 @@
     "test": {
       "executor": "nx:run-commands",
       "cache": true,
-      "inputs": ["default", "^production"],
+      "inputs": [
+        "default",
+        "^production",
+        "{workspaceRoot}/tools/nx-plugin/generators/mobile-app/files/capture.yaml.template"
+      ],
       "outputs": ["{workspaceRoot}/coverage/tools/capture"],
       "options": {
         "command": "vitest run",

@@ -103,7 +103,7 @@ What the store, website and YouTube commands need beyond the files above:
 | Config | `apps/<app>/brand-assets.config.json` | Schema and an example: [The app config](#the-app-config). `todo-mobile` has one. |
 | App icon PNGs | `apps/<app>/assets/icon/light.png`, `dark.png` | Made by `pnpm brand` (`lib/brand/flutter-icons-render.ts`); read only here. |
 | Logo SVG | `docs/brand/mark.svg` | Read from the brand identity, not the app config. `website` draws the favicons from it. |
-| Capture test files | `integration_test/capture_test.dart`, `test_driver/integration_test.dart` | Written by the `mobile-app` generator (a later step). |
+| Capture files | `capture.yaml` (the capture tool's spec), `integration_test/capture_harness_test.dart`, `integration_test/capture_app.dart`, `test_driver/integration_test.dart` | Written by the `mobile-app` generator. The spec is read by the capture tool; see [Capture](#capture). |
 | Simulators, Mac | Booted iPhone and iPad simulators; Xcode; Flutter | `capture` drives each device in `capture.devices`. |
 | Chromium | `pnpm nx run brand-assets:install-browser` in this repo, `npx playwright-core install chromium` elsewhere (once; with pnpm see [Troubleshooting](#troubleshooting)) | The `cards`, `shareCard` and `banner` targets, `store`, `website`, `youtube` and the kit's `withRenderer` and `renderCards` render in it. No other target runs it. |
 
@@ -375,11 +375,11 @@ Schema: `schemas/brand-assets-config.schema.json`.
 | `brand.colors.text` | string | `"text"` | Token of headline text (`text` by default). |
 | `brand.font` | string | optional | Font token for the cards. Defaults to the brand's font. |
 | `brand.tokens` | string | optional | A tokens.json for this app only, relative to the project root. Leave it out to use the project's (`tokens.file` in `docs/brand/brand.identity.json`). |
-| `capture` | object | required | How the app's screens are captured by `flutter drive`. |
+| `capture` | object | optional | How the app's screens are captured by `flutter drive`. |
 | `capture.dartDefines` | object | `{}` | Extra `--dart-define` values for the capture run, such as `{ "DEMO": "true" }`. Demo data is app code behind a flag, never in the tool. |
 | `capture.devices` | list of `"iphone"` \\| `"ipad"` \\| `"duo"` \\| `"duo-closed"` \\| `"macos"` | `["iphone"]` | Which devices to capture: `iphone`, `ipad`, `duo`, `duo-closed`, `macos`. `iphone` is required. Each store slot needs its device here. |
 | `capture.screens` | list of object | required | The screens to capture, in order. Each is captured in light and dark. |
-| `capture.screens.action` | string | optional | The name of an entry in `integration_test/capture_actions.dart` to run once the route is open, such as opening a dialog. |
+| `capture.screens.action` | string | optional | Legacy block only: the name of an entry in `captureActions` (`integration_test/capture_app.dart`) to run once the route is open. In capture.yaml a screen names its steps with `do`. |
 | `capture.screens.name` | string | required | The screen's name. It becomes the file name, and cards, shots and graphics refer to it. |
 | `capture.screens.route` | string (starts_with) | required | The route to open, starting with `/`. |
 | `capture.screens.waitMs` | integer | optional | Milliseconds to wait before the screenshot, when the screen needs time to settle. |
@@ -744,10 +744,12 @@ screens. Only the centre 1235x338 px shows on phones, so the title sits there an
 
 ## Capture
 
-`capture` passes the screen list as `--dart-define=CAPTURE_PLAN=<json>` (`[{ action?, name, route, waitMs? }]`, copied from
-`capture.screens`), every `capture.dartDefines` entry, and the output folder in the `CAPTURE_DIR` environment variable. The
-test opens each route and writes `<name>.png` then `dark/<name>.png` there. A screen's `action` names an entry in
-`integration_test/capture_actions.dart`. Demo data is app code behind a `capture.dartDefines` flag, never in the tool.
+`capture` reads the app's `apps/<app>/capture.yaml` and runs the capture tool (`@gentlemans-stack/capture`, SPEC 7 in
+`tools/capture/SPEC.md`). The pictures land in `dist/<app>/captures`, where `store`, `website` and `youtube` read them. The
+config's `capture` block is optional: an app with only that block (the 1.3.0 form) keeps the old run, which passes the
+screen list as `--dart-define=CAPTURE_PLAN=<json>` and the output folder in `CAPTURE_DIR`, with a screen's `action` naming
+an entry in `captureActions`. An app may not have both `capture.yaml` and the `capture` block. Demo data is app code behind
+a flag (`DEMO`), never in the tool.
 
 On the Mac, Flutter cannot screenshot, so the run adds `--dart-define=CAPTURE_DESKTOP=true`; the test prints
 `CAPTURE_SHOT <name>` and holds still while the tool resizes the window to 1440x900 pt and grabs it with `screencapture`.

@@ -10,7 +10,7 @@
       "cache": true,
       "inputs": ["default", "{workspaceRoot}/tsconfig.base.json"],
       "options": {
-        "command": "tsc --noEmit -p tsconfig.json",
+        "command": "tsc -b tsconfig.json",
         "cwd": "{projectRoot}"
       }
     },

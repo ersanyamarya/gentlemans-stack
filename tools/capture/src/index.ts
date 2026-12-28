@@ -47,6 +47,15 @@ export {
 	startDemoServices,
 	urlAnswers,
 } from "./lib/demo-services.ts";
+export { captureWindow, resizeWindow, windowId } from "./lib/devices/mac-window.ts";
+export { type ProgramResult, type ProgramRunner, runProgram } from "./lib/devices/program.ts";
+export {
+	findBootedSimulator,
+	listSimulators,
+	type Simulator,
+	type SimulatorFamily,
+	type SimulatorWanted,
+} from "./lib/devices/simulator.ts";
 export { findCaptureFiles, findProjectRoot, type ResolvedCaptureFile, resolveCaptureFile } from "./lib/project.ts";
 export {
 	type CapturePlan,

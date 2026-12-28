@@ -3,6 +3,7 @@ const { mkdtempSync, rmSync, writeFileSync } = require("node:fs");
 const { tmpdir } = require("node:os");
 const { delimiter, join } = require("node:path");
 const PACKAGE_IMPORT = /^import '(?<uri>package:[^']+)'/gmu;
+const FIXED_THEME = /themeMode:\s*ThemeMode\.(?<theme>light|dark)\b/u;
 const { describe, it } = require("node:test");
 const { createTreeWithEmptyWorkspace } = require("@nx/devkit/testing");
 const { mobileAppGenerator } = require("./generator");
@@ -65,7 +66,7 @@ describe("mobileAppGenerator", () => {
 		);
 		for (const [index, name] of names.entries()) {
 			const tree = trees[index];
-			const files = ["lib/main.dart", "lib/core/router/app_router.dart", "integration_test/capture_test.dart"];
+			const files = ["lib/main.dart", "lib/core/router/app_router.dart", "integration_test/capture_app.dart"];
 
 			for (const file of files) {
 				const source = tree.read(`apps/${name}/${file}`, "utf8");
@@ -78,7 +79,10 @@ describe("mobileAppGenerator", () => {
 				);
 				assert.ok(!source.includes("import '../"), `${name}: ${file}`);
 			}
-			assert.ok(!tree.read(`apps/${name}/lib/app.dart`, "utf8").includes("themeMode"));
+			// The app follows the system theme: the capture harness may set themeMode, but the app never fixes one.
+			const app = tree.read(`apps/${name}/lib/app.dart`, "utf8");
+			assert.ok(app.includes("this.themeMode = ThemeMode.system"));
+			assert.ok(!FIXED_THEME.test(app));
 		}
 	});
 
@@ -115,11 +119,21 @@ describe("mobileAppGenerator", () => {
 		assert.equal(targets.capture.command, "pnpm nx run brand-assets:capture -- --app={projectName} {args}");
 		assert.equal(targets["store-assets"].command, "pnpm nx run brand-assets:store -- --app={projectName} {args}");
 
-		const capture = tree.read("apps/demo/integration_test/capture_test.dart", "utf8");
-		assert.ok(capture.includes("package:demo/main.dart"));
-		assert.ok(capture.includes("CAPTURE_PLAN") && capture.includes("CAPTURE_SHOT"));
-		assert.ok(tree.read("apps/demo/integration_test/capture_actions.dart", "utf8").includes("captureActions"));
+		// The shared protocol holds no app code; the app part is the five functions the harness calls.
+		const harness = tree.read("apps/demo/integration_test/capture_harness_test.dart", "utf8");
+		assert.ok(harness.includes("CAPTURE_PLAN") && harness.includes("CAPTURE {") && harness.includes("error"));
+		assert.ok(!harness.includes("package:demo/"));
+		const app = tree.read("apps/demo/integration_test/capture_app.dart", "utf8");
+		assert.ok(app.includes("package:demo/app.dart") && app.includes("captureActions"));
+		for (const name of ["startApp", "isReady", "openRoute", "setTheme"]) {
+			assert.ok(app.includes(`${name}(`), name);
+		}
+		assert.equal(tree.exists("apps/demo/integration_test/capture_test.dart"), false);
+		assert.equal(tree.exists("apps/demo/integration_test/capture_actions.dart"), false);
 		assert.ok(tree.read("apps/demo/test_driver/integration_test.dart", "utf8").includes("CAPTURE_DIR"));
+		// The app's capture spec names its own project and one screen, so `brand-assets capture` runs with no edits.
+		const spec = tree.read("apps/demo/capture.yaml", "utf8");
+		assert.ok(spec.includes("app: demo") && spec.includes("driver: flutter") && spec.includes("open: /"));
 
 		const icons = tree.read("apps/demo/flutter_launcher_icons.yaml", "utf8");
 		assert.ok(icons.includes("ios: true") && icons.includes("android: false") && icons.includes("web:"));

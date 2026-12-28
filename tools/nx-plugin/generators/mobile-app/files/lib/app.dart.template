@@ -1,7 +1,10 @@
 <%- sortImports("import 'package:flutter/material.dart';", `import 'package:${packageName}/core/router/app_router.dart';`, `import 'package:${packageName}/core/theme/app_theme.dart';`) %>
 
 class <%= className %> extends StatelessWidget {
-  const <%= className %>({super.key});
+  const <%= className %>({this.themeMode = ThemeMode.system, super.key});
+
+  /// Follows the system brightness unless the capture harness sets one theme for its pictures.
+  final ThemeMode themeMode;
 
   @override
   Widget build(BuildContext context) {
@@ -9,6 +12,7 @@ class <%= className %> extends StatelessWidget {
       title: '<%= title %>',
       theme: buildLightTheme(),
       darkTheme: buildDarkTheme(),
+      themeMode: themeMode,
       routerConfig: appRouter,
     );
   }

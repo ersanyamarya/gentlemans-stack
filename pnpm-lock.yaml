@@ -2015,6 +2015,9 @@ importers:
 
   tools/brand-assets:
     dependencies:
+      '@gentlemans-stack/capture':
+        specifier: workspace:*
+        version: link:../capture
       opentype.js:
         specifier: 'catalog:'
         version: 2.0.2

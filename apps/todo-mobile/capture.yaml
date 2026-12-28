@@ -1,0 +1,14 @@
+version: 1
+app: todo-mobile
+driver: flutter
+demo:
+  method: fakes
+  wipesAppData: false
+devices:
+  iphone:
+    kind: ios-simulator
+screens:
+  - name: home
+    open: /
+  - name: design-tokens
+    open: /design-tokens

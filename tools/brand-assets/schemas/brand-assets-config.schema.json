@@ -165,7 +165,7 @@
 							"action": {
 								"type": "string",
 								"minLength": 1,
-								"description": "The name of an entry in `integration_test/capture_actions.dart` to run once the route is open, such as opening a dialog."
+								"description": "Legacy block only: the name of an entry in `captureActions` (`integration_test/capture_app.dart`) to run once the route is open. In capture.yaml a screen names its steps with `do`."
 							},
 							"name": {
 								"type": "string",
@@ -503,7 +503,6 @@
 		}
 	},
 	"required": [
-		"capture",
 		"featureGraphic",
 		"store",
 		"website"

@@ -198,7 +198,7 @@ async function mobileAppGenerator(tree, options) {
 	updateFallowIgnore(tree, { add: projectRoot });
 	addRootDevDependencies(tree, [
 		...(tree.exists("scripts/flutter/build-check.mjs") ? [] : ["@gentlemans-stack/scripts"]),
-		...(tree.exists(BRAND_ASSETS) ? [] : ["@gentlemans-stack/brand-assets"]),
+		...(tree.exists(BRAND_ASSETS) ? [] : ["@gentlemans-stack/brand-assets", "@gentlemans-stack/capture"]),
 	]);
 	await formatFiles(tree);
 

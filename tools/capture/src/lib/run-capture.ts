@@ -9,6 +9,9 @@ import type { CaptureConfig, Theme } from "./config/index.ts";
 import { formatProblems, loadConfig } from "./config/index.ts";
 import type { RunningServices } from "./demo-services.ts";
 import { abortError, startDemoServices } from "./demo-services.ts";
+import { runFlutterDevice } from "./drivers/flutter.ts";
+import type { FlutterTarget } from "./drivers/flutter-targets.ts";
+import { preflightFlutter } from "./drivers/flutter-targets.ts";
 import { runHarnessDevice } from "./drivers/harness.ts";
 import { findProjectRoot, resolveCaptureFile } from "./project.ts";
 import { PROTOCOL_VERSION } from "./protocol.ts";
@@ -346,42 +349,73 @@ const prepareRun = (options: RunCaptureOptions): { failure: CaptureResult } | { 
 	};
 };
 
+/** What the devices produced: the pictures to check, and the protocol the drivers spoke (0 for the old Flutter harness). */
+type DevicesOutcome = { protocol: 0 | typeof PROTOCOL_VERSION; shots: CheckShot[] };
+
 /** The devices run one after another on purpose: they share the build folder. */
 const captureDevices = async (
 	run: PreparedRun,
 	cleanupProblems: string[],
 	tempRoot: string,
 	systemTemp: string,
-	runId: string
-): Promise<CheckShot[]> => {
+	runId: string,
+	targets: ReadonlyMap<string, FlutterTarget>
+	// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: one loop over the devices, with the driver choice and the outcome per device in order
+): Promise<DevicesOutcome> => {
 	const shots: CheckShot[] = [];
+	let protocol: 0 | typeof PROTOCOL_VERSION = PROTOCOL_VERSION;
 	for (const group of groupByDevice(run.plannedShots)) {
 		throwIfAborted(run.options.signal);
 		const deviceConfig = run.config.devices[group.device];
 		if (deviceConfig === undefined) {
 			continue;
 		}
+		const { log, signal } = run.options;
+		const onLine = log === undefined ? undefined : (line: string) => log(line);
+		const onCleanupProblem = (message: string): number => cleanupProblems.push(message);
 		// biome-ignore lint/performance/noAwaitInLoops: devices share the build folder, so each one must finish before the next starts
-		const result = await runHarnessDevice({
-			app: run.config.app,
-			capturesDir: path.join(tempRoot, "captures"),
-			config: run.config,
-			device: group.device,
-			deviceConfig,
-			jobs: group.jobs,
-			...(run.options.log === undefined ? {} : { log: (line: string) => run.options.log?.(line) }),
-			onCleanupProblem: (message: string) => cleanupProblems.push(message),
-			root: run.root,
-			run: runId,
-			...(run.options.signal === undefined ? {} : { signal: run.options.signal }),
-			tempDir: systemTemp,
-		});
+		const result = await (run.config.driver === "flutter"
+			? runFlutterDevice({
+					app: run.config.app,
+					appRoot: path.dirname(run.appFile),
+					capturesDir: path.join(tempRoot, "captures"),
+					config: run.config,
+					device: group.device,
+					deviceConfig,
+					filtered: run.filtered,
+					jobs: group.jobs,
+					...(onLine === undefined ? {} : { log: onLine }),
+					onCleanupProblem,
+					run: runId,
+					...(signal === undefined ? {} : { signal }),
+					target: targets.get(group.device) as FlutterTarget,
+				})
+			: runHarnessDevice({
+					app: run.config.app,
+					capturesDir: path.join(tempRoot, "captures"),
+					config: run.config,
+					device: group.device,
+					deviceConfig,
+					jobs: group.jobs,
+					...(onLine === undefined ? {} : { log: onLine }),
+					onCleanupProblem,
+					root: run.root,
+					run: runId,
+					...(signal === undefined ? {} : { signal }),
+					tempDir: systemTemp,
+				}));
 		shots.push(...result.shots);
+		if (result.protocol === 0) {
+			protocol = 0;
+		}
 	}
-	return shots;
+	return { protocol, shots };
 };
 
-/** Starts the services and runs every device. A service that stopped during the capture fails the run. */
+/**
+ * Checks every selected device, then starts the services and runs every device. A device that is missing stops the run
+ * before a service or a build starts (SPEC 5.3). A service that stopped during the capture fails the run.
+ */
 const runDemo = async (
 	run: PreparedRun,
 	resources: RunResources,
@@ -389,7 +423,14 @@ const runDemo = async (
 	tempRoot: string,
 	systemTemp: string,
 	runId: string
-): Promise<CheckShot[]> => {
+): Promise<DevicesOutcome> => {
+	const groups = groupByDevice(run.plannedShots).flatMap((group) => {
+		const deviceConfig = run.config.devices[group.device];
+		return deviceConfig === undefined ? [] : [{ device: group.device, deviceConfig }];
+	});
+	const targets =
+		run.config.driver === "flutter" ? preflightFlutter(groups, path.dirname(run.appFile)) : new Map<string, FlutterTarget>();
+	throwIfAborted(run.options.signal);
 	if (run.config.demo.services.length > 0) {
 		resources.services = await startDemoServices({
 			demoEnv: run.config.demo.env,
@@ -400,13 +441,13 @@ const runDemo = async (
 		});
 	}
 	throwIfAborted(run.options.signal);
-	const shots = await captureDevices(run, cleanupProblems, tempRoot, systemTemp, runId);
+	const outcome = await captureDevices(run, cleanupProblems, tempRoot, systemTemp, runId, targets);
 	const serviceProblem = resources.services?.problem();
 	if (serviceProblem !== null && serviceProblem !== undefined) {
 		throw Object.assign(new Error(serviceProblem), { exitCode: 1 });
 	}
 	throwIfAborted(run.options.signal);
-	return shots;
+	return outcome;
 };
 
 const screenRulesOf = (config: CaptureConfig): Map<string, ScreenRule> => {
@@ -420,7 +461,7 @@ const screenRulesOf = (config: CaptureConfig): Map<string, ScreenRule> => {
 /** Writes the new output into the temporary folders, checks it, and replaces the old output only when all checks pass. */
 const finishRun = async (
 	run: PreparedRun,
-	shots: CheckShot[],
+	outcome: DevicesOutcome,
 	tempRoot: string
 ): Promise<Omit<CaptureResult, "errors"> & { errors: string[] }> => {
 	const capturesTemp = path.join(tempRoot, "captures");
@@ -439,9 +480,9 @@ const finishRun = async (
 		filtered: run.filtered,
 		finishedAt: new Date().toISOString(),
 		...(oldIndex === null ? {} : { previous: { capturesDir: oldCapturesDir, index: oldIndex } }),
-		protocol: PROTOCOL_VERSION,
+		protocol: outcome.protocol,
 		screenRules: screenRulesOf(run.config),
-		shots,
+		shots: outcome.shots,
 		startedAt: run.startedAt,
 		tool: TOOL_VERSION,
 	});
@@ -508,8 +549,8 @@ const execute = async (
 	resources.systemTemp = systemTemp;
 	resources.tempRoot = tempRoot;
 	fs.mkdirSync(path.join(tempRoot, "captures"), { recursive: true });
-	const shots = await runDemo(run, resources, cleanupProblems, tempRoot, systemTemp, runId);
-	return finishRun(run, shots, tempRoot);
+	const outcome = await runDemo(run, resources, cleanupProblems, tempRoot, systemTemp, runId);
+	return finishRun(run, outcome, tempRoot);
 };
 
 /**

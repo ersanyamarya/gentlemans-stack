@@ -150,7 +150,7 @@ const brandAssetsConfig: Record<string, string> = {
 		"Which devices to capture: `iphone`, `ipad`, `duo`, `duo-closed`, `macos`. `iphone` is required. Each store slot needs its device here.",
 	"capture.screens": "The screens to capture, in order. Each is captured in light and dark.",
 	"capture.screens.action":
-		"The name of an entry in `integration_test/capture_actions.dart` to run once the route is open, such as opening a dialog.",
+		"Legacy block only: the name of an entry in `captureActions` (`integration_test/capture_app.dart`) to run once the route is open. In capture.yaml a screen names its steps with `do`.",
 	"capture.screens.name": "The screen's name. It becomes the file name, and cards, shots and graphics refer to it.",
 	"capture.screens.route": "The route to open, starting with `/`.",
 	"capture.screens.waitMs": "Milliseconds to wait before the screenshot, when the screen needs time to settle.",

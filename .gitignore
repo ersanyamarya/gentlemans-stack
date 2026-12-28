@@ -89,3 +89,6 @@ debug-storybook.log
 
 # Firebase emulator
 firebase-debug.log
+
+# TypeScript incremental build state
+*.tsbuildinfo
