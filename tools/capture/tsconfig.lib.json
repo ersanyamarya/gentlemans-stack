@@ -1,0 +1,7 @@
+{
+  "compilerOptions": {
+    "noEmit": false,
+    "rewriteRelativeImportExtensions": true
+  },
+  "extends": "./tsconfig.json"
+}

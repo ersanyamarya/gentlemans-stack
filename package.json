@@ -152,6 +152,7 @@
     "vitest": "catalog:",
     "wawoff2": "catalog:",
     "web-vitals": "catalog:",
+    "yaml": "catalog:",
     "zod": "catalog:"
   },
   "packageManager": "pnpm@12.30.1",

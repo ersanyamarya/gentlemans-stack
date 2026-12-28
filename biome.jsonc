@@ -25,7 +25,8 @@
       "!apps/*/public/favicon.svg",
       "!ui-libs/design-system/.storybook/static",
       "!ui-libs/design-system/.storybook/manager-head.html",
-      "!tools/brand-assets/schemas"
+      "!tools/brand-assets/schemas",
+      "!tools/capture/schemas"
     ]
   },
   "overrides": [

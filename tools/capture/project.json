@@ -1,0 +1,52 @@
+{
+  "$schema": "../../node_modules/nx/schemas/project-schema.json",
+  "name": "capture",
+  "projectType": "library",
+  "sourceRoot": "tools/capture/src",
+  "tags": ["type:tool", "publish:npm"],
+  "targets": {
+    "typecheck": {
+      "executor": "nx:run-commands",
+      "cache": true,
+      "inputs": ["default", "{workspaceRoot}/tsconfig.base.json"],
+      "options": {
+        "command": "tsc --noEmit -p tsconfig.json",
+        "cwd": "{projectRoot}"
+      }
+    },
+    "test": {
+      "executor": "nx:run-commands",
+      "cache": true,
+      "inputs": ["default", "^production"],
+      "outputs": ["{workspaceRoot}/coverage/tools/capture"],
+      "options": {
+        "command": "vitest run",
+        "cwd": "{projectRoot}"
+      }
+    },
+    "build": {
+      "executor": "nx:run-commands",
+      "cache": true,
+      "inputs": [
+        "production",
+        "^production",
+        "{workspaceRoot}/LICENSE",
+        "{workspaceRoot}/pnpm-workspace.yaml",
+        "{workspaceRoot}/scripts/lib/workspace.mjs",
+        "{workspaceRoot}/scripts/release/build-package.mjs",
+        "{workspaceRoot}/tsconfig.base.json"
+      ],
+      "outputs": ["{projectRoot}/dist-npm"],
+      "options": {
+        "command": "node scripts/release/build-package.mjs tools/capture"
+      }
+    },
+    "schemas": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "node src/schemas.ts",
+        "cwd": "{projectRoot}"
+      }
+    }
+  }
+}

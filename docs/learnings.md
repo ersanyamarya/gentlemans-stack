@@ -12,6 +12,10 @@ one approach beat another go to trail (`trail note`, saved in `.trail/learnings/
 New entries go at the top. Keep each one short: what was learned, and why it matters. Delete an entry once the code or
 another doc states it or it stops being true.
 
+- A compiled package whose sources import `./x.ts` needs a `tsconfig.lib.json` with `noEmit: false` and
+  `rewriteRelativeImportExtensions: true`. Without it `typecheck` passes and only `build` fails (TS5097), because
+  `scripts/release/build-package.mjs` emits from its own temporary config. See `tools/capture/tsconfig.lib.json`.
+
 ## 2026-12-26 — A target with only `options.command` can succeed without running
 
 With no `executor`, Nx needs a plugin such as `@nx/vite` to supply one. Without it `nx build` reports success in a few

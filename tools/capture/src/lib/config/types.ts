@@ -1,0 +1,128 @@
+import type { DEMO_METHODS, DEVICE_KINDS, DRIVERS, FORMATS, MODIFIERS, STEP_WORDS, TARGET_KINDS, THEMES } from "./constants.ts";
+
+export type Driver = (typeof DRIVERS)[number];
+export type DeviceKind = (typeof DEVICE_KINDS)[number];
+export type Theme = (typeof THEMES)[number];
+export type StepWord = (typeof STEP_WORDS)[number];
+export type TargetKind = (typeof TARGET_KINDS)[number];
+export type DemoMethod = (typeof DEMO_METHODS)[number];
+export type VideoFormat = (typeof FORMATS)[number];
+export type Modifier = (typeof MODIFIERS)[number];
+
+export type Target = ({ id: string } | { label: string } | { text: string }) & { nth?: number };
+export type TypeValue = string | { into?: Target; text: string };
+export type ScrollValue = { by: number; in?: Target } | { in?: Target; to: Target };
+export type WaitForValue = Target & { timeoutMs?: number };
+
+export type Step =
+	| { do: string }
+	| { open: string }
+	| { press: string }
+	| { scroll: ScrollValue }
+	| { tap: Target }
+	| { type: TypeValue }
+	| { wait: number }
+	| { waitFor: WaitForValue };
+
+export type DeviceConfig = {
+	emulator?: string;
+	fontSize?: number;
+	kind: DeviceKind;
+	posture?: "closed" | "open";
+	scale?: number;
+	simulator?: string;
+	size?: [number, number];
+};
+
+export type ServiceConfig = {
+	args?: string[];
+	command: string;
+	cwd: string;
+	env: Record<string, null | string>;
+	ports: number[];
+	ready: { log: string } | { url: string };
+	timeoutMs: number;
+};
+
+export type DemoConfig = {
+	appId?: string;
+	defines: Record<string, string>;
+	env: Record<string, null | string>;
+	method: DemoMethod;
+	services: ServiceConfig[];
+	wipesAppData: boolean;
+};
+
+export type HarnessConfig = {
+	args?: string[];
+	command: string;
+	cwd: string;
+	steps: StepWord[];
+	targets: TargetKind[];
+};
+
+export type PlaywrightConfig = { baseUrl: string };
+export type MaestroConfig = { appFile: string; build?: string };
+
+export type TimeoutsConfig = {
+	overall: number;
+	ready: number;
+	shot: number;
+	startup: number;
+	step: number;
+};
+
+export type ScreenConfig = {
+	devices: string[];
+	name: string;
+	open: string;
+	sameAs: string[];
+	sameInThemes: boolean;
+	steps: Step[];
+	themes: Theme[];
+	waitMs: number;
+};
+
+export type JourneyOutput = { device: string; profile: string; theme: Theme };
+
+export type JourneyConfig = {
+	name: string;
+	outputs: JourneyOutput[];
+	steps: Step[];
+};
+
+export type ProfileConfig = {
+	audio?: "none" | "silent";
+	extends: string;
+	fit?: "contain" | "cover";
+	format?: VideoFormat;
+	fps?: number;
+	height?: number;
+	maxMegabytes?: number;
+	maxSeconds?: number;
+	minSeconds?: number;
+	poster?: boolean;
+	quality?: number;
+	width?: number;
+};
+
+export type CaptureConfig = {
+	app: string;
+	demo: DemoConfig;
+	devices: Record<string, DeviceConfig>;
+	driver: Driver;
+	harness?: HarnessConfig;
+	journeys: JourneyConfig[];
+	maestro?: MaestroConfig;
+	output: string;
+	playwright?: PlaywrightConfig;
+	profiles: Record<string, ProfileConfig>;
+	screens: ScreenConfig[];
+	themes: Theme[];
+	timeouts: TimeoutsConfig;
+	version: 1;
+};
+
+export type ConfigProblem = { message: string; path: string };
+
+export type ConfigResult = { config: CaptureConfig | null; problems: ConfigProblem[] };

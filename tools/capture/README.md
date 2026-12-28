@@ -1,0 +1,48 @@
+# `@gentlemans-stack/capture`
+
+Screenshots (and, from Phase 5, journey videos) of an app from one `capture.yaml`, on made-up data, checked before they
+replace the last good output. The contract is [SPEC.md](./SPEC.md).
+
+## Usage
+
+```bash
+# Validate capture.yaml and report features this version does not have yet. Starts nothing.
+pnpm nx run capture:schemas -- --check
+node tools/capture/src/cli.ts check --root <project>
+
+# Capture every selected screen, check the result, replace the output only when every check passes.
+node tools/capture/src/cli.ts run --root <project> [--app=<name>] [--device=<name>] [--theme=<light|dark>] [--only=<screen>]
+
+# Print the apps, devices, themes, screens, journeys and outputs. Starts nothing.
+node tools/capture/src/cli.ts list --root <project>
+```
+
+`run` is the default command. `--device`, `--theme` and `--only` may be repeated. Exit codes: `0` success, `1` a device,
+service, harness, recording or check failed, `2` wrong usage or an invalid `capture.yaml`, `130`/`143` interrupted.
+
+The first version runs the `harness` driver on an `offscreen` device: the project's own Node script receives a plan file
+(`CAPTURE_PLAN_FILE`) and writes `<screen>.png` and `dark/<screen>.png`, reporting events as `CAPTURE {...}` lines.
+[examples/harness](./examples/harness) is a working example.
+
+`capture.yaml` starts with `version: 1`. The JSON Schema is at `schemas/capture.schema.json`. Every problem in the file,
+with its path, is listed at once.
+
+## API
+
+The package exports its functions and types from `src/index.ts`:
+
+- `runCapture(options)` — validate, capture and check a project, returning the exit code and messages.
+- `loadConfig(file, root)` — read and validate a `capture.yaml`; throws an error whose message lists every problem.
+- `validateConfig(raw, root)` — validate an already-parsed config object.
+- `checkOutputSafety(config, appFile, root)` — the safe-output rule of SPEC section 8.3.
+- `checkCaptures(options)` — the screenshot checks and `index.json` writer.
+- Types: `CaptureConfig`, `ConfigProblem`, `ScreenConfig`, `JourneyConfig`, `DeviceConfig`, `Step`, `Target`, and the rest
+  of `src/lib/config.ts`.
+
+## Development
+
+```bash
+pnpm nx test capture
+pnpm nx typecheck capture
+pnpm nx run capture:schemas
+```
