@@ -266,8 +266,8 @@ process and fails. It must do the stopping itself: a failed `expect` leaves `flu
 
 | Done | Task | Model |
 |---|---|---|
-| [ ] | **gentlemans-stack:** *if Phase 0 chose frames:* `src/lib/video/frames.ts` joins a numbered PNG folder at a fixed rate into the same intermediate file the recorders make, and fails on gaps or blank frames. *If it chose window recording:* let the `harness` driver start a project command that opens the real window, and film it with `mac-recorder.ts`. | claude-agent/sonnet |
-| [ ] | **nearsocket:** journeys in `capture_harness.rs`: *frames:* step the clock by 1/30 s and save each frame, with a visible pointer or press mark on taps. *Window recording:* a `demo` cargo feature that opens the real window on the demo folder and runs the journey, off in every release build. Add the `tour` journey to `capture.yaml`. | claude-agent/sonnet |
+| [x] | **gentlemans-stack:** *if Phase 0 chose frames:* `src/lib/video/frames.ts` joins a numbered PNG folder at a fixed rate into the same intermediate file the recorders make, and fails on gaps or blank frames. *If it chose window recording:* let the `harness` driver start a project command that opens the real window, and film it with `mac-recorder.ts`. | claude-agent/sonnet |
+| [x] | **nearsocket:** journeys in `capture_harness.rs`: *frames:* step the clock by 1/30 s and save each frame, with a visible pointer or press mark on taps. *Window recording:* a `demo` cargo feature that opens the real window on the demo folder and runs the journey, off in every release build. Add the `tour` journey to `capture.yaml`. | claude-agent/sonnet |
 
 ## Phase 7: Ready to publish
 
@@ -414,3 +414,5 @@ process and fails. It must do the stopping itself: a failed `expect` leaves `flu
 | 2026-12-28 | Version 1 is frozen with journeys not yet run by any GPUI harness (Phase 6) and `do` not used by either project. Gaps found later can only add to the format. |
 | 2026-12-28 | The Mac recorder uses `screencapture -v -R<rect>`: it finishes its file on SIGINT. It does not say when it began, so the clip's start is worked out from the file's length. It always draws the pointer, so the recorder moves the pointer out of the window first. Tried on SquadCred's Mac window. |
 | 2026-12-28 | While filming, the Flutter harness sends taps to the hit-tested widgets itself and scrolls with the list's own animation, because the test binding paints a crosshair into the video for every pointer it handles. `scroll` in a journey therefore moves exactly `by`, and `dispatchEvent` cannot be used: on a device it drops events that did not come from the tester. |
+| 2026-12-28 | GPUI journeys are filmed as frames. The frame count is only compared with the plan when a journey has no `waitFor`, which ends as soon as its target shows. In a journey the nearsocket harness scrolls with `by` only. |
+| 2026-12-28 | A harness must move the pointer to a scroll area before comparing pictures: the hover highlight it causes otherwise passes as movement. |

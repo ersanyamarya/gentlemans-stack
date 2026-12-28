@@ -1,6 +1,6 @@
 # `@gentlemans-stack/capture`
 
-Screenshots and journey videos (Flutter only, on iOS simulators and Mac windows) of an app from one `capture.yaml`, on made-up data, checked before they
+Screenshots and journey videos (Flutter on iOS simulators and Mac windows, and a harness that draws offscreen) of an app from one `capture.yaml`, on made-up data, checked before they
 replace the last good output. The contract is [SPEC.md](./SPEC.md).
 
 A Mac demo build that clears its data (`demo.wipesAppData`) uses your own library, so the tool refuses it when its app ID already has data that no capture created. Give the demo build its own app ID.

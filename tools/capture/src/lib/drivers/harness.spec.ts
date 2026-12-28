@@ -1,10 +1,13 @@
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import sharp from "sharp";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { planShotJobs } from "../checks.ts";
 import type { CaptureConfig, DeviceConfig } from "../config/index.ts";
 import { loadConfig } from "../config/index.ts";
+import { planJourneyJobs } from "../video/journeys.ts";
+import type { HarnessRunOptions } from "./harness.ts";
 import { runHarnessDevice } from "./harness.ts";
 
 const PATTERN_1 = /^window: the harness sent a line that is not valid JSON: CAPTURE \{not json/u;
@@ -41,7 +44,14 @@ afterAll(() => {
 
 const runWith = (
 	script: string,
-	overrides: { overallMs?: number; signal?: AbortSignal; command?: string; log?: (line: string) => void } = {}
+	overrides: {
+		journeys?: HarnessRunOptions["journeys"];
+		programs?: HarnessRunOptions["programs"];
+		overallMs?: number;
+		signal?: AbortSignal;
+		command?: string;
+		log?: (line: string) => void;
+	} = {}
 ): ReturnType<typeof runHarnessDevice> => {
 	const config: CaptureConfig = {
 		...baseConfig,
@@ -64,6 +74,8 @@ const runWith = (
 		device: "window",
 		deviceConfig,
 		jobs,
+		...(overrides.journeys === undefined ? {} : { journeys: overrides.journeys }),
+		...(overrides.programs === undefined ? {} : { programs: overrides.programs }),
 		root: example,
 		run: "r1",
 		tempDir,
@@ -223,5 +235,37 @@ process.kill(process.pid, "SIGKILL");
 		const controller = new AbortController();
 		controller.abort();
 		await expect(runWith(honest, { signal: controller.signal })).rejects.toMatchObject({ name: "AbortError" });
+	});
+});
+
+describe("runHarnessDevice with a journey", () => {
+	it("gives the harness a folder for frames and returns them as a recording", async () => {
+		const journeys = [
+			{
+				name: "tour",
+				outputs: [{ device: "window", profile: "web-clip", theme: "light" }],
+				steps: [{ open: "home" }, { waitFor: { id: "x" } }],
+			},
+		] as unknown as CaptureConfig["journeys"];
+		// Any PNG with more than one colour will do.
+		const frame = await sharp({ create: { background: "#fff", channels: 4, height: 4, width: 4 } })
+			.composite([{ input: { create: { background: "#000", channels: 4, height: 4, width: 2 } }, left: 0, top: 0 }])
+			.png()
+			.toBuffer();
+		const script = fakeHarness(`
+for (const job of plan.jobs) {
+	if (job.type === "shot") { emit({ type: "shot", job: job.id }); continue; }
+	emit({ type: "journey-start", job: job.id });
+	for (const name of ["000000.png", "000001.png"]) fs.writeFileSync(job.framesDir + "/" + name, Buffer.from("${frame.toString("base64")}", "base64"));
+	emit({ type: "journey-end", job: job.id, frames: 2 });
+}
+emit({ type: "done", jobs: plan.jobs.length });
+`);
+		const result = await runWith(script, {
+			journeys: planJourneyJobs(journeys, baseConfig.devices, {}),
+			programs: () => ({ status: 0, stderr: "", stdout: "" }),
+		});
+
+		expect(result.recordings?.map(({ job, recording }) => [job.name, recording.seconds])).toEqual([["tour", 2 / 30]]);
 	});
 });

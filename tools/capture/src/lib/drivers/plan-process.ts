@@ -27,6 +27,8 @@ export type PlanProcessOptions = {
 };
 
 export type PlanProcessResult = {
+	/** The frame count each journey that filmed itself reported, by job ID. */
+	frames: Map<string, number>;
 	/** When each shot's picture was taken, by job ID. */
 	takenAt: Map<string, string>;
 };
@@ -100,6 +102,7 @@ export const runPlanProcess = async (options: PlanProcessOptions): Promise<PlanP
 	let exitTimer: NodeJS.Timeout | undefined;
 	let exceptionTimer: NodeJS.Timeout | undefined;
 	const takenAt = new Map<string, string>();
+	const frames = new Map<string, number>();
 	/** Host grabs still running; the device is finished only after they are all written. */
 	const grabs: Promise<void>[] = [];
 
@@ -307,11 +310,18 @@ export const runPlanProcess = async (options: PlanProcessOptions): Promise<PlanP
 			}
 			armForJob(expectedJob, 0, false);
 		} else {
-			const expectedFrames =
-				expectedJob.type === "journey" && expectedJob.framesDir !== undefined ? journeyFrames(expectedJob.steps) : undefined;
+			// A `waitFor` ends when its target shows, so only the harness knows how long a journey with one is.
+			const fixedLength =
+				expectedJob.type === "journey" &&
+				expectedJob.framesDir !== undefined &&
+				!expectedJob.steps.some((step) => "waitFor" in step);
+			const expectedFrames = fixedLength ? journeyFrames(expectedJob.steps) : undefined;
 			if (expectedFrames !== undefined && event.frames !== undefined && event.frames !== expectedFrames) {
 				failMessage(`${device}: expected journey-end for ${expectedJob.name} with ${expectedFrames} frames, got ${event.frames}`);
 				return;
+			}
+			if (event.frames !== undefined) {
+				frames.set(expectedJob.id, event.frames);
 			}
 			if (expectedJob.type === "journey" && options.film !== undefined) {
 				grabs.push(
@@ -399,7 +409,7 @@ export const runPlanProcess = async (options: PlanProcessOptions): Promise<PlanP
 		}
 		settled = true;
 		clearTimers();
-		resolveResult({ takenAt });
+		resolveResult({ frames, takenAt });
 	});
 
 	try {

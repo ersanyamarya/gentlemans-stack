@@ -3,11 +3,15 @@ import path from "node:path";
 import type { CheckShot, ShotJobPlan } from "../checks.ts";
 import type { CaptureConfig, DeviceConfig } from "../config/index.ts";
 import { mergeEnv } from "../demo-services.ts";
+import type { ProgramRunner } from "../devices/program.ts";
+import { runProgram } from "../devices/program.ts";
 import type { CapturePlan } from "../protocol.ts";
 import { PROTOCOL_VERSION, writePlan } from "../protocol.ts";
 import type { Stream } from "../run-command.ts";
 import { startCommand } from "../run-command.ts";
-import { buildPlanJobs, cleanPlanJobs } from "./plan-jobs.ts";
+import { joinFrames } from "../video/frames.ts";
+import type { JourneyJobPlan, JourneyRecording } from "../video/journeys.ts";
+import { buildJourneyJobs, buildPlanJobs, cleanPlanJobs } from "./plan-jobs.ts";
 import { JOURNEY_FPS, runPlanProcess, STOP_GRACE_MS } from "./plan-process.ts";
 
 export type HarnessRunOptions = {
@@ -18,8 +22,14 @@ export type HarnessRunOptions = {
 	device: string;
 	deviceConfig: DeviceConfig;
 	jobs: readonly ShotJobPlan[];
+	/** The journeys of this device; the harness films them as frames. */
+	journeys?: readonly JourneyJobPlan[];
 	log?: (line: string, stream: Stream) => void;
 	onCleanupProblem?: (message: string) => void;
+	/** Runs ffmpeg; tests put a stand-in here. */
+	programs?: ProgramRunner;
+	/** Where frames and the files joined from them go; needed with `journeys`. */
+	rawDir?: string;
 	root: string;
 	run: string;
 	signal?: AbortSignal;
@@ -29,6 +39,7 @@ export type HarnessRunOptions = {
 
 export type HarnessDeviceResult = {
 	protocol: typeof PROTOCOL_VERSION;
+	recordings?: JourneyRecording[];
 	shots: CheckShot[];
 };
 
@@ -41,6 +52,14 @@ export const runHarnessDevice = async (options: HarnessRunOptions): Promise<Harn
 	}
 
 	const planJobsWithShots = buildPlanJobs(jobs, config.timeouts.step);
+	const rawDir = path.resolve(options.rawDir ?? path.join(tempDir, "raw"));
+	const journeyJobs = buildJourneyJobs(options.journeys ?? [], config.timeouts.step).map((job) => ({
+		...job,
+		framesDir: path.join(rawDir, `${device}-${job.id}`),
+	}));
+	for (const job of journeyJobs) {
+		fs.mkdirSync(job.framesDir, { recursive: true });
+	}
 	const outDir = path.resolve(capturesDir, device);
 	const stateDir = path.resolve(tempDir, "state", device);
 	fs.mkdirSync(stateDir, { recursive: true });
@@ -55,7 +74,7 @@ export const runHarnessDevice = async (options: HarnessRunOptions): Promise<Harn
 		},
 		film: { by: "harness", fps: JOURNEY_FPS, leadMs: 0, tailMs: 0 },
 		holdMs: 0,
-		jobs: cleanPlanJobs(planJobsWithShots),
+		jobs: cleanPlanJobs(planJobsWithShots, journeyJobs),
 		outDir,
 		protocol: PROTOCOL_VERSION,
 		run,
@@ -71,7 +90,7 @@ export const runHarnessDevice = async (options: HarnessRunOptions): Promise<Harn
 		DEMO: "true",
 	});
 
-	const { takenAt } = await runPlanProcess({
+	const { frames, takenAt } = await runPlanProcess({
 		config,
 		device,
 		...(options.log === undefined ? {} : { log: options.log }),
@@ -90,7 +109,24 @@ export const runHarnessDevice = async (options: HarnessRunOptions): Promise<Harn
 			}),
 	});
 
+	const recordings: JourneyRecording[] = [];
+	for (const { framesDir, id, name, recorded, theme } of journeyJobs) {
+		recordings.push({
+			job: recorded,
+			// biome-ignore lint/performance/noAwaitInLoops: one journey at a time, ffmpeg already uses every core
+			recording: await joinFrames({
+				dir: framesDir,
+				file: `${framesDir}.mp4`,
+				fps: JOURNEY_FPS,
+				label: `${device}/${theme}/${name}`,
+				programs: options.programs ?? runProgram,
+				reported: frames.get(id),
+			}),
+		});
+	}
+
 	return {
+		recordings,
 		protocol: PROTOCOL_VERSION,
 		shots: planJobsWithShots.map((job) => ({
 			device,

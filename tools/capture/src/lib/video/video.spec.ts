@@ -6,6 +6,7 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import type { ProgramRunner } from "../devices/program.ts";
 import { buildJourneyJobs, buildPlanJobs, cleanPlanJobs } from "../drivers/plan-jobs.ts";
 import { encodeArgs, encodeVideo } from "./encode.ts";
+import { joinFrames } from "./frames.ts";
 import { makeVideos, planJourneyJobs } from "./journeys.ts";
 import { createMacRecorder } from "./mac-recorder.ts";
 import { outputSeconds, outputSize, videoProfile } from "./profiles.ts";
@@ -284,5 +285,49 @@ describe("Mac recorder", () => {
 		const recorder = createMacRecorder({ leadMs: 0, processName: "App", size: [1, 1] });
 		await expect(recorder.end("x")).rejects.toThrow("x: no recording was running");
 		await expect(recorder.stop()).resolves.toBeUndefined();
+	});
+});
+
+describe("frames", () => {
+	const write = (frames: Record<string, Buffer>): string => {
+		const folder = path.join(dir, "frames");
+		fs.mkdirSync(folder, { recursive: true });
+		for (const [name, frame] of Object.entries(frames)) {
+			fs.writeFileSync(path.join(folder, name), frame);
+		}
+		return folder;
+	};
+	const join = (folder: string, reported: number | undefined, status = 0) =>
+		joinFrames({
+			dir: folder,
+			file: path.join(dir, "out", "j1.mp4"),
+			fps: 30,
+			label: "window/light/tour",
+			programs: () => ({ status, stderr: "bad input", stdout: "" }),
+			reported,
+		});
+
+	it("joins numbered frames into a recording of their length", async () => {
+		const made = await join(write({ "000000.png": light, "000001.png": dark, "000002.png": light }), 3);
+		expect(made).toEqual({ file: path.join(dir, "out", "j1.mp4"), seconds: 0.1, startSeconds: 0 });
+	});
+
+	it("fails without frames, or when the count differs from the harness's", async () => {
+		await expect(join(path.join(dir, "none"), 1)).rejects.toThrow("window/light/tour: the harness saved no frames");
+		await expect(join(write({ "000000.png": light }), 2)).rejects.toThrow("reported 2 frames and saved 1");
+		await expect(join(write({}), undefined)).rejects.toThrow("reported no frames and saved 1");
+	});
+
+	it("fails on a gap, a blank frame, a different size or a failed join", async () => {
+		await expect(join(write({ "000000.png": light, "000002.png": dark }), 2)).rejects.toThrow("frame 000001.png is missing");
+		fs.rmSync(path.join(dir, "frames"), { recursive: true });
+		const blank = await sharp({ create: { background: "#000000", channels: 4, height: 20, width: 20 } })
+			.png()
+			.toBuffer();
+		await expect(join(write({ "000000.png": light, "000001.png": blank }), 2)).rejects.toThrow("frame 000001.png is blank");
+		const small = await sharp(light).extract({ height: 10, left: 0, top: 0, width: 20 }).png().toBuffer();
+		await expect(join(write({ "000001.png": small }), 2)).rejects.toThrow("000001.png is 20x10, the first is 20x20");
+		fs.rmSync(path.join(dir, "frames"), { recursive: true });
+		await expect(join(write({ "000000.png": light }), 1, 1)).rejects.toThrow("ffmpeg failed: bad input");
 	});
 });

@@ -154,11 +154,11 @@ describe("cli commands", () => {
 		expect(text).toContain(path.join("out", "videos", "tour", "deep.gif"));
 	});
 
-	it("reports the journeys that this version cannot run, from check", async () => {
+	it("accepts journeys from a harness that draws offscreen, from check", async () => {
 		const root = projectWithJourney("check-journey");
 		const { err, io } = collect();
-		expect(await runCli(["check", "--root", root], io)).toBe(2);
-		expect(err.join("")).toContain("journeys are only filmed on iOS simulators and Mac windows");
+		await runCli(["check", "--root", root], io);
+		expect(err.join("")).not.toContain("journeys are only filmed");
 	});
 
 	it("stops a run when Ctrl-C is pressed, and reports exit code 130", async () => {
