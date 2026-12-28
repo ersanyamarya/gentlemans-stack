@@ -561,6 +561,16 @@ export const checkCaptures = async (options: CheckCapturesOptions): Promise<Chec
 	return { failures, index };
 };
 
+/** SPEC 7.3 for a recording: a blank frame, or sampled frames that are all one picture. */
+export const isStillOrBlank = async (files: readonly string[]): Promise<"blank" | "still" | undefined> => {
+	const images = await Promise.all(files.map((file) => readPng(file)));
+	const [first, ...rest] = images;
+	if (!first || images.some((image) => image === null || isBlank(image, 0))) {
+		return "blank";
+	}
+	return rest.every((image) => image !== null && samePicture(first, image, 0)) ? "still" : undefined;
+};
+
 /** Read an existing `captures/index.json`; returns null when missing or not readable. */
 export const readIndex = (capturesDir: string): CaptureIndex | null => {
 	const file = path.join(capturesDir, "index.json");

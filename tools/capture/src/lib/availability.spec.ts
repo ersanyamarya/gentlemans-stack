@@ -29,12 +29,15 @@ describe("checkAvailable", () => {
 			...config,
 			devices: { ...config.devices, phone: { kind: "android-emulator" } as never },
 			driver: "vhs",
-			journeys: [{ name: "tour" } as never],
+			journeys: [{ name: "tour", outputs: [] } as never],
 		});
 		expect(problems).toEqual([
 			{ message: `driver "vhs" is not available in capture ${TOOL_VERSION}`, path: "driver" },
 			{ message: `device kind "android-emulator" is not available in capture ${TOOL_VERSION}`, path: "devices.phone.kind" },
-			{ message: `journeys are not available in capture ${TOOL_VERSION}`, path: "journeys" },
+			{
+				message: `journeys are only filmed on iOS simulators and Mac windows by driver "flutter" in capture ${TOOL_VERSION}`,
+				path: "journeys[0]",
+			},
 		]);
 	});
 });

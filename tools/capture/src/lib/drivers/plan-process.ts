@@ -1,6 +1,6 @@
 import type { CaptureConfig } from "../config/index.ts";
 import { abortError } from "../demo-services.ts";
-import type { CapturePlan, PlanJob, PlanStep, ProtocolEvent, ShotJob } from "../protocol.ts";
+import type { CapturePlan, JourneyJob, PlanJob, PlanStep, ProtocolEvent, ShotJob } from "../protocol.ts";
 import { parseProtocolLine } from "../protocol.ts";
 import type { RunningCommand, Stream } from "../run-command.ts";
 import { describeExit } from "../run-command.ts";
@@ -10,6 +10,8 @@ export type PlanProcessOptions = {
 	device: string;
 	/** Called for each `shot` event, before the next job. A host grab runs here; its failure stops the device. */
 	onShot?: (job: ShotJob) => Promise<void>;
+	/** The host's recorder: started at `journey-start`, ended at `journey-end`. A failure of either stops the device. */
+	film?: { end: (job: JourneyJob) => Promise<void>; start: (job: JourneyJob) => void };
 	log?: (line: string, stream: Stream) => void;
 	onCleanupProblem?: (message: string) => void;
 	/**
@@ -295,6 +297,14 @@ export const runPlanProcess = async (options: PlanProcessOptions): Promise<PlanP
 			advanceJob();
 		} else if (event.type === "journey-start") {
 			journeyStarted = true;
+			if (expectedJob.type === "journey") {
+				try {
+					options.film?.start(expectedJob);
+				} catch (error) {
+					failMessage(error instanceof Error ? error.message : String(error));
+					return;
+				}
+			}
 			armForJob(expectedJob, 0, false);
 		} else {
 			const expectedFrames =
@@ -302,6 +312,13 @@ export const runPlanProcess = async (options: PlanProcessOptions): Promise<PlanP
 			if (expectedFrames !== undefined && event.frames !== undefined && event.frames !== expectedFrames) {
 				failMessage(`${device}: expected journey-end for ${expectedJob.name} with ${expectedFrames} frames, got ${event.frames}`);
 				return;
+			}
+			if (expectedJob.type === "journey" && options.film !== undefined) {
+				grabs.push(
+					options.film.end(expectedJob).catch((error: unknown) => {
+						failMessage(error instanceof Error ? error.message : String(error));
+					})
+				);
 			}
 			advanceJob();
 		}

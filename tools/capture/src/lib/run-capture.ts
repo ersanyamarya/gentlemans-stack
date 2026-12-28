@@ -10,6 +10,7 @@ import { formatProblems, loadConfig } from "./config/index.ts";
 import type { RunningServices } from "./demo-services.ts";
 import { abortError, mergeEnv, startDemoServices } from "./demo-services.ts";
 import { guardMacData } from "./devices/mac-app-data.ts";
+import { runProgram } from "./devices/program.ts";
 import { runFlutterDevice } from "./drivers/flutter.ts";
 import type { FlutterTarget } from "./drivers/flutter-targets.ts";
 import { preflightFlutter } from "./drivers/flutter-targets.ts";
@@ -17,6 +18,8 @@ import { runHarnessDevice } from "./drivers/harness.ts";
 import { findProjectRoot, resolveCaptureFile } from "./project.ts";
 import { PROTOCOL_VERSION } from "./protocol.ts";
 import { TOOL_VERSION } from "./version.ts";
+import type { JourneyJobPlan, JourneyRecording } from "./video/journeys.ts";
+import { makeVideos, planJourneyJobs } from "./video/journeys.ts";
 
 export type RunCaptureOptions = {
 	app?: string;
@@ -54,6 +57,7 @@ type PreparedRun = {
 	filtered: boolean;
 	options: RunCaptureOptions;
 	outputDir: string;
+	plannedJourneys: JourneyJobPlan[];
 	plannedShots: ShotJobPlan[];
 	root: string;
 	startedAt: string;
@@ -329,7 +333,12 @@ const prepareRun = (options: RunCaptureOptions): { failure: CaptureResult } | { 
 		...(onlyFilter === undefined ? {} : { only: onlyFilter }),
 		...(themesFilter === undefined ? {} : { themes: themesFilter }),
 	});
-	if (plannedShots.length === 0) {
+	const plannedJourneys = planJourneyJobs(config.journeys, config.devices, {
+		...(devicesFilter === undefined ? {} : { devices: devicesFilter }),
+		...(onlyFilter === undefined ? {} : { only: onlyFilter }),
+		...(themesFilter === undefined ? {} : { themes: themesFilter }),
+	});
+	if (plannedShots.length === 0 && plannedJourneys.length === 0) {
 		return { failure: { ...base, errors: ["Nothing to capture: no screen or journey matches these filters."], exitCode: 2 } };
 	}
 	return {
@@ -342,6 +351,7 @@ const prepareRun = (options: RunCaptureOptions): { failure: CaptureResult } | { 
 			...(onlyFilter === undefined ? {} : { onlyFilter }),
 			options,
 			outputDir: path.resolve(root, config.output),
+			plannedJourneys,
 			plannedShots,
 			root,
 			startedAt: new Date().toISOString(),
@@ -351,7 +361,18 @@ const prepareRun = (options: RunCaptureOptions): { failure: CaptureResult } | { 
 };
 
 /** What the devices produced: the pictures to check, and the protocol the drivers spoke (0 for the old Flutter harness). */
-type DevicesOutcome = { protocol: 0 | typeof PROTOCOL_VERSION; shots: CheckShot[] };
+type DevicesOutcome = { protocol: 0 | typeof PROTOCOL_VERSION; recordings: JourneyRecording[]; shots: CheckShot[] };
+
+/** The devices with a screenshot or a recording to make, with their screenshot jobs. */
+const deviceGroups = (run: PreparedRun): Array<{ device: string; jobs: ShotJobPlan[] }> => {
+	const groups = groupByDevice(run.plannedShots);
+	for (const { device } of run.plannedJourneys) {
+		if (!groups.some((group) => group.device === device)) {
+			groups.push({ device, jobs: [] });
+		}
+	}
+	return groups;
+};
 
 /** The devices run one after another on purpose: they share the build folder. */
 const captureDevices = async (
@@ -363,9 +384,10 @@ const captureDevices = async (
 	targets: ReadonlyMap<string, FlutterTarget>
 	// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: one loop over the devices, with the driver choice and the outcome per device in order
 ): Promise<DevicesOutcome> => {
+	const recordings: JourneyRecording[] = [];
 	const shots: CheckShot[] = [];
 	let protocol: 0 | typeof PROTOCOL_VERSION = PROTOCOL_VERSION;
-	for (const group of groupByDevice(run.plannedShots)) {
+	for (const group of deviceGroups(run)) {
 		throwIfAborted(run.options.signal);
 		const deviceConfig = run.config.devices[group.device];
 		if (deviceConfig === undefined) {
@@ -385,8 +407,10 @@ const captureDevices = async (
 					deviceConfig,
 					filtered: run.filtered,
 					jobs: group.jobs,
+					journeys: run.plannedJourneys.filter((job) => job.device === group.device),
 					...(onLine === undefined ? {} : { log: onLine }),
 					onCleanupProblem,
+					rawDir: path.join(tempRoot, "raw"),
 					run: runId,
 					...(signal === undefined ? {} : { signal }),
 					target: targets.get(group.device) as FlutterTarget,
@@ -406,11 +430,14 @@ const captureDevices = async (
 					tempDir: systemTemp,
 				}));
 		shots.push(...result.shots);
+		if ("recordings" in result) {
+			recordings.push(...(result.recordings ?? []));
+		}
 		if (result.protocol === 0) {
 			protocol = 0;
 		}
 	}
-	return { protocol, shots };
+	return { protocol, recordings, shots };
 };
 
 /** Refuses, before anything starts, a Mac demo build that would clear data a capture did not create (SPEC 6). */
@@ -444,7 +471,7 @@ const runDemo = async (
 	systemTemp: string,
 	runId: string
 ): Promise<DevicesOutcome> => {
-	const groups = groupByDevice(run.plannedShots).flatMap((group) => {
+	const groups = deviceGroups(run).flatMap((group) => {
 		const deviceConfig = run.config.devices[group.device];
 		return deviceConfig === undefined ? [] : [{ device: group.device, deviceConfig }];
 	});
@@ -493,6 +520,18 @@ const finishRun = async (
 	const newShotFiles = new Set(run.plannedShots.map((shot) => shot.file));
 	const preservedCaptures = preserveCaptures(oldCapturesDir, capturesTemp, run.filtered, oldIndex, newShotFiles);
 	preserveVideos(oldVideosDir, videosTemp, run.filtered, oldIndex);
+	const videos = await makeVideos({
+		config: run.config,
+		...(run.options.log === undefined ? {} : { log: (line: string) => run.options.log?.(line) }),
+		programs: runProgram,
+		recordings: outcome.recordings,
+		sampleDir: path.join(tempRoot, "samples"),
+		videosDir: videosTemp,
+	});
+	// A filtered run keeps the entries of the videos it did not make again.
+	const keptVideos = run.filtered
+		? (oldIndex?.videos ?? []).filter((old) => !videos.records.some((made) => made.file === old.file))
+		: [];
 	const checked = await checkCaptures({
 		app: run.config.app,
 		capturesDir: capturesTemp,
@@ -506,14 +545,25 @@ const finishRun = async (
 		shots: outcome.shots,
 		startedAt: run.startedAt,
 		tool: TOOL_VERSION,
+		videos: [...keptVideos, ...videos.records],
 	});
 	throwIfAborted(run.options.signal);
 	// The rejected pictures are the only evidence of what went wrong, and the temporary folder is removed after the run.
 	const rejectedDir = path.join(run.outputDir, "rejected");
 	fs.rmSync(rejectedDir, { force: true, recursive: true });
-	if (checked.failures.length > 0) {
+	const failures = [...videos.failures, ...checked.failures];
+	if (failures.length > 0) {
 		fs.renameSync(capturesTemp, rejectedDir);
-		const errors = [...checked.failures, `The rejected pictures are in ${rejectedDir}`];
+		// With the recordings, so that a video that failed can be looked at.
+		for (const [folder, name] of [
+			[videosTemp, "videos"],
+			[path.join(tempRoot, "raw"), "raw"],
+		] as const) {
+			if (fs.existsSync(folder)) {
+				fs.renameSync(folder, path.join(rejectedDir, name));
+			}
+		}
+		const errors = [...failures, `The rejected pictures are in ${rejectedDir}`];
 		return { ...run.base, errors, exitCode: 1, index: checked.index, root: run.root, startedAt: run.startedAt };
 	}
 	const capturesBackup = path.join(tempRoot, "old-captures");

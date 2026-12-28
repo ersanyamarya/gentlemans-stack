@@ -53,7 +53,7 @@ export const checkProfileLoops = (ctx: Context, profiles: Readonly<Record<string
 };
 
 /** The first `app-store-` preset that the profile's `extends` chain reaches, or undefined when there is none. */
-const storePresetOf = (profile: ProfileConfig, profiles: Readonly<Record<string, ProfileConfig>>): string | undefined => {
+export const storePresetOf = (profile: ProfileConfig, profiles: Readonly<Record<string, ProfileConfig>>): string | undefined => {
 	const seen = new Set<string>();
 	let current: string | undefined = profile.extends;
 	while (current !== undefined && !seen.has(current)) {
@@ -67,7 +67,7 @@ const storePresetOf = (profile: ProfileConfig, profiles: Readonly<Record<string,
 };
 
 /** The whole chain merged, root first, so the nearest value wins. Undefined when a name is unknown. */
-const resolvedProfile = (name: string, profiles: Readonly<Record<string, ProfileConfig>>): ProfileConfig | undefined => {
+export const resolvedProfile = (name: string, profiles: Readonly<Record<string, ProfileConfig>>): ProfileConfig | undefined => {
 	const chain: Partial<ProfileConfig>[] = [];
 	const seen = new Set<string>();
 	let current: string | undefined = name;

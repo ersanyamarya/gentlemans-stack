@@ -1,6 +1,6 @@
 # `@gentlemans-stack/capture`
 
-Screenshots (and, from Phase 5, journey videos) of an app from one `capture.yaml`, on made-up data, checked before they
+Screenshots and journey videos (Flutter only, on iOS simulators and Mac windows) of an app from one `capture.yaml`, on made-up data, checked before they
 replace the last good output. The contract is [SPEC.md](./SPEC.md).
 
 A Mac demo build that clears its data (`demo.wipesAppData`) uses your own library, so the tool refuses it when its app ID already has data that no capture created. Give the demo build its own app ID.
@@ -8,6 +8,8 @@ A Mac demo build that clears its data (`demo.wipesAppData`) uses your own librar
 A Mac capture brings the app to the front every second while it runs, because a hidden window can stop drawing. Leave the Mac alone until it finishes.
 
 After each Flutter device the tool rewrites the Xcode build settings without the demo defines. A run whose checks fail keeps its pictures in `<output>/rejected/`.
+
+Journey videos need `ffmpeg` and `ffprobe`. Filming a Mac window also needs Screen Recording permission for your terminal.
 
 ## Usage
 

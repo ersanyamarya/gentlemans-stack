@@ -1,6 +1,7 @@
 import type { ShotJobPlan } from "../checks.ts";
-import type { PlanJob, ShotJob } from "../protocol.ts";
+import type { JourneyJob, PlanJob, ShotJob } from "../protocol.ts";
 import { planStep } from "../protocol.ts";
+import type { JourneyJobPlan } from "../video/journeys.ts";
 
 /** Light and dark pictures wait this long after `open` before their steps (SPEC 6.2, `settleMs`). */
 export const SETTLE_MS = 1000;
@@ -20,6 +21,33 @@ export const buildPlanJobs = (jobs: readonly ShotJobPlan[], stepTimeoutMs: numbe
 		waitMs: job.screen.waitMs,
 	}));
 
-/** The jobs as they go into the plan file: the checking data stays out of it. */
-export const cleanPlanJobs = (jobs: Array<ShotJob & { shot: ShotJobPlan }>): PlanJob[] =>
-	jobs.map(({ shot: _shot, ...job }) => job);
+/** A journey's first step is its `open`, which runs before the filming starts (SPEC 3.8). */
+export const buildJourneyJobs = (
+	jobs: readonly JourneyJobPlan[],
+	stepTimeoutMs: number
+): Array<JourneyJob & { recorded: JourneyJobPlan }> =>
+	jobs.map((job, index) => {
+		const [first, ...steps] = job.journey.steps;
+		return {
+			id: `j${index + 1}`,
+			name: job.name,
+			open: first !== undefined && "open" in first ? first.open : "",
+			recorded: job,
+			settleMs: SETTLE_MS,
+			steps: steps.map((step) => planStep(step, stepTimeoutMs)),
+			theme: job.theme,
+			type: "journey",
+		};
+	});
+
+/** Plan order (SPEC 6.2): light screens, light journeys, dark screens, dark journeys, without the checking data. */
+export const cleanPlanJobs = (
+	shots: Array<ShotJob & { shot: ShotJobPlan }>,
+	journeys: Array<JourneyJob & { recorded: JourneyJobPlan }> = []
+): PlanJob[] => {
+	const jobs: PlanJob[] = [
+		...shots.map(({ shot: _shot, ...job }) => job),
+		...journeys.map(({ recorded: _recorded, ...job }) => job),
+	];
+	return ["light", "dark"].flatMap((theme) => jobs.filter((job) => job.theme === theme));
+};

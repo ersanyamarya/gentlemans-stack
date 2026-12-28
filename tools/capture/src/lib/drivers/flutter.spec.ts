@@ -7,6 +7,7 @@ import { planShotJobs } from "../checks.ts";
 import type { CaptureConfig, DeviceConfig } from "../config/index.ts";
 import { loadConfig } from "../config/index.ts";
 import type { ProgramResult, ProgramRunner } from "../devices/program.ts";
+import { planJourneyJobs } from "../video/journeys.ts";
 import type { FlutterDeviceOptions } from "./flutter.ts";
 import { runFlutterDevice } from "./flutter.ts";
 import { oldPlanScreens } from "./flutter-old.ts";
@@ -41,7 +42,15 @@ if (mode === "banner") {
     emit(plan.run, { code: "target-not-found", job: plan.jobs[0].id, message: 'no element with id "nav" within 10000 ms', step: 0, type: "error" });
     process.exit(1);
   }
+  const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
   for (const job of plan.jobs) {
+    if (job.type === "journey") {
+      emit(plan.run, { job: job.id, type: "journey-start" });
+      await pause(1500);
+      emit(plan.run, { job: job.id, type: "journey-end" });
+      await pause(200);
+      continue;
+    }
     if (plan.shotBy === "harness") write(job.file);
     emit(plan.run, { job: job.id, type: "shot" });
   }
@@ -142,6 +151,36 @@ const runDevice = (dir: string, overrides: Partial<FlutterDeviceOptions> = {}) =
 		...overrides,
 	});
 };
+
+describe("runFlutterDevice with a journey", () => {
+	it("records the simulator between journey-start and journey-end", async () => {
+		const journey = `journeys:
+  - name: tour
+    steps: [ { open: / }, { wait: 1000 } ]
+    outputs: [ { device: iphone, profile: web-clip, theme: light } ]
+`;
+		const dir = appWith([HARNESS], `${IPHONE_YAML}${journey}`);
+		const simctl = path.join(dir, "simctl");
+		fs.writeFileSync(
+			simctl,
+			`#!${process.execPath}\nprocess.stderr.write("Recording started\\n");process.on("SIGINT",()=>process.exit(0));setInterval(()=>{},1000);\n`,
+			{ mode: 0o755 }
+		);
+		const config = load(dir);
+
+		const result = await runDevice(dir, {
+			filmLeadMs: 1000,
+			journeys: planJourneyJobs(config.journeys, config.devices, {}),
+			rawDir: path.join(dir, "raw"),
+			recorderCommand: simctl,
+		});
+
+		expect(result.recordings?.map(({ job, recording }) => [job.name, path.basename(recording.file)])).toEqual([
+			["tour", "iphone-j1.mp4"],
+		]);
+		expect(result.recordings?.[0]?.recording.seconds).toBeGreaterThan(0);
+	});
+});
 
 describe("runFlutterDevice with the new harness", () => {
 	it("drives the device with the plan, the app's defines and CAPTURE_DIR, and writes both themes", async () => {

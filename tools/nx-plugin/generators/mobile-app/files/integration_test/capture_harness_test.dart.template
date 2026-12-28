@@ -7,6 +7,7 @@
 // exception leave the test body, because a failed test leaves `flutter drive` waiting.
 import 'dart:convert';
 
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -64,6 +65,8 @@ class _Harness {
   String? _theme;
   String? _jobId;
   int? _step;
+  /// A journey is being filmed: scrolling and typing take the time a person would.
+  bool _filming = false;
   bool _failed = false;
 
   Future<void> run() async {
@@ -118,6 +121,7 @@ class _Harness {
     _jobId = job['id'] as String;
     _step = null;
     final theme = job['theme'] as String;
+    final journey = job['type'] == 'journey';
     if (theme != _theme) {
       await _guard('theme-failed', () => setTheme(tester, theme));
       _theme = theme;
@@ -130,6 +134,15 @@ class _Harness {
       throw _StepError('unknown-open', 'cannot open "$route"');
     }
     await _wait(job['settleMs'] as int);
+    final film = plan['film'] as Map<String, dynamic>;
+    if (journey) {
+      // Every frame the app asks for is drawn, as it would be without a test.
+      binding.framePolicy = LiveTestWidgetsFlutterBindingFramePolicy.fullyLive;
+      _check();
+      _emit({'job': _jobId, 'type': 'journey-start'});
+      await _wait(film['leadMs'] as int);
+      _filming = true;
+    }
 
     final steps = (job['steps'] as List<dynamic>).cast<Map<String, dynamic>>();
     for (var index = 0; index < steps.length; index++) {
@@ -140,6 +153,14 @@ class _Harness {
 
     _step = null;
     _check();
+    if (journey) {
+      _filming = false;
+      _emit({'job': _jobId, 'type': 'journey-end'});
+      await _wait(film['tailMs'] as int);
+      binding.framePolicy = LiveTestWidgetsFlutterBindingFramePolicy.fadePointers;
+      _jobId = null;
+      return;
+    }
     await _wait(job['waitMs'] as int);
     _check();
     if (plan['shotBy'] == 'harness') {
@@ -165,7 +186,11 @@ class _Harness {
           }
         case 'tap':
           final finder = await _find(_Target.from(value as Map<String, dynamic>), stepTimeoutMs, tappable: true);
-          await tester.tap(finder);
+          if (_filming) {
+            await _tapUnmarked(finder);
+          } else {
+            await tester.tap(finder);
+          }
         case 'type':
           await _type(value, stepTimeoutMs);
         case 'press':
@@ -234,16 +259,53 @@ class _Harness {
     final into = raw?['into'];
     if (into is Map<String, dynamic>) {
       final finder = await _find(_Target.from(into), timeoutMs, tappable: true);
-      await tester.enterText(finder, text);
+      if (_filming) {
+        await tester.showKeyboard(finder);
+        await _typeSlowly(text);
+      } else {
+        await tester.enterText(finder, text);
+      }
       return;
     }
     if (FocusManager.instance.primaryFocus == null) {
       throw const _StepError('no-focus', 'nothing is focused to type into');
     }
     try {
-      tester.testTextInput.enterText(text);
+      if (_filming) {
+        await _typeSlowly(text);
+      } else {
+        tester.testTextInput.enterText(text);
+      }
     } catch (_) {
       throw const _StepError('no-focus', 'nothing is focused to type into');
+    }
+  }
+
+  /// A tap the test binding does not paint a crosshair for. The binding's `dispatchEvent` drops events it did not get
+  /// from the tester, so each target under the point is told itself, as `GestureBinding.dispatchEvent` does.
+  Future<void> _tapUnmarked(Finder finder) async {
+    final at = tester.getCenter(finder);
+    final viewId = tester.view.viewId;
+    final hit = HitTestResult();
+    binding.hitTestInView(hit, at, viewId);
+    void send(PointerEvent event) {
+      for (final entry in hit.path) {
+        entry.target.handleEvent(event.transformed(entry.transform), entry);
+      }
+    }
+
+    send(PointerDownEvent(position: at, viewId: viewId));
+    await tester.pump(const Duration(milliseconds: 100));
+    send(PointerUpEvent(position: at, viewId: viewId));
+  }
+
+  /// One character every 60 ms (SPEC 4, Timing).
+  Future<void> _typeSlowly(String text) async {
+    final typed = StringBuffer();
+    for (final character in text.characters) {
+      typed.write(character);
+      tester.testTextInput.enterText(typed.toString());
+      await tester.pump(const Duration(milliseconds: 60));
     }
   }
 
@@ -348,11 +410,24 @@ class _Harness {
     final to = value['to'];
     if (to is Map<String, dynamic>) {
       final item = await _find(_Target.from(to), timeoutMs, tappable: false);
-      await tester.scrollUntilVisible(item, -100, scrollable: scrollable);
+      // In a video the list glides to the target, in the time a scroll step takes.
+      if (_filming) {
+        await Scrollable.ensureVisible(tester.element(item), duration: const Duration(milliseconds: 500), alignment: 0.5);
+        await _wait(500);
+      } else {
+        await tester.scrollUntilVisible(item, -100, scrollable: scrollable);
+      }
       return;
     }
     final by = (value['by'] as int).toDouble();
-    await tester.drag(scrollable, Offset(0, -by));
+    if (_filming) {
+      // The list's own animation, not a drag: a test's finger is painted into the video.
+      final end = (before + by).clamp(position.minScrollExtent, position.maxScrollExtent);
+      position.animateTo(end, duration: const Duration(milliseconds: 500), curve: Curves.easeInOut).ignore();
+      await _wait(600);
+    } else {
+      await tester.drag(scrollable, Offset(0, -by));
+    }
     await tester.pump();
     if ((position.pixels - before).abs() < 0.5) {
       throw const _StepError('step-failed', 'scroll did not move');

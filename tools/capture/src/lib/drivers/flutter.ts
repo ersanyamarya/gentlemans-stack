@@ -9,14 +9,20 @@ import type { CapturePlan } from "../protocol.ts";
 import { PROTOCOL_VERSION } from "../protocol.ts";
 import type { Stream } from "../run-command.ts";
 import { startCommand } from "../run-command.ts";
+import type { JourneyJobPlan, JourneyRecording } from "../video/journeys.ts";
+import { createMacRecorder } from "../video/mac-recorder.ts";
+import { createSimulatorRecorder } from "../video/simulator-recorder.ts";
 import { runOldFlutterDevice } from "./flutter-old.ts";
 import type { FlutterTarget } from "./flutter-targets.ts";
 import { createWindowGrabber, driveArgs, flutterDeviceId, HARNESS_TARGET, OLD_HARNESS_TARGET } from "./flutter-targets.ts";
-import { buildPlanJobs, cleanPlanJobs } from "./plan-jobs.ts";
+import { buildJourneyJobs, buildPlanJobs, cleanPlanJobs } from "./plan-jobs.ts";
 import { JOURNEY_FPS, runPlanProcess, STOP_GRACE_MS } from "./plan-process.ts";
 
 /** SPEC 6.2: on the Mac the host grabs each shot, and the harness keeps still for this long after `shot`. */
 export const HOST_HOLD_MS = 6000;
+/** SPEC 6.2: how long the harness keeps still around a journey that the host films. */
+export const FILM_LEAD_MS = 3000;
+export const FILM_TAIL_MS = 1000;
 
 export type FlutterDeviceOptions = {
 	app: string;
@@ -30,9 +36,16 @@ export type FlutterDeviceOptions = {
 	deviceConfig: DeviceConfig;
 	/** A filtered run (`--device`, `--theme`, `--only`): the old harness cannot run one. */
 	filtered: boolean;
+	/** For tests, which cannot wait the real lead. */
+	filmLeadMs?: number;
 	jobs: readonly ShotJobPlan[];
+	journeys?: readonly JourneyJobPlan[];
 	log?: (line: string, stream: Stream) => void;
 	onCleanupProblem?: (message: string) => void;
+	/** Where the raw recordings go; needed with `journeys`. */
+	rawDir?: string;
+	/** The program that runs `simctl` to record. "xcrun" in a real run; tests put a stand-in here. */
+	recorderCommand?: string;
 	/** Runs osascript and screencapture for a Mac window; the default runs them. */
 	programs?: ProgramRunner;
 	run: string;
@@ -43,7 +56,54 @@ export type FlutterDeviceOptions = {
 export type FlutterDeviceResult = {
 	/** 0 when the app has the old harness (screenshots only), else the protocol version. */
 	protocol: 0 | typeof PROTOCOL_VERSION;
+	recordings?: JourneyRecording[];
 	shots: CheckShot[];
+};
+
+/** The host recorder for the target: the simulator's own, or a rectangle of the screen for a Mac window. */
+const createRecorder = (options: FlutterDeviceOptions) => {
+	const { recorderCommand: command, target } = options;
+	const shared = { ...(command === undefined ? {} : { command }), leadMs: options.filmLeadMs ?? FILM_LEAD_MS };
+	return target.kind === "mac-window"
+		? createMacRecorder({
+				...shared,
+				processName: target.processName,
+				...(options.programs === undefined ? {} : { programs: options.programs }),
+				size: options.deviceConfig.size ?? [1440, 900],
+			})
+		: createSimulatorRecorder({ ...shared, udid: target.udid });
+};
+
+/** The journeys of one simulator: their plan jobs, and the recorder that follows the harness's events. */
+const createFilming = (options: FlutterDeviceOptions) => {
+	const { config, device } = options;
+	const jobs = buildJourneyJobs(options.journeys ?? [], config.timeouts.step);
+	const recorder = jobs.length > 0 ? createRecorder(options) : undefined;
+	const recordings: JourneyRecording[] = [];
+	const rawDir = options.rawDir ?? "";
+	return {
+		film:
+			recorder === undefined
+				? undefined
+				: {
+						end: async (job: { id: string; name: string; theme: string }): Promise<void> => {
+							const recorded = jobs.find((candidate) => candidate.id === job.id)?.recorded;
+							const recording = await recorder.end(`${device}/${job.theme}/${job.name}`);
+							if (recorded !== undefined) {
+								recordings.push({ job: recorded, recording });
+							}
+						},
+						start: (job: { id: string }): void => {
+							fs.mkdirSync(rawDir, { recursive: true });
+							recorder.start(path.join(rawDir, `${device}-${job.id}.mp4`));
+						},
+					},
+		jobs,
+		recordings,
+		stop: async (): Promise<void> => {
+			await recorder?.stop();
+		},
+	};
 };
 
 /** Runs the new harness for one device: one `flutter drive` process that answers with protocol events. */
@@ -62,6 +122,7 @@ const driveFlutterDevice = async (options: FlutterDeviceOptions): Promise<Flutte
 	const outDir = path.resolve(options.capturesDir, device);
 	fs.mkdirSync(outDir, { recursive: true });
 	const planJobs = buildPlanJobs(jobs, config.timeouts.step);
+	const filming = createFilming(options);
 	const plan: CapturePlan = {
 		app: config.app,
 		device: {
@@ -70,9 +131,9 @@ const driveFlutterDevice = async (options: FlutterDeviceOptions): Promise<Flutte
 			...(deviceConfig.scale === undefined ? {} : { scale: deviceConfig.scale }),
 			...(deviceConfig.size === undefined ? {} : { size: deviceConfig.size }),
 		},
-		film: { by: "harness", fps: JOURNEY_FPS, leadMs: 0, tailMs: 0 },
+		film: { by: "host", fps: JOURNEY_FPS, leadMs: FILM_LEAD_MS, tailMs: FILM_TAIL_MS },
 		holdMs: isHost ? HOST_HOLD_MS : 0,
-		jobs: cleanPlanJobs(planJobs),
+		jobs: cleanPlanJobs(planJobs, filming.jobs),
 		outDir,
 		protocol: PROTOCOL_VERSION,
 		run: options.run,
@@ -100,6 +161,7 @@ const driveFlutterDevice = async (options: FlutterDeviceOptions): Promise<Flutte
 	const release = target.kind === "mac-window" ? keepInFront(target.processName, options.programs) : undefined;
 	const { takenAt } = await runPlanProcess({
 		config,
+		...(filming.film === undefined ? {} : { film: filming.film }),
 		device,
 		exceptionMarker: {
 			message: `${device}: the Flutter test failed; see the output above`,
@@ -120,10 +182,14 @@ const driveFlutterDevice = async (options: FlutterDeviceOptions): Promise<Flutte
 				killGraceMs: STOP_GRACE_MS,
 				onLine,
 			}),
-	}).finally(release);
+	}).finally(async () => {
+		release?.();
+		await filming.stop();
+	});
 
 	return {
 		protocol: PROTOCOL_VERSION,
+		recordings: filming.recordings,
 		shots: planJobs.map((job) => ({
 			device,
 			deviceConfig,
