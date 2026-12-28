@@ -30,7 +30,6 @@ export type PlanProcessResult = {
 };
 
 const FAILURE_GRACE_MS = 2000;
-export const HOLD_AFTER_SHOT_MS = 0;
 const STARTUP_GRACE_MS = 5000;
 const EXIT_AFTER_DONE_MS = 60_000;
 /** SPEC 6.6: how long a stopped process gets before SIGKILL. */
@@ -136,6 +135,10 @@ export const runPlanProcess = async (options: PlanProcessOptions): Promise<PlanP
 		fail(new Error(message));
 	};
 
+	// What the harness printed last, for an exit that nothing else explains.
+	const lastLines: string[] = [];
+	const said = (): string => lastLines.map((line) => `\n  ${line}`).join("");
+
 	const jobName = (jobId: string): string => {
 		const job = plan.jobs.find((candidate) => candidate.id === jobId);
 		return job?.name ?? jobId;
@@ -180,11 +183,11 @@ export const runPlanProcess = async (options: PlanProcessOptions): Promise<PlanP
 		}
 	};
 
-	let carryAfterLast = HOLD_AFTER_SHOT_MS;
+	let carryAfterLast = plan.holdMs;
 
 	const advanceJob = (): void => {
 		const finished = plan.jobs[expectedIndex];
-		carryAfterLast = finished?.type === "journey" && finished.framesDir === undefined ? plan.film.tailMs : HOLD_AFTER_SHOT_MS;
+		carryAfterLast = finished?.type === "journey" && finished.framesDir === undefined ? plan.film.tailMs : plan.holdMs;
 		expectedIndex += 1;
 		journeyStarted = false;
 		const next = plan.jobs[expectedIndex];
@@ -314,6 +317,10 @@ export const runPlanProcess = async (options: PlanProcessOptions): Promise<PlanP
 		}
 		const parsed = parseProtocolLine(line, options.run);
 		if (parsed.kind === "ignore") {
+			lastLines.push(line);
+			if (lastLines.length > 25) {
+				lastLines.shift();
+			}
 			options.log?.(line, stream);
 			return;
 		}
@@ -358,14 +365,14 @@ export const runPlanProcess = async (options: PlanProcessOptions): Promise<PlanP
 			return;
 		}
 		if (!gotDone) {
-			failMessage(`${device}: the harness ended without "done" (${describeExit(exit)})`);
+			failMessage(`${device}: the harness ended without "done" (${describeExit(exit)})${said()}`);
 			return;
 		}
 		if (exit.code !== 0) {
 			failMessage(
 				exit.code === null
-					? `${device}: the harness reported done but exited with signal ${exit.signal ?? "unknown"}`
-					: `${device}: the harness reported done but exited with code ${exit.code}`
+					? `${device}: the harness reported done but exited with signal ${exit.signal ?? "unknown"}${said()}`
+					: `${device}: the harness reported done but exited with code ${exit.code}${said()}`
 			);
 			return;
 		}

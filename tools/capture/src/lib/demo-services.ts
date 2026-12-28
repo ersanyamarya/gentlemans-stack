@@ -204,6 +204,8 @@ const startService = async (service: ServiceConfig, index: number, context: Star
 		resolveReady = resolve;
 	});
 
+	// What it printed last says why it stopped; nothing else shows it unless the caller logs.
+	const lastLines: string[] = [];
 	const running = startCommand({
 		...(service.args === undefined ? {} : { args: service.args }),
 		command: service.command,
@@ -212,6 +214,10 @@ const startService = async (service: ServiceConfig, index: number, context: Star
 		killGraceMs: 10_000,
 		onLine: (line: string, _stream: Stream) => {
 			context.log?.(line, index);
+			lastLines.push(line);
+			if (lastLines.length > 15) {
+				lastLines.shift();
+			}
 			if ("log" in ready && !readyNow && line.includes(ready.log)) {
 				readyNow = true;
 				resolveReady?.();
@@ -224,7 +230,8 @@ const startService = async (service: ServiceConfig, index: number, context: Star
 		if (readyNow || context.stopping.value) {
 			return undefined;
 		}
-		return { kind: "ended", message: `"${service.command}" stopped with ${describeExit(exit)} before it was ready` };
+		const said = lastLines.map((line) => `\n  ${line}`).join("");
+		return { kind: "ended", message: `"${service.command}" stopped with ${describeExit(exit)} before it was ready${said}` };
 	});
 
 	if ("url" in ready) {

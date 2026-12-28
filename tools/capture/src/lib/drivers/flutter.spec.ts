@@ -22,6 +22,10 @@ const STUB = `
 import fs from "node:fs";
 import path from "node:path";
 const args = process.argv.slice(2);
+if (args.includes("--config-only")) {
+  fs.appendFileSync(path.join(process.cwd(), "resets.log"), args.join(" ") + "\\n");
+  process.exit(0);
+}
 const define = (name) => args.find((arg) => arg.startsWith(\`--dart-define=\${name}=\`))?.slice(\`--dart-define=\${name}=\`.length);
 const target = args.find((arg) => arg.startsWith("--target="))?.slice("--target=".length) ?? "";
 fs.writeFileSync(path.join(process.cwd(), "drive-record.json"), JSON.stringify({ args, captureDir: process.env.CAPTURE_DIR, device: args[args.indexOf("-d") + 1], target }));
@@ -239,7 +243,7 @@ describe("the Mac window", () => {
 		const sizes: string[] = [];
 		const programs: ProgramRunner = (command, args) => {
 			calls.push(command);
-			if (command === "osascript" && args[1] === "AppleScript") {
+			if (command === "osascript" && args[1] === "AppleScript" && args[3]?.includes("set size")) {
 				sizes.push(args[3] ?? "");
 			}
 			if (command === "screencapture") {
@@ -260,7 +264,7 @@ describe("the Mac window", () => {
 		expect(sizes).toHaveLength(1);
 		expect(sizes[0]).toContain("set size of window 1 to {1440, 900}");
 		expect(recordOf(dir).device).toBe("macos");
-		expect(planOf(recordOf(dir).args)).toMatchObject({ holdMs: 3000, shotBy: "host" });
+		expect(planOf(recordOf(dir).args)).toMatchObject({ holdMs: 6000, shotBy: "host" });
 		expect(result.shots.map((shot) => shot.shotBy)).toEqual(["host", "host"]);
 		expect(fs.existsSync(path.join(dir, "captures", "macos", "home.png"))).toBe(true);
 		expect(fs.existsSync(path.join(dir, "captures", "macos", "dark", "home.png"))).toBe(true);
@@ -328,5 +332,22 @@ describe("resolveFlutterTarget and preflightFlutter", () => {
 		expect(() => preflightFlutter(devices, "/app", run)).toThrow(
 			"duo and duo-closed use the same simulator. Fold or unfold it, then run them one at a time with --device."
 		);
+	});
+});
+
+describe("the Xcode settings after a run", () => {
+	const resets = (dir: string): string => fs.readFileSync(path.join(dir, "resets.log"), "utf-8").trim();
+
+	it("are written again without the demo defines", async () => {
+		const dir = appWith(["integration_test/capture_harness_test.dart"]);
+		await runDevice(dir);
+		expect(resets(dir)).toBe("build ios --simulator --config-only --debug");
+	});
+
+	it("are written again when the run fails", async () => {
+		process.env.STUB_MODE = "error";
+		const dir = appWith(["integration_test/capture_harness_test.dart"]);
+		await expect(runDevice(dir)).rejects.toThrow("no element with id");
+		expect(resets(dir)).toBe("build ios --simulator --config-only --debug");
 	});
 });

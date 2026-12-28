@@ -8,7 +8,7 @@ import { PROTOCOL_VERSION, writePlan } from "../protocol.ts";
 import type { Stream } from "../run-command.ts";
 import { startCommand } from "../run-command.ts";
 import { buildPlanJobs, cleanPlanJobs } from "./plan-jobs.ts";
-import { HOLD_AFTER_SHOT_MS, JOURNEY_FPS, runPlanProcess, STOP_GRACE_MS } from "./plan-process.ts";
+import { JOURNEY_FPS, runPlanProcess, STOP_GRACE_MS } from "./plan-process.ts";
 
 export type HarnessRunOptions = {
 	app: string;
@@ -54,7 +54,7 @@ export const runHarnessDevice = async (options: HarnessRunOptions): Promise<Harn
 			...(deviceConfig.size === undefined ? {} : { size: deviceConfig.size }),
 		},
 		film: { by: "harness", fps: JOURNEY_FPS, leadMs: 0, tailMs: 0 },
-		holdMs: HOLD_AFTER_SHOT_MS,
+		holdMs: 0,
 		jobs: cleanPlanJobs(planJobsWithShots),
 		outDir,
 		protocol: PROTOCOL_VERSION,

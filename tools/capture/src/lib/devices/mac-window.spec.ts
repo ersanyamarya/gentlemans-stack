@@ -1,5 +1,5 @@
-import { describe, expect, it } from "vitest";
-import { captureWindow, resizeWindow, windowId } from "./mac-window.ts";
+import { describe, expect, it, vi } from "vitest";
+import { captureWindow, keepInFront, resizeWindow, windowId } from "./mac-window.ts";
 import type { ProgramRunner } from "./program.ts";
 
 const ACCESSIBILITY_MESSAGE =
@@ -59,5 +59,22 @@ describe("captureWindow", () => {
 			"spawn ENOENT"
 		);
 		expect(captureWindow(7, "/tmp/x.png", () => ({ status: 1, stderr: "", stdout: "" }))).toBe("screencapture failed");
+	});
+});
+
+describe("keeping the app in front", () => {
+	it("activates it on every tick until released", () => {
+		vi.useFakeTimers();
+		const calls: string[] = [];
+		const release = keepInFront("My App", (_command, args) => {
+			calls.push(args.at(-1) ?? "");
+			return { status: 0, stderr: "", stdout: "" };
+		});
+		vi.advanceTimersByTime(2000);
+		release();
+		vi.advanceTimersByTime(2000);
+		vi.useRealTimers();
+		expect(calls).toHaveLength(2);
+		expect(calls[0]).toContain('set frontmost of process "My App" to true');
 	});
 });

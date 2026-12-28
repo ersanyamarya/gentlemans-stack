@@ -5,6 +5,10 @@ replace the last good output. The contract is [SPEC.md](./SPEC.md).
 
 A Mac demo build that clears its data (`demo.wipesAppData`) uses your own library, so the tool refuses it when its app ID already has data that no capture created. Give the demo build its own app ID.
 
+A Mac capture brings the app to the front every second while it runs, because a hidden window can stop drawing. Leave the Mac alone until it finishes.
+
+After each Flutter device the tool rewrites the Xcode build settings without the demo defines. A run whose checks fail keeps its pictures in `<output>/rejected/`.
+
 ## Usage
 
 ```bash

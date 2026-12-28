@@ -508,8 +508,13 @@ const finishRun = async (
 		tool: TOOL_VERSION,
 	});
 	throwIfAborted(run.options.signal);
+	// The rejected pictures are the only evidence of what went wrong, and the temporary folder is removed after the run.
+	const rejectedDir = path.join(run.outputDir, "rejected");
+	fs.rmSync(rejectedDir, { force: true, recursive: true });
 	if (checked.failures.length > 0) {
-		return { ...run.base, errors: checked.failures, exitCode: 1, index: checked.index, root: run.root, startedAt: run.startedAt };
+		fs.renameSync(capturesTemp, rejectedDir);
+		const errors = [...checked.failures, `The rejected pictures are in ${rejectedDir}`];
+		return { ...run.base, errors, exitCode: 1, index: checked.index, root: run.root, startedAt: run.startedAt };
 	}
 	const capturesBackup = path.join(tempRoot, "old-captures");
 	const capturesExisted = swapFolder(capturesTemp, oldCapturesDir, capturesBackup);

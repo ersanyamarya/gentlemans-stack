@@ -3,6 +3,7 @@ import path from "node:path";
 import type { CheckShot, ShotJobPlan } from "../checks.ts";
 import type { CaptureConfig, DeviceConfig } from "../config/index.ts";
 import { mergeEnv } from "../demo-services.ts";
+import { keepInFront } from "../devices/mac-window.ts";
 import type { ProgramRunner } from "../devices/program.ts";
 import type { CapturePlan } from "../protocol.ts";
 import { PROTOCOL_VERSION } from "../protocol.ts";
@@ -15,7 +16,7 @@ import { buildPlanJobs, cleanPlanJobs } from "./plan-jobs.ts";
 import { JOURNEY_FPS, runPlanProcess, STOP_GRACE_MS } from "./plan-process.ts";
 
 /** SPEC 6.2: on the Mac the host grabs each shot, and the harness keeps still for this long after `shot`. */
-export const HOST_HOLD_MS = 3000;
+export const HOST_HOLD_MS = 6000;
 
 export type FlutterDeviceOptions = {
 	app: string;
@@ -46,7 +47,7 @@ export type FlutterDeviceResult = {
 };
 
 /** Runs the new harness for one device: one `flutter drive` process that answers with protocol events. */
-export const runFlutterDevice = async (options: FlutterDeviceOptions): Promise<FlutterDeviceResult> => {
+const driveFlutterDevice = async (options: FlutterDeviceOptions): Promise<FlutterDeviceResult> => {
 	const { config, device, deviceConfig, jobs, target } = options;
 	const hasHarness = fs.existsSync(path.join(options.appRoot, HARNESS_TARGET));
 	if (!hasHarness && fs.existsSync(path.join(options.appRoot, OLD_HARNESS_TARGET))) {
@@ -96,6 +97,7 @@ export const runFlutterDevice = async (options: FlutterDeviceOptions): Promise<F
 				})
 			: undefined;
 
+	const release = target.kind === "mac-window" ? keepInFront(target.processName, options.programs) : undefined;
 	const { takenAt } = await runPlanProcess({
 		config,
 		device,
@@ -118,7 +120,7 @@ export const runFlutterDevice = async (options: FlutterDeviceOptions): Promise<F
 				killGraceMs: STOP_GRACE_MS,
 				onLine,
 			}),
-	});
+	}).finally(release);
 
 	return {
 		protocol: PROTOCOL_VERSION,
@@ -134,4 +136,33 @@ export const runFlutterDevice = async (options: FlutterDeviceOptions): Promise<F
 			theme: job.theme,
 		})),
 	};
+};
+
+/**
+ * Flutter keeps a build's `--dart-define` values in the generated Xcode settings. Left there, the next run from Xcode would
+ * start in demo mode on the app's real ID, so the settings are written again without them, after a failed run too.
+ */
+const resetBuildSettings = async (options: FlutterDeviceOptions): Promise<void> => {
+	const platform = options.target.kind === "mac-window" ? ["macos"] : ["ios", "--simulator"];
+	const exit = await startCommand({
+		args: ["build", ...platform, "--config-only", "--debug"],
+		command: options.command ?? "flutter",
+		cwd: options.appRoot,
+		env: process.env,
+		killGraceMs: STOP_GRACE_MS,
+		onLine: () => undefined,
+	}).done;
+	if (exit.code !== 0) {
+		options.onCleanupProblem?.(
+			`${options.device}: the demo settings are still in the Xcode build files. Run "flutter build ${platform[0]} --config-only" before you build from Xcode.`
+		);
+	}
+};
+
+export const runFlutterDevice = async (options: FlutterDeviceOptions): Promise<FlutterDeviceResult> => {
+	try {
+		return await driveFlutterDevice(options);
+	} finally {
+		await resetBuildSettings(options);
+	}
 };

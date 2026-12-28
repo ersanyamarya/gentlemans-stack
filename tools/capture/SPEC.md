@@ -450,7 +450,7 @@ One process per device. The harness runs all jobs in order, then ends.
 | `outDir` | absolute path | Where `file` is written |
 | `stateDir` | absolute path or `null` | An empty folder for app data. `null` for `flutter`. |
 | `shotBy` | `harness`, `host` | `host` for Flutter on the Mac and Android |
-| `holdMs` | number | How long the harness keeps the screen still after a `shot` event: 3000 for `host`, else 0 |
+| `holdMs` | number | How long the harness keeps the screen still after a `shot` event: 6000 for `host`, else 0 |
 | `film.by` | `harness`, `host` | `harness` means frames |
 | `film.fps` | `30` | Frame capture rate |
 | `film.leadMs`, `film.tailMs` | number | Hold after `journey-start` and after `journey-end`: 3000 and 1000 for `host`, else 0 |

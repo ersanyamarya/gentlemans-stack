@@ -93,6 +93,35 @@ const NEXT_GRAB_WAIT_MS = 400;
 
 export type WindowGrab = { file: string; label: string };
 
+/** A window that has only just opened can refuse a resize, so it is tried again. */
+const resizeSettled = async (
+	processName: string,
+	size: readonly [number, number],
+	programs: ProgramRunner,
+	triesLeft = 3
+): Promise<string | undefined> => {
+	const problem = resizeWindow(processName, size, programs);
+	if (problem === undefined || triesLeft <= 1) {
+		return problem;
+	}
+	await sleep(NEXT_GRAB_WAIT_MS);
+	return await resizeSettled(processName, size, programs, triesLeft - 1);
+};
+
+/** A window that is still moving or changing Spaces cannot be read, so a refused grab is tried again. */
+const captureSettled = async (processName: string, target: string, programs: ProgramRunner, label: string, triesLeft = 3) => {
+	const id = windowId(processName, programs);
+	if (id === undefined) {
+		throw new Error(`${label}: no "${processName}" window to capture`);
+	}
+	const failure = captureWindow(id, target, programs);
+	if (failure === undefined || triesLeft <= 1) {
+		return failure;
+	}
+	await sleep(NEXT_GRAB_WAIT_MS);
+	return await captureSettled(processName, target, programs, label, triesLeft - 1);
+};
+
 /**
  * Takes the picture of the Mac window for each `shot` (or old-harness `CAPTURE_SHOT`), one at a time, in the order they
  * arrive. A failed resize or grab fails the run with the message; the first grab resizes the window to `size`.
@@ -119,20 +148,16 @@ export const createWindowGrabber = (options: {
 		} else {
 			resized = true;
 			if (options.size !== undefined) {
-				const problem = resizeWindow(options.processName, options.size, programs);
+				const problem = await resizeSettled(options.processName, options.size, programs);
 				if (problem !== undefined) {
 					throw new Error(`${label}: ${problem}`);
 				}
 			}
 			await sleep(FIRST_GRAB_WAIT_MS);
 		}
-		const id = windowId(options.processName, programs);
-		if (id === undefined) {
-			throw new Error(`${label}: no "${options.processName}" window to capture`);
-		}
 		const target = path.join(options.outDir, file);
 		fs.mkdirSync(path.dirname(target), { recursive: true });
-		const failure = captureWindow(id, target, programs);
+		const failure = await captureSettled(options.processName, target, programs, label);
 		if (failure !== undefined) {
 			throw new Error(`${label}: ${failure}`);
 		}

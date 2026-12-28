@@ -66,6 +66,12 @@ describe("runCapture", () => {
 		expect(failed.exitCode).toBe(1);
 		expect(failed.errors.join("\n")).toContain("the picture is blank");
 		expect(readIndex(root).finishedAt).toBe(before.finishedAt);
+		const rejected = failed.errors.at(-1)?.replace("The rejected pictures are in ", "") ?? "";
+		expect(fs.readdirSync(rejected).length).toBeGreaterThan(0);
+
+		delete process.env.EXAMPLE_BREAK;
+		expect((await runCapture({ root })).exitCode).toBe(0);
+		expect(fs.existsSync(rejected)).toBe(false);
 	});
 
 	it("a filtered run replaces only its screens and keeps the others", async () => {

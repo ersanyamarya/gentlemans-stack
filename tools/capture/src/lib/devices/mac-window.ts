@@ -17,7 +17,7 @@ export const windowId = (processName: string, run: ProgramRunner = runProgram): 
 };
 
 /**
- * Moves the window to a fixed place and sets its size, in points. Returns the message to show when that fails: a
+ * Leaves full screen, where a resize is silently ignored, then moves the window to a fixed place and sets its size, in points. Returns the message to show when that fails: a
  * resize that fails means the picture would have the wrong size, so the caller stops (SPEC 10.1).
  */
 export const resizeWindow = (
@@ -30,13 +30,28 @@ export const resizeWindow = (
 		"AppleScript",
 		"-e",
 		`tell application "System Events" to tell process ${JSON.stringify(processName)}
-			set position of window 1 to {40, 40}
+			set frontmost to true
+			if value of attribute "AXFullScreen" of window 1 is true then
+				set value of attribute "AXFullScreen" of window 1 to false
+				delay 1.5
+			end if
+			set position of window 1 to {0, 40}
 			set size of window 1 to {${width}, ${height}}
 		end tell`,
 	]);
 	return result.status === 0
 		? undefined
 		: `Could not resize the window. Allow Accessibility for ${terminalName()} in System Settings > Privacy & Security.`;
+};
+
+/**
+ * Brings the app to the front every second until the returned function is called. A Mac window that is hidden behind other
+ * windows can stop drawing, and the harness then waits for a frame that never comes.
+ */
+export const keepInFront = (processName: string, run: ProgramRunner = runProgram, everyMs = 1000): (() => void) => {
+	const script = `tell application "System Events" to if exists process ${JSON.stringify(processName)} then set frontmost of process ${JSON.stringify(processName)} to true`;
+	const timer = setInterval(() => run("osascript", ["-l", "AppleScript", "-e", script]), everyMs);
+	return () => clearInterval(timer);
 };
 
 /** One window by id, no shadow, no sound. Returns the error text on failure. */
