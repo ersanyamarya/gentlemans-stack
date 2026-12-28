@@ -101,7 +101,9 @@ const fakeBrowser = (
 		const scrolls = behaviour.scroll?.page === false ? { clientHeight: 10, scrollHeight: 10 } : area();
 		vi.stubGlobal("getComputedStyle", () => ({ overflowY: "visible" }));
 		vi.stubGlobal("document", {
-			activeElement: behaviour.focused ? { shadowRoot: { activeElement: { tagName: "TEXTAREA" } }, tagName: "DIV" } : null,
+			activeElement: behaviour.focused
+				? { getAttribute: () => null, shadowRoot: { activeElement: { getAttribute: () => null, tagName: "TEXTAREA" } } }
+				: null,
 			addEventListener: (_name: string, listener: () => void) => listener(),
 			createElement: () => ({}),
 			fonts: { ready: Promise.resolve() },

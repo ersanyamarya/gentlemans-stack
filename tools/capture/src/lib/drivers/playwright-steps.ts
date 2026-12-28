@@ -95,7 +95,9 @@ const hasTextFocus = (): boolean => {
 	if (element === null) {
 		return false;
 	}
-	return element.tagName === "INPUT" || element.tagName === "TEXTAREA" || (element as HTMLElement).isContentEditable;
+	// Monaco, VS Code's editor, takes text in an element that only says `textbox`.
+	const textbox = element.getAttribute("role") === "textbox";
+	return textbox || element.tagName === "INPUT" || element.tagName === "TEXTAREA" || (element as HTMLElement).isContentEditable;
 };
 
 const typeText = async (context: StepContext, value: { into?: Target; text: string }): Promise<void> => {

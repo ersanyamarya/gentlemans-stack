@@ -69,7 +69,7 @@ describe("checkAvailable", () => {
 			{ message: `driver "appium" is not available in capture ${TOOL_VERSION}`, path: "driver" },
 			{ message: `device kind "apple-tv" is not available in capture ${TOOL_VERSION}`, path: "devices.phone.kind" },
 			{
-				message: `journeys are only filmed by driver "flutter" (iOS simulator, Android emulator, Mac window), driver "harness" (offscreen, Mac window), driver "maestro" (iOS simulator, Android emulator), driver "playwright" (browser) and driver "vhs" (terminal) in capture ${TOOL_VERSION}`,
+				message: `journeys are only filmed by driver "flutter" (iOS simulator, Android emulator, Mac window), driver "harness" (offscreen, Mac window), driver "maestro" (iOS simulator, Android emulator), driver "playwright" (browser), driver "vhs" (terminal) and driver "vscode" (browser) in capture ${TOOL_VERSION}`,
 				path: "journeys[0]",
 			},
 		]);

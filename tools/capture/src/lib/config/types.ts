@@ -71,6 +71,18 @@ export type PlaywrightConfig = {
 	/** URL to file from the project root, served from disk instead of the network. */
 	routes: Record<string, string>;
 };
+export type VscodeConfig = {
+	/** VS Code's program; the installed one by default. */
+	executable?: string;
+	/** The built extension's folder, from the project root. */
+	extension: string;
+	/** VS Code settings for the temporary profile. */
+	settings: Record<string, unknown>;
+	/** A command run in the fresh copy of the workspace before every job. */
+	setup?: string;
+	/** A folder copied for every job; without it the workspace starts empty. */
+	workspace?: string;
+};
 export type MaestroConfig = { appFile: string; build?: string };
 
 export type TimeoutsConfig = {
@@ -125,6 +137,7 @@ export type CaptureConfig = {
 	maestro?: MaestroConfig;
 	output: string;
 	playwright?: PlaywrightConfig;
+	vscode?: VscodeConfig;
 	profiles: Record<string, ProfileConfig>;
 	screens: ScreenConfig[];
 	themes: Theme[];

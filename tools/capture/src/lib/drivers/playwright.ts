@@ -85,15 +85,29 @@ export type PlaywrightDeviceResult = {
 	shots: CheckShot[];
 };
 
-type Session = {
+/** One window made for one job. Other drivers that drive a web page, such as VS Code, provide their own. */
+export type Session = {
 	close: () => Promise<void>;
+	/** `open`: what it means is the driver's business. `journey` steps run at a pace a person can follow. */
+	openTarget: (target: string, journey: boolean) => Promise<void>;
+	page: Page;
+	/** Puts the made-up data in place, before the job's first `open`. */
+	seed?: () => Promise<void>;
+};
+
+export type Sessions = {
+	close: () => Promise<void>;
+	open: (id: string, theme: Theme) => Promise<Session>;
+};
+
+type BrowserSession = {
 	context: BrowserContext;
 	/** Set when an extension is loaded: `chrome-extension://<id>/`. */
 	extensionUrl?: string;
 	page: Page;
 };
 
-type Size = { height: number; scale: number; width: number };
+export type Size = { height: number; scale: number; width: number };
 
 /** Serves `playwright.routes` from disk. With an extension, nothing else leaves this computer. */
 const serveRoutes = async (context: BrowserContext, options: PlaywrightRunOptions): Promise<void> => {
@@ -120,11 +134,7 @@ const serveRoutes = async (context: BrowserContext, options: PlaywrightRunOption
 };
 
 /** A browser of its own for every job, so that jobs don't depend on each other (SPEC 3.7). */
-const openSessions = async (
-	options: PlaywrightRunOptions,
-	chromium: BrowserType,
-	size: Size
-): Promise<{ close: () => Promise<void>; open: (id: string, theme: Theme) => Promise<Session> }> => {
+const openSessions = async (options: PlaywrightRunOptions, chromium: BrowserType, size: Size): Promise<Sessions> => {
 	const { extension } = options.config.playwright as PlaywrightConfig;
 	const launch = {
 		// The full browser, not the headless shell, which loads no extension. The flag makes recordings as sharp as pictures.
@@ -157,7 +167,7 @@ const openSessions = async (
 			open: async (_id, theme) => {
 				const context = await browser.newContext(contextOptions(theme));
 				await prepare(context);
-				return { close: () => context.close(), context, page: await context.newPage() };
+				return browserSession(options, { context, page: await context.newPage() }, () => context.close());
 			},
 		};
 	}
@@ -180,17 +190,17 @@ const openSessions = async (
 				(await context.waitForEvent("serviceworker", { timeout: options.config.timeouts.ready }).catch(() => {
 					throw new Error("the extension has no service worker, so its ID cannot be found");
 				}));
-			return {
-				close: () => context.close(),
+			const browser = {
 				context,
 				extensionUrl: `chrome-extension://${new URL(worker.url()).host}/`,
 				page: context.pages()[0] ?? (await context.newPage()),
 			};
+			return browserSession(options, browser, () => context.close());
 		},
 	};
 };
 
-const addressOf = (session: Session, open: string, playwright: PlaywrightConfig): string => {
+const addressOf = (session: BrowserSession, open: string, playwright: PlaywrightConfig): string => {
 	if (URL.canParse(open)) {
 		return open;
 	}
@@ -201,7 +211,7 @@ const addressOf = (session: Session, open: string, playwright: PlaywrightConfig)
 };
 
 /** `open`: a full page load, then the fonts. Never `networkidle`: a live stream never goes idle. */
-const openPage = async (session: Session, options: PlaywrightRunOptions, open: string): Promise<void> => {
+const openPage = async (session: BrowserSession, options: PlaywrightRunOptions, open: string): Promise<void> => {
 	const address = addressOf(session, open, options.config.playwright as PlaywrightConfig);
 	const response = await session.page
 		.goto(address, { timeout: options.config.timeouts.step, waitUntil: "load" })
@@ -215,7 +225,7 @@ const openPage = async (session: Session, options: PlaywrightRunOptions, open: s
 };
 
 /** Puts the made-up data into the browser's storage: from the extension's own origin, or the app's. */
-const seed = async (session: Session, options: PlaywrightRunOptions): Promise<void> => {
+const seed = async (session: BrowserSession, options: PlaywrightRunOptions): Promise<void> => {
 	const file = options.config.demo.seed;
 	if (file === undefined) {
 		return;
@@ -227,12 +237,19 @@ const seed = async (session: Session, options: PlaywrightRunOptions): Promise<vo
 	});
 };
 
+const browserSession = (options: PlaywrightRunOptions, browser: BrowserSession, close: () => Promise<void>): Session => ({
+	close,
+	openTarget: (target) => openPage(browser, options, target),
+	page: browser.page,
+	seed: () => seed(browser, options),
+});
+
 const runSteps = async (session: Session, options: PlaywrightRunOptions, job: JourneyJob | ShotJob): Promise<void> => {
 	for (const [index, step] of job.steps.entries()) {
 		try {
 			if ("open" in step) {
 				// biome-ignore lint/performance/noAwaitInLoops: steps happen in order
-				await openPage(session, options, step.open);
+				await session.openTarget(step.open, job.type === "journey");
 			} else {
 				await runStep(
 					{
@@ -251,12 +268,12 @@ const runSteps = async (session: Session, options: PlaywrightRunOptions, job: Jo
 
 const startJob = async (session: Session, options: PlaywrightRunOptions, job: JourneyJob | ShotJob): Promise<void> => {
 	try {
-		await seed(session, options);
+		await session.seed?.();
 	} catch (error) {
 		throw jobFailure(options.device, job, undefined, shortMessage(error));
 	}
 	try {
-		await openPage(session, options, job.open);
+		await session.openTarget(job.open, false);
 	} catch (error) {
 		throw jobFailure(options.device, job, -1, shortMessage(error));
 	}
@@ -286,8 +303,11 @@ const film = async (
 	return { file, seconds, startSeconds: 0 };
 };
 
-/** Run every job of one browser device, light first, each in a fresh browser. */
-export const runPlaywrightDevice = async (options: PlaywrightRunOptions): Promise<PlaywrightDeviceResult> => {
+/** Run every job of one `browser` device, light first, each in a window that `openBackend` makes for it. */
+export const runPageJobs = async (
+	options: PlaywrightRunOptions,
+	openBackend: (size: Size) => Promise<Sessions>
+): Promise<PlaywrightDeviceResult> => {
 	const { capturesDir, config, device, deviceConfig, jobs, signal } = options;
 	if (deviceConfig.size === undefined) {
 		throw new Error(`${device}: a browser device needs a size`);
@@ -299,8 +319,7 @@ export const runPlaywrightDevice = async (options: PlaywrightRunOptions): Promis
 	const planned = cleanPlanJobs(shotJobs, journeyJobs);
 	const outDir = path.resolve(capturesDir, device);
 
-	const chromium = await (options.load ?? loadChromium)();
-	const browser = await openSessions(options, chromium, size);
+	const sessions = await openBackend(size);
 	const takenAt = new Map<string, string>();
 	const recordings: JourneyRecording[] = [];
 
@@ -308,7 +327,7 @@ export const runPlaywrightDevice = async (options: PlaywrightRunOptions): Promis
 	let stopped: Error | undefined;
 	const stop = (error: Error): void => {
 		stopped ??= error;
-		browser.close().catch(() => undefined);
+		sessions.close().catch(() => undefined);
 	};
 	const onAbort = (): void => stop(abortError());
 	const overall = setTimeout(
@@ -322,8 +341,8 @@ export const runPlaywrightDevice = async (options: PlaywrightRunOptions): Promis
 
 	try {
 		for (const job of planned) {
-			// biome-ignore lint/performance/noAwaitInLoops: one browser at a time, so a recording is not starved
-			const session = await browser.open(job.id, job.theme);
+			// biome-ignore lint/performance/noAwaitInLoops: one window at a time, so a recording is not starved
+			const session = await sessions.open(job.id, job.theme);
 			try {
 				await startJob(session, options, job);
 				if (job.type === "shot") {
@@ -346,7 +365,7 @@ export const runPlaywrightDevice = async (options: PlaywrightRunOptions): Promis
 	} finally {
 		clearTimeout(overall);
 		signal?.removeEventListener("abort", onAbort);
-		await browser.close().catch(() => undefined);
+		await sessions.close().catch(() => undefined);
 	}
 	if (stopped !== undefined) {
 		throw stopped;
@@ -367,3 +386,7 @@ export const runPlaywrightDevice = async (options: PlaywrightRunOptions): Promis
 		})),
 	};
 };
+
+/** Every job gets a browser of its own. */
+export const runPlaywrightDevice = (options: PlaywrightRunOptions): Promise<PlaywrightDeviceResult> =>
+	runPageJobs(options, async (size) => openSessions(options, await (options.load ?? loadChromium)(), size));

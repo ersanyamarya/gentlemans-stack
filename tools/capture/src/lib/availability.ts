@@ -1,8 +1,8 @@
 import type { CaptureConfig, ConfigProblem } from "./config/index.ts";
 import { TOOL_VERSION } from "./version.ts";
 
-/** The drivers this version runs: Flutter (phase 2), the harness (phase 1), Playwright (phase 9), VHS (phase 10) and Maestro (phase 11). */
-const AVAILABLE_DRIVERS: readonly string[] = ["flutter", "harness", "maestro", "playwright", "vhs"];
+/** The drivers this version runs: Flutter (phase 2), the harness (phase 1), Playwright (phase 9), VHS (phase 10) Maestro (phase 11) and VS Code (phase 14). */
+const AVAILABLE_DRIVERS: readonly string[] = ["flutter", "harness", "maestro", "playwright", "vhs", "vscode"];
 /** The device kinds this version captures: browsers, iOS simulators, Android emulators, this Mac, terminals and frames. */
 const AVAILABLE_KINDS: readonly string[] = ["android-emulator", "browser", "ios-simulator", "mac-window", "offscreen", "terminal"];
 
@@ -13,6 +13,7 @@ const FILMED_KINDS: Readonly<Record<string, readonly string[]>> = {
 	maestro: ["android-emulator", "ios-simulator"],
 	playwright: ["browser"],
 	vhs: ["terminal"],
+	vscode: ["browser"],
 };
 
 /**
@@ -39,7 +40,7 @@ export const checkAvailable = (config: CaptureConfig): ConfigProblem[] => {
 	for (const [index, journey] of config.journeys.entries()) {
 		if (filmed.length === 0 || journey.outputs.some((output) => !filmed.includes(config.devices[output.device]?.kind ?? ""))) {
 			problems.push({
-				message: `journeys are only filmed by driver "flutter" (iOS simulator, Android emulator, Mac window), driver "harness" (offscreen, Mac window), driver "maestro" (iOS simulator, Android emulator), driver "playwright" (browser) and driver "vhs" (terminal) in capture ${TOOL_VERSION}`,
+				message: `journeys are only filmed by driver "flutter" (iOS simulator, Android emulator, Mac window), driver "harness" (offscreen, Mac window), driver "maestro" (iOS simulator, Android emulator), driver "playwright" (browser), driver "vhs" (terminal) and driver "vscode" (browser) in capture ${TOOL_VERSION}`,
 				path: `journeys[${index}]`,
 			});
 		}

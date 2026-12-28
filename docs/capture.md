@@ -16,7 +16,7 @@ The contract is [tools/capture/SPEC.md](../tools/capture/SPEC.md). It is frozen 
 This page explains how to use the tool. SPEC has every key, default and error text, so this page links to it rather than
 repeating them.
 
-Five drivers run today:
+Six drivers run today:
 
 - `flutter`: the Flutter app's integration test, on iOS simulators, Android emulators and this Mac (`mac-window`).
 - `harness`: the project's own script or test, on `offscreen` frames or this Mac's windows. Any stack can use it, for example a Rust
@@ -24,6 +24,7 @@ Five drivers run today:
 - `playwright`: a web app or a browser extension, in Chromium (`browser`). The project adds nothing but its demo data.
 - `vhs`: a terminal app (`terminal`), drawn by VHS. The project adds nothing but its demo data.
 - `maestro`: a native app (SwiftUI, UIKit, React Native, Android or Android TV) on iOS simulators or Android emulators. The app needs a demo build and no test code.
+- `vscode`: a VS Code extension, in the installed VS Code (`browser`). The project adds nothing but its demo data.
 
 The package is not on npm yet. Until it is published, run it from this repo:
 
@@ -241,6 +242,38 @@ screens:
 - **Status bar and theme** are pinned (9:41, full battery) and set in the system, then put back. A clock drawn by your own app
   is yours to fix in the demo build.
 
+## VS Code extensions
+
+The `vscode` driver starts the installed VS Code with an empty profile, only your extension and a fresh copy of a made-up
+workspace. Build the extension first. The window shows on screen while it runs, and your settings, extensions and git identity
+are not used.
+
+```yaml
+driver: vscode
+vscode:
+  extension: .
+  workspace: capture/packing-list
+  setup: git init -q && git add -A && git commit -qm "Add the packing list"
+  settings:
+    my-extension.serverUrl: http://127.0.0.1:43117
+demo:
+  method: backend
+  wipesAppData: false
+  services:
+    - command: node capture/fake-server.mjs
+      ready: { log: ready }
+      ports: [43117]
+devices:
+  window: { kind: browser, size: [1280, 800] }
+screens:
+  - name: source-control
+    open: "Source Control: Focus on Changes View"
+```
+
+`open` is the title of a command, exactly as the command palette lists it, or `/` for the window as it starts. Put a
+`waitFor` after it for anything that loads. The extension's requests are not intercepted, so point it at a local fake with
+`settings` ([SPEC 5.2](../tools/capture/SPEC.md)).
+
 ## Adding a screen
 
 1. Add an item to `screens` with a `name` (the file name) and an `open` (for `flutter`, a route that starts with `/`).
@@ -257,7 +290,7 @@ screens:
 3. Run `check`, then `run --only=<name>`.
 
 A journey is filmed once per device and theme, then encoded once for each output. Only `flutter` films on `ios-simulator`,
-`android-emulator` and `mac-window`, and `maestro` on `ios-simulator` and `android-emulator`. Only `harness` films on `offscreen` (and also on `mac-window`), only `playwright` in a `browser` and only `vhs` in a `terminal` (SPEC 3.8 and 5.1).
+`android-emulator` and `mac-window`, and `maestro` on `ios-simulator` and `android-emulator`. Only `harness` films on `offscreen` (and also on `mac-window`), only `playwright` and `vscode` in a `browser` and only `vhs` in a `terminal` (SPEC 3.8 and 5.1).
 
 Two outputs of one journey cannot use the same profile. Add a profile that extends it instead.
 

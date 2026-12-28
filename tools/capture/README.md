@@ -1,9 +1,9 @@
 # `@gentlemans-stack/capture`
 
 Screenshots and journey videos of an app from one `capture.yaml`, on made-up data, checked before they replace the last good
-output. Five drivers run today: `flutter` (iOS simulators, Android emulators and this Mac's windows), `harness` (the project's own script or
-test, drawing offscreen frames, for any stack) `playwright` (web apps and browser extensions in Chromium) 
-`vhs` (terminal apps) and `maestro` (native iOS and Android apps). The contract is [SPEC.md](./SPEC.md). The guide for this repo is
+output. Six drivers run today: `flutter` (iOS simulators, Android emulators and this Mac's windows), `harness` (the project's own
+script or test, drawing offscreen frames, for any stack), `playwright` (web apps and browser extensions in Chromium), `vhs`
+(terminal apps), `maestro` (native iOS and Android apps) and `vscode` (VS Code extensions). The contract is [SPEC.md](./SPEC.md). The guide for this repo is
 [docs/capture.md](../../docs/capture.md). The package is not on npm yet.
 
 A Mac demo build that clears its data (`demo.wipesAppData`) uses your own library, so the tool refuses it when its app ID already has data that no capture created. Give the demo build its own app ID.

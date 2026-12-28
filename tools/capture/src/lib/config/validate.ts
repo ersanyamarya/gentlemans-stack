@@ -6,7 +6,7 @@ import { createReader } from "./reader.ts";
 import { isInside } from "./rules.ts";
 import { validateDemo } from "./sections/demo.ts";
 import { validateDevices } from "./sections/devices.ts";
-import { validateHarness, validateMaestro, validatePlaywright } from "./sections/driver-blocks.ts";
+import { validateHarness, validateMaestro, validatePlaywright, validateVscode } from "./sections/driver-blocks.ts";
 import { validateJourneys } from "./sections/journeys.ts";
 import { profileNames } from "./sections/profile-rules.ts";
 import { validateProfiles } from "./sections/profiles.ts";
@@ -91,6 +91,7 @@ export const validateCapture = (raw: unknown, root: string): ConfigResult => {
 		ctx.playwright = playwright;
 	}
 	const maestro = validateMaestro(ctx, raw.maestro);
+	const vscode = validateVscode(ctx, raw.vscode);
 	const timeouts = validateTimeouts(ctx, raw.timeouts);
 	const devices = validateDevices(ctx, raw.devices);
 	const themes = validateThemes(ctx, raw.themes);
@@ -110,7 +111,8 @@ export const validateCapture = (raw: unknown, root: string): ConfigResult => {
 	const missingDriverBlock =
 		(driver === "harness" && harness === undefined) ||
 		(driver === "playwright" && playwright === undefined) ||
-		(driver === "maestro" && maestro === undefined);
+		(driver === "maestro" && maestro === undefined) ||
+		(driver === "vscode" && vscode === undefined);
 	if (
 		problems.length > 0 ||
 		version === undefined ||
@@ -136,6 +138,7 @@ export const validateCapture = (raw: unknown, root: string): ConfigResult => {
 		themes,
 		timeouts,
 		version,
+		...(vscode === undefined ? {} : { vscode }),
 	};
 	return { config, problems };
 };

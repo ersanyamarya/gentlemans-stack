@@ -87,11 +87,12 @@ Tables below name these by code and list only the additional texts.
 |---|---|---|---|
 | `version` | `1` | required | `version <n> is not supported; this tool reads version 1` |
 | `app` | name | required | E-name. Used for the default output path. |
-| `driver` | `flutter`, `harness`, `playwright`, `vhs`, `maestro` | required | E-enum |
+| `driver` | `flutter`, `harness`, `playwright`, `vhs`, `maestro`, `vscode` | required | E-enum |
 | `output` | path from the project root | `dist/<app>` | E-inside. See 8.3 for refused folders. |
 | `harness` | map (3.3) | required for `harness` | Only for that driver: `only for driver "harness"` |
 | `playwright` | map (3.3) | required for `playwright` | `only for driver "playwright"` |
 | `maestro` | map (3.3) | required for `maestro` | `only for driver "maestro"` |
+| `vscode` | map (3.3) | required for `vscode` | `only for driver "vscode"` |
 | `timeouts` | map (3.4) | see 3.4 | For every driver |
 | `demo` | map (3.5) | required | `is required: say where the made-up data comes from (storage, backend or fakes)` |
 | `devices` | map of name to device (3.6) | required, 1 or more | E-name on the name |
@@ -116,6 +117,11 @@ Flutter needs no block: its files are fixed (section 5.1). VHS needs none: `open
 | `playwright.routes` | map of URL to path | `{}` | Each http or https URL is served from its file instead of the network, so it may name any host. Error: `must be an http or https URL`. E-inside on the file. |
 | `maestro.build` | string | none | Run with `/bin/sh -c` in the project root, once, before the devices. |
 | `maestro.appFile` | path from the project root | required | The `.app` or `.apk` to install. Missing after the build: `maestro.appFile not found: <path>` (exit 1). |
+| `vscode.extension` | path from the project root | required | The built extension's folder; may be the project root. E-inside. |
+| `vscode.workspace` | path from the project root | none | A folder copied for every job; the copy keeps its name. E-inside, not the project root. Without it the workspace is empty. |
+| `vscode.setup` | string | none | Run with `/bin/sh -c` in the workspace copy before every job, with `demo.env`, for example to make a git repository. |
+| `vscode.settings` | map | `{}` | VS Code settings for the temporary profile. They win over the tool's, except the color theme. A secret's name: `"<name>" looks like a secret; keep secrets out of capture.yaml`. A URL must be local: `"<host>" is not a local address`. |
+| `vscode.executable` | string | the installed VS Code | The program to start, not the `code` shell command. |
 
 ### 3.4 Timeouts
 
@@ -123,7 +129,7 @@ Whole milliseconds, 1000 to 7200000 (E-range).
 
 | Key | Default | Limits |
 |---|---|---|
-| `timeouts.startup` | 600000 (`flutter`, `harness`, `maestro`), 60000 (`playwright`, `vhs`) | Process start, build included, to the start of the first job |
+| `timeouts.startup` | 600000 (`flutter`, `harness`, `maestro`, `vscode`), 60000 (`playwright`, `vhs`) | Process start, build included, to the start of the first job |
 | `timeouts.ready` | 30000 | Inside a harness: from starting the app to `isReady` |
 | `timeouts.step` | 10000 | Each `open`, `tap`, `type`, `press`, `scroll`, `do`, and the default for `waitFor` |
 | `timeouts.shot` | 10000 | Taking and saving one screenshot |
@@ -247,7 +253,7 @@ A step is a map with exactly one step word. Errors: `use exactly one step word p
 
 | Step | Value | Behaviour |
 |---|---|---|
-| `open` | string, not empty | Flutter: a route starting with `/` (`must start with "/"`). Harness: a page name the harness knows. Playwright: a path starting with `/`, or a URL listed in `playwright.routes` (`must start with "/", or be a URL listed in playwright.routes`); with `playwright.extension`, a path or name is a page of the extension, such as `options.html`. VHS: the shell command to run. Maestro: `/` starts the app fresh, anything with a scheme is opened as a link. Any sheet or dialog left open must be gone afterwards. |
+| `open` | string, not empty | Flutter: a route starting with `/` (`must start with "/"`). Harness: a page name the harness knows. Playwright: a path starting with `/`, or a URL listed in `playwright.routes` (`must start with "/", or be a URL listed in playwright.routes`); with `playwright.extension`, a path or name is a page of the extension, such as `options.html`. VHS: the shell command to run. Maestro: `/` starts the app fresh, anything with a scheme is opened as a link. Any sheet or dialog left open must be gone afterwards. VS Code: `/` is the window as it starts, anything else is the title of a command in the command palette. |
 | `tap` | target | Waits for the target, then taps its centre. |
 | `type` | string, or `{ text, into }` with `into` a target | With `into`: focuses that field and replaces its content. Without: types at the focused field; none focused is an error. |
 | `press` | key | `escape`, or modifiers and one key joined with `-`: `cmd-3`, `ctrl-shift-p`. |
@@ -292,24 +298,24 @@ from 0.
 
 ### 5.1 What each driver covers
 
-| | `flutter` | `harness` | `playwright` | `vhs` | `maestro` |
-|---|---|---|---|---|---|
-| Stacks | Flutter on iOS, macOS, Android | Rust GPUI, native macOS, anything unusual | Web apps and sites | Terminal apps | SwiftUI, UIKit, React Native, native Android and Android TV |
-| Plan phase | 2 screens, 5 video, 12 Android | 1 screens, 6 GPUI video, 13 macOS | 9 | 10 | 11 iOS, 12 Android |
-| Kinds | `ios-simulator`, `mac-window`, `android-emulator` | `offscreen`, `mac-window` | `browser` | `terminal` | `ios-simulator`, `android-emulator` |
-| `open`, `press`, `wait`, `waitFor`, `type` | yes | as declared | yes | yes; `open` once | yes |
-| `type` with `into` | yes | as declared | yes | no | yes |
-| `tap`, `scroll` | yes | as declared | yes | no | yes; `scroll.in` no |
-| `do` | yes | as declared | no | no | no |
-| `id` | `ValueKey<String>` | harness's own ID | test ID | no | accessibility ID, resource ID, `testID` |
-| `text` | widget text | if declared | visible text | `waitFor` only | visible text |
-| `label` | semantics label | if declared | accessible label | no | accessibility label |
-| `nth` | yes | yes | yes | no | yes |
-| Modifiers | all | all | all | `ctrl`, `alt`, `shift` | none |
-| Keys not supported | `center`, `menu`, `play-pause` | none | `back`, `center`, `menu`, `play-pause` | those of `playwright`, and `home`, `end`, `f1` to `f12` | iOS: all but `enter`, `backspace`. Android: all but `enter`, `backspace`, `tab`, `back`, `up`, `down`, `left`, `right`, `center`, `menu`, `play-pause`. |
-| Themes | both, in the app | both, in the app | both, `colorScheme` | both, terminal colours | both, system setting, restored afterwards |
-| Picture taken by | simulator: Flutter. Mac and Android: host | harness | tool | tool | Maestro |
-| Video source | host recorder | frames from the harness | `page.screencast` at 30 fps | VHS at 30 fps | host recorder |
+| | `flutter` | `harness` | `playwright` | `vhs` | `maestro` | `vscode` |
+|---|---|---|---|---|---|---|
+| Stacks | Flutter on iOS, macOS, Android | Rust GPUI, native macOS, anything unusual | Web apps and sites | Terminal apps | SwiftUI, UIKit, React Native, native Android and Android TV | VS Code extensions |
+| Plan phase | 2 screens, 5 video, 12 Android | 1 screens, 6 GPUI video, 13 macOS | 9 | 10 | 11 iOS, 12 Android | 14 |
+| Kinds | `ios-simulator`, `mac-window`, `android-emulator` | `offscreen`, `mac-window` | `browser` | `terminal` | `ios-simulator`, `android-emulator` | `browser` |
+| `open`, `press`, `wait`, `waitFor`, `type` | yes | as declared | yes | yes; `open` once | yes | yes |
+| `type` with `into` | yes | as declared | yes | no | yes | yes |
+| `tap`, `scroll` | yes | as declared | yes | no | yes; `scroll.in` no | yes |
+| `do` | yes | as declared | no | no | no | no |
+| `id` | `ValueKey<String>` | harness's own ID | test ID | no | accessibility ID, resource ID, `testID` | test ID |
+| `text` | widget text | if declared | visible text | `waitFor` only | visible text | visible text |
+| `label` | semantics label | if declared | accessible label | no | accessibility label | accessible label |
+| `nth` | yes | yes | yes | no | yes | yes |
+| Modifiers | all | all | all | `ctrl`, `alt`, `shift` | none | all |
+| Keys not supported | `center`, `menu`, `play-pause` | none | `back`, `center`, `menu`, `play-pause` | those of `playwright`, and `home`, `end`, `f1` to `f12` | iOS: all but `enter`, `backspace`. Android: all but `enter`, `backspace`, `tab`, `back`, `up`, `down`, `left`, `right`, `center`, `menu`, `play-pause`. | `back`, `center`, `menu`, `play-pause` |
+| Themes | both, in the app | both, in the app | both, `colorScheme` | both, terminal colours | both, system setting, restored afterwards | both, `Default Light Modern` and `Default Dark Modern` |
+| Picture taken by | simulator: Flutter. Mac and Android: host | harness | tool | tool | Maestro | tool |
+| Video source | host recorder | frames from the harness | `page.screencast` at 30 fps | VHS at 30 fps | host recorder | `page.screencast` at 30 fps |
 
 All profiles work with every video source. Anything marked "no" fails validation, before a service, build or device starts:
 
@@ -423,7 +429,22 @@ Terminal colours (background, foreground, then ANSI 0 to 15):
 - **`type` with `into`** taps the field and erases up to 200 characters before the cursor, then types.
 - `demo.wipesAppData: true` clears the app's data when a screen or journey starts, not at a later `open: /` inside it.
 
-`playwright`, `vhs` and `maestro` need no protocol lines. Inside the tool they produce the same events, so checks and messages are
+**vscode.** The installed VS Code, started and driven through `playwright-core`'s Electron support. It runs on this Mac and its
+window shows on screen. Each job gets its own VS Code: an empty profile, no installed extensions, the extension under
+development, a new copy of the workspace, secrets kept in memory only, and a git configuration of its own with the author
+`Demo User`. `DEMO=true`, `CAPTURE_STATE_DIR` and `demo.env` reach the extension.
+
+- **`open`** types the title into the command palette and runs the row with exactly that title. Error:
+  `no command "<title>" in the command palette`. A later `open` runs another command in the same window.
+- **The window** is a `browser` device: its content is exactly `size` at `scale`. The native title bar is left out, because it
+  always says "Extension Development Host". A screen too small for the size fails:
+  `<device>: the window is <w> x <h>, the device is <w> x <h>. Use a smaller size.`
+- **A quiet window.** No welcome page, chat panel, updates, telemetry or tooltips; a view's title buttons always show.
+- **Network.** Requests of the extension are not intercepted. Point it at a `demo.services` server through `vscode.settings`.
+- **Before a service starts** it checks: `VS Code is not installed. Install it, or set vscode.executable.`,
+  `vscode.extension: <main> not found in <path>. Build the extension first.`, `vscode.workspace not found: <path>`.
+
+`playwright`, `vhs`, `maestro` and `vscode` need no protocol lines. Inside the tool they produce the same events, so checks and messages are
 the same.
 
 ### 5.3 Finding a device

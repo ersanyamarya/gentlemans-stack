@@ -1,6 +1,6 @@
 import type { DeviceKind, Driver, Modifier, ProfileConfig, StepWord, TargetKind } from "./types.ts";
 
-export const DRIVERS = ["flutter", "harness", "playwright", "vhs", "maestro"] as const;
+export const DRIVERS = ["flutter", "harness", "playwright", "vhs", "maestro", "vscode"] as const;
 export const DEVICE_KINDS = ["ios-simulator", "android-emulator", "mac-window", "offscreen", "browser", "terminal"] as const;
 export const THEMES = ["light", "dark"] as const;
 export const STEP_WORDS = ["open", "tap", "type", "press", "scroll", "wait", "waitFor", "do"] as const;
@@ -56,6 +56,7 @@ export const TOP_KEYS = [
 	"harness",
 	"playwright",
 	"maestro",
+	"vscode",
 	"timeouts",
 	"demo",
 	"devices",
@@ -145,6 +146,7 @@ export const DRIVER_STEPS: Record<Driver, readonly StepWord[]> = {
 	harness: STEP_WORDS,
 	maestro: ["open", "tap", "type", "press", "scroll", "wait", "waitFor"],
 	playwright: ["open", "tap", "type", "press", "scroll", "wait", "waitFor"],
+	vscode: ["open", "tap", "type", "press", "scroll", "wait", "waitFor"],
 	vhs: ["open", "type", "press", "wait", "waitFor"],
 };
 
@@ -153,6 +155,7 @@ export const DRIVER_TARGETS: Record<Driver, readonly TargetKind[]> = {
 	harness: TARGET_KINDS,
 	maestro: TARGET_KINDS,
 	playwright: TARGET_KINDS,
+	vscode: TARGET_KINDS,
 	vhs: [],
 };
 
@@ -161,6 +164,7 @@ export const DRIVER_KINDS: Record<Driver, readonly DeviceKind[]> = {
 	harness: ["offscreen", "mac-window"],
 	maestro: ["ios-simulator", "android-emulator"],
 	playwright: ["browser"],
+	vscode: ["browser"],
 	vhs: ["terminal"],
 };
 
@@ -169,6 +173,7 @@ export const DRIVER_MODIFIERS: Record<Driver, readonly Modifier[]> = {
 	harness: MODIFIERS,
 	maestro: [],
 	playwright: MODIFIERS,
+	vscode: MODIFIERS,
 	vhs: ["ctrl", "alt", "shift"],
 };
 
@@ -177,6 +182,7 @@ export const DRIVER_UNSUPPORTED_KEYS: Record<Driver, readonly string[]> = {
 	harness: [],
 	maestro: [],
 	playwright: ["back", "center", "menu", "play-pause"],
+	vscode: ["back", "center", "menu", "play-pause"],
 	vhs: [
 		"back",
 		"center",

@@ -2,7 +2,7 @@ import { STEP_WORDS, TARGET_KINDS } from "../constants.ts";
 import type { Context } from "../context.ts";
 import { enumMessage, isRecord, joinPath, typeMessage } from "../messages.ts";
 import { isInside, urlHost } from "../rules.ts";
-import type { HarnessConfig, MaestroConfig, PlaywrightConfig, StepWord, TargetKind } from "../types.ts";
+import type { HarnessConfig, MaestroConfig, PlaywrightConfig, StepWord, TargetKind, VscodeConfig } from "../types.ts";
 
 /**
  * Reads a list of known words (step words or target kinds). A word that is not known is reported; a repeated word
@@ -98,9 +98,9 @@ const readPlaywrightBaseUrl = (ctx: Context, value: unknown, required: boolean):
 	return baseUrl;
 };
 
-const readProjectPath = (ctx: Context, value: unknown, pathText: string): string | undefined => {
+const readProjectPath = (ctx: Context, value: unknown, pathText: string, allowRoot = false): string | undefined => {
 	const found = ctx.read.readString(value, pathText);
-	if (found !== undefined && !isInside(ctx.root, found, false)) {
+	if (found !== undefined && !isInside(ctx.root, found, allowRoot)) {
 		ctx.add(pathText, `"${found}" must be inside the project root`);
 		return undefined;
 	}
@@ -183,4 +183,67 @@ export const validateMaestro = (ctx: Context, raw: unknown): MaestroConfig | und
 	}
 	const build = raw.build === undefined ? undefined : ctx.read.readString(raw.build, "maestro.build");
 	return appFile === undefined ? undefined : { appFile, ...(build === undefined ? {} : { build }) };
+};
+
+/** Settings are camelCase, `demo.apiKey`, and a count such as `maxInputTokens` is no secret. */
+const SECRET_SETTING = /secret|password|passwd|token$|private_?key|api_?key|credential/iu;
+
+/** A setting may not carry a secret, and a URL in it must be local: the extension host's requests cannot be intercepted. */
+const checkSettings = (ctx: Context, settings: Record<string, unknown>): void => {
+	for (const [name, value] of Object.entries(settings)) {
+		if (typeof value !== "string" || value === "") {
+			continue;
+		}
+		if (SECRET_SETTING.test(name)) {
+			ctx.add(`vscode.settings.${name}`, `"${name}" looks like a secret; keep secrets out of capture.yaml`);
+		}
+		const host = urlHost(value);
+		if (host !== null) {
+			ctx.add(`vscode.settings.${name}`, `"${host}" is not a local address`);
+		}
+	}
+};
+
+/** SPEC 3.3: `vscode`, required for the vscode driver and only for it. */
+export const validateVscode = (ctx: Context, raw: unknown): VscodeConfig | undefined => {
+	if (raw === undefined) {
+		if (ctx.driver === "vscode") {
+			ctx.add("vscode", "is required");
+		}
+		return undefined;
+	}
+	if (ctx.driver !== undefined && ctx.driver !== "vscode") {
+		ctx.add("vscode", 'only for driver "vscode"');
+	}
+	if (!isRecord(raw)) {
+		ctx.add("vscode", typeMessage("a map", raw));
+		return undefined;
+	}
+	ctx.read.checkAllowedKeys(raw, "vscode", ["executable", "extension", "settings", "setup", "workspace"]);
+	const executable = ctx.read.readString(raw.executable, "vscode.executable");
+	const extension = readProjectPath(ctx, raw.extension, "vscode.extension", true);
+	if (raw.extension === undefined) {
+		ctx.add("vscode.extension", "is required");
+	}
+	const setup = ctx.read.readString(raw.setup, "vscode.setup");
+	const workspace = raw.workspace === undefined ? undefined : readProjectPath(ctx, raw.workspace, "vscode.workspace");
+	let settings: Record<string, unknown> = {};
+	if (raw.settings !== undefined) {
+		if (isRecord(raw.settings)) {
+			({ settings } = raw as { settings: Record<string, unknown> });
+			checkSettings(ctx, settings);
+		} else {
+			ctx.add("vscode.settings", typeMessage("a map", raw.settings));
+		}
+	}
+	if (extension === undefined) {
+		return undefined;
+	}
+	return {
+		...(executable === undefined ? {} : { executable }),
+		extension,
+		settings,
+		...(setup === undefined ? {} : { setup }),
+		...(workspace === undefined ? {} : { workspace }),
+	};
 };

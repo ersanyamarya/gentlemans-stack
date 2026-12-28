@@ -52,7 +52,7 @@ const cases: [string, string, string][] = [
 	[
 		"an unknown driver",
 		base.replace("driver: harness", "driver: nope"),
-		'must be one of flutter, harness, playwright, vhs, maestro; got "nope"',
+		'must be one of flutter, harness, playwright, vhs, maestro, vscode; got "nope"',
 	],
 	["a harness without a command", base.replace("  command: node harness.mjs", "  cwd: ."), "harness.command: is required"],
 	["an unknown harness step word", base.replace("steps: [tap, waitFor]", "steps: [tap, zap]"), 'got "zap"'],

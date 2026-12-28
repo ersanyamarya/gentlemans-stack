@@ -210,6 +210,16 @@ export const captureSchema = z
 		screens: z.array(screenSchema).optional().describe("Screens to capture."),
 		themes: z.array(z.enum(THEMES)).optional().describe("Themes to capture; light, then dark."),
 		timeouts: timeoutSchema,
+		vscode: z
+			.strictObject({
+				executable: z.string().optional().describe("VS Code's program; the installed one by default."),
+				extension: z.string().describe("The built extension's folder, from the project root."),
+				settings: z.record(z.string(), z.unknown()).optional().describe("VS Code settings for the temporary profile."),
+				setup: z.string().optional().describe("Command run in the workspace copy before every job, through /bin/sh -c."),
+				workspace: z.string().optional().describe("Folder copied for every job, from the project root."),
+			})
+			.optional()
+			.describe("VS Code driver options."),
 		version: z.literal(1).describe("Format version, 1."),
 	})
 	.describe("capture.yaml, format version 1.");

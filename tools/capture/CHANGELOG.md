@@ -8,6 +8,7 @@ the release version.
 
 ### Added
 
+- VS Code extensions: the `vscode` driver captures the installed VS Code with an empty profile and a made-up workspace, in both themes, with video.
 - Native macOS apps: the `harness` driver films journeys on `mac-window` devices, and `harnesses/swift` draws SwiftUI and AppKit views without Screen Recording permission.
 - Android emulators: screenshots and journey videos with the `flutter` and `maestro` drivers on `android-emulator` devices, with TV remote keys, a fixed status bar and `scrcpy` recording.
 - The `maestro` driver: screenshots and journey videos of native iOS apps (SwiftUI, UIKit, React Native) on iOS simulators, with no test code in the app, and an example in `examples/ios-swiftui`. It needs Maestro 2.

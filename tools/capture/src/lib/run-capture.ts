@@ -19,6 +19,7 @@ import type { MaestroTarget } from "./drivers/maestro.ts";
 import { buildMaestroApp, preflightMaestro, runMaestroDevice } from "./drivers/maestro.ts";
 import { preflightPlaywright, runPlaywrightDevice } from "./drivers/playwright.ts";
 import { preflightVhs, runVhsDevice } from "./drivers/vhs.ts";
+import { preflightVscode, runVscodeDevice } from "./drivers/vscode.ts";
 import { findProjectRoot, resolveCaptureFile } from "./project.ts";
 import { PROTOCOL_VERSION } from "./protocol.ts";
 import { TOOL_VERSION } from "./version.ts";
@@ -434,6 +435,7 @@ const captureDevices = async (
 				}),
 			playwright: () => runPlaywrightDevice({ ...shared, root: run.root, tempDir: systemTemp }),
 			vhs: () => runVhsDevice({ ...shared, root: run.root, tempDir: systemTemp }),
+			vscode: () => runVscodeDevice({ ...shared, root: run.root, tempDir: systemTemp }),
 		};
 		// Availability is checked before anything starts, so the driver is one of these.
 		// biome-ignore lint/performance/noAwaitInLoops: devices share the build folder, so each one must finish before the next starts
@@ -496,6 +498,9 @@ const runDemo = async (
 	}
 	if (run.config.driver === "playwright") {
 		await preflightPlaywright(run.config, run.root);
+	}
+	if (run.config.driver === "vscode") {
+		preflightVscode(run.config, run.root);
 	}
 	throwIfAborted(run.options.signal);
 	if (run.config.demo.services.length > 0) {

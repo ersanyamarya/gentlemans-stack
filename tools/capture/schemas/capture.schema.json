@@ -244,7 +244,8 @@
 				"harness",
 				"playwright",
 				"vhs",
-				"maestro"
+				"maestro",
+				"vscode"
 			],
 			"description": "Capture driver."
 		},
@@ -1676,6 +1677,40 @@
 					"maximum": 7200000
 				}
 			},
+			"additionalProperties": false
+		},
+		"vscode": {
+			"description": "VS Code driver options.",
+			"type": "object",
+			"properties": {
+				"executable": {
+					"description": "VS Code's program; the installed one by default.",
+					"type": "string"
+				},
+				"extension": {
+					"type": "string",
+					"description": "The built extension's folder, from the project root."
+				},
+				"settings": {
+					"description": "VS Code settings for the temporary profile.",
+					"type": "object",
+					"propertyNames": {
+						"type": "string"
+					},
+					"additionalProperties": {}
+				},
+				"setup": {
+					"description": "Command run in the workspace copy before every job, through /bin/sh -c.",
+					"type": "string"
+				},
+				"workspace": {
+					"description": "Folder copied for every job, from the project root.",
+					"type": "string"
+				}
+			},
+			"required": [
+				"extension"
+			],
 			"additionalProperties": false
 		},
 		"version": {
