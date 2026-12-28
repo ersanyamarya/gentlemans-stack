@@ -352,9 +352,9 @@ process and fails. It must do the stopping itself: a failed `expect` leaves `flu
 
 | Done | Task | Model |
 |---|---|---|
-| [ ] | **saidclean:** turn `Tests/DictationCoreTests/ReadmeScreenshots.swift` into a harness for the `harness` driver: read `CAPTURE_PLAN_FILE`, map `open` to named views, print events, keep the fakes and the made-up history. Make its fixed 2026 dates relative to today. Update `scripts/make-readme-images.sh`. | claude-agent/sonnet |
-| [ ] | **gentlemans-stack:** Mac journeys for the `harness` driver with `mac-recorder.ts`, and the general part of the Swift harness in `harnesses/`. In-app drawing covers `open`, `wait` and `do`; if a journey needs real clicks, try a short XCUITest and log whether it is worth supporting. | claude-agent/sonnet |
-| [ ] | **agentry-labs, with skill-architect in Improve mode:** `references/stack-macos.md`, detection signs, one eval, validate again. | claude-agent/haiku |
+| [x] | **saidclean:** turn `Tests/DictationCoreTests/ReadmeScreenshots.swift` into a harness for the `harness` driver: read `CAPTURE_PLAN_FILE`, map `open` to named views, print events, keep the fakes and the made-up history. Make its fixed 2026 dates relative to today. Update `scripts/make-readme-images.sh`. | claude-agent/sonnet |
+| [x] | **gentlemans-stack:** Mac journeys for the `harness` driver with `mac-recorder.ts`, and the general part of the Swift harness in `harnesses/`. In-app drawing covers `open`, `wait` and `do`; if a journey needs real clicks, try a short XCUITest and log whether it is worth supporting. | claude-agent/sonnet |
+| [x] | **agentry-labs, with skill-architect in Improve mode:** `references/stack-macos.md`, detection signs, one eval, validate again. | claude-agent/haiku |
 
 ## Phase 14: VS Code extensions and Electron apps
 
@@ -428,3 +428,4 @@ process and fails. It must do the stopping itself: a failed `expect` leaves `flu
 | 2026-12-28 | For Phase 12: the flow presses Backspace for every key except `enter`; map the Android keys before making `android-emulator` available. |
 | 2026-12-28 | Phase 12: scrcpy 5.1 ends cleanly on SIGINT, but prints "Recording started" only at exit when piped; the video is taken to start 200 ms after its `Device:` line (measured on an emulator). `screenrecord` is not used. |
 | 2026-12-28 | Phase 12: the only installed system image is a phone image, so the `nearpane_tv` emulator shows a phone status bar. A `stack_phone` AVD was created for Flutter. `todo-mobile` was checked with a temporary `android` device; its committed spec stays iPhone only, so a normal run needs no emulator. |
+| 2026-12-28 | Phase 13: a native Mac harness draws its own video frames instead of the host filming the window (user's choice). `CGWindowListCreateImage` on the harness's own window needs no Screen Recording permission and kept up at 30 fps (90 of 90 frames distinct). `mac-recorder.ts` is not used; SPEC 5.2 was updated. No XCUITest: `open`, `wait` and `do` covered saidclean. |

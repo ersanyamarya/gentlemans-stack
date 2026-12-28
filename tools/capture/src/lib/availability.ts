@@ -9,7 +9,7 @@ const AVAILABLE_KINDS: readonly string[] = ["android-emulator", "browser", "ios-
 /** The device kinds each driver can film a journey on. */
 const FILMED_KINDS: Readonly<Record<string, readonly string[]>> = {
 	flutter: ["android-emulator", "ios-simulator", "mac-window"],
-	harness: ["offscreen"],
+	harness: ["mac-window", "offscreen"],
 	maestro: ["android-emulator", "ios-simulator"],
 	playwright: ["browser"],
 	vhs: ["terminal"],
@@ -39,7 +39,7 @@ export const checkAvailable = (config: CaptureConfig): ConfigProblem[] => {
 	for (const [index, journey] of config.journeys.entries()) {
 		if (filmed.length === 0 || journey.outputs.some((output) => !filmed.includes(config.devices[output.device]?.kind ?? ""))) {
 			problems.push({
-				message: `journeys are only filmed by driver "flutter" (iOS simulator, Android emulator, Mac window), driver "harness" (offscreen), driver "maestro" (iOS simulator, Android emulator), driver "playwright" (browser) and driver "vhs" (terminal) in capture ${TOOL_VERSION}`,
+				message: `journeys are only filmed by driver "flutter" (iOS simulator, Android emulator, Mac window), driver "harness" (offscreen, Mac window), driver "maestro" (iOS simulator, Android emulator), driver "playwright" (browser) and driver "vhs" (terminal) in capture ${TOOL_VERSION}`,
 				path: `journeys[${index}]`,
 			});
 		}

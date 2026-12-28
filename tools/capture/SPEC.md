@@ -309,7 +309,7 @@ from 0.
 | Keys not supported | `center`, `menu`, `play-pause` | none | `back`, `center`, `menu`, `play-pause` | those of `playwright`, and `home`, `end`, `f1` to `f12` | iOS: all but `enter`, `backspace`. Android: all but `enter`, `backspace`, `tab`, `back`, `up`, `down`, `left`, `right`, `center`, `menu`, `play-pause`. |
 | Themes | both, in the app | both, in the app | both, `colorScheme` | both, terminal colours | both, system setting, restored afterwards |
 | Picture taken by | simulator: Flutter. Mac and Android: host | harness | tool | tool | Maestro |
-| Video source | host recorder | `offscreen`: frames. `mac-window`: host recorder | `page.screencast` at 30 fps | VHS at 30 fps | host recorder |
+| Video source | host recorder | frames from the harness | `page.screencast` at 30 fps | VHS at 30 fps | host recorder |
 
 All profiles work with every video source. Anything marked "no" fails validation, before a service, build or device starts:
 
@@ -358,8 +358,8 @@ or one `do`, no journeys, no `--theme` or `--only`. Otherwise: `the old capture 
 - Settle after each step: run until parked, then draw.
 
 **harness, native macOS.** The harness draws its real views in its own windows and saves its own pictures, which needs no Screen
-Recording permission. It declares `steps: [open, wait, do]`. For a video it puts `windowId` in `journey-start` and the host films
-that window, which does need the permission.
+Recording permission. It declares `steps: [open, wait, do]`. A video is made of frames the harness takes of its own window, so it
+needs no permission either; they are taken on the real clock, one every 1/30 s. `windowId` in `journey-start` is accepted and unused.
 
 **playwright.** `playwright-core` is loaded only when used, with its full Chromium (not the headless shell), headless, one
 browser per device. Every screen and journey gets a new context with `size` as viewport, `scale` as device scale factor and the

@@ -19,7 +19,8 @@ repeating them.
 Five drivers run today:
 
 - `flutter`: the Flutter app's integration test, on iOS simulators, Android emulators and this Mac (`mac-window`).
-- `harness`: the project's own script or test, on `offscreen` frames. Any stack can use it, for example a Rust GPUI app.
+- `harness`: the project's own script or test, on `offscreen` frames or this Mac's windows. Any stack can use it, for example a Rust
+  GPUI app or a native SwiftUI and AppKit Mac app.
 - `playwright`: a web app or a browser extension, in Chromium (`browser`). The project adds nothing but its demo data.
 - `vhs`: a terminal app (`terminal`), drawn by VHS. The project adds nothing but its demo data.
 - `maestro`: a native app (SwiftUI, UIKit, React Native, Android or Android TV) on iOS simulators or Android emulators. The app needs a demo build and no test code.
@@ -256,7 +257,7 @@ screens:
 3. Run `check`, then `run --only=<name>`.
 
 A journey is filmed once per device and theme, then encoded once for each output. Only `flutter` films on `ios-simulator`,
-`android-emulator` and `mac-window`, and `maestro` on `ios-simulator` and `android-emulator`. Only `harness` films on `offscreen`, only `playwright` in a `browser` and only `vhs` in a `terminal` (SPEC 3.8 and 5.1).
+`android-emulator` and `mac-window`, and `maestro` on `ios-simulator` and `android-emulator`. Only `harness` films on `offscreen` (and also on `mac-window`), only `playwright` in a `browser` and only `vhs` in a `terminal` (SPEC 3.8 and 5.1).
 
 Two outputs of one journey cannot use the same profile. Add a profile that extends it instead.
 
@@ -342,9 +343,13 @@ A harness is code in the project that runs the jobs. The tool gives it a plan an
 - `harness` passes the path of a JSON plan in `CAPTURE_PLAN_FILE`. The harness writes its pictures and prints `CAPTURE {...}`
   lines with its events.
 
-The npm package ships `harnesses/` (`dart/` and `rust/`) and `examples/harness`. The steps for copying them are in
+The npm package ships `harnesses/` (`dart/`, `rust/` and `swift/`) and `examples/harness`. The steps for copying them are in
 [`harnesses/README.md`](../tools/capture/harnesses/README.md). A test checks that the Dart harness matches the `mobile-app`
-generator's template. No test checks the Rust copy yet.
+generator's template. No test checks the Rust or Swift copy.
+
+A native Mac harness draws the app's real views in its own windows, so it needs no Screen Recording permission, for pictures or
+for video. It runs the steps `open`, `wait` and `do`. The windows show on screen while it runs, and video needs a Retina
+display.
 
 The smallest working harness is [`tools/capture/examples/harness`](../tools/capture/examples/harness). It draws two screens
 with `sharp` and needs no app.

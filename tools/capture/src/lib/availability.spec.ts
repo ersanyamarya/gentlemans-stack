@@ -23,6 +23,16 @@ describe("checkAvailable", () => {
 		expect(problems).toEqual([]);
 	});
 
+	it("films harness journeys on a Mac window and offscreen", () => {
+		const config = exampleConfig();
+		const problems = checkAvailable({
+			...config,
+			devices: { offscreen: { kind: "offscreen" } as never, window: { kind: "mac-window" } as never },
+			journeys: [{ name: "tour", outputs: [{ device: "window" }, { device: "offscreen" }] } as never],
+		});
+		expect(problems).toEqual([]);
+	});
+
 	it("accepts the Maestro driver on an iOS simulator, and films journeys on it", () => {
 		const config = exampleConfig();
 		const problems = checkAvailable({
@@ -59,7 +69,7 @@ describe("checkAvailable", () => {
 			{ message: `driver "appium" is not available in capture ${TOOL_VERSION}`, path: "driver" },
 			{ message: `device kind "apple-tv" is not available in capture ${TOOL_VERSION}`, path: "devices.phone.kind" },
 			{
-				message: `journeys are only filmed by driver "flutter" (iOS simulator, Android emulator, Mac window), driver "harness" (offscreen), driver "maestro" (iOS simulator, Android emulator), driver "playwright" (browser) and driver "vhs" (terminal) in capture ${TOOL_VERSION}`,
+				message: `journeys are only filmed by driver "flutter" (iOS simulator, Android emulator, Mac window), driver "harness" (offscreen, Mac window), driver "maestro" (iOS simulator, Android emulator), driver "playwright" (browser) and driver "vhs" (terminal) in capture ${TOOL_VERSION}`,
 				path: "journeys[0]",
 			},
 		]);
