@@ -8,6 +8,8 @@ the release version.
 
 ### Added
 
+- The `playwright` driver: screenshots and journey videos of web apps and browser extensions in Chromium.
+- `playwright.extension`, `playwright.routes` (pages served from disk) and `demo.seed` (a script that fills the browser's storage) in `capture.yaml`. `playwright.baseUrl` is not needed with an extension.
 - The npm package ships `schemas/`, `examples/` and `harnesses/` (Dart and Rust harness sources). A test checks that the Dart harness matches the `mobile-app` generator's templates.
 - Harness drivers can film journeys on `offscreen` devices (frames), for example a Rust GPUI app.
 - `docs/capture.md` in the stack: what the tool does, `capture.yaml`, demo data, adding a screen, journey or video format, permissions and failures.

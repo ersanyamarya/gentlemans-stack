@@ -1,8 +1,8 @@
 # `@gentlemans-stack/capture`
 
 Screenshots and journey videos of an app from one `capture.yaml`, on made-up data, checked before they replace the last good
-output. Two drivers run today: `flutter` (iOS simulators and this Mac's windows) and `harness` (the project's own script or
-test, drawing offscreen frames, for any stack). The contract is [SPEC.md](./SPEC.md). The guide for this repo is
+output. Three drivers run today: `flutter` (iOS simulators and this Mac's windows), `harness` (the project's own script or
+test, drawing offscreen frames, for any stack) and `playwright` (web apps and browser extensions in Chromium). The contract is [SPEC.md](./SPEC.md). The guide for this repo is
 [docs/capture.md](../../docs/capture.md). The package is not on npm yet.
 
 A Mac demo build that clears its data (`demo.wipesAppData`) uses your own library, so the tool refuses it when its app ID already has data that no capture created. Give the demo build its own app ID.
@@ -37,6 +37,10 @@ with its path, is listed at once.
 The `harness` driver runs the project's own Node script (or any command) with a plan file (`CAPTURE_PLAN_FILE`). The script
 writes its pictures and reports events as `CAPTURE {...}` lines. [examples/harness](./examples/harness) is a working example,
 and [harnesses/](./harnesses) holds the reusable Dart and Rust harness sources (see its README).
+
+The `playwright` driver (SPEC 5.2) needs nothing in the app but its demo data: `playwright.baseUrl` or `playwright.extension`,
+`playwright.routes` for pages served from disk, and `demo.seed` for a script that fills the browser's storage. It uses the
+Chromium of `playwright-core` (`npx playwright-core install chromium`).
 
 The `flutter` driver runs a Flutter app's own harness (SPEC 6 and 7): `flutter drive` runs
 `integration_test/capture_harness_test.dart` on each `ios-simulator` device, and the Mac window (`mac-window`) is grabbed

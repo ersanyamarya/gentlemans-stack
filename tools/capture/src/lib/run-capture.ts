@@ -15,6 +15,7 @@ import { runFlutterDevice } from "./drivers/flutter.ts";
 import type { FlutterTarget } from "./drivers/flutter-targets.ts";
 import { preflightFlutter } from "./drivers/flutter-targets.ts";
 import { runHarnessDevice } from "./drivers/harness.ts";
+import { preflightPlaywright, runPlaywrightDevice } from "./drivers/playwright.ts";
 import { findProjectRoot, resolveCaptureFile } from "./project.ts";
 import { PROTOCOL_VERSION } from "./protocol.ts";
 import { TOOL_VERSION } from "./version.ts";
@@ -397,40 +398,33 @@ const captureDevices = async (
 		const onLine = log === undefined ? undefined : (line: string) => log(line);
 		const onCleanupProblem = (message: string): number => cleanupProblems.push(message);
 		// biome-ignore lint/performance/noAwaitInLoops: devices share the build folder, so each one must finish before the next starts
-		const result = await (run.config.driver === "flutter"
-			? runFlutterDevice({
-					app: run.config.app,
+		const shared = {
+			capturesDir: path.join(tempRoot, "captures"),
+			config: run.config,
+			device: group.device,
+			deviceConfig,
+			jobs: group.jobs,
+			journeys: run.plannedJourneys.filter((job) => job.device === group.device),
+			...(onLine === undefined ? {} : { log: onLine }),
+			rawDir: path.join(tempRoot, "raw"),
+			...(signal === undefined ? {} : { signal }),
+		};
+		const hosted = { app: run.config.app, onCleanupProblem, run: runId };
+		const runners = {
+			flutter: () =>
+				runFlutterDevice({
+					...shared,
+					...hosted,
 					appRoot: path.dirname(run.appFile),
-					capturesDir: path.join(tempRoot, "captures"),
-					config: run.config,
-					device: group.device,
-					deviceConfig,
 					filtered: run.filtered,
-					jobs: group.jobs,
-					journeys: run.plannedJourneys.filter((job) => job.device === group.device),
-					...(onLine === undefined ? {} : { log: onLine }),
-					onCleanupProblem,
-					rawDir: path.join(tempRoot, "raw"),
-					run: runId,
-					...(signal === undefined ? {} : { signal }),
 					target: targets.get(group.device) as FlutterTarget,
-				})
-			: runHarnessDevice({
-					app: run.config.app,
-					capturesDir: path.join(tempRoot, "captures"),
-					config: run.config,
-					device: group.device,
-					deviceConfig,
-					jobs: group.jobs,
-					journeys: run.plannedJourneys.filter((job) => job.device === group.device),
-					...(onLine === undefined ? {} : { log: onLine }),
-					onCleanupProblem,
-					rawDir: path.join(tempRoot, "raw"),
-					root: run.root,
-					run: runId,
-					...(signal === undefined ? {} : { signal }),
-					tempDir: systemTemp,
-				}));
+				}),
+			harness: () => runHarnessDevice({ ...shared, ...hosted, root: run.root, tempDir: systemTemp }),
+			playwright: () => runPlaywrightDevice({ ...shared, root: run.root, tempDir: systemTemp }),
+		};
+		// Availability is checked before anything starts, so the driver is one of these.
+		// biome-ignore lint/performance/noAwaitInLoops: devices share the build folder, so each one must finish before the next starts
+		const result = await runners[run.config.driver as keyof typeof runners]();
 		shots.push(...result.shots);
 		if ("recordings" in result) {
 			recordings.push(...(result.recordings ?? []));
@@ -480,6 +474,9 @@ const runDemo = async (
 	const targets =
 		run.config.driver === "flutter" ? preflightFlutter(groups, path.dirname(run.appFile)) : new Map<string, FlutterTarget>();
 	guardAppData(run, targets);
+	if (run.config.driver === "playwright") {
+		await preflightPlaywright(run.config, run.root);
+	}
 	throwIfAborted(run.options.signal);
 	if (run.config.demo.services.length > 0) {
 		resources.services = await startDemoServices({

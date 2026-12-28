@@ -81,8 +81,8 @@ export const validateHarness = (ctx: Context, raw: unknown): HarnessConfig | und
 	return readHarnessBlock(ctx, raw);
 };
 
-const readPlaywrightBaseUrl = (ctx: Context, value: unknown): string | undefined => {
-	const baseUrl = ctx.read.readString(value, "playwright.baseUrl", { required: true });
+const readPlaywrightBaseUrl = (ctx: Context, value: unknown, required: boolean): string | undefined => {
+	const baseUrl = ctx.read.readString(value, "playwright.baseUrl", { required });
 	if (baseUrl === undefined) {
 		return undefined;
 	}
@@ -96,6 +96,40 @@ const readPlaywrightBaseUrl = (ctx: Context, value: unknown): string | undefined
 		return undefined;
 	}
 	return baseUrl;
+};
+
+const readProjectPath = (ctx: Context, value: unknown, pathText: string): string | undefined => {
+	const found = ctx.read.readString(value, pathText);
+	if (found !== undefined && !isInside(ctx.root, found, false)) {
+		ctx.add(pathText, `"${found}" must be inside the project root`);
+		return undefined;
+	}
+	return found;
+};
+
+/** Pages served from disk. The URL may name any host, because no request for it ever leaves this computer. */
+const readRoutes = (ctx: Context, value: unknown): Record<string, string> => {
+	const routes: Record<string, string> = {};
+	if (value === undefined) {
+		return routes;
+	}
+	if (!isRecord(value)) {
+		ctx.add("playwright.routes", typeMessage("a map", value));
+		return routes;
+	}
+	for (const [url, file] of Object.entries(value)) {
+		const pathText = joinPath("playwright.routes", url);
+		const protocol = URL.canParse(url) ? new URL(url).protocol : "";
+		if (protocol !== "http:" && protocol !== "https:") {
+			ctx.add(pathText, "must be an http or https URL");
+			continue;
+		}
+		const found = readProjectPath(ctx, file, pathText);
+		if (found !== undefined) {
+			routes[new URL(url).href] = found;
+		}
+	}
+	return routes;
 };
 
 /** SPEC 3.3: `playwright`, required for the playwright driver and only for it. */
@@ -113,9 +147,18 @@ export const validatePlaywright = (ctx: Context, raw: unknown): PlaywrightConfig
 		ctx.add("playwright", typeMessage("a map", raw));
 		return undefined;
 	}
-	ctx.read.checkAllowedKeys(raw, "playwright", ["baseUrl"]);
-	const baseUrl = readPlaywrightBaseUrl(ctx, raw.baseUrl);
-	return baseUrl === undefined ? undefined : { baseUrl };
+	ctx.read.checkAllowedKeys(raw, "playwright", ["baseUrl", "extension", "routes"]);
+	const extension = raw.extension === undefined ? undefined : readProjectPath(ctx, raw.extension, "playwright.extension");
+	const baseUrl = readPlaywrightBaseUrl(ctx, raw.baseUrl, raw.extension === undefined);
+	const routes = readRoutes(ctx, raw.routes);
+	if (baseUrl === undefined && extension === undefined) {
+		return undefined;
+	}
+	return {
+		...(baseUrl === undefined ? {} : { baseUrl }),
+		...(extension === undefined ? {} : { extension }),
+		routes,
+	};
 };
 
 /** SPEC 3.3: `maestro`, required for the maestro driver and only for it. */

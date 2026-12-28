@@ -3,7 +3,7 @@ import path from "node:path";
 import { DEMO_KEYS, DEMO_METHODS } from "../constants.ts";
 import type { Context } from "../context.ts";
 import { enumMessage, isRecord, joinPath, typeMessage } from "../messages.ts";
-import { urlHost } from "../rules.ts";
+import { isInside, urlHost } from "../rules.ts";
 import type { DemoConfig, DemoMethod, ServiceConfig } from "../types.ts";
 import { validateService } from "./services.ts";
 
@@ -98,6 +98,22 @@ const readServices = (ctx: Context, value: unknown): ServiceConfig[] => {
 	return services;
 };
 
+/** `demo.seed` is a script for the browser. */
+const readSeed = (ctx: Context, value: unknown): string | undefined => {
+	if (value === undefined) {
+		return undefined;
+	}
+	if (ctx.driver !== undefined && ctx.driver !== "playwright") {
+		ctx.add("demo.seed", 'only for driver "playwright"');
+	}
+	const seed = ctx.read.readString(value, "demo.seed");
+	if (seed !== undefined && !isInside(ctx.root, seed, false)) {
+		ctx.add("demo.seed", `"${seed}" must be inside the project root`);
+		return undefined;
+	}
+	return seed;
+};
+
 /** SPEC 3.5: the demo block. Returns undefined when a required key is missing or wrong. */
 export const validateDemo = (ctx: Context, raw: unknown): DemoConfig | undefined => {
 	if (raw === undefined) {
@@ -118,6 +134,7 @@ export const validateDemo = (ctx: Context, raw: unknown): DemoConfig | undefined
 	}
 	const wipesAppData = readWipes(ctx, raw.wipesAppData);
 	const services = readServices(ctx, raw.services);
+	const seed = readSeed(ctx, raw.seed);
 	if (method === "backend" && services.length === 0) {
 		ctx.add("demo.services", 'method "backend" needs at least one service');
 	}
@@ -128,6 +145,7 @@ export const validateDemo = (ctx: Context, raw: unknown): DemoConfig | undefined
 		defines,
 		env,
 		method,
+		...(seed === undefined ? {} : { seed }),
 		services,
 		wipesAppData,
 		...(appId === undefined ? {} : { appId }),

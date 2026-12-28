@@ -62,3 +62,18 @@ const isKnownKey = (key: string): boolean => {
 	const code = key.charCodeAt(0);
 	return code >= 0x20 && code <= 0x7e;
 };
+
+/**
+ * What is wrong with an `open` value for Flutter or Playwright, or undefined. A browser may also open a URL listed in
+ * `playwright.routes`, and with `playwright.extension` the name of an extension page.
+ */
+export const openProblem = (
+	open: string,
+	playwright?: { extension?: string; routes: Record<string, string> }
+): string | undefined => {
+	if (URL.canParse(open)) {
+		const listed = playwright !== undefined && Object.hasOwn(playwright.routes, new URL(open).href);
+		return listed ? undefined : 'must start with "/", or be a URL listed in playwright.routes';
+	}
+	return open.startsWith("/") || playwright?.extension !== undefined ? undefined : 'must start with "/"';
+};

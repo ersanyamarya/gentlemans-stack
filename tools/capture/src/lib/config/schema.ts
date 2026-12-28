@@ -168,6 +168,7 @@ const demoSchema = z
 			.optional()
 			.describe("Environment for services, builds and the harness; null removes an inherited variable."),
 		method: z.enum(DEMO_METHODS).describe("How the made-up data gets in."),
+		seed: z.string().optional().describe("Playwright only: a JavaScript file run in the page before each job."),
 		services: z.array(serviceSchema).optional().describe("Services started before the app and stopped after."),
 		wipesAppData: z.boolean().describe("Whether the demo build clears the app's saved data."),
 	})
@@ -198,7 +199,11 @@ export const captureSchema = z
 			.describe("Maestro driver options."),
 		output: z.string().optional().describe("Output folder from the project root, default dist/<app>."),
 		playwright: z
-			.strictObject({ baseUrl: z.string().describe("Local base URL that open resolves against.") })
+			.strictObject({
+				baseUrl: z.string().optional().describe("Local base URL that open resolves against; required without extension."),
+				extension: z.string().optional().describe("Folder of an unpacked browser extension, from the project root."),
+				routes: z.record(z.string(), z.string()).optional().describe("URL to file from the project root, served from disk."),
+			})
 			.optional()
 			.describe("Playwright driver options."),
 		profiles: z.record(z.string(), profileSchema).optional().describe("Project video profiles."),

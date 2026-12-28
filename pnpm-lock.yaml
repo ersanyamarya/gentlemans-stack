@@ -2040,6 +2040,9 @@ importers:
 
   tools/capture:
     dependencies:
+      playwright-core:
+        specifier: 'catalog:'
+        version: 1.66.1
       sharp:
         specifier: 'catalog:'
         version: 0.35.6(@types/node@26.6.12)

@@ -13,7 +13,7 @@ import {
 } from "../constants.ts";
 import type { Context } from "../context.ts";
 import { isRecord, joinPath, typeMessage } from "../messages.ts";
-import { parseKey } from "../rules.ts";
+import { openProblem, parseKey } from "../rules.ts";
 import type { DeviceKind, Driver, HarnessConfig, ScrollValue, Step, StepWord, Target, TargetKind, WaitForValue } from "../types.ts";
 
 /** Everything a step needs beyond the context: the declared harness, and the kinds of the devices it runs on. */
@@ -151,8 +151,9 @@ const stepOpen = (scope: StepScope, value: unknown, wordPath: string): Step | un
 	if (open === undefined) {
 		return undefined;
 	}
-	if ((scope.driver === "flutter" || scope.driver === "playwright") && !open.startsWith("/")) {
-		scope.add(wordPath, 'must start with "/"');
+	const problem = scope.driver === "flutter" || scope.driver === "playwright" ? openProblem(open, scope.playwright) : undefined;
+	if (problem !== undefined) {
+		scope.add(wordPath, problem);
 		return undefined;
 	}
 	return { open };

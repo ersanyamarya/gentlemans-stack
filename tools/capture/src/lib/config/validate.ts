@@ -87,6 +87,9 @@ export const validateCapture = (raw: unknown, root: string): ConfigResult => {
 	const output = readOutput(ctx, raw.output, app);
 	const harness = validateHarness(ctx, raw.harness);
 	const playwright = validatePlaywright(ctx, raw.playwright);
+	if (playwright !== undefined) {
+		ctx.playwright = playwright;
+	}
 	const maestro = validateMaestro(ctx, raw.maestro);
 	const timeouts = validateTimeouts(ctx, raw.timeouts);
 	const devices = validateDevices(ctx, raw.devices);

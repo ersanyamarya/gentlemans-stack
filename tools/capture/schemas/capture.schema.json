@@ -45,6 +45,10 @@
 					],
 					"description": "How the made-up data gets in."
 				},
+				"seed": {
+					"description": "Playwright only: a JavaScript file run in the page before each job.",
+					"type": "string"
+				},
 				"services": {
 					"description": "Services started before the app and stopped after.",
 					"type": "array",
@@ -917,13 +921,24 @@
 			"type": "object",
 			"properties": {
 				"baseUrl": {
-					"type": "string",
-					"description": "Local base URL that open resolves against."
+					"description": "Local base URL that open resolves against; required without extension.",
+					"type": "string"
+				},
+				"extension": {
+					"description": "Folder of an unpacked browser extension, from the project root.",
+					"type": "string"
+				},
+				"routes": {
+					"description": "URL to file from the project root, served from disk.",
+					"type": "object",
+					"propertyNames": {
+						"type": "string"
+					},
+					"additionalProperties": {
+						"type": "string"
+					}
 				}
 			},
-			"required": [
-				"baseUrl"
-			],
 			"additionalProperties": false
 		},
 		"profiles": {

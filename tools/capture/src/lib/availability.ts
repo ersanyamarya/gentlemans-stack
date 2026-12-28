@@ -1,15 +1,16 @@
 import type { CaptureConfig, ConfigProblem } from "./config/index.ts";
 import { TOOL_VERSION } from "./version.ts";
 
-/** The drivers this version runs: Flutter (phase 2) and the harness (phase 1). */
-const AVAILABLE_DRIVERS: readonly string[] = ["flutter", "harness"];
-/** The device kinds this version captures: iOS simulators and this Mac (phase 2) and offscreen frames (phase 1). */
-const AVAILABLE_KINDS: readonly string[] = ["ios-simulator", "mac-window", "offscreen"];
+/** The drivers this version runs: Flutter (phase 2), the harness (phase 1) and Playwright (phase 9). */
+const AVAILABLE_DRIVERS: readonly string[] = ["flutter", "harness", "playwright"];
+/** The device kinds this version captures: browsers, iOS simulators, this Mac and offscreen frames. */
+const AVAILABLE_KINDS: readonly string[] = ["browser", "ios-simulator", "mac-window", "offscreen"];
 
 /** The device kinds each driver can film a journey on. */
 const FILMED_KINDS: Readonly<Record<string, readonly string[]>> = {
 	flutter: ["ios-simulator", "mac-window"],
 	harness: ["offscreen"],
+	playwright: ["browser"],
 };
 
 /**
@@ -36,7 +37,7 @@ export const checkAvailable = (config: CaptureConfig): ConfigProblem[] => {
 	for (const [index, journey] of config.journeys.entries()) {
 		if (filmed.length === 0 || journey.outputs.some((output) => !filmed.includes(config.devices[output.device]?.kind ?? ""))) {
 			problems.push({
-				message: `journeys are only filmed by driver "flutter" (iOS simulator, Mac window) and driver "harness" (offscreen) in capture ${TOOL_VERSION}`,
+				message: `journeys are only filmed by driver "flutter" (iOS simulator, Mac window) and driver "harness" (offscreen) and driver "playwright" (browser) in capture ${TOOL_VERSION}`,
 				path: `journeys[${index}]`,
 			});
 		}

@@ -35,7 +35,7 @@ describe("checkAvailable", () => {
 			{ message: `driver "vhs" is not available in capture ${TOOL_VERSION}`, path: "driver" },
 			{ message: `device kind "android-emulator" is not available in capture ${TOOL_VERSION}`, path: "devices.phone.kind" },
 			{
-				message: `journeys are only filmed by driver "flutter" (iOS simulator, Mac window) and driver "harness" (offscreen) in capture ${TOOL_VERSION}`,
+				message: `journeys are only filmed by driver "flutter" (iOS simulator, Mac window) and driver "harness" (offscreen) and driver "playwright" (browser) in capture ${TOOL_VERSION}`,
 				path: "journeys[0]",
 			},
 		]);

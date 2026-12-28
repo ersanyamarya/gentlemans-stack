@@ -49,6 +49,8 @@ export type DemoConfig = {
 	defines: Record<string, string>;
 	env: Record<string, null | string>;
 	method: DemoMethod;
+	/** A JavaScript file from the project root, run in the page before each job (playwright only). */
+	seed?: string;
 	services: ServiceConfig[];
 	wipesAppData: boolean;
 };
@@ -61,7 +63,14 @@ export type HarnessConfig = {
 	targets: TargetKind[];
 };
 
-export type PlaywrightConfig = { baseUrl: string };
+export type PlaywrightConfig = {
+	/** Required unless `extension` is set. */
+	baseUrl?: string;
+	/** An unpacked browser extension, a folder from the project root. */
+	extension?: string;
+	/** URL to file from the project root, served from disk instead of the network. */
+	routes: Record<string, string>;
+};
 export type MaestroConfig = { appFile: string; build?: string };
 
 export type TimeoutsConfig = {

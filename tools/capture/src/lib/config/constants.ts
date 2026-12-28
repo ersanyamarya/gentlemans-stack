@@ -66,7 +66,7 @@ export const TOP_KEYS = [
 ];
 export const DEVICE_KEYS = ["kind", "size", "scale", "simulator", "posture", "emulator", "fontSize"];
 export const SERVICE_KEYS = ["command", "args", "cwd", "env", "ready", "ports", "timeoutMs"];
-export const DEMO_KEYS = ["method", "appId", "defines", "env", "services", "wipesAppData"];
+export const DEMO_KEYS = ["method", "appId", "defines", "env", "seed", "services", "wipesAppData"];
 export const SCREEN_KEYS = ["name", "open", "steps", "waitMs", "devices", "themes", "sameAs", "sameInThemes"];
 export const JOURNEY_KEYS = ["name", "steps", "outputs"];
 export const OUTPUT_KEYS = ["profile", "device", "theme"];

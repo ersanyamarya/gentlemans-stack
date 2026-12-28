@@ -1,6 +1,7 @@
 import { SCREEN_KEYS } from "../constants.ts";
 import type { Context } from "../context.ts";
 import { isRecord, joinPath, typeMessage, usedTwiceMessage } from "../messages.ts";
+import { openProblem } from "../rules.ts";
 import type { DeviceConfig, DeviceKind, HarnessConfig, ScreenConfig, Theme } from "../types.ts";
 import type { StepScope } from "./steps.ts";
 import { validateSteps } from "./steps.ts";
@@ -67,8 +68,10 @@ const readScreenName = (ctx: Context, raw: unknown, screenPath: string, names: M
 const readScreenOpen = (ctx: Context, raw: unknown, screenPath: string): string | undefined => {
 	const openPath = joinPath(screenPath, "open");
 	const open = ctx.read.readString(raw, openPath, { required: true });
-	if (open !== undefined && (ctx.driver === "flutter" || ctx.driver === "playwright") && !open.startsWith("/")) {
-		ctx.add(openPath, 'must start with "/"');
+	const problem =
+		open !== undefined && (ctx.driver === "flutter" || ctx.driver === "playwright") ? openProblem(open, ctx.playwright) : undefined;
+	if (problem !== undefined) {
+		ctx.add(openPath, problem);
 	}
 	return open;
 };

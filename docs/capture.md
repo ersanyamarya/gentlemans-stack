@@ -16,12 +16,13 @@ The contract is [tools/capture/SPEC.md](../tools/capture/SPEC.md). It is frozen 
 This page explains how to use the tool. SPEC has every key, default and error text, so this page links to it rather than
 repeating them.
 
-Two drivers run today:
+Three drivers run today:
 
 - `flutter`: the Flutter app's integration test, on iOS simulators and on this Mac (`mac-window`).
 - `harness`: the project's own script or test, on `offscreen` frames. Any stack can use it, for example a Rust GPUI app.
+- `playwright`: a web app or a browser extension, in Chromium (`browser`). The project adds nothing but its demo data.
 
-The format also names `playwright`, `vhs` and `maestro` drivers and the `android-emulator`, `browser` and `terminal` device
+The format also names `vhs` and `maestro` drivers and the `android-emulator` and `terminal` device
 kinds. `check` and `run` refuse them with `... is not available in capture <version>` until a later version runs them. SPEC
 5.1 has the planned table.
 
@@ -114,6 +115,38 @@ Every picture and video shows made-up data only. The rules are in SPEC 8.
   never deletes an app's data itself. A Mac window shares the user's library, so the tool refuses a demo build whose app ID
   already has data that no capture created. Give the demo build its own app ID (SPEC 8.3).
 
+## Web apps and browser extensions
+
+[`apps/todo-ui/capture.yaml`](../apps/todo-ui/capture.yaml) is the worked example of a web app with its own backend: it starts
+the services on a database of its own (`demo.env`), makes the demo user in a service script, and signs every browser in with
+`demo.seed`. It needs `pnpm infra:up` and free ports:
+
+```bash
+node tools/capture/src/cli.ts run --app todo-ui
+```
+
+An extension is captured from its built folder:
+
+```yaml
+driver: playwright
+playwright:
+  extension: dist
+  routes:
+    "https://www.example.com/feed/": capture/feed.html # a made-up page the content scripts run on
+demo:
+  method: storage
+  wipesAppData: false
+  seed: capture/seed.js # fills chrome.storage.local
+devices:
+  browser: { kind: browser, size: [1280, 800] }
+screens:
+  - { name: options, open: options.html }
+  - { name: feed, open: "https://www.example.com/feed/" }
+```
+
+A content script that reacts to page changes sees nothing on a page that never changes: add the fixture's content after the
+load. The tool never installs Chromium; `npx playwright-core install chromium` does.
+
 ## Adding a screen
 
 1. Add an item to `screens` with a `name` (the file name) and an `open` (for `flutter`, a route that starts with `/`).
@@ -130,7 +163,7 @@ Every picture and video shows made-up data only. The rules are in SPEC 8.
 3. Run `check`, then `run --only=<name>`.
 
 A journey is filmed once per device and theme, then encoded once for each output. Only `flutter` films on `ios-simulator`
-and `mac-window`. Only `harness` films on `offscreen` (SPEC 3.8 and 5.1).
+and `mac-window`. Only `harness` films on `offscreen`, and only `playwright` in a `browser` (SPEC 3.8 and 5.1).
 
 Two outputs of one journey cannot use the same profile. Add a profile that extends it instead.
 

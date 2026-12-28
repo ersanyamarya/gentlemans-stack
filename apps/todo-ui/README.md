@@ -95,6 +95,7 @@ Teardown problems are printed as a warning and do not fail the run.
 pnpm nx run todo-ui:typecheck       # type-check the app and the e2e specs
 pnpm nx run todo-ui:test            # run the Vitest suite
 pnpm nx run todo-ui:dev             # run locally
+node tools/capture/src/cli.ts run --app todo-ui  # screenshots and a clip on made-up data (docs/capture.md)
 pnpm nx run todo-ui:build           # build the Nitro output
 pnpm nx run todo-ui:e2e             # run the Playwright end-to-end tests (see Tests)
 pnpm nx run todo-ui:generate-i18n   # compile the Paraglide messages

@@ -111,7 +111,9 @@ Flutter needs no block: its files are fixed (section 5.1). VHS needs none: `open
 | `harness.cwd` | path from the project root | project root | E-inside |
 | `harness.steps` | list of step words | all | What this harness can do. `open` is always included. |
 | `harness.targets` | list of `id`, `text`, `label` | `[id]` | What this harness can find. |
-| `playwright.baseUrl` | URL | required | Must be local (8.2). `open` is resolved against it. |
+| `playwright.baseUrl` | URL | required without `extension` | Must be local (8.2). `open` is resolved against it. |
+| `playwright.extension` | path from the project root | none | An unpacked, built browser extension with a background service worker. E-inside. |
+| `playwright.routes` | map of URL to path | `{}` | Each http or https URL is served from its file instead of the network, so it may name any host. Error: `must be an http or https URL`. E-inside on the file. |
 | `maestro.build` | string | none | Run with `/bin/sh -c` in the project root, once, before the devices. |
 | `maestro.appFile` | path from the project root | required | The `.app` or `.apk` to install. Missing after the build: `maestro.appFile not found: <path>` (exit 1). |
 
@@ -135,6 +137,7 @@ Whole milliseconds, 1000 to 7200000 (E-range).
 | `demo.appId` | string | none | Bundle ID or application ID of the demo build. Required for `maestro`: `is required for driver "maestro"`. |
 | `demo.defines` | map of string to string | `{}` | Flutter only: `only for driver "flutter"; use demo.env`. The tool always adds `DEMO=true`. Other value: `DEMO must be "true"`. |
 | `demo.env` | map of string to string or `null` | `{}` | Environment of the services, the build and the harness. `null` removes an inherited variable. |
+| `demo.seed` | path from the project root | none | Playwright only: `only for driver "playwright"`. A JavaScript file run in the page before every screen and journey (5.2). E-inside. |
 | `demo.services` | list | `[]` | Started in order, stopped in reverse. Required for `backend`: `method "backend" needs at least one service` |
 | `demo.services[].command`, `args`, `cwd` | as in `harness` | `command` required | |
 | `demo.services[].env` | as `demo.env` | `{}` | Added on top of `demo.env` |
@@ -244,7 +247,7 @@ A step is a map with exactly one step word. Errors: `use exactly one step word p
 
 | Step | Value | Behaviour |
 |---|---|---|
-| `open` | string, not empty | Flutter: a route starting with `/` (`must start with "/"`). Harness: a page name the harness knows. Playwright: a path starting with `/`. VHS: the shell command to run. Maestro: `/` starts the app fresh, anything with a scheme is opened as a link. Any sheet or dialog left open must be gone afterwards. |
+| `open` | string, not empty | Flutter: a route starting with `/` (`must start with "/"`). Harness: a page name the harness knows. Playwright: a path starting with `/`, or a URL listed in `playwright.routes` (`must start with "/", or be a URL listed in playwright.routes`); with `playwright.extension`, a path or name is a page of the extension, such as `options.html`. VHS: the shell command to run. Maestro: `/` starts the app fresh, anything with a scheme is opened as a link. Any sheet or dialog left open must be gone afterwards. |
 | `tap` | target | Waits for the target, then taps its centre. |
 | `type` | string, or `{ text, into }` with `into` a target | With `into`: focuses that field and replaces its content. Without: types at the focused field; none focused is an error. |
 | `press` | key | `escape`, or modifiers and one key joined with `-`: `cmd-3`, `ctrl-shift-p`. |
@@ -358,10 +361,27 @@ or one `do`, no journeys, no `--theme` or `--only`. Otherwise: `the old capture 
 Recording permission. It declares `steps: [open, wait, do]`. For a video it puts `windowId` in `journey-start` and the host films
 that window, which does need the permission.
 
-**playwright.** `playwright-core` is loaded only when used. The page is a new Chromium context with `size` as viewport and `scale` as
-device scale factor. After `open` it waits for `load` and `document.fonts.ready`, never for `networkidle`. It hides
-`nextjs-portal`, `.TanStackRouterDevtools` and `.tsqd-parent-container`. Missing browser:
-`Chromium is not installed. Run: npx playwright-core install chromium`.
+**playwright.** `playwright-core` is loaded only when used, with its full Chromium (not the headless shell), headless, one
+browser per device. Every screen and journey gets a new context with `size` as viewport, `scale` as device scale factor and the
+job's theme as `colorScheme`. The order is the one of 6.2. After `open` it waits for `load` and `document.fonts.ready`, never
+for `networkidle`; a status of 400 or more fails (`cannot open "<value>": status <n>`). It hides `nextjs-portal`,
+`.TanStackRouterDevtools` and `.tsqd-parent-container`. `id` is the test ID, `text` the visible text and `label` the accessible
+label; a placeholder is none of them. A journey is recorded with `page.screencast` at `size` times `scale`, from after its first
+`open` settled until 500 ms after the last step, so that the last change is in the video.
+
+- **Extensions.** Each job launches Chromium with `--disable-extensions-except` and `--load-extension` and a new temporary
+  profile, and reads the extension ID from the service worker's URL (`the extension has no service worker, so its ID cannot
+  be found`). Page requests to another computer that are not in `routes` are blocked and printed once. Requests made by the
+  service worker are **not** intercepted, so seed any API address it calls with a local one.
+- **`demo.seed`** is evaluated in the page before each job's `open`: in the extension's origin when there is one (so
+  `chrome.storage` works), else after opening `/` of `baseUrl`. A promise as the last expression is awaited; top-level
+  `await` is not possible. Error: `demo.seed failed: <message>`.
+- **State.** The browser is new for each job; a backend is not. A seed that resets the backend's data keeps a journey from
+  changing later pictures.
+- **Before a service starts** it checks the files: `Chromium is not installed. Run: npx playwright-core install chromium`,
+  `playwright.extension: no manifest.json in <path>. Build the extension first.`, `playwright.routes: file not found: <path>`,
+  `demo.seed not found: <path>`, and, for an output folder inside the extension, `output "<folder>" is inside
+  playwright.extension, so the captures would ship with the extension. Set output to another folder.`
 
 **vhs.** One tape per job. Startup is between `Hide` and `Show`. `waitFor` is `Wait+Screen@<n>ms /<text>/` with the text escaped.
 A hidden first tape measures one character cell, so `size` gives exact columns and rows. `HOME` is the state folder (8.3) unless

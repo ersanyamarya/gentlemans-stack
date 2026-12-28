@@ -18,6 +18,7 @@
     "stack-capture": "./dist/cli.js"
   },
   "dependencies": {
+    "playwright-core": "catalog:",
     "sharp": "catalog:",
     "yaml": "catalog:",
     "zod": "catalog:"
