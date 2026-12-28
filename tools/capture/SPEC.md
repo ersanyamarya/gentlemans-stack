@@ -1,7 +1,7 @@
 # Capture specification
 
-Format version **1**, protocol version **1**. Status: draft until Phase 4 of `docs/capture-tool-plan.md` freezes it. After that,
-keys, steps, fields and error codes may be added but never changed or removed.
+Format version **1**, protocol version **1**. Status: **frozen, version 1**. Keys, steps, fields
+and error codes may be added but never changed or removed.
 
 This is the contract between `capture.yaml`, the tool (`@gentlemans-stack/capture`, bin `stack-capture`), the harness in each
 project and the setup skill. "Must" is a requirement. Text in `code` after "Error:" is exact; `<x>` is filled in. Limits marked
@@ -584,7 +584,9 @@ Recorder not running when the lead ends: `<device>/<theme>/<journey>: the record
 An app with only a dark theme still writes to `dark/`.
 
 - Everything is made in `<output>/.capture-tmp-<run>/`. `captures` and `videos` are replaced by renaming only when **every** check
-  has passed, so a failed run keeps the last good output. If the second rename fails, the first is undone.
+  has passed, so a failed run keeps the last good output.
+  The pictures of a run that fails a check are kept in `<output>/rejected/`. When a harness or service exits early, its last
+  lines of output are added to the message. If the second rename fails, the first is undone.
 - A full run replaces what the last `index.json` lists and removes listed files that are no longer in the yaml. A filtered run
   replaces only its own files. Files the tool did not list are kept.
 - `<output>/.capture.lock` holds the process ID. Error: `Another capture is running for <app> (process <pid>).` A lock of a process
