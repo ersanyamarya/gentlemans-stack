@@ -306,7 +306,7 @@ from 0.
 | `label` | semantics label | if declared | accessible label | no | accessibility label |
 | `nth` | yes | yes | yes | no | yes |
 | Modifiers | all | all | all | `ctrl`, `alt`, `shift` | none |
-| Keys not supported | `center`, `menu`, `play-pause` | none | `back`, `center`, `menu`, `play-pause` | those of `playwright`, and `home`, `end`, `f1` to `f12` | iOS: all but `enter`, `backspace`. Android: also `tab`, `back`, `up`, `down`, `left`, `right`, `center`, `menu`, `play-pause`. |
+| Keys not supported | `center`, `menu`, `play-pause` | none | `back`, `center`, `menu`, `play-pause` | those of `playwright`, and `home`, `end`, `f1` to `f12` | iOS: all but `enter`, `backspace`. Android: all but `enter`, `backspace`, `tab`, `back`, `up`, `down`, `left`, `right`, `center`, `menu`, `play-pause`. |
 | Themes | both, in the app | both, in the app | both, `colorScheme` | both, terminal colours | both, system setting, restored afterwards |
 | Picture taken by | simulator: Flutter. Mac and Android: host | harness | tool | tool | Maestro |
 | Video source | host recorder | `offscreen`: frames. `mac-window`: host recorder | `page.screencast` at 30 fps | VHS at 30 fps | host recorder |
@@ -438,6 +438,7 @@ tool never boots, creates, erases or installs a simulator or emulator.
 | Several match | `<device>: <count> booted simulators match (<names>). Set simulator to one of these names.` |
 | No emulator | `<device>: no Android emulator is running. Start one: emulator -avd <name>` |
 | Several emulators | `<device>: <count> emulators are running (<names>). Set emulator to one of these names.` |
+| Named emulator is not running, another is | `<device>: emulator "<name>" is not running. Start it: emulator -avd <name>` |
 | Named emulator is a physical phone | `<device>: "<serial>" is a physical device; capture supports emulators only` |
 | Both Duo postures in one run | `duo and duo-closed use the same simulator. Fold or unfold it, then run them one at a time with --device.` |
 | Screen Recording off | `Screen Recording permission is missing for <terminal>. Allow it in System Settings > Privacy & Security, then restart the terminal.` |
@@ -605,7 +606,8 @@ error.
 once stderr says `Recording started`), `scrcpy --no-playback --no-audio --record-format=mkv` for Android, or the Mac window recorder
 from Phase 5. `journey-end` stops it. The clip is cut to start at `journey-start` + `leadMs` and end at `journey-end`, on the host's
 clock. Simulator recordings have no new frames while nothing moves, so the last frame is repeated up to the end. `scrcpy` files get
-their colour tags rewritten to BT.709 before ffmpeg filters them.
+their colour tags rewritten to BT.709 before ffmpeg filters them. The tool takes an `scrcpy` video to start 200 ms after its `Device:`
+line.
 
 Recorder not running when the lead ends: `<device>/<theme>/<journey>: the recorder started too late; run it again`.
 

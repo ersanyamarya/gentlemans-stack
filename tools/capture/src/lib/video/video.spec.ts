@@ -2,7 +2,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import sharp from "sharp";
-import { afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import type { ProgramRunner } from "../devices/program.ts";
 import { buildJourneyJobs, buildPlanJobs, cleanPlanJobs } from "../drivers/plan-jobs.ts";
 import { encodeArgs, encodeVideo } from "./encode.ts";
@@ -215,23 +215,40 @@ describe("simulator recorder", () => {
 		fs.writeFileSync(file, `#!/bin/sh\ntrap 'exit 0' INT\necho "${says}" >&2\nwhile :; do sleep 0.1; done\n`, { mode: 0o755 });
 		return file;
 	};
+	/** Records with a clock the test moves, after the stand-in's line has arrived: a slow start cannot fail it. */
 	const record = async (says: string, leadMs: number) => {
-		const recorder = createSimulatorRecorder({ command: standIn(says), leadMs, udid: "u" });
+		let time = 0;
+		let asked = 0;
+		const now = (): number => {
+			asked += 1;
+			return time;
+		};
+		const recorder = createSimulatorRecorder({ command: standIn(says), leadMs, now, udid: "u" });
 		recorder.start(path.join(dir, "raw.mp4"));
-		await new Promise((resolve) => setTimeout(resolve, 1800));
+		if (says === "Recording started") {
+			time = 100;
+			await vi.waitFor(
+				() => {
+					if (asked < 2) {
+						throw new Error("the line has not arrived");
+					}
+				},
+				{ timeout: 15_000 }
+			);
+		}
+		time = 2000;
 		return recorder.end("iphone/light/tour");
 	};
 
 	it("cuts the clip to start when the lead ends", async () => {
 		const made = await record("Recording started", 1500);
-		expect(made.startSeconds).toBeGreaterThan(0);
-		expect(made.seconds).toBeGreaterThan(0);
-		expect(made.seconds).toBeLessThan(1);
-	});
+		expect(made.startSeconds).toBeCloseTo(1.4);
+		expect(made.seconds).toBeCloseTo(0.5);
+	}, 20_000);
 
 	it("fails when the recorder was not running when the lead ended", async () => {
 		await expect(record("starting", 500)).rejects.toThrow("iphone/light/tour: the recorder started too late; run it again");
-	});
+	}, 20_000);
 
 	it("has nothing to end or stop when it never started", async () => {
 		const recorder = createSimulatorRecorder({ leadMs: 0, udid: "u" });

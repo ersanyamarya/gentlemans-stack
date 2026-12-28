@@ -3,14 +3,14 @@ import { TOOL_VERSION } from "./version.ts";
 
 /** The drivers this version runs: Flutter (phase 2), the harness (phase 1), Playwright (phase 9), VHS (phase 10) and Maestro (phase 11). */
 const AVAILABLE_DRIVERS: readonly string[] = ["flutter", "harness", "maestro", "playwright", "vhs"];
-/** The device kinds this version captures: browsers, iOS simulators, this Mac and offscreen frames. */
-const AVAILABLE_KINDS: readonly string[] = ["browser", "ios-simulator", "mac-window", "offscreen", "terminal"];
+/** The device kinds this version captures: browsers, iOS simulators, Android emulators, this Mac, terminals and frames. */
+const AVAILABLE_KINDS: readonly string[] = ["android-emulator", "browser", "ios-simulator", "mac-window", "offscreen", "terminal"];
 
 /** The device kinds each driver can film a journey on. */
 const FILMED_KINDS: Readonly<Record<string, readonly string[]>> = {
-	flutter: ["ios-simulator", "mac-window"],
+	flutter: ["android-emulator", "ios-simulator", "mac-window"],
 	harness: ["offscreen"],
-	maestro: ["ios-simulator"],
+	maestro: ["android-emulator", "ios-simulator"],
 	playwright: ["browser"],
 	vhs: ["terminal"],
 };
@@ -39,7 +39,7 @@ export const checkAvailable = (config: CaptureConfig): ConfigProblem[] => {
 	for (const [index, journey] of config.journeys.entries()) {
 		if (filmed.length === 0 || journey.outputs.some((output) => !filmed.includes(config.devices[output.device]?.kind ?? ""))) {
 			problems.push({
-				message: `journeys are only filmed by driver "flutter" (iOS simulator, Mac window), driver "harness" (offscreen), driver "maestro" (iOS simulator), driver "playwright" (browser) and driver "vhs" (terminal) in capture ${TOOL_VERSION}`,
+				message: `journeys are only filmed by driver "flutter" (iOS simulator, Android emulator, Mac window), driver "harness" (offscreen), driver "maestro" (iOS simulator, Android emulator), driver "playwright" (browser) and driver "vhs" (terminal) in capture ${TOOL_VERSION}`,
 				path: `journeys[${index}]`,
 			});
 		}

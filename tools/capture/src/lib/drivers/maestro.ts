@@ -5,18 +5,19 @@ import { stripVTControlCharacters } from "node:util";
 import type { CheckShot, ShotJobPlan } from "../checks.ts";
 import type { CaptureConfig, DeviceConfig, Target } from "../config/index.ts";
 import { abortError, mergeEnv } from "../demo-services.ts";
+import { apkId, findEmulator } from "../devices/android.ts";
 import type { ProgramRunner } from "../devices/program.ts";
 import { runProgram } from "../devices/program.ts";
-import type { Simulator } from "../devices/simulator.ts";
 import { findBootedSimulator } from "../devices/simulator.ts";
 import type { JourneyJob, ShotJob } from "../protocol.ts";
 import { PROTOCOL_VERSION } from "../protocol.ts";
 import { startCommand } from "../run-command.ts";
 import type { JourneyJobPlan, JourneyRecording } from "../video/journeys.ts";
-import { createSimulatorRecorder } from "../video/simulator-recorder.ts";
 import { FILM_LEAD_MS, FILM_TAIL_MS } from "./flutter.ts";
 import { simulatorWanted } from "./flutter-targets.ts";
 import { buildFlow, CALL_SCRIPT, canOpen, FLOW_NAME, SHOT_NAME, targetKind } from "./maestro-flow.ts";
+import type { MaestroPlatform, MaestroTarget, Screen } from "./maestro-platforms.ts";
+import { maestroPlatform } from "./maestro-platforms.ts";
 import { buildJourneyJobs, buildPlanJobs, cleanPlanJobs, failure, jobFailure } from "./plan-jobs.ts";
 
 const INSTALL = "maestro is not installed. Run: brew tap mobile-dev-inc/tap && brew install mobile-dev-inc/tap/maestro";
@@ -25,9 +26,12 @@ const MAESTRO_ENV = { MAESTRO_CLI_ANALYSIS_NOTIFICATION_DISABLED: "true", MAESTR
 const KEPT_LINES = 40;
 const SHOWN_LINES = 8;
 
-export type MaestroTarget = Simulator;
+export type { MaestroTarget } from "./maestro-platforms.ts";
 
-/** SPEC 5.3: `maestro` is installed, every device is a booted simulator, and every `open` can be opened. */
+/** An `.apk` goes on an emulator, anything else (a `.app`) on a simulator. */
+const isApk = (appFile: string): boolean => appFile.endsWith(".apk");
+
+/** SPEC 5.3: `maestro` is installed, every device is running and can take the app, and every `open` can be opened. */
 export const preflightMaestro = (
 	config: CaptureConfig,
 	devices: ReadonlyArray<{ device: string; deviceConfig: DeviceConfig }>,
@@ -41,16 +45,36 @@ export const preflightMaestro = (
 	if (wrong !== undefined) {
 		throw failure(`cannot open "${wrong}": use "/" or a link with a scheme`);
 	}
+	const appFile = (config.maestro as { appFile: string } | undefined)?.appFile ?? "";
+	for (const { device, deviceConfig } of devices) {
+		if (isApk(appFile) !== (deviceConfig.kind === "android-emulator")) {
+			throw failure(`${device}: maestro.appFile "${appFile}" cannot be installed on an ${deviceConfig.kind}`);
+		}
+	}
 	const version = programs("maestro", ["--version"]);
 	if (version.error !== undefined) {
 		throw failure(INSTALL);
 	}
 	return new Map(
-		devices.map(({ device, deviceConfig }) => [
+		devices.map(({ device, deviceConfig }): [string, MaestroTarget] => [
 			device,
-			findBootedSimulator(device, simulatorWanted(deviceConfig.simulator ?? "iphone"), programs),
+			deviceConfig.kind === "android-emulator"
+				? { kind: "android-emulator", ...findEmulator(device, deviceConfig.emulator, programs) }
+				: {
+						kind: "ios-simulator",
+						...findBootedSimulator(device, simulatorWanted(deviceConfig.simulator ?? "iphone"), programs),
+					},
 		])
 	);
+};
+
+/** The app ID inside a built `.app` or `.apk`; empty when it cannot be read. */
+const appIdOf = (file: string, programs: ProgramRunner): string => {
+	if (isApk(file)) {
+		return apkId(file, programs);
+	}
+	const read = programs("plutil", ["-extract", "CFBundleIdentifier", "raw", path.join(file, "Info.plist")]);
+	return read.status === 0 ? read.stdout.trim() : "";
 };
 
 /**
@@ -97,10 +121,8 @@ export const buildMaestroApp = async (options: {
 	if (!fs.existsSync(file)) {
 		throw failure(`maestro.appFile not found: ${appFile}`);
 	}
-	const plist = path.join(file, "Info.plist");
-	const read = (options.programs ?? runProgram)("plutil", ["-extract", "CFBundleIdentifier", "raw", plist]);
-	const id = read.stdout.trim();
-	if (read.status !== 0 || id !== config.demo.appId) {
+	const id = appIdOf(file, options.programs ?? runProgram);
+	if (id !== config.demo.appId) {
 		throw failure(`maestro.appFile has the app ID "${id}", not demo.appId "${config.demo.appId}"`);
 	}
 	return file;
@@ -115,10 +137,13 @@ type Node = { attributes?: Record<string, string>; children?: Node[] };
 export const countMatches = (tree: Node, target: Target): number => {
 	const { kind, value } = targetKind(target);
 	const keys = kind === "id" ? ["resource-id"] : ["accessibilityText", "text", "hintText", "title", "value"];
+	// Android writes a view's ID with its package: "com.example:id/save".
+	const same = (found: string | undefined): boolean =>
+		found !== undefined && (found === value.trim() || (kind === "id" && found.endsWith(`:id/${value.trim()}`)));
 	const spots = new Set<string>();
 	const walk = (node: Node): boolean => {
 		const inside = (node.children ?? []).map(walk).includes(true);
-		const own = keys.some((key) => node.attributes?.[key]?.trim() === value.trim());
+		const own = keys.some((key) => same(node.attributes?.[key]?.trim()));
 		if (own && !inside) {
 			spots.add(node.attributes?.bounds ?? String(spots.size));
 		}
@@ -204,7 +229,7 @@ export const flowFailure = (
 };
 
 export type MaestroRunOptions = {
-	/** The built `.app`. */
+	/** The built `.app` or `.apk`. */
 	appPath: string;
 	capturesDir: string;
 	config: CaptureConfig;
@@ -257,31 +282,12 @@ const startServer = async (film: () => Film | undefined): Promise<{ close: () =>
 	};
 };
 
-/** The screen in points: a screenshot's pixels divided by the simulator's scale (2 for iPad, else 3). */
-const screenPoints = (programs: ProgramRunner, target: MaestroTarget, file: string): { height: number; width: number } => {
-	const taken = programs("xcrun", ["simctl", "io", target.udid, "screenshot", "--type=png", file]);
-	if (taken.status !== 0) {
-		throw failure(`Could not read the screen of ${target.name}: ${taken.stderr.trim()}`);
-	}
-	const header = fs.readFileSync(file);
-	const scale = target.family === "ipad" ? 2 : 3;
-	return { height: header.readUInt32BE(20) / scale, width: header.readUInt32BE(16) / scale };
-};
-
-const simctl = (programs: ProgramRunner, args: readonly string[]): string => {
-	const result = programs("xcrun", ["simctl", ...args]);
-	if (result.status !== 0) {
-		throw failure(`xcrun simctl ${args[0]} failed: ${result.stderr.trim()}`);
-	}
-	return result.stdout.trim();
-};
-
 /** Run one flow in a folder of its own and give back where Maestro put its report. */
 const runFlow = async (
 	options: MaestroRunOptions,
 	job: JourneyJob | ShotJob,
 	flow: string,
-	extra: { first: boolean; timeoutMs: number }
+	extra: { first: boolean; id: string; timeoutMs: number }
 ): Promise<{ exitCode: number | null; lines: string[]; report: string }> => {
 	const folder = path.join(options.tempDir, "maestro", `${options.device}-${job.id}`);
 	fs.mkdirSync(folder, { recursive: true });
@@ -291,7 +297,7 @@ const runFlow = async (
 	const command = (options.start ?? startCommand)({
 		args: [
 			"--device",
-			options.target.udid,
+			extra.id,
 			"test",
 			"--no-ansi",
 			// The first flow installs Maestro's driver on the simulator; the rest use it.
@@ -331,12 +337,12 @@ const runFlow = async (
 type Device = {
 	first: boolean;
 	options: MaestroRunOptions;
-	recorder: ReturnType<typeof createSimulatorRecorder>;
+	platform: MaestroPlatform;
+	recorder: ReturnType<MaestroPlatform["recorder"]>;
 	/** What the running flow's film calls go to. */
 	film?: Film;
 	origin: string;
-	programs: ProgramRunner;
-	screen: { height: number; width: number };
+	screen: Screen;
 };
 
 type Filming = { done: () => Promise<JourneyRecording | undefined>; film: Film };
@@ -390,7 +396,7 @@ const runJob = async (
 		stepTimeoutMs: config.timeouts.step,
 		wipe: config.demo.wipesAppData,
 	});
-	const { exitCode, lines, report } = await runFlow(options, job, flow, { first: device.first, timeoutMs });
+	const { exitCode, lines, report } = await runFlow(options, job, flow, { first: device.first, id: device.platform.id, timeoutMs });
 	device.first = false;
 	device.film = undefined;
 	if (exitCode !== 0) {
@@ -417,22 +423,7 @@ const runJob = async (
 	return { picture };
 };
 
-/** Stops filming and the app, then gives the simulator its clock and theme back. */
-const restoreSimulator = (options: MaestroRunOptions, programs: ProgramRunner, theme: string): void => {
-	const { target } = options;
-	// The app may not be running.
-	programs("xcrun", ["simctl", "terminate", target.udid, options.config.demo.appId as string]);
-	for (const args of [
-		["status_bar", target.udid, "clear"],
-		["ui", target.udid, "appearance", theme],
-	]) {
-		if (programs("xcrun", ["simctl", ...args]).status !== 0) {
-			options.onCleanupProblem(`Could not restore ${target.name}; run: xcrun simctl ${args.join(" ")}`);
-		}
-	}
-};
-
-/** Run every job of one simulator, light first, each as a flow of its own. The system theme is put back afterwards. */
+/** Run every job of one device, light first, each as a flow of its own. The system theme is put back afterwards. */
 export const runMaestroDevice = async (options: MaestroRunOptions): Promise<MaestroDeviceResult> => {
 	const { capturesDir, config, deviceConfig, jobs, target } = options;
 	const programs = options.programs ?? runProgram;
@@ -443,30 +434,30 @@ export const runMaestroDevice = async (options: MaestroRunOptions): Promise<Maes
 	const recordings: JourneyRecording[] = [];
 	const deadline = Date.now() + config.timeouts.overall;
 
+	const platform = maestroPlatform(target, programs);
 	const device: Device = {
 		first: true,
 		options,
 		origin: "",
-		programs,
-		recorder: createSimulatorRecorder({ leadMs: FILM_LEAD_MS, udid: target.udid }),
-		screen: { height: 0, width: 0 },
+		platform,
+		recorder: platform.recorder(FILM_LEAD_MS),
+		screen: { height: 0, unit: 1, width: 0 },
 	};
+	// Read before the server starts: a failure here then leaves nothing to close.
+	const theme = platform.readTheme();
 	const server = await startServer(() => device.film);
 	device.origin = server.origin;
-	const theme = simctl(programs, ["ui", target.udid, "appearance"]);
 	try {
-		simctl(programs, ["install", target.udid, options.appPath]);
-		// A fixed clock: two pictures of the same screen are then the same file.
-		const clock = ["--time", "9:41", "--batteryState", "charged", "--batteryLevel", "100"];
-		simctl(programs, ["status_bar", target.udid, "override", ...clock]);
+		platform.install(options.appPath);
+		platform.fixStatusBar();
 		fs.mkdirSync(options.tempDir, { recursive: true });
-		device.screen = screenPoints(programs, target, path.join(options.tempDir, `${options.device}-screen.png`));
+		device.screen = platform.screen(path.join(options.tempDir, `${options.device}-screen.png`));
 
 		for (const job of cleanPlanJobs(shotJobs, journeyJobs)) {
 			if (options.signal?.aborted === true) {
 				throw abortError();
 			}
-			simctl(programs, ["ui", target.udid, "appearance", job.theme]);
+			platform.setTheme(job.theme);
 			const journey = journeyJobs.find((candidate) => candidate.id === job.id)?.recorded;
 			// biome-ignore lint/performance/noAwaitInLoops: one simulator runs one flow at a time
 			const made = await runJob(device, job, journey, Math.max(1, deadline - Date.now()));
@@ -483,7 +474,7 @@ export const runMaestroDevice = async (options: MaestroRunOptions): Promise<Maes
 	} finally {
 		server.close();
 		await device.recorder.stop();
-		restoreSimulator(options, programs, theme);
+		platform.restore(config.demo.appId as string, theme, options.onCleanupProblem);
 	}
 
 	return {

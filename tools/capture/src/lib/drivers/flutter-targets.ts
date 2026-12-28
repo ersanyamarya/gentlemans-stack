@@ -1,14 +1,18 @@
 import fs from "node:fs";
 import path from "node:path";
 import type { DeviceConfig } from "../config/index.ts";
+import { findEmulator, screenshot } from "../devices/android.ts";
 import { captureWindow, resizeWindow, windowId } from "../devices/mac-window.ts";
 import type { ProgramRunner } from "../devices/program.ts";
 import { runProgram } from "../devices/program.ts";
 import type { SimulatorWanted } from "../devices/simulator.ts";
 import { findBootedSimulator } from "../devices/simulator.ts";
 
-/** Where a Flutter device runs: a booted simulator by its ID, or this Mac's window of the app. */
-export type FlutterTarget = { kind: "ios-simulator"; name: string; udid: string } | { kind: "mac-window"; processName: string };
+/** Where a Flutter device runs: a booted simulator, a running emulator, or this Mac's window of the app. */
+export type FlutterTarget =
+	| { kind: "android-emulator"; name: string; serial: string }
+	| { kind: "ios-simulator"; name: string; udid: string }
+	| { kind: "mac-window"; processName: string };
 
 export const HARNESS_TARGET = "integration_test/capture_harness_test.dart";
 export const OLD_HARNESS_TARGET = "integration_test/capture_test.dart";
@@ -24,7 +28,12 @@ export const driveArgs = (options: { defines: Readonly<Record<string, string>>; 
 ];
 
 /** The -d value `flutter drive` takes for the target. */
-export const flutterDeviceId = (target: FlutterTarget): string => (target.kind === "ios-simulator" ? target.udid : "macos");
+export const flutterDeviceId = (target: FlutterTarget): string => {
+	if (target.kind === "android-emulator") {
+		return target.serial;
+	}
+	return target.kind === "ios-simulator" ? target.udid : "macos";
+};
 
 /** `simulator` in capture.yaml is a family, or one exact simulator name (SPEC 3.6). */
 export const simulatorWanted = (simulator: string): SimulatorWanted =>
@@ -52,6 +61,9 @@ export const resolveFlutterTarget = (
 	if (deviceConfig.kind === "ios-simulator") {
 		const simulator = findBootedSimulator(device, simulatorWanted(deviceConfig.simulator ?? "iphone"), programs);
 		return { kind: "ios-simulator", name: simulator.name, udid: simulator.udid };
+	}
+	if (deviceConfig.kind === "android-emulator") {
+		return { kind: "android-emulator", ...findEmulator(device, deviceConfig.emulator, programs) };
 	}
 	if (deviceConfig.kind === "mac-window") {
 		return { kind: "mac-window", processName: macProcessName(appRoot) };
@@ -170,4 +182,32 @@ export const createWindowGrabber = (options: {
 		queue = queue.then(() => grabOne(grab));
 		return queue;
 	};
+};
+
+/** Takes the picture of the emulator's screen for each `shot`, in the order they arrive. */
+export const createEmulatorGrabber = (options: {
+	outDir: string;
+	programs?: ProgramRunner;
+	serial: string;
+	/** Longest a grab may take, in ms (the plan's holdMs); a slower grab stops the run. */
+	holdMs?: number;
+}): ((grab: WindowGrab) => Promise<void>) => {
+	const programs = options.programs ?? runProgram;
+	const take = ({ file, label }: WindowGrab): void => {
+		const started = Date.now();
+		try {
+			screenshot(options.serial, path.join(options.outDir, file), programs);
+		} catch (error) {
+			throw new Error(`${label}: ${(error as Error).message}`, { cause: error });
+		}
+		if (options.holdMs !== undefined && Date.now() - started > options.holdMs) {
+			throw new Error(`${label}: the screenshot took longer than ${options.holdMs} ms`);
+		}
+	};
+	// A failure arrives as a rejected promise, like the Mac window's.
+	return (grab) =>
+		new Promise((resolve) => {
+			take(grab);
+			resolve();
+		});
 };

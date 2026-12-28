@@ -34,36 +34,32 @@ describe("checkAvailable", () => {
 		expect(problems).toEqual([]);
 	});
 
-	it("refuses Maestro on an Android emulator, and journeys it cannot film", () => {
+	it("accepts Flutter and Maestro on an Android emulator, and films journeys on it", () => {
 		const config = exampleConfig();
-		const problems = checkAvailable({
-			...config,
-			devices: { ...config.devices, phone: { kind: "android-emulator" } as never },
-			driver: "maestro",
-			journeys: [{ name: "tour", outputs: [{ device: "phone" }] } as never],
-		});
-		expect(problems).toEqual([
-			{ message: `device kind "android-emulator" is not available in capture ${TOOL_VERSION}`, path: "devices.phone.kind" },
-			{
-				message: `journeys are only filmed by driver "flutter" (iOS simulator, Mac window), driver "harness" (offscreen), driver "maestro" (iOS simulator), driver "playwright" (browser) and driver "vhs" (terminal) in capture ${TOOL_VERSION}`,
-				path: "journeys[0]",
-			},
-		]);
+		for (const driver of ["flutter", "maestro"] as const) {
+			const problems = checkAvailable({
+				...config,
+				devices: { phone: { kind: "android-emulator" } as never },
+				driver,
+				journeys: [{ name: "tour", outputs: [{ device: "phone" }] } as never],
+			});
+			expect(problems).toEqual([]);
+		}
 	});
 
 	it("names a driver and device kind that are not available yet, and journeys nothing can film", () => {
 		const config = exampleConfig();
 		const problems = checkAvailable({
 			...config,
-			devices: { ...config.devices, phone: { kind: "android-emulator" } as never },
+			devices: { ...config.devices, phone: { kind: "apple-tv" } as never },
 			driver: "appium" as never,
 			journeys: [{ name: "tour", outputs: [] } as never],
 		});
 		expect(problems).toEqual([
 			{ message: `driver "appium" is not available in capture ${TOOL_VERSION}`, path: "driver" },
-			{ message: `device kind "android-emulator" is not available in capture ${TOOL_VERSION}`, path: "devices.phone.kind" },
+			{ message: `device kind "apple-tv" is not available in capture ${TOOL_VERSION}`, path: "devices.phone.kind" },
 			{
-				message: `journeys are only filmed by driver "flutter" (iOS simulator, Mac window), driver "harness" (offscreen), driver "maestro" (iOS simulator), driver "playwright" (browser) and driver "vhs" (terminal) in capture ${TOOL_VERSION}`,
+				message: `journeys are only filmed by driver "flutter" (iOS simulator, Android emulator, Mac window), driver "harness" (offscreen), driver "maestro" (iOS simulator, Android emulator), driver "playwright" (browser) and driver "vhs" (terminal) in capture ${TOOL_VERSION}`,
 				path: "journeys[0]",
 			},
 		]);

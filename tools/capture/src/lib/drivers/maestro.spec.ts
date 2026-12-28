@@ -18,7 +18,7 @@ vi.mock("../video/simulator-recorder.ts", () => ({ createSimulatorRecorder: () =
 const APP_ID = "com.sanyamarya.demo";
 const UDID = "UDID-1";
 const INSTALL = "maestro is not installed. Run: brew tap mobile-dev-inc/tap && brew install mobile-dev-inc/tap/maestro";
-const IPHONE: MaestroTarget = { family: "iphone", name: "iPhone 17", udid: UDID };
+const IPHONE: MaestroTarget = { family: "iphone", kind: "ios-simulator", name: "iPhone 17", udid: UDID };
 
 type Command = Record<string, Record<string, unknown>>;
 type Entry = { command: Command; metadata: { error?: { message: string }; status: string } };
@@ -586,7 +586,7 @@ describe("runMaestroDevice", () => {
 			fake: tablet,
 			jobs: [shot("home", "light", [{ scroll: { by: 400 } }])],
 			sim: simctl({ picture: [2048, 2732] }),
-			target: { family: "ipad", name: "iPad", udid: UDID },
+			target: { family: "ipad", kind: "ios-simulator", name: "iPad", udid: UDID },
 		});
 		expect(tablet.flows[0]?.commands).toContainEqual({
 			swipe: { duration: 500, end: "512,483", label: "0:act", start: "512,883" },

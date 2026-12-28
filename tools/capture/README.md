@@ -1,9 +1,9 @@
 # `@gentlemans-stack/capture`
 
 Screenshots and journey videos of an app from one `capture.yaml`, on made-up data, checked before they replace the last good
-output. Five drivers run today: `flutter` (iOS simulators and this Mac's windows), `harness` (the project's own script or
+output. Five drivers run today: `flutter` (iOS simulators, Android emulators and this Mac's windows), `harness` (the project's own script or
 test, drawing offscreen frames, for any stack) `playwright` (web apps and browser extensions in Chromium) 
-`vhs` (terminal apps) and `maestro` (native iOS apps on simulators). The contract is [SPEC.md](./SPEC.md). The guide for this repo is
+`vhs` (terminal apps) and `maestro` (native iOS and Android apps). The contract is [SPEC.md](./SPEC.md). The guide for this repo is
 [docs/capture.md](../../docs/capture.md). The package is not on npm yet.
 
 A Mac demo build that clears its data (`demo.wipesAppData`) uses your own library, so the tool refuses it when its app ID already has data that no capture created. Give the demo build its own app ID.
@@ -48,6 +48,8 @@ command that starts the app, with an empty `HOME` that the command fills with ma
 
 The `maestro` driver (SPEC 5.2) needs Maestro 2 (`brew tap mobile-dev-inc/tap && brew install mobile-dev-inc/tap/maestro`) and a
 build of the app with made-up data. See [examples/ios-swiftui](./examples/ios-swiftui).
+
+On `android-emulator` devices, `flutter` and `maestro` need `adb`, and journey videos need `scrcpy`. Phones are never used.
 
 The `flutter` driver runs a Flutter app's own harness (SPEC 6 and 7): `flutter drive` runs
 `integration_test/capture_harness_test.dart` on each `ios-simulator` device, and the Mac window (`mac-window`) is grabbed

@@ -8,6 +8,7 @@ the release version.
 
 ### Added
 
+- Android emulators: screenshots and journey videos with the `flutter` and `maestro` drivers on `android-emulator` devices, with TV remote keys, a fixed status bar and `scrcpy` recording.
 - The `maestro` driver: screenshots and journey videos of native iOS apps (SwiftUI, UIKit, React Native) on iOS simulators, with no test code in the app, and an example in `examples/ios-swiftui`. It needs Maestro 2.
 - The `vhs` driver: screenshots and journey videos of terminal apps on `terminal` devices, in both themes. It needs VHS 2 (`brew install vhs`).
 - The `playwright` driver: screenshots and journey videos of web apps and browser extensions in Chromium.

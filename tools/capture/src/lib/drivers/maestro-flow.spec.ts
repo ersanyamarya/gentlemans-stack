@@ -37,7 +37,7 @@ const build = (job: ShotJob | JourneyJob, options: Partial<FlowOptions> = {}): {
 		appId: "com.sanyamarya.demo",
 		job,
 		origin: ORIGIN,
-		screen: { height: 800, width: 400 },
+		screen: { height: 800, unit: 1, width: 400 },
 		stepTimeoutMs: 10_000,
 		wipe: false,
 		...options,

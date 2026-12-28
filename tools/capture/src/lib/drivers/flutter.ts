@@ -3,18 +3,28 @@ import path from "node:path";
 import type { CheckShot, ShotJobPlan } from "../checks.ts";
 import type { CaptureConfig, DeviceConfig } from "../config/index.ts";
 import { mergeEnv } from "../demo-services.ts";
+import { fixStatusBar, restoreStatusBar } from "../devices/android.ts";
 import { keepInFront } from "../devices/mac-window.ts";
 import type { ProgramRunner } from "../devices/program.ts";
+import { runProgram } from "../devices/program.ts";
 import type { CapturePlan } from "../protocol.ts";
 import { PROTOCOL_VERSION } from "../protocol.ts";
 import type { Stream } from "../run-command.ts";
 import { startCommand } from "../run-command.ts";
 import type { JourneyJobPlan, JourneyRecording } from "../video/journeys.ts";
 import { createMacRecorder } from "../video/mac-recorder.ts";
+import { createScrcpyRecorder } from "../video/scrcpy-recorder.ts";
 import { createSimulatorRecorder } from "../video/simulator-recorder.ts";
 import { runOldFlutterDevice } from "./flutter-old.ts";
 import type { FlutterTarget } from "./flutter-targets.ts";
-import { createWindowGrabber, driveArgs, flutterDeviceId, HARNESS_TARGET, OLD_HARNESS_TARGET } from "./flutter-targets.ts";
+import {
+	createEmulatorGrabber,
+	createWindowGrabber,
+	driveArgs,
+	flutterDeviceId,
+	HARNESS_TARGET,
+	OLD_HARNESS_TARGET,
+} from "./flutter-targets.ts";
 import { buildJourneyJobs, buildPlanJobs, cleanPlanJobs } from "./plan-jobs.ts";
 import { JOURNEY_FPS, runPlanProcess, STOP_GRACE_MS } from "./plan-process.ts";
 
@@ -46,7 +56,7 @@ export type FlutterDeviceOptions = {
 	rawDir?: string;
 	/** The program that runs `simctl` to record. "xcrun" in a real run; tests put a stand-in here. */
 	recorderCommand?: string;
-	/** Runs osascript and screencapture for a Mac window; the default runs them. */
+	/** Runs osascript and screencapture for a Mac window, and adb for an emulator; the default runs them. */
 	programs?: ProgramRunner;
 	run: string;
 	signal?: AbortSignal;
@@ -60,10 +70,14 @@ export type FlutterDeviceResult = {
 	shots: CheckShot[];
 };
 
-/** The host recorder for the target: the simulator's own, or a rectangle of the screen for a Mac window. */
+/** The host recorder for the target: the simulator's own, `scrcpy`, or a rectangle of the screen for a Mac window. */
 const createRecorder = (options: FlutterDeviceOptions) => {
 	const { recorderCommand: command, target } = options;
 	const shared = { ...(command === undefined ? {} : { command }), leadMs: options.filmLeadMs ?? FILM_LEAD_MS };
+	if (target.kind === "android-emulator") {
+		const { programs } = options;
+		return createScrcpyRecorder({ ...shared, ...(programs === undefined ? {} : { programs }), serial: target.serial });
+	}
 	return target.kind === "mac-window"
 		? createMacRecorder({
 				...shared,
@@ -72,6 +86,48 @@ const createRecorder = (options: FlutterDeviceOptions) => {
 				size: options.deviceConfig.size ?? [1440, 900],
 			})
 		: createSimulatorRecorder({ ...shared, udid: target.udid });
+};
+
+/** On the Mac and on Android the host takes the picture, when the harness says `shot` (SPEC 5.2). */
+const hostGrabber = (options: FlutterDeviceOptions, outDir: string) => {
+	const { deviceConfig, programs, target } = options;
+	const shared = { holdMs: HOST_HOLD_MS, outDir, ...(programs === undefined ? {} : { programs }) };
+	if (target.kind !== "mac-window") {
+		// A simulator's harness takes its own pictures.
+		return target.kind === "android-emulator" ? createEmulatorGrabber({ ...shared, serial: target.serial }) : undefined;
+	}
+	return createWindowGrabber({
+		...shared,
+		processName: target.processName,
+		...(deviceConfig.size === undefined ? {} : { size: deviceConfig.size }),
+	});
+};
+
+/** Holds what the host's pictures need while the app runs, and says how to let it go. */
+const prepareHost = (options: FlutterDeviceOptions): (() => void) | undefined => {
+	const { target } = options;
+	const programs = options.programs ?? runProgram;
+	if (target.kind === "mac-window") {
+		return keepInFront(target.processName, options.programs);
+	}
+	if (target.kind === "android-emulator") {
+		const restore = (): void => {
+			try {
+				restoreStatusBar(target.serial, programs);
+			} catch (error) {
+				options.onCleanupProblem?.(`Could not restore the status bar of ${target.name}: ${(error as Error).message}`);
+			}
+		};
+		try {
+			fixStatusBar(target.serial, programs);
+		} catch (error) {
+			// It may have failed half-way, with the bar already in demo mode.
+			restore();
+			throw error;
+		}
+		return restore;
+	}
+	return undefined;
 };
 
 /** The journeys of one simulator: their plan jobs, and the recorder that follows the harness's events. */
@@ -117,7 +173,7 @@ const driveFlutterDevice = async (options: FlutterDeviceOptions): Promise<Flutte
 		throw new Error(`${device}: no capture harness: add ${HARNESS_TARGET} (the mobile-app generator writes it)`);
 	}
 
-	const isHost = target.kind === "mac-window";
+	const isHost = target.kind !== "ios-simulator";
 	const shotBy = isHost ? "host" : "harness";
 	const outDir = path.resolve(options.capturesDir, device);
 	fs.mkdirSync(outDir, { recursive: true });
@@ -147,18 +203,9 @@ const driveFlutterDevice = async (options: FlutterDeviceOptions): Promise<Flutte
 		deviceId: flutterDeviceId(target),
 		target: HARNESS_TARGET,
 	});
-	const grab =
-		target.kind === "mac-window"
-			? createWindowGrabber({
-					holdMs: HOST_HOLD_MS,
-					outDir,
-					processName: target.processName,
-					...(options.programs === undefined ? {} : { programs: options.programs }),
-					...(deviceConfig.size === undefined ? {} : { size: deviceConfig.size }),
-				})
-			: undefined;
+	const grab = hostGrabber(options, outDir);
 
-	const release = target.kind === "mac-window" ? keepInFront(target.processName, options.programs) : undefined;
+	const release = prepareHost(options);
 	const { takenAt } = await runPlanProcess({
 		config,
 		...(filming.film === undefined ? {} : { film: filming.film }),
@@ -229,6 +276,9 @@ export const runFlutterDevice = async (options: FlutterDeviceOptions): Promise<F
 	try {
 		return await driveFlutterDevice(options);
 	} finally {
-		await resetBuildSettings(options);
+		// Gradle keeps no `--dart-define` in the project, so only Xcode's files need it.
+		if (options.target.kind !== "android-emulator") {
+			await resetBuildSettings(options);
+		}
 	}
 };

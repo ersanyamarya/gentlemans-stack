@@ -18,15 +18,11 @@ repeating them.
 
 Five drivers run today:
 
-- `flutter`: the Flutter app's integration test, on iOS simulators and on this Mac (`mac-window`).
+- `flutter`: the Flutter app's integration test, on iOS simulators, Android emulators and this Mac (`mac-window`).
 - `harness`: the project's own script or test, on `offscreen` frames. Any stack can use it, for example a Rust GPUI app.
 - `playwright`: a web app or a browser extension, in Chromium (`browser`). The project adds nothing but its demo data.
 - `vhs`: a terminal app (`terminal`), drawn by VHS. The project adds nothing but its demo data.
-- `maestro`: a native iOS app (SwiftUI, UIKit or React Native) on iOS simulators. The app needs a demo build and no test code.
-
-The format also names the `android-emulator` device
-kind. `check` and `run` refuse them with `... is not available in capture <version>` until a later version runs them. SPEC
-5.1 has the planned table.
+- `maestro`: a native app (SwiftUI, UIKit, React Native, Android or Android TV) on iOS simulators or Android emulators. The app needs a demo build and no test code.
 
 The package is not on npm yet. Until it is published, run it from this repo:
 
@@ -212,6 +208,38 @@ screens:
 - A full example is in [tools/capture/examples/ios-swiftui](../tools/capture/examples/ios-swiftui).
 - React Native uses the same driver. It has not been tried on a real React Native app.
 
+## Android emulators
+
+`flutter` and `maestro` also run on `android-emulator` devices. Start the emulator yourself; `emulator` is its AVD name, and
+may be left out when only one is running. Phones are never used.
+
+```yaml
+driver: maestro
+maestro:
+  build: ./gradlew assembleDemo
+  appFile: app/build/outputs/apk/demo/app-demo.apk
+demo:
+  method: fakes
+  appId: com.example.notes.demo
+  wipesAppData: true
+devices:
+  tv: { kind: android-emulator, emulator: my_tv }
+screens:
+  - name: settings
+    open: /
+    steps:
+      - press: up
+      - press: center
+      - waitFor: { text: Settings }
+```
+
+- **Tools.** `adb`, `scrcpy` (`brew install scrcpy`) for video, and the Android SDK's build tools (`ANDROID_HOME`).
+- **One APK per file.** `maestro.appFile` is one app, so iOS and Android need a `capture.yaml` each.
+- **TV remote.** `press` takes `up`, `down`, `left`, `right`, `center`, `back`, `menu` and `play-pause`. Follow presses with a
+  `waitFor`, so that a press that lands elsewhere fails the run instead of saving the wrong picture.
+- **Status bar and theme** are pinned (9:41, full battery) and set in the system, then put back. A clock drawn by your own app
+  is yours to fix in the demo build.
+
 ## Adding a screen
 
 1. Add an item to `screens` with a `name` (the file name) and an `open` (for `flutter`, a route that starts with `/`).
@@ -227,8 +255,8 @@ screens:
 2. Add one entry to `outputs` for each video. Each names a `profile`, a `device` and a `theme`.
 3. Run `check`, then `run --only=<name>`.
 
-A journey is filmed once per device and theme, then encoded once for each output. Only `flutter` films on `ios-simulator`
-and `mac-window`, and `maestro` on `ios-simulator`. Only `harness` films on `offscreen`, only `playwright` in a `browser` and only `vhs` in a `terminal` (SPEC 3.8 and 5.1).
+A journey is filmed once per device and theme, then encoded once for each output. Only `flutter` films on `ios-simulator`,
+`android-emulator` and `mac-window`, and `maestro` on `ios-simulator` and `android-emulator`. Only `harness` films on `offscreen`, only `playwright` in a `browser` and only `vhs` in a `terminal` (SPEC 3.8 and 5.1).
 
 Two outputs of one journey cannot use the same profile. Add a profile that extends it instead.
 

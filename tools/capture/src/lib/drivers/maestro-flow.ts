@@ -22,6 +22,21 @@ const SWIPE_MS = 500;
 const SCHEME = /^[a-z][a-z\d+.-]*:/iu;
 const SPECIAL = /[.*+?^${}()|[\]\\]/gu;
 
+/** SPEC 4's key names as Maestro knows them; which of them a device kind takes is checked with the yaml. */
+const KEYS: Readonly<Record<string, string>> = {
+	back: "back",
+	backspace: "Backspace",
+	center: "Remote Dpad Center",
+	down: "Remote Dpad Down",
+	enter: "Enter",
+	left: "Remote Dpad Left",
+	menu: "Remote Menu",
+	"play-pause": "Remote Media Play Pause",
+	right: "Remote Dpad Right",
+	tab: "tab",
+	up: "Remote Dpad Up",
+};
+
 export type Phase = "act" | "find" | "open" | "typed" | "unique";
 
 export type FlowOptions = {
@@ -29,8 +44,8 @@ export type FlowOptions = {
 	job: JourneyJob | ShotJob;
 	/** The tool's server on 127.0.0.1. */
 	origin: string;
-	/** The screen's size in points, for `scroll.by`. */
-	screen: { height: number; width: number };
+	/** The screen's size in the units Maestro swipes in, and how many make a logical pixel, for `scroll.by`. */
+	screen: { height: number; unit: number; width: number };
 	/** Filming a journey: how long before and after the steps. */
 	film?: { leadMs: number; tailMs: number };
 	/** `timeouts.step`. */
@@ -100,11 +115,12 @@ const tap = (flow: Flow, step: number, target: Target): void => {
 };
 
 const swipeBy = (flow: Flow, step: number, by: number): void => {
-	const { height, width } = flow.screen;
-	const most = Math.floor(height * SWIPE_PART);
+	const { height, unit, width } = flow.screen;
+	// At least 1, so that a screen that could not be measured cannot loop forever.
+	const most = Math.max(1, Math.floor(height * SWIPE_PART));
 	const x = Math.round(width / 2);
 	const middle = height / 2;
-	for (let left = Math.abs(by); left > 0; left -= most) {
+	for (let left = Math.round(Math.abs(by) * unit); left > 0; left -= most) {
 		const half = (Math.sign(by) * Math.min(left, most)) / 2;
 		flow.commands.push({
 			swipe: {
@@ -159,7 +175,7 @@ const addStep = (flow: Flow, step: PlanStep, index: number): void => {
 	} else if ("wait" in step) {
 		wait(flow, index, step.wait);
 	} else if ("press" in step) {
-		const key = step.press === "enter" ? "Enter" : "Backspace";
+		const key = KEYS[step.press] as string;
 		flow.commands.push({ pressKey: { key, label: labelOf(index, "act") } });
 	} else if ("type" in step) {
 		typeStep(flow, index, step.type);

@@ -340,10 +340,10 @@ process and fails. It must do the stopping itself: a failed `expect` leaves `flu
 
 | Done | Task | Model |
 |---|---|---|
-| [ ] | **gentlemans-stack:** `src/lib/devices/android.ts` and `src/lib/video/scrcpy-recorder.ts`: port the general parts of MQTIZER's `record-android.ts` (find one device, `scrcpy` to MKV, stop it, rewrite the wrong colour tag before ffmpeg). Do not use the phone's `screenrecord`, which crashes on some OnePlus phones. Leave the notification and broker steps out. | claude-agent/sonnet |
-| [ ] | **gentlemans-stack:** Android in the Maestro driver, with the TV remote keys for `press`, and in the Flutter driver, with screenshots taken through adb on each `shot` event. | claude-agent/sonnet |
-| [ ] | **OpenCouch:** a `demo` build type with its own app ID suffix and `BuildConfig.DEMO`, fakes for Home Assistant, Immich and the service checks, and a `capture.yaml`. Ask the user before starting: this is a new change in another repo. | claude-agent/sonnet |
-| [ ] | **agentry-labs, with skill-architect in Improve mode:** `references/stack-android.md` (phone and TV apps), detection signs, one eval, validate again. | claude-agent/haiku |
+| [x] | **gentlemans-stack:** `src/lib/devices/android.ts` and `src/lib/video/scrcpy-recorder.ts`: port the general parts of MQTIZER's `record-android.ts` (find one device, `scrcpy` to MKV, stop it, rewrite the wrong colour tag before ffmpeg). Do not use the phone's `screenrecord`, which crashes on some OnePlus phones. Leave the notification and broker steps out. | claude-agent/sonnet |
+| [x] | **gentlemans-stack:** Android in the Maestro driver, with the TV remote keys for `press`, and in the Flutter driver, with screenshots taken through adb on each `shot` event. | claude-agent/sonnet |
+| [x] | **OpenCouch:** a `demo` build type with its own app ID suffix and `BuildConfig.DEMO`, fakes for Home Assistant, Immich and the service checks, and a `capture.yaml`. Ask the user before starting: this is a new change in another repo. | claude-agent/sonnet |
+| [x] | **agentry-labs, with skill-architect in Improve mode:** `references/stack-android.md` (phone and TV apps), detection signs, one eval, validate again. | claude-agent/haiku |
 
 ## Phase 13: Native macOS
 
@@ -426,3 +426,5 @@ process and fails. It must do the stopping itself: a failed `expect` leaves `flu
 | 2026-12-28 | Phase 11: Maestro 2.14.0 from `mobile-dev-inc/tap`, with usage reporting off. iOS does not report which field has focus, so `type` without `into` checks that the text appears. The tool pins the simulator's status bar to 9:41, so that identical screens give identical pictures. One flow takes 15 to 40 s. |
 | 2026-12-28 | Phase 11: `check` had the iOS key list inverted (`enter` and `backspace` refused). Also fixed: a run without journeys crashed when the last output had videos. |
 | 2026-12-28 | For Phase 12: the flow presses Backspace for every key except `enter`; map the Android keys before making `android-emulator` available. |
+| 2026-12-28 | Phase 12: scrcpy 5.1 ends cleanly on SIGINT, but prints "Recording started" only at exit when piped; the video is taken to start 200 ms after its `Device:` line (measured on an emulator). `screenrecord` is not used. |
+| 2026-12-28 | Phase 12: the only installed system image is a phone image, so the `nearpane_tv` emulator shows a phone status bar. A `stack_phone` AVD was created for Flutter. `todo-mobile` was checked with a temporary `android` device; its committed spec stays iPhone only, so a normal run needs no emulator. |
