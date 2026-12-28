@@ -5,10 +5,84 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { appTarget, loadConfig } from "./config.ts";
 import { resolveAppRoot } from "./context.ts";
 
-// The todo-mobile example: its brand config has no capture block, its capture.yaml has the two screens.
-const example = path.resolve(import.meta.dirname, "..", "..", "..", "apps", "todo-mobile");
-const captureYaml = fs.readFileSync(path.join(example, "capture.yaml"), "utf8");
-const brandConfig = JSON.parse(fs.readFileSync(path.join(example, "brand-assets.config.json"), "utf8")) as Record<string, unknown>;
+// A copy of the todo-mobile example's two files, not the files themselves: `init-project --drop-example` deletes that app.
+const captureYaml = `version: 1
+app: todo-mobile
+driver: flutter
+demo:
+  method: fakes
+  wipesAppData: false
+devices:
+  iphone:
+    kind: ios-simulator
+screens:
+  - name: home
+    open: /
+  - name: design-tokens
+    open: /design-tokens
+`;
+const brandConfig: Record<string, unknown> = {
+	app: {
+		brandName: "Todo",
+	},
+	brand: {
+		colors: {
+			accent: "info",
+		},
+	},
+	featureGraphic: {
+		screens: ["home", "design-tokens"],
+		title: "Plan the day\n*one list at a time.*",
+	},
+	store: {
+		cards: [
+			{
+				body: "Add tasks, check them off, and see what is left, on every device.",
+				cover: true,
+				name: "cover",
+				position: "center",
+				screen: "home",
+				title: "Plan the day\n*one list at a time.*",
+			},
+			{
+				body: "Type a task, tap it when it is done. The list keeps your place.",
+				name: "tasks",
+				position: "left",
+				screen: "home",
+				title: "Add a task,\n*check it off.*",
+			},
+			{
+				body: "Colours, type and radius come from one JSON file, shared by the web and Flutter apps.",
+				name: "design-tokens",
+				position: "right",
+				screen: "design-tokens",
+				title: "One set of tokens,\n*every platform.*",
+			},
+			{
+				body: "The same screens in both themes.",
+				name: "themes",
+				pair: true,
+				position: "center",
+				screen: "home",
+				title: "Light and dark,\n*on every screen.*",
+			},
+		],
+		slots: ["ios", "android"],
+	},
+	website: {
+		publicDir: "../todo-ui/public",
+		shareCard: {
+			title: "Plan the day, one list at a time.",
+		},
+		shots: [
+			{
+				device: "iphone",
+				screen: "home",
+				width: 640,
+			},
+		],
+	},
+};
 const captureBlock = {
 	devices: ["iphone"],
 	screens: [
