@@ -408,6 +408,9 @@ export const outsideSmoke = async ({ keep = false } = {}) => {
 		for (const site of ["apps/handbook/dist/client/index.html", "apps/shop-web/.output/server/index.mjs"]) {
 			assert.ok(existsSync(join(workspace, site)), `${site} was not built`);
 		}
+		// The generated app's capture.yaml is accepted by the installed tool. `check` starts nothing.
+		run(workspace, "pnpm", ["exec", "stack-capture", "check", "--root", "apps/pocket"]);
+		console.log("ok: the installed stack-capture accepts the generated capture.yaml");
 		analyzeMobileApp(workspace);
 		await startServices(workspace);
 		buildImage(workspace, "worker-api");

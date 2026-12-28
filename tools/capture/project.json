@@ -1,0 +1,64 @@
+{
+  "$schema": "../../node_modules/nx/schemas/project-schema.json",
+  "name": "capture",
+  "projectType": "library",
+  "sourceRoot": "tools/capture/src",
+  "tags": ["type:tool", "publish:npm"],
+  "targets": {
+    "typecheck": {
+      "executor": "nx:run-commands",
+      "cache": true,
+      "inputs": ["default", "{workspaceRoot}/tsconfig.base.json"],
+      "options": {
+        "command": "tsc --noEmit -p tsconfig.json",
+        "cwd": "{projectRoot}"
+      }
+    },
+    "test": {
+      "executor": "nx:run-commands",
+      "cache": true,
+      "inputs": [
+        "default",
+        "^production",
+        "{workspaceRoot}/tools/nx-plugin/generators/mobile-app/files/capture.yaml.template",
+        "{workspaceRoot}/tools/nx-plugin/generators/mobile-app/files/integration_test/*.template"
+      ],
+      "outputs": ["{workspaceRoot}/coverage/tools/capture"],
+      "options": {
+        "command": "vitest run",
+        "cwd": "{projectRoot}"
+      }
+    },
+    "build": {
+      "executor": "nx:run-commands",
+      "cache": true,
+      "inputs": [
+        "production",
+        "^production",
+        "{workspaceRoot}/LICENSE",
+        "{workspaceRoot}/pnpm-workspace.yaml",
+        "{workspaceRoot}/scripts/lib/workspace.mjs",
+        "{workspaceRoot}/scripts/release/build-package.mjs",
+        "{workspaceRoot}/tsconfig.base.json"
+      ],
+      "outputs": ["{projectRoot}/dist-npm"],
+      "options": {
+        "command": "node scripts/release/build-package.mjs tools/capture"
+      }
+    },
+    "pack-smoke": {
+      "executor": "nx:run-commands",
+      "dependsOn": ["build"],
+      "options": {
+        "command": "node scripts/release/pack-smoke.mjs tools/capture"
+      }
+    },
+    "schemas": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "node src/schemas.ts",
+        "cwd": "{projectRoot}"
+      }
+    }
+  }
+}

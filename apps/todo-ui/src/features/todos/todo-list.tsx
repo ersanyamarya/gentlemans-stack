@@ -85,6 +85,7 @@ export const TodoList = () => {
 		<div className="flex flex-col gap-4">
 			<form className="flex gap-2" onSubmit={handleSubmit}>
 				<input
+					aria-label={m.todo_placeholder()}
 					className="flex-1 rounded-lg border px-4 py-2 text-sm"
 					onChange={handleTitleChange}
 					placeholder={m.todo_placeholder()}

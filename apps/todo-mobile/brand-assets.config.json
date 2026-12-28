@@ -8,23 +8,12 @@
       "accent": "info"
     }
   },
-  "capture": {
-    "dartDefines": {},
-    "devices": ["iphone"],
-    "screens": [
-      {
-        "name": "home",
-        "route": "/"
-      },
-      {
-        "name": "design-tokens",
-        "route": "/design-tokens"
-      }
-    ]
-  },
   "featureGraphic": {
     "title": "Plan the day\n*one list at a time.*",
-    "screens": ["home", "design-tokens"]
+    "screens": [
+      "home",
+      "design-tokens"
+    ]
   },
   "store": {
     "cards": [
@@ -59,7 +48,10 @@
         "position": "center"
       }
     ],
-    "slots": ["ios", "android"]
+    "slots": [
+      "ios",
+      "android"
+    ]
   },
   "website": {
     "publicDir": "../todo-ui/public",

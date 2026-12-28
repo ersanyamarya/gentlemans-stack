@@ -4,6 +4,19 @@ All notable changes to `@gentlemans-stack/brand-assets` are listed here, newest 
 [Keep a Changelog](https://keepachangelog.com/en/1.0.0/). A release publishes this package only when it has an entry for
 the release version.
 
+## Unreleased
+
+### Added
+
+- `--app` takes the name of a folder under `apps/`, or a folder path in the project. Without it, the only folder under `apps/*` (or the project folder) with a `brand-assets.config.json` is used.
+- With a `capture.yaml` in the app's folder, the app's `app` and `output` are read from it, so the folder does not have to be named after the app or be `dist/<app>`.
+- A Mac-only app can have store cards: `store.slots: ["macos"]` with `capture.devices: ["macos"]`.
+
+### Changed
+
+- `featureGraphic` is optional. Without it no Play feature graphic and no `og-default.png` share card are made.
+- An iPhone is required only when `featureGraphic` or `youtube.banner` is set. Before, `iphone` was always required.
+
 ## 1.3.0 (2026-12-26)
 
 No change to the published code since 1.2.0. Released with the stack because the `mobile-app` generator writes `@gentlemans-stack/brand-assets` `^1.3.0` into projects.

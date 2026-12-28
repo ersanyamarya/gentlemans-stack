@@ -33,9 +33,15 @@ if (RUNTIME.length === 0) {
 rmSync(outDir, { force: true, recursive: true });
 mkdirSync(outDir, { recursive: true });
 
-const tsc = spawnSync("pnpm", ["exec", "tsc", "-p", "tsconfig.build.json"], { cwd: packageDir, stdio: "inherit" });
-if (tsc.status !== 0) {
-	process.exit(tsc.status ?? 1);
+// `-b` first: it writes the declarations of the workspace packages this one imports, which a clean checkout lacks.
+for (const args of [
+	["-b", "tsconfig.json"],
+	["-p", "tsconfig.build.json"],
+]) {
+	const tsc = spawnSync("pnpm", ["exec", "tsc", ...args], { cwd: packageDir, stdio: "inherit" });
+	if (tsc.status !== 0) {
+		process.exit(tsc.status ?? 1);
+	}
 }
 
 // tsc leaves `.ts` specifiers in declaration files; a consumer's compiler would not find them.

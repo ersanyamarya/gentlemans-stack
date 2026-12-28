@@ -100,14 +100,14 @@ What the store, website and YouTube commands need beyond the files above:
 
 | You need | Where | Notes |
 | --- | --- | --- |
-| Config | `apps/<app>/brand-assets.config.json` | Schema and an example: [The app config](#the-app-config). `todo-mobile` has one. |
+| Config | `brand-assets.config.json` in the app's folder (`apps/<name>/`, or another folder of the project) | Schema and an example: [The app config](#the-app-config). `todo-mobile` has one. |
 | App icon PNGs | `apps/<app>/assets/icon/light.png`, `dark.png` | Made by `pnpm brand` (`lib/brand/flutter-icons-render.ts`); read only here. |
 | Logo SVG | `docs/brand/mark.svg` | Read from the brand identity, not the app config. `website` draws the favicons from it. |
-| Capture test files | `integration_test/capture_test.dart`, `test_driver/integration_test.dart` | Written by the `mobile-app` generator (a later step). |
+| Capture files | `capture.yaml` (the capture tool's spec), `integration_test/capture_harness_test.dart`, `integration_test/capture_app.dart`, `test_driver/integration_test.dart` | Written by the `mobile-app` generator. The spec is read by the capture tool; see [Capture](#capture). |
 | Simulators, Mac | Booted iPhone and iPad simulators; Xcode; Flutter | `capture` drives each device in `capture.devices`. |
 | Chromium | `pnpm nx run brand-assets:install-browser` in this repo, `npx playwright-core install chromium` elsewhere (once; with pnpm see [Troubleshooting](#troubleshooting)) | The `cards`, `shareCard` and `banner` targets, `store`, `website`, `youtube` and the kit's `withRenderer` and `renderCards` render in it. No other target runs it. |
 
-`--app=<name>` picks the app under `apps/`; it can be left out while only one app has a config.
+`--app=<name or folder>` picks the app: a name under `apps/`, or a folder of the project. Without it, the only folder under `apps/` (or the project folder itself) with a `brand-assets.config.json` is used.
 
 
 ## Configuration
@@ -133,7 +133,7 @@ Every file can name its JSON Schema in a first `"$schema"` key (the files are in
 text from the reference and inline errors. The tool accepts and ignores `$schema`. The schemas and the reference are made from the
 Zod schemas by `pnpm nx run brand-assets:schemas` (`-- --check` fails when they are stale).
 
-The tool holds no app data. Everything app-specific is in `apps/<app>/brand-assets.config.json`, validated with Zod in
+The tool holds no app data. Everything app-specific is in the app's `brand-assets.config.json`, validated with Zod in
 [lib/config.ts](lib/config.ts) (screens, copy, card order, store slots, capture defines, website output). Colours
 and the font are design-token *names*: [lib/tokens.ts](lib/tokens.ts) reads their values from
 `ui-libs/design-tokens/src/tokens.json` and embeds the font's bundled files from `ui-libs/design-tokens/fonts`, so a
@@ -195,7 +195,7 @@ Both paths are relative to the project root and must stay inside it. A missing f
 
 ### The app config
 
-`apps/<app>/brand-assets.config.json` is validated by [lib/config.ts](lib/config.ts). Paths are app-relative;
+The app's `brand-assets.config.json` is validated by [lib/config.ts](lib/config.ts). Paths are app-relative;
 colour values are token names; `font` is a key under `font` in `tokens.json`. Everything in `app` and `brand` is optional and
 defaults to the brand (`docs/brand/brand.identity.json`): `app.brandName` is the brand's name, `app.icon` is
 `assets/icon/{light,dark}.png`, `brand.colors.accent` is the brand's accent and `brand.font` its font; the other colours default to
@@ -375,15 +375,15 @@ Schema: `schemas/brand-assets-config.schema.json`.
 | `brand.colors.text` | string | `"text"` | Token of headline text (`text` by default). |
 | `brand.font` | string | optional | Font token for the cards. Defaults to the brand's font. |
 | `brand.tokens` | string | optional | A tokens.json for this app only, relative to the project root. Leave it out to use the project's (`tokens.file` in `docs/brand/brand.identity.json`). |
-| `capture` | object | required | How the app's screens are captured by `flutter drive`. |
+| `capture` | object | optional | How the app's screens are captured by `flutter drive`. |
 | `capture.dartDefines` | object | `{}` | Extra `--dart-define` values for the capture run, such as `{ "DEMO": "true" }`. Demo data is app code behind a flag, never in the tool. |
 | `capture.devices` | list of `"iphone"` \\| `"ipad"` \\| `"duo"` \\| `"duo-closed"` \\| `"macos"` | `["iphone"]` | Which devices to capture: `iphone`, `ipad`, `duo`, `duo-closed`, `macos`. `iphone` is required. Each store slot needs its device here. |
 | `capture.screens` | list of object | required | The screens to capture, in order. Each is captured in light and dark. |
-| `capture.screens.action` | string | optional | The name of an entry in `integration_test/capture_actions.dart` to run once the route is open, such as opening a dialog. |
+| `capture.screens.action` | string | optional | Legacy block only: the name of an entry in `captureActions` (`integration_test/capture_app.dart`) to run once the route is open. In capture.yaml a screen names its steps with `do`. |
 | `capture.screens.name` | string | required | The screen's name. It becomes the file name, and cards, shots and graphics refer to it. |
 | `capture.screens.route` | string (starts_with) | required | The route to open, starting with `/`. |
 | `capture.screens.waitMs` | integer | optional | Milliseconds to wait before the screenshot, when the screen needs time to settle. |
-| `featureGraphic` | object | required | The Play Store feature graphic (1024x500): the lockup and a title beside one or two screens. |
+| `featureGraphic` | object | optional | The Play Store feature graphic (1024x500): the lockup and a title beside one or two screens. |
 | `featureGraphic.screens` | list of string | required | One or two screen names from `capture.screens`. |
 | `featureGraphic.title` | string | required | The title. `\n` breaks a line and `*word*` takes the accent colour. |
 | `store` | object | required | The App Store and Play screenshot cards. |
@@ -744,10 +744,12 @@ screens. Only the centre 1235x338 px shows on phones, so the title sits there an
 
 ## Capture
 
-`capture` passes the screen list as `--dart-define=CAPTURE_PLAN=<json>` (`[{ action?, name, route, waitMs? }]`, copied from
-`capture.screens`), every `capture.dartDefines` entry, and the output folder in the `CAPTURE_DIR` environment variable. The
-test opens each route and writes `<name>.png` then `dark/<name>.png` there. A screen's `action` names an entry in
-`integration_test/capture_actions.dart`. Demo data is app code behind a `capture.dartDefines` flag, never in the tool.
+`capture` reads the `capture.yaml` in the app's folder and runs the capture tool (`@gentlemans-stack/capture`, SPEC 7 in
+`tools/capture/SPEC.md`). The pictures land in the `output` folder of that file (default `dist/<app>`), where `store`, `website` and `youtube` read them. The `app` and `output` keys are read from `capture.yaml`, so the app's name and output folder do not have to match its folder name. The
+config's `capture` block is optional: an app with only that block (the 1.3.0 form) keeps the old run, which passes the
+screen list as `--dart-define=CAPTURE_PLAN=<json>` and the output folder in `CAPTURE_DIR`, with a screen's `action` naming
+an entry in `captureActions`. An app may not have both `capture.yaml` and the `capture` block. Demo data is app code behind
+a flag (`DEMO`), never in the tool.
 
 On the Mac, Flutter cannot screenshot, so the run adds `--dart-define=CAPTURE_DESKTOP=true`; the test prints
 `CAPTURE_SHOT <name>` and holds still while the tool resizes the window to 1440x900 pt and grabs it with `screencapture`.
@@ -786,6 +788,10 @@ Each target needs its device (`iphone`, `ipad`, `macos`) in `capture.devices`. T
 card (1200x630) are flattened to opaque RGB, like every card; the App Store icon (1024) has no alpha, the Play icon (512)
 has.
 
+`featureGraphic` is optional. Without it no Play feature graphic and no `og-default.png` share card are made. An iPhone is
+required only when `featureGraphic` or `youtube.banner` is set, so a Mac-only app can capture `macos` alone and use
+`"store": { "slots": ["macos"] }`.
+
 ## Not covered
 
 - Android video (`record-android.ts`) stays in mqtizer.
@@ -803,7 +809,7 @@ pnpm exec brand-assets brand       # or capture, store, website, youtube
 npx @gentlemans-stack/brand-assets brand   # without installing
 ```
 
-The project root is the folder holding `docs/brand/brand.identity.json` at or above the current directory, or `--root=<path>`, or `BRAND_ASSETS_ROOT`. `--app=<name>` picks the app under `apps/` when several have a config. A configuration or usage mistake prints one line, `brand-assets <command>: <message>`, and exits 1; set `BRAND_ASSETS_DEBUG=1` to print the stack as well.
+The project root is the folder holding `docs/brand/brand.identity.json` at or above the current directory, or `--root=<path>`, or `BRAND_ASSETS_ROOT`. `--app=<name or folder>` picks the app when several have a config. A configuration or usage mistake prints one line, `brand-assets <command>: <message>`, and exits 1; set `BRAND_ASSETS_DEBUG=1` to print the stack as well.
 
 Inside this repo, run it from the repo root as `pnpm nx run brand-assets:<command> [-- --app=<name>]` or `pnpm brand`. The normal loop is `capture`, then `store`, `website` and `youtube`. `schemas` and `cut-devices` are maintainer commands and only run here.
 

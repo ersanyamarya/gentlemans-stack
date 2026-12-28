@@ -56,7 +56,7 @@ const requestedTargets = positionals.map((name) => {
 		throw new Error(`Unknown slot "${name}". Use ${STORE_SLOTS.join(", ")}.`);
 	}
 	if (!ctx.config.store.slots.includes(target)) {
-		throw new Error(`"${target}" is not in store.slots of apps/${ctx.app}/brand-assets.config.json.`);
+		throw new Error(`"${target}" is not in store.slots of ${path.join(ctx.appPath, "brand-assets.config.json")}.`);
 	}
 	return target;
 });
@@ -106,6 +106,9 @@ const renderCards = async (context: Context, target: StoreSlot): Promise<void> =
 };
 
 const renderFeatureGraphic = async (context: Context): Promise<void> => {
+	if (!context.config.featureGraphic) {
+		return;
+	}
 	const { screens: featureScreens, title } = context.config.featureGraphic;
 	requireCaptures(context, "iphone", featureScreens);
 	const [first, second = first] = featureScreens;

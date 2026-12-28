@@ -14,5 +14,10 @@
     "types": ["node"],
     "verbatimModuleSyntax": true
   },
-  "include": ["*.ts", "lib/**/*.ts"]
+  "include": ["*.ts", "lib/**/*.ts"],
+  "references": [
+    {
+      "path": "../capture"
+    }
+  ]
 }

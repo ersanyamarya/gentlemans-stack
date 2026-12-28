@@ -1,0 +1,14 @@
+# The capture tool's spec for this app (tools/capture/SPEC.md). `brand-assets capture` reads it; the screens are
+# named here and the store, website and YouTube cards refer to them by name. Add a screen, then run it on the app.
+version: 1
+app: <%= projectName %>
+driver: flutter
+demo:
+  method: fakes
+  wipesAppData: false
+devices:
+  iphone:
+    kind: ios-simulator
+screens:
+  - name: home
+    open: /

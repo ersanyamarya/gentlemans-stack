@@ -18,5 +18,10 @@
     "youtube.ts",
     "lib/**/*.ts"
   ],
-  "exclude": ["lib/**/*.spec.ts"]
+  "exclude": ["lib/**/*.spec.ts"],
+  "references": [
+    {
+      "path": "../capture/tsconfig.lib.json"
+    }
+  ]
 }

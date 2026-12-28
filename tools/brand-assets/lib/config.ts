@@ -5,6 +5,8 @@
  */
 import fs from "node:fs";
 import path from "node:path";
+import type { CaptureConfig } from "@gentlemans-stack/capture";
+import { loadConfig as loadCaptureConfig } from "@gentlemans-stack/capture";
 import { z } from "zod";
 
 const TONES = ["dark", "light"] as const;
@@ -104,12 +106,16 @@ export const configSchema = z
 				tokens: z.string().min(1).optional(),
 			})
 			.prefault({}),
-		capture: z.strictObject({
-			dartDefines: z.record(z.string(), z.string()).default({}),
-			devices: z.array(z.enum(DEVICES)).min(1).default(["iphone"]),
-			screens: z.array(screenSchema).min(1),
-		}),
-		featureGraphic: z.strictObject({ screens: z.array(z.string().min(1)).min(1).max(2), title: z.string().min(1) }),
+		/** The 1.3.0 capture block. Optional: an app with a capture.yaml in its folder captures from that file (SPEC 7.4); an app may not have both. */
+		capture: z
+			.strictObject({
+				dartDefines: z.record(z.string(), z.string()).default({}),
+				devices: z.array(z.enum(DEVICES)).min(1).default(["iphone"]),
+				screens: z.array(screenSchema).min(1),
+			})
+			.optional(),
+		/** The Play Store feature graphic and the share card of the website, both drawn with iPhone screens. Leave it out for an app without one. */
+		featureGraphic: z.strictObject({ screens: z.array(z.string().min(1)).min(1).max(2), title: z.string().min(1) }).optional(),
 		store: z.strictObject({
 			cards: z.array(cardSchema).min(1),
 			slots: z.array(z.enum(STORE_SLOTS)).min(1).default(["ios", "android"]),
@@ -135,54 +141,12 @@ export const configSchema = z
 			.optional(),
 	})
 	.superRefine((config, ctx) => {
-		const issue = (pathParts: (string | number)[], message: string): void => {
-			ctx.addIssue({ code: "custom", message, path: pathParts });
-		};
-		const screens = new Set(config.capture.screens.map((screen) => screen.name));
-		if (screens.size !== config.capture.screens.length) {
-			issue(["capture", "screens"], "screen names must be unique");
+		if (config.capture === undefined) {
+			return;
 		}
-		const known = (pathParts: (string | number)[], name: string): void => {
-			if (!screens.has(name)) {
-				issue(pathParts, `"${name}" is not a screen in capture.screens`);
-			}
-		};
-		for (const [i, name] of config.featureGraphic.screens.entries()) {
-			known(["featureGraphic", "screens", i], name);
-		}
-		for (const [i, name] of (config.youtube?.banner?.screens ?? []).entries()) {
-			known(["youtube", "banner", "screens", i], name);
-		}
-		for (const [device, name] of Object.entries(config.appleHeader?.screens ?? {})) {
-			known(["appleHeader", "screens", device], name);
-			if (!config.capture.devices.includes(device as Device)) {
-				issue(["appleHeader", "screens", device], `"${device}" is not in capture.devices`);
-			}
-		}
-		if (config.appleHeader && Object.keys(config.appleHeader.screens).length === 0) {
-			issue(["appleHeader", "screens"], "name a screen for at least one device");
-		}
-		for (const [i, shot] of config.website.shots.entries()) {
-			known(["website", "shots", i, "screen"], shot.screen);
-			if (!config.capture.devices.includes(shot.device)) {
-				issue(["website", "shots", i, "device"], `"${shot.device}" is not in capture.devices`);
-			}
-		}
-		const names = new Set<string>();
-		for (const [i, card] of config.store.cards.entries()) {
-			known(["store", "cards", i, "screen"], card.screen);
-			if (names.has(card.name)) {
-				issue(["store", "cards", i, "name"], `duplicate card name "${card.name}"`);
-			}
-			names.add(card.name);
-		}
-		for (const [i, target] of config.store.slots.entries()) {
-			if (!config.capture.devices.includes(SLOT_DEVICE[target])) {
-				issue(["store", "slots", i], `"${target}" needs "${SLOT_DEVICE[target]}" in capture.devices`);
-			}
-		}
-		if (!config.capture.devices.includes("iphone")) {
-			issue(["capture", "devices"], 'the feature graphic and share card show phones, so "iphone" is required');
+		const { devices, screens } = config.capture;
+		for (const issue of captureUseIssues(config, { devices, screens: screens.map((screen) => screen.name) })) {
+			ctx.addIssue({ code: "custom", message: issue.message, path: issue.path });
 		}
 	});
 
@@ -190,10 +154,130 @@ export type Config = z.infer<typeof configSchema>;
 export type Card = Config["store"]["cards"][number];
 export type Position = Card["position"];
 
-const CONFIG_FILE = "brand-assets.config.json";
+/** The captured screens and devices that the rest of the config refers to. */
+export type CaptureView = { devices: readonly Device[]; screens: readonly string[] };
 
-/** Reads and validates `<appRoot>/brand-assets.config.json`, failing with every problem listed at once. */
-export const loadConfig = (appRoot: string): Config => {
+type Issue = { message: string; path: (string | number)[] };
+
+/** The screens the feature graphic and the YouTube banner name, with where each is named. */
+const phoneScreens = (config: Pick<Config, "featureGraphic" | "youtube">): { path: (string | number)[]; screen: string }[] => [
+	...(config.featureGraphic?.screens ?? []).map((screen, i) => ({ path: ["featureGraphic", "screens", i], screen })),
+	...(config.youtube?.banner?.screens ?? []).map((screen, i) => ({ path: ["youtube", "banner", "screens", i], screen })),
+];
+
+/** The feature graphic, the website's share card and the YouTube banner are drawn with iPhone screens. */
+const drawsPhones = (config: Pick<Config, "featureGraphic" | "youtube">): boolean =>
+	config.featureGraphic !== undefined || config.youtube?.banner !== undefined;
+
+/**
+ * The checks that tie the cards, the website, the YouTube banner and the Apple header to the captured screens and
+ * devices. They run on the capture block, or on the view of capture.yaml, so both sources are checked the same way.
+ */
+export const captureUseIssues = (
+	config: Pick<Config, "appleHeader" | "featureGraphic" | "store" | "website" | "youtube">,
+	capture: CaptureView
+): Issue[] => {
+	const issues: Issue[] = [];
+	const issue = (pathParts: (string | number)[], message: string): void => {
+		issues.push({ message, path: pathParts });
+	};
+	const screens = new Set(capture.screens);
+	if (screens.size !== capture.screens.length) {
+		issue(["capture", "screens"], "screen names must be unique");
+	}
+	const known = (pathParts: (string | number)[], name: string): void => {
+		if (!screens.has(name)) {
+			issue(pathParts, `"${name}" is not a screen in capture.screens`);
+		}
+	};
+	const devices: readonly string[] = capture.devices;
+	for (const { path: where, screen } of phoneScreens(config)) {
+		known(where, screen);
+	}
+	for (const [device, name] of Object.entries(config.appleHeader?.screens ?? {})) {
+		known(["appleHeader", "screens", device], name);
+		if (!devices.includes(device)) {
+			issue(["appleHeader", "screens", device], `"${device}" is not in capture.devices`);
+		}
+	}
+	if (config.appleHeader && Object.keys(config.appleHeader.screens).length === 0) {
+		issue(["appleHeader", "screens"], "name a screen for at least one device");
+	}
+	for (const [i, shot] of config.website.shots.entries()) {
+		known(["website", "shots", i, "screen"], shot.screen);
+		if (!devices.includes(shot.device)) {
+			issue(["website", "shots", i, "device"], `"${shot.device}" is not in capture.devices`);
+		}
+	}
+	const names = new Set<string>();
+	for (const [i, card] of config.store.cards.entries()) {
+		known(["store", "cards", i, "screen"], card.screen);
+		if (names.has(card.name)) {
+			issue(["store", "cards", i, "name"], `duplicate card name "${card.name}"`);
+		}
+		names.add(card.name);
+	}
+	for (const [i, target] of config.store.slots.entries()) {
+		if (!devices.includes(SLOT_DEVICE[target])) {
+			issue(["store", "slots", i], `"${target}" needs "${SLOT_DEVICE[target]}" in capture.devices`);
+		}
+	}
+	if (drawsPhones(config) && !devices.includes("iphone")) {
+		issue(["capture", "devices"], 'the feature graphic, share card and YouTube banner show phones, so "iphone" is required');
+	}
+	return issues;
+};
+
+const CONFIG_FILE = "brand-assets.config.json";
+export const CAPTURE_FILE = "capture.yaml";
+
+const isDevice = (name: string): name is Device => (DEVICES as readonly string[]).includes(name);
+
+/**
+ * SPEC 7.4: the conditions under which the store, website and YouTube code can read the pictures of capture.yaml.
+ * Returns the view of the captured screens and devices, or throws the reason it does not fit.
+ */
+const fitToBrand = (capture: CaptureConfig): CaptureView & { block: NonNullable<Config["capture"]> } => {
+	const misfit = (reason: string): never => {
+		throw new Error(`${CAPTURE_FILE} does not fit brand-assets: ${reason}`);
+	};
+	for (const screen of Object.values(capture.screens)) {
+		if (!(screen.themes.includes("light") && screen.themes.includes("dark"))) {
+			misfit(`screen "${screen.name}" must be in both themes, because brand-assets reads light and dark`);
+		}
+	}
+	const devices = Object.keys(capture.devices).filter(isDevice);
+	const screens = Object.values(capture.screens).map((screen) => ({
+		name: screen.name,
+		route: screen.open,
+		waitMs: screen.waitMs,
+	}));
+	return {
+		block: { dartDefines: {}, devices, screens },
+		devices,
+		screens: screens.map((screen) => screen.name),
+	};
+};
+
+/**
+ * The app's name and the folder its pictures are in and go to: `app` and `output` of capture.yaml, else the folder's
+ * name and `dist/<name>`.
+ */
+export const appTarget = (appRoot: string, root: string): { dist: string; name: string } => {
+	const file = path.join(appRoot, CAPTURE_FILE);
+	if (fs.existsSync(file)) {
+		const capture = loadCaptureConfig(file, root, path.relative(root, file));
+		return { dist: path.resolve(root, capture.output), name: capture.app };
+	}
+	const name = path.basename(appRoot);
+	return { dist: path.join(root, "dist", name), name };
+};
+
+/**
+ * Reads and validates `<appRoot>/brand-assets.config.json`, failing with every problem listed at once. The captures
+ * come from the folder's capture.yaml when that file exists, else from the capture block; an app may not have both.
+ */
+export const loadConfig = (appRoot: string, root = path.resolve(appRoot, "..", "..")): Config => {
 	const file = path.join(appRoot, CONFIG_FILE);
 	if (!fs.existsSync(file)) {
 		throw new Error(`Missing ${file}. Write one (schema: tools/brand-assets/README.md, "Config").`);
@@ -203,5 +287,23 @@ export const loadConfig = (appRoot: string): Config => {
 		const lines = result.error.issues.map((issue) => `  - ${issue.path.join(".") || "(root)"}: ${issue.message}`);
 		throw new Error(`Invalid ${file}:\n${lines.join("\n")}`);
 	}
-	return result.data;
+	const captureFile = path.join(appRoot, CAPTURE_FILE);
+	if (!fs.existsSync(captureFile)) {
+		if (result.data.capture === undefined) {
+			throw new Error(`Missing ${CAPTURE_FILE} in ${appRoot}: write one, or add a capture block to ${CONFIG_FILE}.`);
+		}
+		return result.data;
+	}
+	if (result.data.capture !== undefined) {
+		throw new Error(`Both ${CAPTURE_FILE} and the capture block in ${CONFIG_FILE} exist; delete the capture block.`);
+	}
+	const capture = loadCaptureConfig(captureFile, root, path.relative(root, captureFile));
+	const view = fitToBrand(capture);
+	const config = { ...result.data, capture: view.block };
+	const issues = captureUseIssues(config, view);
+	if (issues.length > 0) {
+		const lines = issues.map((item) => `  - ${item.path.join(".")}: ${item.message}`);
+		throw new Error(`Invalid ${file} for the captures of ${CAPTURE_FILE}:\n${lines.join("\n")}`);
+	}
+	return config;
 };

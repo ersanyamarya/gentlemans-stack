@@ -9,6 +9,7 @@ const NOTHING_ERROR = /Nothing to rename/u;
 const EXISTS_ERROR = /already exists/u;
 const NOT_APP_ERROR = /not a Flutter app/u;
 const REVERSE_DOMAIN_ERROR = /reverse-domain/u;
+const RENAMED_CAPTURE_APP = /^app: task-board$/mu;
 
 /** The platform files `flutter create` would add, reduced to the lines the rename touches. */
 const createApp = async (name = "todo-mobile", orgId = "com.acme") => {
@@ -32,6 +33,12 @@ const createApp = async (name = "todo-mobile", orgId = "com.acme") => {
 const createStackTree = () => seedStackWorkspace(createTreeWithEmptyWorkspace());
 
 describe("mobileAppRenameGenerator", () => {
+	it("renames the app that capture.yaml names", async () => {
+		const tree = await createApp();
+		await mobileAppRenameGenerator(tree, { name: "todo-mobile", newName: "task-board", skipFlutter: true });
+		assert.match(tree.read("apps/task-board/capture.yaml", "utf8"), RENAMED_CAPTURE_APP);
+	});
+
 	it("renames the app everywhere", async () => {
 		const tree = await createApp();
 		await mobileAppRenameGenerator(tree, { name: "todo-mobile", newName: "task-board", skipFlutter: true });

@@ -125,6 +125,14 @@ instead, after one existing product has moved to them.
   already runs through `tiged`; wait until that one-liner has been used on a real project.
 - **More clouds.** `platforms/aws` and `platforms/azure`, and more `--deploy` targets. Only `platforms/gcp` exists.
 
+## Capture tool (planned)
+
+The tool is in [capture](capture.md). The phases still open are in [capture-tool-plan.md](capture-tool-plan.md), in order:
+
+- **Publish `@gentlemans-stack/capture`** after a rehearsal of the first publish, one command at a time with the user's yes.
+  `brand-assets` must not be published with it as a dependency before it is on npm.
+- **Pin SquadCred and nearsocket** to the published version, instead of the local tool path.
+
 ## IAM follow-ups
 
 ### Identity choice follow-ups (not started)

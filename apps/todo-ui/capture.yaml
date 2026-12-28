@@ -1,0 +1,47 @@
+# Screenshots and a web clip of todo-ui on made-up data: `node tools/capture/src/cli.ts run --app todo-ui`.
+# Needs `pnpm infra:up`, and the ports of the services and the web app free.
+version: 1
+app: todo-ui
+driver: playwright
+playwright:
+  baseUrl: http://localhost:4200
+demo:
+  method: backend
+  wipesAppData: false
+  env:
+    MONGO_DB_NAME: gentlemans-stack-capture
+  seed: apps/todo-ui/capture/session.js
+  services:
+    - command: node apps/todo-ui/capture/db.mjs
+      ready: { log: capture database ready }
+    - command: pnpm nx serve iam-service
+      ready: { url: "http://localhost:33001/" }
+    - command: pnpm nx serve todo-service
+      ready: { url: "http://localhost:33002/" }
+    - command: node apps/todo-ui/capture/seed.mjs
+      ready: { log: demo data ready }
+      ports: [35099]
+    - command: pnpm nx dev todo-ui
+      ready: { url: "http://localhost:4200" }
+devices:
+  browser: { kind: browser, size: [1280, 800] }
+screens:
+  - name: todos
+    open: /dashboard/todos
+    steps:
+      - waitFor: { text: Invite the beta testers }
+journeys:
+  - name: add-and-complete
+    steps:
+      - open: /dashboard/todos
+      - waitFor: { text: Invite the beta testers }
+      - wait: 800
+      - type: { into: { label: "What needs doing?" }, text: Publish the announcement }
+      - wait: 500
+      - tap: { text: Add }
+      - waitFor: { text: Publish the announcement }
+      - wait: 800
+      - tap: { text: Complete, nth: 0 }
+      - wait: 1500
+    outputs:
+      - { profile: web-clip, device: browser, theme: light }

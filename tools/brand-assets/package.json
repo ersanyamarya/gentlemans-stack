@@ -4,6 +4,7 @@
   "private": false,
   "type": "module",
   "dependencies": {
+    "@gentlemans-stack/capture": "workspace:*",
     "opentype.js": "catalog:",
     "playwright-core": "catalog:",
     "sharp": "catalog:",

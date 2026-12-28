@@ -1,0 +1,1844 @@
+{
+	"$schema": "https://json-schema.org/draft/2020-12/schema",
+	"type": "object",
+	"properties": {
+		"app": {
+			"type": "string",
+			"description": "Name used in the default output path."
+		},
+		"demo": {
+			"type": "object",
+			"properties": {
+				"appId": {
+					"description": "Bundle ID or application ID of the demo build.",
+					"type": "string"
+				},
+				"defines": {
+					"description": "Flutter compile-time defines.",
+					"type": "object",
+					"propertyNames": {
+						"type": "string"
+					},
+					"additionalProperties": {
+						"type": "string"
+					}
+				},
+				"env": {
+					"description": "Environment for services, builds and the harness; null removes an inherited variable.",
+					"type": "object",
+					"propertyNames": {
+						"type": "string"
+					},
+					"additionalProperties": {
+						"type": [
+							"string",
+							"null"
+						]
+					}
+				},
+				"method": {
+					"type": "string",
+					"enum": [
+						"storage",
+						"backend",
+						"fakes"
+					],
+					"description": "How the made-up data gets in."
+				},
+				"seed": {
+					"description": "Playwright only: a JavaScript file run in the page before each job.",
+					"type": "string"
+				},
+				"services": {
+					"description": "Services started before the app and stopped after.",
+					"type": "array",
+					"items": {
+						"type": "object",
+						"properties": {
+							"args": {
+								"description": "Executable arguments; with args the command is not run through a shell.",
+								"type": "array",
+								"items": {
+									"type": "string"
+								}
+							},
+							"command": {
+								"type": "string",
+								"description": "Service command."
+							},
+							"cwd": {
+								"description": "Folder from the project root, default the root.",
+								"type": "string"
+							},
+							"env": {
+								"description": "Service environment; null removes an inherited variable.",
+								"type": "object",
+								"propertyNames": {
+									"type": "string"
+								},
+								"additionalProperties": {
+									"type": [
+										"string",
+										"null"
+									]
+								}
+							},
+							"ports": {
+								"description": "Extra ports that must be free before starting.",
+								"type": "array",
+								"items": {
+									"type": "integer",
+									"minimum": 1,
+									"maximum": 65535
+								}
+							},
+							"ready": {
+								"anyOf": [
+									{
+										"type": "object",
+										"properties": {
+											"log": {
+												"type": "string",
+												"description": "Plain text found in one output line."
+											}
+										},
+										"required": [
+											"log"
+										],
+										"additionalProperties": false
+									},
+									{
+										"type": "object",
+										"properties": {
+											"url": {
+												"type": "string",
+												"description": "Local URL answering with status 200 to 399."
+											}
+										},
+										"required": [
+											"url"
+										],
+										"additionalProperties": false
+									}
+								],
+								"description": "How the service reports that it is ready."
+							},
+							"timeoutMs": {
+								"description": "Time to become ready, default 180000.",
+								"type": "integer",
+								"minimum": 1000,
+								"maximum": 7200000
+							}
+						},
+						"required": [
+							"command",
+							"ready"
+						],
+						"additionalProperties": false,
+						"description": "Background service started before the app and stopped after."
+					}
+				},
+				"wipesAppData": {
+					"type": "boolean",
+					"description": "Whether the demo build clears the app's saved data."
+				}
+			},
+			"required": [
+				"method",
+				"wipesAppData"
+			],
+			"additionalProperties": false,
+			"description": "Where the made-up data comes from."
+		},
+		"devices": {
+			"type": "object",
+			"propertyNames": {
+				"type": "string"
+			},
+			"additionalProperties": {
+				"type": "object",
+				"properties": {
+					"emulator": {
+						"description": "AVD name; the only running emulator by default.",
+						"type": "string"
+					},
+					"fontSize": {
+						"description": "Terminal font size in points, default 16.",
+						"type": "integer",
+						"minimum": 8,
+						"maximum": 64
+					},
+					"kind": {
+						"type": "string",
+						"enum": [
+							"ios-simulator",
+							"android-emulator",
+							"mac-window",
+							"offscreen",
+							"browser",
+							"terminal"
+						],
+						"description": "Device kind."
+					},
+					"posture": {
+						"description": "Duo posture, default closed for duo-closed, else open.",
+						"type": "string",
+						"enum": [
+							"open",
+							"closed"
+						]
+					},
+					"scale": {
+						"description": "Pixel scale, default 2.",
+						"anyOf": [
+							{
+								"type": "number",
+								"const": 1
+							},
+							{
+								"type": "number",
+								"const": 2
+							},
+							{
+								"type": "number",
+								"const": 3
+							}
+						]
+					},
+					"simulator": {
+						"description": "Simulator family (iphone, ipad, duo) or exact simulator name.",
+						"type": "string"
+					},
+					"size": {
+						"description": "Logical size in pixels or terminal columns and rows.",
+						"type": "array",
+						"prefixItems": [
+							{
+								"type": "integer",
+								"minimum": 1,
+								"maximum": 10000
+							},
+							{
+								"type": "integer",
+								"minimum": 1,
+								"maximum": 10000
+							}
+						],
+						"items": false,
+						"minItems": 2,
+						"maxItems": 2
+					}
+				},
+				"required": [
+					"kind"
+				],
+				"additionalProperties": false,
+				"description": "Named capture device."
+			},
+			"description": "Named capture devices."
+		},
+		"driver": {
+			"type": "string",
+			"enum": [
+				"flutter",
+				"harness",
+				"playwright",
+				"vhs",
+				"maestro",
+				"vscode"
+			],
+			"description": "Capture driver."
+		},
+		"harness": {
+			"type": "object",
+			"properties": {
+				"args": {
+					"description": "Executable arguments; without args the command runs through /bin/sh -c.",
+					"type": "array",
+					"items": {
+						"type": "string"
+					}
+				},
+				"command": {
+					"type": "string",
+					"description": "Harness command."
+				},
+				"cwd": {
+					"description": "Folder from the project root, default the root.",
+					"type": "string"
+				},
+				"steps": {
+					"description": "Steps this harness can do; open is always included.",
+					"type": "array",
+					"items": {
+						"type": "string",
+						"enum": [
+							"open",
+							"tap",
+							"type",
+							"press",
+							"scroll",
+							"wait",
+							"waitFor",
+							"do"
+						]
+					}
+				},
+				"targets": {
+					"description": "Target kinds this harness can find; default id.",
+					"type": "array",
+					"items": {
+						"type": "string",
+						"enum": [
+							"id",
+							"text",
+							"label"
+						]
+					}
+				}
+			},
+			"required": [
+				"command"
+			],
+			"additionalProperties": false,
+			"description": "The project's own protocol harness."
+		},
+		"journeys": {
+			"description": "Video journeys.",
+			"type": "array",
+			"items": {
+				"type": "object",
+				"properties": {
+					"name": {
+						"type": "string",
+						"description": "Folder name for the journey's outputs."
+					},
+					"outputs": {
+						"type": "array",
+						"items": {
+							"type": "object",
+							"properties": {
+								"device": {
+									"type": "string",
+									"description": "Device name."
+								},
+								"profile": {
+									"type": "string",
+									"description": "Preset or project profile."
+								},
+								"theme": {
+									"type": "string",
+									"enum": [
+										"light",
+										"dark"
+									],
+									"description": "Theme."
+								}
+							},
+							"required": [
+								"device",
+								"profile",
+								"theme"
+							],
+							"additionalProperties": false,
+							"description": "One journey video output."
+						},
+						"description": "One video file each."
+					},
+					"steps": {
+						"type": "array",
+						"items": {
+							"anyOf": [
+								{
+									"type": "object",
+									"properties": {
+										"do": {
+											"type": "string",
+											"description": "Named function in the project's harness."
+										}
+									},
+									"required": [
+										"do"
+									],
+									"additionalProperties": false
+								},
+								{
+									"type": "object",
+									"properties": {
+										"open": {
+											"type": "string",
+											"description": "Route, path, page name or shell command, depending on the driver."
+										}
+									},
+									"required": [
+										"open"
+									],
+									"additionalProperties": false
+								},
+								{
+									"type": "object",
+									"properties": {
+										"press": {
+											"type": "string",
+											"description": "Key such as \"escape\" or \"cmd-shift-p\"."
+										}
+									},
+									"required": [
+										"press"
+									],
+									"additionalProperties": false
+								},
+								{
+									"type": "object",
+									"properties": {
+										"scroll": {
+											"anyOf": [
+												{
+													"type": "object",
+													"properties": {
+														"by": {
+															"type": "number",
+															"minimum": -10000,
+															"maximum": 10000,
+															"description": "Logical pixels, positive shows content further down."
+														},
+														"in": {
+															"description": "Scrolling area target.",
+															"anyOf": [
+																{
+																	"type": "object",
+																	"properties": {
+																		"id": {
+																			"type": "string",
+																			"description": "Element id."
+																		},
+																		"nth": {
+																			"description": "Which match, from 0.",
+																			"type": "integer",
+																			"minimum": 0,
+																			"maximum": 9007199254740991
+																		}
+																	},
+																	"required": [
+																		"id"
+																	],
+																	"additionalProperties": false
+																},
+																{
+																	"type": "object",
+																	"properties": {
+																		"label": {
+																			"type": "string",
+																			"description": "Accessible label."
+																		},
+																		"nth": {
+																			"description": "Which match, from 0.",
+																			"type": "integer",
+																			"minimum": 0,
+																			"maximum": 9007199254740991
+																		}
+																	},
+																	"required": [
+																		"label"
+																	],
+																	"additionalProperties": false
+																},
+																{
+																	"type": "object",
+																	"properties": {
+																		"text": {
+																			"type": "string",
+																			"description": "Visible text."
+																		},
+																		"nth": {
+																			"description": "Which match, from 0.",
+																			"type": "integer",
+																			"minimum": 0,
+																			"maximum": 9007199254740991
+																		}
+																	},
+																	"required": [
+																		"text"
+																	],
+																	"additionalProperties": false
+																}
+															]
+														}
+													},
+													"required": [
+														"by"
+													],
+													"additionalProperties": false
+												},
+												{
+													"type": "object",
+													"properties": {
+														"in": {
+															"description": "Scrolling area target.",
+															"anyOf": [
+																{
+																	"type": "object",
+																	"properties": {
+																		"id": {
+																			"type": "string",
+																			"description": "Element id."
+																		},
+																		"nth": {
+																			"description": "Which match, from 0.",
+																			"type": "integer",
+																			"minimum": 0,
+																			"maximum": 9007199254740991
+																		}
+																	},
+																	"required": [
+																		"id"
+																	],
+																	"additionalProperties": false
+																},
+																{
+																	"type": "object",
+																	"properties": {
+																		"label": {
+																			"type": "string",
+																			"description": "Accessible label."
+																		},
+																		"nth": {
+																			"description": "Which match, from 0.",
+																			"type": "integer",
+																			"minimum": 0,
+																			"maximum": 9007199254740991
+																		}
+																	},
+																	"required": [
+																		"label"
+																	],
+																	"additionalProperties": false
+																},
+																{
+																	"type": "object",
+																	"properties": {
+																		"text": {
+																			"type": "string",
+																			"description": "Visible text."
+																		},
+																		"nth": {
+																			"description": "Which match, from 0.",
+																			"type": "integer",
+																			"minimum": 0,
+																			"maximum": 9007199254740991
+																		}
+																	},
+																	"required": [
+																		"text"
+																	],
+																	"additionalProperties": false
+																}
+															]
+														},
+														"to": {
+															"anyOf": [
+																{
+																	"type": "object",
+																	"properties": {
+																		"id": {
+																			"type": "string",
+																			"description": "Element id."
+																		},
+																		"nth": {
+																			"description": "Which match, from 0.",
+																			"type": "integer",
+																			"minimum": 0,
+																			"maximum": 9007199254740991
+																		}
+																	},
+																	"required": [
+																		"id"
+																	],
+																	"additionalProperties": false
+																},
+																{
+																	"type": "object",
+																	"properties": {
+																		"label": {
+																			"type": "string",
+																			"description": "Accessible label."
+																		},
+																		"nth": {
+																			"description": "Which match, from 0.",
+																			"type": "integer",
+																			"minimum": 0,
+																			"maximum": 9007199254740991
+																		}
+																	},
+																	"required": [
+																		"label"
+																	],
+																	"additionalProperties": false
+																},
+																{
+																	"type": "object",
+																	"properties": {
+																		"text": {
+																			"type": "string",
+																			"description": "Visible text."
+																		},
+																		"nth": {
+																			"description": "Which match, from 0.",
+																			"type": "integer",
+																			"minimum": 0,
+																			"maximum": 9007199254740991
+																		}
+																	},
+																	"required": [
+																		"text"
+																	],
+																	"additionalProperties": false
+																}
+															],
+															"description": "Target to bring fully into view."
+														}
+													},
+													"required": [
+														"to"
+													],
+													"additionalProperties": false
+												}
+											],
+											"description": "Scroll by an amount or to a target."
+										}
+									},
+									"required": [
+										"scroll"
+									],
+									"additionalProperties": false
+								},
+								{
+									"type": "object",
+									"properties": {
+										"popup": {
+											"anyOf": [
+												{
+													"type": "string",
+													"description": "Extension page drawn as a toolbar popup, such as popup.html."
+												},
+												{
+													"type": "object",
+													"properties": {
+														"dock": {
+															"description": "Draw it as a side panel.",
+															"type": "string",
+															"enum": [
+																"side"
+															]
+														},
+														"page": {
+															"type": "string",
+															"description": "Extension page."
+														},
+														"size": {
+															"type": "array",
+															"prefixItems": [
+																{
+																	"type": "integer",
+																	"minimum": 25,
+																	"maximum": 800
+																},
+																{
+																	"type": "integer",
+																	"minimum": 25,
+																	"maximum": 600
+																}
+															],
+															"items": false,
+															"minItems": 2,
+															"maxItems": 2
+														}
+													},
+													"required": [
+														"page"
+													],
+													"additionalProperties": false
+												}
+											],
+											"description": "Playwright with an extension only: draw an extension page over the web page."
+										}
+									},
+									"required": [
+										"popup"
+									],
+									"additionalProperties": false
+								},
+								{
+									"type": "object",
+									"properties": {
+										"tap": {
+											"anyOf": [
+												{
+													"type": "object",
+													"properties": {
+														"id": {
+															"type": "string",
+															"description": "Element id."
+														},
+														"nth": {
+															"description": "Which match, from 0.",
+															"type": "integer",
+															"minimum": 0,
+															"maximum": 9007199254740991
+														}
+													},
+													"required": [
+														"id"
+													],
+													"additionalProperties": false
+												},
+												{
+													"type": "object",
+													"properties": {
+														"label": {
+															"type": "string",
+															"description": "Accessible label."
+														},
+														"nth": {
+															"description": "Which match, from 0.",
+															"type": "integer",
+															"minimum": 0,
+															"maximum": 9007199254740991
+														}
+													},
+													"required": [
+														"label"
+													],
+													"additionalProperties": false
+												},
+												{
+													"type": "object",
+													"properties": {
+														"text": {
+															"type": "string",
+															"description": "Visible text."
+														},
+														"nth": {
+															"description": "Which match, from 0.",
+															"type": "integer",
+															"minimum": 0,
+															"maximum": 9007199254740991
+														}
+													},
+													"required": [
+														"text"
+													],
+													"additionalProperties": false
+												}
+											],
+											"description": "Whitespace-trimmed, case-sensitive, whole-string target."
+										}
+									},
+									"required": [
+										"tap"
+									],
+									"additionalProperties": false
+								},
+								{
+									"type": "object",
+									"properties": {
+										"type": {
+											"anyOf": [
+												{
+													"type": "string",
+													"description": "Text typed at the focused field."
+												},
+												{
+													"type": "object",
+													"properties": {
+														"into": {
+															"description": "Field to focus and replace.",
+															"anyOf": [
+																{
+																	"type": "object",
+																	"properties": {
+																		"id": {
+																			"type": "string",
+																			"description": "Element id."
+																		},
+																		"nth": {
+																			"description": "Which match, from 0.",
+																			"type": "integer",
+																			"minimum": 0,
+																			"maximum": 9007199254740991
+																		}
+																	},
+																	"required": [
+																		"id"
+																	],
+																	"additionalProperties": false
+																},
+																{
+																	"type": "object",
+																	"properties": {
+																		"label": {
+																			"type": "string",
+																			"description": "Accessible label."
+																		},
+																		"nth": {
+																			"description": "Which match, from 0.",
+																			"type": "integer",
+																			"minimum": 0,
+																			"maximum": 9007199254740991
+																		}
+																	},
+																	"required": [
+																		"label"
+																	],
+																	"additionalProperties": false
+																},
+																{
+																	"type": "object",
+																	"properties": {
+																		"text": {
+																			"type": "string",
+																			"description": "Visible text."
+																		},
+																		"nth": {
+																			"description": "Which match, from 0.",
+																			"type": "integer",
+																			"minimum": 0,
+																			"maximum": 9007199254740991
+																		}
+																	},
+																	"required": [
+																		"text"
+																	],
+																	"additionalProperties": false
+																}
+															]
+														},
+														"text": {
+															"type": "string",
+															"description": "Text to type."
+														}
+													},
+													"required": [
+														"text"
+													],
+													"additionalProperties": false
+												}
+											],
+											"description": "Text to type."
+										}
+									},
+									"required": [
+										"type"
+									],
+									"additionalProperties": false
+								},
+								{
+									"type": "object",
+									"properties": {
+										"wait": {
+											"type": "integer",
+											"minimum": 1,
+											"maximum": 60000,
+											"description": "Milliseconds."
+										}
+									},
+									"required": [
+										"wait"
+									],
+									"additionalProperties": false
+								},
+								{
+									"type": "object",
+									"properties": {
+										"waitFor": {
+											"anyOf": [
+												{
+													"type": "object",
+													"properties": {
+														"id": {
+															"type": "string",
+															"description": "Element id."
+														},
+														"nth": {
+															"description": "Which match, from 0.",
+															"type": "integer",
+															"minimum": 0,
+															"maximum": 9007199254740991
+														},
+														"timeoutMs": {
+															"description": "Milliseconds to wait, default timeouts.step.",
+															"type": "integer",
+															"minimum": 1,
+															"maximum": 600000
+														}
+													},
+													"required": [
+														"id"
+													],
+													"additionalProperties": false
+												},
+												{
+													"type": "object",
+													"properties": {
+														"label": {
+															"type": "string",
+															"description": "Accessible label."
+														},
+														"nth": {
+															"description": "Which match, from 0.",
+															"type": "integer",
+															"minimum": 0,
+															"maximum": 9007199254740991
+														},
+														"timeoutMs": {
+															"description": "Milliseconds to wait, default timeouts.step.",
+															"type": "integer",
+															"minimum": 1,
+															"maximum": 600000
+														}
+													},
+													"required": [
+														"label"
+													],
+													"additionalProperties": false
+												},
+												{
+													"type": "object",
+													"properties": {
+														"text": {
+															"type": "string",
+															"description": "Visible text."
+														},
+														"nth": {
+															"description": "Which match, from 0.",
+															"type": "integer",
+															"minimum": 0,
+															"maximum": 9007199254740991
+														},
+														"timeoutMs": {
+															"description": "Milliseconds to wait, default timeouts.step.",
+															"type": "integer",
+															"minimum": 1,
+															"maximum": 600000
+														}
+													},
+													"required": [
+														"text"
+													],
+													"additionalProperties": false
+												}
+											],
+											"description": "Target to wait for."
+										}
+									},
+									"required": [
+										"waitFor"
+									],
+									"additionalProperties": false
+								}
+							],
+							"description": "One step map with exactly one step word."
+						},
+						"description": "Journey steps; the first must be open."
+					}
+				},
+				"required": [
+					"name",
+					"outputs",
+					"steps"
+				],
+				"additionalProperties": false,
+				"description": "A video tour."
+			}
+		},
+		"maestro": {
+			"description": "Maestro driver options.",
+			"type": "object",
+			"properties": {
+				"appFile": {
+					"type": "string",
+					"description": "The .app or .apk to install, from the project root."
+				},
+				"build": {
+					"description": "Command run once before the devices through /bin/sh -c.",
+					"type": "string"
+				}
+			},
+			"required": [
+				"appFile"
+			],
+			"additionalProperties": false
+		},
+		"output": {
+			"description": "Output folder from the project root, default dist/<app>.",
+			"type": "string"
+		},
+		"playwright": {
+			"description": "Playwright driver options.",
+			"type": "object",
+			"properties": {
+				"baseUrl": {
+					"description": "Local base URL that open resolves against; required without extension.",
+					"type": "string"
+				},
+				"extension": {
+					"description": "Folder of an unpacked browser extension, from the project root.",
+					"type": "string"
+				},
+				"routes": {
+					"description": "URL to file from the project root, served from disk.",
+					"type": "object",
+					"propertyNames": {
+						"type": "string"
+					},
+					"additionalProperties": {
+						"type": "string"
+					}
+				}
+			},
+			"additionalProperties": false
+		},
+		"profiles": {
+			"description": "Project video profiles.",
+			"type": "object",
+			"propertyNames": {
+				"type": "string"
+			},
+			"additionalProperties": {
+				"type": "object",
+				"properties": {
+					"audio": {
+						"description": "Audio track; \"silent\" adds a silent stereo track. Not for gif.",
+						"type": "string",
+						"enum": [
+							"none",
+							"silent"
+						]
+					},
+					"extends": {
+						"type": "string",
+						"description": "Preset or project profile this one extends."
+					},
+					"fit": {
+						"description": "How to fit the video when both width and height are set.",
+						"type": "string",
+						"enum": [
+							"cover",
+							"contain"
+						]
+					},
+					"format": {
+						"description": "Video format.",
+						"type": "string",
+						"enum": [
+							"mp4",
+							"gif"
+						]
+					},
+					"fps": {
+						"description": "Frames per second.",
+						"type": "integer",
+						"minimum": 1,
+						"maximum": 60
+					},
+					"height": {
+						"description": "Even output height.",
+						"type": "integer",
+						"minimum": 2,
+						"maximum": 7680
+					},
+					"maxMegabytes": {
+						"description": "Maximum file size, 1 MB = 1,000,000 bytes.",
+						"type": "integer",
+						"minimum": 1,
+						"maximum": 10000
+					},
+					"maxSeconds": {
+						"description": "Longest allowed video.",
+						"type": "number",
+						"minimum": 0,
+						"maximum": 600
+					},
+					"minSeconds": {
+						"description": "Shortest allowed video.",
+						"type": "number",
+						"minimum": 0,
+						"maximum": 600
+					},
+					"poster": {
+						"description": "Also write <profile>.jpg from the first frame.",
+						"type": "boolean"
+					},
+					"quality": {
+						"description": "x264 CRF; not for gif.",
+						"type": "integer",
+						"minimum": 0,
+						"maximum": 51
+					},
+					"width": {
+						"description": "Even output width.",
+						"type": "integer",
+						"minimum": 2,
+						"maximum": 7680
+					}
+				},
+				"required": [
+					"extends"
+				],
+				"additionalProperties": false,
+				"description": "A project video profile extending a preset or another profile."
+			}
+		},
+		"screens": {
+			"description": "Screens to capture.",
+			"type": "array",
+			"items": {
+				"type": "object",
+				"properties": {
+					"devices": {
+						"description": "Device names, default all.",
+						"type": "array",
+						"items": {
+							"type": "string"
+						}
+					},
+					"name": {
+						"type": "string",
+						"description": "File name without .png."
+					},
+					"open": {
+						"type": "string",
+						"description": "Route, page name or shell command to open first."
+					},
+					"sameAs": {
+						"description": "Screens allowed to have the same picture.",
+						"type": "array",
+						"items": {
+							"type": "string"
+						}
+					},
+					"sameInThemes": {
+						"description": "Allow light and dark to be the same picture.",
+						"type": "boolean"
+					},
+					"steps": {
+						"description": "Steps run after open has settled.",
+						"type": "array",
+						"items": {
+							"anyOf": [
+								{
+									"type": "object",
+									"properties": {
+										"do": {
+											"type": "string",
+											"description": "Named function in the project's harness."
+										}
+									},
+									"required": [
+										"do"
+									],
+									"additionalProperties": false
+								},
+								{
+									"type": "object",
+									"properties": {
+										"open": {
+											"type": "string",
+											"description": "Route, path, page name or shell command, depending on the driver."
+										}
+									},
+									"required": [
+										"open"
+									],
+									"additionalProperties": false
+								},
+								{
+									"type": "object",
+									"properties": {
+										"press": {
+											"type": "string",
+											"description": "Key such as \"escape\" or \"cmd-shift-p\"."
+										}
+									},
+									"required": [
+										"press"
+									],
+									"additionalProperties": false
+								},
+								{
+									"type": "object",
+									"properties": {
+										"scroll": {
+											"anyOf": [
+												{
+													"type": "object",
+													"properties": {
+														"by": {
+															"type": "number",
+															"minimum": -10000,
+															"maximum": 10000,
+															"description": "Logical pixels, positive shows content further down."
+														},
+														"in": {
+															"description": "Scrolling area target.",
+															"anyOf": [
+																{
+																	"type": "object",
+																	"properties": {
+																		"id": {
+																			"type": "string",
+																			"description": "Element id."
+																		},
+																		"nth": {
+																			"description": "Which match, from 0.",
+																			"type": "integer",
+																			"minimum": 0,
+																			"maximum": 9007199254740991
+																		}
+																	},
+																	"required": [
+																		"id"
+																	],
+																	"additionalProperties": false
+																},
+																{
+																	"type": "object",
+																	"properties": {
+																		"label": {
+																			"type": "string",
+																			"description": "Accessible label."
+																		},
+																		"nth": {
+																			"description": "Which match, from 0.",
+																			"type": "integer",
+																			"minimum": 0,
+																			"maximum": 9007199254740991
+																		}
+																	},
+																	"required": [
+																		"label"
+																	],
+																	"additionalProperties": false
+																},
+																{
+																	"type": "object",
+																	"properties": {
+																		"text": {
+																			"type": "string",
+																			"description": "Visible text."
+																		},
+																		"nth": {
+																			"description": "Which match, from 0.",
+																			"type": "integer",
+																			"minimum": 0,
+																			"maximum": 9007199254740991
+																		}
+																	},
+																	"required": [
+																		"text"
+																	],
+																	"additionalProperties": false
+																}
+															]
+														}
+													},
+													"required": [
+														"by"
+													],
+													"additionalProperties": false
+												},
+												{
+													"type": "object",
+													"properties": {
+														"in": {
+															"description": "Scrolling area target.",
+															"anyOf": [
+																{
+																	"type": "object",
+																	"properties": {
+																		"id": {
+																			"type": "string",
+																			"description": "Element id."
+																		},
+																		"nth": {
+																			"description": "Which match, from 0.",
+																			"type": "integer",
+																			"minimum": 0,
+																			"maximum": 9007199254740991
+																		}
+																	},
+																	"required": [
+																		"id"
+																	],
+																	"additionalProperties": false
+																},
+																{
+																	"type": "object",
+																	"properties": {
+																		"label": {
+																			"type": "string",
+																			"description": "Accessible label."
+																		},
+																		"nth": {
+																			"description": "Which match, from 0.",
+																			"type": "integer",
+																			"minimum": 0,
+																			"maximum": 9007199254740991
+																		}
+																	},
+																	"required": [
+																		"label"
+																	],
+																	"additionalProperties": false
+																},
+																{
+																	"type": "object",
+																	"properties": {
+																		"text": {
+																			"type": "string",
+																			"description": "Visible text."
+																		},
+																		"nth": {
+																			"description": "Which match, from 0.",
+																			"type": "integer",
+																			"minimum": 0,
+																			"maximum": 9007199254740991
+																		}
+																	},
+																	"required": [
+																		"text"
+																	],
+																	"additionalProperties": false
+																}
+															]
+														},
+														"to": {
+															"anyOf": [
+																{
+																	"type": "object",
+																	"properties": {
+																		"id": {
+																			"type": "string",
+																			"description": "Element id."
+																		},
+																		"nth": {
+																			"description": "Which match, from 0.",
+																			"type": "integer",
+																			"minimum": 0,
+																			"maximum": 9007199254740991
+																		}
+																	},
+																	"required": [
+																		"id"
+																	],
+																	"additionalProperties": false
+																},
+																{
+																	"type": "object",
+																	"properties": {
+																		"label": {
+																			"type": "string",
+																			"description": "Accessible label."
+																		},
+																		"nth": {
+																			"description": "Which match, from 0.",
+																			"type": "integer",
+																			"minimum": 0,
+																			"maximum": 9007199254740991
+																		}
+																	},
+																	"required": [
+																		"label"
+																	],
+																	"additionalProperties": false
+																},
+																{
+																	"type": "object",
+																	"properties": {
+																		"text": {
+																			"type": "string",
+																			"description": "Visible text."
+																		},
+																		"nth": {
+																			"description": "Which match, from 0.",
+																			"type": "integer",
+																			"minimum": 0,
+																			"maximum": 9007199254740991
+																		}
+																	},
+																	"required": [
+																		"text"
+																	],
+																	"additionalProperties": false
+																}
+															],
+															"description": "Target to bring fully into view."
+														}
+													},
+													"required": [
+														"to"
+													],
+													"additionalProperties": false
+												}
+											],
+											"description": "Scroll by an amount or to a target."
+										}
+									},
+									"required": [
+										"scroll"
+									],
+									"additionalProperties": false
+								},
+								{
+									"type": "object",
+									"properties": {
+										"popup": {
+											"anyOf": [
+												{
+													"type": "string",
+													"description": "Extension page drawn as a toolbar popup, such as popup.html."
+												},
+												{
+													"type": "object",
+													"properties": {
+														"dock": {
+															"description": "Draw it as a side panel.",
+															"type": "string",
+															"enum": [
+																"side"
+															]
+														},
+														"page": {
+															"type": "string",
+															"description": "Extension page."
+														},
+														"size": {
+															"type": "array",
+															"prefixItems": [
+																{
+																	"type": "integer",
+																	"minimum": 25,
+																	"maximum": 800
+																},
+																{
+																	"type": "integer",
+																	"minimum": 25,
+																	"maximum": 600
+																}
+															],
+															"items": false,
+															"minItems": 2,
+															"maxItems": 2
+														}
+													},
+													"required": [
+														"page"
+													],
+													"additionalProperties": false
+												}
+											],
+											"description": "Playwright with an extension only: draw an extension page over the web page."
+										}
+									},
+									"required": [
+										"popup"
+									],
+									"additionalProperties": false
+								},
+								{
+									"type": "object",
+									"properties": {
+										"tap": {
+											"anyOf": [
+												{
+													"type": "object",
+													"properties": {
+														"id": {
+															"type": "string",
+															"description": "Element id."
+														},
+														"nth": {
+															"description": "Which match, from 0.",
+															"type": "integer",
+															"minimum": 0,
+															"maximum": 9007199254740991
+														}
+													},
+													"required": [
+														"id"
+													],
+													"additionalProperties": false
+												},
+												{
+													"type": "object",
+													"properties": {
+														"label": {
+															"type": "string",
+															"description": "Accessible label."
+														},
+														"nth": {
+															"description": "Which match, from 0.",
+															"type": "integer",
+															"minimum": 0,
+															"maximum": 9007199254740991
+														}
+													},
+													"required": [
+														"label"
+													],
+													"additionalProperties": false
+												},
+												{
+													"type": "object",
+													"properties": {
+														"text": {
+															"type": "string",
+															"description": "Visible text."
+														},
+														"nth": {
+															"description": "Which match, from 0.",
+															"type": "integer",
+															"minimum": 0,
+															"maximum": 9007199254740991
+														}
+													},
+													"required": [
+														"text"
+													],
+													"additionalProperties": false
+												}
+											],
+											"description": "Whitespace-trimmed, case-sensitive, whole-string target."
+										}
+									},
+									"required": [
+										"tap"
+									],
+									"additionalProperties": false
+								},
+								{
+									"type": "object",
+									"properties": {
+										"type": {
+											"anyOf": [
+												{
+													"type": "string",
+													"description": "Text typed at the focused field."
+												},
+												{
+													"type": "object",
+													"properties": {
+														"into": {
+															"description": "Field to focus and replace.",
+															"anyOf": [
+																{
+																	"type": "object",
+																	"properties": {
+																		"id": {
+																			"type": "string",
+																			"description": "Element id."
+																		},
+																		"nth": {
+																			"description": "Which match, from 0.",
+																			"type": "integer",
+																			"minimum": 0,
+																			"maximum": 9007199254740991
+																		}
+																	},
+																	"required": [
+																		"id"
+																	],
+																	"additionalProperties": false
+																},
+																{
+																	"type": "object",
+																	"properties": {
+																		"label": {
+																			"type": "string",
+																			"description": "Accessible label."
+																		},
+																		"nth": {
+																			"description": "Which match, from 0.",
+																			"type": "integer",
+																			"minimum": 0,
+																			"maximum": 9007199254740991
+																		}
+																	},
+																	"required": [
+																		"label"
+																	],
+																	"additionalProperties": false
+																},
+																{
+																	"type": "object",
+																	"properties": {
+																		"text": {
+																			"type": "string",
+																			"description": "Visible text."
+																		},
+																		"nth": {
+																			"description": "Which match, from 0.",
+																			"type": "integer",
+																			"minimum": 0,
+																			"maximum": 9007199254740991
+																		}
+																	},
+																	"required": [
+																		"text"
+																	],
+																	"additionalProperties": false
+																}
+															]
+														},
+														"text": {
+															"type": "string",
+															"description": "Text to type."
+														}
+													},
+													"required": [
+														"text"
+													],
+													"additionalProperties": false
+												}
+											],
+											"description": "Text to type."
+										}
+									},
+									"required": [
+										"type"
+									],
+									"additionalProperties": false
+								},
+								{
+									"type": "object",
+									"properties": {
+										"wait": {
+											"type": "integer",
+											"minimum": 1,
+											"maximum": 60000,
+											"description": "Milliseconds."
+										}
+									},
+									"required": [
+										"wait"
+									],
+									"additionalProperties": false
+								},
+								{
+									"type": "object",
+									"properties": {
+										"waitFor": {
+											"anyOf": [
+												{
+													"type": "object",
+													"properties": {
+														"id": {
+															"type": "string",
+															"description": "Element id."
+														},
+														"nth": {
+															"description": "Which match, from 0.",
+															"type": "integer",
+															"minimum": 0,
+															"maximum": 9007199254740991
+														},
+														"timeoutMs": {
+															"description": "Milliseconds to wait, default timeouts.step.",
+															"type": "integer",
+															"minimum": 1,
+															"maximum": 600000
+														}
+													},
+													"required": [
+														"id"
+													],
+													"additionalProperties": false
+												},
+												{
+													"type": "object",
+													"properties": {
+														"label": {
+															"type": "string",
+															"description": "Accessible label."
+														},
+														"nth": {
+															"description": "Which match, from 0.",
+															"type": "integer",
+															"minimum": 0,
+															"maximum": 9007199254740991
+														},
+														"timeoutMs": {
+															"description": "Milliseconds to wait, default timeouts.step.",
+															"type": "integer",
+															"minimum": 1,
+															"maximum": 600000
+														}
+													},
+													"required": [
+														"label"
+													],
+													"additionalProperties": false
+												},
+												{
+													"type": "object",
+													"properties": {
+														"text": {
+															"type": "string",
+															"description": "Visible text."
+														},
+														"nth": {
+															"description": "Which match, from 0.",
+															"type": "integer",
+															"minimum": 0,
+															"maximum": 9007199254740991
+														},
+														"timeoutMs": {
+															"description": "Milliseconds to wait, default timeouts.step.",
+															"type": "integer",
+															"minimum": 1,
+															"maximum": 600000
+														}
+													},
+													"required": [
+														"text"
+													],
+													"additionalProperties": false
+												}
+											],
+											"description": "Target to wait for."
+										}
+									},
+									"required": [
+										"waitFor"
+									],
+									"additionalProperties": false
+								}
+							],
+							"description": "One step map with exactly one step word."
+						}
+					},
+					"themes": {
+						"description": "Themes, default every configured theme.",
+						"type": "array",
+						"items": {
+							"type": "string",
+							"enum": [
+								"light",
+								"dark"
+							]
+						}
+					},
+					"waitMs": {
+						"description": "Wait after the last step, default 2000.",
+						"type": "integer",
+						"minimum": 0,
+						"maximum": 60000
+					}
+				},
+				"required": [
+					"name",
+					"open"
+				],
+				"additionalProperties": false,
+				"description": "A screenshot."
+			}
+		},
+		"themes": {
+			"description": "Themes to capture; light, then dark.",
+			"type": "array",
+			"items": {
+				"type": "string",
+				"enum": [
+					"light",
+					"dark"
+				]
+			}
+		},
+		"timeouts": {
+			"description": "Time limits in milliseconds.",
+			"type": "object",
+			"properties": {
+				"overall": {
+					"description": "One plan's time, default 1800000.",
+					"type": "integer",
+					"minimum": 1000,
+					"maximum": 7200000
+				},
+				"ready": {
+					"description": "App readiness, default 30000.",
+					"type": "integer",
+					"minimum": 1000,
+					"maximum": 7200000
+				},
+				"shot": {
+					"description": "One screenshot, default 10000.",
+					"type": "integer",
+					"minimum": 1000,
+					"maximum": 7200000
+				},
+				"startup": {
+					"description": "Startup or build, default 600000 or 60000.",
+					"type": "integer",
+					"minimum": 1000,
+					"maximum": 7200000
+				},
+				"step": {
+					"description": "One step, default 10000.",
+					"type": "integer",
+					"minimum": 1000,
+					"maximum": 7200000
+				}
+			},
+			"additionalProperties": false
+		},
+		"vscode": {
+			"description": "VS Code driver options.",
+			"type": "object",
+			"properties": {
+				"executable": {
+					"description": "VS Code's program; the installed one by default.",
+					"type": "string"
+				},
+				"extension": {
+					"type": "string",
+					"description": "The built extension's folder, from the project root."
+				},
+				"settings": {
+					"description": "VS Code settings for the temporary profile.",
+					"type": "object",
+					"propertyNames": {
+						"type": "string"
+					},
+					"additionalProperties": {}
+				},
+				"setup": {
+					"description": "Command run in the workspace copy before every job, through /bin/sh -c.",
+					"type": "string"
+				},
+				"workspace": {
+					"description": "Folder copied for every job, from the project root.",
+					"type": "string"
+				}
+			},
+			"required": [
+				"extension"
+			],
+			"additionalProperties": false
+		},
+		"version": {
+			"type": "number",
+			"const": 1,
+			"description": "Format version, 1."
+		}
+	},
+	"required": [
+		"app",
+		"demo",
+		"devices",
+		"driver",
+		"harness",
+		"version"
+	],
+	"additionalProperties": false,
+	"description": "Schema of capture.yaml. Generated by @gentlemans-stack/capture; do not edit."
+}

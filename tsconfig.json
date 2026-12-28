@@ -104,6 +104,9 @@
     },
     {
       "path": "./libs/auth-iam"
+    },
+    {
+      "path": "./tools/capture"
     }
   ],
   "compilerOptions": {

@@ -1,0 +1,25 @@
+version: 1
+app: todo-mobile
+driver: flutter
+demo:
+  method: fakes
+  wipesAppData: false
+devices:
+  iphone:
+    kind: ios-simulator
+screens:
+  - name: home
+    open: /
+  - name: design-tokens
+    open: /design-tokens
+journeys:
+  - name: tour
+    steps:
+      - open: /
+      - wait: 1500
+      - open: /design-tokens
+      - wait: 1500
+      - scroll: { by: 400 }
+      - wait: 1500
+    outputs:
+      - { profile: web-clip, device: iphone, theme: light }
