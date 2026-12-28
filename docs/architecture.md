@@ -24,6 +24,7 @@ how it works, why it is built that way, where it lives and the rules for changin
 | [Git hooks](git-hooks.md) | What runs on your machine when you commit and push |
 | [CI and CD](ci-cd.md) | What GitHub Actions runs, the caches, and the reusable workflow kit |
 | [Generators](generators.md) | Creating new packages and apps, and their flags |
+| [Capture](capture.md) | Screenshots and journey videos of an app from one `capture.yaml`, on made-up data |
 
 The rules an agent must follow are in [AGENTS.md](../AGENTS.md). Why each library was chosen is on the
 [stack page](stack.md), and the principles behind the rules are in [principles](principles.md).

@@ -9,7 +9,7 @@ export type HelpSpec = {
 };
 
 const APP_OPTION = {
-	description: "App folder under apps/. Optional when exactly one app has an brand-assets.config.json.",
+	description: "App name under apps/, or the app's folder. Optional when only one has a brand-assets.config.json.",
 	flag: "--app=<name>",
 };
 

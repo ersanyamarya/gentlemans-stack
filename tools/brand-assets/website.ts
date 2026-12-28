@@ -77,6 +77,10 @@ const writeShots = async (): Promise<void> => {
 
 /** The og-default.png card: the `phones` layout with the app's captures, drawn through the kit like any other card. */
 const writeShareCard = async (): Promise<void> => {
+	if (!ctx.config.featureGraphic) {
+		console.log("no featureGraphic in the config: skipped the share card (og-default.png)");
+		return;
+	}
 	const { screens: featureScreens, title } = ctx.config.featureGraphic;
 	requireCaptures(ctx, "iphone", featureScreens);
 	const [first, second = first] = featureScreens;

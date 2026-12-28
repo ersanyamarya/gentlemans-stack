@@ -30,6 +30,7 @@ export const docs = defineDocs({
 			"deploy-fly.md",
 			"flutter-targets.md",
 			"brand.md",
+			"capture.md",
 			"principles.md",
 			"code-design.md",
 			"correctness.md",

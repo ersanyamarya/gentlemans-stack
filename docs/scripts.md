@@ -226,6 +226,8 @@ file with `*` is a glob and one starting with `!` leaves matches out. `npmCatalo
 catalog versions into, and `npmType` sets the
 published `type` (default: module).
 
+A compiled package lists folders it ships next to `dist/`, such as schemas, in `npmAssets`.
+
 ```bash
 node scripts/release/build-package.mjs <package-dir> [--version <x>]
 ```

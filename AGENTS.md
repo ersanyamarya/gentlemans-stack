@@ -151,6 +151,7 @@ Documentation is part of the change, not a follow-up:
 | `docs/git-hooks.md`           | `lefthook.yml` changes (the page and `docs/diagrams/git-hooks.svg`) |
 | `docs/ci-cd.md`               | A workflow, a job, a cache or a required check changes |
 | `docs/brand.md`, `docs/brand/README.md` | A brand source file or `pnpm brand` target is added, moved or removed, or the logo regeneration steps change |
+| `docs/capture.md`, `tools/capture/SPEC.md` | A `capture.yaml` key, step, driver, device kind, video profile or harness protocol changes, or the format version changes |
 | `docs/generators.md`          | A generator or a generator flag is added or changed |
 | `docs/scripts.md`             | Never by hand: it is built from the header comment of each script under `scripts/`. Add or change the comment, then run `pnpm docs:scripts` |
 | `docs/adding-an-endpoint.md`  | The endpoint recipe changes |

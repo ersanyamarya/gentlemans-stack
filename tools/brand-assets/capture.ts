@@ -1,7 +1,7 @@
 /**
  * Captures the app's screens and writes them to dist/<app>/captures, the folder store, website and youtube read.
  *
- * An app with apps/<app>/capture.yaml is captured by the capture tool (`@gentlemans-stack/capture`, SPEC 7): its
+ * An app with a capture.yaml in its folder is captured by the capture tool (`@gentlemans-stack/capture`, SPEC 7): its
  * devices, screens and themes come from that file. An app with only the 1.3.0 `capture` block in
  * brand-assets.config.json keeps the old `flutter drive` run (lib/legacy-capture.ts).
  *
@@ -31,6 +31,8 @@ const ctx = createContext(app, root);
 if (fs.existsSync(path.join(ctx.appRoot, CAPTURE_FILE))) {
 	const result = await runCapture({
 		app: ctx.app,
+		// The tool looks here first, so the app can be in any folder.
+		cwd: ctx.appRoot,
 		devices: positionals,
 		log: (line) => console.log(line),
 		root: ctx.repoRoot,

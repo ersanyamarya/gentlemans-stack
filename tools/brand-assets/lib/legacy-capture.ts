@@ -27,7 +27,7 @@ const macProcessName = (context: Context): string => {
 	const file = context.appFile("macos/Runner/Configs/AppInfo.xcconfig");
 	const name = fs.existsSync(file) ? PRODUCT_NAME.exec(fs.readFileSync(file, "utf8"))?.[1]?.trim() : undefined;
 	if (!name) {
-		throw new Error(`No PRODUCT_NAME in apps/${context.app}/macos/Runner/Configs/AppInfo.xcconfig: add the macOS target first.`);
+		throw new Error(`No PRODUCT_NAME in ${context.appPath}/macos/Runner/Configs/AppInfo.xcconfig: add the macOS target first.`);
 	}
 	return name;
 };
@@ -118,7 +118,7 @@ export const runLegacyCapture = async (context: Context, requested: readonly str
 	}
 	for (const device of requested) {
 		if (!block.devices.includes(device as Device)) {
-			throw new Error(`"${device}" is not in capture.devices of apps/${context.app}/brand-assets.config.json.`);
+			throw new Error(`"${device}" is not in capture.devices of ${context.appPath}/brand-assets.config.json.`);
 		}
 	}
 	const devices: readonly string[] = requested.length > 0 ? requested : block.devices;

@@ -21,10 +21,10 @@ tokens screen. It is wired through a `go_router` router (`lib/core/router`) and 
 `apps/todo-mobile` is the worked example, with sign-in, workspaces and todos against the real services. Add screens with the
 `add-flutter-page` skill.
 
-Every app also gets `capture.yaml` (the screens for store pictures, named in the spec) and the capture harness. Add a
-screen to `capture.yaml` with its route in `open`, then run `pnpm nx run <name>:capture`. The app's part of the harness,
-`integration_test/capture_app.dart`, holds the start-up and theme code; the capture tool's spec is in
-[tools/capture](../tools/capture/README.md).
+Every app also gets `capture.yaml` (the screens for store pictures) and the capture harness. Add a screen to
+`capture.yaml` with its route in `open`, then run `pnpm nx run <name>:capture`. The app's part of the harness,
+`integration_test/capture_app.dart`, holds the start-up and theme code. The yaml's rules are in [capture](capture.md) and
+the frozen format in [tools/capture/SPEC.md](../tools/capture/SPEC.md).
 
 ## Design tokens
 

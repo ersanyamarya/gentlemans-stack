@@ -342,7 +342,8 @@ export const runCli = async (argv: readonly string[], io: CliIo = defaultIo, cwd
 	return result.exitCode;
 };
 
-const isMain = process.argv[1] !== undefined && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url);
+// npm runs a `bin` through a symlink, and `import.meta.url` is the real file.
+const isMain = process.argv[1] !== undefined && fs.realpathSync(process.argv[1]) === fileURLToPath(import.meta.url);
 if (isMain) {
 	void runCli(process.argv.slice(2)).then((code) => {
 		process.exitCode = code;

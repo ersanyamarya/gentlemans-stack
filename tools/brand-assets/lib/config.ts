@@ -106,7 +106,7 @@ export const configSchema = z
 				tokens: z.string().min(1).optional(),
 			})
 			.prefault({}),
-		/** The 1.3.0 capture block. Optional: an app with apps/<app>/capture.yaml captures from that file (SPEC 7.4); an app may not have both. */
+		/** The 1.3.0 capture block. Optional: an app with a capture.yaml in its folder captures from that file (SPEC 7.4); an app may not have both. */
 		capture: z
 			.strictObject({
 				dartDefines: z.record(z.string(), z.string()).default({}),
@@ -114,7 +114,8 @@ export const configSchema = z
 				screens: z.array(screenSchema).min(1),
 			})
 			.optional(),
-		featureGraphic: z.strictObject({ screens: z.array(z.string().min(1)).min(1).max(2), title: z.string().min(1) }),
+		/** The Play Store feature graphic and the share card of the website, both drawn with iPhone screens. Leave it out for an app without one. */
+		featureGraphic: z.strictObject({ screens: z.array(z.string().min(1)).min(1).max(2), title: z.string().min(1) }).optional(),
 		store: z.strictObject({
 			cards: z.array(cardSchema).min(1),
 			slots: z.array(z.enum(STORE_SLOTS)).min(1).default(["ios", "android"]),
@@ -158,6 +159,16 @@ export type CaptureView = { devices: readonly Device[]; screens: readonly string
 
 type Issue = { message: string; path: (string | number)[] };
 
+/** The screens the feature graphic and the YouTube banner name, with where each is named. */
+const phoneScreens = (config: Pick<Config, "featureGraphic" | "youtube">): { path: (string | number)[]; screen: string }[] => [
+	...(config.featureGraphic?.screens ?? []).map((screen, i) => ({ path: ["featureGraphic", "screens", i], screen })),
+	...(config.youtube?.banner?.screens ?? []).map((screen, i) => ({ path: ["youtube", "banner", "screens", i], screen })),
+];
+
+/** The feature graphic, the website's share card and the YouTube banner are drawn with iPhone screens. */
+const drawsPhones = (config: Pick<Config, "featureGraphic" | "youtube">): boolean =>
+	config.featureGraphic !== undefined || config.youtube?.banner !== undefined;
+
 /**
  * The checks that tie the cards, the website, the YouTube banner and the Apple header to the captured screens and
  * devices. They run on the capture block, or on the view of capture.yaml, so both sources are checked the same way.
@@ -180,11 +191,8 @@ export const captureUseIssues = (
 		}
 	};
 	const devices: readonly string[] = capture.devices;
-	for (const [i, name] of config.featureGraphic.screens.entries()) {
-		known(["featureGraphic", "screens", i], name);
-	}
-	for (const [i, name] of (config.youtube?.banner?.screens ?? []).entries()) {
-		known(["youtube", "banner", "screens", i], name);
+	for (const { path: where, screen } of phoneScreens(config)) {
+		known(where, screen);
 	}
 	for (const [device, name] of Object.entries(config.appleHeader?.screens ?? {})) {
 		known(["appleHeader", "screens", device], name);
@@ -214,8 +222,8 @@ export const captureUseIssues = (
 			issue(["store", "slots", i], `"${target}" needs "${SLOT_DEVICE[target]}" in capture.devices`);
 		}
 	}
-	if (!devices.includes("iphone")) {
-		issue(["capture", "devices"], 'the feature graphic and share card show phones, so "iphone" is required');
+	if (drawsPhones(config) && !devices.includes("iphone")) {
+		issue(["capture", "devices"], 'the feature graphic, share card and YouTube banner show phones, so "iphone" is required');
 	}
 	return issues;
 };
@@ -229,16 +237,10 @@ const isDevice = (name: string): name is Device => (DEVICES as readonly string[]
  * SPEC 7.4: the conditions under which the store, website and YouTube code can read the pictures of capture.yaml.
  * Returns the view of the captured screens and devices, or throws the reason it does not fit.
  */
-const fitToBrand = (capture: CaptureConfig, folder: string): CaptureView & { block: NonNullable<Config["capture"]> } => {
+const fitToBrand = (capture: CaptureConfig): CaptureView & { block: NonNullable<Config["capture"]> } => {
 	const misfit = (reason: string): never => {
 		throw new Error(`${CAPTURE_FILE} does not fit brand-assets: ${reason}`);
 	};
-	if (capture.app !== folder) {
-		misfit(`app must equal the folder name, "${folder}", because brand-assets reads apps/${folder}`);
-	}
-	if (capture.output !== `dist/${folder}`) {
-		misfit(`output must be "dist/${folder}", because brand-assets reads the captures there`);
-	}
 	for (const screen of Object.values(capture.screens)) {
 		if (!(screen.themes.includes("light") && screen.themes.includes("dark"))) {
 			misfit(`screen "${screen.name}" must be in both themes, because brand-assets reads light and dark`);
@@ -258,8 +260,22 @@ const fitToBrand = (capture: CaptureConfig, folder: string): CaptureView & { blo
 };
 
 /**
+ * The app's name and the folder its pictures are in and go to: `app` and `output` of capture.yaml, else the folder's
+ * name and `dist/<name>`.
+ */
+export const appTarget = (appRoot: string, root: string): { dist: string; name: string } => {
+	const file = path.join(appRoot, CAPTURE_FILE);
+	if (fs.existsSync(file)) {
+		const capture = loadCaptureConfig(file, root, path.relative(root, file));
+		return { dist: path.resolve(root, capture.output), name: capture.app };
+	}
+	const name = path.basename(appRoot);
+	return { dist: path.join(root, "dist", name), name };
+};
+
+/**
  * Reads and validates `<appRoot>/brand-assets.config.json`, failing with every problem listed at once. The captures
- * come from apps/<app>/capture.yaml when that file exists, else from the capture block; an app may not have both.
+ * come from the folder's capture.yaml when that file exists, else from the capture block; an app may not have both.
  */
 export const loadConfig = (appRoot: string, root = path.resolve(appRoot, "..", "..")): Config => {
 	const file = path.join(appRoot, CONFIG_FILE);
@@ -282,7 +298,7 @@ export const loadConfig = (appRoot: string, root = path.resolve(appRoot, "..", "
 		throw new Error(`Both ${CAPTURE_FILE} and the capture block in ${CONFIG_FILE} exist; delete the capture block.`);
 	}
 	const capture = loadCaptureConfig(captureFile, root, path.relative(root, captureFile));
-	const view = fitToBrand(capture, path.basename(appRoot));
+	const view = fitToBrand(capture);
 	const config = { ...result.data, capture: view.block };
 	const issues = captureUseIssues(config, view);
 	if (issues.length > 0) {

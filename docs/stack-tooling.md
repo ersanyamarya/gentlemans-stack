@@ -111,13 +111,25 @@ The tools that build, check, generate and document the code. Each choice has fiv
   `platforms/gcp/auth-firebase`. A change to a package's shape is a change to its generator too.
 - Status. Built.
 
+### YAML
+
+- What we chose. `capture.yaml` is YAML 1.2, read with the `yaml` package from the pnpm catalog. A Zod schema validates it,
+  and `tools/capture` writes that schema as `schemas/capture.schema.json` for editors.
+- Why we chose it. People edit the file by hand, and YAML allows comments. The validator and the JSON Schema come from one Zod
+  schema, and `schemas --check` fails when the JSON file differs, so the two cannot drift. Unknown and repeated keys are errors,
+  and every problem is listed at once with its path.
+- Trade-off. The format is frozen at version 1 ([SPEC](../tools/capture/SPEC.md)). A key can be added but never renamed or
+  removed, so a new name is a new key.
+- Status. Built in `tools/capture` (1.3.0). Not on npm yet.
+
 ## Images
 
 ### Store and website images
 
-`tools/brand-assets` is the only implementation of screen capture, store cards, the Play feature graphic, the store
-listing icons and the website images. Everything app-specific lives in each app's `brand-assets.config.json`, so the tool
-holds no app data and every app gets the same output. The schema and an example are in the
+`tools/capture` takes the screenshots and journey videos, from one `capture.yaml` per app (see [capture](capture.md)).
+`tools/brand-assets` is the only implementation of store cards, the Play feature graphic, the store listing icons and the
+website images, and it runs the capture tool for an app that has a `capture.yaml`. Everything app-specific lives in each
+app's `brand-assets.config.json`, so the tool holds no app data and every app gets the same output. The schema and an example are in the
 [tool's README](../tools/brand-assets/README.md#configuration).
 
 - What we chose. One tool in the stack, configured per app and run by skills. It is published as `@gentlemans-stack/brand-assets`;

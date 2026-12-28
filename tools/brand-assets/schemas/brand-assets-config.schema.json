@@ -503,7 +503,6 @@
 		}
 	},
 	"required": [
-		"featureGraphic",
 		"store",
 		"website"
 	],

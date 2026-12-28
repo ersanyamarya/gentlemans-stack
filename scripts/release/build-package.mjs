@@ -11,6 +11,8 @@
  * catalog versions into, and `npmType` sets the
  * published `type` (default: module).
  *
+ * A compiled package lists folders it ships next to `dist/`, such as schemas, in `npmAssets`.
+ *
  * Used by: the `build` target of each publishable library, and `scripts/release/pack-smoke.mjs`.
  */
 import { spawnSync } from "node:child_process";
@@ -284,7 +286,7 @@ export const buildPackage = ({ dir, version }) => {
 		throw new Error(`${manifest.name} needs a "description" in its package.json.`);
 	}
 	const directory = packageDir.slice(root.length + 1);
-	const { bin, npmCopy } = manifest;
+	const { bin, npmAssets = [], npmCopy } = manifest;
 	// Copied files are published under their own paths, so their exports need no rewriting.
 	const exports = npmCopy
 		? manifest.exports
@@ -308,6 +310,10 @@ export const buildPackage = ({ dir, version }) => {
 		addExtensions(join(outDir, "dist"));
 		addTypePackages({ catalog, dist: join(outDir, "dist"), manifest, ranges });
 		checkImports({ dist: join(outDir, "dist"), listed: listed() });
+		for (const folder of npmAssets) {
+			cpSync(join(packageDir, folder), join(outDir, folder), { recursive: true });
+		}
+		files = [...files, ...npmAssets];
 	}
 	for (const file of ["README.md", "CHANGELOG.md"]) {
 		cpSync(join(packageDir, file), join(outDir, file));
