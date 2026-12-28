@@ -3,6 +3,8 @@
 Screenshots (and, from Phase 5, journey videos) of an app from one `capture.yaml`, on made-up data, checked before they
 replace the last good output. The contract is [SPEC.md](./SPEC.md).
 
+A Mac demo build that clears its data (`demo.wipesAppData`) uses your own library, so the tool refuses it when its app ID already has data that no capture created. Give the demo build its own app ID.
+
 ## Usage
 
 ```bash

@@ -8,7 +8,8 @@ import { checkCaptures, planShotJobs, readIndex } from "./checks.ts";
 import type { CaptureConfig, Theme } from "./config/index.ts";
 import { formatProblems, loadConfig } from "./config/index.ts";
 import type { RunningServices } from "./demo-services.ts";
-import { abortError, startDemoServices } from "./demo-services.ts";
+import { abortError, mergeEnv, startDemoServices } from "./demo-services.ts";
+import { guardMacData } from "./devices/mac-app-data.ts";
 import { runFlutterDevice } from "./drivers/flutter.ts";
 import type { FlutterTarget } from "./drivers/flutter-targets.ts";
 import { preflightFlutter } from "./drivers/flutter-targets.ts";
@@ -412,6 +413,25 @@ const captureDevices = async (
 	return { protocol, shots };
 };
 
+/** Refuses, before anything starts, a Mac demo build that would clear data a capture did not create (SPEC 6). */
+const guardAppData = (run: PreparedRun, targets: ReadonlyMap<string, FlutterTarget>): void => {
+	const { demo } = run.config;
+	if (!demo.wipesAppData) {
+		return;
+	}
+	for (const [device, target] of targets) {
+		if (target.kind === "mac-window") {
+			guardMacData({
+				appRoot: path.dirname(run.appFile),
+				device,
+				env: mergeEnv(process.env, demo.env),
+				...(demo.appId === undefined ? {} : { appId: demo.appId }),
+				...(run.options.log === undefined ? {} : { log: (line: string) => run.options.log?.(line) }),
+			});
+		}
+	}
+};
+
 /**
  * Checks every selected device, then starts the services and runs every device. A device that is missing stops the run
  * before a service or a build starts (SPEC 5.3). A service that stopped during the capture fails the run.
@@ -430,6 +450,7 @@ const runDemo = async (
 	});
 	const targets =
 		run.config.driver === "flutter" ? preflightFlutter(groups, path.dirname(run.appFile)) : new Map<string, FlutterTarget>();
+	guardAppData(run, targets);
 	throwIfAborted(run.options.signal);
 	if (run.config.demo.services.length > 0) {
 		resources.services = await startDemoServices({
