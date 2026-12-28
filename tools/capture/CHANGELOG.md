@@ -8,6 +8,7 @@ the release version.
 
 ### Added
 
+- The `maestro` driver: screenshots and journey videos of native iOS apps (SwiftUI, UIKit, React Native) on iOS simulators, with no test code in the app, and an example in `examples/ios-swiftui`. It needs Maestro 2.
 - The `vhs` driver: screenshots and journey videos of terminal apps on `terminal` devices, in both themes. It needs VHS 2 (`brew install vhs`).
 - The `playwright` driver: screenshots and journey videos of web apps and browser extensions in Chromium.
 - `playwright.extension`, `playwright.routes` (pages served from disk) and `demo.seed` (a script that fills the browser's storage) in `capture.yaml`. `playwright.baseUrl` is not needed with an extension.
@@ -17,6 +18,8 @@ the release version.
 
 ### Fixed
 
+- `check` refused `press: enter` and `press: backspace` for the `maestro` driver, and accepted keys Maestro cannot press.
+- A run without journeys failed with `ENOENT` when the last output had videos.
 - `stack-capture` did nothing when npm ran it through its symlink. The bin now checks the real path of the script.
 
 ## 1.3.0 (2026-12-27)

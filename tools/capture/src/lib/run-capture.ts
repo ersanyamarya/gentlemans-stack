@@ -15,6 +15,8 @@ import { runFlutterDevice } from "./drivers/flutter.ts";
 import type { FlutterTarget } from "./drivers/flutter-targets.ts";
 import { preflightFlutter } from "./drivers/flutter-targets.ts";
 import { runHarnessDevice } from "./drivers/harness.ts";
+import type { MaestroTarget } from "./drivers/maestro.ts";
+import { buildMaestroApp, preflightMaestro, runMaestroDevice } from "./drivers/maestro.ts";
 import { preflightPlaywright, runPlaywrightDevice } from "./drivers/playwright.ts";
 import { preflightVhs, runVhsDevice } from "./drivers/vhs.ts";
 import { findProjectRoot, resolveCaptureFile } from "./project.ts";
@@ -383,7 +385,8 @@ const captureDevices = async (
 	tempRoot: string,
 	systemTemp: string,
 	runId: string,
-	targets: ReadonlyMap<string, FlutterTarget>
+	targets: ReadonlyMap<string, FlutterTarget>,
+	maestro: { appPath: string; targets: ReadonlyMap<string, MaestroTarget> }
 	// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: one loop over the devices, with the driver choice and the outcome per device in order
 ): Promise<DevicesOutcome> => {
 	const recordings: JourneyRecording[] = [];
@@ -421,6 +424,14 @@ const captureDevices = async (
 					target: targets.get(group.device) as FlutterTarget,
 				}),
 			harness: () => runHarnessDevice({ ...shared, ...hosted, root: run.root, tempDir: systemTemp }),
+			maestro: () =>
+				runMaestroDevice({
+					...shared,
+					appPath: maestro.appPath,
+					onCleanupProblem,
+					target: maestro.targets.get(group.device) as MaestroTarget,
+					tempDir: systemTemp,
+				}),
 			playwright: () => runPlaywrightDevice({ ...shared, root: run.root, tempDir: systemTemp }),
 			vhs: () => runVhsDevice({ ...shared, root: run.root, tempDir: systemTemp }),
 		};
@@ -476,6 +487,10 @@ const runDemo = async (
 	const targets =
 		run.config.driver === "flutter" ? preflightFlutter(groups, path.dirname(run.appFile)) : new Map<string, FlutterTarget>();
 	guardAppData(run, targets);
+	const maestro = { appPath: "", targets: new Map<string, MaestroTarget>() };
+	if (run.config.driver === "maestro") {
+		maestro.targets = preflightMaestro(run.config, groups);
+	}
 	if (run.config.driver === "vhs") {
 		preflightVhs();
 	}
@@ -493,7 +508,15 @@ const runDemo = async (
 		});
 	}
 	throwIfAborted(run.options.signal);
-	const outcome = await captureDevices(run, cleanupProblems, tempRoot, systemTemp, runId, targets);
+	if (run.config.driver === "maestro") {
+		maestro.appPath = await buildMaestroApp({
+			config: run.config,
+			...(run.options.log === undefined ? {} : { log: (line: string) => run.options.log?.(line) }),
+			root: run.root,
+			...(run.options.signal === undefined ? {} : { signal: run.options.signal }),
+		});
+	}
+	const outcome = await captureDevices(run, cleanupProblems, tempRoot, systemTemp, runId, targets, maestro);
 	const serviceProblem = resources.services?.problem();
 	if (serviceProblem !== null && serviceProblem !== undefined) {
 		throw Object.assign(new Error(serviceProblem), { exitCode: 1 });
@@ -574,6 +597,8 @@ const finishRun = async (
 	const capturesExisted = swapFolder(capturesTemp, oldCapturesDir, capturesBackup);
 	try {
 		if (fs.existsSync(oldVideosDir) || walkRelativeFiles(videosTemp).length > 0) {
+			// A run without journeys made no folder, and the old videos still have to go.
+			fs.mkdirSync(videosTemp, { recursive: true });
 			swapFolder(videosTemp, oldVideosDir, path.join(tempRoot, "old-videos"));
 		}
 	} catch (error) {

@@ -413,6 +413,15 @@ Terminal colours (background, foreground, then ANSI 0 to 15):
 - `wait`, and the start and end of filming, are HTTP calls from the flow to a server the tool opens on `127.0.0.1` for the run.
   Maestro has no plain wait. One call waits at most 5000 ms; longer waits use several.
 - Themes: `xcrun simctl ui <udid> appearance <light|dark>`, or `adb shell cmd uimode night <yes|no>`.
+- Maestro 2 is needed (`brew tap mobile-dev-inc/tap && brew install mobile-dev-inc/tap/maestro`). The tool sets
+  `MAESTRO_CLI_NO_ANALYTICS`, so Maestro reports no usage.
+- `maestro.build` runs once. The tool then reads the app ID in `maestro.appFile`, and fails when it is not `demo.appId`. The app
+  is installed on each device before its first flow.
+- On a simulator the status bar shows 9:41 and a full battery during the run, so two pictures of one screen are the same file.
+- **`type` without `into`.** iOS does not say which field has focus. The flow types and then waits until the text is on the
+  screen; if it never is: `nothing is focused to type into`. Use `into` for a field that hides what is typed.
+- **`type` with `into`** taps the field and erases up to 200 characters before the cursor, then types.
+- `demo.wipesAppData: true` clears the app's data when a screen or journey starts, not at a later `open: /` inside it.
 
 `playwright`, `vhs` and `maestro` need no protocol lines. Inside the tool they produce the same events, so checks and messages are
 the same.

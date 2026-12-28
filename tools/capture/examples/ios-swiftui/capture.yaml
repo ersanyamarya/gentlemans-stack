@@ -1,0 +1,41 @@
+version: 1
+app: packing
+driver: maestro
+maestro:
+  build: xcodegen generate -q && xcodebuild -project Packing.xcodeproj -scheme Packing -configuration Demo -destination 'generic/platform=iOS Simulator' -derivedDataPath build -quiet build
+  appFile: build/Build/Products/Demo-iphonesimulator/Packing.app
+demo:
+  method: fakes
+  appId: com.sanyamarya.captureexample.demo
+  wipesAppData: true
+devices:
+  iphone: { kind: ios-simulator }
+screens:
+  - name: trip
+    open: /
+    steps:
+      - waitFor: { text: 18° and sunny }
+  - name: add-item
+    open: /
+    steps:
+      - tap: { id: add }
+      - type: { into: { id: name }, text: Sunscreen }
+journeys:
+  - name: preview
+    steps:
+      - open: /
+      - waitFor: { text: 18° and sunny }
+      - wait: 800
+      - tap: { id: item-raincoat }
+      - wait: 800
+      - tap: { id: item-charger }
+      - wait: 800
+      - tap: { id: add }
+      - wait: 500
+      - type: { into: { id: name }, text: Sunscreen }
+      - wait: 500
+      - tap: { id: save }
+      - waitFor: { text: Sunscreen }
+      - wait: 2000
+    outputs:
+      - { profile: app-store-iphone, device: iphone, theme: light }

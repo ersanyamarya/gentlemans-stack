@@ -85,6 +85,18 @@ describe("runCapture", () => {
 		expect(names).toEqual(["dark/home", "dark/settings", "light/home", "light/settings"]);
 	});
 
+	it("a run without journeys replaces an existing videos folder without a crash", async () => {
+		// An empty videos folder is what makes the swap run with nothing copied into the temporary folder.
+		const root = project("old-videos");
+		expect((await runCapture({ root })).exitCode).toBe(0);
+		fs.mkdirSync(path.join(root, "out", "videos"));
+
+		const result = await runCapture({ root });
+		expect(result.errors).toEqual([]);
+		expect(result.exitCode).toBe(0);
+		expect(fs.readdirSync(path.join(root, "out", "videos"))).toEqual([]);
+	});
+
 	it("reports an unknown device, theme, or screen and starts nothing", async () => {
 		const root = project("bad-filters");
 		const result = await runCapture({ devices: ["phone"], only: ["nope"], root, themes: ["sepia"] });

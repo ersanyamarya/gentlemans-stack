@@ -209,14 +209,10 @@ describe("journeys", () => {
 });
 
 describe("simulator recorder", () => {
-	/** Stands in for `xcrun simctl io recordVideo`: says it started, and ends on SIGINT. */
+	/** Stands in for `xcrun simctl io recordVideo`: says it started, and ends on SIGINT. A shell starts fast under load. */
 	const standIn = (says: string): string => {
 		const file = path.join(dir, "simctl");
-		fs.writeFileSync(
-			file,
-			`#!/usr/bin/env node\nprocess.stderr.write("${says}\\n");process.on("SIGINT",()=>process.exit(0));setInterval(()=>{},1000);\n`,
-			{ mode: 0o755 }
-		);
+		fs.writeFileSync(file, `#!/bin/sh\ntrap 'exit 0' INT\necho "${says}" >&2\nwhile :; do sleep 0.1; done\n`, { mode: 0o755 });
 		return file;
 	};
 	const record = async (says: string, leadMs: number) => {

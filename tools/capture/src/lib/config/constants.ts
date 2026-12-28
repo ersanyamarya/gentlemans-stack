@@ -199,9 +199,10 @@ export const DRIVER_UNSUPPORTED_KEYS: Record<Driver, readonly string[]> = {
 	],
 };
 
-export const MAESTRO_IOS_UNSUPPORTED = ["enter", "backspace"];
-export const MAESTRO_ANDROID_UNSUPPORTED = [
-	...MAESTRO_IOS_UNSUPPORTED,
+/** The only keys Maestro can press (SPEC 5.1). */
+export const MAESTRO_IOS_KEYS = ["enter", "backspace"];
+export const MAESTRO_ANDROID_KEYS = [
+	...MAESTRO_IOS_KEYS,
 	"tab",
 	"back",
 	"up",

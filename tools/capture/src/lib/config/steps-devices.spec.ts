@@ -123,3 +123,33 @@ ${devices}screens:
 		).toThrow("themes: must be a list, got a string");
 	});
 });
+
+const maestroProject = (press: string): string => `version: 1
+app: demo
+driver: maestro
+maestro:
+  appFile: Demo.app
+demo:
+  appId: com.sanyamarya.demo
+  method: fakes
+  wipesAppData: false
+devices:
+  phone: { kind: ios-simulator, simulator: iphone }
+screens:
+  - name: home
+    open: /
+    steps:
+      - press: ${press}
+`;
+
+describe("keys Maestro can press", () => {
+	it.each(["enter", "backspace"])("accepts %s on an iOS simulator", (press) => {
+		expect(write(`maestro-accepts-${press}`, maestroProject(press)).screens[0]?.steps).toEqual([{ press }]);
+	});
+
+	it.each(["tab", "ctrl-c"])("refuses %s on an iOS simulator", (press) => {
+		expect(() => write(`maestro-refuses-${press}`, maestroProject(press))).toThrow(
+			`driver "maestro" cannot press "${press}" on ios-simulator`
+		);
+	});
+});

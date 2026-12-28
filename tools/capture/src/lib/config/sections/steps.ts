@@ -4,8 +4,8 @@ import {
 	DRIVER_STEPS,
 	DRIVER_TARGETS,
 	DRIVER_UNSUPPORTED_KEYS,
-	MAESTRO_ANDROID_UNSUPPORTED,
-	MAESTRO_IOS_UNSUPPORTED,
+	MAESTRO_ANDROID_KEYS,
+	MAESTRO_IOS_KEYS,
 	STEP_WORDS,
 	TARGET_KEYS,
 	TARGET_KINDS,
@@ -114,8 +114,8 @@ const unsupportedKey = (driver: Driver, key: string, kind: DeviceKind): boolean 
 	if (driver !== "maestro") {
 		return false;
 	}
-	const list = kind === "android-emulator" ? MAESTRO_ANDROID_UNSUPPORTED : MAESTRO_IOS_UNSUPPORTED;
-	return list.includes(key);
+	const list = kind === "android-emulator" ? MAESTRO_ANDROID_KEYS : MAESTRO_IOS_KEYS;
+	return !list.includes(key);
 };
 
 /** VHS takes few modified keys: letters with one of Ctrl, Alt and Shift, and a short list of named keys. */

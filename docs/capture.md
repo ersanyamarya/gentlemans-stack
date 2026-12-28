@@ -16,14 +16,15 @@ The contract is [tools/capture/SPEC.md](../tools/capture/SPEC.md). It is frozen 
 This page explains how to use the tool. SPEC has every key, default and error text, so this page links to it rather than
 repeating them.
 
-Four drivers run today:
+Five drivers run today:
 
 - `flutter`: the Flutter app's integration test, on iOS simulators and on this Mac (`mac-window`).
 - `harness`: the project's own script or test, on `offscreen` frames. Any stack can use it, for example a Rust GPUI app.
 - `playwright`: a web app or a browser extension, in Chromium (`browser`). The project adds nothing but its demo data.
 - `vhs`: a terminal app (`terminal`), drawn by VHS. The project adds nothing but its demo data.
+- `maestro`: a native iOS app (SwiftUI, UIKit or React Native) on iOS simulators. The app needs a demo build and no test code.
 
-The format also names the `maestro` driver and the `android-emulator` device
+The format also names the `android-emulator` device
 kind. `check` and `run` refuse them with `... is not available in capture <version>` until a later version runs them. SPEC
 5.1 has the planned table.
 
@@ -175,6 +176,42 @@ screens:
 - **Version managers.** A program that is a `mise` or `asdf` shim may refuse to run under an empty `HOME`.
 - SPEC 5.2 has the keys a terminal can press.
 
+## Native iOS apps
+
+The `maestro` driver needs [Maestro](https://maestro.dev) 2 and Xcode. Install it from the maker's tap; plain
+`brew install maestro` is a different program:
+
+```bash
+brew tap mobile-dev-inc/tap && brew install mobile-dev-inc/tap/maestro
+```
+
+Boot the simulator yourself. Physical iPhones are not supported.
+
+```yaml
+driver: maestro
+maestro:
+  build: xcodebuild -scheme Notes -configuration Demo -destination 'generic/platform=iOS Simulator' -derivedDataPath build build
+  appFile: build/Build/Products/Demo-iphonesimulator/Notes.app
+demo:
+  method: fakes
+  appId: com.example.notes.demo
+  wipesAppData: true
+devices:
+  iphone: { kind: ios-simulator }
+screens:
+  - name: home
+    open: /
+    steps:
+      - waitFor: { id: note-list }
+```
+
+- **Demo build.** Give it its own app ID, and swap outside services for fakes in code, for example behind `#if DEMO`. The
+  data is cleared between screens when `wipesAppData` is true.
+- **`id`** is the accessibility identifier (`testID` in React Native). Text and labels must match exactly, case included.
+- **Speed.** Every screen and journey is one Maestro run of 15 to 40 seconds, per theme.
+- A full example is in [tools/capture/examples/ios-swiftui](../tools/capture/examples/ios-swiftui).
+- React Native uses the same driver. It has not been tried on a real React Native app.
+
 ## Adding a screen
 
 1. Add an item to `screens` with a `name` (the file name) and an `open` (for `flutter`, a route that starts with `/`).
@@ -191,7 +228,7 @@ screens:
 3. Run `check`, then `run --only=<name>`.
 
 A journey is filmed once per device and theme, then encoded once for each output. Only `flutter` films on `ios-simulator`
-and `mac-window`. Only `harness` films on `offscreen`, only `playwright` in a `browser` and only `vhs` in a `terminal` (SPEC 3.8 and 5.1).
+and `mac-window`, and `maestro` on `ios-simulator`. Only `harness` films on `offscreen`, only `playwright` in a `browser` and only `vhs` in a `terminal` (SPEC 3.8 and 5.1).
 
 Two outputs of one journey cannot use the same profile. Add a profile that extends it instead.
 
