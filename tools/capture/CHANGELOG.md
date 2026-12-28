@@ -6,25 +6,16 @@ the release version.
 
 ## Unreleased
 
+## 1.4.0 (2026-12-28)
+
+First release.
+
 ### Added
 
-- A `popup` step for browser extensions: the toolbar popup or a side panel is drawn over the web page it works on.
-- VS Code extensions: the `vscode` driver captures the installed VS Code with an empty profile and a made-up workspace, in both themes, with video.
-- Native macOS apps: the `harness` driver films journeys on `mac-window` devices, and `harnesses/swift` draws SwiftUI and AppKit views without Screen Recording permission.
-- Android emulators: screenshots and journey videos with the `flutter` and `maestro` drivers on `android-emulator` devices, with TV remote keys, a fixed status bar and `scrcpy` recording.
-- The `maestro` driver: screenshots and journey videos of native iOS apps (SwiftUI, UIKit, React Native) on iOS simulators, with no test code in the app, and an example in `examples/ios-swiftui`. It needs Maestro 2.
-- The `vhs` driver: screenshots and journey videos of terminal apps on `terminal` devices, in both themes. It needs VHS 2 (`brew install vhs`).
-- The `playwright` driver: screenshots and journey videos of web apps and browser extensions in Chromium.
-- `playwright.extension`, `playwright.routes` (pages served from disk) and `demo.seed` (a script that fills the browser's storage) in `capture.yaml`. `playwright.baseUrl` is not needed with an extension.
-- The npm package ships `schemas/`, `examples/` and `harnesses/` (Dart and Rust harness sources). A test checks that the Dart harness matches the `mobile-app` generator's templates.
-- Harness drivers can film journeys on `offscreen` devices (frames), for example a Rust GPUI app.
-- `docs/capture.md` in the stack: what the tool does, `capture.yaml`, demo data, adding a screen, journey or video format, permissions and failures.
-
-### Fixed
-
-- `check` refused `press: enter` and `press: backspace` for the `maestro` driver, and accepted keys Maestro cannot press.
-- A run without journeys failed with `ENOENT` when the last output had videos.
-- `stack-capture` did nothing when npm ran it through its symlink. The bin now checks the real path of the script.
+- `stack-capture check` and `run`: screenshots and journey videos from one `capture.yaml`, on made-up data, checked before they replace the last good output.
+- Drivers: `flutter`, `harness` (Rust, Swift or any project's own), `playwright` (web apps and browser extensions, with popups and side panels), `vhs` (terminal apps), `maestro` (native iOS and Android) and `vscode` (VS Code extensions).
+- Light and dark themes, and video profiles for the App Store, the web and GIF.
+- Harness sources, examples and the `capture.yaml` JSON schema ship with the package.
 
 ## 1.3.0 (2026-12-27)
 

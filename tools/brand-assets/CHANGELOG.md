@@ -6,18 +6,21 @@ the release version.
 
 ## Unreleased
 
+## 1.4.0 (2026-12-28)
+
 ### Added
 
 - `frame` puts captured pictures in device and window frames (iPhone, iPad, Duo, Android phone, tablet and TV, browser, terminal, Mac window), with no brand config.
-- `--app` takes the name of a folder under `apps/`, or a folder path in the project. Without it, the only folder under `apps/*` (or the project folder) with a `brand-assets.config.json` is used.
-- With a `capture.yaml` in the app's folder, the app's `app` and `output` are read from it, so the folder does not have to be named after the app or be `dist/<app>`.
+- `--app` takes the name of a folder under `apps/`, or a folder path in the project. Without it, the only folder with a `brand-assets.config.json` is used.
+- With a `capture.yaml` in the app's folder, `app` and `output` are read from it.
 - A Mac-only app can have store cards: `store.slots: ["macos"]` with `capture.devices: ["macos"]`.
 
 ### Changed
 
 - The iPhone, iPad and Duo frames are drawn in code. The photo overlays, their source images and `cut-devices` are removed, so store cards, banners and headers look different.
+- `capture` runs on `@gentlemans-stack/capture`. The `capture` block in `brand-assets.config.json` is optional and still works when there is no `capture.yaml`.
 - `featureGraphic` is optional. Without it no Play feature graphic and no `og-default.png` share card are made.
-- An iPhone is required only when `featureGraphic` or `youtube.banner` is set. Before, `iphone` was always required.
+- An iPhone is required only when `featureGraphic` or `youtube.banner` is set.
 
 ## 1.3.0 (2026-12-26)
 

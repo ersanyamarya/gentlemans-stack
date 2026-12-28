@@ -4,6 +4,13 @@ All notable changes to `@gentlemans-stack/nx-plugin` are listed here, newest fir
 [Keep a Changelog](https://keepachangelog.com/en/1.0.0/). A release publishes this package only when it has an entry for
 the release version.
 
+## 1.4.0 (2026-12-28)
+
+### Changed
+
+- The `mobile-app` generator writes a `capture.yaml`, `capture_harness_test.dart` and `capture_app.dart` instead of `capture_test.dart` and `capture_actions.dart`.
+- `mobile-app-rename` also renames the app in `capture.yaml`.
+
 ## 1.3.0 (2026-12-26)
 
 ### Added
