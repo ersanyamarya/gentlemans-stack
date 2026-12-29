@@ -282,9 +282,9 @@ node scripts/release/pack-smoke.mjs <package-dir> [--with <package-dir>...]
 Check that a release tag is ready to publish and say which packages it publishes.
 
 Every publishable package (an Nx project tagged `publish:npm`) and the root `package.json` must carry the tag's version, and
-the root `CHANGELOG.md` must have an entry for it. A package is published when its own `CHANGELOG.md` has an entry for that
-version. A package with an entry must not depend on one without (the versions `nx-plugin` writes count too), unless
-`--registry` finds that version on npm. Files are read from the git tag, not from the working tree.
+the root `CHANGELOG.md` must have an entry for it. Every publishable package is published, with or without an entry in its own
+changelog, so all of them are on npm at one version. `--registry` skips the ones already there. Files are read from the git
+tag, not from the working tree.
 
 ```bash
 node scripts/release/release-plan.mjs <v-tag> [--ref <ref>] [--registry] [--json]  |  node scripts/release/release-plan.mjs <v-tag> --notes  |  node scripts/release/release-plan.mjs --from-push

@@ -31,7 +31,7 @@ site. A Cloud Run deploy is a manual workflow that waits for a reviewer.
 | `security.yml` | pull request, push to `main`, Mondays | Calls `_security.yml`. |
 | `docs.yml` | pull request and push to `main`, when docs or design-system files change | Builds the docs and Storybook, checks the docs links, and on `main` deploys both to GitHub Pages (Storybook at `/storybook/`). |
 | `identity.yml` | pull request and push to `main`, when sign-in code or `scripts/project` change | The stack only: generates a project for each sign-in method, with and without the todo example, and checks it (`scripts/checks/check-identity.mjs`). |
-| `release.yml` | push of a tag `v<version>`; manual (rehearsal) | The `publish` job plans the release with `scripts/release/release-plan.mjs`, then typechecks, tests, builds and publishes the packages that have a changelog entry for the version, with npm trusted publishing (no token). The `github-release` job then creates the release page from the root `CHANGELOG.md`. See [Releasing](#releasing). |
+| `release.yml` | push of a tag `v<version>`; manual (rehearsal) | The `publish` job plans the release with `scripts/release/release-plan.mjs`, then typechecks, tests, builds and publishes every publishable package, with npm trusted publishing (no token). The `github-release` job then creates the release page from the root `CHANGELOG.md`. See [Releasing](#releasing). |
 | `deploy-cloud-run.yml` | manual (`workflow_dispatch`) | Deploys one service to Cloud Run after approval. |
 | `.github/dependabot.yml` | weekly | Grouped updates for the pnpm workspace (catalog included) and for GitHub Actions, composite actions included. Named groups first, then a catch-all for minor and patch bumps and one group for security updates, so a week's updates arrive as a few pull requests, not one per package. |
 
@@ -41,8 +41,8 @@ The reusable workflows start with `_` and are called from the entry workflows: G
 
 ### Releasing
 
-One tag releases everything. All publishable packages share the stack's version, and a package is published only when it has
-something to say: its own `CHANGELOG.md` has an entry for the release version. A publishable package is an Nx project with the tag
+One tag releases everything. All publishable packages share the stack's version and every one is published, also when nothing in
+it changed, so a project upgrades them together with one number. A publishable package is an Nx project with the tag
 `publish:npm`, a `build` target that writes `dist-npm/`, and a `package.json`.
 
 One-time setup:
@@ -65,8 +65,8 @@ Each release:
 
 1. `pnpm bump patch` (or `minor`, `major`) sets one version in the root and every workspace `package.json` and in the Flutter
    apps; `pnpm bump --dry-run` shows the plan.
-2. Run the `release-prep` skill. It drafts the root `CHANGELOG.md` entry (the release page) and one entry per package that
-   changed. A package you leave out is not published. Headings are `## [1.2.0] - 2026-12-19` or `## 1.2.0`.
+2. Run the `release-prep` skill. It drafts the root `CHANGELOG.md` entry (the release page), which lists what changed, and
+   one entry per package that changed. A package with no entry is still published. Headings are `## [1.2.0] - 2026-12-19` or `## 1.2.0`.
 3. `node scripts/release/release-plan.mjs v1.2.0 --ref HEAD` shows what the release would do. Fix what it reports, then commit
    on a branch, open a pull request and merge it (`main` takes no direct pushes).
 4. On an up-to-date `main`, `git tag v1.2.0` and `git push origin v1.2.0`. The pre-push hook checks the tag first. Tag after
@@ -79,7 +79,7 @@ What `release.yml` does with the tag:
   package from its tarball (`pack-smoke`) and generates a project from the packed plugin (`outside-smoke`). Nothing is published
   unless this job passed. On pull requests, the `packages` job in `_verify.yml` runs the same smokes when a publishable package is affected.
 - **Publish** (`publish` job, needs `smoke`, the only job with `id-token: write`): the tagged commit is on `main`; the tag, the root and every publishable `package.json` carry
-  the same version; the root changelog has an entry for it; at least one package has an entry; packages whose version is already
+  the same version; the root changelog has an entry for it; packages whose version is already
   on npm are skipped, so re-running a half-failed release publishes only what is missing.
 - **Build and publish:** one `pnpm install`, then typecheck, test and build for the planned packages, then `nx release publish --projects`
   from each package's `dist-npm`. The build is its own step because `--projects` skips the build that `nx-release-publish`
@@ -122,9 +122,6 @@ rest from npmjs.
 
 Never run `first-publish --trust` in a rehearsal: trusted publishing exists only on npmjs.com.
 
-A package version in `package.json` can be ahead of what npm has: lockstep bumps every package, and only packages with an
-entry are published. If package A is published and depends on package B, give B an entry too, even "Version bump only", so the
-version A requires exists on npm.
 ### Pull-request jobs
 
 | Job | Runs | Notes |

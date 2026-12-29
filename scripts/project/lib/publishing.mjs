@@ -46,7 +46,6 @@ const RELEASE_TEXT = [
 	["AGENTS.md", /Pre-push runs `scripts\/release\/release-plan\.mjs[\s\S]*?then `pnpm verify`/u, "Pre-push runs `pnpm verify`"],
 	["README.md", "release/ (version bump, release plan)", "release/ (version bump)"],
 	["docs/backlog.md", /^- \*\*Check release readiness on pull requests\.\*\*[^\n]*\n(?: {2}[^\n]*\n)+/mu, ""],
-	["docs/backlog.md", /^- \*\*Warn about a forgotten changelog entry\.\*\*[^\n]*\n(?: {2}[^\n]*\n)+/mu, ""],
 	["docs/ci-cd.md", "a version tag publishes the npm package, and", "and"],
 	["docs/ci-cd.md", /^4\. \*\*On a `v\*` tag\*\*[^\n]*\n5\./mu, "4."],
 	["docs/ci-cd.md", /^\| `release\.yml` \|[^\n]*\n/mu, ""],

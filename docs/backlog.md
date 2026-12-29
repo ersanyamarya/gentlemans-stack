@@ -105,8 +105,6 @@ The static site at gentlemans-stack.sanyamarya.com, with status badges on roadma
 - **Check release readiness on pull requests.** `scripts/release/release-plan.mjs` already runs on a tag and in the pre-push hook. A
   job that runs it for `v<root version>` when a pull request changes a version or a changelog would catch a bad bump before it
   is tagged. Add it after the first release, when the root and package versions agree.
-- **Warn about a forgotten changelog entry.** When two or more packages are published, warn when a skipped package has file
-  changes since the previous `v*` tag. With one package, a forgotten entry already fails the plan.
 - **A non-Google deploy workflow.** [deploy-fly.md](deploy-fly.md) is an example guide only, not a supported target.
 
 ## Starter for everyone (planned)
@@ -125,8 +123,6 @@ instead, after one existing product has moved to them.
   (see [CI and CD](ci-cd.md#releasing)). Still open: move every project that has a `stack-sync.json` to the packages and then
   delete `sync-from-stack`, have `init-project` create projects that install from npm, and decide whether `design-tokens` and
   the web and mobile UI kits become standalone packages.
-- **Everything is at the same version.** A release publishes only the packages with a changelog entry, so npm holds a mix
-  (`email` and three connectors stayed at 1.3.0 when the rest went to 1.4.0). Publish every package on each release.
 - **Update the documentation for the published packages.** The docs still describe copying and syncing the stack's source;
   describe installing the packages, and check the other pages against what 1.4.0 ships.
 - **A `gentlemans-stack` CLI** (init, add, update, doctor) that wraps the Nx generators and replaces the shell installer.

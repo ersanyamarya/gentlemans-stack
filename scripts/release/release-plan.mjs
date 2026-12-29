@@ -2,9 +2,9 @@
  * Check that a release tag is ready to publish and say which packages it publishes.
  *
  * Every publishable package (an Nx project tagged `publish:npm`) and the root `package.json` must carry the tag's version, and
- * the root `CHANGELOG.md` must have an entry for it. A package is published when its own `CHANGELOG.md` has an entry for that
- * version. A package with an entry must not depend on one without (the versions `nx-plugin` writes count too), unless
- * `--registry` finds that version on npm. Files are read from the git tag, not from the working tree.
+ * the root `CHANGELOG.md` must have an entry for it. Every publishable package is published, with or without an entry in its own
+ * changelog, so all of them are on npm at one version. `--registry` skips the ones already there. Files are read from the git
+ * tag, not from the working tree.
  *
  * Used by: the pre-push hook (`--from-push`) and the Release workflow.
  */
@@ -16,7 +16,7 @@ import { isHelpRequested, printHelp } from "../lib/help.mjs";
 
 const HELP = {
 	description:
-		"Check that a release tag is ready to publish and say which packages it publishes. Every publishable package (an Nx project tagged publish:npm) and the root package.json must carry the tag's version, and the root CHANGELOG.md must have an entry for it. A package is published when its own CHANGELOG.md has an entry for that version. A published package must not depend on a version that will not be on npm. Files are read from the git tag, not the working tree.",
+		"Check that a release tag is ready to publish and say which packages it publishes. Every publishable package (an Nx project tagged publish:npm) and the root package.json must carry the tag's version, and the root CHANGELOG.md must have an entry for it. Every publishable package is published, with or without an entry in its own changelog. Files are read from the git tag, not the working tree.",
 	options: [
 		{ description: "Show this help message.", flag: "--help, -h" },
 		{ description: "Read the refs git passes to a pre-push hook on stdin and check each pushed v* tag.", flag: "--from-push" },
@@ -33,8 +33,6 @@ const PUBLISH_TAG = "publish:npm";
 const RELEASE_TAG = /^v(?<version>\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?)$/u;
 const PROJECT_FILE = /(?:^|\/)project\.json$/u;
 const ZERO_SHA = /^0+$/u;
-const INTERNAL_RANGE = /^workspace:/u;
-const QUOTES = /["']/gu;
 const REGEX_SPECIALS = /[.*+?^${}()|[\]\\]/gu;
 
 const git = (gitArgs) =>
@@ -76,7 +74,7 @@ const releaseNotes = (ref, version) => {
 	return notes;
 };
 
-/** Every Nx project tagged publish:npm at `ref`, with its package.json name and version and its CHANGELOG.md text. */
+/** Every Nx project tagged publish:npm at `ref`, with its package.json name and version. */
 const publishablePackages = (ref) =>
 	git(["ls-tree", "-r", "--full-tree", "--name-only", ref])
 		.split("\n")
@@ -91,13 +89,8 @@ const publishablePackages = (ref) =>
 			if (manifest === undefined) {
 				throw new Error(`${file} has the ${PUBLISH_TAG} tag, but ${inDir(dir, "package.json")} does not exist at ${ref}.`);
 			}
-			const { dependencies, generators, name, peerDependencies, version } = JSON.parse(manifest);
-			const internal = Object.entries({ ...peerDependencies, ...dependencies })
-				.filter(([, range]) => INTERNAL_RANGE.test(range))
-				.map(([dependency]) => dependency);
-			return [
-				{ changelog: readAt(ref, inDir(dir, "CHANGELOG.md")), dir, generators, internal, name, project: project.name, version },
-			];
+			const { name, version } = JSON.parse(manifest);
+			return [{ dir, name, project: project.name, version }];
 		});
 
 const isOnNpm = (name, version) => {
@@ -113,51 +106,6 @@ const isOnNpm = (name, version) => {
 		}
 		throw error;
 	}
-};
-
-/**
- * The packages a generator plugin names in quotes under its `generators/` folder. It writes them into new projects at its own
- * version, so they are dependencies of it, although its package.json does not list them.
- */
-const writtenByGenerators = (ref, dir, names) => {
-	const scopes = [...new Set(names.map((name) => name.split("/")[0]))].join("|");
-	try {
-		return git([
-			"grep",
-			"-ohE",
-			`["'](${scopes})/[a-z0-9-]+["']`,
-			ref,
-			"--",
-			`:(top)${inDir(dir, "generators")}`,
-			":(exclude)*.spec.js",
-			":(exclude)*test-helper.js",
-		])
-			.split("\n")
-			.map((line) => line.replace(QUOTES, ""));
-	} catch (error) {
-		// git grep exits 1 when nothing matches.
-		if (error.status === 1) {
-			return [];
-		}
-		throw error;
-	}
-};
-
-/** A problem for each package that would be published with a dependency on a version that will not be on npm. */
-const missingDependencies = ({ packages, ref, registry, version, withEntry }) => {
-	const byName = new Map(packages.map((pkg) => [pkg.name, pkg]));
-	const names = [...byName.keys()];
-	return withEntry.flatMap((pkg) => {
-		const written = pkg.generators ? writtenByGenerators(ref, pkg.dir, names) : [];
-		return [...new Set([...pkg.internal, ...written])]
-			.sort()
-			.filter((name) => name !== pkg.name && byName.has(name) && !withEntry.includes(byName.get(name)))
-			.filter((name) => !(registry && isOnNpm(name, version)))
-			.map(
-				(name) =>
-					`${pkg.name} depends on ${name}, which has no CHANGELOG.md entry for ${version} and is not known to be on npm, so it could not be installed.`
-			);
-	});
 };
 
 const planRelease = ({ ref, registry, tag }) => {
@@ -183,20 +131,13 @@ const planRelease = ({ ref, registry, tag }) => {
 	for (const { dir, name, version: packageVersion } of packages.filter((pkg) => pkg.version !== version)) {
 		problems.push(`${name} (${dir}/package.json) is at ${packageVersion}, the tag is ${version}. Run pnpm bump.`);
 	}
-	const withEntry = packages.filter((pkg) => hasEntry(pkg.changelog, version));
-	if (packages.length > 0 && withEntry.length === 0) {
-		problems.push(`No publishable package has a CHANGELOG.md entry for ${version}, so nothing would be published.`);
-	}
-	const skipped = packages
-		.filter((pkg) => !withEntry.includes(pkg))
-		.map(({ name }) => ({ name, reason: `no CHANGELOG.md entry for ${version}` }));
-	problems.push(...missingDependencies({ packages, ref, registry, version, withEntry }));
 	const selected = [];
-	for (const pkg of withEntry) {
-		if (registry && isOnNpm(pkg.name, version)) {
-			skipped.push({ name: pkg.name, reason: `${version} is already on npm` });
+	const skipped = [];
+	for (const { dir, name, project } of packages) {
+		if (registry && isOnNpm(name, version)) {
+			skipped.push({ name, reason: `${version} is already on npm` });
 		} else {
-			selected.push({ dir: pkg.dir, name: pkg.name, project: pkg.project });
+			selected.push({ dir, name, project });
 		}
 	}
 	return { problems, ref, selected, skipped, tag, version };

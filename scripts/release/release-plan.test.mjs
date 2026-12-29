@@ -78,12 +78,15 @@ test("--json prints the plan with the Nx project name", () => {
 	assert.deepEqual(plan.problems, []);
 });
 
-test("a package without an entry for the version is skipped, and the others are published", () => {
+test("every publishable package is published, with an older changelog entry or no changelog at all", () => {
 	const beta = { changelog: ENTRY("1.2.2"), dir: "tools/beta", name: "@s/beta", version: "1.2.3" };
-	const result = run(makeRepo({ ...GOOD, packages: [...GOOD.packages, beta] }), ["v1.2.3"]);
+	const gamma = { dir: "libs/gamma", name: "@s/gamma", version: "1.2.3" };
+	const result = run(makeRepo({ ...GOOD, packages: [...GOOD.packages, beta, gamma] }), ["v1.2.3"]);
 	assert.equal(result.status, 0, result.stderr);
-	assert.ok(result.stdout.includes("publish  @s/alpha"), result.stdout);
-	assert.ok(result.stdout.includes("skip     @s/beta  no CHANGELOG.md entry for 1.2.3"), result.stdout);
+	for (const line of ["publish  @s/alpha  tools/alpha", "publish  @s/beta  tools/beta", "publish  @s/gamma  libs/gamma"]) {
+		assert.ok(result.stdout.includes(line), result.stdout);
+	}
+	assert.ok(!result.stdout.includes("skip"), result.stdout);
 });
 
 test("a package version that differs from the tag fails and says to run pnpm bump", () => {
@@ -105,11 +108,10 @@ test("a missing root changelog entry fails", () => {
 	assert.ok(result.stderr.includes("CHANGELOG.md has no entry for 1.2.3"), result.stderr);
 });
 
-test("no package with an entry means nothing to publish, which fails", () => {
-	const noEntry = { ...GOOD.packages[0], changelog: ENTRY("1.2.2") };
-	const result = run(makeRepo({ ...GOOD, packages: [noEntry] }), ["v1.2.3"]);
+test("no publishable package at all fails", () => {
+	const result = run(makeRepo({ ...GOOD, packages: [] }), ["v1.2.3"]);
 	assert.equal(result.status, 1);
-	assert.ok(result.stderr.includes("nothing would be published"), result.stderr);
+	assert.ok(result.stderr.includes("nothing to publish"), result.stderr);
 });
 
 test("a tag that is not v<major>.<minor>.<patch> fails", () => {
@@ -183,9 +185,6 @@ test("--notes cannot be combined with --json", () => {
 	assert.ok(result.stderr.includes("Usage: node scripts/release/release-plan.mjs"), result.stderr);
 });
 
-const OLD = { changelog: ENTRY("1.2.2"), dir: "libs/beta", name: "@s/beta", version: "1.2.3" };
-const DEPENDENT = { ...GOOD.packages[0], dependencies: { "@s/beta": "workspace:*" } };
-
 /** `npm view` answering from a fixed list, so --registry runs without the network. */
 const fakeNpm = (published) => {
 	const bin = mkdtempSync(join(tmpdir(), "release-plan-npm-"));
@@ -198,42 +197,19 @@ const fakeNpm = (published) => {
 	return { ...process.env, PATH: `${bin}:${process.env.PATH}` };
 };
 
-test("a package that depends on one with no entry for the version is a problem", () => {
-	for (const kind of ["dependencies", "peerDependencies"]) {
-		const dependent = { ...GOOD.packages[0], [kind]: { "@s/beta": "workspace:*" } };
-		const result = run(makeRepo({ ...GOOD, packages: [dependent, OLD] }), ["v1.2.3"]);
-		assert.equal(result.status, 1, kind);
-		assert.ok(result.stderr.includes("@s/alpha depends on @s/beta"), result.stderr);
-	}
-});
-
-test("a dependency with an entry, or one that is only for development, is no problem", () => {
-	const entry = { ...OLD, changelog: ENTRY("1.2.3") };
-	assert.equal(run(makeRepo({ ...GOOD, packages: [DEPENDENT, entry] }), ["v1.2.3"]).status, 0);
-	const development = { ...GOOD.packages[0], devDependencies: { "@s/beta": "workspace:*" } };
-	assert.equal(run(makeRepo({ ...GOOD, packages: [development, OLD] }), ["v1.2.3"]).status, 0);
-});
-
-test("--registry accepts a dependency whose version is already on npm, and only that version", () => {
-	const root = makeRepo({ ...GOOD, packages: [DEPENDENT, OLD] });
-	const planWith = (published) =>
-		spawnSync("node", [script, "v1.2.3", "--registry"], { cwd: root, encoding: "utf8", env: fakeNpm(published) });
-	const found = planWith(["@s/beta@1.2.3"]);
-	assert.equal(found.status, 0, found.stderr);
-	const missing = planWith(["@s/beta@1.2.2"]);
-	assert.equal(missing.status, 1);
-	assert.ok(missing.stderr.includes("depends on @s/beta"), missing.stderr);
-});
-
-test("a package the plugin's generators write into projects counts as its dependency", () => {
-	const plugin = {
-		...GOOD.packages[0],
-		files: { "generators/app/generator.js": 'addDevDependencies(tree, ["@s/beta"]);\n' },
-		generators: "./generators.json",
+test("--registry skips a package whose version is already on npm, and only that version", () => {
+	const beta = { dir: "libs/beta", name: "@s/beta", version: "1.2.3" };
+	const root = makeRepo({ ...GOOD, packages: [...GOOD.packages, beta] });
+	const planWith = (published) => {
+		const env = fakeNpm(published);
+		const result = spawnSync("node", [script, "v1.2.3", "--registry", "--json"], { cwd: root, encoding: "utf8", env });
+		assert.equal(result.status, 0, result.stderr);
+		const { selected, skipped } = JSON.parse(result.stdout);
+		return { selected: selected.map(({ name }) => name), skipped };
 	};
-	const result = run(makeRepo({ ...GOOD, packages: [plugin, OLD] }), ["v1.2.3"]);
-	assert.equal(result.status, 1);
-	assert.ok(result.stderr.includes("@s/alpha depends on @s/beta"), result.stderr);
-	const specOnly = { ...plugin, files: { "generators/app/generator.spec.js": 'expect("@s/beta");\n' } };
-	assert.equal(run(makeRepo({ ...GOOD, packages: [specOnly, OLD] }), ["v1.2.3"]).status, 0);
+	assert.deepEqual(planWith(["@s/beta@1.2.3"]), {
+		selected: ["@s/alpha"],
+		skipped: [{ name: "@s/beta", reason: "1.2.3 is already on npm" }],
+	});
+	assert.deepEqual(planWith(["@s/beta@1.2.2"]), { selected: ["@s/beta", "@s/alpha"], skipped: [] });
 });

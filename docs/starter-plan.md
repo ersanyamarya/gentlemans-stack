@@ -106,10 +106,10 @@ a workspace. Every breakage found is listed in "Decisions log".
 
 | Done | Task | Model |
 |---|---|---|
-| [ ] | Change `scripts/release/release-plan.mjs`: select every publishable package that is at the tag's version and not yet on npm. Require only the root changelog entry. Remove the check for dependencies without an entry, which can no longer fail. Update its help, header comment and `release-plan.test.mjs`. Check that the patterns in `scripts/project/lib/publishing.mjs` still match. | claude-agent/sonnet |
-| [ ] | [batch A] Update the text that says a package needs an entry. Files: `docs/ci-cd.md`, `.github/workflows/release.yml`, `docs/scripts.md` | claude-agent/haiku |
-| [ ] | [batch A] In the Packaging section of the roadmap, delete the entry "Everything is at the same version" and, in CI follow-ups, the entry "Warn about a forgotten changelog entry". Then check that `scripts/project/lib/publishing.mjs` tolerates the missing text. Files: `docs/backlog.md` | freellmapi/auto:coder |
-| [ ] | In agentry-labs, use `skill-architect` to update `release-prep`: a package may be published with no entry of its own, and the root entry lists what changed. Leave it uncommitted and ask. | claude-agent/sonnet |
+| [x] | Change `scripts/release/release-plan.mjs`: select every publishable package that is at the tag's version and not yet on npm. Require only the root changelog entry. Remove the check for dependencies without an entry, which can no longer fail. Update its help, header comment and `release-plan.test.mjs`. Check that the patterns in `scripts/project/lib/publishing.mjs` still match. | claude-agent/sonnet |
+| [x] | [batch A] Update the text that says a package needs an entry. Files: `docs/ci-cd.md`, `.github/workflows/release.yml`, `docs/scripts.md` | claude-agent/haiku |
+| [x] | [batch A] In the Packaging section of the roadmap, delete the entry "Everything is at the same version" and, in CI follow-ups, the entry "Warn about a forgotten changelog entry". Then check that `scripts/project/lib/publishing.mjs` tolerates the missing text. Files: `docs/backlog.md` | freellmapi/auto:coder |
+| [x] | In agentry-labs, use `skill-architect` to update `release-prep`: a package may be published with no entry of its own, and the root entry lists what changed. Leave it uncommitted and ask. | claude-agent/sonnet |
 
 ## Phase 2: Most of iam-service becomes a package
 
@@ -533,3 +533,6 @@ first. The free pool is not allowed here.
 | 2026-12-29 | Phase 0: `docs-lint` reports 48 missing paths and links in 32 files (skills and READMEs). `.fallowrc.json` keeps zones that match no file. `deploy-cloud-run.yml` still points at `platforms/gcp/cloud-run`. |
 | 2026-12-29 | Phase 0: fixed in the stack: the two domains lacked `@types/node`, and a package that depends on `@orpc/contract` alone did not name the optional `@opentelemetry/api` peer (`build-package.mjs`). |
 | 2026-12-29 | Phase 0: not covered: the Flutter app, the other Docker image, the `todo`-free project, and pnpm's minimum release age against a real, freshly published version. |
+| 2026-12-29 | Phase 1: all rows ran inline, including the haiku and free-pool ones, as each was a few lines. The done check read a `git write-tree` of a temporary clone, so it needed no commit. |
+| 2026-12-29 | Phase 1: `release-prep` in agentry-labs is changed and not committed there. The installed copy on the shelf is not updated. |
+| 2026-12-29 | Phase 1: a release now publishes every package, so each new package needs its first publish by hand before the next tag. |
