@@ -1,0 +1,526 @@
+# Starter plan
+
+Gentleman's Stack becomes a starting point anyone can use. A person picks a web product or an app product, runs one command (or
+gives an agent one prompt), and gets a project that installs the shared code from npm and owns the rest. The web product ships
+first, as a beta, in Phase 8. The app product, with an offline sync engine in its Flutter app and a marketing website, ships in
+Phase 18.
+
+Scope and decided points come from [starter-master-list.md](starter-master-list.md). The table "Where each item is covered" near
+the end maps every item to a phase.
+
+## How to use this plan
+
+- One phase per coordinator session, in order. Tick a task's box (`[ ]` → `[x]`) when its check passes. The tick goes in the
+  commit that finishes the task, once the user has asked for that commit.
+- **Harness:** OpenCode running Claude Code. Subagents run through the `subagent` tool with its `model` parameter.
+- **Each of these needs the user's explicit yes, every time:** a commit, a push, a pull request merge, a tag, an npm publish, a
+  deploy of the docs site, any install, and any paid model run such as `pnpm eval:skills`. A yes covers that one action.
+- **Branching:** one branch, `feat/starter`, cut from `main`. It reaches `main` only at the two release points, by pull request:
+  - *Phase 8, web beta* (proposed version 1.5.0) and *Phase 18, app product* (proposed 1.6.0).
+  - Why it must: `.github/workflows/release.yml` refuses a tag whose commit is not on `main`.
+  - After each merge, recreate `feat/starter` from the updated `main` under the same name, because the merge may be a squash. Check
+    first that nothing is uncommitted.
+  - Between release points, merge `main` into the branch at the start of each phase, so the final pull request stays small in
+    conflicts.
+  - Merging also deploys the docs site when docs changed (`docs.yml` runs on `main`). Ask for one yes that names both effects.
+- **Rehearsals** run against the local registry described in [ci-cd.md](ci-cd.md#releasing), with throwaway npm settings. Never run
+  `first-publish --trust` in a rehearsal.
+- **Model column:** `claude-agent/haiku` mechanical, `claude-agent/sonnet` normal implementation, `claude-agent/opus` only for:
+  - *Phase 2, the iam package boundary:* it decides which auth settings a project can change. A wrong opening becomes public API
+    in every project and looks fine in review.
+  - *Phase 2, the security review of the moved code:* a check lost in the move lets people in while the tests stay green, and a
+    published version cannot be taken back.
+  - *Phase 5, the write protocol:* phones in the field keep speaking it, and the server, generators, web app and sync engine all
+    build on it.
+  - *Phase 6, the migration runner:* it changes production data, and a half-finished or repeated run is hard to undo.
+  - *Phase 11, the sync engine specification:* an error loses people's offline changes without a message, and every generated app
+    copies it.
+  - *Phase 14, account deletion and purge:* it erases people's data for good and touches sign-in.
+  - *Phase 19, the mqtizer identity plan:* it rewrites the user ids of real accounts.
+- **Roster:** small = `claude-agent/haiku`, mid = `claude-agent/sonnet`, large = `claude-agent/opus`. In-between rows =
+  `gemini-helium-low` through the `agy` CLI. Trivial rows = `freellmapi/auto:coder`.
+- **The coordinator runs on `claude-agent/sonnet` and never switches model** (the prompt cache is per model). `claude-agent/sonnet`
+  rows run inline, unless they are in a batch.
+- **`claude-agent/haiku` and `claude-agent/opus` rows run as subagents.** The brief must stand alone: task row, exact file paths,
+  "Done when" check and, for `claude-agent/opus`, its reason. The coordinator reviews the diff, runs the checks in "Ground rules",
+  then ticks the box.
+- **Workers edit only their row's files.** They never run git or the shared test suite; the coordinator does both.
+- **Group small rows:** consecutive `claude-agent/haiku` rows on nearby files go to one subagent; a lone one-file row runs inline.
+  Subagents on the same files run one after another.
+- **Batches:** rows with the same marker in a phase share no files and run at the same time, `claude-agent/sonnet` rows as
+  subagents too. Unmarked rows run in order. Review and test after the whole batch.
+- **Pools:** check each pool when its phase starts. If one is missing, use the row's fallback and log it.
+- **`agy` rows:** copy the row's files and run `agy usage --json` first. If `remaining_fraction` is under 0.25, run the row on
+  `claude-agent/sonnet`. If the row fails or times out, restore the copies, then run it on `claude-agent/sonnet`. Command, from the
+  repo root: `agy -p "<brief>" --model gemini-helium-low --mode accept-edits --print-timeout 10m </dev/null`.
+- **Free pool rows:** one at a time, never two at once. They send code to third parties, so they are allowed only for files in
+  gentlemans-stack, which is public. Never for SquadCred, mqtizer or any other repo. Copy the row's files before the first attempt.
+  Test each result; on failure restore the copies and retry with the error output. After 4 attempts or about 5 minutes in total,
+  run the row on `claude-agent/haiku`.
+- **"Ask first"** lines hold questions for the user. Ask them when the phase starts. Each has a proposed answer.
+- **Later phases:** Phases 9 to 20 are written from what the code looks like on 2026-12-29. Each has a "Re-check at the start" line.
+- Phase 19 can run any time after Phase 8, beside the others.
+- Ask before going beyond a phase's tasks. Log decisions and surprises in "Decisions log".
+
+## Ground rules
+
+- **Project rules:** [AGENTS.md](../AGENTS.md) applies in full. Factory functions, no classes; sorted object keys; tabs and 132
+  columns; dependencies added with pnpm, never by hand; the core never imports a cloud.
+- **Checks after each task:** `pnpm nx affected -t typecheck,test`, and `node scripts/checks/docs-lint.mjs` after a docs change.
+  **Before a phase is done:** `pnpm verify`, `pnpm test:scripts` and `pnpm check:mutations`. Changed sign-in or `scripts/project`
+  code also needs the project checks (`scripts/checks/check-identity.mjs` until Phase 3 adds its successor).
+- **Never lower a coverage minimum.** Fix a failure with a test.
+- **Docs change with the code they describe**, by the table in AGENTS.md. Plain, short, factual English.
+- **Published for good:** an npm version cannot be replaced, and a new package name stays taken. Rehearse first, every time.
+- **A new package** needs a first publish by hand (`scripts/release/first-publish.mjs`), in a real terminal, by the user. Its
+  trusted publisher expires after 2 days without a publish, so tag soon after.
+- **SquadCred:** never commit. Leave changes in the working tree. It had 25 changed files on 2026-12-29: do not touch them.
+- **SquadCred and mqtizer are references, not sources:** read how they solve a problem, then write it for the stack. Copy no
+  product code. Do not open mqtizer's Firebase admin key file, and never print or copy a secret.
+- **Skills in agentry-labs** change only through the `skill-architect` skill.
+- **Ids** in the user's own projects start with `com.sanyamarya`. The stack's example app keeps its own id.
+- **Library facts:** check current docs with Context7 before using a new library or an option you have not seen in this repo.
+- **Tests never touch real data:** domain tests use `mongodb-memory-server`, Firebase tests use the Auth emulator.
+
+## Phase 0: Prove a web project works on packages alone
+
+**Value:** We know, before rewriting the init tool, that a project with none of the shared source builds and runs, and what breaks.
+**Done when:** A project in a temporary folder has no `libs/`, `connectors/`, `platforms/`, or workspace and audit packages as
+source. It installs them from the local registry, passes typecheck, tests and build, and its web app signs a person up and creates
+a workspace. Every breakage found is listed in "Decisions log".
+
+| Done | Task | Model |
+|---|---|---|
+| [ ] | Show the user the uncommitted files (`docs/backlog.md`, `docs/capture-tool-plan.md`, `docs/starter-master-list.md`, this plan, `apps/docs/public/badges/`). With a yes, create `feat/starter` from `main` and commit them there. | claude-agent/sonnet |
+| [ ] | [batch A] Make the two models publishable, copying the pattern of `models/app-error-model`: `project.json` with the `publish:npm` tag and the `build` and `pack-smoke` targets, `private: false`, a description, a first changelog entry, and an Install section in the README. Move the project name from the `nx` field of `package.json` into `project.json`. Files: `models/workspace-model/package.json`, `models/workspace-model/project.json` (new), `models/workspace-model/CHANGELOG.md` (new), `models/workspace-model/README.md`, `models/audit-model/package.json`, `models/audit-model/project.json` (new), `models/audit-model/CHANGELOG.md` (new), `models/audit-model/README.md` | claude-agent/haiku |
+| [ ] | [batch A] The same for the contract and the two domains, copying the pattern of `libs/idempotency`, including required and optional peers (`mongoose`, `@orpc/*`) as that package declares them. Files: `contracts/workspace-contracts/package.json`, `contracts/workspace-contracts/project.json` (new), `contracts/workspace-contracts/CHANGELOG.md` (new), `contracts/workspace-contracts/README.md`, `domains/workspace-domain/package.json`, `domains/workspace-domain/project.json` (new), `domains/workspace-domain/CHANGELOG.md` (new), `domains/workspace-domain/README.md`, `domains/audit-domain/package.json`, `domains/audit-domain/project.json` (new), `domains/audit-domain/CHANGELOG.md` (new), `domains/audit-domain/README.md` | claude-agent/haiku |
+| [ ] | Run `pack-smoke` for the five packages and fix what fails: exports, peers, or types that point at source. Check that no published type leaks a `todo-*` or private package. | claude-agent/sonnet |
+| [ ] | Publish every `publish:npm` package at a release-candidate version to the local registry, following the rehearsal steps in `docs/ci-cd.md`. Note each step that is wrong or missing and fix the doc. | claude-agent/sonnet |
+| [ ] | By hand, in a temporary folder outside the repo: run today's `init-project` for Better Auth, delete the folders of all published packages, change their `workspace:` ranges to the candidate version, and install from the local registry. Get typecheck, tests, builds, the Docker build of one service and a real sign-up working. Write each needed change in "Decisions log" (tsconfig references, `.fallowrc.json` zones, scripts, docs links, lockfile). This is throwaway: Phase 3 turns the list into code. | claude-agent/sonnet |
+
+## Phase 1: Every release publishes every package
+
+**Value:** All packages on npm are at the same version, so a project can upgrade them together with one number.
+**Done when:** `node scripts/release/release-plan.mjs v1.5.0 --ref HEAD`, on a test commit bumped to 1.5.0, selects every
+`publish:npm` package, also those without a changelog entry. `pnpm test:scripts` passes.
+
+| Done | Task | Model |
+|---|---|---|
+| [ ] | Change `scripts/release/release-plan.mjs`: select every publishable package that is at the tag's version and not yet on npm. Require only the root changelog entry. Remove the check for dependencies without an entry, which can no longer fail. Update its help, header comment and `release-plan.test.mjs`. Check that the patterns in `scripts/project/lib/publishing.mjs` still match. | claude-agent/sonnet |
+| [ ] | [batch A] Update the text that says a package needs an entry. Files: `docs/ci-cd.md`, `.github/workflows/release.yml`, `docs/scripts.md` | claude-agent/haiku |
+| [ ] | [batch A] In the Packaging section of the roadmap, delete the entry "Everything is at the same version" and, in CI follow-ups, the entry "Warn about a forgotten changelog entry". Then check that `scripts/project/lib/publishing.mjs` tolerates the missing text. Files: `docs/backlog.md` | freellmapi/auto:coder |
+| [ ] | In agentry-labs, use `skill-architect` to update `release-prep`: a package may be published with no entry of its own, and the root entry lists what changed. Leave it uncommitted and ask. | claude-agent/sonnet |
+
+## Phase 2: Most of iam-service becomes a package
+
+**Value:** A security fix in sign-in, sessions or workspace roles reaches a project as a package upgrade.
+**Done when:** `services/iam-service/src` holds only the start-up, config values, the choice of sign-in method and the mail
+content. The old specs pass with changed imports only. A session created by 1.4.0 still works. The checks for both sign-in methods
+pass (`node scripts/checks/check-identity.mjs --identity better-auth`, then `firebase`), and so does `pack-smoke` for the new package.
+
+**Risk:** People's sessions. Cookie prefix, secret handling, collection names and database options must not change.
+
+| Done | Task | Model |
+|---|---|---|
+| [ ] | Write the boundary into this plan, under a new heading "The iam package", after reading all of `services/iam-service/src`. Cover: the public functions and their options; what a project must supply and cannot weaken (secret rules, exact origins, rate limits); subpath exports; how mail content is passed in, since `apps/email-templates` stays the project's own; where the Firebase method goes. Start from the proposal: `libs/iam` for the core and Better Auth sign-in, and a subpath of `platforms/gcp/auth-firebase` for Firebase, so the core imports no cloud. | claude-agent/opus |
+| [ ] | Before moving anything, add a compatibility spec to iam-service: with a fixed secret, a stored session and cookie made by today's code are accepted, and the names of cookies, collections and routes are pinned. | claude-agent/sonnet |
+| [ ] | Create the publishable package `libs/iam` as the boundary says. Give it its own zone in `.fallowrc.json` that may import contracts, domains and transport, let services import it, and teach `scripts/checks/check-iam-boundary.mjs` that it is the only other place allowed to read Better Auth's collections. | claude-agent/sonnet |
+| [ ] | Move `auth.ts`, `account-audit.ts`, `session.middleware.ts`, `handlers/`, `create-app.ts` and `openapi-schemas.ts` with their specs. Change no behaviour. | claude-agent/sonnet |
+| [ ] | Move `sign-in/better-auth/` with its queue and mailer, taking the mail rendering as a parameter. `mails.ts` stays in the service, because it imports the project's templates. | claude-agent/sonnet |
+| [ ] | Move `sign-in/firebase/` (token gate, session guard, method, errors) to the place the boundary names, with its specs and its vendor packages as optional peers. | claude-agent/sonnet |
+| [ ] | Reduce the service to `main.ts`, `instrument.ts`, config, `sign-in/index.ts` and `mails.ts`. Update the paths and edits in `scripts/project/lib/identity.mjs` to match, and run both identity checks. | claude-agent/sonnet |
+| [ ] | Security review of the full move, against the boundary and the code at `v1.4.0`: every guard, rate limit, disabled path, log exclusion and audit event is still there; no option turns one off by accident; nothing secret is logged. Fix what is found and add a test for each finding. | claude-agent/opus |
+| [ ] | Update the docs: a README for `libs/iam`, and `services/iam-service/README.md`, `docs/identity.md`, `docs/layers.md`, `docs/platforms.md`, `docs/diagrams/iam-boundary.svg` and the identity rule in `AGENTS.md`. | claude-agent/haiku |
+
+## Phase 3: The init tool makes a web product on the packages
+
+**Value:** One command gives a clean web project: a landing page and dashboard on one address, shared code from npm, no Flutter.
+**Done when:** CI creates the web product with and without the todo example, from packages in a local registry. Each one installs,
+passes `pnpm verify` and its tests, and builds. No file of a shared package and no Flutter reference is left in it. The one without
+the example still has sign-in, workspaces, account and admin pages.
+
+**Finding that adds work:** `--drop-example` today deletes every folder that starts with `todo-`, including the only web app and the
+only Flutter app. A project without the example has no app at all.
+
+| Done | Task | Model |
+|---|---|---|
+| [ ] | Add `--product <web or app>` to `scripts/project/init-project.mjs`, with a prompt. `web` sets Better Auth. `app` stops with "coming" until Phase 17. Keep `--identity firebase` working, but out of the help text, so the Firebase checks keep running until then. Remove `--skip-mobile` and its branches. | claude-agent/sonnet |
+| [ ] | [batch A] Write a pure function that takes a package manifest, the published package names and a version, and returns the manifest with `workspace:` ranges of those names set to that version, with the other ranges and the key order kept. Files: `scripts/project/lib/package-ranges.mjs` (new), `scripts/project/lib/package-ranges.test.mjs` (new) | gemini-helium-low |
+| [ ] | [batch A] In the web app, make the landing page a starter: product name, a short pitch, sign-in and sign-up, and sections to fill in. Move the stack's own demo and claims out. English and German. Files: `apps/todo-ui/src/routes/index.tsx`, `apps/todo-ui/src/features/landing/rebrand-stage.tsx`, `apps/todo-ui/messages/en.json`, `apps/todo-ui/messages/de.json`, `apps/todo-ui/src/routes/app.spec.tsx`, `apps/todo-ui/e2e/accessibility.spec.ts` | claude-agent/sonnet |
+| [ ] | Add `scripts/project/lib/packages.mjs`: delete the folders of all published packages, apply the version ranges, and drop their tsconfig references, workspace globs, `.fallowrc.json` zones and docs links. Published names keep the `@gentlemans-stack/` scope while the project's own packages get the project's scope. Stop with a clear message when that version is not on the registry. | claude-agent/sonnet |
+| [ ] | Replace the scripts that `@gentlemans-stack/scripts` ships with calls to `stack-scripts`, as the generators do outside the stack. Decide per remaining script whether a project needs it, publish the ones it does (such as the IAM boundary check), and delete the rest. | claude-agent/sonnet |
+| [ ] | Web product: remove `apps/todo-mobile`, the Flutter outputs of the design tokens, the `flutter`, `changes` and `e2e-web` CI jobs, the Flutter skill, docs and launch entries, and Flutter from the requirements. Put the list in `scripts/project/lib/product.mjs`, where a missing path or text fails the run, as `identity.mjs` does. | claude-agent/sonnet |
+| [ ] | Make `--drop-example` keep the web app. Remove only the todo service, packages, routes, feature folder, messages, navigation entry and tests, and give the dashboard a neutral first page. | claude-agent/sonnet |
+| [ ] | Give a new project its own short README, AGENTS.md and docs from template files, instead of editing the stack's docs with patterns. Pages about how the stack works become links to the website. Delete the text edits this replaces. | claude-agent/sonnet |
+| [ ] | Record the stack version, the product and all answers in `gentlemans-stack.config.json`, so Phase 4 can repeat the run. | claude-agent/haiku |
+| [ ] | Turn `scripts/checks/check-identity.mjs` into a check per product: start the local registry with throwaway settings, publish the packed packages, create the project, then install, verify, test, build and look for leftovers. Keep the Firebase run. Update `.github/workflows/identity.yml` and its path filters. | claude-agent/sonnet |
+| [ ] | Update the `init-project` parts of `docs/generators.md`, `docs/identity.md` and `README.md`, and rebuild `docs/scripts.md` with `pnpm docs:scripts`. | claude-agent/haiku |
+
+## Phase 4: A project can take later changes to its copied files
+
+**Value:** A project can take later stack changes to its copied files without losing its own edits. The design system, the email
+templates and `iam-service` are copied once and then belong to the project: they are not updated unless the user asks.
+**Done when:** A test project with local edits takes a second version's changes. A normal run updates config and workflows and
+leaves the three owned parts byte for byte as they were, with a warning that names what was left out. Choosing one of them shows
+its changes and asks twice before writing. Answering no at either question writes nothing to it. Running on uncommitted work stops
+before writing.
+
+**The rules for the owned parts:**
+
+- A normal run leaves them out. It warns that the stack changed them, says which changes are security fixes, and says that leaving
+  them out keeps those fixes away.
+- The user is asked, for each part, whether to update it or leave it. Leaving it is the default.
+- For a chosen part, the command shows every file it would change, with the diff, and then asks to confirm.
+- A second confirmation follows: the user types the part's name.
+- `--yes`, a run without a terminal and an agent cannot answer these. They leave the parts out and print the warning.
+
+**How (proposed):** the command makes the project twice in temporary folders, once from the version it started on and once from the new
+one, with the recorded answers. The difference between the two is merged into the project, file by file, with `git merge-file`.
+
+| Done | Task | Model |
+|---|---|---|
+| [ ] | Make `init-project` repeatable: the same version and answers give the same files, without installing. Add a mode that only writes files and a test that runs it twice. | claude-agent/sonnet |
+| [ ] | Write a pure function that takes three file lists with hashes (old copy, new copy, project) and sorts each path into unchanged, update, merge, add, delete, or deleted here but changed there. Files the project removed stay removed. Files: `scripts/project/lib/copied-files.mjs` (new), `scripts/project/lib/copied-files.test.mjs` (new) | gemini-helium-low |
+| [ ] | Build the command in `scripts/project/` and ship it through `tools/stack-scripts`. It reads the recorded versions, downloads both tags, shows the changes, asks to confirm, merges, and records the new version. It supports `--dry-run`, needs a clean git tree, never commits, and leaves skills to the existing `stack-scripts skills` command. | claude-agent/sonnet |
+| [ ] | Leave the design system, the email templates and `iam-service` out by default, and add the warning, the question for each part, the diff and the two confirmations as the rules above say. Record the version per part, so a part taken later merges from the version it was last updated to. | claude-agent/sonnet |
+| [ ] | Test that no flag, piped input or missing terminal updates an owned part, that a no at either question writes nothing, and that a part skipped once merges correctly later. | claude-agent/sonnet |
+| [ ] | Test it end to end with two fixture versions, including the conflict, the deleted file, the renamed app folder and a project that dropped the example. | claude-agent/sonnet |
+| [ ] | Add a "Copied files" section to the release changelog rule in `docs/ci-cd.md`: each release names the copied files it changed, with security fixes first. | claude-agent/haiku |
+
+## Phase 5: Edits are safe on the server
+
+**Value:** Two people cannot silently overwrite each other, and a repeated request is applied once. The contracts have this before
+their first publish, so it is not a breaking change later.
+**Done when:** An update sent with an old version is refused with a clear error, and the web app shows it. A repeated create or update
+with the same key gives the first answer. A service made by the generators has both without hand-written code.
+
+| Done | Task | Model |
+|---|---|---|
+| [ ] | Write the write protocol into this plan, under a new heading "The write protocol". Decide: the record's version field and who raises it; how old records without one behave; which procedures require the version (proposed: update yes, delete optional); the error code and cause for an old version; the idempotency key per write; how long keys are kept (proposed: 30 days, in MongoDB, in the same transaction as the write); and what a client does with a create it already tried when that time is over. | claude-agent/opus |
+| [ ] | Add the shared pieces the protocol names to `libs/contract-kit`, `models/app-error-model` and `connectors/mongodb-connector`, with tests that two parallel updates let exactly one through. | claude-agent/sonnet |
+| [ ] | Apply it to workspaces: model, contract, repository and the handlers in `libs/iam`. | claude-agent/sonnet |
+| [ ] | Apply it to todos, and add the missing `todo.update` procedure (title and done). Switch `services/todo-service` to the MongoDB idempotency store with `runInTransaction`, and make the keeping time a setting. | claude-agent/sonnet |
+| [ ] | Make the `contract`, `domain` and `deployable-service` generators write create and update with a version and idempotency, wired in the service. Cover it in their specs and in `tools/nx-plugin/outside-smoke.mjs`. | claude-agent/sonnet |
+| [ ] | In the web app, send the version on edits. On a refusal, reload the record and say that someone else changed it. English and German, with a spec. | claude-agent/sonnet |
+| [ ] | Update `docs/adding-an-endpoint.md`, `docs/errors.md`, `docs/request-lifecycle.md`, the package READMEs and the `api-endpoints` skill. | claude-agent/haiku |
+
+## Phase 6: Ready for production
+
+**Value:** A web product can be deployed, change its data safely, be restored from a backup, and invite people by mail.
+**Done when:** A migration runs once when two processes start it together, and continues after a crash. A backup restored into an empty
+database gives the same records. An invitation arrives in Mailpit and opens the right page. A dry run of the deploy prints a complete
+command for both services and the web app.
+
+**Ask first:** Is there a Google Cloud project to test a real deploy in? Proposed: yes, a small one, before the beta is announced;
+without it the website says the deploy was only dry-run.
+
+| Done | Task | Model |
+|---|---|---|
+| [ ] | Build the migration runner in `connectors/mongodb-connector`. Check first with Context7 whether `migrate-mongo` fits (ESM, TypeScript, several services on one database) and log the choice; proposed is a small own runner. It takes an ordered list, holds a lock that expires, records each finished step, continues after a crash, has a dry run, and runs as its own deploy step, never at service start. | claude-agent/opus |
+| [ ] | Add a `migrate` target to both services and to the `deployable-service` generator. The first real migration gives existing workspaces and todos a version. | claude-agent/sonnet |
+| [ ] | Write `docs/backups.md`: how to back up, restore and rehearse a restore, with MongoDB's own tools. Run every command against the local database first, and include the replica set that Better Auth needs. | claude-agent/sonnet |
+| [ ] | Send workspace invitations by mail. Add a template to `apps/email-templates`, an invitation mail option in `libs/iam` that uses the existing queue, and the content in the service's `mails.ts`. The link to copy stays. The token never appears in a log. | claude-agent/sonnet |
+| [ ] | Add `services/iam-service/cloud-run.config.sh`, following the one in `services/todo-service`, with secrets by name only. Run migrations before the new version takes traffic. This reverses the "Not planned" entry in the roadmap. | claude-agent/sonnet |
+| [ ] | Add the same for the web app, which has a Dockerfile and no deploy config. State the cookie domain and origins the three addresses need, and add all three to `deploy-cloud-run.yml` and the init tool's edits. | claude-agent/sonnet |
+| [ ] | Close the first open item of the IAM review: a guide and a script for separate MongoDB users, so only iam-service can read the sign-in database (`IAM_SERVICE_AUTH_DATABASE_NAME`). Test it against the local database with the restricted user. | claude-agent/sonnet |
+| [ ] | List the second item, a banned person's browser session that can last up to 300 seconds, as a known limit in `docs/identity.md`, with the setting that shortens it. Remove finished items from the roadmap. | claude-agent/haiku |
+
+## Phase 7: Homepage, docs, skill and prompt for the web beta
+
+**Value:** A visitor or their agent can choose the web product, copy one command or prompt, and find out what is missing.
+**Done when:** The local docs site builds with its links checked, offers the web product as a beta and marks the app product "coming".
+The copied command matches what `init-project` accepts (a spec compares them). An agent given only the prompt creates a project.
+
+**Ask first:**
+
+- Where should the public skill live? Proposed: `skills/gentlemans-stack/` in this repo, so it changes with the tool it runs.
+- May `pnpm eval:skills` run for the changed skills? It costs plan usage.
+
+| Done | Task | Model |
+|---|---|---|
+| [ ] | Update `apps/docs/src/lib/quick-start.ts`, its spec and the quick-start component: two products, with app disabled and marked "coming"; the command passes `--product web` and downloads a fixed release tag, because `main` can be ahead of npm. Read the version from the root `package.json` at build time. | claude-agent/sonnet |
+| [ ] | [batch A] Replace "not published yet" in the package row with a line that says the shared code is on npm. Files: `apps/docs/src/routes/index.tsx` | freellmapi/auto:coder |
+| [ ] | [batch A] Write three pages from the template: choosing a product, using the packages in an existing project, and upgrading (packages, copied files, migrations). Register them. Files: `docs/choosing-a-product.md` (new), `docs/using-the-packages.md` (new), `docs/upgrading.md` (new), `docs/meta.json`, `docs/README.md`, `apps/docs/site-pages.json` | claude-agent/haiku |
+| [ ] | [batch A] Update the pages that describe `sync-from-stack` or downloading the source, including "Not a published package yet" in the README. Files: `README.md`, `docs/ci-cd.md`, `docs/brand.md`, `docs/stack-tooling.md` | claude-agent/haiku |
+| [ ] | State what is missing, on the homepage and in `docs/overview.md`: billing, notifications, file upload, and admin screens for the app product. | claude-agent/haiku |
+| [ ] | Show both badges with copyable Markdown on the "using the packages" page: `powered-by` for a project built on the stack, `uses-tools` for one that uses some packages. New projects get `powered-by` in their README. | claude-agent/haiku |
+| [ ] | With `skill-architect`, write the public skill: it asks for the product, runs the init command, or adds packages to an existing project through `project-files` and the generators. It works in Claude Code, OpenCode and others, and installs nothing without asking. Check how each harness installs a skill from a repo before naming a command. | claude-agent/sonnet |
+| [ ] | Add the short prompt to the homepage with a copy button. It names the skill and gives the address of its text, so it works when the skill is not installed. | claude-agent/sonnet |
+| [ ] | Update the repo skill `setup-project` for `--product` and packages. Add or adjust trigger cases in `.claude/evals/triggers`. With a yes, run the evals for the changed skills and try the public skill once in Claude Code and once in OpenCode. | claude-agent/sonnet |
+
+## Phase 8: Release the web beta
+
+**Value:** Anyone can start a web product from the public website and npm.
+**Done when:** On a clean machine folder, the homepage's command makes a project from public npm that installs, passes `pnpm verify` and
+runs. Every publishable package shows the same version on npm.
+
+**Cannot be undone:** the npm publishes and the new package names. **Risk:** the merge deploys the homepage before the packages are out.
+Do the publish steps in one sitting, and revert the homepage change if the release fails.
+
+**Ask first:** Which small product should be built as the trial? Proposed: one the user will keep, with one own entity.
+
+| Done | Task | Model |
+|---|---|---|
+| [ ] | Rehearse the whole release against the local registry, including the first publish of the new packages and creating a project from it. | claude-agent/sonnet |
+| [ ] | Build the trial product outside the repo with the init tool and the generators: one own entity from model to screen, one invitation, one migration, and a deploy if a cloud project exists. Fix what goes wrong in the stack, with a test, and repeat from the start. | claude-agent/sonnet |
+| [ ] | Set the version with `pnpm bump minor`, draft the changelogs with `release-prep`, and run the release plan with `--ref HEAD`. Mark this plan's finished phases in `docs/backlog.md`. | claude-agent/sonnet |
+| [ ] | With a yes for each: push, open the pull request with the output of `pnpm review:focus`, and merge when all required checks pass. | claude-agent/sonnet |
+| [ ] | Guide the user through `first-publish.mjs --publish` and `--trust` for the six new packages (workspace-model, workspace-contracts, workspace-domain, audit-model, audit-domain, iam). They run it in a real terminal. Then, with a yes, tag the merged commit and push the tag. | claude-agent/sonnet |
+| [ ] | Check the result from public npm with the homepage's exact command, wait out npm's delay in showing new versions, and recreate `feat/starter` from `main`. | claude-agent/sonnet |
+
+## Phase 9: Prove sign-in on every platform we promise
+
+**Value:** We know which of Android, iOS, macOS and web work with Firebase sign-in before building on them.
+**Done when:** The starter app has a macOS target. A table in `apps/todo-mobile/README.md` shows email, Google and Apple sign-in on a
+Mac, a real Android phone, an iPhone, and the web build in Chrome, Safari and Firefox, each as works, fails with the reason, or not
+offered. If macOS fails, the user decides whether to drop it before Phase 10.
+
+This is the only Flutter work before the sync engine, because a failure here changes what the app product can promise.
+
+**Re-check at the start:** Flutter and plugin versions, and what `firebase_auth` and `google_sign_in` support on macOS (Context7).
+**Ask first:** The user needs a Firebase project, an Android phone and an Apple developer team for signing.
+
+| Done | Task | Model |
+|---|---|---|
+| [ ] | Add the macOS target to `apps/todo-mobile` with the network and keychain permissions sign-in needs, the brand icons and a `build-macos` target. Compare with what the generator writes for `--platforms=macos`. | claude-agent/sonnet |
+| [ ] | Make email, Google and Apple sign-in work on macOS, first with the Auth emulator, then with the real project. Hide a method where it cannot work. | claude-agent/sonnet |
+| [ ] | Prepare a short test script for the user: Android phone, Apple's name on first sign-in, Safari and Firefox. Record the results in the README table and fix what fails. Popups open before anything is awaited, as an earlier learning says. | claude-agent/sonnet |
+
+## Phase 10: The starter app gets its new base
+
+**Value:** The starter app uses the same libraries as the two real apps, in English and German, with phone and desktop layouts.
+**Done when:** Everything the app did before still works on both sign-in methods. `flutter analyze` and the tests pass. Switching the
+language changes every text. A wide window shows a sidebar and a narrow one a bottom bar. A generated app has the same base.
+
+**Re-check at the start:** the versions of `flutter_riverpod`, `hive_ce`, `retrofit` and `easy_localization` in SquadCred and mqtizer,
+and which generated code each one needs.
+
+| Done | Task | Model |
+|---|---|---|
+| [ ] | Move state to `flutter_riverpod`: the sign-in controller, router refresh, workspaces and todos. The sign-in method files stay swappable by one line. | claude-agent/sonnet |
+| [ ] | Generate the API clients with `retrofit` through `swagger_parser`, add a `codegen` target, and fail CI on stale generated code. | claude-agent/sonnet |
+| [ ] | Add `easy_localization` with English and German, a language setting, and a test that both files have the same keys. | claude-agent/sonnet |
+| [ ] | Move the existing screens' texts into the English and German files. | claude-agent/haiku |
+| [ ] | Build the layout shell: sidebar on wide windows, bottom bar on narrow ones, one page frame. Take the approach of mqtizer's `lib/core/layouts`, themed from the design tokens. | claude-agent/sonnet |
+| [ ] | Make the `mobile-app` generator write the same base. Add a spec that renders each shared template and compares it with the file in `apps/todo-mobile`, so the two cannot drift. | claude-agent/sonnet |
+| [ ] | Update `docs/adding-a-mobile-app.md`, `docs/flutter-targets.md`, `docs/stack-frontend.md` and the app's README and `CLAUDE.md`. | claude-agent/haiku |
+
+## Phase 11: The sync engine
+
+**Value:** The app has an engine that shows saved data at once, accepts changes offline, and sends them safely later.
+**Done when:** The specification's test list passes. In a run against the real todo-service, changes made with the network off arrive
+once after it returns, also when the app was closed or the first answer was lost. An edit on an old version is refused and reported.
+
+**Risk:** Lost or doubled changes. Tests come from the specification, not from the code.
+
+**Ask first:** Can a person use the starter app before signing in? Proposed: the engine and the merge question support it and are
+tested, and the starter leaves guest use off behind one setting.
+
+| Done | Task | Model |
+|---|---|---|
+| [ ] | Write the engine's specification into this plan, under a new heading "The sync engine". Read all of the `flutter-sync-engine` skill, SquadCred's outbox and `sync_controller.dart`, and mqtizer's repository. Cover: states and their changes; order of parents and children; key per write, kept across retries; version sent and refused; which failures retry, refuse or pause; the limit from "The write protocol"; account change and guest data; app closed at each step; what the user sees; when an app needs an outbox and how it sits beside the engine; and the test list. | claude-agent/opus |
+| [ ] | [batch A] Build the local store: boxes, the state on each record, the owner's id, and a wipe that includes waiting deletes. Files: `apps/todo-mobile/lib/core/sync/local_store.dart` (new), `apps/todo-mobile/lib/core/sync/sync_state.dart` (new), `apps/todo-mobile/test/sync/local_store_test.dart` (new) | claude-agent/sonnet |
+| [ ] | [batch A] Write the retry rules as pure functions: growing delay with a limit, and sorting an HTTP failure into retry, refused or paused, as the specification lists. Files: `apps/todo-mobile/lib/core/sync/retry_policy.dart` (new), `apps/todo-mobile/test/sync/retry_policy_test.dart` (new) | gemini-helium-low |
+| [ ] | Build loading and sending in the repository layer. Loading never overwrites a waiting change, and a failed request never empties the list. Sending passes the `Idempotency-Key` header and the version, and a late answer never marks a newer edit as sent. | claude-agent/sonnet |
+| [ ] | Build the controller: send after a change, on reconnect, when the app reopens and by hand; one run at a time; drop results from an old session. It knows the signed-in user's id and nothing about Firebase or Better Auth. | claude-agent/sonnet |
+| [ ] | Add the account rules: wipe on a different account, keep data of an unknown owner, and stop with a question when guest data meets an account that has data. | claude-agent/sonnet |
+| [ ] | Write the remaining tests of the specification, with a fake server that can drop answers, and one run against the real todo-service for each sign-in method. | claude-agent/sonnet |
+
+## Phase 12: Todos and workspaces in the app
+
+**Value:** People can do real work in the starter app, online or offline, and see what is still waiting.
+**Done when:** With the network off, a person creates, edits, completes and deletes todos and renames a workspace. After it returns, the
+web app shows the same data. Waiting and refused changes are listed, and a refused one can be discarded or edited again.
+
+**Proposed:** members, roles and invitations need a connection, because permissions must be checked live. They show saved data offline.
+
+| Done | Task | Model |
+|---|---|---|
+| [ ] | Refresh the API specs with the services running, and add todo create, edit, complete and delete through the engine. | claude-agent/sonnet |
+| [ ] | Add workspaces through the engine: create, edit and switch. A todo made in a workspace that is still waiting is sent after it. | claude-agent/sonnet |
+| [ ] | Add members, roles and invitations: list, change, remove, invite with the system share sheet, and accept an invitation waiting for the signed-in address. Take the approach of mqtizer's `lib/features/workspace`; hide what the role does not allow. | claude-agent/sonnet |
+| [ ] | Add the list of waiting and refused changes, a small status in the page frame, and a clear message with the server's version when an edit is refused. | claude-agent/sonnet |
+| [ ] | Add the English and German texts, and update the app's README and the roadmap. | claude-agent/haiku |
+
+## Phase 13: New apps get the engine too
+
+**Value:** A generated Flutter app has the sync engine from the start, and an agent can add a synced record to it.
+**Done when:** `pnpm nx run nx-plugin:outside-smoke` generates an app whose engine tests pass. The parity spec proves its engine files
+equal the starter's. An agent using the new skill adds a second synced record whose tests pass.
+
+**Ask first:** May the evals run for the new and changed skills?
+
+| Done | Task | Model |
+|---|---|---|
+| [ ] | Add the engine files and tests to the `mobile-app` templates and to the parity spec from Phase 10, with no todo or workspace names in them. | claude-agent/sonnet |
+| [ ] | Run `flutter analyze` and `flutter test` on the generated app in `tools/nx-plugin/outside-smoke.mjs` when Flutter is installed. | claude-agent/haiku |
+| [ ] | Write the repo skill for adding a synced record, built from the steps of `flutter-sync-engine`: model, mapping, order, version, tests. The starter app is its example. Add its trigger case, and add it to the skills that `project-files` and `stack-scripts skills` copy. | claude-agent/sonnet |
+| [ ] | Update `add-flutter-page` for the new structure: provider, localized texts, page frame and route. | claude-agent/haiku |
+| [ ] | In agentry-labs, with `skill-architect`, update `flutter-sync-engine` to match. The stack is the source; the skill names the stack version its files were taken from. | claude-agent/sonnet |
+| [ ] | In agentry-labs, with `skill-architect`, compare `flutter-lib-refactor`, `flutter-logging-strategy`, `flutter-quality-gate`, `flutter-brand-icons`, `flutter-bundle-google-fonts` and `flutter-device-scripts-setup` with the starter app. Fix what contradicts it, and propose removing what the stack already does. | claude-agent/sonnet |
+| [ ] | Write `docs/sync-engine.md` (what it does, limits, when to add an outbox) and register it like the pages in Phase 7. | claude-agent/haiku |
+
+## Phase 14: Profile, settings and account deletion
+
+**Value:** The app has the account screens a store review expects, and a person can delete their account and change their mind.
+**Done when:** With the Auth emulator, a deleted account is signed out everywhere and cannot sign in. Restoring within the period brings
+everything back. A purge after it removes the person's data and Firebase user, a second run changes nothing, and other members keep
+their workspace.
+
+**Re-check at the start:** Apple's and Google's current rules for account deletion, and Apple's token revocation.
+**Ask first:**
+
+- How long can an account be restored? Proposed: 30 days.
+- What happens to a workspace whose only owner leaves? Proposed: with other members, they must name a new owner first; without, it goes.
+- Does the web product get the restore period too? Proposed: yes, as an option of the iam package, off by default.
+- Are photos needed? Proposed: initials or the Google photo, because file upload is outside this plan.
+
+| Done | Task | Model |
+|---|---|---|
+| [ ] | Build deletion, restore and purge in `libs/iam` and the Firebase part. Take the approach of SquadCred's `account-deletion.ts`. Block first, purge later; every step can run again after a crash; revoke Apple's token; keep audit entries without the name; clear stored idempotency answers. | claude-agent/opus |
+| [ ] | Add a `purge-accounts` target with a dry run that a scheduler calls, since the stack has no scheduled jobs. Describe how to run it daily on Cloud Run. | claude-agent/sonnet |
+| [ ] | Add profile and settings to the app: name, picture or initials, language, theme, sign out, and app version. | claude-agent/sonnet |
+| [ ] | Add the delete and restore screens. Ask for a fresh sign-in, name what is lost and when, and wipe local data. | claude-agent/sonnet |
+| [ ] | Update the iam and app READMEs and `docs/identity.md`. | claude-agent/haiku |
+
+## Phase 15: Ready for the stores
+
+**Value:** The starter app can be built, signed and released, tells its owner when it crashes, and takes its own store pictures.
+**Done when:** A signed Android bundle and a macOS build come from documented commands. The development and production apps install side
+by side. A test crash appears in the crash service. `capture` makes all pictures on made-up data with no network.
+
+**Re-check at the start:** which platforms Firebase Crashlytics supports; the web build may need another way.
+**Ask first:** Which crash service? Proposed: Crashlytics, as in mqtizer, only for Firebase projects and off in development.
+
+| Done | Task | Model |
+|---|---|---|
+| [ ] | Add onboarding: a few skippable pages, shown once, themed from the tokens. | claude-agent/sonnet |
+| [ ] | Add crash reports behind one interface, with no personal data, and a setting to turn them off. | claude-agent/sonnet |
+| [ ] | Add demo mode for screenshots: made-up data, no network, and impossible in a release build. Point `capture.yaml` at it. | claude-agent/sonnet |
+| [ ] | Separate development and production: address, app name, id and Firebase project. A production build with a local address fails. | claude-agent/sonnet |
+| [ ] | Set up release signing for Android and Apple with keys outside the repo. Check whether the `android-signing-backup` skill already covers the Android part. | claude-agent/sonnet |
+| [ ] | Add a deploy target for the web build on Cloud Run or static hosting, with the headers the app needs. Log the choice. | claude-agent/sonnet |
+| [ ] | Bring the generator templates and the parity spec up to date with Phases 14 and 15. | claude-agent/sonnet |
+| [ ] | Update the docs and close the finished `todo-mobile` items in the roadmap. | claude-agent/haiku |
+
+## Phase 16: The app product's website
+
+**Value:** An app has the public website the stores ask for, separate from the app.
+**Done when:** The site builds to static pages and passes the bundle, Lighthouse and accessibility checks. A person can delete and
+restore an account on it without the app. The store pictures come from `brand-assets` and `capture`.
+
+**Ask first:** Is the blog wanted? Proposed: no, a project can add it later. It is optional in the master list.
+
+| Done | Task | Model |
+|---|---|---|
+| [ ] | Generate `apps/todo-site` with the `deployable-web-app` generator. Make it static, with a landing page, store links, store pictures and no dashboard. English and German. | claude-agent/sonnet |
+| [ ] | Add privacy policy and terms pages as starting texts with clear gaps to fill in. State on the page source and in the README that they are not legal advice. | claude-agent/haiku |
+| [ ] | Add account deletion and restore pages with Firebase sign-in, calling the endpoints from Phase 14 from an allowed origin. Test against the emulator. | claude-agent/sonnet |
+| [ ] | Take the site's pictures from the app's `capture` and `store-assets` targets, and add the site to `pnpm brand`. | claude-agent/sonnet |
+| [ ] | Add its deploy setup, budgets, CI jobs and README. | claude-agent/haiku |
+
+## Phase 17: The app product in the init tool, homepage and skill
+
+**Value:** A person can choose the app product and get a Flutter app, its website and the services behind them.
+**Done when:** CI creates four kinds of project (web and app, each with and without the example), and each installs, verifies, tests and
+builds. The app without the example still has sign-in, workspaces, settings and the engine. The local homepage offers both products.
+
+| Done | Task | Model |
+|---|---|---|
+| [ ] | Make `--product app` work: Firebase sign-in, the Flutter app and the marketing site stay, `todo-ui` goes, ids come from `--org-id`. Remove `--identity`. | claude-agent/sonnet |
+| [ ] | Make `--drop-example` keep the Flutter app and the site. Only the todo feature, service and packages go. | claude-agent/sonnet |
+| [ ] | Extend the product check and its workflow to the app product: the Flutter tests, the web build and its browser test with the emulator. Keep the run inside the job's time limit by splitting it. | claude-agent/sonnet |
+| [ ] | Cover the app product in the command that updates copied files, including the engine files. Test it with an edited engine file. | claude-agent/sonnet |
+| [ ] | Offer the app product on the homepage and in the quick start, with its next steps and its missing admin screens. | claude-agent/sonnet |
+| [ ] | Update the public skill, `setup-project` and the prompt for the app product, with trigger cases. Run the evals with a yes. | claude-agent/sonnet |
+| [ ] | Update the README, `docs/choosing-a-product.md`, `docs/overview.md`, `docs/identity.md` and `docs/generators.md`. | claude-agent/haiku |
+
+## Phase 18: Release the app product
+
+**Value:** Anyone can start an app product from the public website and npm.
+**Done when:** The homepage's app command makes a project from public npm that verifies and runs on a phone, a Mac and the web. The trial
+web product from Phase 8 upgrades to this version with the documented steps.
+
+**Cannot be undone:** the npm publishes.
+
+| Done | Task | Model |
+|---|---|---|
+| [ ] | Rehearse the release against the local registry. Create an app product from it and run it on real devices. | claude-agent/sonnet |
+| [ ] | Upgrade the trial web product with `docs/upgrading.md`: packages, copied files and migrations. Fix the command or the page where it falls short. | claude-agent/sonnet |
+| [ ] | Bump, write changelogs with the "Copied files" section, and run the release plan. With a yes for each: push, pull request, merge, then a first publish if any package is new, tag. | claude-agent/sonnet |
+| [ ] | Check from public npm with the homepage's exact commands for both products, then recreate `feat/starter` from `main` if Phases 19 and 20 are open. | claude-agent/sonnet |
+
+## Phase 19: Move the existing projects to the packages
+
+**Value:** The user's own projects get stack updates from npm, and nothing depends on the sync script.
+**Done when:** No project has a `stack-sync.json`, and each one's own checks pass. Each README has the right badge.
+
+It can start after Phase 8 and run beside other phases, one project at a time. The work stays uncommitted in each repo until the user
+asks. Projects with uncommitted work on 2026-12-29 (`arya-folio`, `nisha-portfolio`, `DeskMate`, `netwrite`) need the user's go-ahead
+first. The free pool is not allowed here.
+
+| Done | Task | Model |
+|---|---|---|
+| [ ] | SquadCred: show the user a summary of the waiting move and its check results. The user reviews and commits. | claude-agent/sonnet |
+| [ ] | `arya-folio`: check the waiting move to `brand-assets`, then finish it as the row below describes. Write the steps down as the pattern for the others. | claude-agent/sonnet |
+| [ ] | `commit-gpt`, `immich-photo-cleaner`, `nisha-portfolio`: replace the synced files with `@gentlemans-stack/biome-config` and `@gentlemans-stack/brand-assets`, remove `stack-sync.json`, the sync script and its CI step, add the badge, and run the project's checks. | claude-agent/haiku |
+| [ ] | `OpenCouch`, `heimstream`, `murmur`, `nearpane`, `netwrite`, `router_radar`: the same. They sync only the image tool and the help script. | claude-agent/haiku |
+| [ ] | `DeskMate`: also move the Flutter scripts, agent hooks and `analysis_options.yaml`. Its own `libs/auth` stays unless the user wants otherwise. | claude-agent/sonnet |
+| [ ] | mqtizer, step 1: replace the synced `libs`, `connectors`, `platforms/gcp`, scripts and skills with the npm packages. User ids, workspaces and roles stay as they are. This is enough to delete its `stack-sync.json`. | claude-agent/sonnet |
+| [ ] | mqtizer, step 2: write its own plan in its repo with the `phased-plan` skill for moving to iam-service: Firebase ids to IAM users, its workspaces and roles, a rehearsal on a copy of the data, and a way back. Do not start it here. | claude-agent/opus |
+
+## Phase 20: Delete the sync script
+
+**Value:** One way to use the stack is left, so nobody follows the old one.
+**Done when:** `git grep` finds `sync-from-stack` and `stack-sync` only in changelogs, learnings and the finished plan. `pnpm verify`,
+`pnpm test:scripts` and `node scripts/checks/docs-lint.mjs` pass.
+
+**Before starting:** check that all twelve projects are done. If Phase 18 is already out, this ships in its own pull request.
+
+| Done | Task | Model |
+|---|---|---|
+| [ ] | Delete `scripts/project/sync-from-stack.mjs`, the `stack-sync` job in `.github/workflows/_verify.yml`, and every mention in `init-project`, the generators' templates and specs, `.editorconfig`, the skills and the docs. Rebuild `docs/scripts.md`. | claude-agent/sonnet |
+| [ ] | Remove "Starter for everyone", "New projects on the published packages" and the finished Packaging entries, and add one line under Built. Files: `docs/backlog.md` | freellmapi/auto:coder |
+| [ ] | Move what is worth keeping from this plan into the docs and `.trail/learnings`. Then, with a yes, delete `docs/starter-plan.md` and `docs/starter-master-list.md`, as the roadmap keeps no finished plans. | claude-agent/sonnet |
+
+## Where each item is covered
+
+| Master list part | Phases |
+|---|---|
+| 1. Packages | 0 (five packages), 1 (every package each release), 2 (iam-service). Design system and email templates: decided, copied source |
+| 2. The init tool | 3 (web), 17 (app), 4 (later changes to copied files) |
+| 3. Web product, to beta | 5 (old versions, idempotency), 6 (migrations, backups, deploy, IAM items, invitation mails), 8 (trial product) |
+| 4. Flutter foundation | 9 (macOS, phones, browsers), 10 (base, languages, layouts), 11 (engine), 12 (todos, workspaces), 13 (generator, skill), 14 (profile, deletion), 15 (onboarding, crashes, demo, signing, settings, web deploy) |
+| 5. App product's website | 16. The blog is left out unless the user wants it |
+| 6. Homepage and docs | 7, 13 (sync engine page), 17 (app product) |
+| 7. Agent skills and prompt | 7, 13, 17 |
+| 8. Existing projects | 19, 20. mqtizer's identity move gets its own plan |
+
+## Out of scope
+
+- Windows, Linux, the backoffice web app, billing, notifications and file upload.
+- Publishing the design system, the form builder or the email templates as packages. They are copied source.
+- A Dart package for the sync engine, and an outbox in the starter app, which has no actions whose order matters.
+- Merging two versions of a record field by field. The server refuses the older edit.
+- Switching a project between products or sign-in methods after it was made.
+- A `gentlemans-stack` command-line tool, other clouds, and links that open the app from an invitation.
+- Moving mqtizer's accounts to iam-service, and any product code from SquadCred or mqtizer.
+
+## Decisions log
+
+| Date | Decision |
+|---|---|
+| 2026-12-29 | Two products. Web: one TanStack app, Better Auth. App: a Flutter app and a marketing site, Firebase sign-in exchanged for a Better Auth session. Web launches first, as a beta. |
+| 2026-12-29 | New projects install the shared TypeScript code from npm. Five workspace and audit packages get published. iam-service becomes a thin copy. |
+| 2026-12-29 | The design system, with its form builder, and the email templates are copied source that the project owns. This replaces an earlier choice to publish the form builder. Design tokens are always the project's own. |
+| 2026-12-29 | Every release publishes every package at the same version. |
+| 2026-12-29 | The sync engine is part of the Flutter app's code, based on the `flutter-sync-engine` skill, with SquadCred's and mqtizer's safeguards. An edit made on an old version is refused, and the user is told. |
+| 2026-12-29 | One branch, two release points. The web beta and the app product are the only times something new must be on npm. |
+| 2026-12-29 | Later changes to copied files arrive through a command the user runs (Phase 4). The design system, the email templates (assumed to follow the same rule) and `iam-service` are left out unless the user chooses each one and confirms twice. |
+| 2026-12-29 | Proposed: the iam package is `libs/iam` with its own layer zone, and the Firebase method sits in `platforms/gcp/auth-firebase`, because the core never imports a cloud. The Phase 2 boundary confirms or changes it. |
+| 2026-12-29 | Proposed: the record version and idempotency come before the beta, because the workspace contracts are published there and a later change would break projects. |
+| 2026-12-29 | Proposed: idempotency keys are kept 30 days in MongoDB, in the same transaction as the write. Redis would hold them in memory, and a crash between the write and the saved answer still allows a double. |
+| 2026-12-29 | Proposed: the homepage command downloads a release tag, not `main`, whose version can be ahead of npm. "Beta" is a label on the website, not in the version number. |
+| 2026-12-29 | Proposed: a Cloud Run setup for iam-service. The roadmap lists it under "Not planned"; the newer master list asks for it. The web app gets one too, since it has none and the beta needs it. |
+| 2026-12-29 | Proposed: the macOS sign-in test comes before the sync engine, unlike the master list's order, because its result can change what the app product promises. |
+| 2026-12-29 | Proposed: in the app product, invitations are shared through the phone's share sheet and appear in the app for the invited address. A Firebase project has no mail setup. |

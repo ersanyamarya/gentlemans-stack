@@ -109,6 +109,11 @@ The static site at gentlemans-stack.sanyamarya.com, with status badges on roadma
   changes since the previous `v*` tag. With one package, a forgotten entry already fails the plan.
 - **A non-Google deploy workflow.** [deploy-fly.md](deploy-fly.md) is an example guide only, not a supported target.
 
+## Starter for everyone (planned)
+
+What is needed before the stack is offered as a starting point, for a web product and for a Flutter app product, is in
+[starter-master-list.md](starter-master-list.md).
+
 ## New projects on the published packages (planned)
 
 The packages are on npm. A project made by `init-project` still carries the stack's source; make it install the packages
@@ -117,9 +122,13 @@ instead, after one existing product has moved to them.
 ## Packaging (not started)
 
 - **Finish the packaging.** The libs, connectors, Cloud Run scripts, nx-plugin and shared scripts are on npm from 1.3.0
-  (see [CI and CD](ci-cd.md#releasing)). Still open: move squadcred and mqtizer5 off `sync-from-stack` and then delete it,
-  have `init-project` create projects that install from npm, and decide whether `design-tokens` and the web and mobile UI
-  kits become standalone packages.
+  (see [CI and CD](ci-cd.md#releasing)). Still open: move every project that has a `stack-sync.json` to the packages and then
+  delete `sync-from-stack`, have `init-project` create projects that install from npm, and decide whether `design-tokens` and
+  the web and mobile UI kits become standalone packages.
+- **Everything is at the same version.** A release publishes only the packages with a changelog entry, so npm holds a mix
+  (`email` and three connectors stayed at 1.3.0 when the rest went to 1.4.0). Publish every package on each release.
+- **Update the documentation for the published packages.** The docs still describe copying and syncing the stack's source;
+  describe installing the packages, and check the other pages against what 1.4.0 ships.
 - **A `gentlemans-stack` CLI** (init, add, update, doctor) that wraps the Nx generators and replaces the shell installer.
   A `create-` wrapper would only download the stack and call `scripts/project/init-project.mjs`, which the README one-liner
   already runs through `tiged`; wait until that one-liner has been used on a real project.
