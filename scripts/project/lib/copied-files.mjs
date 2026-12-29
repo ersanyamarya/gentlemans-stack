@@ -8,7 +8,7 @@
  * - `add`: new in the stack. `delete`: removed by the stack and not edited here.
  * - `deletedHere`: the project removed it and the stack changed it. It stays removed.
  *
- * Used by: `copied-files.test.mjs`; the command that updates a project's copied files (Phase 4 of the starter plan) will.
+ * Used by: `scripts/project/lib/update.mjs` (`stack-scripts update`) and `copied-files.test.mjs`.
  */
 
 // An absent file has the hash `undefined`.

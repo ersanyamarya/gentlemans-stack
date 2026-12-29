@@ -73,6 +73,11 @@ Each release:
    the merge: a squash or rebase merge gives the release commit a new hash, and `release.yml` refuses a tag that is not on
    `main`.
 
+**Copied files.** A project made from the stack keeps its own copy of files such as workflows, config, the design system, the
+email templates and `iam-service`, and takes later changes with `stack-scripts update`. The root changelog entry of a release
+names the copied files it changed under `### Copied files`, security fixes first, each starting with `- Security:`. The update
+command shows those lines as warnings.
+
 What `release.yml` does with the tag:
 
 - **Smoke** (`smoke` job, no publish permission, 30-minute limit): checks the release plan, then installs every `tag:publish:npm`

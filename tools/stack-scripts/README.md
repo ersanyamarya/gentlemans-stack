@@ -29,6 +29,10 @@ Commands:
   generated under their token names
 - Observability: `decode-stack`, `keep-source-maps`
 - Release: `bump`
+- Updates: `update` (`--dry-run`, `--to <version>`, `--yes`, `--source <repo>`): takes later stack changes into the files a
+  project made by `init-project` copied, keeping its edits. It downloads release tags from the stack's repository on GitHub and
+  runs their code, needs a clean git tree and never commits. The design system, the email templates and `iam-service` change only
+  when a person at a terminal chooses each one and confirms twice
 - Agents: `skills` (`--check`, `--dry-run`, `--force`, `--keep-edited`): copies the stack's agent skills into `.claude/skills`.
   Run it after an upgrade and commit the result, including `.claude/skills/.stack-skills.json`. It never touches your own skills,
   and writes nothing when you have edited a file it would change. Symlinks are skipped, so agentry shelf skills linked into
@@ -37,7 +41,8 @@ Commands:
 ## Settings
 
 Settings come from an optional `gentlemans-stack.config.json` beside `pnpm-workspace.yaml`. It takes four keys, each a non-empty
-string, and rejects any other key:
+string. Beside them it holds what `init-project` and `update` record (`answers`, `partVersions`, `product`, `stackVersion`), and
+it rejects any other key:
 
 | Key | Meaning |
 | --- | --- |

@@ -81,6 +81,12 @@ pnpm nx docker:build <service>     # build a service's container image
 pnpm infra:down                    # stop the local containers
 ```
 
+## Updates
+
+The shared packages update from npm. For the files this project copied from the stack, commit your work and run
+`pnpm exec stack-scripts update` (`--dry-run` shows what would change). It leaves the design system, the email templates and
+`iam-service` alone unless you choose them.
+
 ## Project layout
 
 ```

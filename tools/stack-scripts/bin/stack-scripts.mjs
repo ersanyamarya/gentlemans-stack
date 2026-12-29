@@ -34,6 +34,7 @@ const COMMANDS = {
 	"review-focus": "checks/review-focus.mjs",
 	"serve-static": "checks/serve-static.mjs",
 	skills: "project/sync-skills.mjs",
+	update: "project/update-from-stack.mjs",
 	"worktree-env": "infra/worktree-env.mjs",
 };
 

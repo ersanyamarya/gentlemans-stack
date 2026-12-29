@@ -64,6 +64,25 @@ Install it with `pnpm add -D -w @gentlemans-stack/nx-plugin @nx/devkit @nx/js @n
 type-checks, tests, builds and starts it, runs `flutter analyze` on the mobile app when Flutter is installed, and builds a
 Docker image when Docker is running.
 
+## Updating a project made by init-project
+
+In the project, `pnpm exec stack-scripts update` takes a later release's changes to the copied files. `--dry-run` shows them and
+`--to <version>` picks a release other than the latest.
+
+1. It needs a clean git tree. It never commits.
+2. It makes the project twice in temporary folders, from the recorded version and from the new one, with the answers in
+   `gentlemans-stack.config.json`, then installs, syncs and formats both. This downloads release tags from the stack's repository
+   (`--source` names another) and runs their code.
+3. The difference is merged file by file with `git merge-file`. A file you removed stays removed, and a file the stack deleted but
+   you edited is kept. Both are listed. The `version` in a `package.json` is yours and is not touched.
+4. The design system, the email templates and `iam-service` are left out unless you choose each one at a terminal, confirm the
+   diff and type its name. `--yes`, a run without a terminal and a coding agent leave them out. Each records the version it was
+   last updated to.
+5. Run `pnpm install` and `pnpm verify` afterwards. `pnpm-lock.yaml` is not merged, and skills are updated by
+   `stack-scripts skills`.
+
+It reads security fixes from the root `CHANGELOG.md`: lines starting `- Security:` under a release's `### Copied files`.
+
 ## Service flags
 
 A service generated with `--contracts` depends on those packages but still calls `implement({})`, because a contract in

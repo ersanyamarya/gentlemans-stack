@@ -2,7 +2,8 @@
  * Find the project a script runs in and read its optional `gentlemans-stack.config.json`, so no script hardcodes a project's
  * names. The settings are `defaultApp` (the Flutter app used when none is named), `dockerBuilder` (the buildx builder for
  * multi-platform pushes), `orgId` (the organisation ID of new apps) and `scope` (the npm scope the generators give new
- * packages, such as "@acme"; without it they take it from the root package.json name).
+ * packages, such as "@acme"; without it they take it from the root package.json name). The record of how the project was made
+ * (`answers`, `partVersions`, `product`, `stackVersion`) is allowed too.
  *
  * Used by: the Docker, Flutter, agent hook and bump scripts.
  */
@@ -12,6 +13,8 @@ import { findWorkspaceRoot } from "./workspace.mjs";
 
 export const CONFIG_FILE = "gentlemans-stack.config.json";
 const KEYS = ["defaultApp", "dockerBuilder", "orgId", "scope"];
+// What `init-project` and `stack-scripts update` record; these scripts do not read them.
+const RECORDED_KEYS = ["answers", "partVersions", "product", "stackVersion"];
 
 /** The nearest folder at or above `from` with a pnpm-workspace.yaml, or `from` itself when there is none. */
 export const findProjectRoot = (from = process.cwd()) => {
@@ -39,6 +42,9 @@ export const readProjectConfig = (root) => {
 		throw new Error(`${CONFIG_FILE} must hold a JSON object.`);
 	}
 	for (const [key, value] of Object.entries(config)) {
+		if (RECORDED_KEYS.includes(key)) {
+			continue;
+		}
 		if (!KEYS.includes(key)) {
 			throw new Error(`Unknown key "${key}" in ${CONFIG_FILE}. The keys are ${KEYS.join(", ")}.`);
 		}

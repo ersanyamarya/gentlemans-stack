@@ -42,6 +42,7 @@ and dependencies. |
 |  | [`sync-from-stack.mjs`](#scriptsprojectsync-from-stackmjs) | Copy the stack's kit paths into a project that follows the stack. |
 |  | [`sync-skills.mjs`](#scriptsprojectsync-skillsmjs) | Copy the stack's agent skills into this project's `.claude/skills`, as `stack-scripts skills`. A lock file records what was
 copied, so an update never overwrites a skill file the project edited, and never touches the project's own skills. |
+|  | [`update-from-stack.mjs`](#scriptsprojectupdate-from-stackmjs) | Take later stack changes to the files a project copied from the stack, keeping the project's own edits. |
 | Error reporting | [`decode-stack.mjs`](#scriptsobservabilitydecode-stackmjs) | Turns a minified production stack back into original files and lines. |
 |  | [`keep-source-maps.mjs`](#scriptsobservabilitykeep-source-mapsmjs) | Moves a web build's source maps out of the public folder, so they are never served. |
 |  | [`shoot-dashboards.mjs`](#scriptsobservabilityshoot-dashboardsmjs) | Takes the Grafana dashboard screenshots shown in the docs. |
@@ -392,6 +393,21 @@ node scripts/project/sync-skills.mjs [--check | --dry-run] [--force | --keep-edi
 ```
 
 **Used by:** a project after it upgrades the stack's packages.
+
+### `scripts/project/update-from-stack.mjs`
+
+Take later stack changes to the files a project copied from the stack, keeping the project's own edits.
+
+It downloads the release tags of the stack, makes the project again from the old and the new version with the answers recorded
+in gentlemans-stack.config.json, and merges the difference (scripts/project/lib/update.mjs). The design system, the email
+templates and iam-service are only changed when a person at a terminal chooses each one and confirms twice. It needs a clean
+git tree and never commits.
+
+```bash
+node scripts/project/update-from-stack.mjs [--dry-run] [--to <version>] [--yes] [--source <repo>]
+```
+
+**Used by:** you, in a project made by init-project, as `stack-scripts update`.
 
 ## Error reporting
 

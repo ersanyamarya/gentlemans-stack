@@ -179,11 +179,11 @@ one, with the recorded answers. The difference between the two is merged into th
 |---|---|---|
 | [x] | Make `init-project` repeatable: the same version and answers give the same files, without installing. Add a mode that only writes files and a test that runs it twice. | claude-agent/sonnet |
 | [x] | Write a pure function that takes three file lists with hashes (old copy, new copy, project) and sorts each path into unchanged, update, merge, add, delete, or deleted here but changed there. Files the project removed stay removed. Files: `scripts/project/lib/copied-files.mjs` (new), `scripts/project/lib/copied-files.test.mjs` (new) | gemini-helium-low |
-| [ ] | Build the command in `scripts/project/` and ship it through `tools/stack-scripts`. It reads the recorded versions, downloads both tags, shows the changes, asks to confirm, merges, and records the new version. It supports `--dry-run`, needs a clean git tree, never commits, and leaves skills to the existing `stack-scripts skills` command. | claude-agent/sonnet |
-| [ ] | Leave the design system, the email templates and `iam-service` out by default, and add the warning, the question for each part, the diff and the two confirmations as the rules above say. Record the version per part, so a part taken later merges from the version it was last updated to. | claude-agent/sonnet |
-| [ ] | Test that no flag, piped input or missing terminal updates an owned part, that a no at either question writes nothing, and that a part skipped once merges correctly later. | claude-agent/sonnet |
-| [ ] | Test it end to end with two fixture versions, including the conflict, the deleted file, the renamed app folder and a project that dropped the example. | claude-agent/sonnet |
-| [ ] | Add a "Copied files" section to the release changelog rule in `docs/ci-cd.md`: each release names the copied files it changed, with security fixes first. | claude-agent/haiku |
+| [x] | Build the command in `scripts/project/` and ship it through `tools/stack-scripts`. It reads the recorded versions, downloads both tags, shows the changes, asks to confirm, merges, and records the new version. It supports `--dry-run`, needs a clean git tree, never commits, and leaves skills to the existing `stack-scripts skills` command. | claude-agent/sonnet |
+| [x] | Leave the design system, the email templates and `iam-service` out by default, and add the warning, the question for each part, the diff and the two confirmations as the rules above say. Record the version per part, so a part taken later merges from the version it was last updated to. | claude-agent/sonnet |
+| [x] | Test that no flag, piped input or missing terminal updates an owned part, that a no at either question writes nothing, and that a part skipped once merges correctly later. | claude-agent/sonnet |
+| [x] | Test it end to end with two fixture versions, including the conflict, the deleted file, the renamed app folder and a project that dropped the example. | claude-agent/sonnet |
+| [x] | Add a "Copied files" section to the release changelog rule in `docs/ci-cd.md`: each release names the copied files it changed, with security fixes first. | claude-agent/haiku |
 
 ## Phase 5: Edits are safe on the server
 
@@ -548,3 +548,8 @@ first. The free pool is not allowed here.
 | 2026-12-29 | Phase 3: `--drop-example` keeps the web app (`scripts/project/lib/example.mjs`). Better Auth passed every step with and without it. Its end-to-end tests and capture have not been run in a generated project. |
 | 2026-12-29 | Phase 3: a new project keeps the stack's MIT notice as `LICENSE-gentlemans-stack`, and loses `CODEOWNERS` when no repository is given. |
 | 2026-12-29 | Phase 3: `--no-sign-in` removes screenshot capture, the tracing and error-reporting browser tests and the mail-jobs dashboard, and its service is open to anyone who can reach it. Not run: browser tests, image builds and CI for that variant. |
+| 2026-12-29 | Phase 4: the command is `stack-scripts update`. It installs, syncs and formats both temporary copies, leaves `pnpm-lock.yaml` and skills out of the merge, and keeps each manifest's `version` as the project has it. |
+| 2026-12-29 | Phase 4: the owned parts are offered only at a terminal, without `--yes` and with no agent or CI variable set. A program that opens its own terminal and unsets those variables could still type the answers. |
+| 2026-12-29 | Phase 4: security fixes are read from the root `CHANGELOG.md`, as lines starting `- Security:` under a release's `### Copied files`. The changelog rule (the last row) must use that form. |
+| 2026-12-29 | Phase 4: `gentlemans-stack.config.json` with the recorded answers was rejected by `docker-build`, `bump` and the Flutter scripts as holding unknown keys. `scripts/lib/project.mjs` now allows the recorded keys. A project also needs `@gentlemans-stack/scripts` with this fix. |
+| 2026-12-29 | Phase 4: seen in a generated project: `apps/<web>/project.inlang` has no `.gitignore`, so paraglide's cache can be committed and then fails `pnpm check`. Not fixed. |
