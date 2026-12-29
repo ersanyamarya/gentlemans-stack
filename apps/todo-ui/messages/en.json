@@ -351,7 +351,7 @@
   "ws_invite_list_label": "People to invite",
   "ws_invite_move_down": "Move down",
   "ws_invite_move_up": "Move up",
-  "ws_invite_ready_description": "Send each link to its address. They join with the role shown after signing in with that address.",
+  "ws_invite_ready_description": "Each address also gets its link by mail, or you can send it yourself. They join with the role shown after signing in with that address.",
   "ws_invite_ready_title": "Invite links ready",
   "ws_invite_remove": "Remove",
   "ws_invite_role_label": "Role",

@@ -100,6 +100,23 @@ describe("startSignIn with mail on", () => {
 		expect(JSON.stringify(sendEmail.mock.calls[0])).toContain("https://app.example.com/reset-password#token=abc");
 	});
 
+	it("queues an invitation as its own kind of mail", async () => {
+		const signIn = await start();
+		const invitation = {
+			expiresInDays: 7,
+			inviterName: "Ada",
+			to: "person@example.com",
+			token: "abc",
+			userId: "u1",
+			workspaceName: "Home",
+		};
+
+		signIn.sendInvitation?.(invitation);
+		await signIn.stop();
+
+		expect(add).toHaveBeenCalledExactlyOnceWith({ ...invitation, kind: "invitation" });
+	});
+
 	it("reports both connections as health data and closes the queue before the mail server", async () => {
 		const signIn = await start();
 

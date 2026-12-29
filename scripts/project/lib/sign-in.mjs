@@ -135,6 +135,7 @@ const REMOVED = [
 	".claude/evals/behavior/rate-limited-endpoint",
 	// Mail jobs, which only the sign-in service runs.
 	"LOCAL_INFRA/grafana/dashboards/jobs-and-data.json",
+	"apps/email-templates/src/emails/invitation.tsx",
 	"apps/email-templates/src/emails/reset-password.tsx",
 	"apps/email-templates/src/emails/verify-email.tsx",
 	// The web app: its pages behind sign-in, their helpers, and the screenshots and browser tests that sign in.
@@ -294,6 +295,7 @@ const skillEdits = [
 	),
 	text(`${SKILLS}/api-endpoints/SKILL.md`, 'to workspaces"', 'to todos"'),
 	text(`${SKILLS}/api-endpoints/SKILL.md`, "as `workspace.contract.ts` does: ", ""),
+	section("docs/backups.md", "## The sign-in data"),
 	section(`${SKILLS}/api-endpoints/SKILL.md`, "## Auth"),
 	text(`${SKILLS}/api-endpoints/SKILL.md`, /\s+\(`create` in `workspace\.contract\.ts`\)/u, ""),
 	text(`${SKILLS}/api-endpoints/SKILL.md`, /runs before authentication and\n {2}knows only/u, "knows only"),
@@ -316,7 +318,7 @@ const skillEdits = [
 		"."
 	),
 	text(`${SKILLS}/email-templates/SKILL.md`, /; iam-service wires the auth mails in `[^`]*`\./u, "."),
-	text(`${SKILLS}/email-templates/SKILL.md`, ", `reset-password`, `verify-email`", ""),
+	text(`${SKILLS}/email-templates/SKILL.md`, ", `invitation`, `reset-password`, `verify-email`", ""),
 	text(".claude/evals/triggers/email-templates/prompt.md", "their password was changed", "their order has shipped"),
 	text(`${SKILLS}/library-adapter-tests/SKILL.md`, /, or libs\/auth's providers \(JWT, dev, access token, provider chain\)/u, ""),
 	text(`${SKILLS}/library-adapter-tests/SKILL.md`, /^## Auth providers[\s\S]*?(?=^Finish with)/mu, ""),
@@ -454,9 +456,11 @@ const webEdits = [
 	text("apps/email-templates/src/emails/welcome.tsx", "Your account is ready.", "Good to have you here."),
 	text(ui("src/lib/observability.ts"), "[IAM_SERVICE_URL, TODO_SERVICE_URL]", "[TODO_SERVICE_URL]"),
 	text(ui("src/lib/observability.ts"), "Only the two API origins get", "Only the API origin gets"),
+	text("apps/email-templates/src/index.ts", /^export .*\.\/emails\/invitation.*\n/mu, ""),
 	text("apps/email-templates/src/index.ts", /^export .*reset-password.*\n/mu, ""),
 	text("apps/email-templates/src/index.ts", /^export .*verify-email.*\n/mu, ""),
-	text("apps/email-templates/README.md", ", password reset and email verification emails", " emails"),
+	text("apps/email-templates/README.md", ", password reset, email verification and invitation emails", " emails"),
+	bullet("apps/email-templates/README.md", "- `InvitationEmail`"),
 	bullet("apps/email-templates/README.md", "- `ResetPasswordEmail`"),
 ];
 

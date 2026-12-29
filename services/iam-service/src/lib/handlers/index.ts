@@ -1,6 +1,7 @@
 import type { AuditDomainRepository } from "@gentlemans-stack/audit-domain";
 import type { InvitationDomainRepository, WorkspaceDomainRepository } from "@gentlemans-stack/workspace-domain";
 import type { IamAuth } from "../auth";
+import type { SendInvitation } from "../sign-in/types";
 import { createAuditHandlers } from "./audit";
 import type { IdempotencyParams } from "./implementers";
 import { createImplementers } from "./implementers";
@@ -13,6 +14,7 @@ type CreateWorkspaceRouterParams = {
 	auth: IamAuth;
 	idempotency: IdempotencyParams;
 	invitationRepository: InvitationDomainRepository;
+	sendInvitation?: SendInvitation;
 	serviceName: string;
 	workspaceRepository: WorkspaceDomainRepository;
 };
@@ -23,6 +25,7 @@ export const createWorkspaceRouter = ({
 	auth,
 	idempotency,
 	invitationRepository,
+	sendInvitation,
 	serviceName,
 	workspaceRepository,
 }: CreateWorkspaceRouterParams) => {
@@ -30,7 +33,7 @@ export const createWorkspaceRouter = ({
 
 	return implementers.router({
 		audit: createAuditHandlers({ auditRepository, implementers }),
-		invitations: createInvitationHandlers({ implementers, invitationRepository, workspaceRepository }),
+		invitations: createInvitationHandlers({ implementers, invitationRepository, sendInvitation, workspaceRepository }),
 		members: createMemberHandlers({ auth, implementers, workspaceRepository }),
 		workspaces: createWorkspaceHandlers({ implementers, invitationRepository, workspaceRepository }),
 	});

@@ -3,18 +3,21 @@ import { AppError } from "@gentlemans-stack/app-errors";
 import type { AuditRecordOptions } from "@gentlemans-stack/audit-domain";
 import { createMetrics } from "@gentlemans-stack/observability";
 import type { InvitationDomainRepository, MemberAuditHook, WorkspaceDomainRepository } from "@gentlemans-stack/workspace-domain";
+import type { SendInvitation } from "../sign-in/types";
 import { callerId } from "./caller";
 import type { Implementers } from "./implementers";
 
 type InvitationHandlersParams = {
 	implementers: Implementers;
 	invitationRepository: InvitationDomainRepository;
+	sendInvitation?: SendInvitation;
 	workspaceRepository: WorkspaceDomainRepository;
 };
 
-const INVITE_TTL_MS = 7 * 24 * 60 * 60 * 1000;
+const INVITE_TTL_DAYS = 7;
+const INVITE_TTL_MS = INVITE_TTL_DAYS * 24 * 60 * 60 * 1000;
 
-/** Only this hash is stored; the token itself is returned once by `create` and never logged. */
+/** Only this hash is stored; the token itself is returned once by `create`, mailed to the invitee, and never logged. */
 const hashToken = (token: string) => createHash("sha256").update(token).digest("hex");
 
 const notFound = (resource: string) => new AppError("RESOURCE_NOT_FOUND", { resource });
@@ -40,6 +43,7 @@ type AcceptResult = Awaited<ReturnType<InvitationDomainRepository["acceptInvitat
 export const createInvitationHandlers = ({
 	implementers: { guarded, open },
 	invitationRepository,
+	sendInvitation,
 	workspaceRepository,
 }: InvitationHandlersParams) => {
 	const { invitesAccepted } = createMetrics();
@@ -105,6 +109,10 @@ export const createInvitationHandlers = ({
 
 		create: guarded.invitations.create.handler(async ({ context, input }) => {
 			const token = randomBytes(32).toString("base64url");
+			// Read first: a failure after the invitation exists would lose its only token.
+			const mail = sendInvitation
+				? { send: sendInvitation, workspace: await workspaceRepository.findById(input.workspaceId) }
+				: undefined;
 			const invitation = await invitationRepository.create({
 				email: input.email,
 				expiresAt: new Date(Date.now() + INVITE_TTL_MS),
@@ -113,6 +121,17 @@ export const createInvitationHandlers = ({
 				tokenHash: hashToken(token),
 				workspaceId: input.workspaceId,
 			});
+			if (mail?.workspace) {
+				const { name } = context.principal.claims;
+				mail.send({
+					expiresInDays: INVITE_TTL_DAYS,
+					inviterName: name || "Someone",
+					to: invitation.email,
+					token,
+					userId: callerId(context),
+					workspaceName: mail.workspace.name,
+				});
+			}
 			return { ...invitation, token };
 		}),
 

@@ -2,7 +2,7 @@ import { createQueueConnector } from "@gentlemans-stack/queue-connector";
 import type { RateLimiter } from "@gentlemans-stack/rate-limit/rate-limit-provider";
 import { createSMTPEmailConnector } from "@gentlemans-stack/smtp-email-connector";
 import type { log } from "evlog";
-import type { StartedSignIn, StartSignInParams } from "../types";
+import type { SendInvitation, StartedSignIn, StartSignInParams } from "../types";
 import type { loadSignInConfig } from "./config";
 import { authMailQueue, createAuthMailJob } from "./email/auth-mail-job";
 import { createAuthMailer, createDisabledAuthMailer } from "./email/auth-mailer";
@@ -90,5 +90,6 @@ export const startSignIn = async ({
 			github: githubClientId && githubClientSecret ? { clientId: githubClientId, clientSecret: githubClientSecret } : undefined,
 		},
 	});
-	return { ...method, getHealthData: mail.getHealthData, stop: mail.stop } satisfies StartedSignIn;
+	const sendInvitation: SendInvitation = (invitation) => mail.mailer.send({ ...invitation, kind: "invitation" });
+	return { ...method, getHealthData: mail.getHealthData, sendInvitation, stop: mail.stop } satisfies StartedSignIn;
 };

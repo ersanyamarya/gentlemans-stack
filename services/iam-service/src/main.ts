@@ -98,6 +98,7 @@ const startIamService = async () => {
 			ttlMs: config.idempotencyTtlMs,
 		},
 		rateLimiter,
+		sendInvitation: signIn.sendInvitation,
 		serviceName: config.service.name,
 		serviceVersion: config.service.version,
 	});

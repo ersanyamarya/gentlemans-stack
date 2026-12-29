@@ -36,8 +36,10 @@ let client: MongoClient;
 let connection: Connection;
 let auth: IamAuth;
 let app: ReturnType<typeof createIamServiceApp>;
+let appWithoutMail: ReturnType<typeof createIamServiceApp>;
 /** What was counted while the app started, before any request. */
 let countedAtStart: unknown[][];
+const sendInvitation = vi.fn();
 
 beforeAll(async () => {
 	// Accept writes the invite and the workspace in one transaction, which needs a replica set.
@@ -59,7 +61,7 @@ beforeAll(async () => {
 		signIn: createTestSignIn(),
 		trustedOrigins: ["http://localhost:4200"],
 	});
-	app = createIamServiceApp({
+	const params = {
 		auth,
 		cache: createCacheStore(createMemoryCacheProvider()),
 		corsOrigins: ["http://localhost:4200"],
@@ -73,8 +75,11 @@ beforeAll(async () => {
 		rateLimiter: createRateLimiter(createMemoryRateLimitProvider()),
 		serviceName: "iam-service",
 		serviceVersion: "0.0.1",
-	});
+	};
+	app = createIamServiceApp({ ...params, sendInvitation });
 	countedAtStart = [...metrics.invitesAccepted.add.mock.calls];
+	// A sign-in method without mail, as Firebase is.
+	appWithoutMail = createIamServiceApp(params);
 }, 60_000);
 
 afterAll(async () => {
@@ -179,6 +184,60 @@ describe("invitations.create", () => {
 
 		const listed = await json(await request(owner, "GET", `/workspaces/${workspaceId}/invitations`));
 		expect(JSON.stringify(listed)).not.toContain(created.token as string);
+	});
+
+	it("mails the invitee the token it returns, with the inviter's and the workspace's names", async () => {
+		const [owner, invitee] = [await signUp("owner"), await signUp("invitee")];
+		const workspaceId = await seed(owner);
+		sendInvitation.mockClear();
+
+		const { token } = await json(await invite(owner, workspaceId, invitee.email.toUpperCase()));
+
+		expect(sendInvitation).toHaveBeenCalledExactlyOnceWith({
+			expiresInDays: 7,
+			inviterName: "owner",
+			to: invitee.email.toLowerCase(),
+			token,
+			userId: owner.id,
+			workspaceName: "Home",
+		});
+	});
+
+	it("names an inviter without a name Someone", async () => {
+		const owner = await signUp("");
+		const workspaceId = await seed(owner);
+		sendInvitation.mockClear();
+
+		await invite(owner, workspaceId, "nameless-invitee@example.com");
+
+		expect(sendInvitation).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ inviterName: "Someone" }));
+	});
+
+	it("still returns the token when the sign-in method has no mail", async () => {
+		const owner = await signUp("owner");
+		const workspaceId = await seed(owner);
+		sendInvitation.mockClear();
+
+		const response = await appWithoutMail.fetch(
+			new Request(`${BASE_URL}/api/workspaces/${workspaceId}/invitations`, {
+				body: JSON.stringify({ email: "no-mail@example.com", role: "member" }),
+				headers: { "content-type": "application/json", cookie: owner.cookie },
+				method: "POST",
+			})
+		);
+
+		expect((await json(response)).token).toMatch(TOKEN);
+		expect(sendInvitation).not.toHaveBeenCalled();
+	});
+
+	it("sends nothing for a refused invitation", async () => {
+		const [owner, stranger] = [await signUp("owner"), await signUp("stranger")];
+		const workspaceId = await seed(owner);
+		sendInvitation.mockClear();
+
+		await invite(stranger, workspaceId, "someone@example.com");
+
+		expect(sendInvitation).not.toHaveBeenCalled();
 	});
 
 	it("refuses owner as an invite role and a malformed email as 400", async () => {

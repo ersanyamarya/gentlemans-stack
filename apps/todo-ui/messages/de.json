@@ -351,7 +351,7 @@
   "ws_invite_list_label": "Einzuladende Personen",
   "ws_invite_move_down": "Nach unten",
   "ws_invite_move_up": "Nach oben",
-  "ws_invite_ready_description": "Sende jeden Link an die jeweilige Adresse. Die Person tritt mit der gezeigten Rolle bei, nachdem sie sich mit dieser Adresse angemeldet hat.",
+  "ws_invite_ready_description": "Jede Adresse bekommt ihren Link auch per E-Mail, du kannst ihn auch selbst senden. Die Person tritt mit der gezeigten Rolle bei, nachdem sie sich mit dieser Adresse angemeldet hat.",
   "ws_invite_ready_title": "Einladungslinks bereit",
   "ws_invite_remove": "Entfernen",
   "ws_invite_role_label": "Rolle",

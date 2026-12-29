@@ -8,6 +8,7 @@ import type { IamAuth } from "./auth";
 import { createWorkspaceRouter } from "./handlers";
 import type { IdempotencyParams } from "./handlers/implementers";
 import { serviceOpenApiSchemas } from "./openapi-schemas";
+import type { SendInvitation } from "./sign-in/types";
 
 type IamServiceDomains = {
 	audit: AuditDomainRepository;
@@ -24,6 +25,8 @@ type CreateIamServiceAppParams = {
 	getHealthData: GetHealthData | undefined;
 	idempotency: IdempotencyParams;
 	rateLimiter: RateLimiter;
+	/** Mails an invitation's link. Without it the link is only returned to the inviter. */
+	sendInvitation?: SendInvitation;
 	serviceName: string;
 	serviceVersion: string;
 };
@@ -36,6 +39,7 @@ export const createIamServiceApp = ({
 	getHealthData,
 	idempotency,
 	rateLimiter,
+	sendInvitation,
 	serviceName,
 	serviceVersion,
 }: CreateIamServiceAppParams) => {
@@ -45,6 +49,7 @@ export const createIamServiceApp = ({
 		auth,
 		idempotency,
 		invitationRepository: domains.invitation,
+		sendInvitation,
 		serviceName,
 		workspaceRepository: domains.workspace,
 	});

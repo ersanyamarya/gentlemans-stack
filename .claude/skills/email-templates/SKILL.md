@@ -9,7 +9,7 @@ argument-hint: "Describe the email template, its props, content, and action link
 Templates only: no provider, credential, route or send wiring. Sending is `libs/email`'s
 `sendEmail(emailClient, { to, subject, template, props })`; iam-service wires the auth mails in `src/lib/sign-in/better-auth/email/mails.ts`.
 
-- Templates are `apps/email-templates/src/emails/*.tsx` (`welcome`, `notification`, `reset-password`, `verify-email`): a
+- Templates are `apps/email-templates/src/emails/*.tsx` (`welcome`, `notification`, `invitation`, `reset-password`, `verify-email`): a
   kebab-case file, an exported props type and a default component. Export a new one from `src/index.ts`.
 - Wrap the body in `EmailLayout` (`src/email-layout.tsx`: `brandName`, `brandUrl`, `preview`) and import components from
   `react-email`, not web-only markup.

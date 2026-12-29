@@ -13,6 +13,7 @@ this way, and Project.
 | How do sign-in, sessions and workspace roles work? | [identity.md](identity.md) |
 | What error does the client see? | [errors.md](errors.md) |
 | Where do traces and logs go? | [observability.md](observability.md) |
+| How do I back up and restore the database? | [backups.md](backups.md) |
 | How are colours and fonts shared? | [tokens.md](tokens.md); the values are in the generated [design-tokens.md](design-tokens.md) |
 | How do I build a form? | [forms.md](forms.md) |
 | Where does cloud-specific code go? | [platforms.md](platforms.md) |
