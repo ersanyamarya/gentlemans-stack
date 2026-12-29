@@ -352,7 +352,8 @@ Makes the web product, which signs in with Better Auth; the app product is not r
 (scripts/project/lib/identity.mjs; `--identity firebase` keeps it for the stack's own checks). A web product gets its own
 README, rules and docs from scripts/project/templates/ (`--workspace-name` renames workspaces, scripts/project/lib/workspace-name.mjs;
 `--no-sign-in` leaves out sign-in and workspaces, scripts/project/lib/sign-in.mjs), and records the run in gentlemans-stack.config.json. The copy publishes nothing to npm, so it loses the release workflow and tag check (scripts/project/lib/publishing.mjs). Renames the scope, slug, display name, bundle id and repo URLs, renames the two example apps (or drops them), installs,
-formats and runs `git init`. It prompts for anything not given as a flag. For standalone projects only: renaming the scope ends
+formats and runs `git init`. It prompts for anything not given as a flag; `--files-only` only writes the files, the same
+ones for the same version and answers. For standalone projects only: renaming the scope ends
 `sync-from-stack` updates.
 
 Run it once, right after the download:

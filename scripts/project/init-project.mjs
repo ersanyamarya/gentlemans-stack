@@ -8,7 +8,8 @@
  * (scripts/project/lib/identity.mjs; `--identity firebase` keeps it for the stack's own checks). A web product gets its own
  * README, rules and docs from scripts/project/templates/ (`--workspace-name` renames workspaces, scripts/project/lib/workspace-name.mjs;
  * `--no-sign-in` leaves out sign-in and workspaces, scripts/project/lib/sign-in.mjs), and records the run in gentlemans-stack.config.json. The copy publishes nothing to npm, so it loses the release workflow and tag check (scripts/project/lib/publishing.mjs). Renames the scope, slug, display name, bundle id and repo URLs, renames the two example apps (or drops them), installs,
- * formats and runs `git init`. It prompts for anything not given as a flag. For standalone projects only: renaming the scope ends
+ * formats and runs `git init`. It prompts for anything not given as a flag; `--files-only` only writes the files, the same
+ * ones for the same version and answers. For standalone projects only: renaming the scope ends
  * `sync-from-stack` updates.
  *
  * Run it once, right after the download:
@@ -49,6 +50,11 @@ const HELP = {
 		{ description: "No sign-in and no workspaces: the web app and one service of its own.", flag: "--no-sign-in" },
 		{ description: "Delete the todo example. The web app stays, with an empty first page.", flag: "--drop-example" },
 		{ description: "No pnpm install, pnpm fix or mobile rename; text and folder rename only.", flag: "--skip-install" },
+		{
+			description:
+				"Only write the files, the same for the same version and answers: needs --slug, implies --yes, --skip-install and --keep-git.",
+			flag: "--files-only",
+		},
 		{ description: "Also run pnpm typecheck at the end.", flag: "--verify" },
 		{ description: "Delete an existing .git even when its origin is not the stack's, then git init.", flag: "--reset-git" },
 		{ description: "Keep an existing .git as it is.", flag: "--keep-git" },
@@ -78,7 +84,10 @@ const has = (option) => args.includes(option);
 const root = resolve(flag("--root") ?? join(dirname(fileURLToPath(import.meta.url)), "..", ".."));
 const dryRun = has("--dry-run");
 const dropExample = has("--drop-example");
-const skipInstall = has("--skip-install");
+// Writes the files and nothing else, so two runs of a version with the same answers can be compared file by file.
+const filesOnly = has("--files-only");
+const skipInstall = filesOnly || has("--skip-install");
+const yes = filesOnly || has("--yes");
 
 const PRODUCTS = ["web", "app"];
 const KEBAB = /^[a-z][a-z0-9-]*$/u;
@@ -141,7 +150,7 @@ if (!oldScope) {
 }
 
 // Answers: flag first, then a prompt (TTY), then the default (--yes). Anything else is an error.
-const interactive = process.stdin.isTTY && !has("--yes");
+const interactive = process.stdin.isTTY && !yes;
 const rl = interactive ? createInterface({ input: process.stdin, output: process.stdout }) : undefined;
 const answer = async (option, question, fallback) => {
 	const given = flag(option);
@@ -152,7 +161,7 @@ const answer = async (option, question, fallback) => {
 		const typed = (await rl.question(`${question}${fallback ? ` [${fallback}]` : ""}: `)).trim();
 		return typed || fallback;
 	}
-	if (has("--yes") && fallback !== undefined) {
+	if (yes && fallback !== undefined) {
 		return fallback;
 	}
 	return fail(`${option} is required when there is no terminal to ask in (or pass --yes for defaults).`);
@@ -164,6 +173,10 @@ if (!PRODUCTS.includes(product)) {
 }
 if (product === "app") {
 	fail("The app product is coming. Use --product web.");
+}
+// The one default that comes from outside the answers.
+if (filesOnly && flag("--slug") === undefined) {
+	fail("--files-only needs --slug: the folder name must not change what is written.");
 }
 const slug = await answer(
 	"--slug",
@@ -454,7 +467,7 @@ const scan = () => {
 
 // ---- git: start fresh. A clone of the stack (origin is the stack's repo) loses its history; anything else is kept.
 const gitMode = () => {
-	if (has("--keep-git")) {
+	if (filesOnly || has("--keep-git")) {
 		return "keep";
 	}
 	if (!existsSync(join(root, ".git"))) {
@@ -678,7 +691,7 @@ if (git === "reset") {
 if (git === "init" || git === "reset") {
 	step("git init");
 	run("git", ["init", "-q"]);
-} else if (existsSync(join(root, ".git"))) {
+} else if (!filesOnly && existsSync(join(root, ".git"))) {
 	warnings.push("Kept the existing .git. Pass --reset-git to delete it and start fresh.");
 }
 // Also when the example app keeps the stack's bundle ID: new apps get the user's.

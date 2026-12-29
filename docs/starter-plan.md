@@ -177,8 +177,8 @@ one, with the recorded answers. The difference between the two is merged into th
 
 | Done | Task | Model |
 |---|---|---|
-| [ ] | Make `init-project` repeatable: the same version and answers give the same files, without installing. Add a mode that only writes files and a test that runs it twice. | claude-agent/sonnet |
-| [ ] | Write a pure function that takes three file lists with hashes (old copy, new copy, project) and sorts each path into unchanged, update, merge, add, delete, or deleted here but changed there. Files the project removed stay removed. Files: `scripts/project/lib/copied-files.mjs` (new), `scripts/project/lib/copied-files.test.mjs` (new) | gemini-helium-low |
+| [x] | Make `init-project` repeatable: the same version and answers give the same files, without installing. Add a mode that only writes files and a test that runs it twice. | claude-agent/sonnet |
+| [x] | Write a pure function that takes three file lists with hashes (old copy, new copy, project) and sorts each path into unchanged, update, merge, add, delete, or deleted here but changed there. Files the project removed stay removed. Files: `scripts/project/lib/copied-files.mjs` (new), `scripts/project/lib/copied-files.test.mjs` (new) | gemini-helium-low |
 | [ ] | Build the command in `scripts/project/` and ship it through `tools/stack-scripts`. It reads the recorded versions, downloads both tags, shows the changes, asks to confirm, merges, and records the new version. It supports `--dry-run`, needs a clean git tree, never commits, and leaves skills to the existing `stack-scripts skills` command. | claude-agent/sonnet |
 | [ ] | Leave the design system, the email templates and `iam-service` out by default, and add the warning, the question for each part, the diff and the two confirmations as the rules above say. Record the version per part, so a part taken later merges from the version it was last updated to. | claude-agent/sonnet |
 | [ ] | Test that no flag, piped input or missing terminal updates an owned part, that a no at either question writes nothing, and that a part skipped once merges correctly later. | claude-agent/sonnet |

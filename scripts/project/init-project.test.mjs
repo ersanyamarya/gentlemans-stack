@@ -9,6 +9,7 @@ const script = join(dirname(fileURLToPath(import.meta.url)), "init-project.mjs")
 const COMING = /The app product is coming\. Use --product web\./u;
 const UNKNOWN_PRODUCT = /--product must be web or app, got "desktop"/u;
 const BAD_SLUG = /--slug must be kebab-case/u;
+const NEEDS_SLUG = /--files-only needs --slug/u;
 const PRODUCT_FLAG = /--product <p>/u;
 const HIDDEN_FLAGS = /--identity|--skip-mobile/u;
 const run = (...args) => spawnSync("node", [script, "--dry-run", "--yes", ...args], { encoding: "utf8" });
@@ -38,4 +39,11 @@ test("--help names --product, and neither the sign-in nor the removed Flutter fl
 
 	assert.match(stdout, PRODUCT_FLAG);
 	assert.doesNotMatch(stdout, HIDDEN_FLAGS);
+});
+
+test("--files-only refuses to take the slug from the folder name", () => {
+	const result = run("--files-only");
+
+	assert.equal(result.status, 1);
+	assert.match(result.stderr, NEEDS_SLUG);
 });
