@@ -6,7 +6,7 @@
  * The shared packages are installed from npm at the stack's version, under their own names (scripts/project/lib/packages.mjs).
  * Makes the web product, which signs in with Better Auth; the app product is not ready yet. The other sign-in method is removed
  * (scripts/project/lib/identity.mjs; `--identity firebase` keeps it for the stack's own checks). A web product gets its own
- * README, rules and docs from scripts/project/templates/, and records the run in gentlemans-stack.config.json. The copy publishes nothing to npm, so it loses the release workflow and tag check (scripts/project/lib/publishing.mjs). Renames the scope, slug, display name, bundle id and repo URLs, renames the two example apps (or drops them), installs,
+ * README, rules and docs from scripts/project/templates/ (`--workspace-name` renames workspaces, scripts/project/lib/workspace-name.mjs), and records the run in gentlemans-stack.config.json. The copy publishes nothing to npm, so it loses the release workflow and tag check (scripts/project/lib/publishing.mjs). Renames the scope, slug, display name, bundle id and repo URLs, renames the two example apps (or drops them), installs,
  * formats and runs `git init`. It prompts for anything not given as a flag. For standalone projects only: renaming the scope ends
  * `sync-from-stack` updates.
  *
@@ -30,6 +30,7 @@ import { productPlan } from "./lib/product.mjs";
 import { RELEASE_DEPENDENCIES, removeReleaseFlow } from "./lib/publishing.mjs";
 import { applyScripts, REMOVED_PATHS } from "./lib/scripts.mjs";
 import { dropUnusedDependencies } from "./lib/unused-dependencies.mjs";
+import { renameWorkspaces, WORKSPACE_NAMES } from "./lib/workspace-name.mjs";
 
 const HELP = {
 	description:
@@ -42,6 +43,7 @@ const HELP = {
 		{ description: "Display name (default: Title Case of the slug).", flag: "--name <n>" },
 		{ description: "Reverse-domain bundle id prefix, e.g. com.acme.", flag: "--org-id <id>" },
 		{ description: "GitHub owner/name, or 'none' to keep the stack's URLs.", flag: "--repo <o/n>" },
+		{ description: "What the product calls workspaces: workspace (default), team or space.", flag: "--workspace-name <w>" },
 		{ description: "Delete the todo example. The web app stays, with an empty first page.", flag: "--drop-example" },
 		{ description: "No pnpm install, pnpm fix or mobile rename; text and folder rename only.", flag: "--skip-install" },
 		{ description: "Also run pnpm typecheck at the end.", flag: "--verify" },
@@ -52,7 +54,7 @@ const HELP = {
 		{ description: "Project root (default: the folder this script lives in).", flag: "--root <dir>" },
 	],
 	usage:
-		"node scripts/project/init-project.mjs [--slug <s>] [--scope <s>] [--name <n>] [--org-id <id>] [--repo <o/n>] [--product <web|app>] [--yes]",
+		"node scripts/project/init-project.mjs [--slug <s>] [--scope <s>] [--name <n>] [--org-id <id>] [--repo <o/n>] [--product <web|app>] [--workspace-name <workspace|team|space>] [--yes]",
 };
 
 const args = process.argv.slice(2);
@@ -183,6 +185,13 @@ const orgId = await answer("--org-id", "Bundle id prefix", `com.${slug.replaceAl
 const repo = await answer("--repo", "GitHub owner/name ('none' to skip)", "none");
 // The product decides the sign-in. The flag is for the stack's checks of the other method, so it is never asked.
 const identity = flag("--identity") ?? DEFAULT_IDENTITY;
+// Optional: a run without a terminal keeps the default.
+const workspaceName =
+	flag("--workspace-name") ??
+	(rl
+		? (await rl.question(`What are workspaces called (${WORKSPACE_NAMES.join(", ")}) [${WORKSPACE_NAMES[0]}]: `)).trim() ||
+			WORKSPACE_NAMES[0]
+		: WORKSPACE_NAMES[0]);
 rl?.close();
 
 if (!KEBAB.test(scope)) {
@@ -196,6 +205,13 @@ if (repo !== "none" && !REPO.test(repo)) {
 }
 if (!IDENTITIES.includes(identity)) {
 	fail(`--identity must be ${IDENTITIES.join(" or ")}, got "${identity}".`);
+}
+if (!WORKSPACE_NAMES.includes(workspaceName)) {
+	fail(`--workspace-name must be ${WORKSPACE_NAMES.join(", ")}, got "${workspaceName}".`);
+}
+// The other sign-in's app is Flutter, which this does not rename.
+if (workspaceName !== WORKSPACE_NAMES[0] && identity !== DEFAULT_IDENTITY) {
+	fail(`--workspace-name needs ${DEFAULT_IDENTITY} sign-in.`);
 }
 if (scope === oldScope && !dropExample) {
 	fail(`The scope is already "${scope}"; nothing to rename.`);
@@ -578,6 +594,9 @@ const removeExampleDocs = () => {
 	);
 };
 
+const workspaceRename = (files, write) =>
+	renameWorkspaces({ dropExample, files, keep: [name, orgId, repo, scope, slug], name: workspaceName, root, write });
+
 const step = (message) => console.log(`\n==> ${message}`);
 const warnings = [];
 if (skipInstall && hasMobile && !dropExample) {
@@ -588,6 +607,20 @@ if (skipInstall && hasMobile && !dropExample) {
 
 if (dryRun) {
 	const { changed, docsRefs, exampleRefs, leftovers } = scan();
+	// On the files as they are now: the names before the rename, without what the run deletes.
+	const workspaces = workspaceRename(
+		eligible().filter(
+			(file) =>
+				!(
+					file.startsWith(`${DOCS_DIR}/`) ||
+					isRemovedForIdentity(file) ||
+					[...exampleDirs, ...REMOVED_PATHS, ...published.map((pkg) => pkg.dir)].some(
+						(path) => file === path || file.startsWith(`${path}/`)
+					)
+				)
+		),
+		false
+	);
 	console.log(
 		JSON.stringify(
 			{
@@ -603,6 +636,7 @@ if (dryRun) {
 				rules: Object.fromEntries(rules),
 				scripts: { remove: REMOVED_PATHS },
 				warnings,
+				workspaceName: { name: workspaceName, ...workspaces },
 			},
 			null,
 			2
@@ -710,6 +744,11 @@ if (webProduct) {
 	writeTemplates({ dropExample, root, templates, values: { name, scope, version, web: webName } });
 	linkDocsToSite({ files: eligible(), pages: sitePages, root });
 }
+if (workspaceName !== WORKSPACE_NAMES[0]) {
+	step(`Calling workspaces "${workspaceName}"`);
+}
+// After the templates, which speak of workspaces too.
+const workspaces = workspaceRename(eligible(), true);
 // MIT asks for the notice to stay with the stack's code. The name leaves `LICENSE` free for the project's own, and is set
 // after the rename, which would otherwise change it.
 if (existsSync(join(root, "LICENSE"))) {
@@ -721,7 +760,7 @@ if (repo === "none") {
 }
 // What a later run needs to do the same again, beside the names the shared scripts read.
 editText("gentlemans-stack.config.json", (text) => {
-	const answers = { dropExample, identity, name, orgId, repo, scope, slug };
+	const answers = { dropExample, identity, name, orgId, repo, scope, slug, workspaceName };
 	const config = { ...JSON.parse(text), answers, product, stackVersion: version };
 	return `${JSON.stringify(Object.fromEntries(Object.entries(config).sort(([a], [b]) => a.localeCompare(b))), null, 2)}\n`;
 });
@@ -772,6 +811,7 @@ console.log(
 			scripts: scriptChanges,
 			renamed: { count: renamed.length, sample: renamed.slice(0, 10) },
 			warnings,
+			workspaceName: { name: workspaceName, ...workspaces },
 		},
 		null,
 		2

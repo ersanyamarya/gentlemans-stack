@@ -28,10 +28,12 @@ the same script from the one-liner in `README.md`.
    - Sign-in: Better Auth (default) or Firebase. The project keeps one and the other is removed; it cannot be switched
      later. With Better Auth the project is a web product, without the Flutter app. `--identity firebase` is for the stack's own
      checks: the Flutter app is the web app there, so there is no `todo-ui`, passkeys or two-factor.
+   - Workspace name: `workspace` (default), `team` or `space`, what the product calls a group of members. It is renamed in
+     code, files, routes, collections and UI text, with Better Auth only, and cannot be changed later.
    - Never invent an org id or repo. Use `none` where the user has none.
 
 3. **Dry-run**
-   - Execute `node scripts/project/init-project.mjs --dry-run --slug <s> --scope <s> --name "<n>" --org-id <id> --repo <o/n> --identity <better-auth|firebase> [--drop-example]`.
+   - Execute `node scripts/project/init-project.mjs --dry-run --slug <s> --scope <s> --name "<n>" --org-id <id> --repo <o/n> --identity <better-auth|firebase> --workspace-name <workspace|team|space> [--drop-example]`.
    - Read `replacements` (hits per rule), `leftovers` and `warnings`. Show the rules and counts, then ask for a go-ahead.
 
 4. **Run it**

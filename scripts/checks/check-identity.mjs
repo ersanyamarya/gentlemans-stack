@@ -21,6 +21,7 @@ import { startLocalPackages } from "../lib/local-packages.mjs";
 import { IDENTITIES } from "../project/lib/identity.mjs";
 import { publishedPackages } from "../project/lib/packages.mjs";
 import { flutterReferences } from "../project/lib/product.mjs";
+import { WORKSPACE_NAMES, workspacesLeft } from "../project/lib/workspace-name.mjs";
 
 const HELP = {
 	description: "Generate a project for one identity in a temporary folder and check it.",
@@ -28,10 +29,11 @@ const HELP = {
 		{ description: "Show this help message.", flag: "--help, -h" },
 		{ description: "better-auth or firebase (required).", flag: "--identity <i>" },
 		{ description: "Generate without the todo example.", flag: "--drop-example" },
+		{ description: "Pass the name to init-project, and check that no workspace is left.", flag: "--workspace-name <w>" },
 		{ description: "Do not start MongoDB and Redis; they are already up.", flag: "--no-infra" },
 		{ description: "Keep the temporary folder, for looking into a failure.", flag: "--keep" },
 	],
-	usage: "node scripts/checks/check-identity.mjs --identity <better-auth|firebase> [--drop-example]",
+	usage: "node scripts/checks/check-identity.mjs --identity <better-auth|firebase> [--drop-example] [--workspace-name <w>]",
 };
 const args = process.argv.slice(2);
 if (isHelpRequested(args)) {
@@ -45,6 +47,11 @@ if (!(args.includes("--identity") && IDENTITIES.includes(identity))) {
 }
 const dropExample = args.includes("--drop-example");
 const firebase = identity === "firebase";
+const workspaceName = args.includes("--workspace-name") ? args[args.indexOf("--workspace-name") + 1] : WORKSPACE_NAMES[0];
+if (!WORKSPACE_NAMES.includes(workspaceName)) {
+	console.error(HELP.usage);
+	process.exit(1);
+}
 
 const stack = resolve(import.meta.dirname, "..", "..");
 const temporary = mkdtempSync(join(tmpdir(), "identity-"));
@@ -169,6 +176,20 @@ const noFlutter = () => {
 	results.push({ label: "no Flutter reference left", passed: found.length === 0 });
 };
 
+const noWorkspaces = () => {
+	const kept = execFileSync("git", ["ls-files", "-z", "--cached", "--others", "--exclude-standard"], {
+		cwd: project,
+		encoding: "utf8",
+	})
+		.split("\0")
+		.filter((file) => file && existsSync(join(project, file)) && lstatSync(join(project, file)).isFile());
+	const found = workspacesLeft({ files: kept, root: project });
+	for (const file of found) {
+		console.error(`Still says workspace: ${file}`);
+	}
+	results.push({ label: `workspaces are called ${workspaceName} everywhere`, passed: found.length === 0 });
+};
+
 const mobile = "acme-app-mobile";
 const initialised = run("init-project", "node", [
 	"scripts/project/init-project.mjs",
@@ -180,6 +201,8 @@ const initialised = run("init-project", "node", [
 	"--identity",
 	identity,
 	...(dropExample ? ["--drop-example"] : []),
+	"--workspace-name",
+	workspaceName,
 ]);
 const published = () => {
 	const left = publishedPackages(stack).filter(({ dir }) => existsSync(join(project, dir, "package.json")));
@@ -194,6 +217,9 @@ if (initialised) {
 	deadReferences();
 	if (!firebase) {
 		noFlutter();
+	}
+	if (workspaceName !== WORKSPACE_NAMES[0]) {
+		noWorkspaces();
 	}
 	run("verify", "pnpm", ["verify"]);
 	if (!firebase) {
@@ -216,7 +242,7 @@ if (initialised) {
 	}
 }
 
-console.log(`\n${identity}${dropExample ? " --drop-example" : ""}`);
+console.log(`\n${identity}${dropExample ? " --drop-example" : ""} --workspace-name ${workspaceName}`);
 for (const { label, passed } of results) {
 	console.log(`  ${passed ? "ok    " : "FAILED"} ${label}`);
 }

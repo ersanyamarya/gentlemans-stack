@@ -151,6 +151,7 @@ describe("a new web project", () => {
 				repo: "none",
 				scope: "acme-app",
 				slug: "acme-app",
+				workspaceName: "workspace",
 			},
 			dockerBuilder: "acme-app-multiarch",
 			orgId: "com.acme",

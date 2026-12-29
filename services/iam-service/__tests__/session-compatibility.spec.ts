@@ -120,16 +120,9 @@ describe("what a client and the database see", () => {
 		const session = await app.db.collection("session").findOne({ token: { $ne: STORED_SESSION.token } });
 
 		expect(created.status).toBeLessThan(300);
-		expect(names).toEqual([
-			"account",
-			"audit_events",
-			"rateLimit",
-			"session",
-			"user",
-			"verification",
-			"workspaceInvitations",
-			"workspaces",
-		]);
+		expect(names).toEqual(
+			["account", "audit_events", "rateLimit", "session", "user", "verification", "workspaceInvitations", "workspaces"].sort()
+		);
 		expect(session?._id).toBeInstanceOf(ObjectId);
 		expect(session?.userId).toBeInstanceOf(ObjectId);
 	});
