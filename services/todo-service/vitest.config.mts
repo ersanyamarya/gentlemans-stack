@@ -6,7 +6,7 @@ export default defineConfig(() => ({
 	test: {
 		coverage: {
 			enabled: true,
-			exclude: ["**/*.d.ts", "**/*.spec.*", "vite.config.mts", "src/main.ts", "src/lib/config/**"],
+			exclude: ["**/*.d.ts", "**/*.spec.*", "vite.config.mts", "src/main.ts", "src/migrate.ts", "src/lib/config/**"],
 			include: ["src/**/*.ts"],
 			provider: "v8" as const,
 			reporter: ["text-summary"],

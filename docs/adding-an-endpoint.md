@@ -45,5 +45,17 @@ A `create` or `update` must be safe to send twice, and an `update` must not over
 - The client sends an `Idempotency-Key` header, one random UUID per change, and the same one on a retry. After
   `version_outdated` it does not retry by itself: it reads the record again and tells the person.
 
+## Changing stored records
+
+A new required field, or a new form of an old one, needs a migration for the records already stored.
+
+1. Let the code accept both forms. The old version keeps running while the migration does, and so may the new one.
+2. Add a step at the end of the domain's list, as `domains/todo-domain/src/todo.migrations.ts` does, with a test. It must be safe to run
+   again: filter on the old form.
+3. One service runs the list in its `src/migrate.ts`. Before the deploy, run `pnpm nx run todo-service:migrate --dry-run`, then without
+   the flag.
+
+How the runner locks, records and continues is in the [mongodb-connector README](../connectors/mongodb-connector/README.md#migrations).
+
 The chain each handler runs behind is in [request lifecycle](request-lifecycle.md), and how its errors reach the client is
 in [errors](errors.md).

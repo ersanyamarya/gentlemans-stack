@@ -11,6 +11,11 @@
       "default": "./src/mongodb-connector.ts"
     },
     "./package.json": "./package.json",
+    "./migrations": {
+      "types": "./src/migrations.ts",
+      "import": "./src/migrations.ts",
+      "default": "./src/migrations.ts"
+    },
     "./record-version": {
       "types": "./src/record-version.ts",
       "import": "./src/record-version.ts",

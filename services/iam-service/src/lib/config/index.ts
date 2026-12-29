@@ -107,3 +107,16 @@ export const loadIamServiceConfig = (): IamServiceConfig => {
 		signIn: loadSignInConfig({ nodeEnv: envConfig.nodeEnv }),
 	};
 };
+
+/** What `migrate.ts` needs: a deploy step gets the database's settings, not everything the service needs to start. */
+export const loadMigrationConfig = () => {
+	// biome-ignore lint/correctness/noGlobalDirnameFilename: the CommonJS service locates package metadata relative to its bundle
+	const service = getPackageJsonContent(__dirname);
+	const envConfig = loadConfigFromEnv(configSchema.pick({ logLevel: true, mongoDbName: true, mongoUri: true, nodeEnv: true }));
+
+	return {
+		...envConfig,
+		isDevelopment: envConfig.nodeEnv === "development",
+		service: { name: service.name, version: service.version },
+	};
+};

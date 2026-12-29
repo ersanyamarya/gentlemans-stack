@@ -213,7 +213,7 @@ Found in a review of what a production SaaS needs beyond what the stack has. Mos
 
 ### Backend (not started)
 
-- **Data migrations and backups.** A versioned migration path beyond Mongoose index creation on boot, and a backup and restore guide.
+- **Backups.** A backup and restore guide.
 - **Billing** (optional add-on). Plans, subscriptions, usage limits and a Stripe webhook receiver.
 
 ### Background jobs follow-ups (not started)

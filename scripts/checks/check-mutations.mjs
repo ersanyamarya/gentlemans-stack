@@ -57,7 +57,15 @@ const wholePackages = () =>
 	new Map(
 		positionals.map((folder) => [
 			folder.replace(TRAILING_SLASHES, ""),
-			["src/**/*.ts", "!src/**/*.spec.ts", "!src/**/*.test.ts", "!src/**/*.d.ts", "!src/main.ts", "!src/lib/config/**"],
+			[
+				"src/**/*.ts",
+				"!src/**/*.spec.ts",
+				"!src/**/*.test.ts",
+				"!src/**/*.d.ts",
+				"!src/main.ts",
+				"!src/migrate.ts",
+				"!src/lib/config/**",
+			],
 		])
 	);
 

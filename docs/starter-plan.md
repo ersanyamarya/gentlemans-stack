@@ -318,13 +318,12 @@ this change later would leave a project that does not compile.
 database gives the same records. An invitation arrives in Mailpit and opens the right page. A dry run of the deploy prints a complete
 command for both services and the web app.
 
-**Ask first:** Is there a Google Cloud project to test a real deploy in? Proposed: yes, a small one, before the beta is announced;
-without it the website says the deploy was only dry-run.
+**Answered:** there is no real Google Cloud deploy. Deploy work is checked by dry run only, and the website says so (Phase 7).
 
 | Done | Task | Model |
 |---|---|---|
-| [ ] | Build the migration runner in `connectors/mongodb-connector`. Check first with Context7 whether `migrate-mongo` fits (ESM, TypeScript, several services on one database) and log the choice; proposed is a small own runner. It takes an ordered list, holds a lock that expires, records each finished step, continues after a crash, has a dry run, and runs as its own deploy step, never at service start. | claude-agent/opus |
-| [ ] | Add a `migrate` target to both services and to the `deployable-service` generator. The first real migration sets `version` to 0 on workspaces and todos that have none. The code keeps accepting a missing version. | claude-agent/sonnet |
+| [x] | Build the migration runner in `connectors/mongodb-connector`. Check first with Context7 whether `migrate-mongo` fits (ESM, TypeScript, several services on one database) and log the choice; proposed is a small own runner. It takes an ordered list, holds a lock that expires, records each finished step, continues after a crash, has a dry run, and runs as its own deploy step, never at service start. | claude-agent/opus |
+| [x] | Add a `migrate` target to both services and to the `deployable-service` generator. The first real migration sets `version` to 0 on workspaces and todos that have none. The code keeps accepting a missing version. | claude-agent/sonnet |
 | [ ] | Write `docs/backups.md`: how to back up, restore and rehearse a restore, with MongoDB's own tools. Run every command against the local database first, and include the replica set that Better Auth needs. | claude-agent/sonnet |
 | [ ] | Send workspace invitations by mail. Add a template to `apps/email-templates`, an invitation mail in `services/iam-service` that uses the existing queue, and the content in the service's `mails.ts`. The link to copy stays. The token never appears in a log. | claude-agent/sonnet |
 | [ ] | Add `services/iam-service/cloud-run.config.sh`, following the one in `services/todo-service`, with secrets by name only. Run migrations before the new version takes traffic. This reverses the "Not planned" entry in the roadmap. | claude-agent/sonnet |
@@ -349,7 +348,7 @@ The copied command matches what `init-project` accepts (a spec compares them). A
 | [ ] | [batch A] Replace "not published yet" in the package row with a line that says the shared code is on npm. Files: `apps/docs/src/routes/index.tsx` | freellmapi/auto:coder |
 | [ ] | [batch A] Write three pages from the template: choosing a product, using the packages in an existing project, and upgrading (packages, copied files, migrations). Register them. Files: `docs/choosing-a-product.md` (new), `docs/using-the-packages.md` (new), `docs/upgrading.md` (new), `docs/meta.json`, `docs/README.md`, `apps/docs/site-pages.json` | claude-agent/haiku |
 | [ ] | [batch A] Update the pages that describe `sync-from-stack` or downloading the source, including "Not a published package yet" in the README. Files: `README.md`, `docs/ci-cd.md`, `docs/brand.md`, `docs/stack-tooling.md` | claude-agent/haiku |
-| [ ] | State what is missing, on the homepage and in `docs/overview.md`: billing, notifications, file upload, and admin screens for the app product. | claude-agent/haiku |
+| [ ] | State what is missing, on the homepage and in `docs/overview.md`: billing, notifications, file upload, and admin screens for the app product. Say there too that the Cloud Run deploy was checked by dry run only, never on a real project. | claude-agent/haiku |
 | [ ] | Show both badges with copyable Markdown on the "using the packages" page: `powered-by` for a project built on the stack, `uses-tools` for one that uses some packages. New projects get `powered-by` in their README. | claude-agent/haiku |
 | [ ] | With `skill-architect`, write the public skill: it asks for the product, runs the init command, or adds packages to an existing project through `project-files` and the generators. It works in Claude Code, OpenCode and others, and installs nothing without asking. Check how each harness installs a skill from a repo before naming a command. | claude-agent/sonnet |
 | [ ] | Add the short prompt to the homepage with a copy button. It names the skill and gives the address of its text, so it works when the skill is not installed. | claude-agent/sonnet |
@@ -369,7 +368,7 @@ Do the publish steps in one sitting, and revert the homepage change if the relea
 | Done | Task | Model |
 |---|---|---|
 | [ ] | Rehearse the whole release against the local registry, including creating a project from it. | claude-agent/sonnet |
-| [ ] | Build the trial product outside the repo with the init tool and the generators: one own entity from model to screen, one invitation, one migration, and a deploy if a cloud project exists. Fix what goes wrong in the stack, with a test, and repeat from the start. | claude-agent/sonnet |
+| [ ] | Build the trial product outside the repo with the init tool and the generators: one own entity from model to screen, one invitation, one migration, and a dry run of the deploy. Fix what goes wrong in the stack, with a test, and repeat from the start. | claude-agent/sonnet |
 | [ ] | Set the version with `pnpm bump minor`, draft the changelogs with `release-prep`, and run the release plan with `--ref HEAD`. Mark this plan's finished phases in `docs/backlog.md`. | claude-agent/sonnet |
 | [ ] | With a yes for each: push, open the pull request with the output of `pnpm review:focus`, and merge when all required checks pass. | claude-agent/sonnet |
 | [ ] | With a yes, tag the merged commit and push the tag. There is no new package name, so no first publish. | claude-agent/sonnet |
@@ -664,3 +663,8 @@ first. The free pool is not allowed here.
 | 2026-12-29 | Phase 4: seen in a generated project: `apps/<web>/project.inlang` has no `.gitignore`, so paraglide's cache can be committed and then fails `pnpm check`. Not fixed. |
 | 2026-12-29 | Phase 5: "The write protocol" is decided. It confirms the 30 days in MongoDB, needs no change to `contract-kit`, and adds one to `idempotency`. In a throwaway run on a replica set, two parallel updates of a record without a version let exactly one through, with and without transactions. |
 | 2026-12-29 | Removed the `setup-project` skill: the public skill of Phase 7 and the homepage prompt replace it. Its steps (Firebase setup, leftovers after `--drop-example`) are in git at `5f22a8f`. |
+| 2026-12-29 | The user decided: no real Google Cloud deploy. Deploy work is checked by dry run only, and the Phase 7 website must say so. |
+| 2026-12-29 | Phase 6: a small runner of our own, not `migrate-mongo`. That one looks for a lock and then writes one, so two runs can both start; its lock is never renewed, and a second run fails instead of waiting; it loads step files from a folder, which a bundled service does not have. |
+| 2026-12-29 | Phase 6: a finished step is recorded, and an interrupted one runs again from its start, so every step must be safe to repeat. Steps are not wrapped in a transaction, which MongoDB ends after 60 seconds. |
+| 2026-12-29 | Phase 6: each service has its own list, lock and records (`scope`) in the shared database. The steps live in the domain that owns the collection; one service runs them. `migrate.ts` needs only the database's settings. |
+| 2026-12-29 | Phase 6: `migrate.js` is in the service's image. Running it before the new version takes traffic is the task of the Cloud Run row. |

@@ -68,9 +68,11 @@ The server side of the stack: the HTTP server, the contract layer, schemas, stor
 - Other options. PostgreSQL through Drizzle or Prisma (relational), the plain `mongodb` driver without an ODM (no
   schemas or models), MongoDB through Prisma.
 - Trade-off. Every service shares one `gentlemans-stack` database and one `MONGO_URI`, so a domain owns collections, not
-  a database. Better Auth uses transactions, so local Mongo runs as a single-node replica set. A versioned migration path
-  beyond index creation on boot, and a backup and restore guide, are not started.
-- Status. Built. Migrations and backups are in the roadmap.
+  a database. Better Auth uses transactions, so local Mongo runs as a single-node replica set. Stored records
+  change through migrations, a deploy step of each service with a small runner of our own
+  ([mongodb-connector](../connectors/mongodb-connector/README.md#migrations)): `migrate-mongo` looks for a lock and then writes one, so two
+  runs can both start, and it loads step files from a folder, which a bundled service does not have. A backup guide is not started.
+- Status. Built. Backups are in the roadmap.
 
 ### Redis
 

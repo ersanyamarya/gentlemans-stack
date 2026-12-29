@@ -226,6 +226,15 @@ Add these values to the repository root `.env`.
 
 Tests run against an in-memory MongoDB.
 
+## Migrations
+
+Changes to stored records are in `domains/workspace-domain/src/workspace.migrations.ts`. `src/migrate.ts` runs them as a deploy step
+of its own, before a version that needs them takes traffic; the service never does. It needs only `MONGO_URI` and, when set,
+`MONGO_DB_NAME`.
+
+- Run `pnpm nx run iam-service:migrate`, first with `--dry-run`, which only lists what would run. `pnpm nx migrate` is Nx's own command.
+- In the image, start Node with `migrate.js` instead of `main.js`.
+
 ## Commands
 
 ```bash
@@ -235,6 +244,7 @@ pnpm nx run iam-service:serve              # run locally
 pnpm nx run iam-service:build              # create the deployable bundle
 pnpm nx run iam-service:prune              # create the deployment manifest and workspace modules
 pnpm nx run iam-service:sync-deploy-deps   # check the bundle dependencies against the deploy manifest
+pnpm nx run iam-service:migrate            # change stored records before a deploy (--dry-run: only list)
 pnpm nx run iam-service:docker:build       # build the container image
 pnpm nx run iam-service:docker:run         # run the container image
 ```

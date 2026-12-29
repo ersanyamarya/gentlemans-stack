@@ -7,7 +7,7 @@ const HUNK = /^@@ -\S+ \+(?<start>\d+)(?:,(?<count>\d+))? @@/u;
 const TARGET = /^\+\+\+ b\/(?<file>.+?)\t?$/u;
 const SOURCE = /^(?<root>(?:connectors|domains|libs|models|services)\/[^/]+|platforms\/[^/]+\/[^/]+)\/(?<path>src\/.+\.ts)$/u;
 // Composition roots and environment mapping are checked by the e2e run, not by unit tests; the coverage settings skip them too.
-const SKIPPED = /\.(?:spec|test|d)\.ts$|^src\/main\.ts$|^src\/lib\/config\//u;
+const SKIPPED = /\.(?:spec|test|d)\.ts$|^src\/(?:main|migrate)\.ts$|^src\/lib\/config\//u;
 
 /** The lines a `git diff --unified=0` adds or changes, as `[{ end, file, start }]`. Pure deletions have no lines left to mutate. */
 export const parseChangedLines = (diff) => {

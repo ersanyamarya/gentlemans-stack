@@ -295,6 +295,23 @@ const checkWrites = async (url) => {
 	assert.equal(refused.body.data?.cause, "version_outdated", JSON.stringify(refused.body));
 };
 
+/** The built migration step runs with the database's settings alone, finds nothing to do, and refuses a mistyped option. */
+const checkMigrate = ({ cwd, name, uri }) => {
+	const migrate = (...args) =>
+		spawnSync(process.execPath, ["dist/migrate.js", ...args], {
+			cwd,
+			encoding: "utf8",
+			env: { MONGO_URI: uri, NODE_ENV: "production", PATH: process.env.PATH },
+		});
+	for (const args of [["--dry-run"], []]) {
+		const { status, stderr, stdout } = migrate(...args);
+		assert.equal(status, 0, `${stdout}${stderr}`);
+		assert.ok(stdout.includes("No migrations to run"), `${stdout}${stderr}`);
+	}
+	assert.equal(migrate("--dryrun").status, 1, "a mistyped option was accepted");
+	console.log(`ok: ${name} runs its migration step`);
+};
+
 /** Start each built service with a local MongoDB only, and ask for its health route. */
 const startServices = async (workspace) => {
 	const { MongoMemoryReplSet } = createRequire(join(workspace, "domains/invoice-domain/package.json"))("mongodb-memory-server");
@@ -307,6 +324,9 @@ const startServices = async (workspace) => {
 			const port = await freePort();
 			const cwd = join(workspace, "services", name);
 			const output = [];
+			if (usesMongo) {
+				checkMigrate({ cwd, name, uri: mongo.getUri() });
+			}
 			const child = spawn(process.execPath, [...(otel ? ["--require", "./dist/instrument.js"] : []), "dist/main.js"], {
 				cwd,
 				env: {

@@ -202,6 +202,7 @@ const NOT_IN_API = [
 	`${SERVICE}/src/lib/create-app.ts`,
 	`${SERVICE}/src/lib/config/index.ts`,
 	`${SERVICE}/src/main.ts`,
+	`${SERVICE}/src/migrate.ts`,
 	`${SERVICE}/README.md`,
 	"LOCAL_INFRA/redis/acl.d/10-todo-service.acl",
 ];
@@ -376,12 +377,18 @@ const apiManifest = (content) => {
 	manifest.dependencies = Object.fromEntries(
 		Object.entries(manifest.dependencies).filter(([name]) => API_DEPENDENCIES.includes(name))
 	);
+	// It has no database, so nothing to migrate either.
+	const { build, migrate: _migrate, ...targets } = manifest.nx.targets;
+	const entries = build.options.additionalEntryPoints.filter((entry) => !entry.endsWith("/migrate.ts"));
+	manifest.nx.targets = { build: { ...build, options: { ...build.options, additionalEntryPoints: entries } }, ...targets };
 	return `${JSON.stringify(manifest, null, 2)}\n`;
 };
 
 const bareEdits = [
 	text(`${SERVICE}/package.json`, '"@gentlemans-stack/todo-domain"', apiManifest),
 	text(`${SERVICE}/Dockerfile`, "evlog and better-auth list web frameworks", "evlog lists web frameworks"),
+	line(`${SERVICE}/Dockerfile`, "COPY --from=dependencies --chown=node:node /app/migrate.js"),
+	text(`${SERVICE}/vitest.config.mts`, '"src/migrate.ts", ', ""),
 	lines(`${SERVICE}/cloud-run.config.sh`, /^\t"(?:TODO_SERVICE_IAM_URL|TODO_SERVICE_REDIS_URI|MONGO_URI)=.*\n/gmu),
 	...EXAMPLE_REFERENCES,
 	...["@gentlemans-stack/todo-contracts", "@orpc/client", "@orpc/contract", "@orpc/tanstack-query"].map((name) =>

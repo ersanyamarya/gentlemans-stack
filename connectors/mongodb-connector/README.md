@@ -29,6 +29,7 @@ await mongo.disconnect();
 This package owns only the MongoDB/Mongoose dependency set.
 
 - `createMongoDBConnector` (config: `MongoDBConfig`): owns the MongoDB connection lifecycle.
+- `./migrations`: `runMigrations`, `migrateDatabase`; types `Migration`, `MigrationContext`, `MigrationDb`, `MigrationResult`, `RunMigrationsParams`.
 - `./record-version`: `matchVersion(version)`, the filter part for an edit made on one version of a record.
 - `./transaction`: `createRunInTransaction` (type `RunInTransaction`).
 - `./mongo-rate-limit-provider`: `createMongoRateLimitProvider` (config: `MongoRateLimitProviderConfig`), `ensureRateLimitIndexes`, `getRateLimitModel`; types `RateLimitDocument`, `RateLimitMongooseModel`.
@@ -45,6 +46,20 @@ removes old windows. Call `ensureRateLimitIndexes(connection)` at startup so the
 one `session.withTransaction`: pass `dbSession` to every write that must commit or roll back together. `work` can run again on a
 transient error, so write only through `dbSession`. Transactions need a replica set; on a standalone database it throws an error
 saying so and writes nothing. Tests use `MongoMemoryReplSet`. Local infra (`LOCAL_INFRA`) runs MongoDB as a single-node replica set, so transactions work from the host too.
+
+### Migrations
+
+`migrateDatabase({ databaseName, dryRun, logger, migrations, scope, uri })` (`@gentlemans-stack/mongodb-connector/migrations`) connects,
+runs the steps of `migrations` that the database has no record of, in the list's order, and disconnects. `runMigrations` does the same on
+an open connection. Call it from a deploy step of its own, before the new version takes traffic, never when a service starts.
+
+- A step is `{ id, up({ db, signal }) }`. Add new ones at the end; never change or remove one that has run.
+- **A step must be safe to run again.** Each finished step is recorded in the collection `migrations`; after a crash or a failure, the next
+  run repeats the unfinished step from its start. The old version of the service still runs meanwhile, so it must cope with both forms.
+- One run at a time per `scope` (the service's name), through a lock in `migration_locks`. A second run waits up to `waitMs` (10 minutes),
+  then finds the work done. A live run renews the lock; a crashed one holds it for up to `lockTtlMs` (one minute).
+- `signal` aborts when the lock is lost. A step that works in batches calls `signal.throwIfAborted()` between them.
+- `dryRun: true` returns the open steps as `pending` and writes nothing. There is no way back down: undo a step with a new one.
 
 ## Contributor commands
 

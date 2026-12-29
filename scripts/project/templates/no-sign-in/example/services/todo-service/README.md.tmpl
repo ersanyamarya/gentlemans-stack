@@ -14,7 +14,7 @@ starts and works without Redis: it skips the cache and the limit and logs a warn
 ## API
 
 - `createTodoServiceApp`: builds the service app; type `TodoServiceDomains`.
-- `loadTodoServiceConfig`: reads its config.
+- `loadTodoServiceConfig`: reads its config; `loadMigrationConfig`: the part `src/migrate.ts` needs.
 - `serviceOpenApiSchemas`: schemas merged into the OpenAPI document.
 
 ## Extend this example
@@ -36,6 +36,15 @@ Add these values to the repository root `.env`.
 - `TODO_SERVICE_TRUSTED_ORIGINS`: comma-separated exact origins of the web app, no wildcards; defaults to `http://localhost:4200`.
 - `LOG_LEVEL` and `NODE_ENV`: shared logging/runtime configuration.
 
+## Migrations
+
+Changes to stored records are in `domains/todo-domain/src/todo.migrations.ts`. `src/migrate.ts` runs them as a deploy step
+of its own, before a version that needs them takes traffic; the service never does. It needs only `MONGO_URI` and, when set,
+`MONGO_DB_NAME`.
+
+- Run `pnpm nx run todo-service:migrate`, first with `--dry-run`, which only lists what would run. `pnpm nx migrate` is Nx's own command.
+- In the image, start Node with `migrate.js` instead of `main.js`.
+
 ## Commands
 
 ```bash
@@ -43,6 +52,7 @@ pnpm nx run todo-service:typecheck          # type-check the service and its dep
 pnpm nx run todo-service:test               # run the service tests
 pnpm nx run todo-service:serve              # run locally
 pnpm nx run todo-service:build              # create the deployable bundle
+pnpm nx run todo-service:migrate            # change stored records before a deploy (--dry-run: only list)
 pnpm nx run todo-service:docker:build       # build the container image
 pnpm nx run todo-service:docker:run         # run the container image
 ```

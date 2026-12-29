@@ -77,7 +77,8 @@
         "executor": "@nx/esbuild:esbuild",
         "options": {
           "additionalEntryPoints": [
-            "services/iam-service/src/instrument.ts"
+            "services/iam-service/src/instrument.ts",
+            "services/iam-service/src/migrate.ts"
           ],
           "assets": [
             "services/iam-service/pnpm-workspace.yaml"
@@ -129,6 +130,12 @@
         "options": {
           "cwd": "services/iam-service"
         }
+      },
+      "migrate": {
+        "command": "node services/iam-service/dist/migrate.js",
+        "dependsOn": [
+          "build"
+        ]
       },
       "prune": {
         "dependsOn": [

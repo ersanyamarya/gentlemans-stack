@@ -4,6 +4,12 @@ All notable changes to `@gentlemans-stack/scripts` are listed here, newest first
 [Keep a Changelog](https://keepachangelog.com/en/1.0.0/). A release publishes this package only when it has an entry for
 the release version.
 
+## Unreleased
+
+### Changed
+
+- `check-mutations` leaves out `src/migrate.ts`, an entry point like `src/main.ts`.
+
 ## 1.4.0 (2026-12-29)
 
 ### Added

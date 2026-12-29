@@ -164,6 +164,26 @@ describe("deployableServiceGenerator", () => {
 		assert.ok(tree.read("services/notifications-api/pnpm-workspace.yaml", "utf8").includes("protobufjs: true"));
 	});
 
+	it("gives a service with a database its own migration step, and one without none", async () => {
+		const tree = await generateService();
+		const root = "services/notifications-api";
+		const { migrate } = readJson(tree, `${root}/package.json`).nx.targets;
+
+		assert.deepEqual(migrate, { command: `node ${root}/dist/migrate.js`, dependsOn: ["build"] });
+		assert.ok(tree.read(`${root}/src/migrate.ts`, "utf8").includes("scope: 'notifications-api'"));
+		assert.ok(tree.read(`${root}/src/lib/config/index.ts`, "utf8").includes("export const loadMigrationConfig"));
+		assert.ok(tree.read(`${root}/Dockerfile`, "utf8").includes("/app/migrate.js ./migrate.js"));
+		assert.ok(tree.read(`${root}/vitest.config.mts`, "utf8").includes("src/migrate.ts"));
+		assert.ok(tree.read(`${root}/README.md`, "utf8").includes("pnpm nx run notifications-api:migrate"));
+		assert.ok(!tree.read(`${root}/src/main.ts`, "utf8").includes("igrat"));
+
+		const plain = await generateService({ database: "none" });
+		assert.ok(!plain.exists(`${root}/src/migrate.ts`));
+		for (const path of ["package.json", "Dockerfile", "vitest.config.mts", "README.md", "src/lib/config/index.ts"]) {
+			assert.ok(!plain.read(`${root}/${path}`, "utf8").includes("igrat"), path);
+		}
+	});
+
 	it("instruments the service with OpenTelemetry by default", async () => {
 		const tree = await generateService({ deploy: "cloud-run", platform: "gcp" });
 		const root = "services/notifications-api";
@@ -173,7 +193,7 @@ describe("deployableServiceGenerator", () => {
 		const dockerfile = tree.read(`${root}/Dockerfile`, "utf8");
 
 		assert.match(tree.read(`${root}/src/instrument.ts`, "utf8"), RUN_INSTRUMENTATION);
-		assert.deepEqual(build.options.additionalEntryPoints, [`${root}/src/instrument.ts`]);
+		assert.deepEqual(build.options.additionalEntryPoints, [`${root}/src/instrument.ts`, `${root}/src/migrate.ts`]);
 		assert.deepEqual(serve.options.runtimeArgs, ["--require", "./{projectRoot}/dist/instrument.js"]);
 		assert.equal(packageJson.dependencies["@gentlemans-stack/observability"], "workspace:*");
 		for (const name of ["@opentelemetry/api", "@opentelemetry/sdk-node", "@opentelemetry/instrumentation-http", "@orpc/otel"]) {
@@ -196,7 +216,7 @@ describe("deployableServiceGenerator", () => {
 		const dockerfile = tree.read(`${root}/Dockerfile`, "utf8");
 
 		assert.ok(!tree.exists(`${root}/src/instrument.ts`));
-		assert.equal(packageJson.nx.targets.build.options.additionalEntryPoints, undefined);
+		assert.deepEqual(packageJson.nx.targets.build.options.additionalEntryPoints, [`${root}/src/migrate.ts`]);
 		assert.equal(packageJson.nx.targets.serve.options.runtimeArgs, undefined);
 		assert.equal(packageJson.dependencies["@gentlemans-stack/observability"], undefined);
 		assert.equal(packageJson.dependencies["@opentelemetry/sdk-node"], undefined);

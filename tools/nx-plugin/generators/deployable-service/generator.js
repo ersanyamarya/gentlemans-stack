@@ -105,7 +105,7 @@ const getReadmeLinks = (tree) => ({
 	todoServiceNote: tree.exists("services/todo-service/package.json") ? " (see `services/todo-service`)" : "",
 });
 
-const getTargets = (commands, projectName, projectRoot, usesCloudRun, usesOtel) => ({
+const getTargets = ({ commands, extraEntryPoints, projectName, projectRoot, usesCloudRun, usesMongoDb, usesOtel }) => ({
 	build: {
 		configurations: {
 			development: {},
@@ -114,8 +114,7 @@ const getTargets = (commands, projectName, projectRoot, usesCloudRun, usesOtel) 
 		defaultConfiguration: "production",
 		executor: "@nx/esbuild:esbuild",
 		options: {
-			// Second entry (`dist/instrument.js`), loaded with `--require` before any app code so the instrumentations can patch.
-			...(usesOtel ? { additionalEntryPoints: [`${projectRoot}/src/instrument.ts`] } : {}),
+			...(extraEntryPoints.length > 0 ? { additionalEntryPoints: extraEntryPoints } : {}),
 			assets: [`${projectRoot}/pnpm-workspace.yaml`],
 			bundle: true,
 			esbuildOptions: { outExtension: { ".js": ".js" }, sourcemap: true },
@@ -148,6 +147,7 @@ const getTargets = (commands, projectName, projectRoot, usesCloudRun, usesOtel) 
 		command: commands.dockerRun,
 		options: { cwd: projectRoot },
 	},
+	...(usesMongoDb ? { migrate: { command: `node ${projectRoot}/dist/migrate.js`, dependsOn: ["build"] } } : {}),
 	prune: { dependsOn: ["prune-lockfile", "copy-workspace-modules"], executor: "nx:noop" },
 	"prune-lockfile": {
 		cache: true,
@@ -245,6 +245,21 @@ const getTypeScriptReferences = (tree, stackPackages, { contracts, domains }) =>
 	];
 };
 
+const MIGRATION_CONFIG = `
+/** What \`migrate.ts\` needs: a deploy step gets the database's settings, not everything the service needs to start. */
+export const loadMigrationConfig = () => {
+	// biome-ignore lint/correctness/noGlobalDirnameFilename: the CommonJS service locates package metadata relative to its bundle
+	const service = getPackageJsonContent(__dirname);
+	const envConfig = loadConfigFromEnv(configSchema.pick({ logLevel: true, mongoDbName: true, mongoUri: true, nodeEnv: true }));
+
+	return {
+		...envConfig,
+		isDevelopment: envConfig.nodeEnv === "development",
+		service: { name: service.name, version: service.version },
+	};
+};
+`;
+
 const createConfig = ({
 	className,
 	databaseName,
@@ -280,7 +295,7 @@ export const load${className}Config = (): ${className}Config => {
 		service: { name: service.name, version: service.version },
 	};
 };
-`;
+${usesMongoDb ? MIGRATION_CONFIG : ""}`;
 
 /** What a service with a database adds to `create-app.ts` to replay a repeated `create` or `update`. */
 const getIdempotencyCode = (usesMongoDb, ignore) =>
@@ -522,6 +537,42 @@ ${usesMongoDb ? `start${className}()` : `Promise.resolve().then(start${className
 `;
 };
 
+const createMigrate = (projectName) => `import { parseArgs } from "node:util";
+import { type Migration, migrateDatabase } from "@gentlemans-stack/mongodb-connector/migrations";
+import { initLogger, log as topLogger } from "evlog";
+import { loadMigrationConfig } from "./lib/config";
+
+// The changes to stored records, oldest first. Add new ones at the end; never change or remove one that has run. Each must be
+// safe to run again: a crash repeats the step it interrupted.
+const migrations: Migration[] = [];
+
+// Its own deploy step (\`dist/migrate.js\`), run before the new version takes traffic. The service never runs it.
+const migrate = async () => {
+	// Strict: a mistyped \`--dry-run\` fails instead of changing data.
+	const { values } = parseArgs({ options: { "dry-run": { default: false, type: "boolean" } } });
+	const config = loadMigrationConfig();
+	initLogger({
+		env: { service: config.service.name, version: config.service.version },
+		minLevel: config.logLevel,
+		pretty: config.isDevelopment,
+	});
+	await migrateDatabase({
+		databaseName: config.mongoDbName,
+		dryRun: values["dry-run"],
+		logger: topLogger,
+		migrations,
+		// Names this list's lock and records in the database: never change it.
+		scope: "${projectName}",
+		uri: config.mongoUri,
+	});
+};
+
+migrate().catch((error: unknown) => {
+	topLogger.error({ error: error instanceof Error ? error.message : String(error), message: "${projectName} migration failed." });
+	process.exitCode = 1;
+});
+`;
+
 const createCloudRunConfig = ({
 	cloudRunDocs,
 	envPrefix,
@@ -728,7 +779,11 @@ ${usesIam ? `4. Callers sign in at IAM and reach this service with the same sess
 - \`pnpm nx test ${projectName}\` — run service tests.
 - \`pnpm nx typecheck ${projectName}\` — type-check the service and dependencies.
 - \`pnpm nx build ${projectName}\` — create the deployable bundle.
-- \`pnpm nx prune ${projectName}\` — create the deployment manifest and workspace modules.
+${
+	usesMongoDb
+		? `- \`pnpm nx run ${projectName}:migrate\` — run the migrations in \`src/migrate.ts\` that the database has no record of, before you deploy a version that needs them; \`--dry-run\` only lists them. In the image, start Node with \`migrate.js\`. (\`pnpm nx migrate\` is Nx's own command.)\n`
+		: ""
+}- \`pnpm nx prune ${projectName}\` — create the deployment manifest and workspace modules.
 - \`pnpm nx docker:build ${projectName}\` — build the container image.${
 		usesCloudRun
 			? `
@@ -787,6 +842,9 @@ async function deployableServiceGenerator(tree, options) {
 	});
 
 	const commands = getScriptCommands(tree, projectName);
+	// Built beside main.js: instrument.js is loaded with `--require` before any app code, and migrate.js is its own deploy step.
+	const extraEntries = [usesOtel && "instrument", usesMongoDb && "migrate"].filter(Boolean);
+	const extraEntryPoints = extraEntries.map((entry) => `${projectRoot}/src/${entry}.ts`);
 	const stackPackages = getStackPackages(usesMongoDb, usesAuthFirebase, usesIam, usesOtel);
 	const hasCloudRunScripts = tree.exists(CLOUD_RUN_SCRIPT);
 	const { cloudRunDocs, observabilityDocs, todoServiceNote } = getReadmeLinks(tree);
@@ -796,7 +854,10 @@ async function deployableServiceGenerator(tree, options) {
 		dependencies: getDependencies(tree, stackPackages, { contracts, domains, usesMongoDb, usesOtel }),
 		devDependencies: { ...packageJson.devDependencies, vitest: "catalog:" },
 		name: `${scope}/${projectName}`,
-		nx: { name: projectName, targets: getTargets(commands, projectName, projectRoot, usesCloudRun, usesOtel) },
+		nx: {
+			name: projectName,
+			targets: getTargets({ commands, extraEntryPoints, projectName, projectRoot, usesCloudRun, usesMongoDb, usesOtel }),
+		},
 	}));
 	updateJson(tree, `${projectRoot}/tsconfig.app.json`, (tsConfig) => ({
 		...tsConfig,
@@ -816,12 +877,18 @@ async function deployableServiceGenerator(tree, options) {
 	if (usesOtel) {
 		tree.write(`${projectRoot}/src/instrument.ts`, createInstrument(projectName));
 	}
+	if (usesMongoDb) {
+		tree.write(`${projectRoot}/src/migrate.ts`, createMigrate(projectName));
+	}
 	tree.write(`${projectRoot}/src/main.ts`, createMain({ className, domains, projectName, usesIam, usesMongoDb, usesOtel }));
 	tree.write(
 		`${projectRoot}/__tests__/app.spec.ts`,
 		createAppSpec({ className, domains, examples, projectName, usesIam, usesMongoDb })
 	);
-	tree.write(`${projectRoot}/vitest.config.mts`, createVitestConfig(projectName, usesOtel ? '"src/instrument.ts", ' : ""));
+	tree.write(
+		`${projectRoot}/vitest.config.mts`,
+		createVitestConfig(projectName, extraEntries.map((entry) => `"src/${entry}.ts", `).join(""))
+	);
 	writeJson(
 		tree,
 		`${projectRoot}/tsconfig.spec.json`,
@@ -873,7 +940,7 @@ async function deployableServiceGenerator(tree, options) {
 			"",
 			"COPY --from=dependencies --chown=node:node /app/node_modules ./node_modules",
 			"COPY --from=dependencies --chown=node:node /app/main.js ./main.js",
-			...(usesOtel ? ["COPY --from=dependencies --chown=node:node /app/instrument.js ./instrument.js"] : []),
+			...extraEntries.map((entry) => `COPY --from=dependencies --chown=node:node /app/${entry}.js ./${entry}.js`),
 			"COPY --from=dependencies --chown=node:node /app/package.json ./package.json",
 			"",
 			"USER node",

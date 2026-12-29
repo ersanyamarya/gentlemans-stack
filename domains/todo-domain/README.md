@@ -6,11 +6,13 @@ Mongoose persistence boundary for todo.
 
 - `createTodoDomainRepository`: the todo repository (create, read, update, delete).
 - `getTodoModel`: the Mongoose model for todos.
+- `todoMigrations`: the changes to stored todos, which `todo-service` runs with its `migrate` target.
 - Types: `TodoDomainRepository`, `TodoDocument`, `TodoMongooseModel`, `TodoPersistence`.
 
 | File | Exports |
 | --- | --- |
 | todo.schema.ts | getTodoModel(connection), TodoDocument, TodoMongooseModel |
+| todo.migrations.ts | todoMigrations |
 | todo.repository.ts | createTodoDomainRepository(connection, logger), TodoDomainRepository, Todo |
 
 The persistence type derives `done`, `ownerId`, `title` and `workspaceId` from the portable `Todo` model, replacing its serialized ID/date representation with Mongoose's `_id` and native timestamps. The Mongoose schema supplies persistence rules such as `title` being required and `done` defaulting to `false`. Model initialization is idempotent and reuses `connection.models.Todo` when already registered.

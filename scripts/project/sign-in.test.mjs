@@ -80,6 +80,16 @@ for (const [name, dropExample] of [
 			assert.deepEqual(signInReferences({ files: kept.filter((file) => !rewritten.has(file)), root }), []);
 		});
 
+		it("keeps the migration step only in a service with a database", () => {
+			const { build, migrate } = JSON.parse(read(root, `services/${service}/package.json`)).nx.targets;
+			const kept = !dropExample;
+			assert.equal(existsSync(join(root, "services", service, "src/migrate.ts")), kept);
+			assert.equal(migrate !== undefined, kept);
+			assert.equal(build.options.additionalEntryPoints.includes(`services/${service}/src/migrate.ts`), kept);
+			assert.equal(read(root, `services/${service}/Dockerfile`).includes("migrate"), kept);
+			assert.equal(read(root, `services/${service}/vitest.config.mts`).includes("migrate"), kept);
+		});
+
 		it("keeps one service and every other service of the compose file", () => {
 			assert.ok(existsSync(join(root, "services", service)));
 			assert.ok(!existsSync(join(root, "services/iam-service")));

@@ -6,6 +6,11 @@ the release version.
 
 ## Unreleased
 
+### Added
+
+- `deployable-service` with a database writes `src/migrate.ts` and a `migrate` target, a deploy step that runs the service's migrations.
+  Existing services are not touched.
+
 ### Changed
 
 - The `contract` and `domain` generators write a working example with `create`, `get` and `update` of a record with a

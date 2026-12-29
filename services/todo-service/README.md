@@ -4,7 +4,7 @@ Hono/oRPC service implementing `todoContract` against `todo-domain`. It is the b
 
 ## API
 
-- `createTodoServiceApp`: builds the service app; `loadTodoServiceConfig`: reads its config.
+- `createTodoServiceApp`: builds the service app; `loadTodoServiceConfig`: reads its config; `loadMigrationConfig`: the part `src/migrate.ts` needs.
 - `createClientIpRateLimitMiddleware`: rate limiting per client IP (last `x-forwarded-for` entry).
 - `serviceOpenApiSchemas`: schemas merged into the OpenAPI document; type `TodoServiceDomains`.
 
@@ -47,6 +47,15 @@ Add these values to the repository root `.env`.
 - `TODO_SERVICE_TRUSTED_ORIGINS`: comma-separated exact todo-ui origins allowed to call with cookies, no wildcards; defaults to `http://localhost:4200`.
 - `LOG_LEVEL` and `NODE_ENV`: shared logging/runtime configuration.
 
+## Migrations
+
+Changes to stored records are in `domains/todo-domain/src/todo.migrations.ts`. `src/migrate.ts` runs them as a deploy step
+of its own, before a version that needs them takes traffic; the service never does. It needs only `MONGO_URI` and, when set,
+`MONGO_DB_NAME`.
+
+- Run `pnpm nx run todo-service:migrate`, first with `--dry-run`, which only lists what would run. `pnpm nx migrate` is Nx's own command.
+- In the image, start Node with `migrate.js` instead of `main.js`.
+
 ## Commands
 
 ```bash
@@ -56,6 +65,7 @@ pnpm nx run todo-service:serve              # run locally
 pnpm nx run todo-service:build              # create the deployable bundle
 pnpm nx run todo-service:prune              # create the deployment manifest and workspace modules
 pnpm nx run todo-service:sync-deploy-deps   # check the bundle dependencies against the deploy manifest
+pnpm nx run todo-service:migrate            # change stored records before a deploy (--dry-run: only list)
 pnpm nx run todo-service:docker:build       # build the container image
 pnpm nx run todo-service:docker:run         # run the container image
 ```

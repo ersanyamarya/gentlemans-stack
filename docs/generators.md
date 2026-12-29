@@ -102,7 +102,7 @@ neither versions nor keys.
 | --- | --- | --- |
 | `--auth=dev\|iam` | `dev` | `dev` is the placeholder `createDevAuthProvider`. `iam` resolves callers through IAM with `createIamSessionAuthProvider` and adds `<PREFIX>_IAM_URL`, `_IAM_TIMEOUT_MS` and `_IAM_SESSION_CACHE_TTL_MS`. |
 | `--observability=otel\|none` | `otel` | Adds the dependency, `src/instrument.ts`, the build entry and `serve` flag, the Dockerfile `--require`, the log drain and the span middleware. |
-| `--database=mongodb\|none` | `mongodb` | MongoDB connector, health check and config wiring. |
+| `--database=mongodb\|none` | `mongodb` | MongoDB connector, health check and config wiring, and `src/migrate.ts` with a `migrate` target for changes to stored records. |
 | `--platform=gcp\|none` | `none` | Adds `@gentlemans-stack/auth-firebase`: from the workspace when `platforms/gcp/auth-firebase` exists, from npm outside the stack. In a stack workspace without that folder (`init-project` deletes it for Better Auth projects) only the other gcp wiring applies. |
 | `--deploy=cloud-run\|none` | `none` | Needs `--platform=gcp`. Writes `services/<x>/cloud-run.config.sh` and a `deploy` target that runs `platforms/gcp/cloud-run/deploy-cloud-run.sh`, or the `deploy-cloud-run` bin outside the stack. |
 

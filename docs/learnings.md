@@ -12,6 +12,10 @@ one approach beat another go to trail (`trail note`, saved in `.trail/learnings/
 New entries go at the top. Keep each one short: what was learned, and why it matters. Delete an entry once the code or
 another doc states it or it stops being true.
 
+## 2026-12-29 — `pnpm nx migrate <service>` is not the service's target
+
+`migrate` is a command of Nx itself, so the short form starts an Nx package update. Write `pnpm nx run todo-service:migrate`.
+
 ## 2026-12-29 — `nx release publish --projects` needs independent projects
 
 Nx treats a release group as fixed by default and rejects a partial `--projects` list ("Cannot filter to a subset of projects

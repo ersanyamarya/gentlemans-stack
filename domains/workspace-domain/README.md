@@ -9,6 +9,7 @@ collections in one transaction).
 | --- | --- |
 | workspace.schema.ts | getWorkspaceModel(connection), WorkspaceDocument, WorkspaceMongooseModel |
 | audit-hook.ts | MemberAuditHook |
+| workspace.migrations.ts | workspaceMigrations, the changes to stored workspaces, which `iam-service` runs with its `migrate` target |
 | workspace.repository.ts | createWorkspaceDomainRepository(connection, logger), WorkspaceDomainRepository |
 | invitation.schema.ts | getInvitationModel(connection), InvitationDocument, InvitationMongooseModel |
 | invitation.repository.ts | createInvitationDomainRepository(connection, logger), InvitationDomainRepository, AcceptInvitationResult |

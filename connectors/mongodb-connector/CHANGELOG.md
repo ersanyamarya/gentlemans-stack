@@ -8,6 +8,8 @@ the release version.
 
 ### Added
 
+- `./migrations`: `runMigrations` and `migrateDatabase` run an ordered list of changes to stored records, each recorded when done, behind
+  a lock that expires, with a dry run.
 - `./record-version`: `matchVersion(version)` is the filter part that lets a write through only on the version the caller read.
 
 ## 1.4.0 (2026-12-29)
