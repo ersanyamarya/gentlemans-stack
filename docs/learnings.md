@@ -12,6 +12,13 @@ one approach beat another go to trail (`trail note`, saved in `.trail/learnings/
 New entries go at the top. Keep each one short: what was learned, and why it matters. Delete an entry once the code or
 another doc states it or it stops being true.
 
+## 2026-12-29 — `nx release publish --projects` needs independent projects
+
+Nx treats a release group as fixed by default and rejects a partial `--projects` list ("Cannot filter to a subset of projects
+within fixed release group"). `release.yml` publishes only the packages with a changelog entry, so `nx.json` sets
+`release.projectsRelationship` to `independent`. It stayed hidden while every package had an entry, and the manual rehearsal
+of a tag with a skipped package is what shows it.
+
 - A compiled package whose sources import `./x.ts` needs a `tsconfig.lib.json` with `noEmit: false` and
   `rewriteRelativeImportExtensions: true`. Without it `typecheck` passes and only `build` fails (TS5097), because
   `scripts/release/build-package.mjs` emits from its own temporary config. See `tools/capture/tsconfig.lib.json`.
