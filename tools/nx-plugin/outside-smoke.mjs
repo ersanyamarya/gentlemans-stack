@@ -9,6 +9,7 @@
  */
 import assert from "node:assert/strict";
 import { execFileSync, spawn, spawnSync } from "node:child_process";
+import { randomUUID } from "node:crypto";
 import { once } from "node:events";
 import { copyFileSync, existsSync, globSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
@@ -266,10 +267,39 @@ const freePort = async () => {
 	return port;
 };
 
+/** The generated write protocol on a built service: a repeated create is applied once, and an old version is refused. */
+const checkWrites = async (url) => {
+	const send = async ({ body, key, method, path }) => {
+		const response = await fetch(`${url}api${path}`, {
+			body: JSON.stringify(body),
+			headers: {
+				authorization: "Bearer user-1",
+				"content-type": "application/json",
+				...(key ? { "idempotency-key": key } : {}),
+			},
+			method,
+		});
+		return { body: await response.json(), status: response.status };
+	};
+	const create = { body: { name: "First" }, key: randomUUID(), method: "POST", path: "/invoices" };
+	const first = await send(create);
+	assert.equal(first.status, 200, JSON.stringify(first.body));
+	assert.equal(first.body.version, 0);
+	assert.deepEqual(await send(create), first, "a repeated create was applied twice");
+	const update = { body: { name: "Second", version: 0 }, method: "PATCH", path: `/invoices/${first.body.id}` };
+	const changed = await send({ ...update, key: randomUUID() });
+	assert.equal(changed.status, 200, JSON.stringify(changed.body));
+	assert.equal(changed.body.version, 1);
+	const refused = await send({ ...update, key: randomUUID() });
+	assert.equal(refused.status, 409, JSON.stringify(refused.body));
+	assert.equal(refused.body.data?.cause, "version_outdated", JSON.stringify(refused.body));
+};
+
 /** Start each built service with a local MongoDB only, and ask for its health route. */
 const startServices = async (workspace) => {
-	const { MongoMemoryServer } = createRequire(join(workspace, "domains/invoice-domain/package.json"))("mongodb-memory-server");
-	const mongo = await MongoMemoryServer.create();
+	const { MongoMemoryReplSet } = createRequire(join(workspace, "domains/invoice-domain/package.json"))("mongodb-memory-server");
+	// A replica set, because a call with a key runs in a transaction.
+	const mongo = await MongoMemoryReplSet.create({ replSet: { count: 1 } });
 	try {
 		// One at a time, so a failure names its service.
 		for (const { mongo: usesMongo, name, otel, prefix } of SERVICES) {
@@ -290,11 +320,14 @@ const startServices = async (workspace) => {
 			child.stdout.on("data", (data) => output.push(String(data)));
 			child.stderr.on("data", (data) => output.push(String(data)));
 			try {
-				// biome-ignore lint/performance/noAwaitInLoops: the services start one at a time
 				const health = await waitForHealth({ child, output, url: `http://localhost:${port}/` });
 				assert.equal(health.status, "ok", JSON.stringify(health));
 				assert.equal(health.service.name, `${SCOPE}/${name}`);
 				console.log(`ok: ${name} answers its health route`);
+				if (name === "billing-api") {
+					await checkWrites(`http://localhost:${port}/`);
+					console.log(`ok: ${name} applies a repeated create once and refuses an old version`);
+				}
 			} finally {
 				child.kill();
 			}

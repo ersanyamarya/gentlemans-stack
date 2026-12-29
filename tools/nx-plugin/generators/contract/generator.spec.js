@@ -14,7 +14,7 @@ const createWorkspaceTree = () => {
 const readJson = (tree, path) => JSON.parse(tree.read(path, "utf8"));
 
 describe("contractGenerator", () => {
-	it("creates a contract package with one example procedure", async () => {
+	it("creates a contract package with create, get and update as the example", async () => {
 		const tree = createWorkspaceTree();
 		await contractGenerator(tree, { name: "todo" });
 
@@ -29,6 +29,13 @@ describe("contractGenerator", () => {
 		assert.ok(contract.includes("@gentlemans-stack/contract-kit/errors"));
 		assert.ok(contract.includes('.meta({ id: "Todo" })'));
 		assert.ok(contract.includes("export const todoContract"));
+		assert.ok(contract.startsWith("// Generated example\n"));
+		assert.ok(contract.includes("version: todoSchema.shape.version"));
+		assert.ok(contract.includes("resourceConflictContractError"));
+		assert.equal(contract.match(/idempotent: true/gu).length, 2);
+		for (const procedure of ["create", "get", "update"]) {
+			assert.ok(contract.includes(`const ${procedure} = `), procedure);
+		}
 		assert.ok(index.includes('export * from "./todo.contract"'));
 		assert.ok(rootTsConfig.references.some(({ path }) => path === "./contracts/todo-contracts"));
 	});

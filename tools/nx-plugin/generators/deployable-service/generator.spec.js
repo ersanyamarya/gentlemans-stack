@@ -4,6 +4,8 @@ const EMPTY_IMPLEMENT = /implement\(\{\}\)\s*\.\$context/u;
 const { describe, it } = require("node:test");
 const { createTreeWithEmptyWorkspace } = require("@nx/devkit/testing");
 const { seedStackWorkspace } = require("../shared/stack-workspace.test-helper");
+const { contractGenerator } = require("../contract/generator");
+const { domainGenerator } = require("../domain/generator");
 const { deployableServiceGenerator } = require("./generator");
 
 const RUN_INSTRUMENTATION = /runInstrumentation\(\{ serviceName: ["']notifications-api["'] \}\)/u;
@@ -59,7 +61,57 @@ const generateService = async (overrides = {}, { authFirebase = true } = {}) => 
 	return tree;
 };
 
+const generateExampleService = async (overrides = {}, edit = () => undefined) => {
+	const tree = createWorkspaceTree();
+	await contractGenerator(tree, { name: "invoice" });
+	await domainGenerator(tree, { name: "invoice" });
+	edit(tree);
+	await deployableServiceGenerator(tree, { contracts: ["invoice"], domains: ["invoice"], name: "billing-api", ...overrides });
+	return (path) => tree.read(`services/billing-api/${path}`, "utf8");
+};
+
 describe("deployableServiceGenerator", () => {
+	it("writes handlers with a version and keys for a contract and a domain that are still the example", async () => {
+		const read = await generateExampleService();
+		const createApp = read("src/lib/create-app.ts");
+
+		assert.ok(createApp.includes("procedures.invoice.create.handler"));
+		assert.ok(createApp.includes("procedures.invoice.get.handler"));
+		assert.ok(createApp.includes("procedures.invoice.update.handler"));
+		assert.ok(createApp.includes("version: input.version"));
+		assert.ok(createApp.includes("session: context.dbSession"));
+		assert.ok(createApp.includes("createIdempotencyMiddleware"));
+		assert.ok(read("src/main.ts").includes("createRunInTransaction(mongodbConnector.getConnection())"));
+		assert.ok(read("src/main.ts").includes("createMongoIdempotencyStore(mongodbConnector.getConnection())"));
+		assert.ok(read("src/lib/config/index.ts").includes(".min(MIN_IDEMPOTENCY_TTL_MS)"));
+		assert.ok(read("src/lib/config/index.ts").includes("BILLING_API_IDEMPOTENCY_TTL_MS"));
+		assert.ok(read("package.json").includes("@gentlemans-stack/idempotency"));
+		assert.ok(read("tsconfig.app.json").includes("libs/idempotency/"));
+		assert.ok(read("__tests__/app.spec.ts").includes("repeated with its key"));
+		assert.ok(read("README.md").includes("BILLING_API_IDEMPOTENCY_TTL_MS"));
+	});
+
+	it("writes no handlers once the example's marker is gone, and says what to add", async () => {
+		const read = await generateExampleService({}, (tree) => {
+			const path = "domains/invoice-domain/src/invoice.repository.ts";
+			tree.write(path, tree.read(path, "utf8").replace("// Generated example\n", ""));
+		});
+
+		assert.ok(!read("src/lib/create-app.ts").includes(".handler("));
+		assert.ok(read("src/lib/create-app.ts").includes("createIdempotencyMiddleware"));
+		assert.ok(read("README.md").includes("No handlers were written for invoice"));
+	});
+
+	it("has neither a version nor keys without a database", async () => {
+		const tree = createWorkspaceTree();
+		await deployableServiceGenerator(tree, { database: "none", name: "worker-api" });
+		const read = (path) => tree.read(`services/worker-api/${path}`, "utf8");
+
+		for (const path of ["package.json", "src/main.ts", "src/lib/create-app.ts", "src/lib/config/index.ts"]) {
+			assert.ok(!read(path).toLowerCase().includes("idempotency"), path);
+		}
+	});
+
 	it("adds the IAM auth package only with --auth=iam, and counts auth failures only with telemetry", async () => {
 		const read = (tree, path) => tree.read(`services/notifications-api/${path}`, "utf8");
 		const iam = await generateService({ auth: "iam" });

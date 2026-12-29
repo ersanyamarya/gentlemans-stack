@@ -35,7 +35,7 @@ describe("domainGenerator", () => {
 
 		assert.ok(schema.includes("export const getTodoModel"));
 		assert.ok(schema.includes("type TodoDocument = HydratedDocument<TodoPersistence>"));
-		assert.ok(schema.includes("type TodoPersistence = Record<never, never>"));
+		assert.ok(schema.includes("version: { default: 0, required: true, type: Number }"));
 		assert.ok(schema.includes('collection: "todos"'));
 
 		assert.ok(repository.includes('import type { Log } from "evlog"'));
@@ -43,7 +43,13 @@ describe("domainGenerator", () => {
 		assert.ok(repository.includes("export type TodoDomainRepository"));
 
 		assert.ok(spec.includes('describe("createTodoDomainRepository"'));
-		assert.ok(spec.includes("MongoMemoryServer"));
+		assert.ok(spec.includes("MongoMemoryReplSet"));
+		assert.ok(repository.startsWith("// Generated example\n"));
+		assert.ok(repository.includes("matchVersion(version)"));
+		assert.ok(repository.includes("$inc: { version: 1 }"));
+		assert.ok(repository.includes("version_outdated"));
+		assert.equal(packageJson.dependencies["@gentlemans-stack/app-errors"], "workspace:*");
+		assert.equal(packageJson.dependencies["@gentlemans-stack/mongodb-connector"], "workspace:*");
 
 		assert.ok(index.includes('export * from "./todo.repository"'));
 		assert.ok(index.includes('export * from "./todo.schema"'));

@@ -20,11 +20,13 @@ A workspace embeds its members: `{ members: [{ role, userId }], name }`, one ent
 
 | Method | What it does |
 | --- | --- |
-| `create({ name, ownerId })` | New workspace with the creator as its only owner. |
+| `create({ name, ownerId, session? })` | New workspace at version 0, with the creator as its only owner. |
 | `listForUser(userId)` | The workspaces the user is a member of, oldest first (uses the members index). |
 | `findById(id)` | The workspace, or `undefined`. |
 | `findMemberRole({ userId, workspaceId })` | The user's role, or `undefined` for a non-member or unknown workspace. This is what the intent guard calls. |
-| `rename({ id, name })`, `delete(id)` | Throw `RESOURCE_NOT_FOUND` when the workspace does not exist. |
+| `rename({ id, name, session?, version })` | Renames the workspace if it is still at `version`, and raises it. |
+| `delete(id, { version? })` | With `version`, deletes only that version. |
+| | `rename` and `delete` throw `RESOURCE_NOT_FOUND` for a missing workspace and `RESOURCE_CONFLICT` (`version_outdated`) for a changed one. |
 | `setMemberRole({ audit?, role, userId, workspaceId })` | `role` is never `owner`. Returns `{ status }`: `updated`, `last_owner`, `member_not_found` or `not_found`. |
 | `removeMember({ audit?, userId, workspaceId })` | Same result type as `setMemberRole`. |
 | `transferOwnership({ fromUserId, toUserId, workspaceId })` | Target becomes owner and the caller an admin in one update. Returns `updated`, `not_owner`, `member_not_found` or `not_found`. |

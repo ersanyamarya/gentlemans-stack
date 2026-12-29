@@ -374,6 +374,7 @@
   "ws_members_role_of": "Rolle von {name}",
   "ws_members_you": "(du)",
   "ws_name_description": "Wird im Profilmenü angezeigt. Admins und Eigentümer können umbenennen.",
+  "ws_name_outdated": "Jemand anderes hat diesen Arbeitsbereich geändert. Der Name ist jetzt „{name}“. Deine Eingabe bleibt erhalten: Speichere erneut, um sie zu übernehmen.",
   "ws_name_save": "Speichern",
   "ws_name_saved": "Arbeitsbereich umbenannt.",
   "ws_name_title": "Name",

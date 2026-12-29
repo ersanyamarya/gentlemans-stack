@@ -28,5 +28,22 @@ Workspaces are the reference: `models/workspace-model`, `contracts/workspace-con
 5. Typecheck and test the affected layers, then check the generated spec at `/docs`.
 6. Update the docs in the same change, following the table in [AGENTS.md](../AGENTS.md#keeping-the-docs-current).
 
+## Creating and changing records
+
+A `create` or `update` must be safe to send twice, and an `update` must not overwrite a change its sender has not seen. The
+`contract`, `domain` and `deployable-service` generators write both into their example.
+
+- The model has `version: z.number().int().min(0)`, and the Mongoose schema `version: { default: 0, required: true, type: Number }`.
+  A record stored without it reads as 0.
+- `update` takes `version` in its input. The repository filters on it with `matchVersion`
+  (`connectors/mongodb-connector`, `/record-version`) and raises it with `$inc` in the same `findOneAndUpdate`; never read,
+  compare and then write. When nothing matched, a missing record is `RESOURCE_NOT_FOUND` and a found one is
+  `RESOURCE_CONFLICT` with cause `version_outdated`.
+- `create` and `update` set `idempotent: true` in their meta and declare `resourceConflictContractError`. The service chains
+  `createIdempotencyMiddleware` (`libs/idempotency`) last, with the MongoDB store and `runInTransaction`, and the handler passes
+  `context.dbSession` to every read and write. A handler does nothing else that cannot be repeated, such as sending a mail.
+- The client sends an `Idempotency-Key` header, one random UUID per change, and the same one on a retry. After
+  `version_outdated` it does not retry by itself: it reads the record again and tells the person.
+
 The chain each handler runs behind is in [request lifecycle](request-lifecycle.md), and how its errors reach the client is
 in [errors](errors.md).

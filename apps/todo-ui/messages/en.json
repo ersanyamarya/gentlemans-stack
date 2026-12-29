@@ -374,6 +374,7 @@
   "ws_members_role_of": "Role of {name}",
   "ws_members_you": "(you)",
   "ws_name_description": "Shown in the profile menu. Admins and owners can rename.",
+  "ws_name_outdated": "Someone else changed this workspace. Its name is now “{name}”. Your text is kept: save again to use it.",
   "ws_name_save": "Save",
   "ws_name_saved": "Workspace renamed.",
   "ws_name_title": "Name",

@@ -27,8 +27,9 @@ the feature's own logic.
 6. Span wraps the rest in a trace span tagged with the user and the workspace (see [observability](observability.md)).
 7. Cache answers a procedure with a `cache` meta from Redis, keyed by its input, and a successful write with
    `invalidatesCache` clears the tagged entries.
-8. Idempotency (todo-service only) replays the first response when a procedure with `idempotent` in its
-   meta gets an `Idempotency-Key` it has seen (see [libs/idempotency](../libs/idempotency/README.md)).
+8. Idempotency replays the first response when a procedure with `idempotent` in its meta gets an `Idempotency-Key` it has
+   seen (see [libs/idempotency](../libs/idempotency/README.md)). The keys are in MongoDB and are saved in the same
+   transaction as the write.
 9. Handler calls the domain repository, which reads and writes MongoDB.
 
 Anything thrown on the way becomes one public error (see [errors](errors.md)).
@@ -39,8 +40,7 @@ Anything thrown on the way becomes one public error (see [errors](errors.md)).
 - Audit runs before the intent guard, so a refused attempt still leaves a `denied` row.
 - The span starts after the intent guard, so it carries the caller and the workspace.
 - The cache runs after the permission check, so a cached list is never served to a caller who may not read it.
-- Redis is optional. While it is down, or missing at startup, todo-service works without a cache, a rate limit or repeat
-  protection, and iam-service sends each account mail once, without retries. Each skipped step logs a warning, and Grafana
+- Redis is optional. While it is down, or missing at startup, todo-service works without a cache or a rate limit, and iam-service sends each account mail once, without retries. Each skipped step logs a warning, and Grafana
   fires a "Redis is down" alert.
 - Idempotency is innermost, so a saved response is only replayed to a caller who passed every check above.
 - Adding a concern is one more `.use(...)` line, not an edit to every handler.

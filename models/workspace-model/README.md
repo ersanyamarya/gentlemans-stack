@@ -8,7 +8,7 @@ This package may be shared by contracts, domains, services, and clients. Keep pe
 
 | Export | What it is |
 | --- | --- |
-| `workspaceSchema`, `Workspace` | `{ createdAt, id, members, name }`; `members` is `[{ role, userId }]`, one entry per user. |
+| `workspaceSchema`, `Workspace` | `{ createdAt, id, members, name, version }`; `members` is `[{ role, userId }]`, one entry per user. `version` counts changes to `name`. |
 | `workspaceIdSchema` | A serialized MongoDB ObjectId (24 hex characters). |
 | `workspaceRoleSchema`, `WorkspaceRole` | `owner`, `admin`, `member`, `viewer`. Separate from the platform roles (`admin`, `user`) that Better Auth manages. |
 | `workspaceIntentSchema`, `WorkspaceIntent` | What a procedure needs: `todo:read`, `todo:create`, `todo:update`, `todo:complete`, `todo:delete`, `audit:read`, `member:list`, `member:invite`, `member:setRole`, `member:remove`, `workspace:update`, `workspace:delete`, `workspace:transferOwner`. |

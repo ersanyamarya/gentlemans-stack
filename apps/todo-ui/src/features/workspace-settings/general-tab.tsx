@@ -2,10 +2,11 @@ import { ActionButton, Button, ConfirmDialog, Input, SelectField, toast } from "
 import type { Workspace } from "@gentlemans-stack/workspace-model";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useCallback, useState } from "react";
-import { iamOrpc } from "../../lib/iam-orpc";
+import { iamClient, iamOrpc } from "../../lib/iam-orpc";
 import { m } from "../../paraglide/messages.js";
+import { useChangeKey } from "../workspaces/use-change-key";
 import { useWorkspaceAccess } from "./use-workspace-access";
-import { showWorkspaceError } from "./workspace-error";
+import { isVersionOutdated, showWorkspaceError } from "./workspace-error";
 
 const useRefresh = () => {
 	const queryClient = useQueryClient();
@@ -18,16 +19,38 @@ const NameCard = ({ workspace }: { workspace: Workspace }) => {
 	const [name, setName] = useState(workspace.name);
 	// The version of the read that filled the field, not the newest one in the cache: a later change must not be overwritten.
 	const [version, setVersion] = useState(workspace.version);
-	const rename = useMutation(
-		iamOrpc.workspaces.update.mutationOptions({
-			onError: showWorkspaceError,
-			onSuccess: async (saved) => {
-				setVersion(saved.version);
-				toast.success(m.ws_name_saved());
+	// The name someone else saved, while a refused rename waits for the person to decide.
+	const [theirName, setTheirName] = useState<string>();
+	const { confirm, keyFor } = useChangeKey();
+	const rename = useMutation({
+		mutationFn: (input: { name: string; version: number; workspaceId: string }) =>
+			iamClient.workspaces.update(input, { context: { idempotencyKey: keyFor(input) } }),
+		onError: async (error, { workspaceId }) => {
+			if (!isVersionOutdated(error)) {
+				showWorkspaceError(error);
+				return;
+			}
+			// Never sent again by itself: read the workspace, keep the typed text, and let the person save again.
+			try {
+				const current = await iamClient.workspaces.get({ workspaceId });
+				setVersion(current.version);
+				setTheirName(current.name);
 				await refresh();
-			},
-		})
-	);
+			} catch (readError) {
+				showWorkspaceError(readError);
+			}
+		},
+		onSuccess: async (_answer, { name: sent, workspaceId }) => {
+			confirm();
+			setTheirName(undefined);
+			toast.success(m.ws_name_saved());
+			await refresh();
+			// A replayed answer can be older than the record, so the field and the version come from a new read.
+			const current = await iamClient.workspaces.get({ workspaceId });
+			setVersion(current.version);
+			setName((typed) => (typed.trim() === sent ? current.name : typed));
+		},
+	});
 	const handleChange = useCallback((event: React.ChangeEvent<HTMLInputElement>) => setName(event.target.value), []);
 	const handleSubmit = useCallback(
 		(event: React.FormEvent<HTMLFormElement>) => {
@@ -52,6 +75,11 @@ const NameCard = ({ workspace }: { workspace: Workspace }) => {
 					</ActionButton>
 				) : null}
 			</form>
+			{theirName === undefined ? null : (
+				<p className="text-destructive text-sm" role="alert">
+					{m.ws_name_outdated({ name: theirName })}
+				</p>
+			)}
 		</section>
 	);
 };

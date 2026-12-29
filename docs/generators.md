@@ -85,8 +85,15 @@ It reads security fixes from the root `CHANGELOG.md`: lines starting `- Security
 
 ## Service flags
 
-A service generated with `--contracts` depends on those packages but still calls `implement({})`, because a contract in
-`implement()` needs a handler for every procedure. Its README names the imports and the line to change.
+The `contract` and `domain` generators write a working example: `create`, `get` and `update` of a record with `id`, `name`,
+`ownerId` and `version`, where each caller reaches only their own records. Both files carry the comment `Generated example`.
+When `deployable-service` is given a contract and a domain of the same name that both still carry it, it writes the handlers
+and their tests. Otherwise a service depends on the packages of `--contracts` but writes no handlers, because a contract in
+`implement()` needs a handler for every procedure; its README names the imports and the line to change.
+
+With `--database=mongodb` (the default) a service always has the `Idempotency-Key` store in MongoDB, transactions and the
+setting `<PREFIX>_IDEMPOTENCY_TTL_MS` (30 days, and no less), so MongoDB must be a replica set. With `--database=none` it has
+neither versions nor keys.
 
 | Flag | Default | Effect |
 | --- | --- | --- |

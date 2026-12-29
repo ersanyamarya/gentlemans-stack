@@ -29,35 +29,79 @@ const createPackageJson = ({ contractKit, projectName, scope }) => ({
 	version: "0.0.1",
 });
 
-const createContract = (
-	resourceName,
-	className,
-	propertyName
-) => `import { commonContractErrors, resourceNotFoundContractError } from "@gentlemans-stack/contract-kit/errors";
+const createContract = (resourceName, className, propertyName) => `// Generated example
+import {
+	commonContractErrors,
+	resourceConflictContractError,
+	resourceNotFoundContractError,
+} from "@gentlemans-stack/contract-kit/errors";
 import { oc } from "@orpc/contract";
 import { z } from "zod";
 
-const ${propertyName}ZodSchema = z
+export type ${className}ContractMeta = Readonly<{
+	/** The procedure replays its first response when a call repeats an \`Idempotency-Key\` (\`createIdempotencyMiddleware\`). */
+	idempotent?: boolean;
+}>;
+
+export const ${propertyName}Schema = z
 	.object({
 		id: z.string(),
+		name: z.string(),
+		ownerId: z.string(),
+		/** Raised by every change. An update sends the version it read, and is refused when that is old. */
+		version: z.number().int().min(0),
 	})
 	.meta({ id: "${className}" });
 
-const base = oc.errors(commonContractErrors);
+const idSchema = z.string().regex(/^[0-9a-fA-F]{24}$/u);
+const nameSchema = z.string().trim().min(1);
 
-const get = base
-	.errors(resourceNotFoundContractError)
+export const create${className}InputSchema = z.object({ name: nameSchema }).meta({ id: "Create${className}Input" });
+export const update${className}InputSchema = z
+	.object({ id: idSchema, name: nameSchema, version: ${propertyName}Schema.shape.version })
+	.meta({ id: "Update${className}Input" });
+
+const base = oc.$meta<${className}ContractMeta>({}).errors(commonContractErrors);
+const withNotFound = base.errors(resourceNotFoundContractError);
+
+const create = base
+	.errors(resourceConflictContractError)
+	.route({
+		description: "Create a ${resourceName}. Send an Idempotency-Key header to make retries safe.",
+		method: "POST",
+		path: "/${resourceName}s",
+		summary: "Create ${resourceName}",
+	})
+	.meta({ idempotent: true })
+	.input(create${className}InputSchema)
+	.output(${propertyName}Schema);
+
+const get = withNotFound
 	.route({
 		description: "Get a ${resourceName} by id.",
 		method: "GET",
-		path: "/{id}",
+		path: "/${resourceName}s/{id}",
 		summary: "Get ${resourceName}",
 	})
-	.input(z.object({ id: z.string() }))
-	.output(${propertyName}ZodSchema);
+	.input(z.object({ id: idSchema }))
+	.output(${propertyName}Schema);
+
+const update = withNotFound
+	.errors(resourceConflictContractError)
+	.route({
+		description: "Change a ${resourceName}. Send the version that was read; an old one is refused.",
+		method: "PATCH",
+		path: "/${resourceName}s/{id}",
+		summary: "Update ${resourceName}",
+	})
+	.meta({ idempotent: true })
+	.input(update${className}InputSchema)
+	.output(${propertyName}Schema);
 
 export const ${propertyName}Contract = {
+	create,
 	get,
+	update,
 };
 `;
 
@@ -69,14 +113,19 @@ oRPC contract for **${resourceName}**: the typed request/response surface a serv
 
 | File | Exports |
 | --- | --- |
-| ${resourceName}.contract.ts | ${propertyName}Contract |
+| ${resourceName}.contract.ts | ${propertyName}Contract, ${propertyName}Schema, create${className}InputSchema, update${className}InputSchema, ${className}ContractMeta |
 
-The example ${className} schema and its single \`get\` procedure exist to demonstrate the pattern; replace them with the resource's real shape and procedures.
+The example has \`create\`, \`get\` and \`update\` for a record with \`id\`, \`name\`, \`ownerId\` and \`version\`. \`update\` takes the version
+that was read, and \`create\` and \`update\` accept an \`Idempotency-Key\` header. Keep both when you replace the shape with the
+resource's own.
+
+While the comment \`Generated example\` stands at the top of this file and of the domain repository of the same name, the
+\`deployable-service\` generator writes the handlers.
 
 ## Complete the contract
 
 1. Generate or update \`models/${resourceName}-model\`, then compose its portable schemas into this contract.
-2. Add the remaining procedures the resource needs (create, list, update, delete, ...), each with \`.route(...)\`, \`.input(...)\`, and \`.output(...)\`.
+2. Add the other procedures the resource needs (list, delete, ...), each with \`.route(...)\`, \`.input(...)\`, and \`.output(...)\`.
 3. Implement the contract's router in the consuming service's composition root.
 `;
 

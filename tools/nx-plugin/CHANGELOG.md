@@ -4,6 +4,16 @@ All notable changes to `@gentlemans-stack/nx-plugin` are listed here, newest fir
 [Keep a Changelog](https://keepachangelog.com/en/1.0.0/). A release publishes this package only when it has an entry for
 the release version.
 
+## Unreleased
+
+### Changed
+
+- The `contract` and `domain` generators write a working example with `create`, `get` and `update` of a record with a
+  `version`, instead of a contract with only `get` and an empty repository. A domain now depends on `app-errors` and
+  `mongodb-connector`, and its tests run on a replica set.
+- `deployable-service` writes the handlers when a contract and a domain of the same name are still that example, and a
+  MongoDB service always keeps `Idempotency-Key` answers, so MongoDB must be a replica set.
+
 ## 1.4.0 (2026-12-29)
 
 ### Changed

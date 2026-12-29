@@ -1,11 +1,13 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { ActiveWorkspaceProvider } from "../workspaces/active-workspace";
 import type { WorkspaceSection } from "./workspace-settings";
 import { WorkspaceSettings } from "./workspace-settings";
 
-const { WORKSPACE_ID, mutation, profiles, query, state } = vi.hoisted(() => ({
+const { WORKSPACE_ID, get, mutation, profiles, query, state, update } = vi.hoisted(() => ({
+	get: vi.fn(),
+	update: vi.fn(),
 	mutation: () => ({ mutationOptions: () => ({ mutationFn: async () => ({}) }) }),
 	profiles: [
 		{ email: "owner@example.com", name: "Olga Owner", role: "owner", userId: "u-owner" },
@@ -27,6 +29,7 @@ vi.mock("../../lib/auth-client", () => ({
 vi.mock("../../lib/iam-orpc", async () => {
 	const { skipToken } = await import("@tanstack/react-query");
 	return {
+		iamClient: { workspaces: { get, update } },
 		iamOrpc: {
 			audit: {
 				list: {
@@ -71,10 +74,9 @@ vi.mock("../../lib/iam-orpc", async () => {
 				create: mutation(),
 				delete: mutation(),
 				listMine: query("mine", () => [
-					{ createdAt: "2026-01-01T00:00:00.000Z", id: WORKSPACE_ID, members: state.members, name: "Home" },
+					{ createdAt: "2026-01-01T00:00:00.000Z", id: WORKSPACE_ID, members: state.members, name: "Home", version: 0 },
 				]),
 				transferOwner: mutation(),
-				update: mutation(),
 			},
 		},
 	};
@@ -98,6 +100,33 @@ afterEach(() => {
 });
 
 describe("WorkspaceSettings", () => {
+	it("keeps the typed name when someone else renamed first, and saves it with the new version on the next click", async () => {
+		update.mockRejectedValueOnce({ data: { cause: "version_outdated", resource: "workspace" } });
+		update.mockResolvedValueOnce({ name: "Mine", version: 5 });
+		get.mockResolvedValueOnce({ name: "Theirs", version: 4 });
+		get.mockResolvedValueOnce({ name: "Mine", version: 5 });
+		renderPage("u-owner", "general");
+		const field = (await screen.findByRole("textbox", { name: "Name" })) as HTMLInputElement;
+		const save = () => screen.getByRole("button", { name: "Save" }) as HTMLButtonElement;
+
+		fireEvent.change(field, { target: { value: "Mine" } });
+		fireEvent.click(save());
+
+		expect((await screen.findByRole("alert")).textContent).toContain("Its name is now “Theirs”");
+		expect(field.value).toBe("Mine");
+		expect(update).toHaveBeenCalledTimes(1);
+		expect(update.mock.calls[0]?.[0]).toEqual({ name: "Mine", version: 0, workspaceId: WORKSPACE_ID });
+
+		await waitFor(() => expect(save().disabled).toBe(false));
+		fireEvent.click(save());
+
+		await waitFor(() => expect(screen.queryByRole("alert")).toBeNull());
+		expect(update.mock.calls[1]?.[0]).toEqual({ name: "Mine", version: 4, workspaceId: WORKSPACE_ID });
+		const [first, second] = update.mock.calls.map(([, options]) => options.context.idempotencyKey);
+		expect(first).toEqual(expect.any(String));
+		expect(second).not.toBe(first);
+	});
+
 	it("gives an owner role controls for the other members", async () => {
 		renderPage("u-owner", "members");
 

@@ -177,6 +177,9 @@ If the plugin is abandoned or breaks, replace it with a small Better Auth plugin
 
 Run `pnpm infra:up`, then the `serve` target with the variables from Configuration set in the root `.env`.
 
+`workspaces.create` and `workspaces.update` accept an `Idempotency-Key` header. The keys are in MongoDB, saved in the same
+transaction as the write, so MongoDB must be a replica set.
+
 ## Complete the service
 
 1. Generate a contract under `contracts/<name>-contracts`, add it with the generator's `--contracts` option, and implement its procedures in `src/lib/create-app.ts` and, if needed, generate a domain in `domains/<name>-domain`.
@@ -211,6 +214,7 @@ Add these values to the repository root `.env`.
 | `IAM_SERVICE_SMTP_HOST`, `IAM_SERVICE_SMTP_PORT` | `localhost`, `1025` | The SMTP server. The defaults are the local Mailpit. Port 465 uses TLS from the start. |
 | `IAM_SERVICE_SMTP_USER`, `IAM_SERVICE_SMTP_PASSWORD` | unset | SMTP login. Both or neither. |
 | `IAM_SERVICE_EMAIL_FROM` | `Gentleman's Stack <no-reply@localhost>` | Sender of every mail. |
+| `IAM_SERVICE_IDEMPOTENCY_TTL_MS` | 30 days, and no less | How long the answer to a `create` or `update` with an `Idempotency-Key` is kept. |
 | `IAM_SERVICE_API_ADDRESS` | required | Externally advertised service address. |
 | `IAM_SERVICE_API_HOST` | `0.0.0.0` | Listener host. |
 | `IAM_SERVICE_API_PORT` | `33001` | Listener port. |

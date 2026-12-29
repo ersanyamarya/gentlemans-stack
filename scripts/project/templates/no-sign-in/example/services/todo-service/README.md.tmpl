@@ -6,7 +6,9 @@ Hono/oRPC service implementing `todoContract` against `todo-domain`: the worked 
 **Nobody signs in.** Anyone who can reach the service can read and change every todo. Add authentication before you put data
 here that matters.
 
-`list` is cached and `create`, `complete` and `delete` drop that cache. `create` is rate limited per client IP. The service
+`list` is cached and `create`, `update`, `complete` and `delete` drop that cache.
+`create` and `update` accept an `Idempotency-Key` header, kept in MongoDB, which must be a replica set; `update` sends the
+`version` it read. `create` is rate limited per client IP. The service
 starts and works without Redis: it skips the cache and the limit and logs a warning.
 
 ## API
@@ -27,6 +29,7 @@ Add these values to the repository root `.env`.
 - `MONGO_URI`: MongoDB connection URI.
 - `TODO_SERVICE_REDIS_URI`: Redis connection URI, used for response caching and rate-limit windows.
 - `TODO_SERVICE_CACHE_TTL_MS`: default cache entry TTL in milliseconds; defaults to `30000`.
+- `TODO_SERVICE_IDEMPOTENCY_TTL_MS`: how long `Idempotency-Key` answers are kept; 30 days, and no less.
 - `TODO_SERVICE_API_ADDRESS`: externally advertised service address.
 - `TODO_SERVICE_API_HOST`: listener host; defaults to `0.0.0.0`.
 - `TODO_SERVICE_API_PORT`: listener port; defaults to `33002`.

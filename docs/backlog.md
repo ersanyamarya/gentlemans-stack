@@ -29,9 +29,10 @@ An append-only audit log that the Activity tab in `todo-ui` reads: [domains/audi
 
 Password reset and email verification mails over SMTP, with the pages they open in `todo-ui`: [services/iam-service](../services/iam-service/README.md).
 
-### Idempotency keys (built)
+### Safe edits and retries (built)
 
-A retried `todo.create` with the same `Idempotency-Key` replays the first response: [libs/idempotency](../libs/idempotency/README.md).
+A `create` or `update` sent again with the same `Idempotency-Key` is applied once, and an `update` made from an old `version`
+is refused: [data and correctness](correctness.md).
 
 ### Background jobs (built)
 
@@ -213,8 +214,6 @@ Found in a review of what a production SaaS needs beyond what the stack has. Mos
 ### Backend (not started)
 
 - **Data migrations and backups.** A versioned migration path beyond Mongoose index creation on boot, and a backup and restore guide.
-- **Optimistic concurrency** on mutating endpoints, so two edits to one record cannot silently overwrite each other.
-- **Idempotency beyond todo create.** Wiring in the generators.
 - **Billing** (optional add-on). Plans, subscriptions, usage limits and a Stripe webhook receiver.
 
 ### Background jobs follow-ups (not started)

@@ -13,7 +13,9 @@ delete, get, listMine, transferOwner, update } }`.
 Every workspace-scoped procedure takes `workspaceId` and declares an `intent` in its meta (`WorkspaceContractMeta`), which
 `createRequireIntent` in `libs/auth` checks against `ROLE_INTENTS` in `workspace-model`. `create` and `listMine` have no
 intent: signing in is enough. `setRole` accepts `admin`, `member` or `viewer` only; ownership moves through `transferOwner`.
-`create` carries a `rateLimit` meta. `audit.list` (`GET /workspaces/{workspaceId}/audit`, intent `audit:read`: owner and admin) takes `action?`, `actorId?`, `cursor?` and `limit` and returns a page of events without `context.ip`, `spanId` and `traceId` (`auditPageViewSchema`). A procedure that changes something also declares an `audit` meta beside `intent` (`audit: { action, changes?, target? }`, see `audit-domain`); the audit middleware reads it. The service implementing it is `services/iam-service`.
+`create` carries a `rateLimit` meta. `workspaces.create` and `workspaces.update` are `idempotent`: they replay the first
+response for a repeated `Idempotency-Key`. `workspaces.update` requires the `version` that was read and `workspaces.delete`
+accepts it; an old one is `RESOURCE_CONFLICT` with cause `version_outdated`. `audit.list` (`GET /workspaces/{workspaceId}/audit`, intent `audit:read`: owner and admin) takes `action?`, `actorId?`, `cursor?` and `limit` and returns a page of events without `context.ip`, `spanId` and `traceId` (`auditPageViewSchema`). A procedure that changes something also declares an `audit` meta beside `intent` (`audit: { action, changes?, target? }`, see `audit-domain`); the audit middleware reads it. The service implementing it is `services/iam-service`.
 
 ### Invitations
 

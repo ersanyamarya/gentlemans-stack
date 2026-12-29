@@ -29,6 +29,16 @@ Missing packages come from the `model`, `contract`, `domain` and `deployable-ser
 - Handlers call the repository directly; add no service layer for plain CRUD.
 - A new domain dependency goes into the service's `domains` params type and is built in `main.ts`; no generator re-run.
 
+## Versions and keys
+
+The rules are in [creating and changing records](../../../docs/adding-an-endpoint.md#creating-and-changing-records). What bites:
+
+- A `create` or `update` without `idempotent: true` and `resourceConflictContractError` is not safe to retry.
+- Pass `context.dbSession` to every repository read and write of such a handler, or the write is saved outside the key's
+  transaction. Its tests need `MongoMemoryReplSet`, not `MongoMemoryServer`.
+- A version of 0 must also match a record without the field: filter with `matchVersion`, not `{ version }`.
+- A web page sends the version from the read that filled its form, never the newest one in the cache.
+
 ## Auth
 
 - Build one implementer per access rule. `services/iam-service/src/lib/handlers/implementers.ts` has `open` (signed in) and
