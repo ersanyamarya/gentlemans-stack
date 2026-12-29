@@ -87,6 +87,7 @@
     "enabled": true
   },
   "release": {
+    "projectsRelationship": "independent",
     "projects": ["tag:publish:npm"]
   }
 }
