@@ -6,7 +6,7 @@ the release version.
 
 ## Unreleased
 
-## 1.4.0 (2026-12-28)
+## 1.4.0 (2026-12-29)
 
 First release.
 

@@ -4,7 +4,7 @@ What each release of the stack contains, newest first; the text under a version 
 format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/). Every publishable package keeps its own
 `CHANGELOG.md` and is published only when it has an entry for the release version (see [docs/ci-cd.md](docs/ci-cd.md#releasing)).
 
-## 1.4.0 (2026-12-28)
+## 1.4.0 (2026-12-29)
 
 A new package, `@gentlemans-stack/capture` (`stack-capture`), takes screenshots and journey videos of an app from one `capture.yaml`, on made-up data.
 
