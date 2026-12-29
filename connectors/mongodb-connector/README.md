@@ -29,6 +29,7 @@ await mongo.disconnect();
 This package owns only the MongoDB/Mongoose dependency set.
 
 - `createMongoDBConnector` (config: `MongoDBConfig`): owns the MongoDB connection lifecycle.
+- `./record-version`: `matchVersion(version)`, the filter part for an edit made on one version of a record.
 - `./transaction`: `createRunInTransaction` (type `RunInTransaction`).
 - `./mongo-rate-limit-provider`: `createMongoRateLimitProvider` (config: `MongoRateLimitProviderConfig`), `ensureRateLimitIndexes`, `getRateLimitModel`; types `RateLimitDocument`, `RateLimitMongooseModel`.
 

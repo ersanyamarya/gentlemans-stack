@@ -1,11 +1,13 @@
 import { createAuditDomainRepository } from "@gentlemans-stack/audit-domain";
 import { createCacheStore } from "@gentlemans-stack/cache/cache-store";
 import { createMemoryCacheProvider } from "@gentlemans-stack/cache/memory-cache-provider";
+import { createMongoIdempotencyStore } from "@gentlemans-stack/idempotency/mongo-idempotency-store";
 import { createMongoDBConnector } from "@gentlemans-stack/mongodb-connector";
 import {
 	createMongoRateLimitProvider,
 	ensureRateLimitIndexes,
 } from "@gentlemans-stack/mongodb-connector/mongo-rate-limit-provider";
+import { createRunInTransaction } from "@gentlemans-stack/mongodb-connector/transaction";
 import { createObservabilityLogPlugin } from "@gentlemans-stack/observability/log-drain";
 import { createRateLimiter } from "@gentlemans-stack/rate-limit/rate-limiter";
 import { exceptions } from "@gentlemans-stack/server-setup/exceptions";
@@ -89,6 +91,12 @@ const startIamService = async () => {
 			workspace: createWorkspaceDomainRepository(connection, topLogger),
 		},
 		getHealthData: async () => ({ [mongoDbName]: healthCheck(), ...(await signIn.getHealthData()) }),
+		// In MongoDB, so a saved answer commits with the write it answers for.
+		idempotency: {
+			runInTransaction: createRunInTransaction(connection),
+			store: createMongoIdempotencyStore(connection),
+			ttlMs: config.idempotencyTtlMs,
+		},
 		rateLimiter,
 		serviceName: config.service.name,
 		serviceVersion: config.service.version,

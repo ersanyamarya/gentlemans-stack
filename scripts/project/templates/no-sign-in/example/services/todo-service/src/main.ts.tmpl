@@ -1,6 +1,8 @@
 import { createCacheStore } from "@gentlemans-stack/cache/cache-store";
 import { createRedisCacheProvider } from "@gentlemans-stack/cache/redis-cache-provider";
+import { createMongoIdempotencyStore } from "@gentlemans-stack/idempotency/mongo-idempotency-store";
 import { createMongoDBConnector } from "@gentlemans-stack/mongodb-connector";
+import { createRunInTransaction } from "@gentlemans-stack/mongodb-connector/transaction";
 import { createObservabilityLogPlugin } from "@gentlemans-stack/observability/log-drain";
 import { createRateLimiter } from "@gentlemans-stack/rate-limit/rate-limiter";
 import { createRedisRateLimitProvider } from "@gentlemans-stack/rate-limit/redis-rate-limit-provider";
@@ -65,6 +67,12 @@ const startTodoService = async () => {
 		corsOrigins: config.trustedOrigins,
 		domains,
 		getHealthData: () => ({ [mongoDbName]: healthCheck(), [redisName]: redisHealthCheck() }),
+		// In MongoDB, so a saved answer commits with the write it answers for.
+		idempotency: {
+			runInTransaction: createRunInTransaction(mongodbConnector.getConnection()),
+			store: createMongoIdempotencyStore(mongodbConnector.getConnection()),
+			ttlMs: config.idempotencyTtlMs,
+		},
 		rateLimiter,
 		serviceName: config.service.name,
 		serviceVersion: config.service.version,

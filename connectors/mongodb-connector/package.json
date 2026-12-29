@@ -11,6 +11,11 @@
       "default": "./src/mongodb-connector.ts"
     },
     "./package.json": "./package.json",
+    "./record-version": {
+      "types": "./src/record-version.ts",
+      "import": "./src/record-version.ts",
+      "default": "./src/record-version.ts"
+    },
     "./transaction": {
       "types": "./src/transaction.ts",
       "import": "./src/transaction.ts",

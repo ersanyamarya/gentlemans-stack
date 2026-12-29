@@ -2,8 +2,9 @@ import { createAuditDomainRepository } from "@gentlemans-stack/audit-domain";
 import { createIamSessionAuthProvider } from "@gentlemans-stack/auth-iam";
 import { createCacheStore } from "@gentlemans-stack/cache/cache-store";
 import { createRedisCacheProvider } from "@gentlemans-stack/cache/redis-cache-provider";
-import { createRedisIdempotencyStore } from "@gentlemans-stack/idempotency/redis-idempotency-store";
+import { createMongoIdempotencyStore } from "@gentlemans-stack/idempotency/mongo-idempotency-store";
 import { createMongoDBConnector } from "@gentlemans-stack/mongodb-connector";
+import { createRunInTransaction } from "@gentlemans-stack/mongodb-connector/transaction";
 import { createObservabilityLogPlugin } from "@gentlemans-stack/observability/log-drain";
 import { createRateLimiter } from "@gentlemans-stack/rate-limit/rate-limiter";
 import { createRedisRateLimitProvider } from "@gentlemans-stack/rate-limit/redis-rate-limit-provider";
@@ -82,7 +83,12 @@ const startTodoService = async () => {
 		corsOrigins: config.trustedOrigins,
 		domains,
 		getHealthData: () => ({ [mongoDbName]: healthCheck(), [redisName]: redisHealthCheck() }),
-		idempotencyStore: createRedisIdempotencyStore(redisConnector.getConnection(), { namespace: "todo-service:idempotency" }),
+		// In MongoDB, so a saved answer commits with the write it answers for.
+		idempotency: {
+			runInTransaction: createRunInTransaction(mongodbConnector.getConnection()),
+			store: createMongoIdempotencyStore(mongodbConnector.getConnection()),
+			ttlMs: config.idempotencyTtlMs,
+		},
 		rateLimiter,
 		resolveRole: ({ userId, workspaceId }) => workspaces.findMemberRole({ userId, workspaceId }),
 		serviceName: config.service.name,

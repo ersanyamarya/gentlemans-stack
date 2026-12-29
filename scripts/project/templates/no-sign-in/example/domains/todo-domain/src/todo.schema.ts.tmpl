@@ -19,6 +19,8 @@ export type TodoMongooseModel = Model<TodoPersistence>;
 const todoSchemaDefinition = {
 	done: { default: false, type: Boolean },
 	title: { required: true, type: String },
+	// A record stored before this field existed reads as 0 (`matchVersion`).
+	version: { default: 0, required: true, type: Number },
 } satisfies TodoSchemaDefinition;
 
 const todoSchema = new Schema<TodoPersistence, TodoMongooseModel>(todoSchemaDefinition, {

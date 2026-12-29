@@ -44,6 +44,8 @@ export const workspaceSchema = z
 		id: workspaceIdSchema,
 		members: z.array(workspaceMemberSchema),
 		name: z.string().min(1),
+		/** Counts changes to what `update` edits, so an edit made on an old copy is refused. */
+		version: z.number().int().min(0),
 	})
 	.meta({ id: "Workspace" });
 

@@ -1,3 +1,4 @@
+import { AppError } from "@gentlemans-stack/app-errors";
 import { createDevAuthProvider } from "@gentlemans-stack/auth";
 import { createCacheStore } from "@gentlemans-stack/cache/cache-store";
 import { createMemoryCacheProvider } from "@gentlemans-stack/cache/memory-cache-provider";
@@ -9,6 +10,7 @@ import type { TodoDomainRepository } from "@gentlemans-stack/todo-domain";
 import type { WorkspaceRole } from "@gentlemans-stack/workspace-model";
 import { MongoServerError } from "mongodb";
 import { describe, expect, it, vi } from "vitest";
+import { loadTodoServiceConfig } from "../src/lib/config";
 import type { TodoServiceDomains } from "../src/lib/create-app";
 import { createTodoServiceApp } from "../src/lib/create-app";
 
@@ -29,6 +31,7 @@ const todoFixture = (overrides: Partial<{ done: boolean; ownerId: string; title:
 	id: TODO_ID,
 	ownerId: "member-1",
 	title: "Write plan",
+	version: 0,
 	workspaceId: WORKSPACE_ID,
 	...overrides,
 });
@@ -78,13 +81,16 @@ const INTERNAL_SERVICE_ERROR_BODY = {
 	status: 500,
 };
 
-const createTodoDouble = () => createDependencyDouble<TodoDomainRepository>(["list", "create", "complete", "delete", "findById"]);
+const createTodoDouble = () =>
+	createDependencyDouble<TodoDomainRepository>(["list", "create", "complete", "delete", "findById", "update"]);
 
 const createAuditDouble = () => ({ record: vi.fn((event: object) => Promise.resolve(event)) });
 
 const memoryStores = () => ({
 	cache: createCacheStore(createMemoryCacheProvider()),
-	idempotencyStore: createMemoryIdempotencyStore(),
+	idempotency: { store: createMemoryIdempotencyStore(), ttlMs: 30 * 86_400_000 } as Parameters<
+		typeof createTodoServiceApp
+	>[0]["idempotency"],
 	rateLimiter: createRateLimiter(createMemoryRateLimitProvider()),
 });
 
@@ -159,6 +165,123 @@ describe("todo-service HTTP service", () => {
 			const response = await app.fetch(keyedPost("Write plan", "viewer-1"));
 
 			expect(response.status).toBe(403);
+		});
+	});
+
+	describe("update and versions", () => {
+		const patch = (body: Record<string, unknown>, { key, userId = "member-1" }: { key?: string; userId?: string } = {}) =>
+			new Request(`http://localhost/api/${TODO_ID}`, {
+				body: JSON.stringify({ workspaceId: WORKSPACE_ID, ...body }),
+				headers: { ...asUser(userId), "content-type": "application/json", ...(key && { "idempotency-key": key }) },
+				method: "PATCH",
+			});
+
+		it("passes the change and its version to the repository", async () => {
+			const todo = createTodoDouble();
+			todo.update.mockResolvedValue(todoFixture({ title: "New" }));
+
+			const response = await createApp(todo).fetch(patch({ title: "New", version: 2 }));
+
+			expect(response.status).toBe(200);
+			expect(todo.update).toHaveBeenCalledWith({
+				done: undefined,
+				id: TODO_ID,
+				session: undefined,
+				title: "New",
+				version: 2,
+				workspaceId: WORKSPACE_ID,
+			});
+		});
+
+		it.each([
+			["without a version", { title: "New" }],
+			["that changes nothing", { version: 0 }],
+		])("answers 400 to an update %s", async (_name, body) => {
+			const todo = createTodoDouble();
+
+			expect((await createApp(todo).fetch(patch(body))).status).toBe(400);
+			expect(todo.update).not.toHaveBeenCalled();
+		});
+
+		it("refuses a viewer", async () => {
+			const todo = createTodoDouble();
+
+			expect((await createApp(todo).fetch(patch({ done: true, version: 0 }, { userId: "viewer-1" }))).status).toBe(403);
+			expect(todo.update).not.toHaveBeenCalled();
+		});
+
+		it("answers 409 with version_outdated", async () => {
+			const todo = createTodoDouble();
+			todo.update.mockRejectedValue(new AppError("RESOURCE_CONFLICT", { cause: "version_outdated", resource: "todo" }));
+
+			const response = await createApp(todo).fetch(patch({ done: true, version: 0 }));
+
+			expect(response.status).toBe(409);
+			expect(await errorCode(response)).toMatchObject({ data: { cause: "version_outdated", resource: "todo" } });
+		});
+
+		it("applies a repeated update once", async () => {
+			const todo = createTodoDouble();
+			todo.update.mockResolvedValue(todoFixture({ done: true }));
+			const app = createApp(todo);
+			const send = () => app.fetch(patch({ done: true, version: 0 }, { key: "update-1" }));
+
+			const first = await send();
+
+			expect(await (await send()).json()).toEqual(await first.json());
+			expect(todo.update).toHaveBeenCalledTimes(1);
+		});
+
+		it("hands the transaction's session to the repository and saves the answer in it", async () => {
+			const session = { id: "session" };
+			const memory = createMemoryIdempotencyStore();
+			const save = vi.fn(memory.save);
+			const todo = createTodoDouble();
+			todo.create.mockResolvedValue(todoFixture());
+			todo.update.mockResolvedValue(todoFixture());
+			const app = createApp(todo, createAuditDouble(), {
+				...memoryStores(),
+				idempotency: {
+					runInTransaction: <T>(work: (dbSession: never) => Promise<T>) => work(session as never),
+					store: { ...memory, save, transactional: true },
+					ttlMs: 1234,
+				},
+			});
+			const create = authedPost(createBody());
+			create.headers.set("idempotency-key", "create-1");
+
+			await app.fetch(create);
+			await app.fetch(patch({ done: true, version: 0 }, { key: "update-1" }));
+
+			expect(todo.create).toHaveBeenCalledWith(expect.objectContaining({ session }));
+			expect(todo.update).toHaveBeenCalledWith(expect.objectContaining({ session }));
+			expect(save).toHaveBeenCalledWith(expect.any(String), expect.anything(), 1234, { session });
+		});
+
+		it("refuses a keyed write when the key store is down", async () => {
+			const down = () => Promise.reject(new Error("down"));
+			const todo = createTodoDouble();
+			const app = createApp(todo, createAuditDouble(), {
+				...memoryStores(),
+				idempotency: { store: { claim: down, release: down, save: down }, ttlMs: 1000 },
+			});
+
+			expect((await app.fetch(patch({ done: true, version: 0 }, { key: "update-1" }))).status).toBe(500);
+			expect(todo.update).not.toHaveBeenCalled();
+		});
+
+		it("deletes with the sent version", async () => {
+			const todo = createTodoDouble();
+			todo.findById.mockResolvedValue(todoFixture());
+			todo.delete.mockResolvedValue(todoFixture());
+			const request = new Request(`http://localhost/api/${TODO_ID}`, {
+				body: JSON.stringify({ version: 3, workspaceId: WORKSPACE_ID }),
+				headers: { ...asUser("member-1"), "content-type": "application/json" },
+				method: "DELETE",
+			});
+
+			expect((await createApp(todo).fetch(request)).status).toBe(200);
+			expect(todo.delete).toHaveBeenCalledWith({ id: TODO_ID, version: 3, workspaceId: WORKSPACE_ID });
 		});
 	});
 
@@ -241,14 +364,12 @@ describe("todo-service HTTP service", () => {
 			todo.create.mockResolvedValue(todoFixture());
 			const app = createApp(todo, createAuditDouble(), {
 				cache: { ...memoryStores().cache, get: down, invalidateTag: down, set: down },
-				idempotencyStore: { claim: down, release: down, save: down },
+				idempotency: memoryStores().idempotency,
 				rateLimiter: { check: down },
 			});
-			const create = authedPost(createBody());
-			create.headers.set("idempotency-key", "key-1");
 
 			expect((await app.fetch(list("viewer-1"))).status).toBe(200);
-			expect((await app.fetch(create)).status).toBe(200);
+			expect((await app.fetch(authedPost(createBody()))).status).toBe(200);
 			expect(todo.create).toHaveBeenCalledOnce();
 		});
 
@@ -566,5 +687,22 @@ describe("todo service auth failure metric", () => {
 
 		expect(response.status).toBe(401);
 		expect(authFailures.add.mock.calls).toEqual([[0], [1]]);
+	});
+});
+
+describe("loadTodoServiceConfig", () => {
+	it("keeps idempotency keys for 30 days, and refuses to start with less", () => {
+		vi.stubEnv("MONGO_URI", "mongodb://localhost:27017");
+		vi.stubEnv("TODO_SERVICE_API_ADDRESS", "http://localhost:33002");
+		vi.stubEnv("TODO_SERVICE_REDIS_URI", "redis://localhost:6379");
+		const ttl = (value?: string) => {
+			vi.stubEnv("TODO_SERVICE_IDEMPOTENCY_TTL_MS", value);
+			return loadTodoServiceConfig().idempotencyTtlMs;
+		};
+
+		expect(ttl()).toBe(30 * 86_400_000);
+		expect(ttl("5184000000")).toBe(60 * 86_400_000);
+		expect(() => ttl("2591999999")).toThrow();
+		vi.unstubAllEnvs();
 	});
 });

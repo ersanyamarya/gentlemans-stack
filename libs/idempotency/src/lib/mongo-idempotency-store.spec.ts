@@ -54,6 +54,49 @@ describe("createMongoIdempotencyStore", () => {
 		await expect(store.claim("k", pending, 1000)).resolves.toBeUndefined();
 	});
 
+	it("saves in a transaction only over a pending claim", async () => {
+		const store = createMongoIdempotencyStore(connection);
+		const save = (key: string, output: string) =>
+			runInTransaction((session) => store.save(key, { ...pending, done: true, output }, 1000, { session }));
+
+		await expect(save("never-claimed", "lost")).rejects.toThrow("no longer claimed");
+		await store.claim("k", pending, 1000);
+		await save("k", "first");
+		await expect(save("k", "second")).rejects.toThrow("no longer claimed");
+
+		await expect(store.claim("k", pending, 1000)).resolves.toMatchObject({ output: "first" });
+		await expect(connection.collection("idempotency_keys").countDocuments()).resolves.toBe(1);
+	});
+
+	it("keeps the claim pending when the transaction that saved over it aborts", async () => {
+		const store = createMongoIdempotencyStore(connection);
+		await store.claim("k", pending, 1000);
+
+		await expect(
+			runInTransaction(async (session) => {
+				await store.save("k", { ...pending, done: true }, 1000, { session });
+				throw new Error("abort");
+			})
+		).rejects.toThrow("abort");
+
+		await expect(store.claim("k", pending, 1000)).resolves.toMatchObject({ done: false });
+	});
+
+	it("applies one write when two transactions hold the same key", async () => {
+		const store = createMongoIdempotencyStore(connection);
+		await store.claim("k", pending, 1000);
+		const write = (name: string) =>
+			runInTransaction(async (session) => {
+				await connection.collection("things").insertOne({ name }, { session });
+				await store.save("k", { ...pending, done: true, output: name }, 1000, { session });
+			});
+
+		const results = await Promise.allSettled([write("first"), write("second")]);
+
+		expect(results.map((result) => result.status).sort()).toEqual(["fulfilled", "rejected"]);
+		await expect(connection.collection("things").countDocuments()).resolves.toBe(1);
+	});
+
 	it("releases a pending claim but never a finished record", async () => {
 		const store = createMongoIdempotencyStore(connection);
 		await store.claim("open", pending, 1000);

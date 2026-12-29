@@ -8,6 +8,7 @@ const todo = {
 	id: "507f1f77bcf86cd799439011",
 	ownerId: "user-1",
 	title: "Ship the refactor",
+	version: 0,
 	workspaceId: "507f1f77bcf86cd799439022",
 };
 

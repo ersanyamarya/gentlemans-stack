@@ -10,6 +10,7 @@ import { createConnection } from "mongoose";
 import { createIamAuth } from "../../src/lib/auth";
 import { createIamServiceApp } from "../../src/lib/create-app";
 import type { SignInMethod } from "../../src/lib/sign-in/types";
+import { testIdempotency } from "./idempotency";
 
 export const SECRET = "test-secret-test-secret-test-secret-1234";
 
@@ -52,6 +53,7 @@ export const startApp = async ({ baseURL, signIn, trustedOrigins }: StartAppPara
 			workspace: createWorkspaceDomainRepository(connection, logger),
 		},
 		getHealthData: undefined,
+		idempotency: testIdempotency(connection),
 		rateLimiter: createRateLimiter(createMemoryRateLimitProvider()),
 		serviceName: "iam-service",
 		serviceVersion: "0.0.1",

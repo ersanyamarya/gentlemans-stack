@@ -82,7 +82,8 @@ may run again when MongoDB retries the transaction.
 
 - Without `runInTransaction`, if the process dies after the write and before the response is saved, a retry after 60 seconds
   runs again.
-- A handler that takes over 60 seconds can be run a second time by a retry.
+- A handler that takes over 60 seconds can be run a second time by a retry. With `runInTransaction` and the MongoDB store only
+  one of the two commits: `save` replaces the pending claim alone, and the other call fails and rolls its writes back.
 
 ## Contributor commands
 

@@ -59,6 +59,12 @@ describe("loadIamServiceConfig", () => {
 		expect(() => load({ IAM_SERVICE_TRUSTED_ORIGINS: origin })).toThrow("Trusted origins must be exact");
 	});
 
+	it("keeps idempotency keys for 30 days, and refuses to start with less", () => {
+		expect(load({}).idempotencyTtlMs).toBe(30 * 86_400_000);
+		expect(load({ IAM_SERVICE_IDEMPOTENCY_TTL_MS: "5184000000" }).idempotencyTtlMs).toBe(60 * 86_400_000);
+		expect(() => load({ IAM_SERVICE_IDEMPOTENCY_TTL_MS: "2591999999" })).toThrow();
+	});
+
 	it("accepts exact http and https origins", () => {
 		const { auth } = load({ IAM_SERVICE_TRUSTED_ORIGINS: "http://localhost:4200, https://app.example.com" });
 

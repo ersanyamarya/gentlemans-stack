@@ -23,6 +23,7 @@ const CONFLICT_CAUSES = [
 	"invite_used",
 	"last_owner",
 	"request_in_progress",
+	"version_outdated",
 ] as const;
 export const resourceConflictReasonSchema = z.enum(CONFLICT_CAUSES).meta({ id: "ResourceConflictReason" });
 

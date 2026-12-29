@@ -18,6 +18,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import type { IamAuth } from "../src/lib/auth";
 import { createIamAuth } from "../src/lib/auth";
 import { createIamServiceApp } from "../src/lib/create-app";
+import { testIdempotency } from "./support/idempotency";
 import { createTestSignIn } from "./support/test-sign-in";
 
 const metrics = vi.hoisted(() => ({ authFailures: { add: vi.fn() }, invitesAccepted: { add: vi.fn() } }));
@@ -68,6 +69,7 @@ beforeAll(async () => {
 			workspace: createWorkspaceDomainRepository(connection, { info: () => undefined } as never),
 		},
 		getHealthData: undefined,
+		idempotency: testIdempotency(connection),
 		rateLimiter: createRateLimiter(createMemoryRateLimitProvider()),
 		serviceName: "iam-service",
 		serviceVersion: "0.0.1",

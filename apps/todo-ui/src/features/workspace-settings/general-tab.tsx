@@ -16,10 +16,13 @@ const NameCard = ({ workspace }: { workspace: Workspace }) => {
 	const refresh = useRefresh();
 	const { can } = useWorkspaceAccess();
 	const [name, setName] = useState(workspace.name);
+	// The version of the read that filled the field, not the newest one in the cache: a later change must not be overwritten.
+	const [version, setVersion] = useState(workspace.version);
 	const rename = useMutation(
 		iamOrpc.workspaces.update.mutationOptions({
 			onError: showWorkspaceError,
-			onSuccess: async () => {
+			onSuccess: async (saved) => {
+				setVersion(saved.version);
 				toast.success(m.ws_name_saved());
 				await refresh();
 			},
@@ -29,9 +32,9 @@ const NameCard = ({ workspace }: { workspace: Workspace }) => {
 	const handleSubmit = useCallback(
 		(event: React.FormEvent<HTMLFormElement>) => {
 			event.preventDefault();
-			rename.mutate({ name: name.trim(), workspaceId: workspace.id });
+			rename.mutate({ name: name.trim(), version, workspaceId: workspace.id });
 		},
-		[name, rename, workspace.id]
+		[name, rename, version, workspace.id]
 	);
 	const editable = can("workspace:update");
 

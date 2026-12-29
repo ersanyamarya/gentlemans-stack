@@ -29,6 +29,8 @@ import { z } from "zod";
 export type WorkspaceContractMeta = Readonly<{
 	/** What the audit middleware records for this procedure: the action, and how to name its target and changes. */
 	audit?: AuditProcedureMeta;
+	/** The procedure replays its first response when a call repeats an `Idempotency-Key` (`createIdempotencyMiddleware`). */
+	idempotent?: boolean;
 	/** What the caller must be allowed to do in the workspace named by `input.workspaceId`; read by `createRequireIntent`. */
 	intent?: WorkspaceIntent;
 	/** Same shape `createRateLimitMiddleware` reads from `@gentlemans-stack/rate-limit`. Every rule is checked. */
@@ -58,8 +60,12 @@ export const createWorkspaceInputSchema = z
 	.object({ name: z.string().trim().min(1).max(WORKSPACE_NAME_MAX_LENGTH) })
 	.meta({ id: "CreateWorkspaceInput" });
 export const updateWorkspaceInputSchema = workspaceInput
-	.extend({ name: z.string().trim().min(1).max(WORKSPACE_NAME_MAX_LENGTH) })
+	.extend({ name: z.string().trim().min(1).max(WORKSPACE_NAME_MAX_LENGTH), version: workspaceSchema.shape.version })
 	.meta({ id: "UpdateWorkspaceInput" });
+/** With `version`, the workspace is deleted only if nobody changed it since it was read. */
+export const deleteWorkspaceInputSchema = workspaceInput
+	.extend({ version: workspaceSchema.shape.version.optional() })
+	.meta({ id: "DeleteWorkspaceInput" });
 export const deleteWorkspaceResultSchema = z.object({ id: workspaceIdSchema }).meta({ id: "DeleteWorkspaceResult" });
 export const setMemberRoleInputSchema = workspaceInput
 	.extend({ role: assignableRoleSchema, userId: z.string().min(1) })
@@ -87,13 +93,14 @@ export const myInvitationSchema = invitationSchema.extend({ workspaceName: z.str
 export const acceptInvitationInputSchema = z.object({ token: invitationTokenSchema }).meta({ id: "AcceptInvitationInput" });
 
 const create = withRateLimit
+	.errors(resourceConflictContractError)
 	.route({
-		description: "Create a workspace. The caller becomes its only owner.",
+		description: "Create a workspace. The caller becomes its only owner. Send an Idempotency-Key header to make retries safe.",
 		method: "POST",
 		path: "/workspaces",
 		summary: "Create workspace",
 	})
-	.meta({ rateLimit: { rules: [{ by: "ip", limit: 30, windowMs: 60_000 }] } })
+	.meta({ idempotent: true, rateLimit: { rules: [{ by: "ip", limit: 30, windowMs: 60_000 }] } })
 	.input(createWorkspaceInputSchema)
 	.output(workspaceSchema);
 
@@ -133,9 +140,9 @@ const get = withNotFound
 	.input(workspaceInput)
 	.output(workspaceSchema);
 
-const update = withNotFound
+const update = withMemberErrors
 	.route({
-		description: "Rename a workspace.",
+		description: "Rename a workspace. Send the version that was read; an old one is refused.",
 		method: "PATCH",
 		path: "/workspaces/{workspaceId}",
 		summary: "Update workspace",
@@ -146,12 +153,13 @@ const update = withNotFound
 			changes: ({ input }: { input: z.infer<typeof updateWorkspaceInputSchema> }) => ({ after: { name: input.name } }),
 			target: ({ input }: { input: z.infer<typeof updateWorkspaceInputSchema> }) => ({ id: input.workspaceId, type: "workspace" }),
 		},
+		idempotent: true,
 		intent: "workspace:update",
 	})
 	.input(updateWorkspaceInputSchema)
 	.output(workspaceSchema);
 
-const del = withNotFound
+const del = withMemberErrors
 	.route({
 		description: "Delete a workspace.",
 		method: "DELETE",
@@ -159,7 +167,7 @@ const del = withNotFound
 		summary: "Delete workspace",
 	})
 	.meta({ intent: "workspace:delete" })
-	.input(workspaceInput)
+	.input(deleteWorkspaceInputSchema)
 	.output(deleteWorkspaceResultSchema);
 
 const transferOwner = withMemberErrors

@@ -20,6 +20,7 @@ import type { TodoDomainRepository } from "@gentlemans-stack/todo-domain";
 import type { WorkspaceIntent, WorkspaceRole } from "@gentlemans-stack/workspace-model";
 import { isRoleAllowed } from "@gentlemans-stack/workspace-model";
 import { implement } from "@orpc/server";
+import type { ClientSession } from "mongoose";
 import { serviceOpenApiSchemas } from "./openapi-schemas";
 
 export type TodoServiceDomains = {
@@ -41,7 +42,14 @@ type CreateTodoServiceAppParams = {
 	corsOrigins: readonly string[];
 	domains: TodoServiceDomains;
 	getHealthData: GetHealthData | undefined;
-	idempotencyStore: IdempotencyStore;
+	/** How repeated `create` and `update` calls are recognized and answered. */
+	idempotency: {
+		/** Commits a handler's writes together with its saved answer. A store that cannot join a transaction needs none. */
+		runInTransaction?: <T>(work: (dbSession: ClientSession) => Promise<T>) => Promise<T>;
+		store: IdempotencyStore;
+		/** How long a finished answer is replayed. */
+		ttlMs: number;
+	};
 	rateLimiter: RateLimiter;
 	resolveRole: ResolveRole;
 	serviceName: string;
@@ -54,7 +62,7 @@ export const createTodoServiceApp = ({
 	corsOrigins,
 	domains,
 	getHealthData,
-	idempotencyStore,
+	idempotency,
 	rateLimiter,
 	resolveRole,
 	serviceName,
@@ -76,18 +84,19 @@ export const createTodoServiceApp = ({
 	const traced = createSpanMiddleware();
 	const cacheMiddleware = createCacheMiddleware<RequestContext>();
 	const rateLimitMiddleware = createClientIpRateLimitMiddleware();
-	const idempotency = createIdempotencyMiddleware<AuthenticatedContext>({
+	const replayed = createIdempotencyMiddleware<AuthenticatedContext, ClientSession>({
 		createError: (refusal) => new AppError("RESOURCE_CONFLICT", { cause: refusal, resource: "request" }),
-		// A Redis outage must not stop people from adding todos; a rare duplicate is easy to delete.
-		onStoreFailure: "open",
 		resolveSubject: (context) => context.principal.id,
-		store: idempotencyStore,
+		resultTtlMs: idempotency.ttlMs,
+		runInTransaction: idempotency.runInTransaction,
+		store: idempotency.store,
 	});
 	// Rate limiting runs first so refused calls count. Every procedure is authenticated and intent-checked before the cache
 	// is read, so a cached list is never served to a caller who may not read it. The cache key carries the input, which
 	// includes `workspaceId`, so workspaces never share an entry.
 	const guarded = implement(todoContract)
-		.$context<RequestContext>()
+		// `dbSession` is set for a call with a key: handlers pass it to every read and write.
+		.$context<RequestContext & { dbSession?: ClientSession }>()
 		.use(rateLimitMiddleware)
 		.use(authenticate)
 		.use(audited)
@@ -95,7 +104,7 @@ export const createTodoServiceApp = ({
 		.use(traced)
 		.use(cacheMiddleware)
 		// Innermost, so it saves only the handler's output and a replay has passed every check above.
-		.use(idempotency);
+		.use(replayed);
 
 	const callerId = (context: { principal?: Principal<unknown> }): string => {
 		if (!context.principal) {
@@ -105,14 +114,19 @@ export const createTodoServiceApp = ({
 	};
 
 	const router = implement(todoContract)
-		.$context<RequestContext>()
+		.$context<RequestContext & { dbSession?: ClientSession }>()
 		.router({
 			complete: guarded.complete.handler(({ input }) => domains.todo.complete({ id: input.id, workspaceId: input.workspaceId })),
 			create: guarded.create.handler(({ context, input }) =>
-				domains.todo.create({ ownerId: callerId(context), title: input.title, workspaceId: input.workspaceId })
+				domains.todo.create({
+					ownerId: callerId(context),
+					session: context.dbSession,
+					title: input.title,
+					workspaceId: input.workspaceId,
+				})
 			),
 			delete: guarded.delete.handler(async ({ context, input }) => {
-				const { id, workspaceId } = input;
+				const { id, version, workspaceId } = input;
 				const todo = await domains.todo.findById({ id, workspaceId });
 				if (!todo) {
 					throw new AppError("RESOURCE_NOT_FOUND", { resource: "todo" });
@@ -121,10 +135,20 @@ export const createTodoServiceApp = ({
 				if (context.membership.role === "member" && todo.ownerId !== callerId(context)) {
 					throw new AppError("USER_UNAUTHORIZED", { cause: "insufficient_role" }, { intent: "todo:delete" });
 				}
-				await domains.todo.delete({ id, workspaceId });
+				await domains.todo.delete({ id, version, workspaceId });
 				return { id };
 			}),
 			list: guarded.list.handler(({ input }) => domains.todo.list(input.workspaceId)),
+			update: guarded.update.handler(({ context, input }) =>
+				domains.todo.update({
+					done: input.done,
+					id: input.id,
+					session: context.dbSession,
+					title: input.title,
+					version: input.version,
+					workspaceId: input.workspaceId,
+				})
+			),
 		});
 
 	return {

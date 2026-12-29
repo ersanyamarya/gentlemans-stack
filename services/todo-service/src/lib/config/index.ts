@@ -13,6 +13,9 @@ const trustedOriginsSchema = z
 	)
 	.refine((origins) => origins.every((origin) => !origin.includes("*")), "Trusted origins must be exact, without wildcards");
 
+/** Phones keep trying a change for up to 29 days, so a saved answer must outlive that. */
+const MIN_IDEMPOTENCY_TTL_MS = 30 * 86_400_000;
+
 const configSchema = z.object({
 	cacheTtlMs: numberTransformSchema.default(30_000).describe("TODO_SERVICE_CACHE_TTL_MS"),
 	iam: z.object({
@@ -20,6 +23,11 @@ const configSchema = z.object({
 		timeoutMs: numberTransformSchema.default(3000).describe("TODO_SERVICE_IAM_TIMEOUT_MS"),
 		url: z.string().default("http://localhost:33001").describe("TODO_SERVICE_IAM_URL"),
 	}),
+	idempotencyTtlMs: numberTransformSchema
+		.int()
+		.min(MIN_IDEMPOTENCY_TTL_MS)
+		.default(MIN_IDEMPOTENCY_TTL_MS)
+		.describe("TODO_SERVICE_IDEMPOTENCY_TTL_MS"),
 	logLevel: z.enum(["error", "warn", "info", "debug"]).default("info").describe("LOG_LEVEL"),
 	mongoDbName: z.string().default("gentlemans-stack").describe("MONGO_DB_NAME"),
 	mongoUri: z.string().describe("MONGO_URI"),

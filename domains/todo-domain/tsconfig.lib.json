@@ -27,6 +27,9 @@
       "path": "../../models/todo-model/tsconfig.lib.json"
     },
     {
+      "path": "../../connectors/mongodb-connector/tsconfig.lib.json"
+    },
+    {
       "path": "../../libs/app-errors/tsconfig.lib.json"
     },
     {

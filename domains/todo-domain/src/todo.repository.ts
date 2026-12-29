@@ -1,8 +1,9 @@
 import { AppError } from "@gentlemans-stack/app-errors";
+import { matchVersion } from "@gentlemans-stack/mongodb-connector/record-version";
 import type { Todo } from "@gentlemans-stack/todo-model";
 import { todoSchema } from "@gentlemans-stack/todo-model";
 import type { Log } from "evlog";
-import type { Connection } from "mongoose";
+import type { ClientSession, Connection } from "mongoose";
 import type { TodoDocument } from "./todo.schema";
 import { getTodoModel } from "./todo.schema";
 
@@ -15,6 +16,7 @@ const toTodo = (document: TodoDocument): Todo =>
 		id: document._id.toHexString(),
 		ownerId: document.ownerId,
 		title: document.title,
+		version: document.version,
 		workspaceId: document.workspaceId,
 	});
 
@@ -25,20 +27,46 @@ export const createTodoDomainRepository = (mongooseConnection: Connection, logge
 	logger.info({ message: "Initializing Todo Domain Repository" });
 	const TodoModel = getTodoModel(mongooseConnection);
 
+	/** Why a write filtered by version matched nothing: the todo is gone, or someone else changed it. */
+	const versionMiss = async ({ id, workspaceId }: TodoRef, session?: ClientSession) =>
+		(await TodoModel.exists({ _id: id, workspaceId }).session(session ?? null))
+			? new AppError("RESOURCE_CONFLICT", { cause: "version_outdated", resource: "todo" })
+			: notFound();
+
 	return {
+		/** Raises the version only when it changes `done`, so completing twice is harmless. */
 		complete: async ({ id, workspaceId }: TodoRef): Promise<Todo> => {
-			const document = await TodoModel.findOneAndUpdate({ _id: id, workspaceId }, { done: true }, { returnDocument: "after" });
+			const document =
+				(await TodoModel.findOneAndUpdate(
+					{ _id: id, done: { $ne: true }, workspaceId },
+					{ $inc: { version: 1 }, $set: { done: true } },
+					{ returnDocument: "after" }
+				)) ?? (await TodoModel.findOne({ _id: id, workspaceId }));
 			if (!document) {
 				throw notFound();
 			}
 			return toTodo(document);
 		},
-		create: async ({ ownerId, title, workspaceId }: { ownerId: string; title: string; workspaceId: string }): Promise<Todo> =>
-			toTodo(await TodoModel.create({ ownerId, title, workspaceId })),
-		delete: async ({ id, workspaceId }: TodoRef): Promise<Todo> => {
-			const document = await TodoModel.findOneAndDelete({ _id: id, workspaceId });
+		create: async ({
+			ownerId,
+			session,
+			title,
+			workspaceId,
+		}: {
+			ownerId: string;
+			session?: ClientSession;
+			title: string;
+			workspaceId: string;
+		}): Promise<Todo> => {
+			const [document] = await TodoModel.create([{ ownerId, title, workspaceId }], { session });
+			// biome-ignore lint/style/noNonNullAssertion: one document in gives one document out.
+			return toTodo(document!);
+		},
+		/** With `version`, deletes only that version of the todo. */
+		delete: async ({ id, version, workspaceId }: TodoRef & { version?: number }): Promise<Todo> => {
+			const document = await TodoModel.findOneAndDelete({ _id: id, workspaceId, ...matchVersion(version) });
 			if (!document) {
-				throw notFound();
+				throw await versionMiss({ id, workspaceId });
 			}
 			return toTodo(document);
 		},
@@ -49,6 +77,26 @@ export const createTodoDomainRepository = (mongooseConnection: Connection, logge
 		list: async (workspaceId: string): Promise<Todo[]> => {
 			const documents = await TodoModel.find({ workspaceId }).sort({ createdAt: 1 });
 			return documents.map(toTodo);
+		},
+		/** Changes the todo if it is still at `version`, and raises the version in the same write. */
+		update: async ({
+			done,
+			id,
+			session,
+			title,
+			version,
+			workspaceId,
+		}: TodoRef & { done?: boolean; session?: ClientSession; title?: string; version: number }): Promise<Todo> => {
+			const document = await TodoModel.findOneAndUpdate(
+				{ _id: id, workspaceId, ...matchVersion(version) },
+				// Mongoose leaves an `undefined` field as it is, so only what was sent changes.
+				{ $inc: { version: 1 }, $set: { done, title } },
+				{ returnDocument: "after", session }
+			);
+			if (!document) {
+				throw await versionMiss({ id, workspaceId }, session);
+			}
+			return toTodo(document);
 		},
 	};
 };

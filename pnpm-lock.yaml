@@ -1301,6 +1301,9 @@ importers:
       '@gentlemans-stack/app-errors':
         specifier: workspace:*
         version: link:../../libs/app-errors
+      '@gentlemans-stack/mongodb-connector':
+        specifier: workspace:*
+        version: link:../../connectors/mongodb-connector
       '@gentlemans-stack/todo-model':
         specifier: workspace:*
         version: link:../../models/todo-model
@@ -1761,6 +1764,9 @@ importers:
       '@gentlemans-stack/email-templates':
         specifier: workspace:*
         version: link:../../apps/email-templates
+      '@gentlemans-stack/idempotency':
+        specifier: workspace:*
+        version: link:../../libs/idempotency
       '@gentlemans-stack/mongodb-connector':
         specifier: workspace:*
         version: link:../../connectors/mongodb-connector

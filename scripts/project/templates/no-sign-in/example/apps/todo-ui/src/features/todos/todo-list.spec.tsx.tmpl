@@ -3,7 +3,7 @@ import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/re
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { TodoList } from "./todo-list";
 
-const TODO = { createdAt: "2026-09-15T10:30:00.000Z", done: false, id: "507f1f77bcf86cd799439011", title: "Write plan" };
+const TODO = { createdAt: "2026-09-15T10:30:00.000Z", done: false, id: "507f1f77bcf86cd799439011", title: "Write plan", version: 0 };
 
 const mocks = vi.hoisted(() => ({
 	complete: vi.fn(async (input: unknown) => input),

@@ -1,6 +1,6 @@
 import { isAppError } from "@gentlemans-stack/app-errors";
 import { todoSchema } from "@gentlemans-stack/todo-model";
-import { MongoMemoryServer } from "mongodb-memory-server";
+import { MongoMemoryReplSet } from "mongodb-memory-server";
 import type { Connection } from "mongoose";
 import { createConnection, Types } from "mongoose";
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
@@ -11,12 +11,13 @@ const objectIdPattern = /^[0-9a-f]{24}$/u;
 
 describe("createTodoDomainRepository", () => {
 	let connection: Connection;
-	let mongoServer: MongoMemoryServer;
+	let mongoServer: MongoMemoryReplSet;
 
 	const initializationLogger = { info: vi.fn() } as unknown as Parameters<typeof createTodoDomainRepository>[1];
 
 	beforeAll(async () => {
-		mongoServer = await MongoMemoryServer.create();
+		// A service saves a keyed write in a transaction, which a standalone mongod refuses.
+		mongoServer = await MongoMemoryReplSet.create({ replSet: { count: 1 } });
 		connection = await createConnection(mongoServer.getUri(), { dbName: `todo-domain-${process.pid}` }).asPromise();
 		await getTodoModel(connection).init();
 	}, 60_000);
@@ -120,5 +121,108 @@ describe("createTodoDomainRepository", () => {
 		const attempt = repository.delete({ id: new Types.ObjectId().toString(), workspaceId: WORKSPACE_A });
 
 		await expect(attempt).rejects.toSatisfy((error: unknown) => isAppError(error) && error.code === "RESOURCE_NOT_FOUND");
+	});
+
+	const refused = (code: string, cause?: string) => (error: unknown) =>
+		isAppError(error) && error.code === code && (cause === undefined || (error.metadata as { cause?: string }).cause === cause);
+	const at = (id: string, version: number) => ({ id, version, workspaceId: WORKSPACE_A });
+
+	it("updates only the sent fields and raises the version", async () => {
+		const repository = createTodoDomainRepository(connection, initializationLogger);
+		const created = await repository.create(params("Write plan"));
+
+		expect(created.version).toBe(0);
+		expect(await repository.update({ ...at(created.id, 0), title: "Ship it" })).toMatchObject({
+			done: false,
+			title: "Ship it",
+			version: 1,
+		});
+		expect(await repository.update({ ...at(created.id, 1), done: true })).toMatchObject({
+			done: true,
+			title: "Ship it",
+			version: 2,
+		});
+	});
+
+	it.each([0, 2])("refuses version %i of a todo at version 1 and keeps its title", async (version) => {
+		const repository = createTodoDomainRepository(connection, initializationLogger);
+		const { id } = await repository.create(params("Write plan"));
+		await repository.update({ ...at(id, 0), title: "Saved" });
+
+		await expect(repository.update({ ...at(id, version), title: "Lost" })).rejects.toSatisfy(
+			refused("RESOURCE_CONFLICT", "version_outdated")
+		);
+		await expect(repository.delete(at(id, version))).rejects.toSatisfy(refused("RESOURCE_CONFLICT", "version_outdated"));
+		expect(await repository.findById({ id, workspaceId: WORKSPACE_A })).toMatchObject({ title: "Saved", version: 1 });
+		await expect(repository.delete(at(id, 1))).resolves.toMatchObject({ id });
+	});
+
+	it("answers RESOURCE_NOT_FOUND for another workspace's todo, whatever the version", async () => {
+		const repository = createTodoDomainRepository(connection, initializationLogger);
+		const { id } = await repository.create(params("Write plan"));
+
+		await expect(repository.update({ id, title: "x", version: 0, workspaceId: WORKSPACE_B })).rejects.toSatisfy(
+			refused("RESOURCE_NOT_FOUND")
+		);
+		await expect(repository.delete({ id, version: 0, workspaceId: WORKSPACE_B })).rejects.toSatisfy(refused("RESOURCE_NOT_FOUND"));
+	});
+
+	it("lets exactly one of two parallel updates through, also on a todo stored without a version", async () => {
+		const repository = createTodoDomainRepository(connection, initializationLogger);
+		const { id } = await repository.create(params("Write plan"));
+		await getTodoModel(connection).collection.updateOne({ _id: new Types.ObjectId(id) }, { $unset: { version: 1 } });
+		expect((await repository.findById({ id, workspaceId: WORKSPACE_A }))?.version).toBe(0);
+
+		const results = await Promise.allSettled([
+			repository.update({ ...at(id, 0), title: "first" }),
+			repository.update({ ...at(id, 0), title: "second" }),
+		]);
+
+		expect(results.map((result) => result.status).sort()).toEqual(["fulfilled", "rejected"]);
+		expect((await repository.findById({ id, workspaceId: WORKSPACE_A }))?.version).toBe(1);
+	});
+
+	it("raises the version only when completing changes something", async () => {
+		const repository = createTodoDomainRepository(connection, initializationLogger);
+		const { id } = await repository.create(params("Write plan"));
+
+		expect(await repository.complete({ id, workspaceId: WORKSPACE_A })).toMatchObject({ done: true, version: 1 });
+		expect(await repository.complete({ id, workspaceId: WORKSPACE_A })).toMatchObject({ done: true, version: 1 });
+	});
+
+	it("keeps the field an update does not send", async () => {
+		const repository = createTodoDomainRepository(connection, initializationLogger);
+		const { id } = await repository.create(params("Write plan"));
+		await repository.complete({ id, workspaceId: WORKSPACE_A });
+
+		expect(await repository.update({ ...at(id, 1), title: "Renamed" })).toMatchObject({ done: true, title: "Renamed" });
+		expect(await repository.update({ ...at(id, 2), done: false })).toMatchObject({ done: false, title: "Renamed" });
+	});
+
+	it("sees its own transaction's todo when it explains a refusal", async () => {
+		const repository = createTodoDomainRepository(connection, initializationLogger);
+		const session = await connection.startSession();
+		await expect(
+			session.withTransaction(async () => {
+				const { id } = await repository.create({ ...params("Uncommitted"), session });
+				await repository.update({ ...at(id, 5), session, title: "Changed" });
+			})
+		).rejects.toSatisfy(refused("RESOURCE_CONFLICT", "version_outdated"));
+		await session.endSession();
+	});
+
+	it("creates and updates inside the caller's transaction", async () => {
+		const repository = createTodoDomainRepository(connection, initializationLogger);
+		const session = await connection.startSession();
+		await expect(
+			session.withTransaction(async () => {
+				const { id } = await repository.create({ ...params("Rolled back"), session });
+				await repository.update({ ...at(id, 0), session, title: "Changed" });
+				throw new Error("abort");
+			})
+		).rejects.toThrow("abort");
+		await session.endSession();
+
+		expect(await repository.list(WORKSPACE_A)).toEqual([]);
 	});
 });

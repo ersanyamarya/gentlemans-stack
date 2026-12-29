@@ -6,6 +6,7 @@ import { serviceServerApp } from "@gentlemans-stack/server-setup/service-server"
 import type { InvitationDomainRepository, WorkspaceDomainRepository } from "@gentlemans-stack/workspace-domain";
 import type { IamAuth } from "./auth";
 import { createWorkspaceRouter } from "./handlers";
+import type { IdempotencyParams } from "./handlers/implementers";
 import { serviceOpenApiSchemas } from "./openapi-schemas";
 
 type IamServiceDomains = {
@@ -21,6 +22,7 @@ type CreateIamServiceAppParams = {
 	corsOrigins: string[];
 	domains: IamServiceDomains;
 	getHealthData: GetHealthData | undefined;
+	idempotency: IdempotencyParams;
 	rateLimiter: RateLimiter;
 	serviceName: string;
 	serviceVersion: string;
@@ -32,6 +34,7 @@ export const createIamServiceApp = ({
 	corsOrigins,
 	domains,
 	getHealthData,
+	idempotency,
 	rateLimiter,
 	serviceName,
 	serviceVersion,
@@ -40,6 +43,7 @@ export const createIamServiceApp = ({
 	const router = createWorkspaceRouter({
 		auditRepository: domains.audit,
 		auth,
+		idempotency,
 		invitationRepository: domains.invitation,
 		serviceName,
 		workspaceRepository: domains.workspace,

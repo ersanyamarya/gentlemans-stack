@@ -37,6 +37,9 @@ const PLACEHOLDER_SECRET = "change-me-to-a-random-string-of-at-least-32-chars";
 /** Better Auth reads these itself: the first replaces the secret, the second adds origins, wildcards included. */
 const OVERRIDING_VARIABLES = ["BETTER_AUTH_SECRETS", "BETTER_AUTH_TRUSTED_ORIGINS"];
 
+/** Phones keep trying a change for up to 29 days, so a saved answer must outlive that. */
+const MIN_IDEMPOTENCY_TTL_MS = 30 * 86_400_000;
+
 const configSchema = z.object({
 	auth: z.object({
 		appName: z.string().default("gentlemans-stack-iam-service").describe("IAM_SERVICE_APP_NAME"),
@@ -55,6 +58,11 @@ const configSchema = z.object({
 		trustedOrigins: trustedOriginsSchema.describe("IAM_SERVICE_TRUSTED_ORIGINS"),
 		trustedProxies: listSchema.optional().describe("IAM_SERVICE_TRUSTED_PROXIES"),
 	}),
+	idempotencyTtlMs: numberTransformSchema
+		.int()
+		.min(MIN_IDEMPOTENCY_TTL_MS)
+		.default(MIN_IDEMPOTENCY_TTL_MS)
+		.describe("IAM_SERVICE_IDEMPOTENCY_TTL_MS"),
 	logLevel: z.enum(["error", "warn", "info", "debug"]).default("info").describe("LOG_LEVEL"),
 	mongoDbName: z.string().default("gentlemans-stack").describe("MONGO_DB_NAME"),
 	mongoUri: z.string().describe("MONGO_URI"),

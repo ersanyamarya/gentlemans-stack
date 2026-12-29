@@ -140,14 +140,87 @@ describe("createWorkspaceDomainRepository", () => {
 	});
 
 	describe("rename and delete", () => {
-		it("renames, and refuses an unknown workspace with RESOURCE_NOT_FOUND", async () => {
+		const refused = (code: string, cause?: string) => (error: unknown) =>
+			isAppError(error) && error.code === code && (cause === undefined || (error.metadata as { cause?: string }).cause === cause);
+
+		it("renames, raises the version, and refuses an unknown workspace with RESOURCE_NOT_FOUND", async () => {
 			const repository = createRepository();
 			const created = await repository.create({ name: "Home", ownerId: "user-1" });
 
-			expect((await repository.rename({ id: created.id, name: "Office" })).name).toBe("Office");
-			await expect(repository.rename({ id: new Types.ObjectId().toHexString(), name: "x" })).rejects.toSatisfy(
-				(error) => isAppError(error) && error.code === "RESOURCE_NOT_FOUND"
+			expect(created.version).toBe(0);
+			expect(await repository.rename({ id: created.id, name: "Office", version: 0 })).toMatchObject({ name: "Office", version: 1 });
+			await expect(repository.rename({ id: new Types.ObjectId().toHexString(), name: "x", version: 0 })).rejects.toSatisfy(
+				refused("RESOURCE_NOT_FOUND")
 			);
+		});
+
+		it.each([0, 2])("refuses version %i of a workspace at version 1 and keeps its name", async (version) => {
+			const repository = createRepository();
+			const { id } = await repository.create({ name: "Home", ownerId: "user-1" });
+			await repository.rename({ id, name: "Office", version: 0 });
+
+			await expect(repository.rename({ id, name: "Shed", version })).rejects.toSatisfy(
+				refused("RESOURCE_CONFLICT", "version_outdated")
+			);
+			expect(await repository.findById(id)).toMatchObject({ name: "Office", version: 1 });
+		});
+
+		it("lets exactly one of two parallel renames through, also on a record stored without a version", async () => {
+			const repository = createRepository();
+			const { id } = await repository.create({ name: "Home", ownerId: "user-1" });
+			await getWorkspaceModel(connection).collection.updateOne({ _id: new Types.ObjectId(id) }, { $unset: { version: 1 } });
+			expect((await repository.findById(id))?.version).toBe(0);
+
+			const results = await Promise.allSettled([
+				repository.rename({ id, name: "first", version: 0 }),
+				repository.rename({ id, name: "second", version: 0 }),
+			]);
+
+			expect(results.map((result) => result.status).sort()).toEqual(["fulfilled", "rejected"]);
+			expect((await repository.findById(id))?.version).toBe(1);
+		});
+
+		it("does not raise the version for a member change", async () => {
+			const { repository, workspaceId } = await seed();
+
+			await repository.setMemberRole({ role: "admin", userId: "member", workspaceId });
+
+			expect((await repository.findById(workspaceId))?.version).toBe(0);
+		});
+
+		it("deletes only the sent version", async () => {
+			const repository = createRepository();
+			const { id } = await repository.create({ name: "Home", ownerId: "user-1" });
+
+			await expect(repository.delete(id, { version: 3 })).rejects.toSatisfy(refused("RESOURCE_CONFLICT", "version_outdated"));
+			await expect(repository.delete(id, { version: 0 })).resolves.toMatchObject({ id });
+		});
+
+		it("sees its own transaction's workspace when it explains a refusal", async () => {
+			const repository = createRepository();
+			const session = await connection.startSession();
+			await expect(
+				session.withTransaction(async () => {
+					const { id } = await repository.create({ name: "Home", ownerId: "uncommitted", session });
+					await repository.rename({ id, name: "Office", session, version: 5 });
+				})
+			).rejects.toSatisfy(refused("RESOURCE_CONFLICT", "version_outdated"));
+			await session.endSession();
+		});
+
+		it("creates and renames inside the caller's transaction", async () => {
+			const repository = createRepository();
+			const session = await connection.startSession();
+			await expect(
+				session.withTransaction(async () => {
+					const { id } = await repository.create({ name: "Home", ownerId: "rolled-back", session });
+					await repository.rename({ id, name: "Office", session, version: 0 });
+					throw new Error("abort");
+				})
+			).rejects.toThrow("abort");
+			await session.endSession();
+
+			expect(await repository.listForUser("rolled-back")).toEqual([]);
 		});
 
 		it("deletes, and refuses an unknown workspace with RESOURCE_NOT_FOUND", async () => {

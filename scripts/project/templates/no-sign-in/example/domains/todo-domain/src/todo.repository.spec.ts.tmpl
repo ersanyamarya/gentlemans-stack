@@ -1,5 +1,5 @@
 import { isAppError } from "@gentlemans-stack/app-errors";
-import { MongoMemoryServer } from "mongodb-memory-server";
+import { MongoMemoryReplSet } from "mongodb-memory-server";
 import type { Connection } from "mongoose";
 import { createConnection, Types } from "mongoose";
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
@@ -8,13 +8,14 @@ import { getTodoModel } from "./todo.schema";
 
 describe("createTodoDomainRepository", () => {
 	let connection: Connection;
-	let mongoServer: MongoMemoryServer;
+	let mongoServer: MongoMemoryReplSet;
 
 	const logger = { info: vi.fn() } as unknown as Parameters<typeof createTodoDomainRepository>[1];
 	const repository = () => createTodoDomainRepository(connection, logger);
 
 	beforeAll(async () => {
-		mongoServer = await MongoMemoryServer.create();
+		// A service saves a keyed write in a transaction, which a standalone mongod refuses.
+		mongoServer = await MongoMemoryReplSet.create({ replSet: { count: 1 } });
 		connection = await createConnection(mongoServer.getUri(), { dbName: `todo-domain-${process.pid}` }).asPromise();
 		await getTodoModel(connection).init();
 	}, 60_000);
@@ -55,5 +56,60 @@ describe("createTodoDomainRepository", () => {
 			[method]({ id: new Types.ObjectId().toHexString() })
 			.catch((thrown: unknown) => thrown);
 		expect(isAppError(error) && error.code).toBe("RESOURCE_NOT_FOUND");
+	});
+
+	const refusal = async (attempt: Promise<unknown>) => {
+		const error = await attempt.catch((thrown: unknown) => thrown);
+		return isAppError(error) && [error.code, (error.metadata as { cause?: string }).cause];
+	};
+
+	it("updates only the sent fields, raises the version and refuses an old one", async () => {
+		const { id, version } = await repository().create({ title: "Write plan" });
+
+		expect(version).toBe(0);
+		expect(await repository().update({ id, title: "Ship it", version: 0 })).toMatchObject({ done: false, version: 1 });
+		expect(await repository().update({ done: true, id, version: 1 })).toMatchObject({ title: "Ship it", version: 2 });
+		expect(await refusal(repository().update({ id, title: "Lost", version: 1 }))).toEqual([
+			"RESOURCE_CONFLICT",
+			"version_outdated",
+		]);
+		expect(await refusal(repository().delete({ id, version: 1 }))).toEqual(["RESOURCE_CONFLICT", "version_outdated"]);
+		expect(await repository().delete({ id, version: 2 })).toMatchObject({ title: "Ship it" });
+		expect(await refusal(repository().update({ id, title: "Gone", version: 2 }))).toEqual(["RESOURCE_NOT_FOUND", undefined]);
+	});
+
+	it("lets exactly one of two parallel updates through, also on a todo stored without a version", async () => {
+		const { id } = await repository().create({ title: "Write plan" });
+		await getTodoModel(connection).collection.updateOne({ _id: new Types.ObjectId(id) }, { $unset: { version: 1 } });
+		expect((await repository().list())[0]?.version).toBe(0);
+
+		const results = await Promise.allSettled([
+			repository().update({ id, title: "first", version: 0 }),
+			repository().update({ id, title: "second", version: 0 }),
+		]);
+
+		expect(results.map((result) => result.status).sort()).toEqual(["fulfilled", "rejected"]);
+	});
+
+	it("raises the version only when completing changes something", async () => {
+		const { id } = await repository().create({ title: "Write plan" });
+
+		await repository().complete({ id });
+
+		expect(await repository().complete({ id })).toMatchObject({ done: true, version: 1 });
+	});
+
+	it("creates and updates inside the caller's transaction", async () => {
+		const session = await connection.startSession();
+		await expect(
+			session.withTransaction(async () => {
+				const { id } = await repository().create({ session, title: "Rolled back" });
+				await repository().update({ id, session, title: "Changed", version: 0 });
+				throw new Error("abort");
+			})
+		).rejects.toThrow("abort");
+		await session.endSession();
+
+		expect(await repository().list()).toEqual([]);
 	});
 });

@@ -11,6 +11,8 @@ export const todoSchema = z
 		done: z.boolean(),
 		id: todoIdSchema,
 		title: z.string(),
+		/** Counts changes to what `update` edits, so an edit made on an old copy is refused. */
+		version: z.number().int().min(0),
 	})
 	.meta({ id: "Todo" });
 

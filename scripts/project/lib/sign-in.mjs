@@ -345,12 +345,11 @@ const serviceEdits = [
 		"@gentlemans-stack/audit-model",
 		"@gentlemans-stack/auth",
 		"@gentlemans-stack/auth-iam",
-		"@gentlemans-stack/idempotency",
 		"@gentlemans-stack/workspace-domain",
 		"@gentlemans-stack/workspace-model",
 		"jose",
 	].map((name) => dependency(`${SERVICE}/package.json`, name)),
-	...["audit-domain", "audit-model", "auth", "auth-iam", "idempotency", "workspace-domain", "workspace-model"].map((name) =>
+	...["audit-domain", "audit-model", "auth", "auth-iam", "workspace-domain", "workspace-model"].map((name) =>
 		reference(`${SERVICE}/tsconfig.app.json`, name)
 	),
 	text(`${SERVICE}/Dockerfile`, "evlog and better-auth list web frameworks", "evlog lists web frameworks"),

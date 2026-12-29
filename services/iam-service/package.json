@@ -14,6 +14,7 @@
     "@gentlemans-stack/contract-kit": "workspace:*",
     "@gentlemans-stack/email": "workspace:*",
     "@gentlemans-stack/email-templates": "workspace:*",
+    "@gentlemans-stack/idempotency": "workspace:*",
     "@gentlemans-stack/mongodb-connector": "workspace:*",
     "@gentlemans-stack/observability": "workspace:*",
     "@gentlemans-stack/queue-connector": "workspace:*",

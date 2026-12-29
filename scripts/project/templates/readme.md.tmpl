@@ -84,8 +84,13 @@ pnpm infra:down                    # stop the local containers
 ## Updates
 
 The shared packages update from npm. For the files this project copied from the stack, commit your work and run
-`pnpm exec stack-scripts update` (`--dry-run` shows what would change). It leaves the design system, the email templates and
-`iam-service` alone unless you choose them.
+`pnpm exec stack-scripts update` (`--dry-run` shows what would change).
+<!-- sign-in -->
+It leaves the design system, the email templates and `iam-service` alone unless you choose them.
+<!-- /sign-in -->
+<!-- no-sign-in -->
+It leaves the design system and the email templates alone unless you choose them.
+<!-- /no-sign-in -->
 
 ## Project layout
 

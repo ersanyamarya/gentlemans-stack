@@ -4,6 +4,13 @@ All notable changes to `@gentlemans-stack/idempotency` are listed here, newest f
 [Keep a Changelog](https://keepachangelog.com/en/1.0.0/). A release publishes this package only when it has an entry for
 the release version.
 
+## Unreleased
+
+### Changed
+
+- **Breaking for code that calls `save` with a session and no claim:** in the MongoDB store it now replaces only a pending claim
+  and throws when there is none. This stops a call that outlived its claim from applying its write a second time.
+
 ## 1.4.0 (2026-12-29)
 
 ### Added

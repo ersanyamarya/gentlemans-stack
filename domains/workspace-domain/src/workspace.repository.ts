@@ -1,4 +1,5 @@
 import { AppError } from "@gentlemans-stack/app-errors";
+import { matchVersion } from "@gentlemans-stack/mongodb-connector/record-version";
 import { createRunInTransaction } from "@gentlemans-stack/mongodb-connector/transaction";
 import type { Workspace, WorkspaceRole } from "@gentlemans-stack/workspace-model";
 import { workspaceSchema } from "@gentlemans-stack/workspace-model";
@@ -14,6 +15,7 @@ const toWorkspace = (document: WorkspaceDocument): Workspace =>
 		id: document._id.toHexString(),
 		members: document.members.map(({ role, userId }) => ({ role, userId })),
 		name: document.name,
+		version: document.version,
 	});
 
 /** What a member change did. Only `updated` changed anything; the others say why nothing did. */
@@ -46,6 +48,12 @@ export const createWorkspaceDomainRepository = (mongooseConnection: Connection, 
 		}
 		return { status: document.members.some((member) => member.userId === userId) ? "last_owner" : "member_not_found" };
 	};
+
+	/** Why a write filtered by version matched nothing: the workspace is gone, or someone else changed it. */
+	const versionMiss = async (id: string, session?: ClientSession) =>
+		(await WorkspaceModel.exists({ _id: id }).session(session ?? null))
+			? new AppError("RESOURCE_CONFLICT", { cause: "version_outdated", resource: "workspace" })
+			: new AppError("RESOURCE_NOT_FOUND", { resource: "workspace" });
 
 	/**
 	 * Runs a guarded member update. Without `audit` it is one plain update. With `audit` it runs in a transaction: the
@@ -83,13 +91,17 @@ export const createWorkspaceDomainRepository = (mongooseConnection: Connection, 
 	};
 
 	return {
-		create: async ({ name, ownerId }: { name: string; ownerId: string }): Promise<Workspace> =>
-			toWorkspace(await WorkspaceModel.create({ members: [{ role: "owner", userId: ownerId }], name })),
+		create: async ({ name, ownerId, session }: { name: string; ownerId: string; session?: ClientSession }): Promise<Workspace> => {
+			const [document] = await WorkspaceModel.create([{ members: [{ role: "owner", userId: ownerId }], name }], { session });
+			// biome-ignore lint/style/noNonNullAssertion: one document in gives one document out.
+			return toWorkspace(document!);
+		},
 
-		delete: async (id: string): Promise<Workspace> => {
-			const document = await WorkspaceModel.findByIdAndDelete(id);
+		/** With `version`, deletes only that version of the workspace. */
+		delete: async (id: string, { version }: { version?: number } = {}): Promise<Workspace> => {
+			const document = await WorkspaceModel.findOneAndDelete({ _id: id, ...matchVersion(version) });
 			if (!document) {
-				throw new AppError("RESOURCE_NOT_FOUND", { resource: "workspace" });
+				throw await versionMiss(id);
 			}
 			return toWorkspace(document);
 		},
@@ -143,10 +155,25 @@ export const createWorkspaceDomainRepository = (mongooseConnection: Connection, 
 				workspaceId,
 			}),
 
-		rename: async ({ id, name }: { id: string; name: string }): Promise<Workspace> => {
-			const document = await WorkspaceModel.findByIdAndUpdate(id, { name }, { returnDocument: "after" });
+		/** Renames the workspace if it is still at `version`, and raises the version in the same write. */
+		rename: async ({
+			id,
+			name,
+			session,
+			version,
+		}: {
+			id: string;
+			name: string;
+			session?: ClientSession;
+			version: number;
+		}): Promise<Workspace> => {
+			const document = await WorkspaceModel.findOneAndUpdate(
+				{ _id: id, ...matchVersion(version) },
+				{ $inc: { version: 1 }, $set: { name } },
+				{ returnDocument: "after", session }
+			);
 			if (!document) {
-				throw new AppError("RESOURCE_NOT_FOUND", { resource: "workspace" });
+				throw await versionMiss(id, session);
 			}
 			return toWorkspace(document);
 		},
