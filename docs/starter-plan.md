@@ -187,20 +187,129 @@ one, with the recorded answers. The difference between the two is merged into th
 
 ## Phase 5: Edits are safe on the server
 
-**Value:** Two people cannot silently overwrite each other, and a repeated request is applied once. The contracts have this before
-their first publish, so it is not a breaking change later.
+**Value:** Two people cannot silently overwrite each other, and a repeated request is applied once. The first projects of the web beta
+start with it, so none of them has to merge it into its copied contracts later.
 **Done when:** An update sent with an old version is refused with a clear error, and the web app shows it. A repeated create or update
 with the same key gives the first answer. A service made by the generators has both without hand-written code.
 
 | Done | Task | Model |
 |---|---|---|
-| [ ] | Write the write protocol into this plan, under a new heading "The write protocol". Decide: the record's version field and who raises it; how old records without one behave; which procedures require the version (proposed: update yes, delete optional); the error code and cause for an old version; the idempotency key per write; how long keys are kept (proposed: 30 days, in MongoDB, in the same transaction as the write); and what a client does with a create it already tried when that time is over. | claude-agent/opus |
-| [ ] | Add the shared pieces the protocol names to `libs/contract-kit`, `models/app-error-model` and `connectors/mongodb-connector`, with tests that two parallel updates let exactly one through. | claude-agent/sonnet |
-| [ ] | Apply it to workspaces: model, contract, repository and the handlers in `services/iam-service`. | claude-agent/sonnet |
-| [ ] | Apply it to todos, and add the missing `todo.update` procedure (title and done). Switch `services/todo-service` to the MongoDB idempotency store with `runInTransaction`, and make the keeping time a setting. | claude-agent/sonnet |
-| [ ] | Make the `contract`, `domain` and `deployable-service` generators write create and update with a version and idempotency, wired in the service. Cover it in their specs and in `tools/nx-plugin/outside-smoke.mjs`. | claude-agent/sonnet |
-| [ ] | In the web app, send the version on edits. On a refusal, reload the record and say that someone else changed it. English and German, with a spec. | claude-agent/sonnet |
-| [ ] | Update `docs/adding-an-endpoint.md`, `docs/errors.md`, `docs/request-lifecycle.md`, the package READMEs and the `api-endpoints` skill. | claude-agent/haiku |
+| [x] | Write the write protocol into this plan, under a new heading "The write protocol". Decide: the record's version field and who raises it; how old records without one behave; which procedures require the version (proposed: update yes, delete optional); the error code and cause for an old version; the idempotency key per write; how long keys are kept (proposed: 30 days, in MongoDB, in the same transaction as the write); and what a client does with a create it already tried when that time is over. | claude-agent/opus |
+| [ ] | Add the shared pieces in "Changes to published packages" to `models/app-error-model`, `connectors/mongodb-connector` and `libs/idempotency` (`libs/contract-kit` needs none), with tests on a replica set: two parallel updates let exactly one through, also on a record without a version, and two transactions that hold the same key apply one write. | claude-agent/sonnet |
+| [ ] | Apply it to workspaces: model, contract (`create` and `update`), repository and handlers. `services/iam-service` has no idempotency today: add the middleware as the last step of both chains in `implementers.ts`, the MongoDB store and the keeping time setting. | claude-agent/sonnet |
+| [ ] | Apply it to todos, and add the missing `todo.update` procedure (title and done). Switch `services/todo-service` to the MongoDB idempotency store with `runInTransaction`, remove `onStoreFailure: "open"`, and make the keeping time a setting. Do the same in the templates in `scripts/project/templates/no-sign-in/example`, which have no idempotency today, and stop `scripts/project/lib/sign-in.mjs` from removing the package. | claude-agent/sonnet |
+| [ ] | Make the `contract`, `domain` and `deployable-service` generators write a working example with create, get and update, as "Generated services" says. Today they write a contract with only `get`, an empty repository and an empty router, so this is new code, not an edit. Cover it in their specs and in `tools/nx-plugin/outside-smoke.mjs`. | claude-agent/sonnet |
+| [ ] | In the web app, send the version and a key when a workspace is renamed (the only edit it has), and a key when one is created; `iam-orpc.ts` cannot send a key yet. On a refusal, follow "What a client does". English and German, with a spec. | claude-agent/sonnet |
+| [ ] | Update `docs/adding-an-endpoint.md`, `docs/errors.md`, `docs/request-lifecycle.md`, `docs/correctness.md`, `docs/generators.md`, the package READMEs and the `api-endpoints` skill. Remove the finished entries from the roadmap. | claude-agent/haiku |
+
+### The write protocol
+
+Every service, generator, web page and phone follows these rules. "Record" means one stored document, such as a todo.
+
+**What exists and what is missing**
+
+| Part | Today | Missing |
+|---|---|---|
+| Replay of a repeated request | `libs/idempotency/src/lib/idempotency.middleware.ts:59`, chosen by `idempotent` in the contract meta | Only `todo.create` uses it (`contracts/todo-contracts/src/todo.contract.ts:62`) |
+| Keys in MongoDB, saved with the write | `libs/idempotency/src/lib/mongo-idempotency-store.ts:26` and `connectors/mongodb-connector/src/transaction.ts:15` | No service uses them. `todo-service` keeps keys in Redis for 24 hours and runs unprotected when Redis is down (`create-app.ts:82`, `main.ts:85`) |
+| Error for a clash | `RESOURCE_CONFLICT`, 409, with an open `cause` (`models/app-error-model/src/app-error-model.ts:104`) | A cause for an old version |
+| Version | Nothing. The last write wins (`workspace.repository.ts:147`, `todo.repository.ts:30`) | All of it. Mongoose's own `__v` does not count these updates, so it is not used |
+
+**The version**
+
+1. The field is `version`, a whole number from 0. It is in the model, in every answer that holds the record, and in the stored document.
+   Models write `version: z.number().int().min(0)`; contracts reuse it as `<record>Schema.shape.version`.
+2. The Mongoose schema has `version: { default: 0, required: true, type: Number }`. A new record starts at 0.
+3. An old record without the field reads as 0, through that default. A filter for 0 must also match a missing field:
+   `{ version: { $in: [0, null] } }`. Never read a missing version as 1: `$inc` also makes a missing field 1, so an old edit would pass.
+4. Only the repository raises it, with `$inc: { version: 1 }` in the same `findOneAndUpdate` that filters on the expected version.
+   Never read, compare and then write. A client never sets it.
+5. When nothing matched, the repository reads the record by id in the same session. Missing gives `RESOURCE_NOT_FOUND`; found gives
+   `RESOURCE_CONFLICT` with cause `version_outdated` and the record's name as `resource`. Any difference is refused, also a higher
+   number, which can happen after a restored backup. The error does not carry the record: the client reads it again, with the usual
+   permission checks.
+6. The version counts changes to the fields that `update` can edit. Member and owner changes do not raise a workspace's version, so a
+   rename is not refused because someone joined; they keep their own checks (`keepsAnOwner`). So an equal version does not prove
+   that the members are equal.
+
+**Which procedure does what**
+
+| Procedure | Version | Key (`idempotent: true`) |
+|---|---|---|
+| `create` | Not sent. The answer has 0 | Yes |
+| `update` | Required in the input, next to the id | Yes |
+| `todo.complete` | Not sent. Raises it only when `done` changes | No, repeating it is harmless |
+| `delete` | Optional. When sent, it is part of the delete's filter | No |
+| Members, owner, invitations | Not sent, not raised | No. The answer of `createInvitation` holds the token, which must never be stored |
+
+`todo.update` is `PATCH /{id}` with `workspaceId`, `version` and at least one of `title` and `done`. It uses the intent `todo:update`,
+which exists. Contracts of `update` add `resourceConflictContractError`; `workspaces.create` needs it too, for the refusals of a key.
+
+**The key**
+
+1. The client sends the header `Idempotency-Key`, a random UUID, one per change the person makes. Every retry of that change sends the
+   same key and the same input. A changed input gets a new key.
+2. The header stays optional, so scripts can call the API. The stack's own clients always send it on `create` and `update`.
+3. Keys and answers live in the collection `idempotency_keys`, shared by all services of the project, for 30 days. The settings are
+   `TODO_SERVICE_IDEMPOTENCY_TTL_MS` and `IAM_SERVICE_IDEMPOTENCY_TTL_MS`. A service refuses to start with less than 30 days, because
+   phones rely on it.
+4. The service passes `runInTransaction` and leaves `onStoreFailure` at `closed`. Handlers pass `context.dbSession` to every read and
+   write of the repository, and do nothing else that cannot be repeated, such as sending a mail. The middleware is the last one, so
+   a replay has passed sign-in and permission checks.
+5. A refused or failed call frees its key, so a retry is judged again. A replay of an audited procedure writes a second audit row.
+6. The owner of a key is the signed-in user's id. A project without sign-in uses the fixed owner `anonymous`.
+7. Saved answers hold personal data. Deleting an account calls `deleteSubject(userId)` (Phase 14).
+
+**What a client does**
+
+| Answer | Action |
+|---|---|
+| None, 5xx or 429 | Retry later, same key |
+| Cause `request_in_progress` | Retry later, same key |
+| Cause `version_outdated` | Never retry by itself. Read the record again and tell the person that someone else changed it |
+| Cause `idempotency_key_reused` or `idempotency_key_invalid` | Stop and report: a bug in the client |
+| A repeated `delete` gets `RESOURCE_NOT_FOUND`, or `not_a_member` for a workspace | It is done |
+
+- The version sent is the one from the read that filled the form, kept beside the typed text. Taking the newest version from the cache
+  when the person saves would overwrite the other change without a word.
+- After `version_outdated`, the form keeps the typed text, shows the saved value and takes the new version. Saving again is then the
+  person's choice.
+- After a successful `create` or `update`, the client reads the record again. A replay is the first answer, so it can be older than the
+  record, and it is not checked against today's contract.
+- **After 30 days:** a client stores the time it first sent each change. 29 days after it, a `create` without an answer is not sent
+  again by itself. The client reloads the list and asks the person: send as new, with a new key, or discard. A `create` that was
+  never sent has no limit. An `update` or `delete` has none either: the version, or the missing record, stops a second run.
+
+**MongoDB**
+
+- Transactions need a replica set. A standalone database refuses a call with a key and writes nothing
+  (`connectors/mongodb-connector/src/transaction.spec.ts:69`); calls without a key still work.
+- Local development has one: `LOCAL_INFRA/docker-compose.yml:16` starts a replica set of one member, also in generated projects.
+- Tests that send a key or pass a session use `MongoMemoryReplSet`, as `workspace.repository.spec.ts` does. `todo.repository.spec.ts`
+  and the `domain` generator use the standalone `MongoMemoryServer` and must change.
+
+**Changes to published packages**
+
+| Package | Change | Breaking |
+|---|---|---|
+| `app-error-model` | Add `version_outdated` to the conflict causes | No. `cause` is an open string in the contract |
+| `mongodb-connector` | New entry `/record-version` with `matchVersion(version)`: `{}` for `undefined`, rule 3 for 0, else `{ version }` | No |
+| `idempotency` | In the MongoDB store, `save` with a session replaces only a pending claim (`done: false`), without `upsert`, and throws when there is none. This closes a gap: a call that runs over 60 seconds loses its claim, and a retry could then apply the write twice | Only for code that calls `save` with a session and no claim. Name it in the changelog |
+| `nx-plugin` | New output of three generators | No. Existing files are not touched |
+| `contract-kit` | None. `resourceConflictContractError` exists | No |
+
+The required `version` breaks callers of `workspaces.update`, which is copied source. It must be in the first release that generated
+projects start from (Phase 8). `stack-scripts update` leaves `iam-service` out by default but updates the workspace packages, so making
+this change later would leave a project that does not compile.
+
+**Generated services**
+
+- The generated contract has `create`, `get` and `update` for a record with `id`, `name`, `ownerId` and `version`. The generated
+  repository has the matching methods and filters every one by `ownerId`, so nobody reaches another person's records.
+- Both files carry the comment `Generated example`. `deployable-service` writes the handlers when a contract and a domain of the same
+  name both still carry it. Otherwise it writes no handlers, because it cannot know the procedures, and its README says what to add.
+- With `--database=mongodb` the service always has the MongoDB store, `runInTransaction` and the keeping time setting. With
+  `--database=none` it has neither version nor keys.
 
 ## Phase 6: Ready for production
 
@@ -215,7 +324,7 @@ without it the website says the deploy was only dry-run.
 | Done | Task | Model |
 |---|---|---|
 | [ ] | Build the migration runner in `connectors/mongodb-connector`. Check first with Context7 whether `migrate-mongo` fits (ESM, TypeScript, several services on one database) and log the choice; proposed is a small own runner. It takes an ordered list, holds a lock that expires, records each finished step, continues after a crash, has a dry run, and runs as its own deploy step, never at service start. | claude-agent/opus |
-| [ ] | Add a `migrate` target to both services and to the `deployable-service` generator. The first real migration gives existing workspaces and todos a version. | claude-agent/sonnet |
+| [ ] | Add a `migrate` target to both services and to the `deployable-service` generator. The first real migration sets `version` to 0 on workspaces and todos that have none. The code keeps accepting a missing version. | claude-agent/sonnet |
 | [ ] | Write `docs/backups.md`: how to back up, restore and rehearse a restore, with MongoDB's own tools. Run every command against the local database first, and include the replica set that Better Auth needs. | claude-agent/sonnet |
 | [ ] | Send workspace invitations by mail. Add a template to `apps/email-templates`, an invitation mail in `services/iam-service` that uses the existing queue, and the content in the service's `mails.ts`. The link to copy stays. The token never appears in a log. | claude-agent/sonnet |
 | [ ] | Add `services/iam-service/cloud-run.config.sh`, following the one in `services/todo-service`, with secrets by name only. Run migrations before the new version takes traffic. This reverses the "Not planned" entry in the roadmap. | claude-agent/sonnet |
@@ -553,4 +662,5 @@ first. The free pool is not allowed here.
 | 2026-12-29 | Phase 4: security fixes are read from the root `CHANGELOG.md`, as lines starting `- Security:` under a release's `### Copied files`. The changelog rule (the last row) must use that form. |
 | 2026-12-29 | Phase 4: `gentlemans-stack.config.json` with the recorded answers was rejected by `docker-build`, `bump` and the Flutter scripts as holding unknown keys. `scripts/lib/project.mjs` now allows the recorded keys. A project also needs `@gentlemans-stack/scripts` with this fix. |
 | 2026-12-29 | Phase 4: seen in a generated project: `apps/<web>/project.inlang` has no `.gitignore`, so paraglide's cache can be committed and then fails `pnpm check`. Not fixed. |
+| 2026-12-29 | Phase 5: "The write protocol" is decided. It confirms the 30 days in MongoDB, needs no change to `contract-kit`, and adds one to `idempotency`. In a throwaway run on a replica set, two parallel updates of a record without a version let exactly one through, with and without transactions. |
 | 2026-12-29 | Removed the `setup-project` skill: the public skill of Phase 7 and the homepage prompt replace it. Its steps (Firebase setup, leftovers after `--drop-example`) are in git at `5f22a8f`. |
