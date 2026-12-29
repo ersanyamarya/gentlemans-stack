@@ -5,7 +5,8 @@
  *
  * The shared packages are installed from npm at the stack's version, under their own names (scripts/project/lib/packages.mjs).
  * Makes the web product, which signs in with Better Auth; the app product is not ready yet. The other sign-in method is removed
- * (scripts/project/lib/identity.mjs; `--identity firebase` keeps it for the stack's own checks). The copy publishes nothing to npm, so it loses the release workflow and tag check (scripts/project/lib/publishing.mjs). Renames the scope, slug, display name, bundle id and repo URLs, renames the two example apps (or drops them), installs,
+ * (scripts/project/lib/identity.mjs; `--identity firebase` keeps it for the stack's own checks). A web product gets its own
+ * README, rules and docs from scripts/project/templates/, and records the run in gentlemans-stack.config.json. The copy publishes nothing to npm, so it loses the release workflow and tag check (scripts/project/lib/publishing.mjs). Renames the scope, slug, display name, bundle id and repo URLs, renames the two example apps (or drops them), installs,
  * formats and runs `git init`. It prompts for anything not given as a flag. For standalone projects only: renaming the scope ends
  * `sync-from-stack` updates.
  *
@@ -20,6 +21,7 @@ import { basename, dirname, join, resolve } from "node:path";
 import { createInterface } from "node:readline/promises";
 import { fileURLToPath } from "node:url";
 import { isHelpRequested, printHelp } from "../lib/help.mjs";
+import { docsPlan, linkDocsToSite, readTemplates, writeTemplates } from "./lib/docs.mjs";
 import { examplePlan } from "./lib/example.mjs";
 import { DEFAULT_IDENTITY, IDENTITIES, identityPlan } from "./lib/identity.mjs";
 import { installFromNpm, missingFromRegistry, publishedPackages, relinkDocs } from "./lib/packages.mjs";
@@ -236,9 +238,12 @@ const eligible = () => listFiles().filter((file) => !SKIP_FILES.some((re) => re.
 // Checked before anything is written, the git history included.
 // The web product with its own sign-in also leaves out Flutter. The other sign-in's web app is the Flutter app, so it stays there.
 const webProduct = identity === DEFAULT_IDENTITY;
+// Read here: the templates go with `scripts/`, and the list of website pages with `apps/docs`.
+const templates = webProduct ? readTemplates(root) : [];
+const sitePages = webProduct ? JSON.parse(readFileSync(join(root, "apps/docs/site-pages.json"), "utf8")) : [];
 const plan = mergePlans(
 	identityPlan(identity),
-	...(webProduct ? [productPlan] : []),
+	...(webProduct ? [productPlan, docsPlan(root)] : []),
 	...(webProduct && dropExample ? [examplePlan] : [])
 );
 try {
@@ -542,15 +547,6 @@ const removeDocsSite = () => {
 
 // ---- docs that describe the todo example, so docs-lint passes after --drop-example.
 const removeExampleDocs = () => {
-	// Without the web app there is nothing to run end to end or to hold to a bundle budget.
-	const gone = hasWeb ? [] : ["apps/todo-ui "];
-	const webLines = [
-		"pnpm nx dev todo-ui",
-		"pnpm nx run todo-ui:",
-		"pnpm exec stack-scripts check-bundle-size todo-ui",
-		"apps/todo-ui ",
-	];
-	const dropped = EXAMPLE_README_LINES.filter((start) => !(hasWeb && webLines.includes(start))).concat(gone);
 	// A Firebase project's CI runs the Flutter app's browser test, and the app goes with the example.
 	if (!hasWeb) {
 		editText(".github/workflows/ci.yml", (text) =>
@@ -561,22 +557,19 @@ const removeExampleDocs = () => {
 		);
 	}
 	editText(".github/workflows/deploy-cloud-run.yml", (text) => text.replace("default: todo-service", "default: iam-service"));
-	editText("README.md", (readme) => {
-		const next = dropLines(readme, (line) => dropped.some((start) => line.startsWith(start)))
+	// The rest is the Firebase project's: a web product's own pages are written from templates, and these are gone by now.
+	editText("README.md", (readme) =>
+		dropLines(readme, (line) => EXAMPLE_README_LINES.some((start) => line.startsWith(start)))
 			.replace(EXAMPLE_INTRO, "")
 			.replace(EXAMPLE_PROVIDER, "")
 			.replace(EXAMPLE_LAYOUT, ": ")
-			.replace("the Todo chain instead", "the workspace chain instead");
-		if (hasWeb) {
-			return next.replace("create a workspace and a todo. ", "create a workspace. ");
-		}
-		return next
+			.replace("the Todo chain instead", "the workspace chain instead")
 			.replace("Open `http://localhost:4200`, sign up, and create a workspace and a todo. ", "")
 			.replace(EXAMPLE_E2E_PASSWORD, "")
 			.replace("; todo-ui signs in against it", "")
 			.replace("A click in todo-ui", "A click in a web app")
-			.replace("for todo-ui,", "for a web app,");
-	});
+			.replace("for todo-ui,", "for a web app,")
+	);
 	// A link into a folder that is gone becomes its name.
 	editText("docs/backlog.md", (backlog) =>
 		dropSection(backlog, "## todo-mobile follow-ups").replace(EXAMPLE_LINK, (link, folder) =>
@@ -712,6 +705,27 @@ for (const { after, file } of changed) {
 const renamed = [];
 renamePaths("", renamed);
 
+if (webProduct) {
+	step("Writing the project's own README, rules and docs");
+	writeTemplates({ dropExample, root, templates, values: { name, scope, version, web: webName } });
+	linkDocsToSite({ files: eligible(), pages: sitePages, root });
+}
+// MIT asks for the notice to stay with the stack's code. The name leaves `LICENSE` free for the project's own, and is set
+// after the rename, which would otherwise change it.
+if (existsSync(join(root, "LICENSE"))) {
+	renameSync(join(root, "LICENSE"), join(root, "LICENSE-gentlemans-stack"));
+}
+// Without a repository of its own the file would ask the stack's owner to review the project.
+if (repo === "none") {
+	rmSync(join(root, ".github/CODEOWNERS"), { force: true });
+}
+// What a later run needs to do the same again, beside the names the shared scripts read.
+editText("gentlemans-stack.config.json", (text) => {
+	const answers = { dropExample, identity, name, orgId, repo, scope, slug };
+	const config = { ...JSON.parse(text), answers, product, stackVersion: version };
+	return `${JSON.stringify(Object.fromEntries(Object.entries(config).sort(([a], [b]) => a.localeCompare(b))), null, 2)}\n`;
+});
+
 let fixed = "skipped";
 let docsLint = "skipped";
 let typecheck = "skipped";
@@ -783,4 +797,4 @@ const NEXT = {
 };
 console.log(`
 Next:${NEXT[identity]}
-The README and the logo still describe the stack; replace them when you are ready (the logo: redraw docs/brand/mark.svg, then pnpm brand).`);
+${webProduct ? "The logo is" : "The README and the logo are"} still the stack's; replace ${webProduct ? "it" : "them"} when you are ready (the logo: redraw docs/brand/mark.svg, then pnpm brand).`);

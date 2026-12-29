@@ -1,0 +1,82 @@
+# AGENTS.md
+
+Rules for AI coding agents and people working in {{name}}.
+
+## Commands
+
+```bash
+pnpm install
+pnpm fix                          # format and lint (Biome via ultracite); a pre-commit hook runs it too
+pnpm typecheck                    # all projects
+pnpm nx test <project>            # one project's tests
+pnpm nx affected -t typecheck,test
+pnpm verify                       # typecheck, check, IAM boundary check, layer check, build, bundle-dependency sync
+pnpm check:mutations              # breaks your changed lines and lists the breaks no test notices
+pnpm review:focus                 # what a reviewer should read first in your changes
+pnpm exec stack-scripts docs-lint # after any docs change
+pnpm eval:skills --tag <skill>    # test a skill you changed with real model calls (costs plan usage; ask first)
+```
+
+Run tasks through `pnpm nx`. Ask a generator before hand-copying code
+(`pnpm nx g @gentlemans-stack/nx-plugin:<generator> --dry-run`), and load the skill under `.claude/skills` that matches the task.
+
+## Implementation principles
+
+Before writing any code:
+
+1. Does this need to exist? No: skip it.
+2. Is it already in this codebase? Reuse it.
+3. Does the standard library, the platform or an installed dependency do it? Use that.
+4. Only then, write the minimum that works. If it is reusable, put it in a shared file.
+
+## Architecture
+
+Nx monorepo, layered bottom-up: `models/` (portable schemas), then `contracts/` (public service APIs) and `domains/`
+(Mongoose repositories), then `services/` and `apps/`. The shared foundation and the connectors come from npm as
+`@gentlemans-stack/*` packages. How the parts work: [the stack's architecture pages]({{site}}/docs/architecture/).
+
+- The core never imports a cloud. Only `services/` and `apps/` import cloud code (`pnpm check:layers`).
+- Only `services/iam-service` reads Better Auth's collections (`pnpm check:iam-boundary`). Every service shares one MongoDB
+  database, so a domain owns collections, not a database.
+- `ui-libs/design-tokens` (`tokens.json`) is the only place colors, radii, fonts and motion are defined. Never edit a generated
+  output.
+- Every observability API is a no-op when `OTEL_SDK_DISABLED=true`, which tests set.
+- New endpoint: model, then contract, then repository method, then handler, then the docs (`api-endpoints` skill).
+- New connectors, models, contracts, domains, services and web apps are generated, not hand-copied.
+
+## Conventions
+
+- **Factory functions, never classes.** Write `createX(deps) => ({ ...methods })`, with dependencies as one named-params object.
+- **Object keys are sorted alphabetically.** Tabs, 132 columns, Biome via ultracite. `pnpm fix` does it; do not hand-format.
+- **Forms** are one `*-form.tsx` file built with the form builder (`form-builder` skill).
+- **Logging** goes through `evlog` only, with no `console.log`.
+- **Package names:** your own packages are `@{{scope}}/<name>`; the Nx project name is the short `<name>`.
+- **Dependencies** are added with pnpm, never by editing `package.json`. Workspace:
+  `pnpm add @{{scope}}/<name> --filter @{{scope}}/<consumer> --workspace`, then `pnpm nx sync`. External ones are also listed in
+  the root `package.json` `devDependencies`, using the pnpm catalog entry.
+- **Public IDs and dates are serialized:** models validate strings; domains convert `ObjectId` and `Date` values.
+- **Tests must fail when the code breaks.** Never lower a coverage minimum; fix the failure with a test.
+- **Brand:** `docs/brand/mark.svg` and `docs/brand/brand.identity.json` are the only hand-made brand files. `pnpm brand` draws
+  the rest. Fonts ship inside the app, never from a CDN.
+- **Commit messages:** `type(scope): Summary` (`feat`, `fix`, `docs`, `refactor`, `test`, `chore`, `ci`), imperative, no
+  trailing period.
+- **GitHub Actions:** every workflow sets `permissions: contents: read` and widens it per job. Never use `pull_request_target`.
+  Run `actionlint` before pushing.
+- **Git worktrees:** in each new one, run `pnpm install`, then `pnpm exec stack-scripts worktree-env <number>` (1 to 15, unused
+  by other worktrees; needs `pnpm infra:up`). Without it, worktrees share ports and the database.
+- **Skills:** a new skill in `.claude/skills` needs a trigger case in `.claude/evals/triggers/<skill>`.
+- **Shared scripts** come from `@gentlemans-stack/scripts` as `stack-scripts <command>` (`pnpm exec stack-scripts --help`).
+  They take the project's names from `gentlemans-stack.config.json`.
+
+## Keeping the docs current
+
+Documentation is part of the change. State only what you have verified.
+
+| File                     | Update it when...                                                  |
+| ------------------------ | ------------------------------------------------------------------ |
+| `AGENTS.md`              | A convention or a rule agents must follow changes                  |
+| `README.md`              | Setup steps, environment variables, commands or the layout change  |
+| `<package>/README.md`    | A repository method or public API in that package changes          |
+| `docs/learnings.md`      | You hit a tool quirk or a root cause someone would trip on again   |
+| `docs/brand/README.md`   | A brand source file or `pnpm brand` target changes                 |
+| `docs/design-tokens.md`  | Never by hand: `pnpm nx run design-tokens:generate` writes it      |

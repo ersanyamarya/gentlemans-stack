@@ -1,0 +1,10 @@
+@AGENTS.md
+
+# Claude Code
+
+Everything above is in `AGENTS.md`. This file holds what only Claude Code needs.
+
+- The tracked `.claude/settings.json` runs `pnpm run fix` after each edit. The tracked `.mcp.json` adds the `fallow`,
+  `chrome-devtools` and `shadcn` servers.
+- The skills tied to this project's layers and generators are in `.claude/skills`.
+- **shadcn:** `ui-libs/design-system` is the only package with a `components.json`; pass `-c ui-libs/design-system`.

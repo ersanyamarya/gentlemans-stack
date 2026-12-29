@@ -349,7 +349,8 @@ Turn a fresh download of the stack into your own project.
 
 The shared packages are installed from npm at the stack's version, under their own names (scripts/project/lib/packages.mjs).
 Makes the web product, which signs in with Better Auth; the app product is not ready yet. The other sign-in method is removed
-(scripts/project/lib/identity.mjs; `--identity firebase` keeps it for the stack's own checks). The copy publishes nothing to npm, so it loses the release workflow and tag check (scripts/project/lib/publishing.mjs). Renames the scope, slug, display name, bundle id and repo URLs, renames the two example apps (or drops them), installs,
+(scripts/project/lib/identity.mjs; `--identity firebase` keeps it for the stack's own checks). A web product gets its own
+README, rules and docs from scripts/project/templates/, and records the run in gentlemans-stack.config.json. The copy publishes nothing to npm, so it loses the release workflow and tag check (scripts/project/lib/publishing.mjs). Renames the scope, slug, display name, bundle id and repo URLs, renames the two example apps (or drops them), installs,
 formats and runs `git init`. It prompts for anything not given as a flag. For standalone projects only: renaming the scope ends
 `sync-from-stack` updates.
 

@@ -71,18 +71,6 @@ const betterAuth = {
 		{ file: `${APP}/CLAUDE.md`, from: /^- The app also runs in a browser.*\n/mu, to: "- Keep `lib/` free of `dart:io`.\n" },
 		{ file: `${IAM}/README.md`, from: "## Firebase sign-in", to: dropSection("## Firebase sign-in") },
 		{
-			file: "README.md",
-			from: README_ROW,
-			to: "| Identity | One IAM service on Better Auth: cookie and bearer sessions, two-factor, passkeys, GitHub and Discord linking, account deletion |\n",
-		},
-		{ file: "README.md", from: /^platforms\/gcp\/auth-firebase .*\n/mu, to: "" },
-		{ file: "README.md", from: "+ auth-firebase dep, ", to: "+ " },
-		{ file: "docs/overview.md", from: OVERVIEW_CHOICE, to: "" },
-		{ file: "docs/identity.md", from: "### Firebase sign-in", to: dropSection("### Firebase sign-in") },
-		{ file: "docs/identity.md", from: "### Which to choose", to: dropSection("### Which to choose") },
-		{ file: "docs/stack-backend.md", from: "### Firebase sign-in", to: dropSection("### Firebase sign-in") },
-		{ file: "docs/stack.md", from: /^\| Identity \| \[Firebase sign-in\].*\n/mu, to: "" },
-		{
 			file: ".claude/skills/library-adapter-tests/SKILL.md",
 			from: /^- Vendor providers are tested in their platform package.*\n {2}`platforms\/gcp\/\.claude.*\n/mu,
 			to: "",

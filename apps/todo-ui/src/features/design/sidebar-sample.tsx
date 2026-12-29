@@ -80,21 +80,21 @@ export const SidebarSample = () => {
 						<SidebarMenuItem>
 							<DropdownMenu>
 								<DropdownMenuTrigger asChild>
-									<SidebarMenuButton size="lg" tooltip="Sanyam Arya">
+									<SidebarMenuButton size="lg" tooltip="Alex Morgan">
 										<Avatar className="size-8 rounded-lg">
-											<AvatarFallback className="rounded-lg">SA</AvatarFallback>
+											<AvatarFallback className="rounded-lg">AM</AvatarFallback>
 										</Avatar>
 										<div className="grid flex-1 text-left text-sm leading-tight">
-											<span className="truncate font-medium">Sanyam Arya</span>
-											<span className="text-muted-foreground truncate text-xs">sanyam@example.com</span>
+											<span className="truncate font-medium">Alex Morgan</span>
+											<span className="text-muted-foreground truncate text-xs">alex@example.com</span>
 										</div>
 										<ChevronsUpDown className="ml-auto size-4" />
 									</SidebarMenuButton>
 								</DropdownMenuTrigger>
 								<DropdownMenuContent align="end" className="min-w-56" side="right" sideOffset={8}>
 									<DropdownMenuLabel className="font-normal">
-										<span className="block font-medium">Sanyam Arya</span>
-										<span className="text-muted-foreground block text-xs">sanyam@example.com</span>
+										<span className="block font-medium">Alex Morgan</span>
+										<span className="text-muted-foreground block text-xs">alex@example.com</span>
 									</DropdownMenuLabel>
 									<DropdownMenuSeparator />
 									<DropdownMenuItem>

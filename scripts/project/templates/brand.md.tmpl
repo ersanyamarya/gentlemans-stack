@@ -1,0 +1,19 @@
+# Brand
+
+This folder holds the logo's sources and the files generated from them.
+
+| File                  | What it is                                                                                   | Edited by    |
+| --------------------- | -------------------------------------------------------------------------------------------- | ------------ |
+| `mark.svg`            | The mark: a square with no padding and a transparent background, with up to four flat fills. | A person     |
+| `brand.identity.json` | The brand's name, the mark file, the font and the colors, as token names.                    | A person     |
+| `logo.svg`            | The mark in the brand's light colors, for external systems.                                  | `pnpm brand` |
+| `lockup.svg`          | The mark with the name beside it.                                                            | `pnpm brand` |
+| `wordmark.svg`        | The name alone.                                                                              | `pnpm brand` |
+
+```bash
+pnpm brand          # write every file
+pnpm brand --check  # write nothing; fail if a generated text file differs from what is committed
+```
+
+Each app's `brand.targets.json` names the files drawn for it. Never edit a generated file or keep a copy of the logo in an app.
+The guide is [on the stack's website]({{site}}/docs/brand/).

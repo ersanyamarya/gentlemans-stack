@@ -44,8 +44,8 @@ the same script from the one-liner in `README.md`.
 
 5. **Finish what the script reports**
    - Walk `leftovers` and `docsSite.refs` with the user: brand art (the mark in `docs/brand/mark.svg` and the name in `docs/brand/brand.identity.json`; `pnpm brand` regenerates every favicon, logo component and icon), the `.vscode` spell-check word,
-     links to the stack's own site, and the README, which still describes the stack. Replace the logo once, in `docs/brand/`,
-     then run `pnpm brand`; nothing is edited by hand per app (see `docs/brand.md`).
+     and links to the stack's own site (a web product gets its own README, rules and docs; with Firebase the README still describes the stack). Replace the logo once, in `docs/brand/`,
+     then run `pnpm brand`; nothing is edited by hand per app (see `docs/brand/README.md`).
    - With `--drop-example`, work through `exampleRefs`: skills, docs and launch config that name the removed projects.
      Fix or delete each, then run `pnpm nx run-many -t typecheck` until it passes.
    - Apply each item in `warnings`.
@@ -54,5 +54,5 @@ the same script from the one-liner in `README.md`.
 
 6. **Verify and report**
    - Read the `checks` block. Run any check that shows `skipped` or `failed` yourself, and fix failures; do not skip one.
-   - Report: the rules applied, files changed, checks run, what is still the stack's (logos, README, learnings) and the
+   - Report: the rules applied, files changed, checks run, what is still the stack's (logos, the licence, the security contact to fill in) and the
      git choice made. Nothing is committed; leave that to the user. Point to `AGENTS.md` and `docs/README.md` for next steps.

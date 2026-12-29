@@ -4,6 +4,7 @@ import { cpSync, existsSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, rm
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { after, describe, it } from "node:test";
+import { docsPlan } from "./lib/docs.mjs";
 import { examplePlan } from "./lib/example.mjs";
 import { identityPlan } from "./lib/identity.mjs";
 import { publishedPackages } from "./lib/packages.mjs";
@@ -14,8 +15,8 @@ import { applyScripts } from "./lib/scripts.mjs";
 
 const REPO = resolve(dirname(import.meta.filename), "..", "..");
 const PLANS = {
-	"the web product": mergePlans(identityPlan("better-auth"), productPlan),
-	"the web product without the example": mergePlans(identityPlan("better-auth"), productPlan, examplePlan),
+	"the web product": mergePlans(identityPlan("better-auth"), productPlan, docsPlan(REPO)),
+	"the web product without the example": mergePlans(identityPlan("better-auth"), productPlan, docsPlan(REPO), examplePlan),
 };
 
 const files = execFileSync("git", ["ls-files", "-z", "--cached", "--others", "--exclude-standard"], { cwd: REPO, encoding: "utf8" })
