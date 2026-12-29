@@ -5,13 +5,14 @@
  * Usage: brand-assets <command> [options]
  *   brand        draw the mark, lockup, wordmark and every `brand.targets.json` output in the project
  *   capture      screenshot the app's screens on simulators and this Mac
+ *   frame        put captured pictures in device and window frames
  *   store        render the App Store and Play store cards, feature graphic and listing icons
  *   website      render the website's favicons, share card and screenshots
  *   youtube      render the YouTube banner and thumbnails
  *
  * Each command takes the options its own `--help` lists (`--app=<name>` when several apps have a config, `--root=<path>`
- * for a project other than the one above the current folder). `schemas` and `cut-devices` are maintainer commands: run
- * them with `pnpm nx run brand-assets:<name>` inside the stack, where the source files and assets live.
+ * for a project other than the one above the current folder). `schemas` is a maintainer command: run it
+ * with `pnpm nx run brand-assets:schemas` inside the stack, where the source files live.
  */
 import fs from "node:fs";
 import path from "node:path";
@@ -20,6 +21,7 @@ import { z } from "zod";
 const COMMANDS = {
 	brand: () => import("./brand.ts"),
 	capture: () => import("./capture.ts"),
+	frame: () => import("./frame.ts"),
 	store: () => import("./store.ts"),
 	website: () => import("./website.ts"),
 	youtube: () => import("./youtube.ts"),
@@ -38,6 +40,7 @@ const usage = (): string =>
 		"Commands:",
 		"  brand      draw the mark, lockup, wordmark and every brand.targets.json output",
 		"  capture    screenshot the app's screens on simulators and this Mac",
+		"  frame      put captured pictures in device and window frames",
 		"  store      render store cards, the feature graphic and listing icons",
 		"  website    render the website's favicons, share card and screenshots",
 		"  youtube    render the YouTube banner and thumbnails",

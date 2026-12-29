@@ -28,6 +28,13 @@
         "cwd": "{projectRoot}"
       }
     },
+    "frame": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "node frame.ts {args}",
+        "cwd": "{projectRoot}"
+      }
+    },
     "store": {
       "executor": "nx:run-commands",
       "options": {
@@ -46,13 +53,6 @@
       "executor": "nx:run-commands",
       "options": {
         "command": "node website.ts {args}",
-        "cwd": "{projectRoot}"
-      }
-    },
-    "cut-devices": {
-      "executor": "nx:run-commands",
-      "options": {
-        "command": "node cut-devices.ts {args}",
         "cwd": "{projectRoot}"
       }
     },

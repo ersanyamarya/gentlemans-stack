@@ -133,7 +133,7 @@ text but does not redraw the logo, so replacing the mark is the step that makes 
 Any other project, whatever its stack, adopts the tool by syncing it. The recipe, proven on thirteen projects:
 
 1. **Sync.** A `stack-sync.json` with `paths` `scripts/lib/help.mjs`, `scripts/project/sync-from-stack.mjs` and `tools/brand-assets`,
-   `exclude` `tools/brand-assets/assets/source/**`, `replace` `"@gentlemans-stack/"` to the project's scope, and `stack` as the
+   `replace` `"@gentlemans-stack/"` to the project's scope, and `stack` as the
    relative path to the stack checkout. Copy the two scripts by hand once, then `node scripts/project/sync-from-stack.mjs`. After that
    `--check` shows drift and the tool arrives as an unedited copy (the Flutter icon generator included).
 2. **Tokens.** `ui-libs/design-tokens/src/tokens.json` with `color.light` and `color.dark` (at least `accent`, `background` and

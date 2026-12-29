@@ -4,16 +4,22 @@ import { chromium } from "playwright-core";
 export type Renderer = (html: string) => Promise<Buffer>;
 
 /** A page size in CSS pixels, the device pixel ratio and the wait after the fonts are ready. */
-export type ShotSize = { readonly height: number; readonly scale: number; readonly settleMs?: number; readonly width: number };
+export type ShotSize = {
+	readonly height: number;
+	readonly scale: number;
+	readonly settleMs?: number;
+	readonly transparent?: boolean;
+	readonly width: number;
+};
 
 /** Loads `html`, waits for the web fonts, then `settleMs` (default 0: no extra wait), and screenshots the page as a PNG. */
-const shoot = async (page: Page, html: string, settleMs?: number): Promise<Buffer> => {
+const shoot = async (page: Page, html: string, settleMs?: number, transparent = false): Promise<Buffer> => {
 	await page.setContent(html, { waitUntil: "load" });
 	await page.evaluate(() => document.fonts.ready);
 	if (settleMs) {
 		await page.waitForTimeout(settleMs);
 	}
-	return await page.screenshot({ type: "png" });
+	return await page.screenshot({ omitBackground: transparent, type: "png" });
 };
 
 /**
@@ -45,7 +51,7 @@ export const withBrowser = async <T>(
 				viewport: { height: size.height, width: size.width },
 			});
 			try {
-				return await shoot(page, html, size.settleMs);
+				return await shoot(page, html, size.settleMs, size.transparent);
 			} finally {
 				await page.close();
 			}
