@@ -9,11 +9,15 @@ import { join } from "node:path";
 const COMMANDS = {
 	bump: "release/bump-version.mjs",
 	"check-built-links": "checks/check-built-links.mjs",
+	"check-bundle-size": "checks/check-bundle-size.mjs",
+	"check-iam-boundary": "checks/check-iam-boundary.mjs",
+	"check-mutations": "checks/check-mutations.mjs",
 	"decode-stack": "observability/decode-stack.mjs",
 	"design-tokens": "../ui-libs/design-tokens/scripts/generate.mjs",
 	"docker-build": "docker/build-docker-image.mjs",
 	"docker-run": "docker/run-docker-image.mjs",
 	"docker-sync-deps": "docker/sync-bundle-dependencies.mjs",
+	"docs-lint": "checks/docs-lint.mjs",
 	"flutter-build-bundles": "flutter/build-bundles.mjs",
 	"flutter-build-check": "flutter/build-check.mjs",
 	"flutter-build-release": "flutter/build-release.mjs",
@@ -27,8 +31,10 @@ const COMMANDS = {
 	"flutter-stop-hook": "agent-hooks/flutter-stop.mjs",
 	"flutter-sync-api-schema": "flutter/sync-api-schema.mjs",
 	"keep-source-maps": "observability/keep-source-maps.mjs",
+	"review-focus": "checks/review-focus.mjs",
 	"serve-static": "checks/serve-static.mjs",
 	skills: "project/sync-skills.mjs",
+	"worktree-env": "infra/worktree-env.mjs",
 };
 
 const [command, ...args] = process.argv.slice(2);

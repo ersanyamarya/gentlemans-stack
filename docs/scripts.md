@@ -343,7 +343,9 @@ For a project made from the stack.
 
 Turn a fresh download of the stack into your own project.
 
-Keeps one sign-in method, Better Auth or Firebase, and removes the other (scripts/project/lib/identity.mjs). The copy publishes nothing to npm, so it loses the release workflow and tag check (scripts/project/lib/publishing.mjs). Renames the scope, slug, display name, bundle id and repo URLs, renames the two example apps (or drops them), installs,
+The shared packages are installed from npm at the stack's version, under their own names (scripts/project/lib/packages.mjs).
+Makes the web product, which signs in with Better Auth; the app product is not ready yet. The other sign-in method is removed
+(scripts/project/lib/identity.mjs; `--identity firebase` keeps it for the stack's own checks). The copy publishes nothing to npm, so it loses the release workflow and tag check (scripts/project/lib/publishing.mjs). Renames the scope, slug, display name, bundle id and repo URLs, renames the two example apps (or drops them), installs,
 formats and runs `git init`. It prompts for anything not given as a flag. For standalone projects only: renaming the scope ends
 `sync-from-stack` updates.
 
@@ -351,7 +353,7 @@ Run it once, right after the download:
 `npx tiged ersanyamarya/gentlemans-stack my-app && node my-app/scripts/project/init-project.mjs`
 
 ```bash
-node scripts/project/init-project.mjs [--slug <s>] [--scope <s>] [--name <n>] [--org-id <id>] [--repo <o/n>] [--identity <i>] [--yes]
+node scripts/project/init-project.mjs [--slug <s>] [--scope <s>] [--name <n>] [--org-id <id>] [--repo <o/n>] [--product <web|app>] [--yes]
 ```
 
 **Used by:** you, once, and the `setup-project` skill.

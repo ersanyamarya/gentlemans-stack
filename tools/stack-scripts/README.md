@@ -21,7 +21,9 @@ Commands:
 - Flutter: `flutter-build-bundles`, `flutter-build-check`, `flutter-build-release`, `flutter-bundle-fonts`, `flutter-codegen`,
   `flutter-e2e-web`, `flutter-filter-app-spec`, `flutter-generate-assets`, `flutter-rename-app`, `flutter-run-all`,
   `flutter-sync-api-schema`, `flutter-stop-hook` (the agent stop hook)
-- Checks: `check-built-links`, `serve-static`
+- Checks: `check-built-links`, `check-bundle-size`, `check-iam-boundary`, `check-mutations` (needs Stryker and
+  `stryker.config.mjs` at the root), `docs-lint`, `review-focus`, `serve-static`
+- Worktrees: `worktree-env`
 - Design: `design-tokens` (`--check`): generates CSS variables, Flutter constants and fonts from
   `ui-libs/design-tokens/src/tokens.json`; needs `dart` when there is a Flutter app. Your own colors, radii and fonts are
   generated under their token names

@@ -112,6 +112,12 @@ describe("landing page", () => {
 
 		await waitFor(() => expect(screen.getByRole("link", { name: "Sign in" })).toBeTruthy());
 		expect(screen.getByRole("link", { name: "Create an account" })).toBeTruthy();
+		expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Gentleman's Stack");
+		expect(screen.getAllByRole("heading", { level: 2 }).map((heading) => heading.textContent)).toEqual([
+			"Features",
+			"About",
+			"Contact",
+		]);
 	});
 
 	it("points the call to action at the dashboard when signed in", async () => {

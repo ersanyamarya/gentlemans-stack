@@ -23,6 +23,12 @@ export const findProjectRoot = (from = process.cwd()) => {
 	}
 };
 
+/**
+ * The project a script acts on: the one `stack-scripts` was called in, or else the repository that holds the script, so
+ * `node scripts/...` works from any folder.
+ */
+export const projectRootOf = (scriptDir) => (process.env.STACK_SCRIPTS_COMMAND ? findProjectRoot() : resolve(scriptDir, "../.."));
+
 export const readProjectConfig = (root) => {
 	const file = join(root, CONFIG_FILE);
 	if (!existsSync(file)) {

@@ -132,17 +132,17 @@ pin what 1.4.0 sessions need, and the five workspace and audit packages are not 
 passes `pnpm verify` and its tests, and builds. No file of a shared package and no Flutter reference is left in it. The one without
 the example still has sign-in, workspaces, account and admin pages.
 
-**Ask first:** What does a project without `iam-service` look like? Proposed: the same web app without sign-in and workspaces, and
-one service of its own. Moving sign-in into that one service, as mqtizer does, is left to the project.
+**Decided on 2026-12-29:** a project without `iam-service` is the same web app without sign-in and workspaces, and one service of its
+own. Adding sign-in to that service, as mqtizer has it, is left to the project.
 
 **Finding that adds work:** `--drop-example` today deletes every folder that starts with `todo-`, including the only web app and the
 only Flutter app. A project without the example has no app at all.
 
 | Done | Task | Model |
 |---|---|---|
-| [ ] | Add `--product <web or app>` to `scripts/project/init-project.mjs`, with a prompt. `web` sets Better Auth. `app` stops with "coming" until Phase 17. Keep `--identity firebase` working, but out of the help text, so the Firebase checks keep running until then. Remove `--skip-mobile` and its branches. | claude-agent/sonnet |
-| [ ] | [batch A] Write a pure function that takes a package manifest, the published package names and a version, and returns the manifest with `workspace:` ranges of those names set to that version, with the other ranges and the key order kept. Files: `scripts/project/lib/package-ranges.mjs` (new), `scripts/project/lib/package-ranges.test.mjs` (new) | gemini-helium-low |
-| [ ] | [batch A] In the web app, make the landing page a starter: product name, a short pitch, sign-in and sign-up, and sections to fill in. Move the stack's own demo and claims out. English and German. Files: `apps/todo-ui/src/routes/index.tsx`, `apps/todo-ui/src/features/landing/rebrand-stage.tsx`, `apps/todo-ui/messages/en.json`, `apps/todo-ui/messages/de.json`, `apps/todo-ui/src/routes/app.spec.tsx`, `apps/todo-ui/e2e/accessibility.spec.ts` | claude-agent/sonnet |
+| [x] | Add `--product <web or app>` to `scripts/project/init-project.mjs`, with a prompt. `web` sets Better Auth. `app` stops with "coming" until Phase 17. Keep `--identity firebase` working, but out of the help text, so the Firebase checks keep running until then. Remove `--skip-mobile` and its branches. | claude-agent/sonnet |
+| [x] | [batch A] Write a pure function that takes a package manifest and the published package names, and returns the manifest with `workspace:` ranges of those names set to `catalog:` (the version goes in the pnpm catalog), with the other ranges and the key order kept. Files: `scripts/project/lib/package-ranges.mjs` (new), `scripts/project/lib/package-ranges.test.mjs` (new) | gemini-helium-low |
+| [x] | [batch A] In the web app, make the landing page a starter: product name, a short pitch, sign-in and sign-up, and sections to fill in. Move the stack's own demo and claims out. English and German. Files: `apps/todo-ui/src/routes/index.tsx`, `apps/todo-ui/src/features/landing/rebrand-stage.tsx`, `apps/todo-ui/messages/en.json`, `apps/todo-ui/messages/de.json`, `apps/todo-ui/src/routes/app.spec.tsx`, `apps/todo-ui/e2e/accessibility.spec.ts` | claude-agent/sonnet |
 | [ ] | Add `scripts/project/lib/packages.mjs`: delete the folders of all published packages, apply the version ranges, and drop their tsconfig references, workspace globs, `.fallowrc.json` zones and docs links. Published names keep the `@gentlemans-stack/` scope while the project's own packages get the project's scope. Stop with a clear message when that version is not on the registry. | claude-agent/sonnet |
 | [ ] | Replace the scripts that `@gentlemans-stack/scripts` ships with calls to `stack-scripts`, as the generators do outside the stack. Decide per remaining script whether a project needs it, publish the ones it does (such as the IAM boundary check), and delete the rest. | claude-agent/sonnet |
 | [ ] | Web product: remove `apps/todo-mobile`, the Flutter outputs of the design tokens, the `flutter`, `changes` and `e2e-web` CI jobs, the Flutter skill, docs and launch entries, and Flutter from the requirements. Put the list in `scripts/project/lib/product.mjs`, where a missing path or text fails the run, as `identity.mjs` does. | claude-agent/sonnet |

@@ -7,9 +7,9 @@
  * Used by: `pnpm check:iam-boundary`, which `pnpm verify` runs.
  */
 import { readdirSync, readFileSync, statSync } from "node:fs";
-import { dirname, join, relative, resolve } from "node:path";
-import { fileURLToPath } from "node:url";
+import { join, relative, resolve } from "node:path";
 import { isHelpRequested, printHelp } from "../lib/help.mjs";
+import { projectRootOf } from "../lib/project.mjs";
 
 const HELP = {
 	description:
@@ -25,7 +25,7 @@ if (isHelpRequested(args)) {
 	process.exit(0);
 }
 
-const root = resolve(args.find((arg) => !arg.startsWith("-")) ?? join(dirname(fileURLToPath(import.meta.url)), "..", ".."));
+const root = resolve(args.find((arg) => !arg.startsWith("-")) ?? projectRootOf(import.meta.dirname));
 
 const AUTH_COLLECTIONS = "user|session|account|verification|twoFactor|passkey";
 // collection("user"), model("user"), `collection: "user"` in a schema option.

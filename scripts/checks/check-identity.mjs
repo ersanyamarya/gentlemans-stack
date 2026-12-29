@@ -160,7 +160,7 @@ if (initialised) {
 	run("verify", "pnpm", ["verify"]);
 	withEmulator("test", "pnpm nx run-many -t test");
 	run("test:scripts", "pnpm", ["test:scripts"]);
-	run("docs-lint", "node", ["scripts/checks/docs-lint.mjs"]);
+	run("docs-lint", "pnpm", ["exec", "stack-scripts", "docs-lint"]);
 	if (firebase && !dropExample) {
 		const infra = ["compose", "-f", "LOCAL_INFRA/docker-compose.yml"];
 		const startsInfra = !args.includes("--no-infra");
@@ -168,7 +168,7 @@ if (initialised) {
 		// A throwaway secret for this run: the example value is refused nowhere but in production.
 		run("build-web", "pnpm", ["nx", "run", `${mobile}:build-web`]);
 		if (!startsInfra || run("infra up", "docker", [...infra, "up", "-d", "--wait", "mongodb", "redis"])) {
-			withEmulator("browser test", `node scripts/flutter/e2e-web.mjs ${mobile}`);
+			withEmulator("browser test", `pnpm exec stack-scripts flutter-e2e-web ${mobile}`);
 		}
 		if (startsInfra) {
 			run("infra down", "docker", [...infra, "down", "--volumes"]);
