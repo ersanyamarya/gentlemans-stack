@@ -3,7 +3,7 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { after, test } from "node:test";
-import { installFromNpm, missingFromRegistry, publishedPackages } from "./lib/packages.mjs";
+import { installFromNpm, missingFromRegistry, publishedPackages, relinkDocs } from "./lib/packages.mjs";
 
 const E500 = /E500/u;
 const made = [];
@@ -50,6 +50,11 @@ const makeWorkspace = () => {
 	write("services/api/package.json", { dependencies: { "@s/auth": "workspace:*", zod: "catalog:" }, name: "@s/api" });
 	write("services/api/project.json", { tags: ["type:service"] });
 	write("services/api/src/main.ts", "");
+	write("libs/README.md", "Overview.\n");
+	write(
+		"services/api/README.md",
+		"[auth](../../libs/auth/README.md#use), `libs/auth/src/index.ts`, [main](src/main.ts) and `zod`.\n"
+	);
 	return root;
 };
 const read = (root, file) => readFileSync(join(root, file), "utf8");
@@ -67,13 +72,20 @@ test("published packages are deleted and installed from the catalog at the versi
 
 	const result = installFromNpm({ packages: publishedPackages(root), root, version: "9.8.7" });
 
-	assert.deepEqual(result, { deleted: ["libs/auth", "tools/nx-plugin"], installed: ["@s/auth", "@s/nx-plugin"] });
+	relinkDocs(root, result.packages);
+
+	assert.deepEqual(result.deleted, ["libs/auth", "tools/nx-plugin"]);
+	assert.deepEqual(result.installed, ["@s/auth", "@s/nx-plugin"]);
 	assert.ok(!existsSync(join(root, "libs")));
 	assert.deepEqual(readJson(root, "services/api/package.json").dependencies, { "@s/auth": "catalog:", zod: "catalog:" });
 	assert.deepEqual(readJson(root, "package.json").devDependencies, { "@s/nx-plugin": "catalog:", zod: "catalog:" });
 	assert.equal(
 		read(root, "pnpm-workspace.yaml"),
 		'packages:\n  - "services/*"\n\ncatalog:\n  "@s/auth": 9.8.7\n  "@s/nx-plugin": 9.8.7\n  zod: ^4.0.0\n'
+	);
+	assert.equal(
+		read(root, "services/api/README.md"),
+		"[auth](https://www.npmjs.com/package/@s/auth), `@s/auth`, [main](src/main.ts) and `zod`.\n"
 	);
 	assert.deepEqual(readJson(root, "tsconfig.json").references, [{ path: "./services/api" }]);
 	assert.deepEqual(readJson(root, ".fallowrc.json").boundaries, {

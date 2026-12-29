@@ -227,7 +227,7 @@ jobs:
         run: |
           project="$(sed -n 's/^IAM_SERVICE_FIREBASE_PROJECT_ID=//p' .env)"
           pnpm dlx firebase-tools@16.0.1 emulators:exec --only auth --project "$project" \
-            --config platforms/gcp/auth-firebase/firebase.json "node scripts/flutter/e2e-web.mjs $APP"
+            --config LOCAL_INFRA/firebase.json "node scripts/flutter/e2e-web.mjs $APP"
       - name: Stop the local services
         if: always()
         run: docker compose -f LOCAL_INFRA/docker-compose.yml down

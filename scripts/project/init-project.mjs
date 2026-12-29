@@ -21,7 +21,7 @@ import { createInterface } from "node:readline/promises";
 import { fileURLToPath } from "node:url";
 import { isHelpRequested, printHelp } from "../lib/help.mjs";
 import { applyIdentity, DEFAULT_IDENTITY, IDENTITIES, identityPlan } from "./lib/identity.mjs";
-import { installFromNpm, missingFromRegistry, publishedPackages } from "./lib/packages.mjs";
+import { installFromNpm, missingFromRegistry, publishedPackages, relinkDocs } from "./lib/packages.mjs";
 import { RELEASE_DEPENDENCIES, removeReleaseFlow } from "./lib/publishing.mjs";
 import { applyScripts, REMOVED_PATHS } from "./lib/scripts.mjs";
 import { dropUnusedDependencies } from "./lib/unused-dependencies.mjs";
@@ -616,11 +616,13 @@ step(`Keeping ${identity} sign-in`);
 const identityChanges = applyIdentity({ plan, root });
 // After the identity, which may have removed a package.
 step(`Using the stack's published packages from npm, at ${version}`);
-installFromNpm({ packages: published, root, version });
+const fromNpm = installFromNpm({ packages: published, root, version });
 step("Removing the npm release workflow and the release tag check");
 removeReleaseFlow(root);
 step("Calling the shared scripts from @gentlemans-stack/scripts");
 const scriptChanges = applyScripts({ removed: plan.paths, root });
+// Last, so the text edits above still find the paths they replace.
+relinkDocs(root, fromNpm.packages);
 for (const file of STACK_FILES) {
 	rmSync(join(root, file), { force: true });
 }

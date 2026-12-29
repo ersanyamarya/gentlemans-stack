@@ -18,8 +18,9 @@ This page is generated from the comment at the top of each script. Edit that com
 | Checks | [`check-built-links.mjs`](#scriptscheckscheck-built-linksmjs) | Fail when a built docs site has an internal link or asset that would answer 404 on GitHub Pages. |
 |  | [`check-bundle-size.mjs`](#scriptscheckscheck-bundle-sizemjs) | Check an app's built files: the gzip size budget, and no chunks that import each other. |
 |  | [`check-iam-boundary.mjs`](#scriptscheckscheck-iam-boundarymjs) | Fail when code outside `services/iam-service` reads Better Auth's collections. |
-|  | [`check-identity.mjs`](#scriptscheckscheck-identitymjs) | Prove that `init-project --identity=<i>` gives a working project: copy this checkout to a temporary folder, run
-init-project there, then verify, test, lint the docs and check that nothing of the other identity is left. For Firebase
+|  | [`check-identity.mjs`](#scriptscheckscheck-identitymjs) | Prove that `init-project --identity=<i>` gives a working project: copy this checkout to a temporary folder, publish its
+packages to a registry on this machine, run init-project there, then verify, test, lint the docs and check that nothing of
+the other identity and no source of a published package is left. For Firebase
 the tests run with the Auth emulator, and the Flutter web app is built and browser-tested. |
 |  | [`check-mutations.mjs`](#scriptscheckscheck-mutationsmjs) | Check that the tests notice when the code a change touches breaks. |
 |  | [`docs-lint.mjs`](#scriptschecksdocs-lintmjs) | Check that the docs keep the shared shape. |
@@ -103,8 +104,9 @@ node scripts/checks/check-iam-boundary.mjs [root]
 
 ### `scripts/checks/check-identity.mjs`
 
-Prove that `init-project --identity=<i>` gives a working project: copy this checkout to a temporary folder, run
-init-project there, then verify, test, lint the docs and check that nothing of the other identity is left. For Firebase
+Prove that `init-project --identity=<i>` gives a working project: copy this checkout to a temporary folder, publish its
+packages to a registry on this machine, run init-project there, then verify, test, lint the docs and check that nothing of
+the other identity and no source of a published package is left. For Firebase
 the tests run with the Auth emulator, and the Flutter web app is built and browser-tested.
 
 Needs pnpm, Flutter, and for the Firebase browser test Docker (or `--no-infra` with MongoDB and Redis already up) and

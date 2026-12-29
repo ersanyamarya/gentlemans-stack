@@ -1,6 +1,6 @@
 name: Identity
 
-# Generates a project for each sign-in method and checks it (scripts/checks/check-identity.mjs). It belongs to the stack:
+# Generates a project for each sign-in method, with the published packages installed from a registry on the runner, and checks it (scripts/checks/check-identity.mjs). It belongs to the stack:
 # init-project removes it.
 on:
   pull_request:
@@ -8,13 +8,20 @@ on:
       - ".github/actions/setup/**"
       - ".github/workflows/identity.yml"
       - "apps/todo-mobile/**"
-      - "libs/auth*/**"
-      - "platforms/gcp/auth-firebase/**"
+      # The check builds the published packages and installs them from a registry on the runner.
+      - "connectors/**"
+      - "contracts/**"
+      - "domains/**"
+      - "libs/**"
+      - "models/**"
+      - "platforms/**"
       - "pnpm-lock.yaml"
       - "scripts/checks/check-identity.mjs"
       - "scripts/flutter/e2e-web.mjs"
+      - "scripts/lib/**"
       - "scripts/project/**"
       - "services/iam-service/**"
+      - "tools/**"
   push:
     branches: [main]
     paths: *paths
@@ -41,7 +48,6 @@ jobs:
       - uses: ./.github/actions/setup
         with:
           scope: identity
-          install: "false"
           flutter: true
       - env:
           EXAMPLE: ${{ matrix.example }}

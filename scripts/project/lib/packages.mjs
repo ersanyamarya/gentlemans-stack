@@ -8,14 +8,17 @@
  */
 import { execFileSync } from "node:child_process";
 import { existsSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { dirname, join, relative } from "node:path";
+import { dirname, join, relative, resolve, sep } from "node:path";
 import { workspacePackages } from "../../lib/workspace.mjs";
 import { toCatalogRanges } from "./package-ranges.mjs";
 
 const PUBLISH_TAG = "publish:npm";
 /** Published packages a project uses without importing them: generators, brand drawing, shipped scripts and capture. */
 const TOOLS = ["brand-assets", "capture", "nx-plugin", "scripts"];
-const GLOB_LINE = /^\s*- ["'](?<glob>[^"']+)\/\*["']\s*$/u;
+const GLOB_LINE = /^\s*- ["'](?<glob>[^"']+)["']\s*$/u;
+const MARKDOWN_LINK = /\]\((?<target>[^)\s]+)\)/gu;
+const CODE_SPAN = /`(?<code>[^`\n]+)`/gu;
+const SKIPPED_DIRS = new Set([".git", ".nx", "node_modules", "dist"]);
 
 const readJson = (file) => JSON.parse(readFileSync(file, "utf8"));
 const writeJson = (file, value) => writeFileSync(file, `${JSON.stringify(value, null, 2)}\n`);
@@ -46,28 +49,62 @@ export const missingFromRegistry = (packages, version) =>
 const addCatalogEntries = (text, names, version) =>
 	text.replace("\ncatalog:\n", `\ncatalog:\n${names.map((name) => `  "${name}": ${version}\n`).join("")}`);
 
+const hasFolders = (dir) => existsSync(dir) && readdirSync(dir, { withFileTypes: true }).some((entry) => entry.isDirectory());
+
+/** Whether a workspace glob such as `libs/*` or `platforms/*\/*` still has a folder to match. */
+const matchesFolder = (root, glob) => glob.startsWith("!") || hasFolders(join(root, glob.split("/*")[0]));
+
 /** Drops the workspace globs whose folder no longer holds a package. */
 const dropEmptyGlobs = (text, root) =>
 	text
 		.split("\n")
 		.filter((line) => {
 			const glob = GLOB_LINE.exec(line)?.groups.glob;
-			if (glob === undefined || glob.includes("*")) {
-				return true;
-			}
-			const folder = join(root, glob);
-			return existsSync(folder) && readdirSync(folder, { withFileTypes: true }).some((entry) => entry.isDirectory());
+			return glob === undefined || !glob.includes("*") || matchesFolder(root, glob);
 		})
 		.join("\n");
 
-/** Removes a folder and then each parent it leaves empty, up to the root. */
+/** Removes a folder and then each parent left without a folder of its own, such as `connectors/` with only its README. */
 const removeFolder = (root, dir) => {
 	rmSync(join(root, dir), { force: true, recursive: true });
 	for (let parent = dirname(dir); parent !== "."; parent = dirname(parent)) {
-		if (!existsSync(join(root, parent)) || readdirSync(join(root, parent)).length > 0) {
+		if (!existsSync(join(root, parent)) || hasFolders(join(root, parent))) {
 			return;
 		}
-		rmSync(join(root, parent), { recursive: true });
+		rmSync(join(root, parent), { force: true, recursive: true });
+	}
+};
+
+const markdownFiles = (dir) =>
+	readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
+		const path = join(dir, entry.name);
+		if (entry.isDirectory()) {
+			return SKIPPED_DIRS.has(entry.name) ? [] : markdownFiles(path);
+		}
+		return entry.name.endsWith(".md") ? [path] : [];
+	});
+
+/** Points links and paths into a deleted package at the package instead, so the pages still say what they mean. */
+export const relinkDocs = (root, removed) => {
+	const nameOf = (path) => removed.find(({ dir }) => path === dir || path.startsWith(`${dir}/`))?.name;
+	for (const file of markdownFiles(root)) {
+		const before = readFileSync(file, "utf8");
+		const after = before
+			.replace(MARKDOWN_LINK, (link, target) => {
+				const name = nameOf(
+					relative(root, resolve(dirname(file), target.split("#")[0]))
+						.split(sep)
+						.join("/")
+				);
+				return name ? `](https://www.npmjs.com/package/${name})` : link;
+			})
+			.replace(CODE_SPAN, (span, code) => {
+				const name = nameOf(code);
+				return name ? `\`${name}\`` : span;
+			});
+		if (after !== before) {
+			writeFileSync(file, after);
+		}
 	}
 };
 
@@ -86,6 +123,9 @@ const dropEmptyZones = (root) => {
 	}
 	const config = readJson(file);
 	const { rules, zones } = config.boundaries;
+	if (config.workspaces) {
+		config.workspaces.patterns = config.workspaces.patterns.filter((glob) => matchesFolder(root, glob));
+	}
 	const empty = new Set(
 		zones
 			.filter(({ patterns }) => !patterns.some((pattern) => existsSync(join(root, pattern.split("*")[0]))))
@@ -98,7 +138,7 @@ const dropEmptyZones = (root) => {
 	writeJson(file, config);
 };
 
-/** `packages` is what `publishedPackages` returned. Returns the folders deleted and the names now installed from npm. */
+/** `packages` is what `publishedPackages` returned. Returns the folders deleted, the names now installed from npm and, for `relinkDocs`, the packages. */
 export const installFromNpm = ({ packages, root, version }) => {
 	const present = packages.filter(({ dir }) => existsSync(join(root, dir)));
 	for (const { dir } of present) {
@@ -136,5 +176,5 @@ export const installFromNpm = ({ packages, root, version }) => {
 	writeFileSync(workspaceFile, dropEmptyGlobs(workspace, root));
 	dropReferences(root, new Set(present.map(({ dir }) => dir)));
 	dropEmptyZones(root);
-	return { deleted: present.map(({ dir }) => dir).sort(), installed: [...used].sort() };
+	return { deleted: present.map(({ dir }) => dir).sort(), installed: [...used].sort(), packages: present };
 };

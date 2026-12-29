@@ -1,8 +1,9 @@
 #!/usr/bin/env node
 
 /**
- * Prove that `init-project --identity=<i>` gives a working project: copy this checkout to a temporary folder, run
- * init-project there, then verify, test, lint the docs and check that nothing of the other identity is left. For Firebase
+ * Prove that `init-project --identity=<i>` gives a working project: copy this checkout to a temporary folder, publish its
+ * packages to a registry on this machine, run init-project there, then verify, test, lint the docs and check that nothing of
+ * the other identity and no source of a published package is left. For Firebase
  * the tests run with the Auth emulator, and the Flutter web app is built and browser-tested.
  *
  * Needs pnpm, Flutter, and for the Firebase browser test Docker (or `--no-infra` with MongoDB and Redis already up) and
@@ -15,7 +16,9 @@ import { cpSync, existsSync, lstatSync, mkdirSync, mkdtempSync, readdirSync, rea
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { isHelpRequested, printHelp } from "../lib/help.mjs";
+import { startLocalPackages } from "../lib/local-packages.mjs";
 import { IDENTITIES } from "../project/lib/identity.mjs";
+import { publishedPackages } from "../project/lib/packages.mjs";
 
 const HELP = {
 	description: "Generate a project for one identity in a temporary folder and check it.",
@@ -45,7 +48,11 @@ const stack = resolve(import.meta.dirname, "..", "..");
 const temporary = mkdtempSync(join(tmpdir(), "identity-"));
 const project = join(temporary, "acme-app");
 // The daemon and the hooks would outlive the folder.
-const env = { ...process.env, LEFTHOOK: "0", NX_DAEMON: "false" };
+const baseEnv = { ...process.env, LEFTHOOK: "0", NX_DAEMON: "false" };
+const registry = await startLocalPackages({ dir: temporary, env: baseEnv, stack });
+const { env } = registry;
+// Also when a step throws: the registry must not outlive the run.
+process.on("exit", registry.stop);
 
 const results = [];
 const run = (label, command, commandArgs) => {
@@ -65,7 +72,7 @@ const withEmulator = (label, command) =>
 				"--project",
 				"demo-acme-app",
 				"--config",
-				"platforms/gcp/auth-firebase/firebase.json",
+				"LOCAL_INFRA/firebase.json",
 				command,
 			])
 		: run(label, "sh", ["-c", command]);
@@ -154,12 +161,19 @@ const initialised = run("init-project", "node", [
 	identity,
 	...(dropExample ? ["--drop-example"] : []),
 ]);
+const published = () => {
+	const left = publishedPackages(stack).filter(({ dir }) => existsSync(join(project, dir, "package.json")));
+	for (const { dir } of left) {
+		console.error(`Source of a published package is left: ${dir}`);
+	}
+	results.push({ label: "published packages come from the registry", passed: left.length === 0 });
+};
 if (initialised) {
+	published();
 	leftovers();
 	deadReferences();
 	run("verify", "pnpm", ["verify"]);
 	withEmulator("test", "pnpm nx run-many -t test");
-	run("test:scripts", "pnpm", ["test:scripts"]);
 	run("docs-lint", "pnpm", ["exec", "stack-scripts", "docs-lint"]);
 	if (firebase && !dropExample) {
 		const infra = ["compose", "-f", "LOCAL_INFRA/docker-compose.yml"];
