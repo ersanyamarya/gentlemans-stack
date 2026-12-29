@@ -9,6 +9,7 @@ const {
 	ensureCatalogFor,
 	ensureWorkspaceRoot,
 	getProjectScope,
+	pluralize,
 	stackDependency,
 	writeJson,
 } = require("../shared/generator-utils");
@@ -299,7 +300,7 @@ async function domainGenerator(tree, options) {
 	const { className, propertyName } = names(resourceName);
 	const projectName = `${resourceName}-domain`;
 	const projectRoot = joinPathFragments("domains", projectName);
-	const collectionName = options.collection ?? `${resourceName}s`;
+	const collectionName = options.collection ?? pluralize(resourceName);
 
 	assertProjectRootAvailable(tree, projectRoot);
 	ensureWorkspaceRoot(tree, "domains");

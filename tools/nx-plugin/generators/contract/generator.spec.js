@@ -14,6 +14,23 @@ const createWorkspaceTree = () => {
 const readJson = (tree, path) => JSON.parse(tree.read(path, "utf8"));
 
 describe("contractGenerator", () => {
+	for (const [name, plural, path] of [
+		["category", undefined, "categories"],
+		["day", undefined, "days"],
+		["box", undefined, "boxes"],
+		["branch", undefined, "branches"],
+		["person", "people", "people"],
+	]) {
+		it(`serves ${name} records on /${path}`, async () => {
+			const tree = createWorkspaceTree();
+			await contractGenerator(tree, { name, plural });
+
+			const contract = tree.read(`contracts/${name}-contracts/src/${name}.contract.ts`, "utf8");
+			assert.ok(contract.includes(`path: "/${path}",`));
+			assert.ok(contract.includes(`path: "/${path}/{id}",`));
+		});
+	}
+
 	it("creates a contract package with create, get and update as the example", async () => {
 		const tree = createWorkspaceTree();
 		await contractGenerator(tree, { name: "todo" });

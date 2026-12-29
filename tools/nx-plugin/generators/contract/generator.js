@@ -7,6 +7,7 @@ const {
 	ensureCatalogFor,
 	ensureWorkspaceRoot,
 	getProjectScope,
+	pluralize,
 	stackDependency,
 	writeJson,
 } = require("../shared/generator-utils");
@@ -29,7 +30,7 @@ const createPackageJson = ({ contractKit, projectName, scope }) => ({
 	version: "0.0.1",
 });
 
-const createContract = (resourceName, className, propertyName) => `// Generated example
+const createContract = (resourceName, className, propertyName, plural) => `// Generated example
 import {
 	commonContractErrors,
 	resourceConflictContractError,
@@ -69,7 +70,7 @@ const create = base
 	.route({
 		description: "Create a ${resourceName}. Send an Idempotency-Key header to make retries safe.",
 		method: "POST",
-		path: "/${resourceName}s",
+		path: "/${plural}",
 		summary: "Create ${resourceName}",
 	})
 	.meta({ idempotent: true })
@@ -80,7 +81,7 @@ const get = withNotFound
 	.route({
 		description: "Get a ${resourceName} by id.",
 		method: "GET",
-		path: "/${resourceName}s/{id}",
+		path: "/${plural}/{id}",
 		summary: "Get ${resourceName}",
 	})
 	.input(z.object({ id: idSchema }))
@@ -91,7 +92,7 @@ const update = withNotFound
 	.route({
 		description: "Change a ${resourceName}. Send the version that was read; an old one is refused.",
 		method: "PATCH",
-		path: "/${resourceName}s/{id}",
+		path: "/${plural}/{id}",
 		summary: "Update ${resourceName}",
 	})
 	.meta({ idempotent: true })
@@ -152,7 +153,10 @@ async function contractGenerator(tree, options) {
 		})
 	);
 	tree.write(`${projectRoot}/src/index.ts`, `export * from "./${resourceName}.contract";\n`);
-	tree.write(`${projectRoot}/src/${resourceName}.contract.ts`, createContract(resourceName, className, propertyName));
+	tree.write(
+		`${projectRoot}/src/${resourceName}.contract.ts`,
+		createContract(resourceName, className, propertyName, options.plural ?? pluralize(resourceName))
+	);
 	tree.write(`${projectRoot}/README.md`, createReadme(scope, projectName, resourceName, className, propertyName));
 
 	addRootTypeScriptReference(tree, projectRoot);

@@ -12,6 +12,11 @@
       "description": "Service API name. The package is created under contracts/<name>-contracts.",
       "pattern": "^[a-z][a-z0-9-]*$",
       "type": "string"
+    },
+    "plural": {
+      "description": "Plural used in the route paths, for a word the simple rules get wrong (--plural=people).",
+      "pattern": "^[a-z][a-z0-9-]*$",
+      "type": "string"
     }
   },
   "required": ["name"]

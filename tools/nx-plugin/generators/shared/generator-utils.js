@@ -103,6 +103,17 @@ const writeJson = (tree, filePath, value) => {
 const readTreeJson = (tree, filePath) => (tree.exists(filePath) ? JSON.parse(tree.read(filePath, "utf8")) : {});
 
 /** The npm scope new packages get, such as `@acme`: from the project's config, else from the root package name. */
+const CONSONANT_Y = /[^aeiou]y$/u;
+const SIBILANT_END = /(?:s|x|z|ch|sh)$/u;
+
+/** The plural of a resource name, for route paths and collections. Irregular words are given by the caller. */
+const pluralize = (name) => {
+	if (CONSONANT_Y.test(name)) {
+		return `${name.slice(0, -1)}ies`;
+	}
+	return SIBILANT_END.test(name) ? `${name}es` : `${name}s`;
+};
+
 const getProjectScope = (tree) => {
 	const { scope } = readTreeJson(tree, PROJECT_CONFIG);
 	if (scope !== undefined) {
@@ -281,6 +292,7 @@ const ensureWorkspaceRoot = (tree, folder) => {
 };
 
 module.exports = {
+	pluralize,
 	addRootDevDependencies,
 	addRootTypeScriptReference,
 	assertProjectRootAvailable,

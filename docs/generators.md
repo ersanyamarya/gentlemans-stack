@@ -85,6 +85,9 @@ It reads security fixes from the root `CHANGELOG.md`: lines starting `- Security
 
 ## Service flags
 
+Route paths and the default collection use the plural of the name (`category` gives `/categories`). For a word the simple rules
+get wrong, pass `--plural` to `contract` and `--collection` to `domain`.
+
 The `contract` and `domain` generators write a working example: `create`, `get` and `update` of a record with `id`, `name`,
 `ownerId` and `version`, where each caller reaches only their own records. Both files carry the comment `Generated example`.
 When `deployable-service` is given a contract and a domain of the same name that both still carry it, it writes the handlers

@@ -6,6 +6,12 @@ const EXAMPLE_MARKER = "// Generated example";
 
 const carriesMarker = (tree, path) => tree.exists(path) && tree.read(path, "utf8").startsWith(EXAMPLE_MARKER);
 
+const COLLECTION_PATH = /path: "(?<path>\/[a-z0-9-]+)"/u;
+
+/** The path the generated contract serves its records on, which `--plural` may have changed. */
+const readCollectionPath = (tree, { fileName, projectRoot }) =>
+	COLLECTION_PATH.exec(tree.read(`${projectRoot}/src/${fileName}.contract.ts`, "utf8")).groups.path;
+
 /** The contracts whose procedures the generator knows, sorted by name. */
 const findExamples = (tree, { contracts, domains }) =>
 	contracts
@@ -16,6 +22,7 @@ const findExamples = (tree, { contracts, domains }) =>
 					(domain) => domain.fileName === fileName && carriesMarker(tree, `${domain.projectRoot}/src/${fileName}.repository.ts`)
 				)
 		)
+		.map((contract) => ({ ...contract, path: readCollectionPath(tree, contract) }))
 		.sort((left, right) => left.propertyName.localeCompare(right.propertyName));
 
 const createHandlers = ({ fileName, propertyName }) => `		${propertyName}: {
@@ -67,14 +74,14 @@ ${examples
 });
 `;
 
-const createExampleTests = ({ fileName, propertyName }) => `
+const createExampleTests = ({ fileName, path, propertyName }) => `
 	it("creates a ${fileName} once when the call is repeated with its key", async () => {
 		const domains = createDomains();
 		const app = createApp(domains);
 		const key = { "idempotency-key": "6f9b1f0e-2f0a-4c1e-9d3b-1a2b3c4d5e6f" };
-		const first = await send(app, "POST", "/${fileName}s", { name: "First" }, key);
-		const repeated = await send(app, "POST", "/${fileName}s", { name: "First" }, key);
-		const reused = await send(app, "POST", "/${fileName}s", { name: "Other" }, key);
+		const first = await send(app, "POST", "${path}", { name: "First" }, key);
+		const repeated = await send(app, "POST", "${path}", { name: "First" }, key);
+		const reused = await send(app, "POST", "${path}", { name: "Other" }, key);
 
 		expect(await first.json()).toEqual(RECORD);
 		expect(await repeated.json()).toEqual(RECORD);
@@ -85,13 +92,13 @@ const createExampleTests = ({ fileName, propertyName }) => `
 	it("reads a ${fileName} and answers 404 for a missing one", async () => {
 		const app = createApp();
 
-		expect(await (await send(app, "GET", \`/${fileName}s/\${RECORD.id}\`)).json()).toEqual(RECORD);
-		expect((await send(app, "GET", "/${fileName}s/507f1f77bcf86cd799439099")).status).toBe(404);
+		expect(await (await send(app, "GET", \`${path}/\${RECORD.id}\`)).json()).toEqual(RECORD);
+		expect((await send(app, "GET", "${path}/507f1f77bcf86cd799439099")).status).toBe(404);
 	});
 
 	it("updates a ${fileName} with the version that was read", async () => {
 		const domains = createDomains();
-		const response = await send(createApp(domains), "PATCH", \`/${fileName}s/\${RECORD.id}\`, { name: "Second", version: 0 });
+		const response = await send(createApp(domains), "PATCH", \`${path}/\${RECORD.id}\`, { name: "Second", version: 0 });
 
 		expect(await response.json()).toEqual(CHANGED);
 		expect(domains.${propertyName}.update).toHaveBeenCalledExactlyOnceWith({
@@ -104,7 +111,7 @@ const createExampleTests = ({ fileName, propertyName }) => `
 	});
 
 	it("refuses to read a ${fileName} without credentials", async () => {
-		const response = await createApp().fetch(new Request(\`http://localhost/api/${fileName}s/\${RECORD.id}\`));
+		const response = await createApp().fetch(new Request(\`http://localhost/api${path}/\${RECORD.id}\`));
 
 		expect(response.status).toBe(401);
 	});
@@ -128,7 +135,7 @@ const createSendHelper = () => `const send = (
 
 const listPaths = (examples) =>
 	examples
-		.flatMap(({ fileName }) => [`"/${fileName}s"`, `"/${fileName}s/{id}"`])
+		.flatMap(({ path }) => [`"${path}"`, `"${path}/{id}"`])
 		.sort()
 		.join(", ");
 
