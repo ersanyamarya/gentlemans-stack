@@ -1,0 +1,45 @@
+# todo-service
+
+Hono/oRPC service implementing `todoContract` against `todo-domain`: the worked example (contract, domain, service and
+`todo-ui` wired end to end), with health (`/`), Scalar docs (`/docs`), OpenAPI, RPC and REST.
+
+**Nobody signs in.** Anyone who can reach the service can read and change every todo. Add authentication before you put data
+here that matters.
+
+`list` is cached and `create`, `complete` and `delete` drop that cache. `create` is rate limited per client IP. The service
+starts and works without Redis: it skips the cache and the limit and logs a warning.
+
+## API
+
+- `createTodoServiceApp`: builds the service app; type `TodoServiceDomains`.
+- `loadTodoServiceConfig`: reads its config.
+- `serviceOpenApiSchemas`: schemas merged into the OpenAPI document.
+
+## Extend this example
+
+1. Add a procedure to the contract, then implement it on the `open` implementer in `src/lib/create-app.ts`.
+2. Register any additional shared OpenAPI schemas in `src/lib/openapi-schemas.ts`.
+
+## Configuration
+
+Add these values to the repository root `.env`.
+
+- `MONGO_URI`: MongoDB connection URI.
+- `TODO_SERVICE_REDIS_URI`: Redis connection URI, used for response caching and rate-limit windows.
+- `TODO_SERVICE_CACHE_TTL_MS`: default cache entry TTL in milliseconds; defaults to `30000`.
+- `TODO_SERVICE_API_ADDRESS`: externally advertised service address.
+- `TODO_SERVICE_API_HOST`: listener host; defaults to `0.0.0.0`.
+- `TODO_SERVICE_API_PORT`: listener port; defaults to `33002`.
+- `TODO_SERVICE_TRUSTED_ORIGINS`: comma-separated exact origins of the web app, no wildcards; defaults to `http://localhost:4200`.
+- `LOG_LEVEL` and `NODE_ENV`: shared logging/runtime configuration.
+
+## Commands
+
+```bash
+pnpm nx run todo-service:typecheck          # type-check the service and its dependencies
+pnpm nx run todo-service:test               # run the service tests
+pnpm nx run todo-service:serve              # run locally
+pnpm nx run todo-service:build              # create the deployable bundle
+pnpm nx run todo-service:docker:build       # build the container image
+pnpm nx run todo-service:docker:run         # run the container image
+```

@@ -149,10 +149,10 @@ only Flutter app. A project without the example has no app at all.
 | [x] | Make `--drop-example` keep the web app. Remove only the todo service, packages, routes, feature folder, messages, navigation entry and tests, and give the dashboard a neutral first page. | claude-agent/sonnet |
 | [x] | Give a new project its own short README, AGENTS.md and docs from template files, instead of editing the stack's docs with patterns. Pages about how the stack works become links to the website. Delete the text edits this replaces. | claude-agent/sonnet |
 | [x] | Add an option that names workspaces, such as `team` or `space` (default `workspace`), and renames them everywhere at creation: code, package and file names, routes, collections and UI text in both languages. The project is new, so no data moves. | claude-agent/sonnet |
-| [ ] | Add an option that leaves out sign-in and workspaces: `iam-service`, the workspace and audit packages, and their pages, as the "Ask first" answer says. | claude-agent/sonnet |
+| [x] | Add an option that leaves out sign-in and workspaces: `iam-service`, the workspace and audit packages, and their pages, as the "Ask first" answer says. | claude-agent/sonnet |
 | [x] | Record the stack version, the product and all answers in `gentlemans-stack.config.json`, so Phase 4 can repeat the run. | claude-agent/haiku |
 | [x] | Turn `scripts/checks/check-identity.mjs` into a check per product: start the local registry with throwaway settings, publish the packed packages, create the project, then install, verify, test, build and look for leftovers. Keep the Firebase run. Update `.github/workflows/identity.yml` and its path filters. | claude-agent/sonnet |
-| [ ] | Update the `init-project` parts of `docs/generators.md`, `docs/identity.md` and `README.md`, and rebuild `docs/scripts.md` with `pnpm docs:scripts`. | claude-agent/haiku |
+| [x] | Update the `init-project` parts of `docs/generators.md`, `docs/identity.md` and `README.md`, and rebuild `docs/scripts.md` with `pnpm docs:scripts`. | claude-agent/haiku |
 
 ## Phase 4: A project can take later changes to its copied files
 
@@ -547,3 +547,4 @@ first. The free pool is not allowed here.
 | 2026-12-29 | Phase 3: Flutter leaves only the Better Auth web product (`scripts/project/lib/product.mjs`). The token cache globs, `.editorconfig`, the brand and capture pages and `learnings.md` still name Flutter, so `mobile-app` keeps working for an app added later. |
 | 2026-12-29 | Phase 3: `--drop-example` keeps the web app (`scripts/project/lib/example.mjs`). Better Auth passed every step with and without it. Its end-to-end tests and capture have not been run in a generated project. |
 | 2026-12-29 | Phase 3: a new project keeps the stack's MIT notice as `LICENSE-gentlemans-stack`, and loses `CODEOWNERS` when no repository is given. |
+| 2026-12-29 | Phase 3: `--no-sign-in` removes screenshot capture, the tracing and error-reporting browser tests and the mail-jobs dashboard, and its service is open to anyone who can reach it. Not run: browser tests, image builds and CI for that variant. |

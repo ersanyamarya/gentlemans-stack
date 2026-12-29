@@ -1,0 +1,46 @@
+import { AppError } from "@gentlemans-stack/app-errors";
+import type { Todo } from "@gentlemans-stack/todo-model";
+import { todoSchema } from "@gentlemans-stack/todo-model";
+import type { Log } from "evlog";
+import type { Connection } from "mongoose";
+import type { TodoDocument } from "./todo.schema";
+import { getTodoModel } from "./todo.schema";
+
+const toTodo = (document: TodoDocument): Todo =>
+	todoSchema.parse({
+		createdAt: document.createdAt.toISOString(),
+		done: document.done,
+		id: document._id.toHexString(),
+		title: document.title,
+	});
+
+const notFound = () => new AppError("RESOURCE_NOT_FOUND", { resource: "todo" });
+
+export const createTodoDomainRepository = (mongooseConnection: Connection, logger: Log) => {
+	logger.info({ message: "Initializing Todo Domain Repository" });
+	const TodoModel = getTodoModel(mongooseConnection);
+
+	return {
+		complete: async ({ id }: { id: string }): Promise<Todo> => {
+			const document = await TodoModel.findByIdAndUpdate(id, { done: true }, { returnDocument: "after" });
+			if (!document) {
+				throw notFound();
+			}
+			return toTodo(document);
+		},
+		create: async ({ title }: { title: string }): Promise<Todo> => toTodo(await TodoModel.create({ title })),
+		delete: async ({ id }: { id: string }): Promise<Todo> => {
+			const document = await TodoModel.findByIdAndDelete(id);
+			if (!document) {
+				throw notFound();
+			}
+			return toTodo(document);
+		},
+		list: async (): Promise<Todo[]> => {
+			const documents = await TodoModel.find().sort({ createdAt: 1 });
+			return documents.map(toTodo);
+		},
+	};
+};
+
+export type TodoDomainRepository = ReturnType<typeof createTodoDomainRepository>;

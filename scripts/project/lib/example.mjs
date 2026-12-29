@@ -16,7 +16,7 @@ const ESCAPED_TODOS_PATH = /%2Fdashboard%2Ftodos/gu;
 const ui = (file) => `${UI}/${file}`;
 const toHome = (file) => text(ui(file), TODOS_PATH, "/dashboard/home");
 
-const HOME_ROUTE = `import { createFileRoute } from "@tanstack/react-router";
+export const HOME_ROUTE = `import { createFileRoute } from "@tanstack/react-router";
 import { House } from "lucide-react";
 import { PageHeader } from "../../features/dashboard/page-header";
 import { m } from "../../paraglide/messages.js";

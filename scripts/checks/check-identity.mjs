@@ -4,7 +4,7 @@
  * Prove that `init-project --identity=<i>` gives a working project: copy this checkout to a temporary folder, publish its
  * packages to a registry on this machine, run init-project there, then verify, test, lint the docs and check that nothing of
  * the other identity and no source of a published package is left. The web product (Better Auth) must also name no Flutter
- * and have current token outputs. For Firebase
+ * and have current token outputs. With `--no-sign-in` it must also name no sign-in or workspaces. For Firebase
  * the tests run with the Auth emulator, and the Flutter web app is built and browser-tested.
  *
  * Needs pnpm, for Firebase Flutter, and for the Firebase browser test Docker (or `--no-infra` with MongoDB and Redis already up) and
@@ -21,6 +21,7 @@ import { startLocalPackages } from "../lib/local-packages.mjs";
 import { IDENTITIES } from "../project/lib/identity.mjs";
 import { publishedPackages } from "../project/lib/packages.mjs";
 import { flutterReferences } from "../project/lib/product.mjs";
+import { signInReferences } from "../project/lib/sign-in.mjs";
 import { WORKSPACE_NAMES, workspacesLeft } from "../project/lib/workspace-name.mjs";
 
 const HELP = {
@@ -30,10 +31,12 @@ const HELP = {
 		{ description: "better-auth or firebase (required).", flag: "--identity <i>" },
 		{ description: "Generate without the todo example.", flag: "--drop-example" },
 		{ description: "Pass the name to init-project, and check that no workspace is left.", flag: "--workspace-name <w>" },
+		{ description: "Generate without sign-in and workspaces, and check that neither is left.", flag: "--no-sign-in" },
 		{ description: "Do not start MongoDB and Redis; they are already up.", flag: "--no-infra" },
 		{ description: "Keep the temporary folder, for looking into a failure.", flag: "--keep" },
 	],
-	usage: "node scripts/checks/check-identity.mjs --identity <better-auth|firebase> [--drop-example] [--workspace-name <w>]",
+	usage:
+		"node scripts/checks/check-identity.mjs --identity <better-auth|firebase> [--drop-example] [--workspace-name <w>] [--no-sign-in]",
 };
 const args = process.argv.slice(2);
 if (isHelpRequested(args)) {
@@ -47,6 +50,7 @@ if (!(args.includes("--identity") && IDENTITIES.includes(identity))) {
 }
 const dropExample = args.includes("--drop-example");
 const firebase = identity === "firebase";
+const signIn = !args.includes("--no-sign-in");
 const workspaceName = args.includes("--workspace-name") ? args[args.indexOf("--workspace-name") + 1] : WORKSPACE_NAMES[0];
 if (!WORKSPACE_NAMES.includes(workspaceName)) {
 	console.error(HELP.usage);
@@ -138,6 +142,7 @@ const PROJECTS = [
 	["apps/docs", /apps\/docs|docs:dev/u],
 	["apps/todo-ui", /todo-ui|acme-app-web-app/u],
 	["apps/todo-mobile", /todo-mobile|acme-app-mobile/u],
+	["services/iam-service", /iam-service/u],
 	["services/todo-service", /todo-service/u],
 ];
 const RENAMED = { "apps/todo-mobile": "apps/acme-app-mobile", "apps/todo-ui": "apps/acme-app-web-app" };
@@ -190,6 +195,20 @@ const noWorkspaces = () => {
 	results.push({ label: `workspaces are called ${workspaceName} everywhere`, passed: found.length === 0 });
 };
 
+const noSignIn = () => {
+	const kept = execFileSync("git", ["ls-files", "-z", "--cached", "--others", "--exclude-standard"], {
+		cwd: project,
+		encoding: "utf8",
+	})
+		.split("\0")
+		.filter((file) => file && existsSync(join(project, file)) && lstatSync(join(project, file)).isFile());
+	const found = signInReferences({ files: kept, root: project });
+	for (const hit of found) {
+		console.error(`Sign-in or workspaces left: ${hit}`);
+	}
+	results.push({ label: "no sign-in or workspaces left", passed: found.length === 0 });
+};
+
 const mobile = "acme-app-mobile";
 const initialised = run("init-project", "node", [
 	"scripts/project/init-project.mjs",
@@ -201,8 +220,7 @@ const initialised = run("init-project", "node", [
 	"--identity",
 	identity,
 	...(dropExample ? ["--drop-example"] : []),
-	"--workspace-name",
-	workspaceName,
+	...(signIn ? ["--workspace-name", workspaceName] : ["--no-sign-in"]),
 ]);
 const published = () => {
 	const left = publishedPackages(stack).filter(({ dir }) => existsSync(join(project, dir, "package.json")));
@@ -220,6 +238,13 @@ if (initialised) {
 	}
 	if (workspaceName !== WORKSPACE_NAMES[0]) {
 		noWorkspaces();
+	}
+	if (!signIn) {
+		noSignIn();
+	}
+	// Its list takes a service out of the compose file, so the file is parsed too.
+	if (!signIn) {
+		run("compose file", "docker", ["compose", "-f", "LOCAL_INFRA/docker-compose.yml", "config", "--quiet"]);
 	}
 	run("verify", "pnpm", ["verify"]);
 	if (!firebase) {
@@ -242,7 +267,9 @@ if (initialised) {
 	}
 }
 
-console.log(`\n${identity}${dropExample ? " --drop-example" : ""} --workspace-name ${workspaceName}`);
+console.log(
+	`\n${identity}${dropExample ? " --drop-example" : ""} ${signIn ? `--workspace-name ${workspaceName}` : "--no-sign-in"}`
+);
 for (const { label, passed } of results) {
 	console.log(`  ${passed ? "ok    " : "FAILED"} ${label}`);
 }

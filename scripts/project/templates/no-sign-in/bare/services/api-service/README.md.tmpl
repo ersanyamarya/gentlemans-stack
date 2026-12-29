@@ -1,0 +1,32 @@
+# api-service
+
+The project's one service (Hono and oRPC): health at `/`, the API reference at `/docs`, the OpenAPI document at
+`/openapi.json`. It has no endpoints yet and nobody signs in.
+
+Add an endpoint: a model, a contract and a domain from the `model`, `contract` and `domain` generators, then its handlers in
+the router of `src/lib/create-app.ts` (`api-endpoints` skill).
+
+## API
+
+- `createApiServiceApp`: builds the service app; `loadApiServiceConfig`: reads its config.
+
+## Configuration
+
+Set these in the repository root `.env`.
+
+- `API_SERVICE_API_ADDRESS`: externally advertised service address.
+- `API_SERVICE_API_HOST`: listener host; defaults to `0.0.0.0`.
+- `API_SERVICE_API_PORT`: listener port; defaults to `33002`.
+- `API_SERVICE_TRUSTED_ORIGINS`: comma-separated exact origins of the web app, no wildcards; defaults to `http://localhost:4200`.
+- `LOG_LEVEL` and `NODE_ENV`: shared logging/runtime configuration.
+
+## Commands
+
+```bash
+pnpm nx run api-service:typecheck          # type-check the service
+pnpm nx run api-service:test               # run its tests
+pnpm nx run api-service:serve              # run locally
+pnpm nx run api-service:build              # create the deployable bundle
+pnpm nx run api-service:docker:build       # build the container image
+pnpm nx run api-service:docker:run         # run the container image
+```

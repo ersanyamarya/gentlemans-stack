@@ -1,0 +1,59 @@
+import { isAppError } from "@gentlemans-stack/app-errors";
+import { MongoMemoryServer } from "mongodb-memory-server";
+import type { Connection } from "mongoose";
+import { createConnection, Types } from "mongoose";
+import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
+import { createTodoDomainRepository } from "./todo.repository";
+import { getTodoModel } from "./todo.schema";
+
+describe("createTodoDomainRepository", () => {
+	let connection: Connection;
+	let mongoServer: MongoMemoryServer;
+
+	const logger = { info: vi.fn() } as unknown as Parameters<typeof createTodoDomainRepository>[1];
+	const repository = () => createTodoDomainRepository(connection, logger);
+
+	beforeAll(async () => {
+		mongoServer = await MongoMemoryServer.create();
+		connection = await createConnection(mongoServer.getUri(), { dbName: `todo-domain-${process.pid}` }).asPromise();
+		await getTodoModel(connection).init();
+	}, 60_000);
+
+	afterEach(async () => {
+		await getTodoModel(connection).deleteMany({});
+	});
+
+	afterAll(async () => {
+		await connection?.close();
+		await mongoServer?.stop();
+	});
+
+	it("reuses the model on a connection", () => {
+		repository();
+		expect(getTodoModel(connection)).toBe(getTodoModel(connection));
+		expect(logger.info).toHaveBeenCalledWith({ message: "Initializing Todo Domain Repository" });
+	});
+
+	it("creates todos and lists them oldest first", async () => {
+		const first = await repository().create({ title: "Write plan" });
+		await repository().create({ title: "Ship it" });
+
+		expect(first).toMatchObject({ done: false, title: "Write plan" });
+		expect((await repository().list()).map(({ title }) => title)).toEqual(["Write plan", "Ship it"]);
+	});
+
+	it("completes and deletes a todo", async () => {
+		const { id } = await repository().create({ title: "Write plan" });
+
+		expect(await repository().complete({ id })).toMatchObject({ done: true, id });
+		expect(await repository().delete({ id })).toMatchObject({ id });
+		expect(await repository().list()).toEqual([]);
+	});
+
+	it.each(["complete", "delete"] as const)("answers %s of a missing todo with RESOURCE_NOT_FOUND", async (method) => {
+		const error = await repository()
+			[method]({ id: new Types.ObjectId().toHexString() })
+			.catch((thrown: unknown) => thrown);
+		expect(isAppError(error) && error.code).toBe("RESOURCE_NOT_FOUND");
+	});
+});

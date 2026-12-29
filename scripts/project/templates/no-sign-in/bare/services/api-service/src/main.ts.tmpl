@@ -1,0 +1,31 @@
+import { createObservabilityLogPlugin } from "@gentlemans-stack/observability/log-drain";
+import { exceptions } from "@gentlemans-stack/server-setup/exceptions";
+import { gracefulShutdown } from "@gentlemans-stack/server-setup/graceful-shutdown";
+import { serve } from "@hono/node-server";
+import { initLogger, log as topLogger } from "evlog";
+import { loadApiServiceConfig } from "./lib/config";
+import { createApiServiceApp } from "./lib/create-app";
+
+const startApiService = () => {
+	const config = loadApiServiceConfig();
+	exceptions(topLogger, process);
+	initLogger({
+		env: { service: config.service.name, version: config.service.version },
+		minLevel: config.logLevel,
+		// Ships logs to the Collector with the active trace id.
+		plugins: [createObservabilityLogPlugin()].filter((plugin) => plugin !== undefined),
+		pretty: config.isDevelopment,
+	});
+	const { fetch, mainRoutes } = createApiServiceApp({
+		corsOrigins: config.trustedOrigins,
+		serviceName: config.service.name,
+		serviceVersion: config.service.version,
+	});
+	const httpServer = serve({ fetch, hostname: config.server.host, port: config.server.port }, ({ address, port }) => {
+		topLogger.info({ address, port, routes: mainRoutes.map((route) => `${config.server.address}${route}`) });
+	});
+
+	gracefulShutdown(httpServer, topLogger, () => Promise.resolve());
+};
+
+startApiService();

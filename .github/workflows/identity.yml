@@ -1,6 +1,6 @@
 name: Identity
 
-# Generates a project for each sign-in method, with the published packages installed from a registry on the runner, and checks it (scripts/checks/check-identity.mjs). It belongs to the stack:
+# Generates a project for each sign-in method and one without sign-in, with the published packages installed from a registry on the runner, and checks it (scripts/checks/check-identity.mjs). It belongs to the stack:
 # init-project removes it.
 on:
   pull_request:
@@ -8,6 +8,13 @@ on:
       - ".github/actions/setup/**"
       - ".github/workflows/identity.yml"
       - "apps/todo-mobile/**"
+      # `--no-sign-in` writes its own versions of these, so a change there can break it.
+      - ".claude/**"
+      - ".env.example"
+      - "LOCAL_INFRA/**"
+      - "apps/email-templates/**"
+      - "apps/todo-ui/**"
+      - "services/todo-service/**"
       # The check builds the published packages and installs them from a registry on the runner.
       - "connectors/**"
       - "contracts/**"
@@ -35,7 +42,7 @@ permissions:
 
 jobs:
   identity:
-    name: ${{ matrix.identity }} ${{ matrix.example }}
+    name: ${{ matrix.identity }} ${{ matrix.example }} ${{ matrix.sign-in }}
     runs-on: ubuntu-latest
     timeout-minutes: 45
     strategy:
@@ -43,6 +50,14 @@ jobs:
       matrix:
         identity: [better-auth, firebase]
         example: ["", --drop-example]
+        sign-in: [""]
+        include:
+          - identity: better-auth
+            example: ""
+            sign-in: --no-sign-in
+          - identity: better-auth
+            example: --drop-example
+            sign-in: --no-sign-in
     steps:
       - uses: actions/checkout@v7
       - uses: ./.github/actions/setup
@@ -52,7 +67,8 @@ jobs:
       - env:
           EXAMPLE: ${{ matrix.example }}
           IDENTITY: ${{ matrix.identity }}
-        # An array, so an empty EXAMPLE adds no argument.
+          SIGN_IN: ${{ matrix.sign-in }}
+        # An array, so an empty EXAMPLE or SIGN_IN adds no argument.
         run: |
-          read -ra example <<< "$EXAMPLE"
-          node scripts/checks/check-identity.mjs --identity "$IDENTITY" "${example[@]}"
+          read -ra options <<< "$EXAMPLE $SIGN_IN"
+          node scripts/checks/check-identity.mjs --identity "$IDENTITY" "${options[@]}"

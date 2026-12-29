@@ -10,7 +10,12 @@ pnpm fix                          # format and lint (Biome via ultracite); a pre
 pnpm typecheck                    # all projects
 pnpm nx test <project>            # one project's tests
 pnpm nx affected -t typecheck,test
+<!-- sign-in -->
 pnpm verify                       # typecheck, check, IAM boundary check, layer check, build, bundle-dependency sync
+<!-- /sign-in -->
+<!-- no-sign-in -->
+pnpm verify                       # typecheck, check, layer check, build, bundle-dependency sync
+<!-- /no-sign-in -->
 pnpm check:mutations              # breaks your changed lines and lists the breaks no test notices
 pnpm review:focus                 # what a reviewer should read first in your changes
 pnpm exec stack-scripts docs-lint # after any docs change
@@ -36,8 +41,13 @@ Nx monorepo, layered bottom-up: `models/` (portable schemas), then `contracts/` 
 `@gentlemans-stack/*` packages. How the parts work: [the stack's architecture pages]({{site}}/docs/architecture/).
 
 - The core never imports a cloud. Only `services/` and `apps/` import cloud code (`pnpm check:layers`).
+<!-- sign-in -->
 - Only `services/iam-service` reads Better Auth's collections (`pnpm check:iam-boundary`). Every service shares one MongoDB
   database, so a domain owns collections, not a database.
+<!-- /sign-in -->
+<!-- no-sign-in -->
+- Nobody signs in: every endpoint is open to anyone who can reach the service. A domain owns collections, not a database.
+<!-- /no-sign-in -->
 - `ui-libs/design-tokens` (`tokens.json`) is the only place colors, radii, fonts and motion are defined. Never edit a generated
   output.
 - Every observability API is a no-op when `OTEL_SDK_DISABLED=true`, which tests set.

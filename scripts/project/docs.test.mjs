@@ -150,6 +150,7 @@ describe("a new web project", () => {
 				orgId: "com.acme",
 				repo: "none",
 				scope: "acme-app",
+				signIn: true,
 				slug: "acme-app",
 				workspaceName: "workspace",
 			},

@@ -1,0 +1,46 @@
+import { getPackageJsonContent, loadConfigFromEnv, numberTransformSchema } from "@gentlemans-stack/configuration";
+import { z } from "zod";
+
+// Exact origins only: a `*` would let any site send credentialed requests.
+const trustedOriginsSchema = z
+	.string()
+	.default("http://localhost:4200")
+	.transform((value) =>
+		value
+			.split(",")
+			.map((origin) => origin.trim())
+			.filter(Boolean)
+	)
+	.refine((origins) => origins.every((origin) => !origin.includes("*")), "Trusted origins must be exact, without wildcards");
+
+const configSchema = z.object({
+	cacheTtlMs: numberTransformSchema.default(30_000).describe("TODO_SERVICE_CACHE_TTL_MS"),
+	logLevel: z.enum(["error", "warn", "info", "debug"]).default("info").describe("LOG_LEVEL"),
+	mongoDbName: z.string().default("gentlemans-stack").describe("MONGO_DB_NAME"),
+	mongoUri: z.string().describe("MONGO_URI"),
+	nodeEnv: z.enum(["development", "production", "test"]).default("development").describe("NODE_ENV"),
+	redisUri: z.string().describe("TODO_SERVICE_REDIS_URI"),
+	server: z.object({
+		address: z.string().describe("TODO_SERVICE_API_ADDRESS"),
+		host: z.string().default("0.0.0.0").describe("TODO_SERVICE_API_HOST"),
+		port: numberTransformSchema.default(33_002).describe("TODO_SERVICE_API_PORT"),
+	}),
+	trustedOrigins: trustedOriginsSchema.describe("TODO_SERVICE_TRUSTED_ORIGINS"),
+});
+
+type TodoServiceConfig = z.infer<typeof configSchema> & {
+	isDevelopment: boolean;
+	service: { name: string; version: string };
+};
+
+export const loadTodoServiceConfig = (): TodoServiceConfig => {
+	// biome-ignore lint/correctness/noGlobalDirnameFilename: the CommonJS service locates package metadata relative to its bundle
+	const service = getPackageJsonContent(__dirname);
+	const envConfig = loadConfigFromEnv(configSchema);
+
+	return {
+		...envConfig,
+		isDevelopment: envConfig.nodeEnv === "development",
+		service: { name: service.name, version: service.version },
+	};
+};

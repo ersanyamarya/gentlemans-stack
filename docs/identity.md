@@ -68,7 +68,8 @@ retries, and it can be sent twice if the worker dies while sending.
 
 ### Which to choose
 
-`init-project --identity=better-auth|firebase` keeps one and removes the other. A project cannot switch later.
+`init-project` makes a web project with Better Auth, or with no sign-in at all (`--no-sign-in`). Firebase is used by the
+Flutter app, which `init-project` does not yet offer as a product. A project cannot switch later.
 
 | Subject | Better Auth | Firebase |
 | --- | --- | --- |

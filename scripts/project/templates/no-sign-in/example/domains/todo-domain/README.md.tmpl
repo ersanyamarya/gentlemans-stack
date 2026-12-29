@@ -1,0 +1,17 @@
+# todo-domain
+
+Mongoose persistence boundary for todo.
+
+## API
+
+- `createTodoDomainRepository`: the todo repository: `list()`, `create({ title })`, `complete({ id })` and `delete({ id })`.
+  `complete` and `delete` throw `AppError("RESOURCE_NOT_FOUND", { resource: "todo" })` when no document matches.
+- `getTodoModel`: the Mongoose model for todos.
+- Types: `TodoDomainRepository`, `TodoDocument`, `TodoMongooseModel`, `TodoPersistence`.
+
+## Commands
+
+```bash
+pnpm nx run todo-domain:typecheck   # type-check the package
+pnpm nx run todo-domain:test        # run the Vitest suite
+```

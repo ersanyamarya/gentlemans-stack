@@ -58,12 +58,20 @@ export const readTemplates = (root) =>
 		file,
 	}));
 
-const EXAMPLE_BLOCK = /^<!-- example -->\n(?<body>[\s\S]*?)^<!-- \/example -->\n/gmu;
+/** A part of a template kept only when its name holds: `<!-- example -->` ... `<!-- /example -->`. */
+const BLOCK = /^<!-- (?<name>[a-z-]+) -->\n(?<body>[\s\S]*?)^<!-- \/\k<name> -->\n/gmu;
 const PLACEHOLDER = /\{\{(?<key>[a-z]+)\}\}/gu;
 
-export const renderTemplate = (content, { dropExample, values }) =>
-	content
-		.replace(EXAMPLE_BLOCK, (_, body) => (dropExample ? "" : body))
+export const renderTemplate = (content, { dropExample, signIn = true, values }) => {
+	// `api` is the one service of a project with neither sign-in nor the example.
+	const blocks = { api: dropExample && !signIn, example: !dropExample, "no-sign-in": !signIn, "sign-in": signIn };
+	return content
+		.replace(BLOCK, (_, name, body) => {
+			if (!(name in blocks)) {
+				throw new Error(`A template has a block <!-- ${name} -->, which means nothing.`);
+			}
+			return blocks[name] ? body : "";
+		})
 		.replace(PLACEHOLDER, (_, key) => {
 			const value = { site: SITE_URL, ...values }[key];
 			if (value === undefined) {
@@ -71,11 +79,12 @@ export const renderTemplate = (content, { dropExample, values }) =>
 			}
 			return value;
 		});
+};
 
-export const writeTemplates = ({ dropExample, root, templates, values }) => {
+export const writeTemplates = ({ dropExample, root, signIn, templates, values }) => {
 	for (const { content, file } of templates) {
 		mkdirSync(dirname(join(root, file)), { recursive: true });
-		writeFileSync(join(root, file), renderTemplate(content, { dropExample, values }));
+		writeFileSync(join(root, file), renderTemplate(content, { dropExample, signIn, values }));
 	}
 };
 

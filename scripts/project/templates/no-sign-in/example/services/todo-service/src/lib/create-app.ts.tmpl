@@ -1,0 +1,70 @@
+import { createCacheMiddleware } from "@gentlemans-stack/cache/cache.middleware";
+import type { CacheStore } from "@gentlemans-stack/cache/cache-store";
+import { createSpanMiddleware } from "@gentlemans-stack/observability/orpc-middleware";
+import type { RateLimiter } from "@gentlemans-stack/rate-limit/rate-limit-provider";
+import { createClientIpRateLimitMiddleware } from "@gentlemans-stack/server-setup/client-ip-rate-limit";
+import type { RequestContext } from "@gentlemans-stack/server-setup/context";
+import type { GetHealthData } from "@gentlemans-stack/server-setup/service-server";
+import { serviceServerApp } from "@gentlemans-stack/server-setup/service-server";
+import { todoContract } from "@gentlemans-stack/todo-contracts";
+import type { TodoDomainRepository } from "@gentlemans-stack/todo-domain";
+import { implement } from "@orpc/server";
+import { serviceOpenApiSchemas } from "./openapi-schemas";
+
+export type TodoServiceDomains = {
+	todo: TodoDomainRepository;
+};
+
+type CreateTodoServiceAppParams = {
+	cache: CacheStore;
+	/** Browser origins allowed to call `/rpc` and `/api`. */
+	corsOrigins: readonly string[];
+	domains: TodoServiceDomains;
+	getHealthData: GetHealthData | undefined;
+	rateLimiter: RateLimiter;
+	serviceName: string;
+	serviceVersion: string;
+};
+
+export const createTodoServiceApp = ({
+	cache,
+	corsOrigins,
+	domains,
+	getHealthData,
+	rateLimiter,
+	serviceName,
+	serviceVersion,
+}: CreateTodoServiceAppParams) => {
+	// Anyone who can reach the service may call it. Rate limiting runs first so refused calls count.
+	const open = implement(todoContract)
+		.$context<RequestContext>()
+		.use(createClientIpRateLimitMiddleware())
+		.use(createSpanMiddleware())
+		.use(createCacheMiddleware<RequestContext>());
+
+	const router = implement(todoContract)
+		.$context<RequestContext>()
+		.router({
+			complete: open.complete.handler(({ input }) => domains.todo.complete({ id: input.id })),
+			create: open.create.handler(({ input }) => domains.todo.create({ title: input.title })),
+			delete: open.delete.handler(async ({ input }) => {
+				await domains.todo.delete({ id: input.id });
+				return { id: input.id };
+			}),
+			list: open.list.handler(() => domains.todo.list()),
+		});
+
+	return {
+		...serviceServerApp(router, {
+			cache,
+			commonSchemas: serviceOpenApiSchemas,
+			corsOrigins,
+			getHealthData,
+			includeBearerAuth: false,
+			rateLimiter,
+			serviceName,
+			serviceVersion,
+		}),
+		domains,
+	};
+};

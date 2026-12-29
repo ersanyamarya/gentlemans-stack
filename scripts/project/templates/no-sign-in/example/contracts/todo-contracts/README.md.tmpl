@@ -1,0 +1,24 @@
+# todo-contracts
+
+oRPC contract for todo: the typed request/response surface `todo-service` implements and clients call against.
+
+## API
+
+- `todoContract`: the oRPC contract for todo procedures.
+- `createTodoInputSchema`, `deleteTodoResultSchema`: request and result schemas.
+- Type: `TodoContractMeta` (cache tags and rate limit).
+
+| File | Exports |
+| --- | --- |
+| todo.contract.ts | todoContract, createTodoInputSchema, deleteTodoResultSchema |
+
+- `list` (`GET /`): the todos out.
+- `create` (`POST /`): `{ title }` in, the created todo out. Limited to 30 calls per minute per IP.
+- `complete` (`POST /{id}/complete`): marks a todo done.
+- `delete` (`DELETE /{id}`): removes a todo.
+
+## Commands
+
+```bash
+pnpm nx run todo-contracts:typecheck   # type-check the package
+```

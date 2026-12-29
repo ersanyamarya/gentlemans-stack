@@ -1,0 +1,32 @@
+import { expect, test } from "@playwright/test";
+
+// The dev server sends no policy, so playwright.config.ts leaves this spec out unless E2E_CSP is set. It runs against the
+// production build: `pnpm nx build todo-ui`, then `PORT=4200 node apps/todo-ui/.output/server/index.mjs`, then
+// `E2E_CSP=1 pnpm exec playwright test csp`.
+const NONCE_IN_POLICY = /'nonce-(?<nonce>[a-f0-9]+)'/u;
+const INLINE_SCRIPT = /<script(?![^>]*\bsrc=)[^>]*>/gu;
+
+type ViolationWindow = { __cspViolations?: string[] };
+
+test("the dashboard sends a nonce policy and breaks none of it", async ({ page }) => {
+	// Records every violation the page reports, from before any app script runs.
+	await page.addInitScript(() => {
+		const target = window as ViolationWindow;
+		target.__cspViolations = [];
+		document.addEventListener("securitypolicyviolation", (event) => {
+			target.__cspViolations?.push(`${event.violatedDirective} blocked ${event.blockedURI || "inline"}`);
+		});
+	});
+	const response = await page.goto("/dashboard");
+	await page.waitForLoadState("networkidle");
+	const nonce = NONCE_IN_POLICY.exec(response?.headers()["content-security-policy"] ?? "")?.[1];
+	expect(nonce, "the policy carries a nonce").toBeTruthy();
+	// Every inline script in the served HTML carries the same nonce the header names.
+	const inlineScripts = ((await response?.text()) ?? "").match(INLINE_SCRIPT) ?? [];
+	expect(inlineScripts.length).toBeGreaterThan(0);
+	for (const tag of inlineScripts) {
+		expect(tag).toContain(nonce ?? "missing");
+	}
+	await page.getByRole("button").first().click();
+	expect(await page.evaluate(() => (window as ViolationWindow).__cspViolations ?? [])).toEqual([]);
+});

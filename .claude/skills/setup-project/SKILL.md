@@ -30,10 +30,14 @@ the same script from the one-liner in `README.md`.
      checks: the Flutter app is the web app there, so there is no `todo-ui`, passkeys or two-factor.
    - Workspace name: `workspace` (default), `team` or `space`, what the product calls a group of members. It is renamed in
      code, files, routes, collections and UI text, with Better Auth only, and cannot be changed later.
+   - Sign-in and workspaces: kept (default), or left out with `--no-sign-in`: the web app and one service of its own
+     (`todo-service`, or `api-service` with `--drop-example`), for a product nobody signs in to. It takes neither
+     `--workspace-name` nor `--identity`, and adding sign-in later is the project's own work.
    - Never invent an org id or repo. Use `none` where the user has none.
 
 3. **Dry-run**
    - Execute `node scripts/project/init-project.mjs --dry-run --slug <s> --scope <s> --name "<n>" --org-id <id> --repo <o/n> --identity <better-auth|firebase> --workspace-name <workspace|team|space> [--drop-example]`.
+     Without sign-in, leave out `--identity` and `--workspace-name` and add `--no-sign-in`.
    - Read `replacements` (hits per rule), `leftovers` and `warnings`. Show the rules and counts, then ask for a go-ahead.
 
 4. **Run it**

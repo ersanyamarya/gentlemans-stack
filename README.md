@@ -46,17 +46,17 @@ Every choice, and why it beat the alternatives, is in [docs/stack.md](docs/stack
 ## Getting started
 
 Start your own project with one command. It downloads the repo without its history, asks for a name, scope, bundle id
-and GitHub repo, renames everything (the two example apps become `<name>-web-app` and `<name>-mobile`), deletes the
-stack's own docs site, installs, formats and starts a fresh git repository:
+and GitHub repo, makes a web project, installs the stack's shared packages from npm, leaves out Flutter and the stack's own
+docs site, and starts a fresh git repository:
 
 ```bash
 npx tiged ersanyamarya/gentlemans-stack my-app && node my-app/scripts/project/init-project.mjs
 ```
 
 Pass flags to skip the questions (`--slug`, `--scope`, `--name`, `--org-id`, `--repo`, or `--yes` for defaults),
-`--identity firebase` for Firebase sign-in instead of Better Auth (the project keeps one and drops the other),
 `--workspace-name team` or `space` when the product does not call them workspaces (code, files, routes, collections and UI
-text are renamed, with Better Auth only), `--drop-example` to delete the Todo example (the web app stays), and `--dry-run` to print the plan first
+text are renamed), `--no-sign-in` for a web app with no sign-in or workspaces and one service of its own, `--drop-example`
+to delete the Todo example (the web app stays), and `--dry-run` to print the plan first
 (`node scripts/project/init-project.mjs --help`). The [docs site](https://gentlemans-stack.sanyamarya.com/) has a version that
 fills in the exact command for your project name. A `git clone` of the stack loses its history too (the script deletes
 `.git` when `origin` is the stack's repo; `--keep-git` and `--reset-git` override that). The project's own docs site

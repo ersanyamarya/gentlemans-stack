@@ -21,7 +21,7 @@ This page is generated from the comment at the top of each script. Edit that com
 |  | [`check-identity.mjs`](#scriptscheckscheck-identitymjs) | Prove that `init-project --identity=<i>` gives a working project: copy this checkout to a temporary folder, publish its
 packages to a registry on this machine, run init-project there, then verify, test, lint the docs and check that nothing of
 the other identity and no source of a published package is left. The web product (Better Auth) must also name no Flutter
-and have current token outputs. For Firebase
+and have current token outputs. With `--no-sign-in` it must also name no sign-in or workspaces. For Firebase
 the tests run with the Auth emulator, and the Flutter web app is built and browser-tested. |
 |  | [`check-mutations.mjs`](#scriptscheckscheck-mutationsmjs) | Check that the tests notice when the code a change touches breaks. |
 |  | [`docs-lint.mjs`](#scriptschecksdocs-lintmjs) | Check that the docs keep the shared shape. |
@@ -108,14 +108,14 @@ node scripts/checks/check-iam-boundary.mjs [root]
 Prove that `init-project --identity=<i>` gives a working project: copy this checkout to a temporary folder, publish its
 packages to a registry on this machine, run init-project there, then verify, test, lint the docs and check that nothing of
 the other identity and no source of a published package is left. The web product (Better Auth) must also name no Flutter
-and have current token outputs. For Firebase
+and have current token outputs. With `--no-sign-in` it must also name no sign-in or workspaces. For Firebase
 the tests run with the Auth emulator, and the Flutter web app is built and browser-tested.
 
 Needs pnpm, for Firebase Flutter, and for the Firebase browser test Docker (or `--no-infra` with MongoDB and Redis already up) and
 chromedriver. It belongs to the stack: init-project removes it.
 
 ```bash
-node scripts/checks/check-identity.mjs --identity <better-auth|firebase> [--drop-example] [--workspace-name <w>]
+node scripts/checks/check-identity.mjs --identity <better-auth|firebase> [--drop-example] [--workspace-name <w>] [--no-sign-in]
 ```
 
 **Used by:** `.github/workflows/identity.yml`, and you before changing what an identity keeps.
@@ -350,7 +350,8 @@ Turn a fresh download of the stack into your own project.
 The shared packages are installed from npm at the stack's version, under their own names (scripts/project/lib/packages.mjs).
 Makes the web product, which signs in with Better Auth; the app product is not ready yet. The other sign-in method is removed
 (scripts/project/lib/identity.mjs; `--identity firebase` keeps it for the stack's own checks). A web product gets its own
-README, rules and docs from scripts/project/templates/ (`--workspace-name` renames workspaces, scripts/project/lib/workspace-name.mjs), and records the run in gentlemans-stack.config.json. The copy publishes nothing to npm, so it loses the release workflow and tag check (scripts/project/lib/publishing.mjs). Renames the scope, slug, display name, bundle id and repo URLs, renames the two example apps (or drops them), installs,
+README, rules and docs from scripts/project/templates/ (`--workspace-name` renames workspaces, scripts/project/lib/workspace-name.mjs;
+`--no-sign-in` leaves out sign-in and workspaces, scripts/project/lib/sign-in.mjs), and records the run in gentlemans-stack.config.json. The copy publishes nothing to npm, so it loses the release workflow and tag check (scripts/project/lib/publishing.mjs). Renames the scope, slug, display name, bundle id and repo URLs, renames the two example apps (or drops them), installs,
 formats and runs `git init`. It prompts for anything not given as a flag. For standalone projects only: renaming the scope ends
 `sync-from-stack` updates.
 
@@ -358,7 +359,7 @@ Run it once, right after the download:
 `npx tiged ersanyamarya/gentlemans-stack my-app && node my-app/scripts/project/init-project.mjs`
 
 ```bash
-node scripts/project/init-project.mjs [--slug <s>] [--scope <s>] [--name <n>] [--org-id <id>] [--repo <o/n>] [--product <web|app>] [--workspace-name <workspace|team|space>] [--yes]
+node scripts/project/init-project.mjs [--slug <s>] [--scope <s>] [--name <n>] [--org-id <id>] [--repo <o/n>] [--product <web|app>] [--workspace-name <workspace|team|space>] [--no-sign-in] [--yes]
 ```
 
 **Used by:** you, once, and the `setup-project` skill.

@@ -1,0 +1,65 @@
+import { createCacheStore } from "@gentlemans-stack/cache/cache-store";
+import { createMemoryCacheProvider } from "@gentlemans-stack/cache/memory-cache-provider";
+import { createMemoryRateLimitProvider } from "@gentlemans-stack/rate-limit/memory-rate-limit-provider";
+import { createRateLimiter } from "@gentlemans-stack/rate-limit/rate-limiter";
+import { createDependencyDouble } from "@gentlemans-stack/test-support";
+import type { TodoDomainRepository } from "@gentlemans-stack/todo-domain";
+import { describe, expect, it } from "vitest";
+import { createTodoServiceApp } from "../src/lib/create-app";
+
+const TODO = { createdAt: "2026-09-15T10:30:00.000Z", done: false, id: "507f1f77bcf86cd799439011", title: "Write plan" };
+
+const createApp = () => {
+	const todo = createDependencyDouble<TodoDomainRepository>(["complete", "create", "delete", "list"]);
+	todo.complete.mockResolvedValue({ ...TODO, done: true });
+	todo.create.mockResolvedValue(TODO);
+	todo.delete.mockResolvedValue(TODO);
+	todo.list.mockResolvedValue([TODO]);
+	const app = createTodoServiceApp({
+		cache: createCacheStore(createMemoryCacheProvider(), { defaultTtlMs: 1000 }),
+		corsOrigins: ["http://localhost:4200"],
+		domains: { todo },
+		getHealthData: undefined,
+		rateLimiter: createRateLimiter(createMemoryRateLimitProvider()),
+		serviceName: "todo-service",
+		serviceVersion: "0.0.0",
+	});
+	return { app, todo };
+};
+
+const call = (path: string, method = "GET", body?: unknown) =>
+	new Request(`http://localhost${path}`, {
+		body: body === undefined ? undefined : JSON.stringify(body),
+		headers: body === undefined ? {} : { "content-type": "application/json" },
+		method,
+	});
+
+describe("todo service", () => {
+	it.each(["/", "/docs", "/openapi.json"])("serves %s without sign-in", async (path) => {
+		const { app } = createApp();
+		expect((await app.fetch(call(path))).status).toBe(200);
+	});
+
+	it("lists and creates todos", async () => {
+		const { app, todo } = createApp();
+
+		expect(await (await app.fetch(call("/api/"))).json()).toEqual([TODO]);
+		expect(await (await app.fetch(call("/api/", "POST", { title: "Write plan" }))).json()).toEqual(TODO);
+		expect(todo.create).toHaveBeenCalledWith({ title: "Write plan" });
+	});
+
+	it("completes and deletes a todo", async () => {
+		const { app, todo } = createApp();
+
+		expect((await app.fetch(call(`/api/${TODO.id}/complete`, "POST", {}))).status).toBe(200);
+		expect(await (await app.fetch(call(`/api/${TODO.id}`, "DELETE", {}))).json()).toEqual({ id: TODO.id });
+		expect(todo.complete).toHaveBeenCalledWith({ id: TODO.id });
+		expect(todo.delete).toHaveBeenCalledWith({ id: TODO.id });
+	});
+
+	it("refuses an empty title", async () => {
+		const { app, todo } = createApp();
+		expect((await app.fetch(call("/api/", "POST", { title: "" }))).status).toBe(400);
+		expect(todo.create).not.toHaveBeenCalled();
+	});
+});
