@@ -16,6 +16,7 @@ const WORKSPACE = `packages:
 catalog:
   # a comment
   "@opentelemetry/api": ^1.9.0
+  "@orpc/contract": ^1.2.3
   "@orpc/server": ^1.2.3
   firebase-admin: ^14.0.0
   ioredis: ^5.0.0
@@ -143,6 +144,14 @@ test("the manifest has concrete ranges, peers and published paths", () => {
 	assert.equal(manifest.private, undefined);
 	assert.equal(manifest.repository.directory, "packages/lib");
 	assert.equal(out(root, "LICENSE"), "MIT");
+});
+
+test("a package with only @orpc/contract still names the optional peer its types import", () => {
+	const root = makeWorkspace({ manifest: { dependencies: { "@orpc/contract": "catalog:", "@s/util": "workspace:*" } } });
+	assert.equal(build(root).status, 0);
+	const manifest = JSON.parse(out(root, "package.json"));
+	assert.deepEqual(manifest.peerDependencies, { "@opentelemetry/api": "^1.9.0" });
+	assert.deepEqual(manifest.peerDependenciesMeta, { "@opentelemetry/api": { optional: true } });
 });
 
 test("ioredis is optional for a package that only uses its types", () => {

@@ -111,9 +111,11 @@ rest from npmjs.
 
 3. Give it `brand-assets`, which npm already has and `mobile-app` asks for at the plugin's version: run
    `pnpm nx run brand-assets:build`, copy `tools/brand-assets/dist-npm` to `$REHEARSAL`, and there run `npm publish --tag next`
-   once with the version npm has (`1.2.0`) and once with the candidate (`npm pkg set version=<v>`). Without the older version,
+   once with the newest version npm has (`npm view @gentlemans-stack/brand-assets version`, asked before step 2) and once with the
+   candidate (`npm pkg set version=<v>`). Without the older version,
    `first-publish` counts it as new and stops, because it has its own build.
-4. `node scripts/release/first-publish.mjs --version 1.3.0-rc.0 --publish`, then run it again: the second run publishes nothing.
+4. `node scripts/release/first-publish.mjs --version <v> --publish`, where `<v>` is a candidate of the next version such as
+   `1.5.0-rc.0`, then run it again: the second run publishes nothing.
 5. Install from the registry in an empty folder outside the repo, and generate a project with the installed
    `@gentlemans-stack/nx-plugin`.
 6. Stop the registry, then delete `$REHEARSAL` and `tmp/local-registry/`.

@@ -3,6 +3,15 @@
 Mongoose persistence boundary for workspace and its invitations (one package, so invite accept can write both
 collections in one transaction).
 
+## Install
+
+```bash
+pnpm add @gentlemans-stack/workspace-domain @gentlemans-stack/app-errors evlog mongoose
+```
+
+Required peers: `@gentlemans-stack/app-errors` (released with this package), `evlog` ^2.41.0, `mongoose` ^9.13.6.
+The stack packages are released together; upgrade them together.
+
 ## API
 
 | File | Exports |

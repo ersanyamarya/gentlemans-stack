@@ -1286,6 +1286,9 @@ importers:
       '@gentlemans-stack/test-support':
         specifier: workspace:*
         version: link:../../libs/test-support
+      '@types/node':
+        specifier: 'catalog:'
+        version: 26.6.12
       mongodb-memory-server:
         specifier: 'catalog:'
         version: 12.1.0(bare-buffer@3.7.4)(supports-color@8.1.1)
@@ -1339,6 +1342,9 @@ importers:
       '@gentlemans-stack/test-support':
         specifier: workspace:*
         version: link:../../libs/test-support
+      '@types/node':
+        specifier: 'catalog:'
+        version: 26.6.12
       mongodb-memory-server:
         specifier: 'catalog:'
         version: 12.1.0(bare-buffer@3.7.4)(supports-color@8.1.1)

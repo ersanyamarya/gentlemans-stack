@@ -4,6 +4,16 @@ Browser-safe runtime schemas and inferred types for the portable workspace repre
 
 This package may be shared by contracts, domains, services, and clients. Keep persistence, transport, and Node-only dependencies out of it.
 
+## Install
+
+```bash
+pnpm add @gentlemans-stack/workspace-model
+```
+
+`zod` is a regular dependency, so it installs with the package.
+
+The stack packages are released together; upgrade them together.
+
 ## API
 
 | Export | What it is |

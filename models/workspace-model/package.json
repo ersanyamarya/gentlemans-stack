@@ -1,7 +1,8 @@
 {
   "name": "@gentlemans-stack/workspace-model",
   "version": "1.4.0",
-  "private": true,
+  "private": false,
+  "description": "Browser-safe Zod schemas and types for workspaces, members, roles, intents and invitations.",
   "exports": {
     ".": {
       "types": "./src/index.ts",
@@ -17,8 +18,5 @@
   },
   "devDependencies": {
     "vitest": "catalog:"
-  },
-  "nx": {
-    "name": "workspace-model"
   }
 }

@@ -1,7 +1,8 @@
 {
   "name": "@gentlemans-stack/workspace-domain",
   "version": "1.4.0",
-  "private": true,
+  "private": false,
+  "description": "Mongoose repositories for workspaces and their invitations, with a member audit hook type.",
   "exports": {
     ".": {
       "types": "./src/index.ts",
@@ -21,10 +22,8 @@
   },
   "devDependencies": {
     "@gentlemans-stack/test-support": "workspace:*",
+    "@types/node": "catalog:",
     "mongodb-memory-server": "catalog:",
     "vitest": "catalog:"
-  },
-  "nx": {
-    "name": "workspace-domain"
   }
 }
