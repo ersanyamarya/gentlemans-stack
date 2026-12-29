@@ -6,40 +6,12 @@
  *
  * Used by: `init-project.mjs`.
  */
-import { existsSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
-
+import { applyPlan, dropSection, escapeRegex } from "./plan.mjs";
 export const IDENTITIES = ["better-auth", "firebase"];
 export const DEFAULT_IDENTITY = "better-auth";
 
 const IAM = "services/iam-service";
 const APP = "apps/todo-mobile";
-const HEADING_LINE = /^(?<hashes>#{1,6}) /u;
-const REGEX_CHARS = /[.*+?^${}()|[\]\\]/gu;
-
-const escapeRegex = (text) => text.replace(REGEX_CHARS, "\\$&");
-
-/** Removes the heading that starts with `heading` and everything under it. */
-export const dropSection = (heading) => (text) => {
-	const lines = text.split("\n");
-	const start = lines.findIndex((line) => line.startsWith(heading));
-	if (start === -1) {
-		return text;
-	}
-	const level = HEADING_LINE.exec(lines[start])?.[1].length ?? 1;
-	let end = start + 1;
-	let fenced = false;
-	for (; end < lines.length; end += 1) {
-		// A `#` inside a code block is a shell comment, not a heading.
-		fenced = lines[end].startsWith("```") ? !fenced : fenced;
-		const depth = fenced ? undefined : HEADING_LINE.exec(lines[end])?.[1].length;
-		if (depth !== undefined && depth <= level) {
-			break;
-		}
-	}
-	return [...lines.slice(0, start), ...lines.slice(end)].join("\n");
-};
-
 /** Removes each line that names one of these keys, as in `package.json` or `pubspec.yaml`. */
 const dropKeys = (file, keys) =>
 	keys.map((key) => ({ file, from: new RegExp(`^[ \\t]*"?${escapeRegex(key)}"?:.*\\n`, "mu"), to: "" }));
@@ -232,43 +204,4 @@ const PLANS = { "better-auth": betterAuth, firebase };
 
 export const identityPlan = (identity) => PLANS[identity];
 
-/** `to` is a replacement, or a function of the whole file when `from` only proves the text is there. */
-const applyEdit = (text, { from, to }) => {
-	if (typeof to === "function") {
-		return text.includes(from) ? to(text) : text;
-	}
-	return text.replace(from, to);
-};
-
-/**
- * Deletes and edits what `plan` lists under `root`. Everything is checked before anything is written, so a stale entry
- * leaves the tree as it was. With `write: false` it only checks.
- */
-export const applyIdentity = ({ plan, root, write = true }) => {
-	const missing = plan.paths.filter((path) => !existsSync(join(root, path))).map((path) => `no ${path}`);
-	const contents = new Map();
-	for (const edit of plan.edits) {
-		if (!existsSync(join(root, edit.file))) {
-			missing.push(`no ${edit.file}`);
-			continue;
-		}
-		const before = contents.get(edit.file) ?? readFileSync(join(root, edit.file), "utf8");
-		const after = applyEdit(before, edit);
-		if (after === before) {
-			missing.push(`${edit.file} has no ${edit.from}`);
-		}
-		contents.set(edit.file, after);
-	}
-	if (missing.length > 0) {
-		throw new Error(`The identity list is stale (scripts/project/lib/identity.mjs):\n  ${missing.join("\n  ")}`);
-	}
-	if (write) {
-		for (const [file, content] of contents) {
-			writeFileSync(join(root, file), content);
-		}
-		for (const path of plan.paths) {
-			rmSync(join(root, path), { force: true, recursive: true });
-		}
-	}
-	return { deleted: plan.paths, edited: [...contents.keys()] };
-};
+export const applyIdentity = applyPlan;

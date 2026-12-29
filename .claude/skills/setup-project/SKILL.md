@@ -26,7 +26,8 @@ the same script from the one-liner in `README.md`.
      `git init`) and keeps any other history. Offer `--reset-git` or `--keep-git` to override. Read
      `references/example-and-git.md` first.
    - Sign-in: Better Auth (default) or Firebase. The project keeps one and the other is removed; it cannot be switched
-     later. Firebase makes the Flutter app the web app too, so there is no `todo-ui`, passkeys or two-factor.
+     later. With Better Auth the project is a web product, without the Flutter app. `--identity firebase` is for the stack's own
+     checks: the Flutter app is the web app there, so there is no `todo-ui`, passkeys or two-factor.
    - Never invent an org id or repo. Use `none` where the user has none.
 
 3. **Dry-run**
@@ -34,12 +35,12 @@ the same script from the one-liner in `README.md`.
    - Read `replacements` (hits per rule), `leftovers` and `warnings`. Show the rules and counts, then ask for a go-ahead.
 
 4. **Run it**
-   - Re-run the same command without `--dry-run`, adding `--verify` to finish with `pnpm typecheck`. It installs, renames
-     the Flutter app with `mobile-app-rename` (see `docs/adding-a-mobile-app.md`), rewrites tracked and new files, renames
-     the example apps `todo-ui` to `<slug>-web-app` and `todo-mobile` to `<slug>-mobile`, keeps the chosen sign-in, reinstalls, runs `pnpm fix` and
-     `docs-lint`. It also deletes the stack's own docs site (its app, scripts and dependencies); the
+   - Re-run the same command without `--dry-run`, adding `--verify` to finish with `pnpm typecheck`. It installs, rewrites
+     tracked and new files, renames `todo-ui` to `<slug>-web-app`, keeps the chosen sign-in, reinstalls, runs `pnpm fix` and
+     `docs-lint`. With Better Auth it removes the Flutter app and what builds it; with Firebase it renames that app to
+     `<slug>-mobile` with `mobile-app-rename`. It also deletes the stack's own docs site (its app, scripts and dependencies); the
      project's own site comes from `pnpm nx g @gentlemans-stack/nx-plugin:docs-site`. Add `--skip-install` when
-     installing is not wanted; the Flutter rename is then skipped too.
+     installing is not wanted.
 
 5. **Finish what the script reports**
    - Walk `leftovers` and `docsSite.refs` with the user: brand art (the mark in `docs/brand/mark.svg` and the name in `docs/brand/brand.identity.json`; `pnpm brand` regenerates every favicon, logo component and icon), the `.vscode` spell-check word,

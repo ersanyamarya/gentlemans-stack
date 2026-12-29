@@ -3,10 +3,11 @@
 /**
  * Prove that `init-project --identity=<i>` gives a working project: copy this checkout to a temporary folder, publish its
  * packages to a registry on this machine, run init-project there, then verify, test, lint the docs and check that nothing of
- * the other identity and no source of a published package is left. For Firebase
+ * the other identity and no source of a published package is left. The web product (Better Auth) must also name no Flutter
+ * and have current token outputs. For Firebase
  * the tests run with the Auth emulator, and the Flutter web app is built and browser-tested.
  *
- * Needs pnpm, Flutter, and for the Firebase browser test Docker (or `--no-infra` with MongoDB and Redis already up) and
+ * Needs pnpm, for Firebase Flutter, and for the Firebase browser test Docker (or `--no-infra` with MongoDB and Redis already up) and
  * chromedriver. It belongs to the stack: init-project removes it.
  *
  * Used by: `.github/workflows/identity.yml`, and you before changing what an identity keeps.
@@ -19,6 +20,7 @@ import { isHelpRequested, printHelp } from "../lib/help.mjs";
 import { startLocalPackages } from "../lib/local-packages.mjs";
 import { IDENTITIES } from "../project/lib/identity.mjs";
 import { publishedPackages } from "../project/lib/packages.mjs";
+import { flutterReferences } from "../project/lib/product.mjs";
 
 const HELP = {
 	description: "Generate a project for one identity in a temporary folder and check it.",
@@ -143,10 +145,28 @@ const deadReferences = () => {
 	if (gone.some(([dir]) => dir === "apps/todo-ui") && !ci.includes('e2e-project: ""')) {
 		found.push("ci.yml leaves the e2e job on the todo web app");
 	}
+	// The web app stays without the example too.
+	if (!(firebase || existsSync(join(project, RENAMED["apps/todo-ui"])))) {
+		found.push("the web app is gone");
+	}
 	for (const problem of found) {
 		console.error(`Dead reference: ${problem}`);
 	}
 	results.push({ label: "nothing runs a project that is gone", passed: found.length === 0 });
+};
+
+const noFlutter = () => {
+	const kept = execFileSync("git", ["ls-files", "-z", "--cached", "--others", "--exclude-standard"], {
+		cwd: project,
+		encoding: "utf8",
+	})
+		.split("\0")
+		.filter((file) => file && existsSync(join(project, file)) && lstatSync(join(project, file)).isFile());
+	const found = flutterReferences({ files: kept, root: project });
+	for (const hit of found) {
+		console.error(`Flutter reference left: ${hit}`);
+	}
+	results.push({ label: "no Flutter reference left", passed: found.length === 0 });
 };
 
 const mobile = "acme-app-mobile";
@@ -172,7 +192,13 @@ if (initialised) {
 	published();
 	leftovers();
 	deadReferences();
+	if (!firebase) {
+		noFlutter();
+	}
 	run("verify", "pnpm", ["verify"]);
+	if (!firebase) {
+		run("token outputs", "pnpm", ["nx", "run-many", "-t", "generate-check"]);
+	}
 	withEmulator("test", "pnpm nx run-many -t test");
 	run("docs-lint", "pnpm", ["exec", "stack-scripts", "docs-lint"]);
 	if (firebase && !dropExample) {

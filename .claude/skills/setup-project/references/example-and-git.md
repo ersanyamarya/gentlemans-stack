@@ -4,14 +4,15 @@ Read at step 2 of `SKILL.md`, before the user chooses.
 
 ## Keep or drop the todo example
 
-The worked example is a model, contract, domain, service, web app and Flutter app for one resource. `AGENTS.md` says to
+The worked example is a model, contract, domain, service and web app for one resource (and, with Firebase, the Flutter app). `AGENTS.md` says to
 point a generator at it and diff against it. Several repo skills and docs name its files as their examples.
 
-- **Keep and rename (default):** the two apps become `<slug>-web-app` and `<slug>-mobile`; the Todo backend packages
+- **Keep and rename (default):** the web app becomes `<slug>-web-app` (the Firebase Flutter app `<slug>-mobile`); the Todo backend packages
   (`todo-model`, `todo-contracts`, `todo-domain`, `todo-service`) keep their names as the example resource. Delete them
   later, once the first real feature exists.
-- **Drop:** `--drop-example` removes every top-level `<layer>/todo-*` project found at run time, then lists `exampleRefs`
-  (lines that still name a removed project). It edits `README.md` and `docs/backlog.md` itself; expect the rest mostly in
+- **Drop:** `--drop-example` removes the todo service and packages. The web app stays as `<slug>-web-app`, with sign-in,
+  workspaces, account and admin pages and an empty first page (on Firebase the Flutter app goes instead). It then lists
+  `exampleRefs` (lines that still name a removed project). It edits `README.md` and `docs/backlog.md` itself; expect the rest mostly in
   `docs/*` and `.claude/launch.json`. Each needs a human decision: point it at a new example, or delete the line. Typecheck
   will not catch prose.
 - Dropping a service also drops what it wired into (route table, compose, CI). Run `pnpm nx run-many -t typecheck,test`

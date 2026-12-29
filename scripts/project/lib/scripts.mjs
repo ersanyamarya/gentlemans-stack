@@ -86,8 +86,8 @@ const CALLERS = {
 	"ui-libs/design-tokens/package.json": BIN,
 };
 
-/** Its only mention is in a section that Better Auth sign-in removes, so it may be gone by the time this runs. */
-const MAY_HAVE_NONE = new Set(["apps/todo-mobile/README.md"]);
+/** Its only mention is in a section or a hook an earlier list removes, so it may be gone by the time this runs. */
+const MAY_HAVE_NONE = new Set([".claude/settings.json", "apps/todo-mobile/README.md"]);
 
 const CACHE_INPUT = '{ "externalDependencies": ["@gentlemans-stack/scripts"] }';
 

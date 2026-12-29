@@ -218,6 +218,21 @@ export const emailFontFamily = "${tokens.font.sans.family}, Arial, sans-serif";
 export const emailRadius = { card: ${tokens.radius.card}, control: ${tokens.radius.control} } as const;
 `;
 
+// ---- Apps ---------------------------------------------------------------
+const appsDir = resolve(root, "apps");
+const flutterApps = (existsSync(appsDir) ? readdirSync(appsDir, { withFileTypes: true }) : [])
+	.filter((e) => e.isDirectory() && existsSync(resolve(root, "apps", e.name, "pubspec.yaml")))
+	.map((e) => e.name);
+// The app with the `/design` route, whatever it is called.
+const designApp = (existsSync(appsDir) ? readdirSync(appsDir) : []).find((name) =>
+	existsSync(resolve(appsDir, name, "src/routes/design.tsx"))
+);
+const dartSource = flutterApps.length > 0 ? " each Flutter app consumes `lib/core/theme/app_tokens.g.dart`;" : "";
+const liveViews = [
+	...(designApp ? [`the \`/design\` route in \`apps/${designApp}\``] : []),
+	...(flutterApps.length > 0 ? ["the Design tokens screen in the mobile app"] : []),
+].join(" and ");
+
 // ---- Docs ---------------------------------------------------------------
 const swatchRows = colorKeys.map((k) => `| \`${k}\` | \`${tokens.color.light[k]}\` | \`${tokens.color.dark[k]}\` |`).join("\n");
 const valueRows = [
@@ -233,9 +248,8 @@ const valueRows = [
 const doc = `<!-- ${banner} -->
 # Design tokens
 
-Source: \`ui-libs/design-tokens/src/tokens.json\`. Web consumes \`tokens.css\`; each Flutter app consumes \`lib/core/theme/app_tokens.g.dart\`; email templates consume \`apps/email-templates/src/email-tokens.g.ts\`.
-The live view is ${existsSync(resolve(root, "apps/todo-ui")) ? "the `/design` route in `apps/todo-ui` and " : ""}the Design tokens screen in the mobile app.
-
+Source: \`ui-libs/design-tokens/src/tokens.json\`. Web consumes \`tokens.css\`;${dartSource} email templates consume \`apps/email-templates/src/email-tokens.g.ts\`.
+${liveViews ? `The live view is ${liveViews}.\n` : ""}
 | Token | Light | Dark |
 | ----- | ----- | ---- |
 ${swatchRows}
@@ -246,10 +260,6 @@ ${valueRows}
 `;
 
 // ---- Outputs ------------------------------------------------------------
-const appsDir = resolve(root, "apps");
-const flutterApps = (existsSync(appsDir) ? readdirSync(appsDir, { withFileTypes: true }) : [])
-	.filter((e) => e.isDirectory() && existsSync(resolve(root, "apps", e.name, "pubspec.yaml")))
-	.map((e) => e.name);
 // Any ui-libs/* package whose globals.css imports ./tokens.css gets its own copy (generated design systems included).
 const designSystems = readdirSync(resolve(root, "ui-libs"), { withFileTypes: true })
 	.filter((e) => {

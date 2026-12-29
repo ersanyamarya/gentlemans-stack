@@ -20,7 +20,8 @@ This page is generated from the comment at the top of each script. Edit that com
 |  | [`check-iam-boundary.mjs`](#scriptscheckscheck-iam-boundarymjs) | Fail when code outside `services/iam-service` reads Better Auth's collections. |
 |  | [`check-identity.mjs`](#scriptscheckscheck-identitymjs) | Prove that `init-project --identity=<i>` gives a working project: copy this checkout to a temporary folder, publish its
 packages to a registry on this machine, run init-project there, then verify, test, lint the docs and check that nothing of
-the other identity and no source of a published package is left. For Firebase
+the other identity and no source of a published package is left. The web product (Better Auth) must also name no Flutter
+and have current token outputs. For Firebase
 the tests run with the Auth emulator, and the Flutter web app is built and browser-tested. |
 |  | [`check-mutations.mjs`](#scriptscheckscheck-mutationsmjs) | Check that the tests notice when the code a change touches breaks. |
 |  | [`docs-lint.mjs`](#scriptschecksdocs-lintmjs) | Check that the docs keep the shared shape. |
@@ -106,10 +107,11 @@ node scripts/checks/check-iam-boundary.mjs [root]
 
 Prove that `init-project --identity=<i>` gives a working project: copy this checkout to a temporary folder, publish its
 packages to a registry on this machine, run init-project there, then verify, test, lint the docs and check that nothing of
-the other identity and no source of a published package is left. For Firebase
+the other identity and no source of a published package is left. The web product (Better Auth) must also name no Flutter
+and have current token outputs. For Firebase
 the tests run with the Auth emulator, and the Flutter web app is built and browser-tested.
 
-Needs pnpm, Flutter, and for the Firebase browser test Docker (or `--no-infra` with MongoDB and Redis already up) and
+Needs pnpm, for Firebase Flutter, and for the Firebase browser test Docker (or `--no-infra` with MongoDB and Redis already up) and
 chromedriver. It belongs to the stack: init-project removes it.
 
 ```bash

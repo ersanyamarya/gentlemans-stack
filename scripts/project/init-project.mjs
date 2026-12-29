@@ -20,8 +20,11 @@ import { basename, dirname, join, resolve } from "node:path";
 import { createInterface } from "node:readline/promises";
 import { fileURLToPath } from "node:url";
 import { isHelpRequested, printHelp } from "../lib/help.mjs";
-import { applyIdentity, DEFAULT_IDENTITY, IDENTITIES, identityPlan } from "./lib/identity.mjs";
+import { examplePlan } from "./lib/example.mjs";
+import { DEFAULT_IDENTITY, IDENTITIES, identityPlan } from "./lib/identity.mjs";
 import { installFromNpm, missingFromRegistry, publishedPackages, relinkDocs } from "./lib/packages.mjs";
+import { applyPlan, mergePlans } from "./lib/plan.mjs";
+import { productPlan } from "./lib/product.mjs";
 import { RELEASE_DEPENDENCIES, removeReleaseFlow } from "./lib/publishing.mjs";
 import { applyScripts, REMOVED_PATHS } from "./lib/scripts.mjs";
 import { dropUnusedDependencies } from "./lib/unused-dependencies.mjs";
@@ -37,7 +40,7 @@ const HELP = {
 		{ description: "Display name (default: Title Case of the slug).", flag: "--name <n>" },
 		{ description: "Reverse-domain bundle id prefix, e.g. com.acme.", flag: "--org-id <id>" },
 		{ description: "GitHub owner/name, or 'none' to keep the stack's URLs.", flag: "--repo <o/n>" },
-		{ description: "Delete the todo example projects instead of renaming the apps.", flag: "--drop-example" },
+		{ description: "Delete the todo example. The web app stays, with an empty first page.", flag: "--drop-example" },
 		{ description: "No pnpm install, pnpm fix or mobile rename; text and folder rename only.", flag: "--skip-install" },
 		{ description: "Also run pnpm typecheck at the end.", flag: "--verify" },
 		{ description: "Delete an existing .git even when its origin is not the stack's, then git init.", flag: "--reset-git" },
@@ -110,7 +113,7 @@ const NON_WORD = /[^A-Za-z0-9]+(?<letter>.)?/gu;
 const MAX_BUFFER = 268_435_456;
 // Never rewritten: this script (its rule table holds the old names) and the skill that wraps it.
 const SKIP_FILES = [
-	/^scripts\/project\/(?:init-project|lib\/identity|lib\/scripts)\.mjs$/u,
+	/^scripts\/project\/(?:init-project|lib\/example|lib\/identity|lib\/product|lib\/scripts)\.mjs$/u,
 	/^\.claude\/skills\/setup-project\//u,
 	/^\.trail\/cache\//u,
 ];
@@ -231,9 +234,15 @@ const isRegularFile = (path) => existsSync(join(root, path)) && lstatSync(join(r
 const eligible = () => listFiles().filter((file) => !SKIP_FILES.some((re) => re.test(file)) && isRegularFile(file));
 
 // Checked before anything is written, the git history included.
-const plan = identityPlan(identity);
+// The web product with its own sign-in also leaves out Flutter. The other sign-in's web app is the Flutter app, so it stays there.
+const webProduct = identity === DEFAULT_IDENTITY;
+const plan = mergePlans(
+	identityPlan(identity),
+	...(webProduct ? [productPlan] : []),
+	...(webProduct && dropExample ? [examplePlan] : [])
+);
 try {
-	applyIdentity({ plan, root, write: false });
+	applyPlan({ plan, root, write: false });
 	applyScripts({ removed: plan.paths, root, write: false });
 } catch (error) {
 	fail(error.message);
@@ -247,7 +256,7 @@ const DOCS_DIR = "apps/docs";
 // The link checks stay: `tools/stack-scripts` publishes them, and the docs-site generator runs them.
 const DOCS_FILES = [".github/workflows/docs.yml"];
 
-const hasMobile = existsSync(join(root, "apps/todo-mobile"));
+const hasMobile = existsSync(join(root, "apps/todo-mobile")) && !plan.paths.includes("apps/todo-mobile");
 const hasWeb = existsSync(join(root, "apps/todo-ui")) && !plan.paths.includes("apps/todo-ui");
 const renameMobile = hasMobile && !dropExample && !skipInstall;
 const webName = `${slug}-web-app`;
@@ -297,7 +306,7 @@ rules.set(`${oldScope}.sanyamarya.com`, `${slug}.example.com`);
 rules.set("GentlemansStack", pascal);
 rules.set("Gentleman's Stack", name);
 rules.set("Gentleman's stack", name);
-if (hasWeb && !dropExample) {
+if (hasWeb) {
 	rules.set("todo-ui", webName);
 }
 if (renameMobile) {
@@ -333,7 +342,7 @@ const rewrite = (text, file = "") =>
 
 // Folder and file names that still carry an old name, renamed bottom-up so a parent never moves before its children.
 const pathRules = [[oldScope, slug]];
-if (hasWeb && !dropExample) {
+if (hasWeb) {
 	pathRules.push(["todo-ui", webName]);
 }
 const renamePaths = (dir, done) => {
@@ -360,7 +369,8 @@ const exampleDirs = dropExample
 	? ["models", "contracts", "domains", "services", "apps"].flatMap((layer) =>
 			existsSync(join(root, layer))
 				? readdirSync(join(root, layer), { withFileTypes: true })
-						.filter((entry) => entry.isDirectory() && entry.name.startsWith("todo-"))
+						// The React app stays; lib/example.mjs takes the todo parts out of it.
+						.filter((entry) => entry.isDirectory() && entry.name.startsWith("todo-") && !(hasWeb && entry.name === "todo-ui"))
 						.map((entry) => `${layer}/${entry.name}`)
 				: []
 		)
@@ -532,28 +542,47 @@ const removeDocsSite = () => {
 
 // ---- docs that describe the todo example, so docs-lint passes after --drop-example.
 const removeExampleDocs = () => {
+	// Without the web app there is nothing to run end to end or to hold to a bundle budget.
+	const gone = hasWeb ? [] : ["apps/todo-ui "];
+	const webLines = [
+		"pnpm nx dev todo-ui",
+		"pnpm nx run todo-ui:",
+		"pnpm exec stack-scripts check-bundle-size todo-ui",
+		"apps/todo-ui ",
+	];
+	const dropped = EXAMPLE_README_LINES.filter((start) => !(hasWeb && webLines.includes(start))).concat(gone);
 	// A Firebase project's CI runs the Flutter app's browser test, and the app goes with the example.
-	// Without the todo web app there is nothing to run end to end or to hold to a bundle budget.
-	editText(".github/workflows/ci.yml", (text) =>
-		text
-			.replace("e2e-web-project: todo-mobile", 'e2e-web-project: ""')
-			.replace(VERIFY_WITHOUT_INPUTS, '$<uses>    with:\n      e2e-project: ""\n')
-			.replace(BUDGETS_JOB, "")
-	);
+	if (!hasWeb) {
+		editText(".github/workflows/ci.yml", (text) =>
+			text
+				.replace("e2e-web-project: todo-mobile", 'e2e-web-project: ""')
+				.replace(VERIFY_WITHOUT_INPUTS, '$<uses>    with:\n      e2e-project: ""\n')
+				.replace(BUDGETS_JOB, "")
+		);
+	}
 	editText(".github/workflows/deploy-cloud-run.yml", (text) => text.replace("default: todo-service", "default: iam-service"));
-	editText("README.md", (text) =>
-		dropLines(text, (line) => EXAMPLE_README_LINES.some((start) => line.startsWith(start)))
+	editText("README.md", (readme) => {
+		const next = dropLines(readme, (line) => dropped.some((start) => line.startsWith(start)))
 			.replace(EXAMPLE_INTRO, "")
-			.replace("Open `http://localhost:4200`, sign up, and create a workspace and a todo. ", "")
-			.replace(EXAMPLE_E2E_PASSWORD, "")
 			.replace(EXAMPLE_PROVIDER, "")
 			.replace(EXAMPLE_LAYOUT, ": ")
+			.replace("the Todo chain instead", "the workspace chain instead");
+		if (hasWeb) {
+			return next.replace("create a workspace and a todo. ", "create a workspace. ");
+		}
+		return next
+			.replace("Open `http://localhost:4200`, sign up, and create a workspace and a todo. ", "")
+			.replace(EXAMPLE_E2E_PASSWORD, "")
 			.replace("; todo-ui signs in against it", "")
-			.replace("the Todo chain instead", "the workspace chain instead")
 			.replace("A click in todo-ui", "A click in a web app")
-			.replace("for todo-ui,", "for a web app,")
+			.replace("for todo-ui,", "for a web app,");
+	});
+	// A link into a folder that is gone becomes its name.
+	editText("docs/backlog.md", (backlog) =>
+		dropSection(backlog, "## todo-mobile follow-ups").replace(EXAMPLE_LINK, (link, folder) =>
+			existsSync(join(root, folder)) ? link : folder
+		)
 	);
-	editText("docs/backlog.md", (text) => dropSection(text, "## todo-mobile follow-ups").replace(EXAMPLE_LINK, "$<app>"));
 };
 
 const step = (message) => console.log(`\n==> ${message}`);
@@ -613,7 +642,7 @@ if (editText("gentlemans-stack.config.json", (text) => `${JSON.stringify({ ...JS
 step("Removing the stack's own docs site");
 const docsSite = removeDocsSite();
 step(`Keeping ${identity} sign-in`);
-const identityChanges = applyIdentity({ plan, root });
+const identityChanges = applyPlan({ plan, root });
 // After the identity, which may have removed a package.
 step(`Using the stack's published packages from npm, at ${version}`);
 const fromNpm = installFromNpm({ packages: published, root, version });
@@ -667,7 +696,7 @@ if (hasMobile && !(renameMobile || dropExample || skipInstall) && available("flu
 for (const dir of exampleDirs) {
 	rmSync(join(root, dir), { force: true, recursive: true });
 }
-if (identity === "firebase" || dropExample) {
+if (identity === "firebase") {
 	dropLaunchers(["todo-ui"]);
 }
 if (dropExample) {
@@ -745,7 +774,7 @@ const NEXT = {
 	"better-auth": `
   cp .env.example .env     # set IAM_SERVICE_AUTH_SECRET to a random string of at least 32 characters
   pnpm infra:up
-  pnpm nx serve iam-service   # then todo-service, then: pnpm nx dev ${dropExample ? "<your-web-app>" : webName}`,
+  pnpm nx serve iam-service   # then ${dropExample ? "" : "todo-service, then: "}pnpm nx dev ${webName}`,
 	firebase: `
   cp .env.example .env     # set IAM_SERVICE_AUTH_SECRET to a random string of at least 32 characters
   pnpm infra:up
