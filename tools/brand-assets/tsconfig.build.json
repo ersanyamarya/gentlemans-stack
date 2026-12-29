@@ -13,6 +13,7 @@
     "brand-assets.ts",
     "brand.ts",
     "capture.ts",
+    "frame.ts",
     "store.ts",
     "website.ts",
     "youtube.ts",

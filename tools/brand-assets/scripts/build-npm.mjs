@@ -55,8 +55,6 @@ for (const entry of readdirSync(outDir, { recursive: true, withFileTypes: true }
 		}
 	}
 }
-// Compiled lib/device-frame.js resolves ../assets/ from dist-npm/lib -> dist-npm/assets.
-cpSync(join(packageDir, "assets"), join(outDir, "assets"), { recursive: true });
 cpSync(join(packageDir, "schemas"), join(outDir, "schemas"), { recursive: true });
 if (existsSync(join(packageDir, "examples"))) {
 	cpSync(join(packageDir, "examples"), join(outDir, "examples"), { recursive: true });
@@ -75,7 +73,7 @@ const publishManifest = {
 	description: "Generates brand files, Flutter icons and store, website and YouTube images from docs/brand and each app's config",
 	engines: { node: ">=22.18" },
 	exports: { "./kit": { default: "./lib/kit.js", types: "./lib/kit.d.ts" } },
-	files: ["*.js", "assets", "examples", "lib", "schemas", "README.md", "LICENSE"],
+	files: ["*.js", "examples", "lib", "schemas", "README.md", "LICENSE"],
 	homepage: "https://github.com/ersanyamarya/gentlemans-stack/tree/main/tools/brand-assets#readme",
 	keywords: ["brand", "images", "app-store", "screenshots", "flutter"],
 	license: "MIT",

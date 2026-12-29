@@ -756,6 +756,21 @@ On the Mac, Flutter cannot screenshot, so the run adds `--dart-define=CAPTURE_DE
 That needs Screen Recording permission (and Accessibility for the resize) for the terminal. The window is found by
 `PRODUCT_NAME` in `macos/Runner/Configs/AppInfo.xcconfig`. With several simulators of one kind booted, the first is used.
 
+## Frames
+
+`frame` puts captured pictures in a device or window frame on a transparent background. It needs no brand config.
+
+```bash
+brand-assets frame dist/my-app/captures                      # every picture, the frame chosen by its kind
+brand-assets frame shot.png --frame=browser --out=framed     # picture files need --frame
+```
+
+The frames are `android`, `android-tablet`, `browser`, `duo`, `duo-closed`, `ipad`, `iphone`, `mac`, `terminal` and `tv`.
+They are drawn in HTML and CSS ([lib/device-frame.ts](lib/device-frame.ts)) and take their screen shape from the picture,
+so nothing is cropped or scaled. Output goes to a `framed` folder beside the captures folder or the file, unless `--out`
+names one. A picture that already has its own window (a see-through corner) is skipped rather than given a second Mac
+window. The browser frame's address field is empty.
+
 ## Store cards
 
 Cards render in array order, alternating a dark and a light ground by position. Keys: `name`, `title` (`\n` breaks a
@@ -805,13 +820,13 @@ In another project, install it and run `brand-assets <command>`:
 
 ```bash
 pnpm add -D @gentlemans-stack/brand-assets
-pnpm exec brand-assets brand       # or capture, store, website, youtube
+pnpm exec brand-assets brand       # or capture, frame, store, website, youtube
 npx @gentlemans-stack/brand-assets brand   # without installing
 ```
 
 The project root is the folder holding `docs/brand/brand.identity.json` at or above the current directory, or `--root=<path>`, or `BRAND_ASSETS_ROOT`. `--app=<name or folder>` picks the app when several have a config. A configuration or usage mistake prints one line, `brand-assets <command>: <message>`, and exits 1; set `BRAND_ASSETS_DEBUG=1` to print the stack as well.
 
-Inside this repo, run it from the repo root as `pnpm nx run brand-assets:<command> [-- --app=<name>]` or `pnpm brand`. The normal loop is `capture`, then `store`, `website` and `youtube`. `schemas` and `cut-devices` are maintainer commands and only run here.
+Inside this repo, run it from the repo root as `pnpm nx run brand-assets:<command> [-- --app=<name>]` or `pnpm brand`. The normal loop is `capture`, then `store`, `website` and `youtube`. `schemas` is a maintainer command and only runs here.
 
 ```bash
 pnpm nx run brand-assets:install-browser   # once: download Playwright's Chromium (writes Playwright's cache)
@@ -820,7 +835,6 @@ pnpm nx run brand-assets:store             # optionally name slots to render onl
 pnpm brand                                    # the brand files of every app that has a brand.targets.json: lockup, favicons, share cards, React logo, Storybook and API-docs icons, Flutter icons (see docs/brand.md); --check compares the text files
 pnpm nx run brand-assets:website           # favicon.svg, favicon.ico, apple-touch-icon.png, og-default.png and shots/<device>-<screen>-<light|dark>.webp (writes website.publicDir)
 pnpm nx run brand-assets:youtube           # profile-picture-800.png, watermark-150.png and, with youtube.banner, banner-2048x1152.png, from lib/youtube.ts (writes dist/<app>/youtube/)
-pnpm nx run brand-assets:cut-devices       # optionally name entries: rebuild the device frames from the photos in assets/source/ (overlay PNG, screen mask, devices.json); needed only when a photo or its entry in cut-devices.ts changes (writes assets/)
 pnpm nx run brand-assets:schemas           # write schemas/*.schema.json from the Zod schemas; -- --check fails when one is out of date
 pnpm nx run brand-assets:typecheck         # type-check the tool
 pnpm nx run brand-assets:build             # compile into dist-npm/ with its generated package.json

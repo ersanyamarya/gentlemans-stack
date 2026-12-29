@@ -4,6 +4,24 @@ What each release of the stack contains, newest first; the text under a version 
 format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/). Every publishable package keeps its own
 `CHANGELOG.md` and is published only when it has an entry for the release version (see [docs/ci-cd.md](docs/ci-cd.md#releasing)).
 
+## 1.4.0 (2026-12-29)
+
+A new package, `@gentlemans-stack/capture` (`stack-capture`), takes screenshots and journey videos of an app from one `capture.yaml`, on made-up data.
+
+### Added
+
+- `capture`: Flutter, web apps and browser extensions, terminal apps, native iOS, Android and macOS apps, VS Code extensions, and a project's own harness. See [docs/capture.md](docs/capture.md).
+- `brand-assets frame` puts captured pictures in device and window frames, including browser, terminal and TV.
+- A MongoDB idempotency store that can commit with the handler's transaction.
+- `stack-scripts skills` copies the stack's skills without touching a project's own.
+- Project colors, radii and fonts are generated from whatever `tokens.json` holds.
+
+### Changed
+
+- `brand-assets capture` runs on the capture tool and reads the app's `capture.yaml`. A `capture` block in `brand-assets.config.json` still works when there is no `capture.yaml`.
+- New Flutter apps from the `mobile-app` generator come with a `capture.yaml` and a capture harness.
+- `brand-assets` draws its iPhone, iPad and Duo frames in code instead of using photo images, so store cards, banners and headers look different.
+
 ## 1.3.0 (2026-12-26)
 
 The stack's libraries, connectors, Cloud Run scripts, Nx generators, shared scripts and lint config are now npm packages, so a product installs them with pnpm instead of copying them with `sync-from-stack`.
