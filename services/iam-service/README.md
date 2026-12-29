@@ -81,7 +81,8 @@ Better Auth 1.7.x is mounted at `/api/auth/*` through the `mounts` option of `se
 
   oRPC procedures use `libs/rate-limit`.
 - Roles: `admin` plugin, default role `user`, admin role `admin` (application-wide). Per-tenant workspace roles exist via `workspace-model`. Sign-up never grants a role. Seed the first admin as an operator (for example `auth.api.createUser({ body: { role: "admin", ... } })` from a one-off script, or set `role` on the user document); there is no env-based promotion, because an unverified sign-up with a known address could claim it. An admin cannot ban or remove themselves (Better Auth refuses, `YOU_CANNOT_BAN_YOURSELF` / `YOU_CANNOT_REMOVE_YOURSELF`) or change their own role through `admin/set-role` or `admin/update-user` (a `hooks.before` guard in `src/lib/auth.ts`, 400 `CANNOT_CHANGE_OWN_ROLE`).
-- Production guards: startup fails when `NODE_ENV=production` and `IAM_SERVICE_BASE_URL` is not https or the secret is the example value; trusted origins must be exact (no `*`). The request log skips `/api/auth/verify-email` and `/api/auth/reset-password/**`, whose URL carries the reset token.
+- Start-up checks: the service refuses to start when `BETTER_AUTH_SECRETS` or `BETTER_AUTH_TRUSTED_ORIGINS` is set (Better Auth would use them over the `IAM_SERVICE_` settings), a trusted origin is not an exact `http` or `https` origin, the cookie cache is not 1 to 300 seconds, or a session is not 1 to 365 days.
+- Production guards: unless `NODE_ENV` is `development` or `test`, so also when it is unset, startup fails when `IAM_SERVICE_BASE_URL` is not https, the secret is the example value, or a sign-up or account deletion limit is above its default (5 and 3). The request log skips `/api/auth/verify-email` and `/api/auth/reset-password/**`, whose URL carries the reset token.
 - The shared `gentlemans_stack` database user can read Better Auth's collections. In production give iam-service its own user or database.
 - Password reset and verification mails are sent over SMTP with `@gentlemans-stack/email` (`src/lib/sign-in/better-auth/email/`). Sign-up sends the verification mail; signing in does not require a verified address, but accepting an invite does, so invites need working mail. A reset signs the user out everywhere. Links open the web app with the token in the URL fragment, and the token, address and link are never logged.
 - Mails are queued in Redis and sent by a worker in this process, so neither the timing of a response nor its answer shows that an account exists. A failed send is tried 5 times, waiting 30 seconds and then twice as long each time; after the last try it is one error line. While Redis is down a mail is sent once, directly, without retries. A mail whose link has expired is dropped. One address gets at most 3 mails of each kind per 15 minutes; more are skipped.
@@ -215,7 +216,7 @@ Add these values to the repository root `.env`.
 | `IAM_SERVICE_API_PORT` | `33001` | Listener port. |
 | `IAM_SERVICE_FIREBASE_PROJECT_ID` | required only with Firebase sign-in | Firebase project id. Read only when Firebase is the active sign-in method (see [Firebase sign-in](#firebase-sign-in)). |
 
-`LOG_LEVEL` and `NODE_ENV` are shared logging/runtime configuration.
+`LOG_LEVEL` and `NODE_ENV` are shared logging/runtime configuration. An unset `NODE_ENV` counts as `production`.
 
 ## Tests
 

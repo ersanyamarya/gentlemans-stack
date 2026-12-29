@@ -81,4 +81,32 @@ describe("Better Auth sign-in settings", () => {
 			"https://app.example.com"
 		);
 	});
+
+	const production = {
+		IAM_SERVICE_BASE_URL: "https://auth.example.com",
+		IAM_SERVICE_WEB_APP_URL: "https://app.example.com",
+		NODE_ENV: "production",
+	};
+
+	it.each([
+		["IAM_SERVICE_SIGN_UP_RATE_LIMIT", "6"],
+		["IAM_SERVICE_DELETE_USER_RATE_LIMIT", "4"],
+	])("refuses %s=%s in production, and allows it for the e2e run", (name, value) => {
+		expect(() => load({ ...production, [name]: value })).toThrow(`${name} must be at most`);
+		expect(() => load({ [name]: value })).not.toThrow();
+	});
+
+	it("accepts the default limits in production", () => {
+		const { signIn } = load({
+			...production,
+			IAM_SERVICE_DELETE_USER_RATE_LIMIT: "3",
+			IAM_SERVICE_SIGN_UP_RATE_LIMIT: "5",
+		});
+
+		expect(signIn).toMatchObject({ deleteUserRateLimit: 3, signUpRateLimit: 5 });
+	});
+
+	it.each(["IAM_SERVICE_SIGN_UP_RATE_LIMIT", "IAM_SERVICE_DELETE_USER_RATE_LIMIT"])("refuses %s=0", (name) => {
+		expect(() => load({ [name]: "0" })).toThrow();
+	});
 });

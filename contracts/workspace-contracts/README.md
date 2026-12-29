@@ -2,16 +2,6 @@
 
 oRPC contract for workspace: the typed request/response surface a service implements and clients call against.
 
-## Install
-
-```bash
-pnpm add @gentlemans-stack/workspace-contracts zod
-```
-
-Required peer: `zod` ^4.6.7. `@orpc/contract` installs with this package. Optional peer `@opentelemetry/api` ^1.10.0: only
-needed to type-check `@orpc/contract`.
-The stack packages are released together; upgrade them together.
-
 ## API
 
 | File | Exports |

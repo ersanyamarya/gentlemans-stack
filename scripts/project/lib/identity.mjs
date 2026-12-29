@@ -67,13 +67,14 @@ const BETTER_AUTH_SPECS = [
 	"auth-mailer",
 	"auth-mails",
 	"auth-options",
+	"better-auth-compatibility",
 	"better-auth-app",
 	"better-auth-config",
 	"mails",
 	"start-sign-in",
 ].map((name) => `${IAM}/__tests__/${name}.spec.ts`);
 
-const FIREBASE_SPECS = ["app", "config", "method", "sign-in", "token-gate"].map(
+const FIREBASE_SPECS = ["app", "compatibility", "config", "method", "sign-in", "token-gate"].map(
 	(name) => `${IAM}/__tests__/firebase-${name}.spec.ts`
 );
 

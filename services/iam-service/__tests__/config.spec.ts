@@ -29,4 +29,56 @@ describe("loadIamServiceConfig", () => {
 
 		expect(loadIamServiceConfig().signIn).toEqual({ nodeEnv });
 	});
+
+	const load = (env: Record<string, string | undefined>) => {
+		for (const [key, value] of Object.entries({ ...baseEnv, ...env })) {
+			vi.stubEnv(key, value);
+		}
+		return loadIamServiceConfig();
+	};
+
+	it("treats a missing NODE_ENV as production", () => {
+		expect(() => load({ IAM_SERVICE_BASE_URL: "http://auth.example.com", NODE_ENV: undefined })).toThrow("https URL");
+		expect(load({ IAM_SERVICE_BASE_URL: "https://auth.example.com", NODE_ENV: undefined }).nodeEnv).toBe("production");
+	});
+
+	it.each(["BETTER_AUTH_SECRETS", "BETTER_AUTH_TRUSTED_ORIGINS"])("refuses to start with %s set, without repeating it", (name) => {
+		expect(() => load({ [name]: "1:a-value-that-must-not-be-printed" })).toThrow(
+			new Error(`${name} must not be set: it overrides the IAM_SERVICE_ settings`)
+		);
+	});
+
+	it.each([
+		"https://*.example.com",
+		"https://app?.example.com",
+		"https://app.example.com/",
+		"https://app.example.com/path",
+		"ftp://app.example.com",
+		"app.example.com",
+	])("refuses the trusted origin %s", (origin) => {
+		expect(() => load({ IAM_SERVICE_TRUSTED_ORIGINS: origin })).toThrow("Trusted origins must be exact");
+	});
+
+	it("accepts exact http and https origins", () => {
+		const { auth } = load({ IAM_SERVICE_TRUSTED_ORIGINS: "http://localhost:4200, https://app.example.com" });
+
+		expect(auth.trustedOrigins).toEqual(["http://localhost:4200", "https://app.example.com"]);
+	});
+
+	it.each([
+		["IAM_SERVICE_SESSION_COOKIE_CACHE_SECONDS", "0"],
+		["IAM_SERVICE_SESSION_COOKIE_CACHE_SECONDS", "301"],
+		["IAM_SERVICE_SESSION_COOKIE_CACHE_SECONDS", "1.5"],
+		["IAM_SERVICE_SESSION_EXPIRES_DAYS", "0"],
+		["IAM_SERVICE_SESSION_EXPIRES_DAYS", "366"],
+		["IAM_SERVICE_SESSION_EXPIRES_DAYS", "1.5"],
+	])("refuses %s=%s", (name, value) => {
+		expect(() => load({ [name]: value })).toThrow();
+	});
+
+	it("accepts the longest cookie cache and session", () => {
+		const { auth } = load({ IAM_SERVICE_SESSION_COOKIE_CACHE_SECONDS: "300", IAM_SERVICE_SESSION_EXPIRES_DAYS: "365" });
+
+		expect(auth).toMatchObject({ cookieCacheSeconds: 300, sessionExpiresDays: 365 });
+	});
 });

@@ -1,8 +1,7 @@
 {
   "name": "@gentlemans-stack/audit-domain",
   "version": "1.4.0",
-  "private": false,
-  "description": "Mongoose storage for the append-only audit log, and oRPC middleware that records audit events.",
+  "private": true,
   "exports": {
     ".": {
       "types": "./src/index.ts",
@@ -26,5 +25,8 @@
     "@types/node": "catalog:",
     "mongodb-memory-server": "catalog:",
     "vitest": "catalog:"
+  },
+  "nx": {
+    "name": "audit-domain"
   }
 }

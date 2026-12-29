@@ -26,10 +26,6 @@ the end maps every item to a phase.
 - **Rehearsals** run against the local registry described in [ci-cd.md](ci-cd.md#releasing), with throwaway npm settings. Never run
   `first-publish --trust` in a rehearsal.
 - **Model column:** `claude-agent/haiku` mechanical, `claude-agent/sonnet` normal implementation, `claude-agent/opus` only for:
-  - *Phase 2, the iam package boundary:* it decides which auth settings a project can change. A wrong opening becomes public API
-    in every project and looks fine in review.
-  - *Phase 2, the security review of the moved code:* a check lost in the move lets people in while the tests stay green, and a
-    published version cannot be taken back.
   - *Phase 5, the write protocol:* phones in the field keep speaking it, and the server, generators, web app and sync engine all
     build on it.
   - *Phase 6, the migration runner:* it changes production data, and a half-finished or repeated run is hard to undo.
@@ -111,26 +107,23 @@ a workspace. Every breakage found is listed in "Decisions log".
 | [x] | [batch A] In the Packaging section of the roadmap, delete the entry "Everything is at the same version" and, in CI follow-ups, the entry "Warn about a forgotten changelog entry". Then check that `scripts/project/lib/publishing.mjs` tolerates the missing text. Files: `docs/backlog.md` | freellmapi/auto:coder |
 | [x] | In agentry-labs, use `skill-architect` to update `release-prep`: a package may be published with no entry of its own, and the root entry lists what changed. Leave it uncommitted and ask. | claude-agent/sonnet |
 
-## Phase 2: Most of iam-service becomes a package
+## Phase 2: Sign-in stays in the project, and starts safe
 
-**Value:** A security fix in sign-in, sessions or workspace roles reaches a project as a package upgrade.
-**Done when:** `services/iam-service/src` holds only the start-up, config values, the choice of sign-in method and the mail
-content. The old specs pass with changed imports only. A session created by 1.4.0 still works. The checks for both sign-in methods
-pass (`node scripts/checks/check-identity.mjs --identity better-auth`, then `firebase`), and so does `pack-smoke` for the new package.
+**Value:** A project that needs sign-in and workspaces copies them and owns them. One that does not leaves them out. A new copy refuses
+to start with settings that weaken sign-in.
 
-**Risk:** People's sessions. Cookie prefix, secret handling, collection names and database options must not change.
+**Changed on 2026-12-29:** this phase was "Most of iam-service becomes a package". The user decided against an iam package: not every
+project needs it (mqtizer has one service that does everything), and a project that needs it names and shapes it itself. So
+`iam-service` and the workspace and audit packages are copied source. A sign-in fix reaches an existing project only by hand.
+
+**Done when:** `iam-service` refuses the two Better Auth environment variables and the loose settings listed in its README, its specs
+pin what 1.4.0 sessions need, and the five workspace and audit packages are not publishable.
 
 | Done | Task | Model |
 |---|---|---|
-| [ ] | Write the boundary into this plan, under a new heading "The iam package", after reading all of `services/iam-service/src`. Cover: the public functions and their options; what a project must supply and cannot weaken (secret rules, exact origins, rate limits); subpath exports; how mail content is passed in, since `apps/email-templates` stays the project's own; where the Firebase method goes. Start from the proposal: `libs/iam` for the core and Better Auth sign-in, and a subpath of `platforms/gcp/auth-firebase` for Firebase, so the core imports no cloud. | claude-agent/opus |
-| [ ] | Before moving anything, add a compatibility spec to iam-service: with a fixed secret, a stored session and cookie made by today's code are accepted, and the names of cookies, collections and routes are pinned. | claude-agent/sonnet |
-| [ ] | Create the publishable package `libs/iam` as the boundary says. Give it its own zone in `.fallowrc.json` that may import contracts, domains and transport, let services import it, and teach `scripts/checks/check-iam-boundary.mjs` that it is the only other place allowed to read Better Auth's collections. | claude-agent/sonnet |
-| [ ] | Move `auth.ts`, `account-audit.ts`, `session.middleware.ts`, `handlers/`, `create-app.ts` and `openapi-schemas.ts` with their specs. Change no behaviour. | claude-agent/sonnet |
-| [ ] | Move `sign-in/better-auth/` with its queue and mailer, taking the mail rendering as a parameter. `mails.ts` stays in the service, because it imports the project's templates. | claude-agent/sonnet |
-| [ ] | Move `sign-in/firebase/` (token gate, session guard, method, errors) to the place the boundary names, with its specs and its vendor packages as optional peers. | claude-agent/sonnet |
-| [ ] | Reduce the service to `main.ts`, `instrument.ts`, config, `sign-in/index.ts` and `mails.ts`. Update the paths and edits in `scripts/project/lib/identity.mjs` to match, and run both identity checks. | claude-agent/sonnet |
-| [ ] | Security review of the full move, against the boundary and the code at `v1.4.0`: every guard, rate limit, disabled path, log exclusion and audit event is still there; no option turns one off by accident; nothing secret is logged. Fix what is found and add a test for each finding. | claude-agent/opus |
-| [ ] | Update the docs: a README for `libs/iam`, and `services/iam-service/README.md`, `docs/identity.md`, `docs/layers.md`, `docs/platforms.md`, `docs/diagrams/iam-boundary.svg` and the identity rule in `AGENTS.md`. | claude-agent/haiku |
+| [x] | Pin what a session made by 1.4.0 needs, in `services/iam-service/__tests__/*-compatibility.spec.ts`. | claude-agent/sonnet |
+| [x] | Refuse, at start-up, `BETTER_AUTH_SECRETS`, `BETTER_AUTH_TRUSTED_ORIGINS`, inexact trusted origins, a cookie cache over 300 seconds, a session over 365 days and, in production, sign-up and deletion limits over 5 and 3. An unset `NODE_ENV` counts as production. | claude-agent/sonnet |
+| [x] | Undo the publish setup of `workspace-model`, `workspace-contracts`, `workspace-domain`, `audit-model` and `audit-domain`. | claude-agent/sonnet |
 
 ## Phase 3: The init tool makes a web product on the packages
 
@@ -138,6 +131,9 @@ pass (`node scripts/checks/check-identity.mjs --identity better-auth`, then `fir
 **Done when:** CI creates the web product with and without the todo example, from packages in a local registry. Each one installs,
 passes `pnpm verify` and its tests, and builds. No file of a shared package and no Flutter reference is left in it. The one without
 the example still has sign-in, workspaces, account and admin pages.
+
+**Ask first:** What does a project without `iam-service` look like? Proposed: the same web app without sign-in and workspaces, and
+one service of its own. Moving sign-in into that one service, as mqtizer does, is left to the project.
 
 **Finding that adds work:** `--drop-example` today deletes every folder that starts with `todo-`, including the only web app and the
 only Flutter app. A project without the example has no app at all.
@@ -152,6 +148,8 @@ only Flutter app. A project without the example has no app at all.
 | [ ] | Web product: remove `apps/todo-mobile`, the Flutter outputs of the design tokens, the `flutter`, `changes` and `e2e-web` CI jobs, the Flutter skill, docs and launch entries, and Flutter from the requirements. Put the list in `scripts/project/lib/product.mjs`, where a missing path or text fails the run, as `identity.mjs` does. | claude-agent/sonnet |
 | [ ] | Make `--drop-example` keep the web app. Remove only the todo service, packages, routes, feature folder, messages, navigation entry and tests, and give the dashboard a neutral first page. | claude-agent/sonnet |
 | [ ] | Give a new project its own short README, AGENTS.md and docs from template files, instead of editing the stack's docs with patterns. Pages about how the stack works become links to the website. Delete the text edits this replaces. | claude-agent/sonnet |
+| [ ] | Add an option that names workspaces, such as `team` or `space` (default `workspace`), and renames them everywhere at creation: code, package and file names, routes, collections and UI text in both languages. The project is new, so no data moves. | claude-agent/sonnet |
+| [ ] | Add an option that leaves out sign-in and workspaces: `iam-service`, the workspace and audit packages, and their pages, as the "Ask first" answer says. | claude-agent/sonnet |
 | [ ] | Record the stack version, the product and all answers in `gentlemans-stack.config.json`, so Phase 4 can repeat the run. | claude-agent/haiku |
 | [ ] | Turn `scripts/checks/check-identity.mjs` into a check per product: start the local registry with throwaway settings, publish the packed packages, create the project, then install, verify, test, build and look for leftovers. Keep the Firebase run. Update `.github/workflows/identity.yml` and its path filters. | claude-agent/sonnet |
 | [ ] | Update the `init-project` parts of `docs/generators.md`, `docs/identity.md` and `README.md`, and rebuild `docs/scripts.md` with `pnpm docs:scripts`. | claude-agent/haiku |
@@ -198,7 +196,7 @@ with the same key gives the first answer. A service made by the generators has b
 |---|---|---|
 | [ ] | Write the write protocol into this plan, under a new heading "The write protocol". Decide: the record's version field and who raises it; how old records without one behave; which procedures require the version (proposed: update yes, delete optional); the error code and cause for an old version; the idempotency key per write; how long keys are kept (proposed: 30 days, in MongoDB, in the same transaction as the write); and what a client does with a create it already tried when that time is over. | claude-agent/opus |
 | [ ] | Add the shared pieces the protocol names to `libs/contract-kit`, `models/app-error-model` and `connectors/mongodb-connector`, with tests that two parallel updates let exactly one through. | claude-agent/sonnet |
-| [ ] | Apply it to workspaces: model, contract, repository and the handlers in `libs/iam`. | claude-agent/sonnet |
+| [ ] | Apply it to workspaces: model, contract, repository and the handlers in `services/iam-service`. | claude-agent/sonnet |
 | [ ] | Apply it to todos, and add the missing `todo.update` procedure (title and done). Switch `services/todo-service` to the MongoDB idempotency store with `runInTransaction`, and make the keeping time a setting. | claude-agent/sonnet |
 | [ ] | Make the `contract`, `domain` and `deployable-service` generators write create and update with a version and idempotency, wired in the service. Cover it in their specs and in `tools/nx-plugin/outside-smoke.mjs`. | claude-agent/sonnet |
 | [ ] | In the web app, send the version on edits. On a refusal, reload the record and say that someone else changed it. English and German, with a spec. | claude-agent/sonnet |
@@ -219,7 +217,7 @@ without it the website says the deploy was only dry-run.
 | [ ] | Build the migration runner in `connectors/mongodb-connector`. Check first with Context7 whether `migrate-mongo` fits (ESM, TypeScript, several services on one database) and log the choice; proposed is a small own runner. It takes an ordered list, holds a lock that expires, records each finished step, continues after a crash, has a dry run, and runs as its own deploy step, never at service start. | claude-agent/opus |
 | [ ] | Add a `migrate` target to both services and to the `deployable-service` generator. The first real migration gives existing workspaces and todos a version. | claude-agent/sonnet |
 | [ ] | Write `docs/backups.md`: how to back up, restore and rehearse a restore, with MongoDB's own tools. Run every command against the local database first, and include the replica set that Better Auth needs. | claude-agent/sonnet |
-| [ ] | Send workspace invitations by mail. Add a template to `apps/email-templates`, an invitation mail option in `libs/iam` that uses the existing queue, and the content in the service's `mails.ts`. The link to copy stays. The token never appears in a log. | claude-agent/sonnet |
+| [ ] | Send workspace invitations by mail. Add a template to `apps/email-templates`, an invitation mail in `services/iam-service` that uses the existing queue, and the content in the service's `mails.ts`. The link to copy stays. The token never appears in a log. | claude-agent/sonnet |
 | [ ] | Add `services/iam-service/cloud-run.config.sh`, following the one in `services/todo-service`, with secrets by name only. Run migrations before the new version takes traffic. This reverses the "Not planned" entry in the roadmap. | claude-agent/sonnet |
 | [ ] | Add the same for the web app, which has a Dockerfile and no deploy config. State the cookie domain and origins the three addresses need, and add all three to `deploy-cloud-run.yml` and the init tool's edits. | claude-agent/sonnet |
 | [ ] | Close the first open item of the IAM review: a guide and a script for separate MongoDB users, so only iam-service can read the sign-in database (`IAM_SERVICE_AUTH_DATABASE_NAME`). Test it against the local database with the restricted user. | claude-agent/sonnet |
@@ -261,11 +259,11 @@ Do the publish steps in one sitting, and revert the homepage change if the relea
 
 | Done | Task | Model |
 |---|---|---|
-| [ ] | Rehearse the whole release against the local registry, including the first publish of the new packages and creating a project from it. | claude-agent/sonnet |
+| [ ] | Rehearse the whole release against the local registry, including creating a project from it. | claude-agent/sonnet |
 | [ ] | Build the trial product outside the repo with the init tool and the generators: one own entity from model to screen, one invitation, one migration, and a deploy if a cloud project exists. Fix what goes wrong in the stack, with a test, and repeat from the start. | claude-agent/sonnet |
 | [ ] | Set the version with `pnpm bump minor`, draft the changelogs with `release-prep`, and run the release plan with `--ref HEAD`. Mark this plan's finished phases in `docs/backlog.md`. | claude-agent/sonnet |
 | [ ] | With a yes for each: push, open the pull request with the output of `pnpm review:focus`, and merge when all required checks pass. | claude-agent/sonnet |
-| [ ] | Guide the user through `first-publish.mjs --publish` and `--trust` for the six new packages (workspace-model, workspace-contracts, workspace-domain, audit-model, audit-domain, iam). They run it in a real terminal. Then, with a yes, tag the merged commit and push the tag. | claude-agent/sonnet |
+| [ ] | With a yes, tag the merged commit and push the tag. There is no new package name, so no first publish. | claude-agent/sonnet |
 | [ ] | Check the result from public npm with the homepage's exact command, wait out npm's delay in showing new versions, and recreate `feat/starter` from `main`. | claude-agent/sonnet |
 
 ## Phase 9: Prove sign-in on every platform we promise
@@ -372,12 +370,12 @@ their workspace.
 
 - How long can an account be restored? Proposed: 30 days.
 - What happens to a workspace whose only owner leaves? Proposed: with other members, they must name a new owner first; without, it goes.
-- Does the web product get the restore period too? Proposed: yes, as an option of the iam package, off by default.
+- Does the web product get the restore period too? Proposed: yes, as a setting of `iam-service`, off by default.
 - Are photos needed? Proposed: initials or the Google photo, because file upload is outside this plan.
 
 | Done | Task | Model |
 |---|---|---|
-| [ ] | Build deletion, restore and purge in `libs/iam` and the Firebase part. Take the approach of SquadCred's `account-deletion.ts`. Block first, purge later; every step can run again after a crash; revoke Apple's token; keep audit entries without the name; clear stored idempotency answers. | claude-agent/opus |
+| [ ] | Build deletion, restore and purge in `services/iam-service`. Take the approach of SquadCred's `account-deletion.ts`. Block first, purge later; every step can run again after a crash; revoke Apple's token; keep audit entries without the name; clear stored idempotency answers. | claude-agent/opus |
 | [ ] | Add a `purge-accounts` target with a dry run that a scheduler calls, since the stack has no scheduled jobs. Describe how to run it daily on Cloud Run. | claude-agent/sonnet |
 | [ ] | Add profile and settings to the app: name, picture or initials, language, theme, sign out, and app version. | claude-agent/sonnet |
 | [ ] | Add the delete and restore screens. Ask for a fresh sign-in, name what is lost and when, and wipe local data. | claude-agent/sonnet |
@@ -487,7 +485,7 @@ first. The free pool is not allowed here.
 
 | Master list part | Phases |
 |---|---|
-| 1. Packages | 0 (five packages), 1 (every package each release), 2 (iam-service). Design system and email templates: decided, copied source |
+| 1. Packages | 1 (every package each release). Workspace and audit packages, `iam-service` (2), design system and email templates: decided, copied source |
 | 2. The init tool | 3 (web), 17 (app), 4 (later changes to copied files) |
 | 3. Web product, to beta | 5 (old versions, idempotency), 6 (migrations, backups, deploy, IAM items, invitation mails), 8 (trial product) |
 | 4. Flutter foundation | 9 (macOS, phones, browsers), 10 (base, languages, layouts), 11 (engine), 12 (todos, workspaces), 13 (generator, skill), 14 (profile, deletion), 15 (onboarding, crashes, demo, signing, settings, web deploy) |
@@ -499,7 +497,8 @@ first. The free pool is not allowed here.
 ## Out of scope
 
 - Windows, Linux, the backoffice web app, billing, notifications and file upload.
-- Publishing the design system, the form builder or the email templates as packages. They are copied source.
+- Publishing the design system, the form builder, the email templates, `iam-service` or the workspace and audit packages as packages.
+  They are copied source.
 - A Dart package for the sync engine, and an outbox in the starter app, which has no actions whose order matters.
 - Merging two versions of a record field by field. The server refuses the older edit.
 - Switching a project between products or sign-in methods after it was made.
@@ -536,3 +535,8 @@ first. The free pool is not allowed here.
 | 2026-12-29 | Phase 1: all rows ran inline, including the haiku and free-pool ones, as each was a few lines. The done check read a `git write-tree` of a temporary clone, so it needed no commit. |
 | 2026-12-29 | Phase 1: `release-prep` in agentry-labs is changed and not committed there. The installed copy on the shelf is not updated. |
 | 2026-12-29 | Phase 1: a release now publishes every package, so each new package needs its first publish by hand before the next tag. |
+| 2026-12-29 | The user dropped the iam package and the publishing of the five workspace and audit packages. They are copied source, can be left out, and workspaces can be renamed (team, space) at creation. Phase 2 is rewritten; Phase 3 gained two rows. |
+| 2026-12-29 | The five packages were never on npm, so undoing their publish setup breaks nobody. The domains keep `@types/node`, and the `build-package.mjs` fix stays. |
+| 2026-12-29 | Confirmed in Better Auth 1.7.32: it reads `BETTER_AUTH_SECRETS` and `BETTER_AUTH_TRUSTED_ORIGINS` itself. `iam-service` now refuses both. |
+| 2026-12-29 | `pnpm` run from inside `services/iam-service` fails on its committed `pnpm-workspace.yaml` (used for Docker). Run commands from the repo root. |
+| 2026-12-29 | Phase 2: `check-identity.mjs --identity better-auth` passed. The Firebase run was not done locally. |

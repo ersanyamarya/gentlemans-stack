@@ -1,3 +1,4 @@
+import { env } from "node:process";
 import { getPackageJsonContent, loadConfigFromEnv, numberTransformSchema } from "@gentlemans-stack/configuration";
 import { z } from "zod";
 import { loadSignInConfig } from "../sign-in";
@@ -10,14 +11,31 @@ const splitList = (value: string) =>
 
 const listSchema = z.string().transform(splitList);
 
-// Exact origins only: a `*` would let any site send credentialed requests.
+const WEB_PROTOCOLS = new Set(["http:", "https:"]);
+
+/** `scheme://host[:port]` and nothing else. Better Auth reads `*` and `?` as wildcards, and a URL parser keeps a `*` in the host. */
+const isExactOrigin = (value: string) => {
+	if (value.includes("*") || !URL.canParse(value)) {
+		return false;
+	}
+	const { origin, protocol } = new URL(value);
+	return origin === value && WEB_PROTOCOLS.has(protocol);
+};
+
+// Exact origins only: a wildcard would let any site send credentialed requests.
 const trustedOriginsSchema = z
 	.string()
 	.default("http://localhost:4200")
 	.transform(splitList)
-	.refine((origins) => origins.every((origin) => !origin.includes("*")), "Trusted origins must be exact, without wildcards");
+	.refine(
+		(origins) => origins.every(isExactOrigin),
+		"Trusted origins must be exact, such as https://app.example.com, without wildcards"
+	);
 
 const PLACEHOLDER_SECRET = "change-me-to-a-random-string-of-at-least-32-chars";
+
+/** Better Auth reads these itself: the first replaces the secret, the second adds origins, wildcards included. */
+const OVERRIDING_VARIABLES = ["BETTER_AUTH_SECRETS", "BETTER_AUTH_TRUSTED_ORIGINS"];
 
 const configSchema = z.object({
 	auth: z.object({
@@ -25,17 +43,23 @@ const configSchema = z.object({
 		authDatabaseName: z.string().optional().describe("IAM_SERVICE_AUTH_DATABASE_NAME"),
 		baseUrl: z.string().default("http://localhost:33001").describe("IAM_SERVICE_BASE_URL"),
 		clientIpHeader: z.string().optional().describe("IAM_SERVICE_CLIENT_IP_HEADER"),
-		cookieCacheSeconds: numberTransformSchema.default(300).describe("IAM_SERVICE_SESSION_COOKIE_CACHE_SECONDS"),
+		cookieCacheSeconds: numberTransformSchema
+			.int()
+			.min(1)
+			.max(300)
+			.default(300)
+			.describe("IAM_SERVICE_SESSION_COOKIE_CACHE_SECONDS"),
 		cookieDomain: z.string().optional().describe("IAM_SERVICE_COOKIE_DOMAIN"),
 		secret: z.string().min(32).describe("IAM_SERVICE_AUTH_SECRET"),
-		sessionExpiresDays: numberTransformSchema.default(7).describe("IAM_SERVICE_SESSION_EXPIRES_DAYS"),
+		sessionExpiresDays: numberTransformSchema.int().min(1).max(365).default(7).describe("IAM_SERVICE_SESSION_EXPIRES_DAYS"),
 		trustedOrigins: trustedOriginsSchema.describe("IAM_SERVICE_TRUSTED_ORIGINS"),
 		trustedProxies: listSchema.optional().describe("IAM_SERVICE_TRUSTED_PROXIES"),
 	}),
 	logLevel: z.enum(["error", "warn", "info", "debug"]).default("info").describe("LOG_LEVEL"),
 	mongoDbName: z.string().default("gentlemans-stack").describe("MONGO_DB_NAME"),
 	mongoUri: z.string().describe("MONGO_URI"),
-	nodeEnv: z.enum(["development", "production", "test"]).default("development").describe("NODE_ENV"),
+	// A missing value counts as production, so a deployment that forgets it still gets the checks below.
+	nodeEnv: z.enum(["development", "production", "test"]).default("production").describe("NODE_ENV"),
 	server: z.object({
 		address: z.string().describe("IAM_SERVICE_API_ADDRESS"),
 		host: z.string().default("0.0.0.0").describe("IAM_SERVICE_API_HOST"),
@@ -52,6 +76,10 @@ type IamServiceConfig = z.infer<typeof configSchema> & {
 export const loadIamServiceConfig = (): IamServiceConfig => {
 	// biome-ignore lint/correctness/noGlobalDirnameFilename: the CommonJS service locates package metadata relative to its bundle
 	const service = getPackageJsonContent(__dirname);
+	const overriding = OVERRIDING_VARIABLES.find((name) => env[name]);
+	if (overriding) {
+		throw new Error(`${overriding} must not be set: it overrides the IAM_SERVICE_ settings`);
+	}
 	const envConfig = loadConfigFromEnv(configSchema);
 
 	if (envConfig.nodeEnv === "production") {

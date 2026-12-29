@@ -1,8 +1,7 @@
 {
   "name": "@gentlemans-stack/workspace-contracts",
   "version": "1.4.0",
-  "private": false,
-  "description": "oRPC contract for workspaces: workspaces, members, invitations and the audit log list.",
+  "private": true,
   "exports": {
     ".": {
       "types": "./src/index.ts",
@@ -19,5 +18,8 @@
     "@gentlemans-stack/workspace-model": "workspace:*",
     "@orpc/contract": "catalog:",
     "zod": "catalog:"
+  },
+  "nx": {
+    "name": "workspace-contracts"
   }
 }

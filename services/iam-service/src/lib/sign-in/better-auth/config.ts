@@ -3,6 +3,10 @@ import { z } from "zod";
 
 const TRAILING_SLASHES = /\/+$/u;
 
+/** Per client IP per minute. Also the most production allows; only the e2e run needs more. */
+const DELETE_USER_LIMIT = 3;
+const SIGN_UP_LIMIT = 5;
+
 const configSchema = z.object({
 	email: z.object({
 		enabled: z
@@ -24,13 +28,17 @@ const configSchema = z.object({
 	}),
 	redisUri: z.string().optional().describe("IAM_SERVICE_REDIS_URI"),
 	signIn: z.object({
-		deleteUserRateLimit: numberTransformSchema.default(3).describe("IAM_SERVICE_DELETE_USER_RATE_LIMIT"),
+		deleteUserRateLimit: numberTransformSchema
+			.int()
+			.min(1)
+			.default(DELETE_USER_LIMIT)
+			.describe("IAM_SERVICE_DELETE_USER_RATE_LIMIT"),
 		discordClientId: z.string().optional().describe("IAM_SERVICE_DISCORD_CLIENT_ID"),
 		discordClientSecret: z.string().optional().describe("IAM_SERVICE_DISCORD_CLIENT_SECRET"),
 		githubClientId: z.string().optional().describe("IAM_SERVICE_GITHUB_CLIENT_ID"),
 		githubClientSecret: z.string().optional().describe("IAM_SERVICE_GITHUB_CLIENT_SECRET"),
 		passkeyRpId: z.string().optional().describe("IAM_SERVICE_PASSKEY_RP_ID"),
-		signUpRateLimit: numberTransformSchema.default(5).describe("IAM_SERVICE_SIGN_UP_RATE_LIMIT"),
+		signUpRateLimit: numberTransformSchema.int().min(1).default(SIGN_UP_LIMIT).describe("IAM_SERVICE_SIGN_UP_RATE_LIMIT"),
 	}),
 });
 
@@ -45,6 +53,12 @@ export const loadSignInConfig = ({ nodeEnv }: { nodeEnv: "development" | "produc
 		}
 		if (!email.webAppUrl.startsWith("https://")) {
 			throw new Error("IAM_SERVICE_WEB_APP_URL must be an https URL in production");
+		}
+		if (signIn.signUpRateLimit > SIGN_UP_LIMIT) {
+			throw new Error(`IAM_SERVICE_SIGN_UP_RATE_LIMIT must be at most ${SIGN_UP_LIMIT} in production`);
+		}
+		if (signIn.deleteUserRateLimit > DELETE_USER_LIMIT) {
+			throw new Error(`IAM_SERVICE_DELETE_USER_RATE_LIMIT must be at most ${DELETE_USER_LIMIT} in production`);
 		}
 	}
 

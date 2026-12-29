@@ -19,14 +19,13 @@ Decided on 2026-12-29:
 - New projects install the shared TypeScript code from npm.
 - The sync engine is part of the Flutter app's own code. There is no Dart package.
 - When a record changed on the server after an offline edit was made, the server refuses the edit and the app tells the user.
-- `iam-service` is a thin copy in each project, with most of its code in packages.
+- `iam-service` and the workspace and audit packages are copied source. A project can leave them out.
 - The design system and the email templates are copied into each project, not installed. The plan is in
   [starter-plan.md](starter-plan.md).
 
 ## 1. Packages
 
-- [ ] Publish `workspace-model`, `workspace-contracts`, `workspace-domain`, `audit-model` and `audit-domain`.
-- [ ] Move most of `iam-service` into packages, so a security fix reaches projects as an upgrade. The copy keeps the setup.
+- [ ] Let a project name workspaces (team, space), or leave sign-in and workspaces out.
 - [ ] `design-system`, with its form builder, and `email-templates` are copied source that the project owns. So are design tokens.
 - [ ] Publish every package on each release, so all are at the same version.
 

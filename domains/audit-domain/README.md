@@ -3,16 +3,6 @@
 Mongoose persistence boundary for the append-only audit log (`audit_events` collection). The portable schema lives in
 [`models/audit-model`](../../models/audit-model/README.md).
 
-## Install
-
-```bash
-pnpm add @gentlemans-stack/audit-domain @gentlemans-stack/app-errors @orpc/server evlog mongoose
-```
-
-Required peers: `@gentlemans-stack/app-errors` (released with this package), `@orpc/server` ^1.17.4, `evlog` ^2.41.0,
-`mongoose` ^9.13.6. Optional peer `@opentelemetry/api` ^1.10.0: only needed to type-check `@orpc/server`.
-The stack packages are released together; upgrade them together.
-
 ## API
 
 | File | Exports |

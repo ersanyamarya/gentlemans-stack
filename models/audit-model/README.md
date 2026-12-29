@@ -3,16 +3,6 @@
 Browser-safe Zod schemas and inferred types for the audit log. Persistence is in
 [`domains/audit-domain`](../../domains/audit-domain/README.md).
 
-## Install
-
-```bash
-pnpm add @gentlemans-stack/audit-model
-```
-
-`zod` is a regular dependency, so it installs with the package.
-
-The stack packages are released together; upgrade them together.
-
 ## API
 
 | Export | What it is |
