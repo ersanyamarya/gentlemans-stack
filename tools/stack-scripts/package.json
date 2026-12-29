@@ -65,8 +65,7 @@
         "scripts/project/update-from-stack.mjs",
         "ui-libs/design-tokens/scripts/generate.mjs",
         "!**/__pycache__/**",
-        "!.claude/skills/script-writer/**",
-        "!.claude/skills/setup-project/**"
+        "!.claude/skills/script-writer/**"
       ],
       "from": "../.."
     }

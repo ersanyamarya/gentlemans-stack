@@ -45,11 +45,8 @@ export const SCRIPT_COMMANDS = {
  */
 export const REMOVED_PATHS = [
 	".claude/evals/behavior/bash-script-request",
-	".claude/evals/behavior/rename-dry-run",
 	".claude/evals/triggers/script-writer",
-	".claude/evals/triggers/setup-project",
 	".claude/skills/script-writer",
-	".claude/skills/setup-project",
 	"docs/scripts.md",
 	"scripts",
 	"ui-libs/design-tokens/scripts",

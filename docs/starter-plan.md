@@ -244,7 +244,7 @@ The copied command matches what `init-project` accepts (a spec compares them). A
 | [ ] | Show both badges with copyable Markdown on the "using the packages" page: `powered-by` for a project built on the stack, `uses-tools` for one that uses some packages. New projects get `powered-by` in their README. | claude-agent/haiku |
 | [ ] | With `skill-architect`, write the public skill: it asks for the product, runs the init command, or adds packages to an existing project through `project-files` and the generators. It works in Claude Code, OpenCode and others, and installs nothing without asking. Check how each harness installs a skill from a repo before naming a command. | claude-agent/sonnet |
 | [ ] | Add the short prompt to the homepage with a copy button. It names the skill and gives the address of its text, so it works when the skill is not installed. | claude-agent/sonnet |
-| [ ] | Update the repo skill `setup-project` for `--product` and packages. Add or adjust trigger cases in `.claude/evals/triggers`. With a yes, run the evals for the changed skills and try the public skill once in Claude Code and once in OpenCode. | claude-agent/sonnet |
+| [ ] | Add trigger cases for the public skill in `.claude/evals/triggers`. With a yes, run its evals and try it once in Claude Code and once in OpenCode. | claude-agent/sonnet |
 
 ## Phase 8: Release the web beta
 
@@ -430,7 +430,7 @@ builds. The app without the example still has sign-in, workspaces, settings and 
 | [ ] | Extend the product check and its workflow to the app product: the Flutter tests, the web build and its browser test with the emulator. Keep the run inside the job's time limit by splitting it. | claude-agent/sonnet |
 | [ ] | Cover the app product in the command that updates copied files, including the engine files. Test it with an edited engine file. | claude-agent/sonnet |
 | [ ] | Offer the app product on the homepage and in the quick start, with its next steps and its missing admin screens. | claude-agent/sonnet |
-| [ ] | Update the public skill, `setup-project` and the prompt for the app product, with trigger cases. Run the evals with a yes. | claude-agent/sonnet |
+| [ ] | Update the public skill and the prompt for the app product, with trigger cases. Run the evals with a yes. | claude-agent/sonnet |
 | [ ] | Update the README, `docs/choosing-a-product.md`, `docs/overview.md`, `docs/identity.md` and `docs/generators.md`. | claude-agent/haiku |
 
 ## Phase 18: Release the app product
@@ -553,3 +553,4 @@ first. The free pool is not allowed here.
 | 2026-12-29 | Phase 4: security fixes are read from the root `CHANGELOG.md`, as lines starting `- Security:` under a release's `### Copied files`. The changelog rule (the last row) must use that form. |
 | 2026-12-29 | Phase 4: `gentlemans-stack.config.json` with the recorded answers was rejected by `docker-build`, `bump` and the Flutter scripts as holding unknown keys. `scripts/lib/project.mjs` now allows the recorded keys. A project also needs `@gentlemans-stack/scripts` with this fix. |
 | 2026-12-29 | Phase 4: seen in a generated project: `apps/<web>/project.inlang` has no `.gitignore`, so paraglide's cache can be committed and then fails `pnpm check`. Not fixed. |
+| 2026-12-29 | Removed the `setup-project` skill: the public skill of Phase 7 and the homepage prompt replace it. Its steps (Firebase setup, leftovers after `--drop-example`) are in git at `5f22a8f`. |

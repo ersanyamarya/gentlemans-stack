@@ -61,8 +61,7 @@ to delete the Todo example (the web app stays), and `--dry-run` to print the pla
 fills in the exact command for your project name. A `git clone` of the stack loses its history too (the script deletes
 `.git` when `origin` is the stack's repo; `--keep-git` and `--reset-git` override that). The project's own docs site
 comes back with `pnpm nx g @gentlemans-stack/nx-plugin:docs-site`. The result is a standalone project: renaming the
-scope ends `sync-from-stack` updates, so keep the scope if you want those (see "Starting a product"). An agent can run
-the same thing through the `setup-project` skill. To work on the stack itself, clone it instead and follow the steps
+scope ends `sync-from-stack` updates, so keep the scope if you want those (see "Starting a product"). To work on the stack itself, clone it instead and follow the steps
 below.
 
 ```bash
@@ -138,7 +137,7 @@ What replaces each synced path:
    synced with the stack.
 2. Deprecated from 1.3.0: to stay synced, keep the `@gentlemans-stack/*` scope. Shared code reaches a product through
    `node scripts/project/sync-from-stack.mjs --check` and the same command without `--check`; renaming the scope would cut that
-   link. The one-liner (or the `setup-project` skill) renames it for you, so it suits projects that take no further stack
+   link. The one-liner renames it for you, so it suits projects that take no further stack
    updates.
    A project takes only the kit it needs: `paths` in `stack-sync.json` lists the libraries, `exclude` drops one it replaces. Some
    link in a chain: `libs/server-setup` imports `libs/auth`, and both import `libs/app-errors`, which needs a

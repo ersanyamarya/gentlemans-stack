@@ -98,7 +98,7 @@ const GERMAN_TEAM = [
 const MISRENAMED = /\b(?:pnpm|nx|monorepo)[- ](?:team|space)s?\b|\b(?:team|space)(?::[*^~]|[- ](?:root|glob|protocol)\b)/iu;
 /** Not the product's: history, the config's own answers, and the Nx skill with its test cases. */
 const UNTOUCHED =
-	/^(?:\.trail\/|gentlemans-stack\.config\.json$|\.claude\/(?:skills\/(?:nx-workspace|setup-project)\/|evals\/(?:copy-repo\.sh$|triggers\/nx-workspace\/)))|(?:^|\/)pnpm-workspace\.yaml$/u;
+	/^(?:\.trail\/|gentlemans-stack\.config\.json$|\.claude\/(?:skills\/nx-workspace\/|evals\/(?:copy-repo\.sh$|triggers\/nx-workspace\/)))|(?:^|\/)pnpm-workspace\.yaml$/u;
 /** The lockfile names npm packages; only the project's own folders and packages change there. */
 const OWN_PACKAGE = /workspace(?=-(?:model|contracts|domain)\b)/gu;
 const GERMAN_FILE = /(?:^|\/)messages\/de\.json$/u;

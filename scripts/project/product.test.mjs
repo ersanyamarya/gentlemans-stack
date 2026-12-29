@@ -47,7 +47,7 @@ describe("the web product's lists", () => {
 		it(`leaves ${name} for the script list, with no Flutter reference`, () => {
 			const root = copy();
 			// The published packages and the docs site go in other steps of init-project.
-			const elsewhere = [...publishedPackages(root).map(({ dir }) => dir), "apps/docs", "scripts", ".claude/skills/setup-project"];
+			const elsewhere = [...publishedPackages(root).map(({ dir }) => dir), "apps/docs", "scripts"];
 
 			applyPlan({ plan, root });
 			removeReleaseFlow(root);

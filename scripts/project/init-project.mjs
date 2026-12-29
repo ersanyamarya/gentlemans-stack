@@ -15,7 +15,7 @@
  * Run it once, right after the download:
  * `npx tiged ersanyamarya/gentlemans-stack my-app && node my-app/scripts/project/init-project.mjs`
  *
- * Used by: you, once, and the `setup-project` skill.
+ * Used by: you, once.
  */
 import { execFileSync, spawnSync } from "node:child_process";
 import { existsSync, lstatSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
@@ -127,10 +127,9 @@ const BACKLOG_SITE_LINK = / See \[apps\/docs\][^\n]*?\)\.?/u;
 const TEMPLATE_SITE_SENTENCE = / Front matter belongs only on a page listed in `apps\/docs\/site-pages\.json`\./u;
 const NON_WORD = /[^A-Za-z0-9]+(?<letter>.)?/gu;
 const MAX_BUFFER = 268_435_456;
-// Never rewritten: this script (its rule table holds the old names) and the skill that wraps it.
+// Never rewritten: this script, whose rule table holds the old names, and its lists.
 const SKIP_FILES = [
 	/^scripts\/project\/(?:init-project|lib\/example|lib\/identity|lib\/product|lib\/scripts)\.mjs$/u,
-	/^\.claude\/skills\/setup-project\//u,
 	/^\.trail\/cache\//u,
 ];
 const SKIP_DIRS = new Set([".git", ".nx", "node_modules", "dist", ".dart_tool", "coverage", "out-tsc", "test-results"]);

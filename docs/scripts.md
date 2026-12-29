@@ -364,7 +364,7 @@ Run it once, right after the download:
 node scripts/project/init-project.mjs [--slug <s>] [--scope <s>] [--name <n>] [--org-id <id>] [--repo <o/n>] [--product <web|app>] [--workspace-name <workspace|team|space>] [--no-sign-in] [--yes]
 ```
 
-**Used by:** you, once, and the `setup-project` skill.
+**Used by:** you, once.
 
 ### `scripts/project/sync-from-stack.mjs`
 

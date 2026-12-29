@@ -117,7 +117,6 @@ outbox only when it has actions whose order matters.
 
 - [ ] One public skill that starts a new project, or adds packages to an existing one, in Claude Code, OpenCode and others.
 - [ ] A short prompt on the homepage that tells an agent to use that skill, with a copy button.
-- [ ] Update `setup-project` for the two products.
 - [ ] A repo skill for adding a synced record to a Flutter app, built from `flutter-sync-engine` so the two do not drift apart.
 - [ ] Update `add-flutter-page` for the new app structure.
 - [ ] Review the other Flutter skills in agentry-labs against the starter app: `flutter-lib-refactor`, `flutter-logging-strategy`,

@@ -67,7 +67,7 @@ for (const [name, dropExample] of [
 			// The docs site and the stack's own scripts go in other steps of init-project, as do the dependencies nothing uses
 			// any more and the launch entries of projects that are gone.
 			const later = [".fallowrc.json", ".vscode/launch.json", "package.json", "pnpm-workspace.yaml"];
-			const elsewhere = ["apps/docs/", "scripts/", ".claude/skills/setup-project/", ".claude/evals/behavior/rename-dry-run/"];
+			const elsewhere = ["apps/docs/", "scripts/"];
 			const kept = files.filter(
 				(file) =>
 					existsSync(join(root, file)) &&

@@ -19,7 +19,6 @@ for (const file of ["project/sync-skills.mjs", "lib/help.mjs", "lib/project.mjs"
 }
 write("package/.claude/skills/alpha/SKILL.md", "alpha 1\n");
 write("package/.claude/skills/beta/SKILL.md", "beta 1\n");
-write("package/.claude/skills/setup-project/SKILL.md", "stack only\n");
 write("shelf/linked/SKILL.md", "agentry shelf\n");
 symlinkSync(join(root, "shelf/linked"), join(root, "package/.claude/skills/linked"));
 write("project/pnpm-workspace.yaml", "packages: []\n");
@@ -34,7 +33,6 @@ test("copies the stack's skills, leaves the project's own and updates an untouch
 	assert.equal(run().status, 0);
 	assert.equal(read("alpha/SKILL.md"), "alpha 1\n");
 	assert.equal(read("mine/SKILL.md"), "mine\n");
-	assert.equal(existsSync(join(project, ".claude/skills/setup-project")), false);
 	assert.equal(existsSync(join(project, ".claude/skills/linked")), false);
 	assert.equal(run("--check").status, 0);
 
