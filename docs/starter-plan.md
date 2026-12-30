@@ -367,7 +367,7 @@ Do the publish steps in one sitting, and revert the homepage change if the relea
 
 | Done | Task | Model |
 |---|---|---|
-| [ ] | Rehearse the whole release against the local registry, including creating a project from it. | claude-agent/sonnet |
+| [x] | Rehearse the whole release against the local registry, including creating a project from it. | claude-agent/sonnet |
 | [ ] | Build the trial product outside the repo with the init tool and the generators: one own entity from model to screen, one invitation, one migration, and a dry run of the deploy. Fix what goes wrong in the stack, with a test, and repeat from the start. | claude-agent/sonnet |
 | [ ] | Set the version with `pnpm bump minor`, draft the changelogs with `release-prep`, and run the release plan with `--ref HEAD`. Mark this plan's finished phases in `docs/backlog.md`. | claude-agent/sonnet |
 | [ ] | With a yes for each: push, open the pull request with the output of `pnpm review:focus`, and merge when all required checks pass. | claude-agent/sonnet |
