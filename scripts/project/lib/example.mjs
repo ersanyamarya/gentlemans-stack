@@ -141,7 +141,7 @@ export const examplePlan = {
 		text(ui("src/routeTree.gen.ts"), /Todos/gu, "Home"),
 		text(ui("src/routeTree.gen.ts"), /todos/gu, "home"),
 		toHome("src/routes/dashboard/index.tsx"),
-		toHome("src/routes/dashboard/invite.$token.tsx"),
+		toHome("src/routes/dashboard/invite.tsx"),
 		toHome("src/features/recovery/verify-email.tsx"),
 		// Its tests.
 		toHome("src/features/recovery/recovery.spec.tsx"),

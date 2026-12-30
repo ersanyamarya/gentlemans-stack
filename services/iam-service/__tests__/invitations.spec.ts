@@ -165,6 +165,7 @@ describe("invitations.create", () => {
 			expiresAt: expect.any(String),
 			id: expect.stringMatching(OBJECT_ID),
 			invitedBy: owner.id,
+			mailed: true,
 			role: "admin",
 			token: expect.stringMatching(TOKEN),
 			workspaceId,
@@ -191,8 +192,9 @@ describe("invitations.create", () => {
 		const workspaceId = await seed(owner);
 		sendInvitation.mockClear();
 
-		const { token } = await json(await invite(owner, workspaceId, invitee.email.toUpperCase()));
+		const { mailed, token } = await json(await invite(owner, workspaceId, invitee.email.toUpperCase()));
 
+		expect(mailed).toBe(true);
 		expect(sendInvitation).toHaveBeenCalledExactlyOnceWith({
 			expiresInDays: 7,
 			inviterName: "owner",
@@ -226,7 +228,23 @@ describe("invitations.create", () => {
 			})
 		);
 
-		expect((await json(response)).token).toMatch(TOKEN);
+		const created = await json(response);
+		expect(created.token).toMatch(TOKEN);
+		expect(created.mailed).toBe(false);
+		expect(sendInvitation).not.toHaveBeenCalled();
+	});
+
+	it("creates the invite but mails nothing while the inviter's email is unverified", async () => {
+		const owner = await signUp("owner", { verified: false });
+		const workspaceId = await seed(owner);
+		sendInvitation.mockClear();
+
+		const response = await invite(owner, workspaceId, "unmailed@example.com");
+
+		expect(response.status).toBe(200);
+		const created = await json(response);
+		expect(created.token).toMatch(TOKEN);
+		expect(created.mailed).toBe(false);
 		expect(sendInvitation).not.toHaveBeenCalled();
 	});
 

@@ -90,6 +90,9 @@ export const startSignIn = async ({
 			github: githubClientId && githubClientSecret ? { clientId: githubClientId, clientSecret: githubClientSecret } : undefined,
 		},
 	});
-	const sendInvitation: SendInvitation = (invitation) => mail.mailer.send({ ...invitation, kind: "invitation" });
+	// Absent with mail off, so an invitation is never reported as mailed.
+	const sendInvitation: SendInvitation | undefined = redisUri
+		? (invitation) => mail.mailer.send({ ...invitation, kind: "invitation" })
+		: undefined;
 	return { ...method, getHealthData: mail.getHealthData, sendInvitation, stop: mail.stop } satisfies StartedSignIn;
 };

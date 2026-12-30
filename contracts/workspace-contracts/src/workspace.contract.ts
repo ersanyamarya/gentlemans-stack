@@ -82,7 +82,7 @@ export const createInvitationInputSchema = workspaceInput
 	.extend({ email: z.email().max(INVITE_EMAIL_MAX_LENGTH), role: invitableRoleSchema })
 	.meta({ id: "CreateInvitationInput" });
 export const createdInvitationSchema = invitationSchema
-	.extend({ token: invitationTokenSchema })
+	.extend({ mailed: z.boolean(), token: invitationTokenSchema })
 	.meta({ id: "CreatedWorkspaceInvitation" });
 export const revokeInvitationInputSchema = workspaceInput
 	.extend({ invitationId: invitationIdSchema })
@@ -229,7 +229,7 @@ const removeMember = withMemberErrors
 const createInvitation = withRateLimit
 	.route({
 		description:
-			"Invite an email address to the workspace as admin, member or viewer. The token is returned only here, once; it expires after 7 days.",
+			"Invite an email address to the workspace as admin, member or viewer. The token is returned only here, once; it expires after 7 days. `mailed` says whether a mail with the link was queued, which needs the caller's email to be verified.",
 		method: "POST",
 		path: "/workspaces/{workspaceId}/invitations",
 		summary: "Create invitation",

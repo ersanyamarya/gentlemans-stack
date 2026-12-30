@@ -26,7 +26,7 @@ export const test = base.extend<Fixtures>({
 
 export { expect } from "@playwright/test";
 
-const DASHBOARD_URL = /\/dashboard\/todos$/u;
+export const DASHBOARD_URL = /\/dashboard\/todos$/u;
 
 /** No cookies, no localStorage: a visitor who is signed out. */
 export const signedOut = { cookies: [], origins: [] };

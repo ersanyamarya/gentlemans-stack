@@ -135,6 +135,7 @@ describe("startSignIn with mail off", () => {
 		expect(createSMTPEmailConnector).not.toHaveBeenCalled();
 		expect(createQueueConnector).not.toHaveBeenCalled();
 		expect(await signIn.getHealthData()).toEqual({});
+		expect(signIn.sendInvitation).toBeUndefined();
 		await expect(signIn.stop()).resolves.toBeUndefined();
 	});
 });

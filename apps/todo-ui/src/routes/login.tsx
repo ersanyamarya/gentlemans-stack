@@ -1,6 +1,6 @@
 import { Button, Card, Input, LogoMark } from "@gentlemans-stack/design-system";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { authClient } from "../lib/auth-client";
 import { toSafeRedirect } from "../lib/safe-redirect";
 import { m } from "../paraglide/messages.js";
@@ -14,6 +14,16 @@ const LoginPage = () => {
 	const [error, setError] = useState<string | null>(null);
 	const [pending, setPending] = useState(false);
 	const [needsCode, setNeedsCode] = useState(false);
+
+	// The server never sees the fragment, so the links get it after hydration.
+	const [hash, setHash] = useState("");
+	useEffect(() => setHash(window.location.hash.slice(1)), []);
+
+	// An invite link carries its token in the fragment, which only the browser has: take it along.
+	const goOn = useCallback(
+		() => navigate({ hash: window.location.hash.slice(1), to: toSafeRedirect(redirect) }),
+		[navigate, redirect]
+	);
 
 	const handleSubmit = useCallback(
 		async (event: React.FormEvent<HTMLFormElement>) => {
@@ -35,9 +45,9 @@ const LoginPage = () => {
 				setNeedsCode(true);
 				return;
 			}
-			await navigate({ to: toSafeRedirect(redirect) });
+			await goOn();
 		},
-		[isSignUp, navigate, redirect]
+		[goOn, isSignUp]
 	);
 
 	const handleCode = useCallback(
@@ -51,9 +61,9 @@ const LoginPage = () => {
 				setError(m.login_code_error());
 				return;
 			}
-			await navigate({ to: toSafeRedirect(redirect) });
+			await goOn();
 		},
-		[navigate, redirect]
+		[goOn]
 	);
 
 	const handlePasskey = useCallback(async () => {
@@ -63,8 +73,8 @@ const LoginPage = () => {
 			setError(m.login_passkey_error());
 			return;
 		}
-		await navigate({ to: toSafeRedirect(redirect) });
-	}, [navigate, redirect]);
+		await goOn();
+	}, [goOn]);
 
 	return (
 		<main className="mx-auto flex min-h-screen max-w-md flex-col justify-center gap-6 px-6 py-16">
@@ -128,6 +138,7 @@ const LoginPage = () => {
 			)}
 			<Link
 				className="text-muted-foreground text-sm underline"
+				hash={hash}
 				search={{ mode: isSignUp ? undefined : "sign-up", redirect }}
 				to="/login"
 			>

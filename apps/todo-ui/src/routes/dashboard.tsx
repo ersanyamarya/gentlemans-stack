@@ -109,7 +109,12 @@ export const Route = createFileRoute("/dashboard")({
 	beforeLoad: async ({ location }) => {
 		const session = await getSession();
 		if (!session) {
-			throw redirect({ search: { redirect: location.href }, to: "/login" });
+			// Not `location.href`: a fragment holds a token, and in the query it would reach the server's log.
+			throw redirect({
+				hash: location.hash,
+				search: { redirect: `${location.pathname}${location.searchStr}` },
+				to: "/login",
+			});
 		}
 		return { user: session.user };
 	},

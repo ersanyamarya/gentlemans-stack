@@ -17,7 +17,7 @@ type InvitationHandlersParams = {
 const INVITE_TTL_DAYS = 7;
 const INVITE_TTL_MS = INVITE_TTL_DAYS * 24 * 60 * 60 * 1000;
 
-/** Only this hash is stored; the token itself is returned once by `create`, mailed to the invitee, and never logged. */
+/** Only this hash is stored; the token itself is returned once by `create`, may be mailed to the invitee, and is never logged. */
 const hashToken = (token: string) => createHash("sha256").update(token).digest("hex");
 
 const notFound = (resource: string) => new AppError("RESOURCE_NOT_FOUND", { resource });
@@ -110,9 +110,11 @@ export const createInvitationHandlers = ({
 		create: guarded.invitations.create.handler(async ({ context, input }) => {
 			const token = randomBytes(32).toString("base64url");
 			// Read first: a failure after the invitation exists would lose its only token.
-			const mail = sendInvitation
-				? { send: sendInvitation, workspace: await workspaceRepository.findById(input.workspaceId) }
-				: undefined;
+			// Mail goes out in the inviter's name, so an address they have not proven sends none. The link still works.
+			const mail =
+				sendInvitation && isVerified(context)
+					? { send: sendInvitation, workspace: await workspaceRepository.findById(input.workspaceId) }
+					: undefined;
 			const invitation = await invitationRepository.create({
 				email: input.email,
 				expiresAt: new Date(Date.now() + INVITE_TTL_MS),
@@ -132,7 +134,7 @@ export const createInvitationHandlers = ({
 					workspaceName: mail.workspace.name,
 				});
 			}
-			return { ...invitation, token };
+			return { ...invitation, mailed: Boolean(mail?.workspace), token };
 		}),
 
 		list: guarded.invitations.list.handler(({ input }) =>

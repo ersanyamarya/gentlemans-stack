@@ -51,7 +51,7 @@ describe("createAuthMailJob", () => {
 		);
 
 		expect(emailSender.send).toHaveBeenCalledExactlyOnceWith({
-			html: expect.stringContaining("https://app.example.com/dashboard/invite/s3cret-t0ken"),
+			html: expect.stringContaining("https://app.example.com/dashboard/invite#token=s3cret-t0ken"),
 			subject: "Ada Lovelace invited you to Engines",
 			text: expect.stringContaining("Ada Lovelace"),
 			to: "grace@example.com",

@@ -47,9 +47,11 @@ with either method:
 
 ![Better Auth queues a mail in Redis and answers at once; a worker in iam-service sends it over SMTP, and a failed send goes back to the queue](diagrams/account-mail-queue.svg)
 
-Creating an invitation queues a mail to the invited address too, with the same link the inviter can copy. It is limited like
-the other mails, to 3 per address in 15 minutes; the invitation and its link to copy are not affected. The link carries the
-token in its path, so the web server's request log holds it when the page is opened, unlike the reset and verification links.
+Creating an invitation queues a mail to the invited address too, with the same link the inviter can copy, but only when the
+inviter's own email is verified. Otherwise nothing is mailed, the response says `mailed: false` and the web app tells the
+inviter to send the link. The mail is limited like the others, to 3 per address in 15 minutes; the invitation and its link
+to copy are not affected. The link carries the token after `#`, so no web server or request log sees it. A signed-out
+visitor keeps the fragment through the login and sign-up pages.
 
 A mail whose link has expired is dropped instead of sent. While Redis is down a mail is sent once, directly, without
 retries, and it can be sent twice if the worker dies while sending.

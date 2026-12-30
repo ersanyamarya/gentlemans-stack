@@ -37,7 +37,7 @@ describe("buildInvitationMail", () => {
 	it("links the page the copied link opens", () => {
 		expect(buildInvitationMail(invitation, "https://app.example.com")).toEqual({
 			props: {
-				actionUrl: "https://app.example.com/dashboard/invite/a%20b%2Bc",
+				actionUrl: "https://app.example.com/dashboard/invite#token=a%20b%2Bc",
 				brandUrl: "https://app.example.com",
 				expiresInDays: 7,
 				inviterName: "Ada",

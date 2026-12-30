@@ -45,8 +45,8 @@ export const buildInvitationMail = (
 	webAppUrl: string
 ) => ({
 	props: {
-		// The same page as the link the inviter can copy.
-		actionUrl: `${webAppUrl}/dashboard/invite/${encodeURIComponent(token)}`,
+		// The same link as the one the inviter can copy. In the fragment, so the token never reaches a web server's log.
+		actionUrl: `${webAppUrl}/dashboard/invite#token=${encodeURIComponent(token)}`,
 		brandUrl: webAppUrl,
 		expiresInDays,
 		inviterName,

@@ -6,9 +6,10 @@ import { PageHeader } from "../../features/dashboard/page-header";
 import { useActiveWorkspace } from "../../features/workspaces/active-workspace";
 import { authClient } from "../../lib/auth-client";
 import { iamOrpc } from "../../lib/iam-orpc";
+import { useHashToken } from "../../lib/use-hash-token";
 import { m } from "../../paraglide/messages.js";
 
-type Refusal = "already_member" | "email_mismatch" | "email_unverified" | "invalid" | "other";
+type Refusal = "already_member" | "email_mismatch" | "email_unverified" | "invalid" | "missing" | "other";
 
 const causeOf = (error: unknown): Refusal => {
 	const data = (error as { data?: { cause?: string } } | null)?.data;
@@ -30,6 +31,7 @@ const RefusalCard = ({ refusal }: { refusal: Refusal }) => {
 		email_mismatch: [m.invite_mismatch_title(), m.invite_mismatch_description()],
 		email_unverified: [m.invite_unverified_title(), m.invite_unverified_description()],
 		invalid: [m.invite_invalid_title(), m.invite_invalid_description()],
+		missing: [m.invite_missing_title(), m.invite_missing_description()],
 		other: [m.ws_error(), ""],
 	}[refusal];
 
@@ -50,7 +52,8 @@ const RefusalCard = ({ refusal }: { refusal: Refusal }) => {
 };
 
 const AcceptInvite = () => {
-	const { token } = Route.useParams();
+	// In the fragment, which only the browser has: a server render shows nothing yet.
+	const token = useHashToken();
 	const navigate = useNavigate();
 	const queryClient = useQueryClient();
 	const { setActiveId } = useActiveWorkspace();
@@ -63,8 +66,14 @@ const AcceptInvite = () => {
 			},
 		})
 	);
-	const handleJoin = useCallback(() => accept.mutateAsync({ token }), [accept, token]);
+	const handleJoin = useCallback(async () => (token ? await accept.mutateAsync({ token }) : undefined), [accept, token]);
 
+	if (token === undefined) {
+		return null;
+	}
+	if (token === null) {
+		return <RefusalCard refusal="missing" />;
+	}
 	if (accept.isError) {
 		return <RefusalCard refusal={causeOf(accept.error)} />;
 	}
@@ -78,7 +87,7 @@ const AcceptInvite = () => {
 };
 
 // The dashboard guard sends a signed-out visitor to login and back here, so only a signed-in user reaches this page.
-export const Route = createFileRoute("/dashboard/invite/$token")({
+export const Route = createFileRoute("/dashboard/invite")({
 	component: AcceptInvite,
 	staticData: { title: () => m.invite_ready_title() },
 });
