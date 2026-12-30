@@ -7,6 +7,9 @@ this way, and Project.
 | --- | --- |
 | What rules and recipes must code follow? | [../AGENTS.md](../AGENTS.md) (Claude Code reads it through [../CLAUDE.md](../CLAUDE.md)) |
 | What is this and what do I get? | [overview.md](overview.md) |
+| Which product do I make? | [choosing-a-product.md](choosing-a-product.md) |
+| How do I use the packages in a project of my own, and show a badge? | [using-the-packages.md](using-the-packages.md) |
+| How do I take a later release? | [upgrading.md](upgrading.md) |
 | How is the code split, and what does each part do? | [architecture.md](architecture.md), which links one page per part |
 | Which way may imports point? | [layers.md](layers.md) |
 | What runs before my handler? | [request-lifecycle.md](request-lifecycle.md) |

@@ -130,12 +130,10 @@ A project built on the stack keeps the same layout: replace `docs/brand/mark.svg
 `brand.targets.json` to each app that needs files, and run `pnpm brand`. `node scripts/project/init-project.mjs` renames the project's
 text but does not redraw the logo, so replacing the mark is the step that makes the project look like yours.
 
-Any other project, whatever its stack, adopts the tool by syncing it. The recipe, proven on thirteen projects:
+Any other project, whatever its stack, adopts the tool from npm. The steps:
 
-1. **Sync.** A `stack-sync.json` with `paths` `scripts/lib/help.mjs`, `scripts/project/sync-from-stack.mjs` and `tools/brand-assets`,
-   `replace` `"@gentlemans-stack/"` to the project's scope, and `stack` as the
-   relative path to the stack checkout. Copy the two scripts by hand once, then `node scripts/project/sync-from-stack.mjs`. After that
-   `--check` shows drift and the tool arrives as an unedited copy (the Flutter icon generator included).
+1. **Install.** `pnpm add -D @gentlemans-stack/brand-assets` (or `npm i -D`), then run it with `pnpm exec brand-assets brand`
+   ([tool README](../tools/brand-assets/README.md)). No copy of the tool lives in the project.
 2. **Tokens.** `ui-libs/design-tokens/src/tokens.json` with `color.light` and `color.dark` (at least `accent`, `background` and
    `text`) and one `font` whose TTF files sit in `ui-libs/design-tokens/fonts/`. Take the values from the project's own palette.
    A font the project cannot bundle (SF Pro) is replaced by an open one for the lockup, and the project says so in the tokens.
@@ -146,13 +144,8 @@ Any other project, whatever its stack, adopts the tool by syncing it. The recipe
    `flutter_native_splash` as dev dependencies), `favicons`, `shareCard` and `cards` for a web app,
    `react` and `storybook` for a design system, `apiDocs` for a service, `flutterMark` for a Dart widget of the mark and
    `composeMark` for a Compose `ImageVector`, so no app keeps a hand-drawn copy of the logo.
-5. **Run it.** `pnpm brand`, then `pnpm brand --check`, then the project's own build. Add the project's formatter ignores for the
-   generated `docs/brand/*.svg` and the synced files, because their exact text is compared.
-
-**Not a pnpm project.** Put the tool's five dependencies (`sharp`, `opentype.js`, `zod`, `playwright-core`, `@types/node`) in the
-root `package.json` at the stack's versions, with no `catalog:` and no `workspaces` field, and run `node
-tools/brand-assets/brand.ts` from a `brand` script. Bun and npm both leave their lockfile consistent. The nested
-`tools/brand-assets/package.json` is never installed.
+5. **Run it.** `pnpm exec brand-assets brand`, then the same with `--check`, then the project's own build. Add the project's
+   formatter ignores for the generated `docs/brand/*.svg`, because their exact text is compared.
 
 **Targets the tool does not have.** Android resources, an Xcode asset catalog, a VS Code extension icon, a Gatsby manifest icon
 and a browser extension's PNGs are written by one small script in the project (`scripts/export-*.mjs`), run by the same `brand`

@@ -21,6 +21,10 @@ export type Block = { lines: readonly Line[]; title: string };
 
 export type QuickStart = { blocks: readonly Block[]; displayName: string; orgId: string; slug: string };
 
+/** The release the command downloads, set from the root `package.json` at build time: `main` can be ahead of npm. */
+declare const __STACK_VERSION__: string;
+export const RELEASE_TAG = `v${__STACK_VERSION__}`;
+
 export const DEFAULT_SLUG = "my-app";
 export const EMPTY_FIELDS: Fields = { displayName: "", orgId: "", repo: "", slug: DEFAULT_SLUG };
 
@@ -95,7 +99,7 @@ export const buildQuickStart = (fields: Fields): QuickStart | undefined => {
 	const repo = fields.repo.trim();
 
 	const init = [
-		`node ${slug}/scripts/project/init-project.mjs --yes --slug ${slug} --name ${shellQuote(displayName)} --org-id ${orgId}`,
+		`node ${slug}/scripts/project/init-project.mjs --yes --product web --slug ${slug} --name ${shellQuote(displayName)} --org-id ${orgId}`,
 		repo ? `--repo ${repo}` : "",
 	]
 		.filter(Boolean)
@@ -104,7 +108,7 @@ export const buildQuickStart = (fields: Fields): QuickStart | undefined => {
 	return {
 		blocks: [
 			{
-				lines: [{ text: `npx tiged ersanyamarya/gentlemans-stack ${slug} && ${init}` }],
+				lines: [{ text: `npx tiged "ersanyamarya/gentlemans-stack#${RELEASE_TAG}" ${slug} && ${init}` }],
 				title: "1 · download and set up",
 			},
 			{

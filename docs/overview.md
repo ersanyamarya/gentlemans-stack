@@ -17,8 +17,8 @@ admin portal and workspaces, with written rules that AI assistants follow. Setup
   plain HTTP under `/api`, an OpenAPI document and a Scalar reference at `/docs`.
 - Two apps. `apps/todo-ui` is the TanStack Start web app. `apps/todo-mobile` is a Flutter app themed from the same
   tokens; it signs in against iam-service with a bearer token and lists workspaces and todos, read-only.
-- Sign-in. A new project picks Better Auth (the default) or Firebase. With Firebase, `apps/todo-mobile` is the web app too
-  and there is no `apps/todo-ui`. [Identity](identity.md) compares them.
+- Sign-in. A new web product uses Better Auth. The stack also has Firebase sign-in, for the app product that is coming.
+  [Identity](identity.md) compares them.
 - Error reporting. Web app and service errors go through the OpenTelemetry Collector to one Grafana dashboard with
   alerts, with no vendor SDK. See [errors](observability.md#errors).
 - Local infrastructure. `LOCAL_INFRA` starts MongoDB (a single-node replica set), Redis, Mailpit (a local mail
@@ -27,6 +27,14 @@ admin portal and workspaces, with written rules that AI assistants follow. Setup
   vulnerable dependencies, publishes the docs site, and deploys a service to Cloud Run on request. See [CI and CD](ci-cd.md).
 - Generators. `tools/nx-plugin` creates every new model, contract, domain, service and app, so new code starts in the
   same shape as the example. See [generators](generators.md).
+
+## What is missing
+
+- Billing, notifications and file upload.
+- The app product (a Flutter app and a marketing website), which is coming. It will have no admin screens. See
+  [choosing a product](choosing-a-product.md).
+- A checked cloud deploy. The Cloud Run deploy was checked by dry run only, never on a real project. Cloud Run is optional: the
+  services and the web app ship as Dockerfiles, and another host needs its own deploy settings.
 
 ## The worked example
 
@@ -39,6 +47,7 @@ diff your code against them. They exist to be copied in shape, not deleted on da
 | You want to | Read |
 | --- | --- |
 | See how the code is split and why | [Architecture](architecture.md) |
+| Start a project of your own | [Choosing a product](choosing-a-product.md), [Using the packages](using-the-packages.md) |
 | Add an endpoint or an app | [Adding an endpoint](adding-an-endpoint.md), [Adding a mobile app](adding-a-mobile-app.md) |
 | Know why a library was picked | [Stack](stack.md) |
 | Know the rules a reviewer checks | [Principles](principles.md) |

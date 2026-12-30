@@ -259,8 +259,9 @@ shows the same image on a non-Google host; it is an example only, not a supporte
 
 ### Using the kit in another project
 
-Copying kit paths with `sync-from-stack` is deprecated from 1.3.0; the README's "Starting a product" has the replacement table. The
-files that make up the kit are `.github/actions/` and the three `_*.yml` workflows. In a project synced from the stack,
+A project made by `init-project` already has these files, and `stack-scripts update` brings their later changes
+([upgrading](upgrading.md)). The files that make up the kit are `.github/actions/` and the three `_*.yml` workflows. Copy them
+into any other project. Copying with `sync-from-stack` is deprecated from 1.3.0; in a project that still syncs,
 add them to `stack-sync.json` `paths`, then write your own `ci.yml`, `security.yml` and `docs.yml` callers (copy the
 stack's as a starting point), and keep `dependabot.yml` project-owned. The reusable pieces take the Nx project as an input
 (`e2e-project`, `app`), and `init-project.mjs` renames `todo-ui` in every workflow when it renames the app. The e2e job

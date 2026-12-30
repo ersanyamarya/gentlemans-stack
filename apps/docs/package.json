@@ -36,6 +36,7 @@
         "inputs": [
           "production",
           "^production",
+          "{workspaceRoot}/package.json",
           "{workspaceRoot}/docs/**/*.md",
           "{workspaceRoot}/*/*/README.md",
           "{workspaceRoot}/platforms/*/*/README.md",

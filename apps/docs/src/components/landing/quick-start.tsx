@@ -8,6 +8,12 @@ import { setQuickStartFields, useQuickStartFields } from "./use-quick-start-fiel
 
 const preventSubmit = (event: FormEvent) => event.preventDefault();
 
+/** Only the web product can be made today, so the choice has nothing to keep in state. */
+const PRODUCTS = [
+	{ coming: false, detail: "TanStack Start app, sign-in, workspaces and APIs.", name: "Web", status: "beta", value: "web" },
+	{ coming: true, detail: "Flutter app and marketing website.", name: "App", status: "coming", value: "app" },
+] as const;
+
 const DEFAULT_COMMANDS = buildQuickStart(EMPTY_FIELDS) as QuickStartData;
 
 export const INPUT =
@@ -81,6 +87,31 @@ export const QuickStart = () => {
 		<div className="mt-10 grid gap-8 lg:grid-cols-[0.8fr_1.2fr] lg:gap-12">
 			<Panel className="self-start" data-qs-form title="your project">
 				<form className="grid gap-5 p-5" noValidate onSubmit={preventSubmit}>
+					<fieldset>
+						<legend className="text-sm font-medium">Product</legend>
+						<div className="mt-1.5 grid gap-2">
+							{PRODUCTS.map((product) => (
+								<label
+									className="border-border has-checked:border-primary has-disabled:text-muted-foreground flex items-start gap-2.5 rounded-md border px-3 py-2"
+									key={product.value}
+								>
+									<input
+										className="accent-primary mt-1"
+										defaultChecked={!product.coming}
+										disabled={product.coming}
+										name="product"
+										type="radio"
+										value={product.value}
+									/>
+									<span className="text-sm">
+										<span className="font-medium">{product.name}</span>{" "}
+										<span className="text-primary font-mono">{product.status}</span>
+										<span className="text-muted-foreground block text-pretty">{product.detail}</span>
+									</span>
+								</label>
+							))}
+						</div>
+					</fieldset>
 					<Field
 						error={errors.slug}
 						hint={!stale && typed !== fields.slug ? `Will be used as ${typed}` : "Lowercase letters, digits and dashes."}
@@ -126,7 +157,7 @@ export const QuickStart = () => {
 							</Field>
 							<Field
 								error={errors.orgId}
-								hint="Reverse-domain id for the mobile apps. Defaults to com. plus the name."
+								hint="Reverse-domain id for apps you add later. Defaults to com. plus the name."
 								id={ids.orgId}
 								label="Bundle id prefix"
 							>

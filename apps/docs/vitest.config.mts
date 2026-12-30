@@ -1,7 +1,9 @@
 import { defineConfig } from "vitest/config";
+import rootPackage from "../../package.json" with { type: "json" };
 
 export default defineConfig({
 	cacheDir: "../../node_modules/.vite/apps/docs/test",
+	define: { __STACK_VERSION__: JSON.stringify(rootPackage.version) },
 	root: import.meta.dirname,
 	test: {
 		coverage: {

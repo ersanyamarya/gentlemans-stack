@@ -32,7 +32,7 @@ const dropTarget = (name) => ({
 
 /** The two rows and bullets the stack's pages use to offer both methods; each project states its own. */
 const README_ROW = /^\| Identity \| One IAM service .*\n/mu;
-const OVERVIEW_CHOICE = /^- Sign-in\. A new project picks.*\n(?: {2}.*\n)*/mu;
+const OVERVIEW_CHOICE = /^- Sign-in\. .*\n(?: {2}.*\n)*/mu;
 
 const FIREBASE_DEPLOY = `# Firebase sign-in. Credentials come from the runtime service account.
 SERVICE_ENV_VARS+=(
