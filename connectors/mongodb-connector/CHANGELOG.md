@@ -6,6 +6,8 @@ the release version.
 
 ## Unreleased
 
+## 1.5.0 (2026-12-30)
+
 ### Added
 
 - `./migrations`: `runMigrations` and `migrateDatabase` run an ordered list of changes to stored records, each recorded when done, behind

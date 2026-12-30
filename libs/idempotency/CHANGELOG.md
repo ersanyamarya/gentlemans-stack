@@ -6,6 +6,8 @@ the release version.
 
 ## Unreleased
 
+## 1.5.0 (2026-12-30)
+
 ### Changed
 
 - **Breaking for code that calls `save` with a session and no claim:** in the MongoDB store it now replaces only a pending claim

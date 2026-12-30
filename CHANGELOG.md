@@ -5,6 +5,38 @@ format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/). Every p
 `CHANGELOG.md`, and every one is published at the release version, with or
 without an entry there (see [docs/ci-cd.md](docs/ci-cd.md#releasing)).
 
+## 1.5.0 (2026-12-30)
+
+One command now makes a web product on the published packages: sign-in, workspaces and an admin area, ready to deploy. A short prompt and a public skill let a coding agent do the same. The app product is coming.
+
+### Breaking changes and migration
+
+- `init-project` now makes a web product: the shared code comes from npm and Flutter is left out. `--skip-mobile` is gone.
+- `workspaces.update` requires `version`. An edit made on an old version is refused with the cause `version_outdated`.
+- Idempotency keys for todos moved from Redis to MongoDB, so old keys are forgotten. Calls with a key need a replica set.
+- `iam-service` refuses settings that weaken sign-in in production, and treats an unset `NODE_ENV` as production.
+- Invitation links carry the token after `#`. Links made before this release no longer work.
+
+### Added
+
+- `init-project`: `--product web`, `--workspace-name`, `--no-sign-in`, and a `--drop-example` that keeps the web app.
+- `stack-scripts update` takes later stack changes into the files a project copied, keeping its edits.
+- Versioned edits and repeat-safe requests in workspaces, todos and the generators.
+- Database migrations as their own deploy step, a backup guide and separate database users.
+- Workspace invitations by mail, sent only from a verified address.
+- Cloud Run settings for `iam-service` and the web app. Cloud Run is optional and was checked by dry run only.
+- A public agent skill (`skills/gentlemans-stack`), a homepage prompt and pages on choosing, using and upgrading.
+
+### Fixed
+
+- Generated code passes the project's checks, and the deploy workflow works outside the stack.
+- The web app checks the session against the iam-service port set in `.env`.
+
+### Copied files
+
+- Security: `iam-service` refuses weakening settings, keeps invitation tokens out of logs and mails only for verified users.
+- `iam-service`, the workspace and audit packages, the web app and the workflows changed for versioned edits, migrations and invitations.
+
 ## 1.4.0 (2026-12-29)
 
 A new package, `@gentlemans-stack/capture` (`stack-capture`), takes screenshots and journey videos of an app from one `capture.yaml`, on made-up data.

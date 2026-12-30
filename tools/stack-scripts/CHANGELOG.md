@@ -6,9 +6,20 @@ the release version.
 
 ## Unreleased
 
+## 1.5.0 (2026-12-30)
+
+### Added
+
+- `update` takes later stack changes into the files a project copied from the stack.
+- `check-bundle-size`, `check-iam-boundary`, `check-mutations`, `docs-lint`, `review-focus` and `worktree-env`.
+
 ### Changed
 
 - `check-mutations` leaves out `src/migrate.ts`, an entry point like `src/main.ts`.
+
+### Fixed
+
+- `docker-build` and `bump` accept the config file that `init-project` writes.
 
 ## 1.4.0 (2026-12-29)
 

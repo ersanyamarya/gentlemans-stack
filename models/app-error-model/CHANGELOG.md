@@ -6,6 +6,8 @@ the release version.
 
 ## Unreleased
 
+## 1.5.0 (2026-12-30)
+
 ### Added
 
 - The conflict cause `version_outdated`, for an edit made on an old version of a record.

@@ -110,8 +110,8 @@ The static site at gentlemans-stack.sanyamarya.com, with status badges on roadma
 
 ## Starter for everyone (planned)
 
-What is needed before the stack is offered as a starting point, for a web product and for a Flutter app product, is in
-[starter-master-list.md](starter-master-list.md).
+The web product is built for 1.5.0: phases 0 to 7 of [starter-plan.md](starter-plan.md). Still open are the release, sign-in on
+every platform we promise and the Flutter app product; the full list is in [starter-master-list.md](starter-master-list.md).
 
 ## Packaging (not started)
 
