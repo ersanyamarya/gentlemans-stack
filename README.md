@@ -58,7 +58,7 @@ That downloads `main`, which can be ahead of npm; `init-project` then stops and 
 fills it in. Pass flags to skip the questions (`--slug`, `--scope`, `--name`, `--org-id`, `--repo`, or `--yes` for defaults),
 `--workspace-name team` or `space` when the product does not call them workspaces (code, files, routes, collections and UI
 text are renamed), `--no-sign-in` for a web app with no sign-in or workspaces and one service of its own, `--drop-example`
-to delete the Todo example (the web app stays), and `--dry-run` to print the plan first
+to leave out the sample feature (the web app stays), and `--dry-run` to print the plan first
 (`node scripts/project/init-project.mjs --help`). The docs site also
 fills in your project name. A `git clone` of the stack loses its history too (the script deletes
 `.git` when `origin` is the stack's repo; `--keep-git` and `--reset-git` override that). The project's own docs site
