@@ -7,6 +7,7 @@ const STACK_PACKAGES = [
 	"libs/cache",
 	"libs/configuration",
 	"libs/contract-kit",
+	"libs/idempotency",
 	"libs/observability",
 	"libs/rate-limit",
 	"libs/server-setup",

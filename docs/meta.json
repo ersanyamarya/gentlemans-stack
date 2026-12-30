@@ -2,6 +2,9 @@
   "pages": [
     "---Start here---",
     "overview",
+    "choosing-a-product",
+    "using-the-packages",
+    "upgrading",
     "---How it works---",
     "architecture",
     "layers",

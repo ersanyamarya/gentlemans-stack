@@ -11,11 +11,11 @@
 import { execFileSync, spawnSync } from "node:child_process";
 import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { dirname, join, resolve } from "node:path";
-import { fileURLToPath } from "node:url";
+import { join } from "node:path";
 import { parseArgs } from "node:util";
 import { isHelpRequested, printHelp } from "../lib/help.mjs";
 import { groupByPackage, judge, parseChangedLines, readReport } from "../lib/mutation.mjs";
+import { projectRootOf } from "../lib/project.mjs";
 
 const MIN_SCORE = 70;
 const ALLOWED_MISSES = 2;
@@ -40,7 +40,7 @@ const { positionals, values } = parseArgs({
 	allowPositionals: true,
 	options: { base: { default: "origin/main", type: "string" } },
 });
-const root = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..");
+const root = projectRootOf(import.meta.dirname);
 const git = (...args) => execFileSync("git", args, { cwd: root, encoding: "utf8", maxBuffer: 256 * 1024 * 1024 });
 
 const changedPackages = () => {
@@ -57,7 +57,15 @@ const wholePackages = () =>
 	new Map(
 		positionals.map((folder) => [
 			folder.replace(TRAILING_SLASHES, ""),
-			["src/**/*.ts", "!src/**/*.spec.ts", "!src/**/*.test.ts", "!src/**/*.d.ts", "!src/main.ts", "!src/lib/config/**"],
+			[
+				"src/**/*.ts",
+				"!src/**/*.spec.ts",
+				"!src/**/*.test.ts",
+				"!src/**/*.d.ts",
+				"!src/main.ts",
+				"!src/migrate.ts",
+				"!src/lib/config/**",
+			],
 		])
 	);
 

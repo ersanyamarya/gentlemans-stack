@@ -12,6 +12,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { createIamAuth } from "../src/lib/auth";
 import { createIamServiceApp } from "../src/lib/create-app";
 import { createBetterAuthSignIn } from "../src/lib/sign-in/better-auth/method";
+import { testIdempotency } from "./support/idempotency";
 
 const BASE_URL = "http://localhost:33001";
 const ORIGIN = "http://localhost:4200";
@@ -52,6 +53,7 @@ beforeAll(async () => {
 			workspace: createWorkspaceDomainRepository(connection, { info: () => undefined } as never),
 		},
 		getHealthData: undefined,
+		idempotency: testIdempotency(connection),
 		rateLimiter: createRateLimiter(createMemoryRateLimitProvider()),
 		serviceName: "iam-service",
 		serviceVersion: "0.0.1",

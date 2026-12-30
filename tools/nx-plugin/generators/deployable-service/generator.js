@@ -11,7 +11,17 @@ const {
 	createVitestSpecTsConfig,
 	resolvePlatformOptions,
 	writeJson,
+	formatWithBiome,
 } = require("../shared/generator-utils");
+const {
+	createCallerId,
+	createDoubles,
+	createExampleTests,
+	createHandlers,
+	createSendHelper,
+	findExamples,
+	listPaths,
+} = require("./example");
 
 const allowBuildsPattern = /^allowBuilds:\n(?: {2}.*\n?)*/mu;
 
@@ -41,7 +51,13 @@ const resolveDomains = (tree, domainNames = []) =>
 		generatorName: "domain",
 		resourceType: "Domain",
 		suffix: "domain",
-	}).map(({ className, packageName, projectRoot, propertyName }) => ({ className, packageName, projectRoot, propertyName }));
+	}).map(({ className, fileName, packageName, projectRoot, propertyName }) => ({
+		className,
+		fileName,
+		packageName,
+		projectRoot,
+		propertyName,
+	}));
 
 const resolveContracts = (tree, contractNames = []) =>
 	resolveWorkspaceProjects(tree, contractNames, {
@@ -49,8 +65,9 @@ const resolveContracts = (tree, contractNames = []) =>
 		generatorName: "contract",
 		resourceType: "Contract",
 		suffix: "contracts",
-	}).map(({ packageName, projectRoot, propertyName }) => ({
+	}).map(({ fileName, packageName, projectRoot, propertyName }) => ({
 		contractName: `${propertyName}Contract`,
+		fileName,
 		packageName,
 		projectRoot,
 		propertyName,
@@ -89,7 +106,7 @@ const getReadmeLinks = (tree) => ({
 	todoServiceNote: tree.exists("services/todo-service/package.json") ? " (see `services/todo-service`)" : "",
 });
 
-const getTargets = (commands, projectName, projectRoot, usesCloudRun, usesOtel) => ({
+const getTargets = ({ commands, extraEntryPoints, projectName, projectRoot, usesCloudRun, usesMongoDb, usesOtel }) => ({
 	build: {
 		configurations: {
 			development: {},
@@ -98,8 +115,7 @@ const getTargets = (commands, projectName, projectRoot, usesCloudRun, usesOtel) 
 		defaultConfiguration: "production",
 		executor: "@nx/esbuild:esbuild",
 		options: {
-			// Second entry (`dist/instrument.js`), loaded with `--require` before any app code so the instrumentations can patch.
-			...(usesOtel ? { additionalEntryPoints: [`${projectRoot}/src/instrument.ts`] } : {}),
+			...(extraEntryPoints.length > 0 ? { additionalEntryPoints: extraEntryPoints } : {}),
 			assets: [`${projectRoot}/pnpm-workspace.yaml`],
 			bundle: true,
 			esbuildOptions: { outExtension: { ".js": ".js" }, sourcemap: true },
@@ -132,6 +148,7 @@ const getTargets = (commands, projectName, projectRoot, usesCloudRun, usesOtel) 
 		command: commands.dockerRun,
 		options: { cwd: projectRoot },
 	},
+	...(usesMongoDb ? { migrate: { command: `node ${projectRoot}/dist/migrate.js`, dependsOn: ["build"] } } : {}),
 	prune: { dependsOn: ["prune-lockfile", "copy-workspace-modules"], executor: "nx:noop" },
 	"prune-lockfile": {
 		cache: true,
@@ -179,6 +196,7 @@ const getStackPackages = (usesMongoDb, usesAuthFirebase, usesIam, usesOtel) =>
 		"cache",
 		"configuration",
 		"contract-kit",
+		usesMongoDb && "idempotency",
 		usesMongoDb && "mongodb-connector",
 		usesOtel && "observability",
 		"rate-limit",
@@ -228,6 +246,36 @@ const getTypeScriptReferences = (tree, stackPackages, { contracts, domains }) =>
 	];
 };
 
+const MIGRATION_CONFIG = `
+/** What \`migrate.ts\` needs: a deploy step gets the database's settings, not everything the service needs to start. */
+export const loadMigrationConfig = () => {
+	// biome-ignore lint/correctness/noGlobalDirnameFilename: the CommonJS service locates package metadata relative to its bundle
+	const service = getPackageJsonContent(__dirname);
+	const envConfig = loadConfigFromEnv(configSchema.pick({ logLevel: true, mongoDbName: true, mongoUri: true, nodeEnv: true }));
+
+	return {
+		...envConfig,
+		isDevelopment: envConfig.nodeEnv === "development",
+		service: { name: service.name, version: service.version },
+	};
+};
+`;
+
+// The web app calls with the session cookie, so the browser needs its origin named.
+const TRUSTED_ORIGINS_SCHEMA = `// Exact origins only: a \`*\` would let any site send credentialed requests.
+const trustedOriginsSchema = z
+	.string()
+	.default("http://localhost:4200")
+	.transform((value) =>
+		value
+			.split(",")
+			.map((origin) => origin.trim())
+			.filter(Boolean)
+	)
+	.refine((origins) => origins.every((origin) => !origin.includes("*")), "Trusted origins must be exact, without wildcards");
+
+`;
+
 const createConfig = ({
 	className,
 	databaseName,
@@ -237,9 +285,9 @@ const createConfig = ({
 }) => `import { getPackageJsonContent, loadConfigFromEnv, numberTransformSchema } from "@gentlemans-stack/configuration";
 import { z } from "zod";
 
-const configSchema = z.object({
-	${usesIam ? `iam: z.object({\n\t\tsessionCacheTtlMs: numberTransformSchema.default(60_000).describe("${envPrefix}_IAM_SESSION_CACHE_TTL_MS"),\n\t\ttimeoutMs: numberTransformSchema.default(3000).describe("${envPrefix}_IAM_TIMEOUT_MS"),\n\t\turl: z.string().default("http://localhost:33001").describe("${envPrefix}_IAM_URL"),\n\t}),\n\t` : ""}${usesMongoDb ? `mongoDbName: z.string().default("${databaseName}").describe("MONGO_DB_NAME"),\n\tmongoUri: z.string().describe("MONGO_URI"),\n\t` : ""}logLevel: z.enum(["error", "warn", "info", "debug"]).default("info").describe("LOG_LEVEL"),
-	nodeEnv: z.enum(["development", "production", "test"]).default("development").describe("NODE_ENV"),
+${usesMongoDb ? "// Phones resend a change for 29 days, so a key is never kept for less than 30.\nconst MIN_IDEMPOTENCY_TTL_MS = 30 * 86_400_000;\n\n" : ""}${usesIam ? TRUSTED_ORIGINS_SCHEMA : ""}const configSchema = z.object({
+	${usesIam ? `iam: z.object({\n\t\tsessionCacheTtlMs: numberTransformSchema.default(60_000).describe("${envPrefix}_IAM_SESSION_CACHE_TTL_MS"),\n\t\ttimeoutMs: numberTransformSchema.default(3000).describe("${envPrefix}_IAM_TIMEOUT_MS"),\n\t\turl: z.string().default("http://localhost:33001").describe("${envPrefix}_IAM_URL"),\n\t}),\n\t` : ""}${usesMongoDb ? `idempotencyTtlMs: numberTransformSchema.int().min(MIN_IDEMPOTENCY_TTL_MS).default(MIN_IDEMPOTENCY_TTL_MS).describe("${envPrefix}_IDEMPOTENCY_TTL_MS"),\n\t` : ""}${usesMongoDb ? `mongoDbName: z.string().default("${databaseName}").describe("MONGO_DB_NAME"),\n\tmongoUri: z.string().describe("MONGO_URI"),\n\t` : ""}logLevel: z.enum(["error", "warn", "info", "debug"]).default("info").describe("LOG_LEVEL"),
+	nodeEnv: z.enum(["development", "production", "test"]).default("development").describe("NODE_ENV"),${usesIam ? `\n\ttrustedOrigins: trustedOriginsSchema.describe("${envPrefix}_TRUSTED_ORIGINS"),` : ""}
 	server: z.object({
 		address: z.string().describe("${envPrefix}_API_ADDRESS"),
 		host: z.string().default("0.0.0.0").describe("${envPrefix}_API_HOST"),
@@ -263,14 +311,64 @@ export const load${className}Config = (): ${className}Config => {
 		service: { name: service.name, version: service.version },
 	};
 };
-`;
+${usesMongoDb ? MIGRATION_CONFIG : ""}`;
 
-const createApp = ({ className, domains, usesIam, usesOtel }) => {
+/** What a service with a database adds to `create-app.ts` to replay a repeated `create` or `update`. */
+const getIdempotencyCode = (usesMongoDb, ignore) =>
+	usesMongoDb
+		? {
+				destructure: "idempotency, ",
+				imports:
+					'import { createIdempotencyMiddleware } from "@gentlemans-stack/idempotency/idempotency.middleware";\nimport type { IdempotencyStore } from "@gentlemans-stack/idempotency/idempotency-store";\n',
+				middleware: `	const replayed = createIdempotencyMiddleware<AuthenticatedContext, ClientSession>({
+		${ignore}createError: (refusal) => new AppError("RESOURCE_CONFLICT", { cause: refusal, resource: "request" }),
+		${ignore}resolveSubject: (context) => context.principal.id,
+		resultTtlMs: idempotency.ttlMs,
+		runInTransaction: idempotency.runInTransaction,
+		store: idempotency.store,
+	});
+`,
+				mongooseImport: 'import type { ClientSession } from "mongoose";\n',
+				paramField: `
+	/** How repeated \`create\` and \`update\` calls are recognized and answered. */
+	idempotency: {
+		/** Commits a handler's writes together with its saved answer. A store that cannot join a transaction needs none. */
+		runInTransaction?: <T>(work: (dbSession: ClientSession) => Promise<T>) => Promise<T>;
+		store: IdempotencyStore;
+		/** How long a finished answer is replayed. */
+		ttlMs: number;
+	};`,
+				type: "\n\n/** The context after authentication: `principal` is always set. */\ntype AuthenticatedContext = RequestContext & { principal: Principal<unknown> };",
+			}
+		: { destructure: "", imports: "", middleware: "", mongooseImport: "", paramField: "", type: "" };
+
+/** The router: the example's handlers, or an empty one that new procedures go into. */
+const getRouterCode = ({ examples, usesMongoDb, usesOtel }) => {
+	const middlewares = `.use(authenticate)${usesOtel ? ".use(createSpanMiddleware())" : ""}${usesMongoDb ? ".use(replayed)" : ""}`;
+	const context = usesMongoDb ? "RequestContext & { dbSession?: ClientSession }" : "RequestContext";
+	if (examples.length === 0) {
+		return `	const router = implement({}).$context<${context}>()${middlewares}.router({});`;
+	}
+	const contract = `{ ${examples.map(({ contractName, propertyName }) => `${propertyName}: ${contractName}`).join(", ")} }`;
+	// Idempotency is last, so a replay has passed every check before it.
+	return `${createCallerId()}	// \`dbSession\` is set for a call with a key: handlers pass it to every read and write.
+	const base = implement(${contract}).$context<${context}>();
+	const procedures = base${middlewares};
+	const router = base.router({
+${examples.map(createHandlers).join("\n")}
+	});`;
+};
+
+const createApp = ({ className, domains, examples, usesIam, usesMongoDb, usesOtel }) => {
 	const hasDomains = domains.length > 0;
+	const hasExamples = examples.length > 0;
 	const domainImports = domains
 		.map(
 			({ className: domainClassName, packageName }) => `import type { ${domainClassName}DomainRepository } from "${packageName}";\n`
 		)
+		.join("");
+	const contractImports = examples
+		.map(({ contractName, packageName }) => `import { ${contractName} } from "${packageName}";\n`)
 		.join("");
 	const domainsTypeFields = domains
 		.map(({ className: domainClassName, propertyName }) => `\t${propertyName}: ${domainClassName}DomainRepository;`)
@@ -280,41 +378,53 @@ const createApp = ({ className, domains, usesIam, usesOtel }) => {
 	const domainsDestructure = hasDomains ? "domains, " : "";
 	const domainsReturnField = hasDomains ? "\n\t\tdomains," : "";
 
-	const authImport = usesIam
-		? 'import { type AuthProvider, createAuthenticateMiddleware } from "@gentlemans-stack/auth";'
-		: 'import { createAuthenticateMiddleware, createDevAuthProvider } from "@gentlemans-stack/auth";';
+	const authImport = `import { ${usesIam ? "type AuthProvider, createAuthenticateMiddleware" : "createAuthenticateMiddleware, createDevAuthProvider"}${usesMongoDb ? ", type Principal" : ""} } from "@gentlemans-stack/auth";`;
 	const authParamField = usesIam ? "\n\tauthProvider: AuthProvider<RequestContext, unknown>;" : "";
 	const authDestructure = usesIam ? "authProvider, " : "";
-	// A new service has no procedure to fail a sign-in on, so the callback is left out of its coverage.
-	const failureOption = usesOtel ? ", { /* v8 ignore next */ onFailure: () => authFailures.add(1) }" : "";
+	// A service without procedures has nothing to fail a sign-in on, so the callback is left out of its coverage.
+	const ignore = hasExamples ? "" : "/* v8 ignore next */ ";
+	const failureOption = usesOtel ? `, { ${ignore}onFailure: () => authFailures.add(1) }` : "";
 	const authenticateLine = usesIam
 		? `createAuthenticateMiddleware<RequestContext, unknown>(authProvider${failureOption})`
 		: `createAuthenticateMiddleware<RequestContext>(createDevAuthProvider()${failureOption})`;
 
-	return `${domainImports}${authImport}
-import type { CacheStore } from "@gentlemans-stack/cache/cache-store";
-${usesOtel ? 'import { createMetrics } from "@gentlemans-stack/observability";\nimport { createSpanMiddleware } from "@gentlemans-stack/observability/orpc-middleware";\n' : ""}import type { RateLimiter } from "@gentlemans-stack/rate-limit/rate-limit-provider";
+	const idempotency = getIdempotencyCode(usesMongoDb, ignore);
+	const router = getRouterCode({ examples, usesMongoDb, usesOtel });
+
+	const stackImports = [
+		hasExamples || usesMongoDb ? 'import { AppError } from "@gentlemans-stack/app-errors";\n' : "",
+		domainImports,
+		contractImports,
+		`${authImport}\n`,
+		'import type { CacheStore } from "@gentlemans-stack/cache/cache-store";\n',
+		idempotency.imports,
+		usesOtel
+			? 'import { createMetrics } from "@gentlemans-stack/observability";\nimport { createSpanMiddleware } from "@gentlemans-stack/observability/orpc-middleware";\n'
+			: "",
+	].join("");
+
+	return `${stackImports}import type { RateLimiter } from "@gentlemans-stack/rate-limit/rate-limit-provider";
 import type { RequestContext } from "@gentlemans-stack/server-setup/context";
 import { type GetHealthData, serviceServerApp } from "@gentlemans-stack/server-setup/service-server";
 import { implement } from "@orpc/server";
-import { serviceOpenApiSchemas } from "./openapi-schemas";${domainsType}
+${idempotency.mongooseImport}import { serviceOpenApiSchemas } from "./openapi-schemas";${domainsType}${idempotency.type}
 
 type Create${className}AppParams = {${authParamField}
-	cache: CacheStore;${domainsParamField}
-	getHealthData: GetHealthData | undefined;
+	cache: CacheStore;${usesIam ? "\n\t/** Browser origins allowed to call `/rpc` and `/api` with cookies. */\n\tcorsOrigins: readonly string[];" : ""}${domainsParamField}
+	getHealthData: GetHealthData | undefined;${idempotency.paramField}
 	rateLimiter: RateLimiter;
 	serviceName: string;
 	serviceVersion: string;
 };
 
-export const create${className}App = ({ ${authDestructure}cache, ${domainsDestructure}getHealthData, rateLimiter, serviceName, serviceVersion }: Create${className}AppParams) => {
+export const create${className}App = ({ ${authDestructure}cache, ${usesIam ? "corsOrigins, " : ""}${domainsDestructure}getHealthData, ${idempotency.destructure}rateLimiter, serviceName, serviceVersion }: Create${className}AppParams) => {
 ${usesOtel ? "\tconst { authFailures } = createMetrics();\n\t// Prometheus cannot see a series' first value as an increase, so start at zero.\n\tauthFailures.add(0);\n" : ""}	const authenticate = ${authenticateLine};
-	const router = implement({}).$context<RequestContext>().use(authenticate)${usesOtel ? ".use(createSpanMiddleware())" : ""}.router({});
+${idempotency.middleware}${router}
 
 	return {
 		...serviceServerApp(router, {
 			cache,
-			commonSchemas: serviceOpenApiSchemas,
+			commonSchemas: serviceOpenApiSchemas,${usesIam ? "\n\t\t\tcorsOrigins," : ""}
 			getHealthData,
 			includeBearerAuth: true,
 			rateLimiter,
@@ -328,7 +438,9 @@ ${usesOtel ? "\tconst { authFailures } = createMetrics();\n\t// Prometheus canno
 
 const createMain = ({ className, domains, projectName, usesIam, usesMongoDb, usesOtel }) => {
 	const hasDomains = domains.length > 0;
-	const mongoImport = usesMongoDb ? 'import { createMongoDBConnector } from "@gentlemans-stack/mongodb-connector";\n' : "";
+	const mongoImport = usesMongoDb
+		? 'import { createMongoIdempotencyStore } from "@gentlemans-stack/idempotency/mongo-idempotency-store";\nimport { createMongoDBConnector } from "@gentlemans-stack/mongodb-connector";\nimport { createRunInTransaction } from "@gentlemans-stack/mongodb-connector/transaction";\n'
+		: "";
 	const domainImports = domains
 		.map(
 			({ className: domainClassName, packageName }) =>
@@ -368,6 +480,10 @@ const createMain = ({ className, domains, projectName, usesIam, usesMongoDb, use
 	const healthData = usesMongoDb ? "() => ({ [mongoDbName]: healthCheck() })" : "undefined";
 	const shutdown = usesMongoDb ? "await mongodbConnector.disconnect();" : "";
 	const domainsArg = hasDomains ? "\n\t\tdomains," : "";
+	// In MongoDB, so a saved answer commits with the write it answers for.
+	const idempotencyArg = usesMongoDb
+		? "\n\t\tidempotency: {\n\t\t\trunInTransaction: createRunInTransaction(mongodbConnector.getConnection()),\n\t\t\tstore: createMongoIdempotencyStore(mongodbConnector.getConnection()),\n\t\t\tttlMs: config.idempotencyTtlMs,\n\t\t},"
+		: "";
 	const logPlugins = usesOtel
 		? "\n\t\t// Ships logs to the Collector with the active trace id.\n\t\tplugins: [createObservabilityLogPlugin()].filter((plugin) => plugin !== undefined),"
 		: "";
@@ -405,8 +521,8 @@ const start${className} = ${usesMongoDb ? "async " : ""}() => {
 	const cache = createCacheStore(createMemoryCacheProvider());${authSetup}
 
 	const { fetch: appFetch, mainRoutes } = create${className}App({${authArg}
-		cache,${domainsArg}
-		getHealthData: ${healthData},
+		cache,${usesIam ? "\n\t\tcorsOrigins: config.trustedOrigins," : ""}${domainsArg}
+		getHealthData: ${healthData},${idempotencyArg}
 		rateLimiter,
 		serviceName: config.service.name,
 		serviceVersion: config.service.version,
@@ -437,9 +553,46 @@ ${usesMongoDb ? `start${className}()` : `Promise.resolve().then(start${className
 `;
 };
 
+const createMigrate = (projectName) => `import { parseArgs } from "node:util";
+import { type Migration, migrateDatabase } from "@gentlemans-stack/mongodb-connector/migrations";
+import { initLogger, log as topLogger } from "evlog";
+import { loadMigrationConfig } from "./lib/config";
+
+// The changes to stored records, oldest first. Add new ones at the end; never change or remove one that has run. Each must be
+// safe to run again: a crash repeats the step it interrupted.
+const migrations: Migration[] = [];
+
+// Its own deploy step (\`dist/migrate.js\`), run before the new version takes traffic. The service never runs it.
+const migrate = async () => {
+	// Strict: a mistyped \`--dry-run\` fails instead of changing data.
+	const { values } = parseArgs({ options: { "dry-run": { default: false, type: "boolean" } } });
+	const config = loadMigrationConfig();
+	initLogger({
+		env: { service: config.service.name, version: config.service.version },
+		minLevel: config.logLevel,
+		pretty: config.isDevelopment,
+	});
+	await migrateDatabase({
+		databaseName: config.mongoDbName,
+		dryRun: values["dry-run"],
+		logger: topLogger,
+		migrations,
+		// Names this list's lock and records in the database: never change it.
+		scope: "${projectName}",
+		uri: config.mongoUri,
+	});
+};
+
+migrate().catch((error: unknown) => {
+	topLogger.error({ error: error instanceof Error ? error.message : String(error), message: "${projectName} migration failed." });
+	process.exitCode = 1;
+});
+`;
+
 const createCloudRunConfig = ({
 	cloudRunDocs,
 	envPrefix,
+	usesIam,
 	usesMongoDb,
 	usesOtel,
 }) => `# Sourced by ${cloudRunDocs.script}; non-secret values only (see ${cloudRunDocs.readme}).
@@ -448,14 +601,16 @@ SERVICE_PORT=33003
 # The generated app authenticates with createDevAuthProvider(); swap in a real provider before allowing public traffic.
 SERVICE_ALLOW_UNAUTHENTICATED=false
 # Replace ${envPrefix}_API_ADDRESS with the service's public URL once it is known.
-SERVICE_ENV_VARS=("NODE_ENV=production" "LOG_LEVEL=info" "${envPrefix}_API_ADDRESS=https://REPLACE_WITH_SERVICE_URL")
+SERVICE_ENV_VARS=("NODE_ENV=production" "LOG_LEVEL=info" "${envPrefix}_API_ADDRESS=https://REPLACE_WITH_SERVICE_URL"${usesIam ? ` "${envPrefix}_IAM_URL=https://REPLACE_WITH_IAM_URL" "${envPrefix}_TRUSTED_ORIGINS=https://REPLACE_WITH_WEB_APP_URL"` : ""})
 ${
 	usesOtel
 		? "# Telemetry stays off until a Collector is reachable: add OTEL_EXPORTER_OTLP_ENDPOINT=<collector url> to SERVICE_ENV_VARS.\n"
 		: ""
 }${
 	usesMongoDb
-		? `SERVICE_SECRET_REFS=("MONGO_URI=MONGO_URI:latest")
+		? `# Runs migrate.js from the new image before the new revision takes traffic.
+SERVICE_MIGRATE=true
+SERVICE_SECRET_REFS=("MONGO_URI=MONGO_URI:latest")
 SERVICE_ENV_SECRET_VALUES=("MONGO_URI|MONGO_URI")`
 		: "SERVICE_SECRET_REFS=()\nSERVICE_ENV_SECRET_VALUES=()"
 }
@@ -476,32 +631,40 @@ export const serviceOpenApiSchemas = {
 };
 `;
 
-const createAppSpec = ({ className, domains, projectName, usesIam }) => {
+const createAppSpec = ({ className, domains, examples, projectName, usesIam, usesMongoDb }) => {
 	const hasDomains = domains.length > 0;
+	const hasExamples = examples.length > 0;
 	const importLine = hasDomains
 		? `import { create${className}App, type ${className}Domains } from "../src/lib/create-app";`
 		: `import { create${className}App } from "../src/lib/create-app";`;
-	const domainsArg = hasDomains ? `\n\t\tdomains: {} as ${className}Domains,` : "";
+	const emptyDomains = hasDomains ? `\n\t\tdomains: {} as ${className}Domains,` : "";
+	const domainsArg = hasExamples ? `\n\t\tdomains: domains as unknown as ${className}Domains,` : emptyDomains;
 
 	const authImport = usesIam ? 'import { createDevAuthProvider } from "@gentlemans-stack/auth";\n' : "";
 	const authArg = usesIam ? "\n\t\tauthProvider: createDevAuthProvider()," : "";
+	const storeImport = usesMongoDb
+		? 'import { createMemoryIdempotencyStore } from "@gentlemans-stack/idempotency/memory-idempotency-store";\n'
+		: "";
+	const idempotencyArg = usesMongoDb ? "\n\t\tidempotency: { store: createMemoryIdempotencyStore(), ttlMs: 60_000 }," : "";
+	const doubles = hasExamples ? `${createDoubles(examples)}\n` : "";
+	const send = hasExamples ? `\n${createSendHelper()}` : "";
 
-	return `import { describe, expect, it } from "vitest";
+	return `import { describe, expect, it${hasExamples ? ", vi" : ""} } from "vitest";
 ${authImport}import { createCacheStore } from "@gentlemans-stack/cache/cache-store";
 import { createMemoryCacheProvider } from "@gentlemans-stack/cache/memory-cache-provider";
-import { createMemoryRateLimitProvider } from "@gentlemans-stack/rate-limit/memory-rate-limit-provider";
+${storeImport}import { createMemoryRateLimitProvider } from "@gentlemans-stack/rate-limit/memory-rate-limit-provider";
 import { createRateLimiter } from "@gentlemans-stack/rate-limit/rate-limiter";
 ${importLine}
 
-const createApp = () =>
+${doubles}const createApp = (${hasExamples ? "domains = createDomains()" : ""}) =>
 	create${className}App({${authArg}
-		cache: createCacheStore(createMemoryCacheProvider()),${domainsArg}
-		getHealthData: undefined,
+		cache: createCacheStore(createMemoryCacheProvider()),${usesIam ? `\n\t\tcorsOrigins: ["http://localhost:4200"],` : ""}${domainsArg}
+		getHealthData: undefined,${idempotencyArg}
 		rateLimiter: createRateLimiter(createMemoryRateLimitProvider()),
 		serviceName: "${projectName}",
 		serviceVersion: "0.0.1",
 	});
-
+${send}
 describe("${projectName} HTTP service", () => {
 	it("serves service metadata from the health route", async () => {
 		const app = createApp();
@@ -514,17 +677,34 @@ describe("${projectName} HTTP service", () => {
 		});
 	});
 
-	it("serves an OpenAPI document without product endpoints", async () => {
+	it("serves an OpenAPI document ${hasExamples ? "with the example's endpoints" : "without product endpoints"}", async () => {
 		const app = createApp();
 		const response = await app.fetch(new Request("http://localhost/openapi.json"));
 		const spec = (await response.json()) as { paths?: Record<string, unknown> };
 
 		expect(response.status).toBe(200);
-		expect(spec.paths ?? {}).toEqual({});
+		${hasExamples ? `expect(Object.keys(spec.paths ?? {}).sort()).toEqual([${listPaths(examples)}]);` : "expect(spec.paths ?? {}).toEqual({});"}
 	});
-});
+${usesIam ? createCorsTest() : ""}${examples.map(createExampleTests).join("")}});
 `;
 };
+
+const createCorsTest = () => `
+	it("lets only the web app call with cookies", async () => {
+		const preflight = (origin: string) =>
+			createApp().fetch(
+				new Request("http://localhost/rpc/any", {
+					headers: { "access-control-request-method": "POST", origin },
+					method: "OPTIONS",
+				})
+			);
+		const allowed = await preflight("http://localhost:4200");
+
+		expect(allowed.headers.get("access-control-allow-origin")).toBe("http://localhost:4200");
+		expect(allowed.headers.get("access-control-allow-credentials")).toBe("true");
+		expect((await preflight("http://other.example")).headers.get("access-control-allow-origin")).toBeNull();
+	});
+`;
 
 const createVitestConfig = (projectName, uncovered) => `import { defineConfig } from "vitest/config";
 
@@ -550,12 +730,22 @@ export default defineConfig(() => ({
 }));
 `;
 
-const getContractWiring = (contracts) => {
+const getContractWiring = (contracts, hasExamples) => {
 	const imports = contracts
 		.map(({ contractName, packageName }) => `\`import { ${contractName} } from "${packageName}";\``)
 		.join(", ");
 	const fields = contracts.map(({ contractName, propertyName }) => `${propertyName}: ${contractName}`).join(", ");
-	return `The contracts are dependencies but not wired yet: add ${imports} and replace \`implement({})\` with \`implement({ ${fields} })\`. The router then needs a handler for every procedure, and the test that expects no product endpoints needs updating.`;
+	return `No handlers were written for ${contracts.map(({ propertyName }) => propertyName).join(", ")}: the generator writes them only when a contract and a domain of the same name both still carry \`Generated example\`. Add ${imports} and ${hasExamples ? `add \`${fields}\` to \`implement(...)\`` : `replace \`implement({})\` with \`implement({ ${fields} })\``}. The router then needs a handler for every procedure, and the OpenAPI test needs updating.`;
+};
+
+const getFirstStep = (contracts, examples) => {
+	const unwired = contracts.filter((contract) => !examples.some(({ fileName }) => fileName === contract.fileName));
+	if (unwired.length > 0) {
+		return `${getContractWiring(unwired, examples.length > 0)} Implement their procedures`;
+	}
+	return examples.length > 0
+		? "Replace the example's fields in its contract and domain, keeping `version`, then add the other procedures"
+		: "Generate a contract under `contracts/<name>-contracts`, add it with the generator's `--contracts` option, and implement its procedures";
 };
 
 const createReadme = ({
@@ -567,6 +757,7 @@ const createReadme = ({
 	contracts,
 	domains,
 	envPrefix,
+	examples,
 	projectName,
 	usesCloudRun,
 	usesAuthFirebase,
@@ -574,6 +765,10 @@ const createReadme = ({
 	usesMongoDb,
 	usesOtel,
 }) => {
+	const procedures =
+		examples.length > 0
+			? `\`create\`, \`get\` and \`update\` of ${examples.map(({ fileName }) => fileName).join(", ")}, for the caller's own records`
+			: "no product procedures yet";
 	const domainsNote =
 		domains.length > 0
 			? ` the ${domains.map(({ propertyName }) => propertyName).join(", ")} domain repositor${domains.length > 1 ? "ies" : "y"}, but`
@@ -581,21 +776,25 @@ const createReadme = ({
 
 	return `# ${scope}/${projectName}
 
-Generated Hono/oRPC service shell. It includes health, Scalar docs, OpenAPI, RPC, and REST transports, ${usesIam ? "an authenticate middleware backed by IAM's session endpoint (`createIamSessionAuthProvider`)," : "a `DevAuthProvider`-backed authenticate middleware,"} and${domainsNote} no product procedures yet.
+Generated Hono/oRPC service shell. It includes health, Scalar docs, OpenAPI, RPC, and REST transports, ${usesIam ? "an authenticate middleware backed by IAM's session endpoint (`createIamSessionAuthProvider`)," : "a `DevAuthProvider`-backed authenticate middleware,"} and${domainsNote} ${procedures}.
 
 ## API
 
 - \`create${className}App\`: builds the service app; \`load${className}Config\`: reads its config.
 - \`serviceOpenApiSchemas\`: schemas merged into the OpenAPI document.
 
-## Configuration
+${
+	usesMongoDb
+		? "## Edits and repeats\n\n`create` and `update` accept an `Idempotency-Key` header: a repeat gets the first answer, saved with the write in one\ntransaction, so MongoDB must be a replica set. Pass `context.dbSession` to every read and write of a handler. An `update`\nsends the `version` it read; an old one is refused with cause `version_outdated`.\n\n"
+		: ""
+}## Configuration
 
 Add these values to the repository root \`.env\`:
 
 ${usesMongoDb ? "- `MONGO_URI` — MongoDB connection URI, shared by every service.\n" : ""}- \`${envPrefix}_API_ADDRESS\` — externally advertised service address.
 - \`${envPrefix}_API_HOST\` — listener host; defaults to \`0.0.0.0\`.
 - \`${envPrefix}_API_PORT\` — listener port; defaults to \`33003\`.
-- \`LOG_LEVEL\` and \`NODE_ENV\` — shared logging/runtime configuration.
+${usesIam ? `- \`${envPrefix}_TRUSTED_ORIGINS\` — web origins allowed to call with cookies, comma separated; defaults to \`http://localhost:4200\`.\n` : ""}${usesMongoDb ? `- \`${envPrefix}_IDEMPOTENCY_TTL_MS\` — how long keys are kept; 30 days, and no less.\n` : ""}- \`LOG_LEVEL\` and \`NODE_ENV\` — shared logging/runtime configuration.
 ${
 	usesOtel
 		? "- `OTEL_EXPORTER_OTLP_ENDPOINT` (optional) — Collector URL, for example `http://localhost:4318`; `OTEL_SDK_DISABLED=true` turns telemetry off (see " +
@@ -605,8 +804,8 @@ ${
 }
 ## Complete the service
 
-1. ${contracts.length > 0 ? `${getContractWiring(contracts)} Implement their procedures` : "Generate a contract under `contracts/<name>-contracts`, add it with the generator's `--contracts` option, and implement its procedures"} in \`src/lib/create-app.ts\` and, if needed, generate a domain in \`domains/<name>-domain\`.
-2. Replace the empty router in \`src/lib/create-app.ts\` with the contract's typed handlers, using \`requireRole(...)\` from \`@gentlemans-stack/auth\` where a procedure needs authorization.
+1. ${getFirstStep(contracts, examples)} in \`src/lib/create-app.ts\` and, if needed, generate a domain in \`domains/<name>-domain\`.
+2. Type every handler from its contract in \`src/lib/create-app.ts\`, using \`requireRole(...)\` from \`@gentlemans-stack/auth\` where a procedure needs authorization.
 3. Register only this service's shared OpenAPI schemas in \`src/lib/openapi-schemas.ts\`.
 ${usesIam ? `4. Callers sign in at IAM and reach this service with the same session cookie or bearer token; point \`${envPrefix}_IAM_URL\` at it. A workspace-scoped procedure also needs \`createRequireIntent\` from \`@gentlemans-stack/auth-iam\` with a \`resolveRole\`${todoServiceNote}.` : "4. Swap `createDevAuthProvider()` for `createJwtAuthProvider(...)` in `src/lib/create-app.ts` once real authentication is needed."}
 
@@ -616,11 +815,15 @@ ${usesIam ? `4. Callers sign in at IAM and reach this service with the same sess
 - \`pnpm nx test ${projectName}\` — run service tests.
 - \`pnpm nx typecheck ${projectName}\` — type-check the service and dependencies.
 - \`pnpm nx build ${projectName}\` — create the deployable bundle.
-- \`pnpm nx prune ${projectName}\` — create the deployment manifest and workspace modules.
+${
+	usesMongoDb
+		? `- \`pnpm nx run ${projectName}:migrate\` — run the migrations in \`src/migrate.ts\` that the database has no record of, before you deploy a version that needs them; \`--dry-run\` only lists them. In the image, start Node with \`migrate.js\`. (\`pnpm nx migrate\` is Nx's own command.)\n`
+		: ""
+}- \`pnpm nx prune ${projectName}\` — create the deployment manifest and workspace modules.
 - \`pnpm nx docker:build ${projectName}\` — build the container image.${
 		usesCloudRun
 			? `
-- \`PROJECT_ID=<project> REGION=<region> REPOSITORY=<registry> pnpm nx deploy ${projectName}\` — build, push and deploy to Cloud Run with \`cloud-run.config.sh\` (add \`--dry-run\` to print the commands; see ${cloudRunDocs.readmePath}).`
+- \`PROJECT_ID=<project> REGION=<region> REPOSITORY=<registry> pnpm nx deploy ${projectName}\` — build, push and deploy to Cloud Run with \`cloud-run.config.sh\` (add \`--dry-run\` to print the commands; see ${cloudRunDocs.readmePath}). Cloud Run is optional: the image runs on any Docker host, which needs its own deploy settings.`
 			: ""
 	}${
 		usesAuthFirebase
@@ -634,6 +837,17 @@ ${usesIam ? `4. Callers sign in at IAM and reach this service with the same sess
 `;
 };
 
+/** `API_ADDRESS` has no default, so a copy of `.env.example` must hold it for the service to start. */
+const addEnvExample = (tree, { envPrefix, projectName }) => {
+	if (!tree.exists(".env.example")) {
+		return;
+	}
+	const current = tree.read(".env.example", "utf8");
+	if (!current.includes(`${envPrefix}_API_ADDRESS=`)) {
+		tree.write(".env.example", `${current.trimEnd()}\n\n# ${projectName}\n${envPrefix}_API_ADDRESS=http://localhost:33003\n`);
+	}
+};
+
 async function deployableServiceGenerator(tree, options) {
 	const projectName = names(options.name).fileName;
 	const { className, constantName } = names(projectName);
@@ -644,6 +858,7 @@ async function deployableServiceGenerator(tree, options) {
 	const envPrefix = options.envPrefix ?? constantName;
 	const contracts = resolveContracts(tree, options.contracts);
 	const domains = resolveDomains(tree, options.domains);
+	const examples = findExamples(tree, { contracts, domains });
 	const { usesCloudRun, usesGcp } = resolvePlatformOptions(options);
 	// auth-firebase is deleted by init-project for Better Auth projects, so a stack workspace wires it only when it is still
 	// there. Any other workspace takes it from npm.
@@ -674,6 +889,9 @@ async function deployableServiceGenerator(tree, options) {
 	});
 
 	const commands = getScriptCommands(tree, projectName);
+	// Built beside main.js: instrument.js is loaded with `--require` before any app code, and migrate.js is its own deploy step.
+	const extraEntries = [usesOtel && "instrument", usesMongoDb && "migrate"].filter(Boolean);
+	const extraEntryPoints = extraEntries.map((entry) => `${projectRoot}/src/${entry}.ts`);
 	const stackPackages = getStackPackages(usesMongoDb, usesAuthFirebase, usesIam, usesOtel);
 	const hasCloudRunScripts = tree.exists(CLOUD_RUN_SCRIPT);
 	const { cloudRunDocs, observabilityDocs, todoServiceNote } = getReadmeLinks(tree);
@@ -683,7 +901,10 @@ async function deployableServiceGenerator(tree, options) {
 		dependencies: getDependencies(tree, stackPackages, { contracts, domains, usesMongoDb, usesOtel }),
 		devDependencies: { ...packageJson.devDependencies, vitest: "catalog:" },
 		name: `${scope}/${projectName}`,
-		nx: { name: projectName, targets: getTargets(commands, projectName, projectRoot, usesCloudRun, usesOtel) },
+		nx: {
+			name: projectName,
+			targets: getTargets({ commands, extraEntryPoints, projectName, projectRoot, usesCloudRun, usesMongoDb, usesOtel }),
+		},
 	}));
 	updateJson(tree, `${projectRoot}/tsconfig.app.json`, (tsConfig) => ({
 		...tsConfig,
@@ -698,14 +919,23 @@ async function deployableServiceGenerator(tree, options) {
 	}));
 
 	tree.write(`${projectRoot}/src/lib/config/index.ts`, createConfig({ className, databaseName, envPrefix, usesIam, usesMongoDb }));
-	tree.write(`${projectRoot}/src/lib/create-app.ts`, createApp({ className, domains, usesIam, usesOtel }));
+	tree.write(`${projectRoot}/src/lib/create-app.ts`, createApp({ className, domains, examples, usesIam, usesMongoDb, usesOtel }));
 	tree.write(`${projectRoot}/src/lib/openapi-schemas.ts`, createOpenApiSchemas());
 	if (usesOtel) {
 		tree.write(`${projectRoot}/src/instrument.ts`, createInstrument(projectName));
 	}
+	if (usesMongoDb) {
+		tree.write(`${projectRoot}/src/migrate.ts`, createMigrate(projectName));
+	}
 	tree.write(`${projectRoot}/src/main.ts`, createMain({ className, domains, projectName, usesIam, usesMongoDb, usesOtel }));
-	tree.write(`${projectRoot}/__tests__/app.spec.ts`, createAppSpec({ className, domains, projectName, usesIam }));
-	tree.write(`${projectRoot}/vitest.config.mts`, createVitestConfig(projectName, usesOtel ? '"src/instrument.ts", ' : ""));
+	tree.write(
+		`${projectRoot}/__tests__/app.spec.ts`,
+		createAppSpec({ className, domains, examples, projectName, usesIam, usesMongoDb })
+	);
+	tree.write(
+		`${projectRoot}/vitest.config.mts`,
+		createVitestConfig(projectName, extraEntries.map((entry) => `"src/${entry}.ts", `).join(""))
+	);
 	writeJson(
 		tree,
 		`${projectRoot}/tsconfig.spec.json`,
@@ -757,7 +987,7 @@ async function deployableServiceGenerator(tree, options) {
 			"",
 			"COPY --from=dependencies --chown=node:node /app/node_modules ./node_modules",
 			"COPY --from=dependencies --chown=node:node /app/main.js ./main.js",
-			...(usesOtel ? ["COPY --from=dependencies --chown=node:node /app/instrument.js ./instrument.js"] : []),
+			...extraEntries.map((entry) => `COPY --from=dependencies --chown=node:node /app/${entry}.js ./${entry}.js`),
 			"COPY --from=dependencies --chown=node:node /app/package.json ./package.json",
 			"",
 			"USER node",
@@ -771,7 +1001,10 @@ async function deployableServiceGenerator(tree, options) {
 		["packages:", '  - "."', `  - "workspace_modules/${scope}/*"`, getBuildPolicy(tree)].join("\n")
 	);
 	if (usesCloudRun) {
-		tree.write(`${projectRoot}/cloud-run.config.sh`, createCloudRunConfig({ cloudRunDocs, envPrefix, usesMongoDb, usesOtel }));
+		tree.write(
+			`${projectRoot}/cloud-run.config.sh`,
+			createCloudRunConfig({ cloudRunDocs, envPrefix, usesIam, usesMongoDb, usesOtel })
+		);
 	}
 	tree.write(
 		`${projectRoot}/README.md`,
@@ -784,6 +1017,7 @@ async function deployableServiceGenerator(tree, options) {
 			contracts,
 			domains,
 			envPrefix,
+			examples,
 			projectName,
 			usesCloudRun,
 			usesAuthFirebase,
@@ -792,6 +1026,8 @@ async function deployableServiceGenerator(tree, options) {
 			usesOtel,
 		})
 	);
+
+	addEnvExample(tree, { envPrefix, projectName });
 
 	ensureCatalogFor(tree, `${projectRoot}/package.json`);
 	addRootDevDependencies(tree, [
@@ -804,6 +1040,7 @@ async function deployableServiceGenerator(tree, options) {
 	]);
 
 	await formatFiles(tree);
+	return formatWithBiome(tree);
 }
 
 module.exports = { deployableServiceGenerator };

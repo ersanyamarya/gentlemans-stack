@@ -13,8 +13,8 @@
 import { execFileSync, spawnSync } from "node:child_process";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { dirname, join, relative, resolve, sep } from "node:path";
-import { fileURLToPath } from "node:url";
 import { isHelpRequested, printHelp } from "../lib/help.mjs";
+import { projectRootOf } from "../lib/project.mjs";
 
 const HELP = {
 	description:
@@ -30,7 +30,7 @@ if (isHelpRequested(args)) {
 	process.exit(0);
 }
 
-const root = resolve(args.find((arg) => !arg.startsWith("-")) ?? join(dirname(fileURLToPath(import.meta.url)), "..", ".."));
+const root = resolve(args.find((arg) => !arg.startsWith("-")) ?? projectRootOf(import.meta.dirname));
 
 // Package READMEs live beside a package.json; apps under apps/ get the H1 check only.
 const SKIP_DIRS = new Set([

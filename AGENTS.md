@@ -107,6 +107,10 @@ New endpoint: model, then contract, then repository method, then handler, then t
 - **Skills are tested like code.** A new skill in `.claude/skills` needs a trigger case in `.claude/evals/triggers/<skill>`, and
   `docs-lint` fails without one or when a skill, `AGENTS.md` or `CLAUDE.md` names a repo path that is gone. After you change a
   skill, ask before you run `pnpm eval:skills --tag <skill>`: it makes real model calls ([.claude/evals/README.md](.claude/evals/README.md)).
+- **The public skill** (`skills/gentlemans-stack/SKILL.md`) is what a user's agent reads about the stack; it is one file, because the
+  homepage prompt gives its address. Update it when a generator, an `init-project` flag or a docs page it names changes
+  (`scripts/checks/public-skill.test.mjs` catches removals). The eval plugin loads it through `.claude/public-skills`, not as a
+  repo skill.
 - **Pull requests** fill `.github/pull_request_template.md`: why, where to look, what was and was not checked, and the output of
   `pnpm review:focus`. Explain every line it lists under a loosened check.
 - **Set up every new git worktree before it runs the app or the e2e tests**, however it was made (`git worktree add` or a

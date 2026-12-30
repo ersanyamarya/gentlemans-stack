@@ -15,6 +15,9 @@ import { workspacePackages } from "../lib/workspace.mjs";
 
 const VERSION_FIELD = /"version":\s*"/u;
 const PUBSPEC_LINE = /^version:.*$/mu;
+// The stack's public skill downloads a release tag. A project made from the stack has no such file.
+const SKILL = "skills/gentlemans-stack/SKILL.md";
+const SKILL_TAG = /(?<before>gentlemans-stack#v)\d+\.\d+\.\d+/gu;
 const PACKAGE_VERSION = /(?<before>"version":\s*")[^"]*(?<after>")/u;
 
 const ROOT = findProjectRoot();
@@ -106,6 +109,9 @@ const edits = [
 		const from = readFileSync(file, "utf8");
 		return { file, to: from.replace(PACKAGE_VERSION, `$1${newName}$2`) };
 	}),
+	...[join(ROOT, SKILL)]
+		.filter((file) => existsSync(file))
+		.map((file) => ({ file, to: readFileSync(file, "utf8").replace(SKILL_TAG, `$<before>${newName}`) })),
 ];
 
 console.log(`\n  ${current.name}+${current.build}  ->  ${newName}+${newBuild}   (${level})\n`);

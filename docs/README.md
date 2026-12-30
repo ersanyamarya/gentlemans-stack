@@ -7,12 +7,17 @@ this way, and Project.
 | --- | --- |
 | What rules and recipes must code follow? | [../AGENTS.md](../AGENTS.md) (Claude Code reads it through [../CLAUDE.md](../CLAUDE.md)) |
 | What is this and what do I get? | [overview.md](overview.md) |
+| Which product do I make? | [choosing-a-product.md](choosing-a-product.md) |
+| How do I use the packages in a project of my own, and show a badge? | [using-the-packages.md](using-the-packages.md) |
+| How do I take a later release? | [upgrading.md](upgrading.md) |
 | How is the code split, and what does each part do? | [architecture.md](architecture.md), which links one page per part |
 | Which way may imports point? | [layers.md](layers.md) |
 | What runs before my handler? | [request-lifecycle.md](request-lifecycle.md) |
 | How do sign-in, sessions and workspace roles work? | [identity.md](identity.md) |
 | What error does the client see? | [errors.md](errors.md) |
 | Where do traces and logs go? | [observability.md](observability.md) |
+| How do I back up and restore the database? | [backups.md](backups.md) |
+| How do I keep other services out of the sign-in database? | [database-users.md](database-users.md) |
 | How are colours and fonts shared? | [tokens.md](tokens.md); the values are in the generated [design-tokens.md](design-tokens.md) |
 | How do I build a form? | [forms.md](forms.md) |
 | Where does cloud-specific code go? | [platforms.md](platforms.md) |

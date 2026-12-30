@@ -1,6 +1,6 @@
 {
   "name": "@gentlemans-stack/scripts",
-  "version": "1.4.0",
+  "version": "1.5.0",
   "private": false,
   "description": "The Docker, Flutter, release and check scripts and the agent skills of gentlemans-stack projects, behind one command",
   "exports": {
@@ -24,6 +24,11 @@
         ".claude/skills/**/*",
         "scripts/agent-hooks/flutter-stop.mjs",
         "scripts/checks/check-built-links.mjs",
+        "scripts/checks/check-bundle-size.mjs",
+        "scripts/checks/check-iam-boundary.mjs",
+        "scripts/checks/check-mutations.mjs",
+        "scripts/checks/docs-lint.mjs",
+        "scripts/checks/review-focus.mjs",
         "scripts/checks/serve-static.mjs",
         "scripts/docker/build-docker-image.mjs",
         "scripts/docker/run-docker-image.mjs",
@@ -42,17 +47,25 @@
         "scripts/flutter/rename-app.mjs",
         "scripts/flutter/run-all.mjs",
         "scripts/flutter/sync-api-schema.mjs",
+        "scripts/infra/worktree-env.mjs",
         "scripts/lib/built-links.mjs",
+        "scripts/lib/bundle-size.mjs",
         "scripts/lib/help.mjs",
+        "scripts/lib/mutation.mjs",
         "scripts/lib/project.mjs",
+        "scripts/lib/review-focus.mjs",
+        "scripts/lib/worktree-env.mjs",
         "scripts/lib/workspace.mjs",
         "scripts/observability/decode-stack.mjs",
         "scripts/observability/keep-source-maps.mjs",
         "scripts/release/bump-version.mjs",
+        "scripts/project/lib/copied-files.mjs",
+        "scripts/project/lib/update.mjs",
         "scripts/project/sync-skills.mjs",
+        "scripts/project/update-from-stack.mjs",
         "ui-libs/design-tokens/scripts/generate.mjs",
         "!**/__pycache__/**",
-        "!.claude/skills/setup-project/**"
+        "!.claude/skills/script-writer/**"
       ],
       "from": "../.."
     }

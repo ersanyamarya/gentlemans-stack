@@ -12,6 +12,9 @@ export const docs = defineDocs({
 	docs: {
 		files: [
 			"overview.md",
+			"choosing-a-product.md",
+			"using-the-packages.md",
+			"upgrading.md",
 			"architecture.md",
 			"layers.md",
 			"request-lifecycle.md",

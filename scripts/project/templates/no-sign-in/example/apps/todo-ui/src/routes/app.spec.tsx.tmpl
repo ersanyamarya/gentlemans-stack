@@ -1,0 +1,70 @@
+import { createLocalizedRouter } from "@gentlemans-stack/design-system";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { createMemoryHistory, RouterProvider } from "@tanstack/react-router";
+import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { deLocalizeUrl, localizeUrl, overwriteGetLocale } from "../paraglide/runtime.js";
+import { routeTree } from "../routeTree.gen";
+
+vi.mock("../lib/orpc", () => ({
+	orpc: {
+		complete: { mutationOptions: () => ({}) },
+		create: { mutationOptions: () => ({}) },
+		delete: { mutationOptions: () => ({}) },
+		list: { key: () => ["todo"], queryOptions: () => ({ queryFn: async () => [], queryKey: ["todo"] }) },
+	},
+}));
+
+// jsdom has no matchMedia; the theme provider and the sidebar's mobile hook both read it.
+Object.defineProperty(window, "matchMedia", {
+	value: (query: string) => ({
+		addEventListener: () => undefined,
+		addListener: () => undefined,
+		matches: false,
+		media: query,
+		removeEventListener: () => undefined,
+		removeListener: () => undefined,
+	}),
+});
+
+const renderAt = async (path: string) => {
+	const router = createLocalizedRouter({
+		context: { queryClient: new QueryClient() },
+		deLocalizeUrl,
+		history: createMemoryHistory({ initialEntries: [path] }),
+		localizeUrl,
+		routeTree,
+	});
+	await router.load();
+	render(
+		<QueryClientProvider client={new QueryClient()}>
+			<RouterProvider router={router} />
+		</QueryClientProvider>
+	);
+	return router;
+};
+
+describe("the app", () => {
+	afterEach(() => {
+		cleanup();
+		overwriteGetLocale(() => "en");
+	});
+
+	it("shows the landing page with a way to the dashboard", async () => {
+		await renderAt("/");
+		expect(screen.getByRole("link", { name: "Go to the dashboard" }).getAttribute("href")).toBe("/dashboard");
+	});
+
+	it("redirects /dashboard to the todo list, with its menu entry", async () => {
+		const router = await renderAt("/dashboard");
+		await waitFor(() => expect(router.state.location.pathname).toBe("/dashboard/todos"));
+		expect(screen.getByRole("link", { name: "Todos" })).toBeTruthy();
+		expect(screen.getByPlaceholderText("What needs doing?")).toBeTruthy();
+	});
+
+	it("speaks German under /de", async () => {
+		overwriteGetLocale(() => "de");
+		await renderAt("/de/dashboard");
+		expect(await screen.findByRole("link", { name: "Aufgaben" })).toBeTruthy();
+	});
+});

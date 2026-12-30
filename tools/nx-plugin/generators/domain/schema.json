@@ -14,7 +14,7 @@
       "type": "string"
     },
     "collection": {
-      "description": "MongoDB collection name. Defaults to <name>s.",
+      "description": "MongoDB collection name. Defaults to the plural of <name>.",
       "type": "string"
     }
   },

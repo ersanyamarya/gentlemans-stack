@@ -3,14 +3,19 @@
 /**
  * Turn a fresh download of the stack into your own project.
  *
- * Keeps one sign-in method, Better Auth or Firebase, and removes the other (scripts/project/lib/identity.mjs). The copy publishes nothing to npm, so it loses the release workflow and tag check (scripts/project/lib/publishing.mjs). Renames the scope, slug, display name, bundle id and repo URLs, renames the two example apps (or drops them), installs,
- * formats and runs `git init`. It prompts for anything not given as a flag. For standalone projects only: renaming the scope ends
- * `sync-from-stack` updates.
+ * The shared packages are installed from npm at the stack's version, under their own names (scripts/project/lib/packages.mjs).
+ * Makes the web product, which signs in with Better Auth; the app product is not ready yet. The other sign-in method is removed
+ * (scripts/project/lib/identity.mjs; `--identity firebase` keeps it for the stack's own checks). A web product gets its own
+ * README, rules and docs from scripts/project/templates/ (`--workspace-name` renames workspaces, scripts/project/lib/workspace-name.mjs;
+ * `--no-sign-in` leaves out sign-in and workspaces, scripts/project/lib/sign-in.mjs), and records the run in gentlemans-stack.config.json. The copy publishes nothing to npm, so it loses the release workflow and tag check (scripts/project/lib/publishing.mjs). Renames the scope, slug, display name, bundle id and repo URLs, renames the two example apps (or drops them), installs,
+ * formats and runs `git init`. It prompts for anything not given as a flag; `--files-only` only writes the files, the same
+ * ones for the same version and answers. `stack-scripts update` brings the finished project later
+ * releases.
  *
  * Run it once, right after the download:
  * `npx tiged ersanyamarya/gentlemans-stack my-app && node my-app/scripts/project/init-project.mjs`
  *
- * Used by: you, once, and the `setup-project` skill.
+ * Used by: you, once.
  */
 import { execFileSync, spawnSync } from "node:child_process";
 import { existsSync, lstatSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
@@ -18,24 +23,38 @@ import { basename, dirname, join, resolve } from "node:path";
 import { createInterface } from "node:readline/promises";
 import { fileURLToPath } from "node:url";
 import { isHelpRequested, printHelp } from "../lib/help.mjs";
-import { applyIdentity, DEFAULT_IDENTITY, IDENTITIES, identityPlan } from "./lib/identity.mjs";
-import { RELEASE_DEPENDENCIES, removeReleaseFlow, stopPublishing } from "./lib/publishing.mjs";
+import { docsPlan, linkDocsToSite, readTemplates, writeTemplates } from "./lib/docs.mjs";
+import { examplePlan } from "./lib/example.mjs";
+import { DEFAULT_IDENTITY, IDENTITIES, identityPlan } from "./lib/identity.mjs";
+import { installFromNpm, missingFromRegistry, publishedPackages, relinkDocs } from "./lib/packages.mjs";
+import { applyPlan, mergePlans } from "./lib/plan.mjs";
+import { productPlan } from "./lib/product.mjs";
+import { RELEASE_DEPENDENCIES, removeReleaseFlow } from "./lib/publishing.mjs";
+import { applyScripts, REMOVED_PATHS } from "./lib/scripts.mjs";
+import { apiTemplates, signInPlan, toApiService } from "./lib/sign-in.mjs";
+import { isStackFile, STACK_FILES } from "./lib/stack-files.mjs";
 import { dropUnusedDependencies } from "./lib/unused-dependencies.mjs";
+import { renameWorkspaces, WORKSPACE_NAMES } from "./lib/workspace-name.mjs";
 
 const HELP = {
-	description:
-		"Turn a fresh download of the stack into your own project. Prompts for anything not given as a flag. Standalone projects only: renaming the scope ends sync-from-stack updates.",
+	description: "Turn a fresh download of the stack into your own project. Prompts for anything not given as a flag.",
 	options: [
 		{ description: "Show this help message.", flag: "--help, -h" },
-		{ description: "Sign-in: better-auth (default) or firebase. The other one is removed.", flag: "--identity <i>" },
+		{ description: "What to make: web (default). app is coming.", flag: "--product <p>" },
 		{ description: "kebab-case project slug (default: the folder name).", flag: "--slug <s>" },
 		{ description: "npm scope without @ (default: the slug).", flag: "--scope <s>" },
 		{ description: "Display name (default: Title Case of the slug).", flag: "--name <n>" },
 		{ description: "Reverse-domain bundle id prefix, e.g. com.acme.", flag: "--org-id <id>" },
 		{ description: "GitHub owner/name, or 'none' to keep the stack's URLs.", flag: "--repo <o/n>" },
-		{ description: "Delete the todo example projects instead of renaming the apps.", flag: "--drop-example" },
-		{ description: "Leave the Flutter app unrenamed (no mobile-app-rename).", flag: "--skip-mobile" },
+		{ description: "What the product calls workspaces: workspace (default), team or space.", flag: "--workspace-name <w>" },
+		{ description: "No sign-in and no workspaces: the web app and one service of its own.", flag: "--no-sign-in" },
+		{ description: "Delete the todo example. The web app stays, with an empty first page.", flag: "--drop-example" },
 		{ description: "No pnpm install, pnpm fix or mobile rename; text and folder rename only.", flag: "--skip-install" },
+		{
+			description:
+				"Only write the files, the same for the same version and answers: needs --slug, implies --yes, --skip-install and --keep-git.",
+			flag: "--files-only",
+		},
 		{ description: "Also run pnpm typecheck at the end.", flag: "--verify" },
 		{ description: "Delete an existing .git even when its origin is not the stack's, then git init.", flag: "--reset-git" },
 		{ description: "Keep an existing .git as it is.", flag: "--keep-git" },
@@ -44,7 +63,7 @@ const HELP = {
 		{ description: "Project root (default: the folder this script lives in).", flag: "--root <dir>" },
 	],
 	usage:
-		"node scripts/project/init-project.mjs [--slug <s>] [--scope <s>] [--name <n>] [--org-id <id>] [--repo <o/n>] [--identity <i>] [--yes]",
+		"node scripts/project/init-project.mjs [--slug <s>] [--scope <s>] [--name <n>] [--org-id <id>] [--repo <o/n>] [--product <web|app>] [--workspace-name <workspace|team|space>] [--no-sign-in] [--yes]",
 };
 
 const args = process.argv.slice(2);
@@ -65,9 +84,12 @@ const has = (option) => args.includes(option);
 const root = resolve(flag("--root") ?? join(dirname(fileURLToPath(import.meta.url)), "..", ".."));
 const dryRun = has("--dry-run");
 const dropExample = has("--drop-example");
-const skipInstall = has("--skip-install");
-const skipMobile = has("--skip-mobile") || skipInstall;
+// Writes the files and nothing else, so two runs of a version with the same answers can be compared file by file.
+const filesOnly = has("--files-only");
+const skipInstall = filesOnly || has("--skip-install");
+const yes = filesOnly || has("--yes");
 
+const PRODUCTS = ["web", "app"];
 const KEBAB = /^[a-z][a-z0-9-]*$/u;
 const ORG_ID = /^[a-z][a-z0-9]*(?:\.[a-z][a-z0-9]*)+$/u;
 const REPO = /^[\w.-]+\/[\w.-]+$/u;
@@ -90,7 +112,7 @@ const EXAMPLE_README_LINES = [
 	"pnpm nx serve todo-service",
 	"pnpm nx dev todo-ui",
 	"pnpm nx run todo-ui:",
-	"node scripts/checks/check-bundle-size.mjs todo-ui",
+	"pnpm exec stack-scripts check-bundle-size todo-ui",
 	"services/todo-service ",
 	"apps/todo-ui ",
 	"apps/todo-mobile ",
@@ -105,10 +127,9 @@ const BACKLOG_SITE_LINK = / See \[apps\/docs\][^\n]*?\)\.?/u;
 const TEMPLATE_SITE_SENTENCE = / Front matter belongs only on a page listed in `apps\/docs\/site-pages\.json`\./u;
 const NON_WORD = /[^A-Za-z0-9]+(?<letter>.)?/gu;
 const MAX_BUFFER = 268_435_456;
-// Never rewritten: this script (its rule table holds the old names) and the skill that wraps it.
+// Never rewritten: this script, whose rule table holds the old names, and its lists.
 const SKIP_FILES = [
-	/^scripts\/project\/(?:init-project|lib\/identity)\.mjs$/u,
-	/^\.claude\/skills\/setup-project\//u,
+	/^scripts\/project\/(?:init-project|lib\/example|lib\/identity|lib\/product|lib\/scripts)\.mjs$/u,
 	/^\.trail\/cache\//u,
 ];
 const SKIP_DIRS = new Set([".git", ".nx", "node_modules", "dist", ".dart_tool", "coverage", "out-tsc", "test-results"]);
@@ -128,7 +149,7 @@ if (!oldScope) {
 }
 
 // Answers: flag first, then a prompt (TTY), then the default (--yes). Anything else is an error.
-const interactive = process.stdin.isTTY && !has("--yes");
+const interactive = process.stdin.isTTY && !yes;
 const rl = interactive ? createInterface({ input: process.stdin, output: process.stdout }) : undefined;
 const answer = async (option, question, fallback) => {
 	const given = flag(option);
@@ -139,12 +160,24 @@ const answer = async (option, question, fallback) => {
 		const typed = (await rl.question(`${question}${fallback ? ` [${fallback}]` : ""}: `)).trim();
 		return typed || fallback;
 	}
-	if (has("--yes") && fallback !== undefined) {
+	// A preview writes nothing, so it takes the defaults and the plan shows them.
+	if ((yes || dryRun) && fallback !== undefined) {
 		return fallback;
 	}
 	return fail(`${option} is required when there is no terminal to ask in (or pass --yes for defaults).`);
 };
 
+const product = await answer("--product", `Product (${PRODUCTS.join(" or ")})`, "web");
+if (!PRODUCTS.includes(product)) {
+	fail(`--product must be ${PRODUCTS.join(" or ")}, got "${product}".`);
+}
+if (product === "app") {
+	fail("The app product is coming. Use --product web.");
+}
+// The one default that comes from outside the answers.
+if (filesOnly && flag("--slug") === undefined) {
+	fail("--files-only needs --slug: the folder name must not change what is written.");
+}
 const slug = await answer(
 	"--slug",
 	"Project slug (kebab-case)",
@@ -166,7 +199,19 @@ const name = await answer(
 );
 const orgId = await answer("--org-id", "Bundle id prefix", `com.${slug.replaceAll("-", "")}`);
 const repo = await answer("--repo", "GitHub owner/name ('none' to skip)", "none");
-const identity = await answer("--identity", `Sign-in (${IDENTITIES.join(" or ")})`, DEFAULT_IDENTITY);
+// The product decides the sign-in. The flag is for the stack's checks of the other method, so it is never asked.
+const identity = flag("--identity") ?? DEFAULT_IDENTITY;
+// Optional, as is the next: a run without a terminal keeps the default.
+const signIn = !(
+	has("--no-sign-in") ||
+	(rl && (await rl.question("Sign-in and workspaces (yes or no) [yes]: ")).trim().toLowerCase().startsWith("n"))
+);
+const workspaceName =
+	flag("--workspace-name") ??
+	(rl && signIn
+		? (await rl.question(`What are workspaces called (${WORKSPACE_NAMES.join(", ")}) [${WORKSPACE_NAMES[0]}]: `)).trim() ||
+			WORKSPACE_NAMES[0]
+		: WORKSPACE_NAMES[0]);
 rl?.close();
 
 if (!KEBAB.test(scope)) {
@@ -180,6 +225,19 @@ if (repo !== "none" && !REPO.test(repo)) {
 }
 if (!IDENTITIES.includes(identity)) {
 	fail(`--identity must be ${IDENTITIES.join(" or ")}, got "${identity}".`);
+}
+if (!WORKSPACE_NAMES.includes(workspaceName)) {
+	fail(`--workspace-name must be ${WORKSPACE_NAMES.join(", ")}, got "${workspaceName}".`);
+}
+// The other sign-in's app is Flutter, which this does not rename.
+if (workspaceName !== WORKSPACE_NAMES[0] && identity !== DEFAULT_IDENTITY) {
+	fail(`--workspace-name needs ${DEFAULT_IDENTITY} sign-in.`);
+}
+if (!signIn && identity !== DEFAULT_IDENTITY) {
+	fail("--no-sign-in goes with no --identity.");
+}
+if (!signIn && flag("--workspace-name") !== undefined) {
+	fail("--no-sign-in leaves out workspaces, so --workspace-name has nothing to name.");
 }
 if (scope === oldScope && !dropExample) {
 	fail(`The scope is already "${scope}"; nothing to rename.`);
@@ -220,24 +278,43 @@ const isRegularFile = (path) => existsSync(join(root, path)) && lstatSync(join(r
 const eligible = () => listFiles().filter((file) => !SKIP_FILES.some((re) => re.test(file)) && isRegularFile(file));
 
 // Checked before anything is written, the git history included.
-const plan = identityPlan(identity);
+// The web product with its own sign-in also leaves out Flutter. The other sign-in's web app is the Flutter app, so it stays there.
+const webProduct = identity === DEFAULT_IDENTITY;
+// Read here: the templates go with `scripts/`, and the list of website pages with `apps/docs`.
+const templates = webProduct ? readTemplates(root) : [];
+const sitePages = webProduct ? JSON.parse(readFileSync(join(root, "apps/docs/site-pages.json"), "utf8")) : [];
+// Without the example and without sign-in, the one service is written from templates.
+const apiService = !signIn && dropExample ? apiTemplates(root) : undefined;
+let plan;
 try {
-	applyIdentity({ plan, root, write: false });
+	// Without sign-in, its list takes the example's place: most of what that one edits is gone or replaced.
+	const examplePlans = dropExample ? [examplePlan] : [];
+	plan = mergePlans(
+		identityPlan(identity),
+		...(webProduct ? [productPlan, docsPlan(root), ...(signIn ? examplePlans : [signInPlan({ dropExample, root })])] : [])
+	);
+	applyPlan({ plan, root, write: false });
+	applyScripts({ removed: plan.paths, root, write: false });
 } catch (error) {
 	fail(error.message);
 }
 // Tests and checks of the stack itself, which a project made from it cannot pass.
-const STACK_FILES = [".github/workflows/identity.yml", "scripts/checks/check-identity.mjs", "scripts/project/identity.test.mjs"];
+/** What the stack's README and rules say about the public skill, for the project that keeps those two files. */
+const README_SKILL = /^With a coding agent, install the stack's skill[\s\S]*?^To work on the stack itself:\n\n/mu;
+const AGENTS_SKILL = /^- \*\*The public skill\*\*.*\n(?: {2}.*\n)*/mu;
+/** Only the eval plugin of the stack loads the public skill, so a new project's plugin names no folder for it. */
+const PLUGIN_SKILLS = /^\s*"skills": \["\.\/public-skills"\],\n/mu;
+// A file the plan writes anew is in `paths` too, and is still rewritten like any other.
 const isRemovedForIdentity = (file) =>
-	STACK_FILES.includes(file) || plan.paths.some((path) => file === path || file.startsWith(`${path}/`));
+	isStackFile(file) || (!(file in plan.files) && plan.paths.some((path) => file === path || file.startsWith(`${path}/`)));
 
 const DOCS_DIR = "apps/docs";
 // The link checks stay: `tools/stack-scripts` publishes them, and the docs-site generator runs them.
 const DOCS_FILES = [".github/workflows/docs.yml"];
 
-const hasMobile = existsSync(join(root, "apps/todo-mobile"));
+const hasMobile = existsSync(join(root, "apps/todo-mobile")) && !plan.paths.includes("apps/todo-mobile");
 const hasWeb = existsSync(join(root, "apps/todo-ui")) && !plan.paths.includes("apps/todo-ui");
-const renameMobile = hasMobile && !dropExample && !skipMobile;
+const renameMobile = hasMobile && !dropExample && !skipInstall;
 const webName = `${slug}-web-app`;
 const mobileName = `${slug}-mobile`;
 
@@ -256,6 +333,12 @@ const detectRepo = () => {
 };
 const oldRepo = detectRepo();
 const rules = new Map();
+// Read now, while they still carry the publish tag. Their names stay as they are: the project installs them from npm.
+const published = publishedPackages(root).filter(({ dir }) => !plan.paths.includes(dir));
+const publishedNames = new Set(published.map((pkg) => pkg.name));
+for (const packageName of publishedNames) {
+	rules.set(packageName, packageName);
+}
 if (oldRepo) {
 	rules.set(oldRepo, repo === "none" ? oldRepo : repo);
 	// CODEOWNERS names the owner on its own.
@@ -279,7 +362,7 @@ rules.set(`${oldScope}.sanyamarya.com`, `${slug}.example.com`);
 rules.set("GentlemansStack", pascal);
 rules.set("Gentleman's Stack", name);
 rules.set("Gentleman's stack", name);
-if (hasWeb && !dropExample) {
+if (hasWeb) {
 	rules.set("todo-ui", webName);
 }
 if (renameMobile) {
@@ -290,11 +373,17 @@ const escapeRegex = (text) => text.replace(REGEX_CHARS, "\\$&");
 const pattern = new RegExp(
 	[...rules.keys()]
 		.sort((a, b) => b.length - a.length)
-		.map(escapeRegex)
+		// A published name is kept only where it ends, so `email` does not also keep `email-templates`.
+		.map((key) => (publishedNames.has(key) ? `${escapeRegex(key)}(?![a-z0-9-])` : escapeRegex(key)))
 		.join("|"),
 	"gu"
 );
 const counts = new Map();
+// What the leftover report does not count as an old name.
+const publishedImport = new RegExp(
+	[...publishedNames].map((packageName) => `${escapeRegex(packageName)}(?![a-z0-9-])`).join("|") || "(?!)",
+	"gu"
+);
 // The generator specs build their own example projects, under more spellings than the rules cover.
 const GENERATOR_SPEC = /^tools\/nx-plugin\/.*\.spec\.js$/u;
 const APP_NAMES = new Set(["todo-ui", "todo-mobile"]);
@@ -309,7 +398,7 @@ const rewrite = (text, file = "") =>
 
 // Folder and file names that still carry an old name, renamed bottom-up so a parent never moves before its children.
 const pathRules = [[oldScope, slug]];
-if (hasWeb && !dropExample) {
+if (hasWeb) {
 	pathRules.push(["todo-ui", webName]);
 }
 const renamePaths = (dir, done) => {
@@ -336,7 +425,8 @@ const exampleDirs = dropExample
 	? ["models", "contracts", "domains", "services", "apps"].flatMap((layer) =>
 			existsSync(join(root, layer))
 				? readdirSync(join(root, layer), { withFileTypes: true })
-						.filter((entry) => entry.isDirectory() && entry.name.startsWith("todo-"))
+						// The React app stays; lib/example.mjs takes the todo parts out of it.
+						.filter((entry) => entry.isDirectory() && entry.name.startsWith("todo-") && !(hasWeb && entry.name === "todo-ui"))
 						.map((entry) => `${layer}/${entry.name}`)
 				: []
 		)
@@ -363,7 +453,7 @@ const scan = () => {
 			changed.push({ after, file });
 		}
 		const lines = after.split("\n");
-		const stale = lines.findIndex((line) => LEFTOVER.test(line));
+		const stale = lines.findIndex((line) => LEFTOVER.test(line.replace(publishedImport, "")));
 		if (stale !== -1) {
 			leftovers.push(`${file}:${stale + 1}  ${lines[stale].trim().slice(0, 100)}`);
 		}
@@ -381,7 +471,7 @@ const scan = () => {
 
 // ---- git: start fresh. A clone of the stack (origin is the stack's repo) loses its history; anything else is kept.
 const gitMode = () => {
-	if (has("--keep-git")) {
+	if (filesOnly || has("--keep-git")) {
 		return "keep";
 	}
 	if (!existsSync(join(root, ".git"))) {
@@ -509,39 +599,63 @@ const removeDocsSite = () => {
 // ---- docs that describe the todo example, so docs-lint passes after --drop-example.
 const removeExampleDocs = () => {
 	// A Firebase project's CI runs the Flutter app's browser test, and the app goes with the example.
-	// Without the todo web app there is nothing to run end to end or to hold to a bundle budget.
-	editText(".github/workflows/ci.yml", (text) =>
-		text
-			.replace("e2e-web-project: todo-mobile", 'e2e-web-project: ""')
-			.replace(VERIFY_WITHOUT_INPUTS, '$<uses>    with:\n      e2e-project: ""\n')
-			.replace(BUDGETS_JOB, "")
-	);
+	if (!hasWeb) {
+		editText(".github/workflows/ci.yml", (text) =>
+			text
+				.replace("e2e-web-project: todo-mobile", 'e2e-web-project: ""')
+				.replace(VERIFY_WITHOUT_INPUTS, '$<uses>    with:\n      e2e-project: ""\n')
+				.replace(BUDGETS_JOB, "")
+		);
+	}
 	editText(".github/workflows/deploy-cloud-run.yml", (text) => text.replace("default: todo-service", "default: iam-service"));
-	editText("README.md", (text) =>
-		dropLines(text, (line) => EXAMPLE_README_LINES.some((start) => line.startsWith(start)))
+	// The rest is the Firebase project's: a web product's own pages are written from templates, and these are gone by now.
+	editText("README.md", (readme) =>
+		dropLines(readme, (line) => EXAMPLE_README_LINES.some((start) => line.startsWith(start)))
 			.replace(EXAMPLE_INTRO, "")
-			.replace("Open `http://localhost:4200`, sign up, and create a workspace and a todo. ", "")
-			.replace(EXAMPLE_E2E_PASSWORD, "")
 			.replace(EXAMPLE_PROVIDER, "")
 			.replace(EXAMPLE_LAYOUT, ": ")
-			.replace("; todo-ui signs in against it", "")
 			.replace("the Todo chain instead", "the workspace chain instead")
+			.replace("Open `http://localhost:4200`, sign up, and create a workspace and a todo. ", "")
+			.replace(EXAMPLE_E2E_PASSWORD, "")
+			.replace("; todo-ui signs in against it", "")
 			.replace("A click in todo-ui", "A click in a web app")
 			.replace("for todo-ui,", "for a web app,")
 	);
-	editText("docs/backlog.md", (text) => dropSection(text, "## todo-mobile follow-ups").replace(EXAMPLE_LINK, "$<app>"));
+	// A link into a folder that is gone becomes its name.
+	editText("docs/backlog.md", (backlog) =>
+		dropSection(backlog, "## todo-mobile follow-ups").replace(EXAMPLE_LINK, (link, folder) =>
+			existsSync(join(root, folder)) ? link : folder
+		)
+	);
 };
+
+const workspaceRename = (files, write) =>
+	renameWorkspaces({ dropExample, files, keep: [name, orgId, repo, scope, slug], name: workspaceName, root, write });
 
 const step = (message) => console.log(`\n==> ${message}`);
 const warnings = [];
-if (skipMobile && hasMobile && !dropExample) {
+if (skipInstall && hasMobile && !dropExample) {
 	warnings.push(
-		`apps/todo-mobile keeps its name and bundle id. Later: pnpm nx g @${scope}/nx-plugin:mobile-app-rename todo-mobile --newName=${mobileName} --orgId=${orgId}`
+		`apps/todo-mobile keeps its name and bundle id. Later: pnpm nx g @${oldScope}/nx-plugin:mobile-app-rename todo-mobile --newName=${mobileName} --orgId=${orgId}`
 	);
 }
 
 if (dryRun) {
 	const { changed, docsRefs, exampleRefs, leftovers } = scan();
+	// On the files as they are now: the names before the rename, without what the run deletes.
+	const workspaces = workspaceRename(
+		eligible().filter(
+			(file) =>
+				!(
+					file.startsWith(`${DOCS_DIR}/`) ||
+					isRemovedForIdentity(file) ||
+					[...exampleDirs, ...REMOVED_PATHS, ...published.map((pkg) => pkg.dir)].some(
+						(path) => file === path || file.startsWith(`${path}/`)
+					)
+				)
+		),
+		false
+	);
 	console.log(
 		JSON.stringify(
 			{
@@ -550,11 +664,15 @@ if (dryRun) {
 				dryRun: true,
 				exampleRefs: { count: exampleRefs.length, sample: exampleRefs.slice(0, 10) },
 				git: gitMode(),
+				fromNpm: [...publishedNames],
 				identity: { name: identity, remove: plan.paths },
+				signIn,
 				leftovers: { count: leftovers.length, sample: leftovers.slice(0, 10) },
 				replacements: Object.fromEntries([...counts].sort((a, b) => b[1] - a[1])),
 				rules: Object.fromEntries(rules),
+				scripts: { remove: REMOVED_PATHS },
 				warnings,
+				workspaceName: { name: workspaceName, ...workspaces },
 			},
 			null,
 			2
@@ -563,6 +681,12 @@ if (dryRun) {
 	process.exit(0);
 }
 
+const { version } = rootPackage;
+// Before anything is written: a project that cannot install is worse than none.
+const missing = skipInstall ? [] : missingFromRegistry(published, version);
+if (missing.length > 0) {
+	fail(`The npm registry has no ${version} of ${missing.join(", ")}. Use a released version of the stack. Nothing was changed.`);
+}
 const git = gitMode();
 if (git === "reset") {
 	step("Removing the existing .git and starting fresh");
@@ -571,7 +695,7 @@ if (git === "reset") {
 if (git === "init" || git === "reset") {
 	step("git init");
 	run("git", ["init", "-q"]);
-} else if (existsSync(join(root, ".git"))) {
+} else if (!filesOnly && existsSync(join(root, ".git"))) {
 	warnings.push("Kept the existing .git. Pass --reset-git to delete it and start fresh.");
 }
 // Also when the example app keeps the stack's bundle ID: new apps get the user's.
@@ -581,14 +705,25 @@ if (editText("gentlemans-stack.config.json", (text) => `${JSON.stringify({ ...JS
 step("Removing the stack's own docs site");
 const docsSite = removeDocsSite();
 step(`Keeping ${identity} sign-in`);
-const identityChanges = applyIdentity({ plan, root });
+const identityChanges = applyPlan({ plan, root });
 // After the identity, which may have removed a package.
-step("Making the stack's published packages private");
-stopPublishing(root);
+step(`Using the stack's published packages from npm, at ${version}`);
+const fromNpm = installFromNpm({ packages: published, root, version });
 step("Removing the npm release workflow and the release tag check");
 removeReleaseFlow(root);
+step("Calling the shared scripts from @gentlemans-stack/scripts");
+const scriptChanges = applyScripts({ removed: plan.paths, root });
+if (apiService) {
+	step("Making api-service, the project's one service");
+	toApiService({ root, templates: apiService });
+}
+// Last, so the text edits above still find the paths they replace.
+relinkDocs(root, fromNpm.packages);
+editText("README.md", (text) => text.replace(README_SKILL, ""));
+editText("AGENTS.md", (text) => text.replace(AGENTS_SKILL, ""));
+editText(".claude/.claude-plugin/plugin.json", (text) => text.replace(PLUGIN_SKILLS, ""));
 for (const file of STACK_FILES) {
-	rmSync(join(root, file), { force: true });
+	rmSync(join(root, file), { force: true, recursive: true });
 }
 const unused = dropUnusedDependencies({
 	candidates: [...docsSite.candidates, ...plan.candidates, ...RELEASE_DEPENDENCIES],
@@ -621,7 +756,7 @@ if (renameMobile) {
 		warnings.push(`Flutter is not installed: run flutter pub get in apps/${mobileName} later.`);
 	}
 	if (run("pnpm", generator).status !== 0) {
-		fail("mobile-app-rename failed; nothing else was changed. Fix it, or pass --skip-mobile.");
+		fail("mobile-app-rename failed; nothing else was changed. Fix it, or pass --skip-install.");
 	}
 }
 // Without the rename nothing else updates pubspec.lock after the identity's packages were removed.
@@ -631,10 +766,12 @@ if (hasMobile && !(renameMobile || dropExample || skipInstall) && available("flu
 for (const dir of exampleDirs) {
 	rmSync(join(root, dir), { force: true, recursive: true });
 }
-if (identity === "firebase" || dropExample) {
+if (identity === "firebase") {
 	dropLaunchers(["todo-ui"]);
 }
-if (dropExample) {
+if (!signIn) {
+	dropLaunchers(["iam-service"]);
+} else if (dropExample) {
 	dropLaunchers(["todo-service"]);
 	removeExampleDocs();
 }
@@ -646,6 +783,32 @@ for (const { after, file } of changed) {
 }
 const renamed = [];
 renamePaths("", renamed);
+
+if (webProduct) {
+	step("Writing the project's own README, rules and docs");
+	writeTemplates({ dropExample, root, signIn, templates, values: { name, scope, version, web: webName } });
+	linkDocsToSite({ files: eligible(), pages: sitePages, root });
+}
+if (workspaceName !== WORKSPACE_NAMES[0]) {
+	step(`Calling workspaces "${workspaceName}"`);
+}
+// After the templates, which speak of workspaces too.
+const workspaces = workspaceRename(eligible(), true);
+// MIT asks for the notice to stay with the stack's code. The name leaves `LICENSE` free for the project's own, and is set
+// after the rename, which would otherwise change it.
+if (existsSync(join(root, "LICENSE"))) {
+	renameSync(join(root, "LICENSE"), join(root, "LICENSE-gentlemans-stack"));
+}
+// Without a repository of its own the file would ask the stack's owner to review the project.
+if (repo === "none") {
+	rmSync(join(root, ".github/CODEOWNERS"), { force: true });
+}
+// What a later run needs to do the same again, beside the names the shared scripts read.
+editText("gentlemans-stack.config.json", (text) => {
+	const answers = { dropExample, identity, name, orgId, repo, scope, signIn, slug, workspaceName };
+	const config = { ...JSON.parse(text), answers, product, stackVersion: version };
+	return `${JSON.stringify(Object.fromEntries(Object.entries(config).sort(([a], [b]) => a.localeCompare(b))), null, 2)}\n`;
+});
 
 let fixed = "skipped";
 let docsLint = "skipped";
@@ -666,10 +829,11 @@ if (!skipInstall) {
 	step("pnpm fix");
 	fixed = run("pnpm", ["fix"]).status === 0 ? "ok" : "failed";
 }
-// Removed scripts leave docs/scripts.md stale, which docs-lint reports.
-run("node", ["scripts/checks/scripts-doc.mjs", "--write"]);
-step("docs-lint");
-docsLint = run("node", ["scripts/checks/docs-lint.mjs"]).status === 0 ? "ok" : "failed";
+// docs-lint comes from the installed package.
+if (!skipInstall) {
+	step("docs-lint");
+	docsLint = run("pnpm", ["exec", "stack-scripts", "docs-lint"]).status === 0 ? "ok" : "failed";
+}
 if (has("--verify") && !skipInstall) {
 	step("pnpm typecheck");
 	typecheck = run("pnpm", ["typecheck"]).status === 0 ? "ok" : "failed";
@@ -689,8 +853,10 @@ console.log(
 			identity: { deleted: identityChanges.deleted, edited: identityChanges.edited, name: identity },
 			exampleRefs: { count: exampleRefs.length, sample: exampleRefs.slice(0, 10) },
 			leftovers: { count: leftovers.length, sample: leftovers.slice(0, 10) },
+			scripts: scriptChanges,
 			renamed: { count: renamed.length, sample: renamed.slice(0, 10) },
 			warnings,
+			workspaceName: { name: workspaceName, ...workspaces },
 		},
 		null,
 		2
@@ -707,13 +873,17 @@ const NEXT = {
 	"better-auth": `
   cp .env.example .env     # set IAM_SERVICE_AUTH_SECRET to a random string of at least 32 characters
   pnpm infra:up
-  pnpm nx serve iam-service   # then todo-service, then: pnpm nx dev ${dropExample ? "<your-web-app>" : webName}`,
+  pnpm nx serve iam-service   # then ${dropExample ? "" : "todo-service, then: "}pnpm nx dev ${webName}`,
 	firebase: `
   cp .env.example .env     # set IAM_SERVICE_AUTH_SECRET to a random string of at least 32 characters
   pnpm infra:up
   pnpm infra:firebase         # the Auth emulator, in its own terminal
   pnpm nx serve iam-service   # then todo-service${FIREBASE_APP}`,
 };
+const NO_SIGN_IN = `
+  cp .env.example .env
+  pnpm infra:up
+  pnpm nx serve ${dropExample ? "api-service" : "todo-service"}   # then: pnpm nx dev ${webName}`;
 console.log(`
-Next:${NEXT[identity]}
-The README and the logo still describe the stack; replace them when you are ready (the logo: redraw docs/brand/mark.svg, then pnpm brand).`);
+Next:${signIn ? NEXT[identity] : NO_SIGN_IN}
+${webProduct ? "The logo is" : "The README and the logo are"} still the stack's; replace ${webProduct ? "it" : "them"} when you are ready (the logo: redraw docs/brand/mark.svg, then pnpm brand).`);

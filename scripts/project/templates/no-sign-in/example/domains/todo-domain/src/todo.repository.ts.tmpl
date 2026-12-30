@@ -1,0 +1,90 @@
+import { AppError } from "@gentlemans-stack/app-errors";
+import { matchVersion } from "@gentlemans-stack/mongodb-connector/record-version";
+import type { Todo } from "@gentlemans-stack/todo-model";
+import { todoSchema } from "@gentlemans-stack/todo-model";
+import type { Log } from "evlog";
+import type { ClientSession, Connection } from "mongoose";
+import type { TodoDocument } from "./todo.schema";
+import { getTodoModel } from "./todo.schema";
+
+const toTodo = (document: TodoDocument): Todo =>
+	todoSchema.parse({
+		createdAt: document.createdAt.toISOString(),
+		done: document.done,
+		id: document._id.toHexString(),
+		title: document.title,
+		version: document.version,
+	});
+
+const notFound = () => new AppError("RESOURCE_NOT_FOUND", { resource: "todo" });
+
+export const createTodoDomainRepository = (mongooseConnection: Connection, logger: Log) => {
+	logger.info({ message: "Initializing Todo Domain Repository" });
+	const TodoModel = getTodoModel(mongooseConnection);
+
+	/** Why a write filtered by version matched nothing: the todo is gone, or someone else changed it. */
+	const versionMiss = async (id: string, session?: ClientSession) =>
+		(await TodoModel.exists({ _id: id }).session(session ?? null))
+			? new AppError("RESOURCE_CONFLICT", { cause: "version_outdated", resource: "todo" })
+			: notFound();
+
+	return {
+		/** Raises the version only when it changes `done`, so completing twice is harmless. */
+		complete: async ({ id }: { id: string }): Promise<Todo> => {
+			const document =
+				(await TodoModel.findOneAndUpdate(
+					{ _id: id, done: { $ne: true } },
+					{ $inc: { version: 1 }, $set: { done: true } },
+					{ returnDocument: "after" }
+				)) ?? (await TodoModel.findById(id));
+			if (!document) {
+				throw notFound();
+			}
+			return toTodo(document);
+		},
+		create: async ({ session, title }: { session?: ClientSession; title: string }): Promise<Todo> => {
+			const [document] = await TodoModel.create([{ title }], { session });
+			// biome-ignore lint/style/noNonNullAssertion: one document in gives one document out.
+			return toTodo(document!);
+		},
+		/** With `version`, deletes only that version of the todo. */
+		delete: async ({ id, version }: { id: string; version?: number }): Promise<Todo> => {
+			const document = await TodoModel.findOneAndDelete({ _id: id, ...matchVersion(version) });
+			if (!document) {
+				throw await versionMiss(id);
+			}
+			return toTodo(document);
+		},
+		list: async (): Promise<Todo[]> => {
+			const documents = await TodoModel.find().sort({ createdAt: 1 });
+			return documents.map(toTodo);
+		},
+		/** Changes the todo if it is still at `version`, and raises the version in the same write. */
+		update: async ({
+			done,
+			id,
+			session,
+			title,
+			version,
+		}: {
+			done?: boolean;
+			id: string;
+			session?: ClientSession;
+			title?: string;
+			version: number;
+		}): Promise<Todo> => {
+			const document = await TodoModel.findOneAndUpdate(
+				{ _id: id, ...matchVersion(version) },
+				// Mongoose leaves an `undefined` field as it is, so only what was sent changes.
+				{ $inc: { version: 1 }, $set: { done, title } },
+				{ returnDocument: "after", session }
+			);
+			if (!document) {
+				throw await versionMiss(id, session);
+			}
+			return toTodo(document);
+		},
+	};
+};
+
+export type TodoDomainRepository = ReturnType<typeof createTodoDomainRepository>;

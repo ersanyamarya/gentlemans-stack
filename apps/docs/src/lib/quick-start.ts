@@ -21,6 +21,20 @@ export type Block = { lines: readonly Line[]; title: string };
 
 export type QuickStart = { blocks: readonly Block[]; displayName: string; orgId: string; slug: string };
 
+/** The release the command downloads, set from the root `package.json` at build time: `main` can be ahead of npm. */
+declare const __STACK_VERSION__: string;
+export const RELEASE_TAG = `v${__STACK_VERSION__}`;
+
+/** The public skill's text at the same release, so the prompt works when the skill is not installed. */
+export const SKILL_URL = `https://raw.githubusercontent.com/ersanyamarya/gentlemans-stack/${RELEASE_TAG}/skills/gentlemans-stack/SKILL.md`;
+
+/** The second way to start: a prompt to paste into a coding agent. */
+export const AGENT_PROMPT: readonly Line[] = [
+	{ text: "Set up a new project on Gentleman's Stack. Read its skill, follow it, and install nothing without asking me:" },
+	{ text: SKILL_URL },
+	{ text: "What I want to build: (describe your product here, or ask me)" },
+];
+
 export const DEFAULT_SLUG = "my-app";
 export const EMPTY_FIELDS: Fields = { displayName: "", orgId: "", repo: "", slug: DEFAULT_SLUG };
 
@@ -95,7 +109,7 @@ export const buildQuickStart = (fields: Fields): QuickStart | undefined => {
 	const repo = fields.repo.trim();
 
 	const init = [
-		`node ${slug}/scripts/project/init-project.mjs --yes --slug ${slug} --name ${shellQuote(displayName)} --org-id ${orgId}`,
+		`node ${slug}/scripts/project/init-project.mjs --yes --product web --slug ${slug} --name ${shellQuote(displayName)} --org-id ${orgId}`,
 		repo ? `--repo ${repo}` : "",
 	]
 		.filter(Boolean)
@@ -104,7 +118,7 @@ export const buildQuickStart = (fields: Fields): QuickStart | undefined => {
 	return {
 		blocks: [
 			{
-				lines: [{ text: `npx tiged ersanyamarya/gentlemans-stack ${slug} && ${init}` }],
+				lines: [{ text: `npx tiged "ersanyamarya/gentlemans-stack#${RELEASE_TAG}" ${slug} && ${init}` }],
 				title: "1 · download and set up",
 			},
 			{

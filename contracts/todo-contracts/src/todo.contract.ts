@@ -37,6 +37,22 @@ export const createTodoInputSchema = z
 	.object({ title: z.string().min(1), workspaceId: workspaceIdSchema })
 	.meta({ id: "CreateTodoInput" });
 
+export const updateTodoInputSchema = z
+	.object({
+		done: z.boolean().optional(),
+		id: todoIdSchema,
+		title: z.string().min(1).optional(),
+		version: todoSchema.shape.version,
+		workspaceId: workspaceIdSchema,
+	})
+	.refine(({ done, title }) => done !== undefined || title !== undefined, "Send `title`, `done` or both")
+	.meta({ id: "UpdateTodoInput" });
+
+/** With `version`, the todo is deleted only if nobody changed it since it was read. */
+export const deleteTodoInputSchema = z
+	.object({ id: todoIdSchema, version: todoSchema.shape.version.optional(), workspaceId: workspaceIdSchema })
+	.meta({ id: "DeleteTodoInput" });
+
 export const deleteTodoResultSchema = z.object({ id: todoIdSchema }).meta({ id: "DeleteTodoResult" });
 
 const list = base
@@ -79,6 +95,7 @@ const complete = withNotFound
 	.output(todoSchema);
 
 const del = withNotFound
+	.errors(resourceConflictContractError)
 	.route({
 		description: "Delete a todo.",
 		method: "DELETE",
@@ -93,12 +110,25 @@ const del = withNotFound
 		intent: "todo:delete",
 		invalidatesCache: ["todo"],
 	})
-	.input(workspaceScopeSchema.extend({ id: todoIdSchema }))
+	.input(deleteTodoInputSchema)
 	.output(deleteTodoResultSchema);
+
+const update = withNotFound
+	.errors(resourceConflictContractError)
+	.route({
+		description: "Change the title or done state of a todo. Send the version that was read; an old one is refused.",
+		method: "PATCH",
+		path: "/{id}",
+		summary: "Update todo",
+	})
+	.meta({ idempotent: true, intent: "todo:update", invalidatesCache: ["todo"] })
+	.input(updateTodoInputSchema)
+	.output(todoSchema);
 
 export const todoContract = {
 	complete,
 	create,
 	delete: del,
 	list,
+	update,
 };

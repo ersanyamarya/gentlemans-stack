@@ -6,7 +6,15 @@ import { PendingInvitations } from "./pending-invitations";
 const mocks = vi.hoisted(() => ({
 	accept: vi.fn(async (input: { invitationId: string }) => ({ id: "w1", name: `Joined ${input.invitationId}` })),
 	invitations: { current: [] as unknown[] },
+	navigate: vi.fn(),
+	pathname: { current: "/dashboard/todos" },
 	setActiveId: vi.fn(),
+}));
+
+vi.mock("@tanstack/react-router", () => ({
+	useLocation: ({ select }: { select: (location: { pathname: string }) => unknown }) =>
+		select({ pathname: mocks.pathname.current }),
+	useNavigate: () => mocks.navigate,
 }));
 
 vi.mock("./active-workspace", () => ({
@@ -58,5 +66,19 @@ describe("PendingInvitations", () => {
 		await waitFor(() => expect(mocks.accept).toHaveBeenCalled());
 		expect(mocks.accept.mock.calls[0]?.[0]).toEqual({ invitationId: "i1" });
 		await waitFor(() => expect(mocks.setActiveId).toHaveBeenCalledWith("w1"));
+	});
+
+	it.each([
+		["/dashboard/invite", [[{ to: "/dashboard" }]]],
+		["/dashboard/todos", []],
+	])("leaves %s only when it is the invitation page", async (pathname, calls) => {
+		mocks.pathname.current = pathname;
+		mocks.invitations.current = [{ id: "i1", role: "admin", workspaceName: "Acme" }];
+		renderBanner();
+
+		fireEvent.click(await screen.findByRole("button", { name: "Join workspace" }));
+
+		await waitFor(() => expect(mocks.setActiveId).toHaveBeenCalledWith("w1"));
+		expect(mocks.navigate.mock.calls).toEqual(calls);
 	});
 });

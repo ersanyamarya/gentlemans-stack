@@ -1,0 +1,24 @@
+import { describe, expect, it } from "vitest";
+import { createApiServiceApp } from "../src/lib/create-app";
+
+const app = createApiServiceApp({
+	corsOrigins: ["http://localhost:4200"],
+	serviceName: "api-service",
+	serviceVersion: "1.0.0",
+});
+
+const get = (path: string) => app.fetch(new Request(`http://localhost${path}`));
+
+describe("api service", () => {
+	it("reports its health and version", async () => {
+		expect(await (await get("/")).json()).toEqual({
+			health: { status: "ok" },
+			service: { name: "api-service", version: "1.0.0" },
+			status: "ok",
+		});
+	});
+
+	it.each(["/docs", "/openapi.json"])("serves %s", async (path) => {
+		expect((await get(path)).status).toBe(200);
+	});
+});

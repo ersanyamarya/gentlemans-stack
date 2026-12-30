@@ -16,9 +16,25 @@ export type SignInMethod = {
 	signInPaths: string[];
 };
 
+/** What an invitation mail says. */
+export type InvitationMail = {
+	expiresInDays: number;
+	inviterName: string;
+	to: string;
+	/** Secret: it may reach the mail, never a log. */
+	token: string;
+	/** Who invites, for the log, where the address must not appear. */
+	userId: string;
+	workspaceName: string;
+};
+
+/** Returns at once and never throws. A method without mail has none, and the link is only copied. */
+export type SendInvitation = (invitation: InvitationMail) => void;
+
 /** A sign-in method with whatever it keeps running, such as a mail queue. */
 export type StartedSignIn = SignInMethod & {
 	getHealthData: GetHealthData;
+	sendInvitation?: SendInvitation;
 	stop: () => Promise<void>;
 };
 

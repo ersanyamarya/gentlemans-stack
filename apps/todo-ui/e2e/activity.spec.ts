@@ -1,8 +1,8 @@
 import { createIamRequest, signUp, throwawayEmail } from "./env";
-import { createWorkspace, expect, test } from "./fixtures";
+import { createWorkspace, DASHBOARD_URL, expect, invitationCardJoinButton, test } from "./fixtures";
 import { confirmEmail } from "./mail";
 
-const INVITE_LINK = /\/dashboard\/invite\/.+/u;
+const INVITE_LINK = /\/dashboard\/invite#token=.+/u;
 
 test("an owner sees a rename under Activity; an invited member sees no Activity section", async ({ browser, page, password }) => {
 	const stamp = Date.now();
@@ -46,8 +46,9 @@ test("an owner sees a rename under Activity; an invited member sees no Activity 
 		await confirmEmail({ email: memberEmail, page: memberPage });
 		await memberPage.goto(link);
 		await memberPage.waitForLoadState("networkidle");
-		// The page and the pending-invitations banner both offer the button; either one accepts.
-		await memberPage.getByRole("button", { name: "Join workspace" }).first().click();
+		await invitationCardJoinButton(memberPage).click();
+		// The card leaves the page once the accept has finished, so the next navigation cannot cut it off.
+		await expect(memberPage).toHaveURL(DASHBOARD_URL);
 		await memberPage.goto("/dashboard/settings/workspace");
 		await memberPage.waitForLoadState("networkidle");
 		await expect(memberPage.getByRole("button", { name: "Members" })).toBeVisible();

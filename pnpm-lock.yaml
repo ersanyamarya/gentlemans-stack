@@ -1286,6 +1286,9 @@ importers:
       '@gentlemans-stack/test-support':
         specifier: workspace:*
         version: link:../../libs/test-support
+      '@types/node':
+        specifier: 'catalog:'
+        version: 26.6.12
       mongodb-memory-server:
         specifier: 'catalog:'
         version: 12.1.0(bare-buffer@3.7.4)(supports-color@8.1.1)
@@ -1298,6 +1301,9 @@ importers:
       '@gentlemans-stack/app-errors':
         specifier: workspace:*
         version: link:../../libs/app-errors
+      '@gentlemans-stack/mongodb-connector':
+        specifier: workspace:*
+        version: link:../../connectors/mongodb-connector
       '@gentlemans-stack/todo-model':
         specifier: workspace:*
         version: link:../../models/todo-model
@@ -1339,6 +1345,9 @@ importers:
       '@gentlemans-stack/test-support':
         specifier: workspace:*
         version: link:../../libs/test-support
+      '@types/node':
+        specifier: 'catalog:'
+        version: 26.6.12
       mongodb-memory-server:
         specifier: 'catalog:'
         version: 12.1.0(bare-buffer@3.7.4)(supports-color@8.1.1)
@@ -1755,6 +1764,9 @@ importers:
       '@gentlemans-stack/email-templates':
         specifier: workspace:*
         version: link:../../apps/email-templates
+      '@gentlemans-stack/idempotency':
+        specifier: workspace:*
+        version: link:../../libs/idempotency
       '@gentlemans-stack/mongodb-connector':
         specifier: workspace:*
         version: link:../../connectors/mongodb-connector

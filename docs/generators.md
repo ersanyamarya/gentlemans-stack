@@ -64,21 +64,49 @@ Install it with `pnpm add -D -w @gentlemans-stack/nx-plugin @nx/devkit @nx/js @n
 type-checks, tests, builds and starts it, runs `flutter analyze` on the mobile app when Flutter is installed, and builds a
 Docker image when Docker is running.
 
+## Updating a project made by init-project
+
+In the project, `pnpm exec stack-scripts update` takes a later release's changes to the copied files. `--dry-run` shows them and
+`--to <version>` picks a release other than the latest.
+
+1. It needs a clean git tree. It never commits.
+2. It makes the project twice in temporary folders, from the recorded version and from the new one, with the answers in
+   `gentlemans-stack.config.json`, then installs, syncs and formats both. This downloads release tags from the stack's repository
+   (`--source` names another) and runs their code.
+3. The difference is merged file by file with `git merge-file`. A file you removed stays removed, and a file the stack deleted but
+   you edited is kept. Both are listed. The `version` in a `package.json` is yours and is not touched.
+4. The design system, the email templates and `iam-service` are left out unless you choose each one at a terminal, confirm the
+   diff and type its name. `--yes`, a run without a terminal and a coding agent leave them out. Each records the version it was
+   last updated to.
+5. Run `pnpm install` and `pnpm verify` afterwards. `pnpm-lock.yaml` is not merged, and skills are updated by
+   `stack-scripts skills`.
+
+It reads security fixes from the root `CHANGELOG.md`: lines starting `- Security:` under a release's `### Copied files`.
+
 ## Service flags
 
-A service generated with `--contracts` depends on those packages but still calls `implement({})`, because a contract in
-`implement()` needs a handler for every procedure. Its README names the imports and the line to change.
+Route paths and the default collection use the plural of the name (`category` gives `/categories`). For a word the simple rules
+get wrong, pass `--plural` to `contract` and `--collection` to `domain`.
+
+The `contract` and `domain` generators write a working example: `create`, `get` and `update` of a record with `id`, `name`,
+`ownerId` and `version`, where each caller reaches only their own records. Both files carry the comment `Generated example`.
+When `deployable-service` is given a contract and a domain of the same name that both still carry it, it writes the handlers
+and their tests. Otherwise a service depends on the packages of `--contracts` but writes no handlers, because a contract in
+`implement()` needs a handler for every procedure; its README names the imports and the line to change.
+
+With `--database=mongodb` (the default) a service always has the `Idempotency-Key` store in MongoDB, transactions and the
+setting `<PREFIX>_IDEMPOTENCY_TTL_MS` (30 days, and no less), so MongoDB must be a replica set. With `--database=none` it has
+neither versions nor keys.
 
 | Flag | Default | Effect |
 | --- | --- | --- |
 | `--auth=dev\|iam` | `dev` | `dev` is the placeholder `createDevAuthProvider`. `iam` resolves callers through IAM with `createIamSessionAuthProvider` and adds `<PREFIX>_IAM_URL`, `_IAM_TIMEOUT_MS` and `_IAM_SESSION_CACHE_TTL_MS`. |
 | `--observability=otel\|none` | `otel` | Adds the dependency, `src/instrument.ts`, the build entry and `serve` flag, the Dockerfile `--require`, the log drain and the span middleware. |
-| `--database=mongodb\|none` | `mongodb` | MongoDB connector, health check and config wiring. |
+| `--database=mongodb\|none` | `mongodb` | MongoDB connector, health check and config wiring, and `src/migrate.ts` with a `migrate` target for changes to stored records. |
 | `--platform=gcp\|none` | `none` | Adds `@gentlemans-stack/auth-firebase`: from the workspace when `platforms/gcp/auth-firebase` exists, from npm outside the stack. In a stack workspace without that folder (`init-project` deletes it for Better Auth projects) only the other gcp wiring applies. |
 | `--deploy=cloud-run\|none` | `none` | Needs `--platform=gcp`. Writes `services/<x>/cloud-run.config.sh` and a `deploy` target that runs `platforms/gcp/cloud-run/deploy-cloud-run.sh`, or the `deploy-cloud-run` bin outside the stack. |
 
-The generators have no identity flag: `init-project --identity=better-auth|firebase` picks the sign-in method once, for the
-whole project (see [identity](identity.md)).
+The generators have no identity flag: the sign-in method is one choice for the whole project (see [identity](identity.md)).
 
 The cloud flags default to `none`, so the core stays cloud-free (see [platforms](platforms.md)). For a web app,
 `--observability=otel` also adds the root-route start-up and `VITE_OTEL_COLLECTOR_URL`.

@@ -1,0 +1,19 @@
+# todo-model
+
+Browser-safe runtime schemas and inferred types for the todo public representation.
+
+## API
+
+- `todoSchema`, `todoIdSchema`: the portable todo schema and its ID.
+- Type: `Todo`.
+- IDs are 24-character hexadecimal strings.
+- Creation dates are ISO 8601 datetime strings.
+- `version` is a whole number from 0 that every edit raises.
+- The package contains no persistence or transport dependencies.
+
+## Commands
+
+```bash
+pnpm nx run todo-model:typecheck   # type-check the package
+pnpm nx run todo-model:test        # run the Vitest suite
+```

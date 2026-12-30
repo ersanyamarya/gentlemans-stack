@@ -92,3 +92,6 @@ firebase-debug.log
 
 # TypeScript incremental build state
 *.tsbuildinfo
+
+# Paraglide's cache. Its own ignore file is generated, so a new project does not have it yet.
+apps/*/project.inlang/cache/

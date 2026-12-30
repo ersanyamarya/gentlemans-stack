@@ -271,7 +271,8 @@ const rangesOf = ({ catalog, manifest, packages, version }) => {
 		}
 	}
 	// The types of @orpc/* import this optional peer of theirs, so a consumer that checks library types needs it.
-	if (peerDependencies["@orpc/server"] && !peerDependencies["@opentelemetry/api"]) {
+	const usesOrpcTypes = peerDependencies["@orpc/server"] || dependencies["@orpc/contract"];
+	if (usesOrpcTypes && !peerDependencies["@opentelemetry/api"]) {
 		peerDependencies["@opentelemetry/api"] = catalog.get("@opentelemetry/api");
 		peerDependenciesMeta["@opentelemetry/api"] = { optional: true };
 	}

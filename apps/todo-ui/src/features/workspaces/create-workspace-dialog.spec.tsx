@@ -6,12 +6,8 @@ import { CreateWorkspaceDialog } from "./create-workspace-dialog";
 const { create, setActiveId } = vi.hoisted(() => ({ create: vi.fn(), setActiveId: vi.fn() }));
 
 vi.mock("../../lib/iam-orpc", () => ({
-	iamOrpc: {
-		workspaces: {
-			create: { mutationOptions: (options: object) => ({ ...options, mutationFn: create }) },
-			listMine: { key: () => ["mine"] },
-		},
-	},
+	iamClient: { workspaces: { create } },
+	iamOrpc: { workspaces: { listMine: { key: () => ["mine"] } } },
 }));
 
 vi.mock("./active-workspace", () => ({ useActiveWorkspace: () => ({ setActiveId }) }));
@@ -54,7 +50,7 @@ describe("CreateWorkspaceDialog", () => {
 		fireEvent.change(screen.getByLabelText("Name"), { target: { value: "  Team  " } });
 		submit();
 		await waitFor(() => expect(setActiveId).toHaveBeenCalledWith("w1"));
-		expect(create.mock.calls[0]?.[0]).toEqual({ name: "Team" });
+		expect(create.mock.calls[0]).toEqual([{ name: "Team" }, { context: { idempotencyKey: expect.any(String) } }]);
 		expect(onOpenChange).toHaveBeenCalledWith(false);
 	});
 
@@ -66,5 +62,26 @@ describe("CreateWorkspaceDialog", () => {
 		await waitFor(() => expect(create).toHaveBeenCalledTimes(1));
 		expect((screen.getByLabelText("Name") as HTMLInputElement).value).toBe("Team");
 		expect(onOpenChange).not.toHaveBeenCalled();
+	});
+
+	it("keeps the key for a retry of the same name and takes a new one for another name", async () => {
+		create.mockRejectedValue(new Error("boom"));
+		renderDialog();
+		const name = screen.getByLabelText("Name");
+		const keyOfCall = (index: number) => create.mock.calls[index]?.[1].context.idempotencyKey;
+
+		fireEvent.change(name, { target: { value: "Team" } });
+		submit();
+		await waitFor(() => expect(create).toHaveBeenCalledTimes(1));
+		await waitFor(() => expect((screen.getByRole("button", { name: "Create" }) as HTMLButtonElement).disabled).toBe(false));
+		submit();
+		await waitFor(() => expect(create).toHaveBeenCalledTimes(2));
+		await waitFor(() => expect((screen.getByRole("button", { name: "Create" }) as HTMLButtonElement).disabled).toBe(false));
+		fireEvent.change(name, { target: { value: "Crew" } });
+		submit();
+		await waitFor(() => expect(create).toHaveBeenCalledTimes(3));
+
+		expect(keyOfCall(1)).toBe(keyOfCall(0));
+		expect(keyOfCall(2)).not.toBe(keyOfCall(0));
 	});
 });

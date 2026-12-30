@@ -29,9 +29,10 @@ An append-only audit log that the Activity tab in `todo-ui` reads: [domains/audi
 
 Password reset and email verification mails over SMTP, with the pages they open in `todo-ui`: [services/iam-service](../services/iam-service/README.md).
 
-### Idempotency keys (built)
+### Safe edits and retries (built)
 
-A retried `todo.create` with the same `Idempotency-Key` replays the first response: [libs/idempotency](../libs/idempotency/README.md).
+A `create` or `update` sent again with the same `Idempotency-Key` is applied once, and an `update` made from an old `version`
+is refused: [data and correctness](correctness.md).
 
 ### Background jobs (built)
 
@@ -105,21 +106,18 @@ The static site at gentlemans-stack.sanyamarya.com, with status badges on roadma
 - **Check release readiness on pull requests.** `scripts/release/release-plan.mjs` already runs on a tag and in the pre-push hook. A
   job that runs it for `v<root version>` when a pull request changes a version or a changelog would catch a bad bump before it
   is tagged. Add it after the first release, when the root and package versions agree.
-- **Warn about a forgotten changelog entry.** When two or more packages are published, warn when a skipped package has file
-  changes since the previous `v*` tag. With one package, a forgotten entry already fails the plan.
 - **A non-Google deploy workflow.** [deploy-fly.md](deploy-fly.md) is an example guide only, not a supported target.
 
-## New projects on the published packages (planned)
+## Starter for everyone (planned)
 
-The packages are on npm. A project made by `init-project` still carries the stack's source; make it install the packages
-instead, after one existing product has moved to them.
+The web product is built for 1.5.0: phases 0 to 7 of [starter-plan.md](starter-plan.md). Still open are the release, sign-in on
+every platform we promise and the Flutter app product; the full list is in [starter-master-list.md](starter-master-list.md).
 
 ## Packaging (not started)
 
 - **Finish the packaging.** The libs, connectors, Cloud Run scripts, nx-plugin and shared scripts are on npm from 1.3.0
-  (see [CI and CD](ci-cd.md#releasing)). Still open: move squadcred and mqtizer5 off `sync-from-stack` and then delete it,
-  have `init-project` create projects that install from npm, and decide whether `design-tokens` and the web and mobile UI
-  kits become standalone packages.
+  (see [CI and CD](ci-cd.md#releasing)). Still open: move every project that has a `stack-sync.json` to the packages and then
+  delete `sync-from-stack`, and decide whether `design-tokens` and the web and mobile UI kits become standalone packages.
 - **A `gentlemans-stack` CLI** (init, add, update, doctor) that wraps the Nx generators and replaces the shell installer.
   A `create-` wrapper would only download the stack and call `scripts/project/init-project.mjs`, which the README one-liner
   already runs through `tiged`; wait until that one-liner has been used on a real project.
@@ -159,18 +157,8 @@ A new project picks its sign-in method ([identity.md](identity.md)). What is lef
     roles, so it needs a data migration or its own `resolveRole`, which `createRequireIntent` accepts.
   - DeskMate can stop excluding `libs/auth`, since the core no longer needs observability or `not_a_member`.
 
-### Known gaps from the IAM security review (planned)
-
-- The shared Mongo user can still read Better Auth's collections until production sets `IAM_SERVICE_AUTH_DATABASE_NAME` and
-  gives the other services a Mongo user with no access to that database. The option and the boundary check
-  (`pnpm check:iam-boundary`) exist; the production users do not.
-- A browser's own `get-session` call can still show a banned or revoked session for up to
-  `IAM_SERVICE_SESSION_COOKIE_CACHE_SECONDS` (300). Every service call is fresh: services ask IAM with
-  `disableCookieCache`, and todo-service then trusts the answer for `TODO_SERVICE_IAM_SESSION_CACHE_TTL_MS` (60 s).
-
 ### Workspaces follow-ups (not started)
 
-- Invites: send the invite by mail instead of a link to copy.
 - Cache tags in todo-service are per service (`todo`), because contract meta is static; a write clears every
   workspace's cached list.
 
@@ -188,7 +176,6 @@ A new project picks its sign-in method ([identity.md](identity.md)). What is lef
 - Dashboard pages beyond Todos, Account and Admin; the layout only makes them one-file additions.
 - Better Auth's organization plugin (ruled out), and models or Mongoose schemas for Better Auth's collections.
 - Magic links and SSO providers, custom roles and permissions.
-- A Cloud Run deploy config for iam-service.
 - Swapping Better Auth's limiter to `libs/rate-limit` storage.
 
 ## todo-mobile follow-ups (not started)
@@ -207,9 +194,6 @@ Found in a review of what a production SaaS needs beyond what the stack has. Mos
 
 ### Backend (not started)
 
-- **Data migrations and backups.** A versioned migration path beyond Mongoose index creation on boot, and a backup and restore guide.
-- **Optimistic concurrency** on mutating endpoints, so two edits to one record cannot silently overwrite each other.
-- **Idempotency beyond todo create.** Wiring in the generators.
 - **Billing** (optional add-on). Plans, subscriptions, usage limits and a Stripe webhook receiver.
 
 ### Background jobs follow-ups (not started)

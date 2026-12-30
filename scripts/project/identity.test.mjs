@@ -4,7 +4,8 @@ import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { after, describe, it } from "node:test";
 import { fileURLToPath } from "node:url";
-import { applyIdentity, dropSection, IDENTITIES, identityPlan } from "./lib/identity.mjs";
+import { applyIdentity, IDENTITIES, identityPlan } from "./lib/identity.mjs";
+import { dropSection } from "./lib/plan.mjs";
 import { dropUnusedDependencies } from "./lib/unused-dependencies.mjs";
 
 const REPO = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..");

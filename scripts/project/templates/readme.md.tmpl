@@ -1,0 +1,128 @@
+# {{name}}
+
+[![Powered by Gentleman's Stack]({{site}}/badges/powered-by.svg)]({{site}}/)
+
+<!-- sign-in -->
+{{name}} is a web app with sign-in, workspaces and an admin area, built on [Gentleman's Stack]({{site}}/) {{version}}.
+The shared code comes from npm as `@gentlemans-stack/*` packages. Everything in this repository is yours to change.
+<!-- /sign-in -->
+<!-- no-sign-in -->
+{{name}} is a web app with a landing page, a dashboard and one service of its own, built on [Gentleman's Stack]({{site}}/)
+{{version}}. Nobody signs in: anyone who can reach the app and the service can use them. Adding sign-in is yours to do.
+The shared code comes from npm as `@gentlemans-stack/*` packages. Everything in this repository is yours to change.
+<!-- /no-sign-in -->
+
+## Requirements
+
+- Node.js 26 (the Docker images use `node:26-alpine`)
+- pnpm
+<!-- sign-in -->
+- Docker, for the local MongoDB, Redis, Mailpit, OpenTelemetry Collector and Grafana
+<!-- /sign-in -->
+<!-- no-sign-in -->
+- Docker, for the local MongoDB, Redis, OpenTelemetry Collector and Grafana
+<!-- /no-sign-in -->
+
+## Getting started
+
+```bash
+pnpm install
+<!-- sign-in -->
+cp .env.example .env     # then set IAM_SERVICE_AUTH_SECRET to a random string of at least 32 characters
+<!-- /sign-in -->
+<!-- no-sign-in -->
+cp .env.example .env
+<!-- /no-sign-in -->
+pnpm infra:up
+```
+
+<!-- sign-in -->
+Run the services and the web app, each in its own terminal:
+<!-- /sign-in -->
+<!-- no-sign-in -->
+Run the service and the web app, each in its own terminal:
+<!-- /no-sign-in -->
+
+```bash
+<!-- sign-in -->
+pnpm nx serve iam-service      # sign-in, workspaces, invitations: http://localhost:33001/docs
+<!-- /sign-in -->
+<!-- api -->
+pnpm nx serve api-service      # your API: http://localhost:33002/docs
+<!-- /api -->
+<!-- example -->
+pnpm nx serve todo-service     # the example API: http://localhost:33002/docs
+<!-- /example -->
+pnpm nx dev {{web}}   # the web app: http://localhost:4200
+```
+
+<!-- sign-in -->
+Open `http://localhost:4200` and sign up. Mails sent in development arrive at `http://localhost:8025`. Grafana is at
+`http://localhost:9300` (`admin` / `admin`). `.env.example` documents every variable.
+<!-- /sign-in -->
+<!-- no-sign-in -->
+Open `http://localhost:4200`. Grafana is at `http://localhost:9300` (`admin` / `admin`). `.env.example` documents every variable.
+<!-- /no-sign-in -->
+
+## Commands
+
+```bash
+pnpm verify                        # typecheck, lint, boundary and layer checks, build
+pnpm nx test <project>             # one project's tests
+pnpm fix                           # format and lint
+pnpm exec playwright install chromium   # once per machine, for the end-to-end tests
+<!-- sign-in -->
+pnpm nx run {{web}}:e2e   # end-to-end tests: needs pnpm infra:up and E2E_PASSWORD in .env
+<!-- /sign-in -->
+<!-- no-sign-in -->
+pnpm nx run {{web}}:e2e   # end-to-end tests: needs pnpm infra:up
+<!-- /no-sign-in -->
+pnpm nx run design-tokens:generate # after you change ui-libs/design-tokens/src/tokens.json
+pnpm brand                         # after you change docs/brand/mark.svg
+pnpm nx docker:build <service>     # build a service's container image
+pnpm infra:down                    # stop the local containers
+```
+
+## Updates
+
+The shared packages update from npm. For the files this project copied from the stack, commit your work and run
+`pnpm exec stack-scripts update` (`--dry-run` shows what would change).
+<!-- sign-in -->
+It leaves the design system, the email templates and `iam-service` alone unless you choose them.
+<!-- /sign-in -->
+<!-- no-sign-in -->
+It leaves the design system and the email templates alone unless you choose them.
+<!-- /no-sign-in -->
+
+## Project layout
+
+```
+apps/{{web}}   the web app (TanStack Start)
+apps/email-templates    the mail templates (React Email)
+<!-- sign-in -->
+services/iam-service    sign-in, workspaces, invitations and the audit feed
+<!-- /sign-in -->
+<!-- api -->
+services/api-service    your API
+<!-- /api -->
+<!-- example -->
+services/todo-service   the example API; models/, contracts/ and domains/ hold the rest of the todo example
+<!-- /example -->
+models/                 schemas and types shared by the browser and the server
+contracts/              the API contracts of the services
+domains/                Mongoose schemas and repositories
+ui-libs/                design tokens and the component library
+LOCAL_INFRA/            Docker Compose for local development
+docs/                   logo sources, design tokens and project notes (map: docs/README.md)
+.github/workflows/      checks, security scans and the Cloud Run deployment
+```
+
+## More
+
+[docs/README.md](docs/README.md) lists the documents, including the pages on [the stack's website]({{site}}/docs/overview/)
+that explain how the shared parts work. Report vulnerabilities as described in [SECURITY.md](SECURITY.md).
+
+## License
+
+The code that came from Gentleman's Stack is MIT licensed: keep [LICENSE-gentlemans-stack](LICENSE-gentlemans-stack) with it. Choose
+the license for your own code.

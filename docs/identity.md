@@ -47,6 +47,12 @@ with either method:
 
 ![Better Auth queues a mail in Redis and answers at once; a worker in iam-service sends it over SMTP, and a failed send goes back to the queue](diagrams/account-mail-queue.svg)
 
+Creating an invitation queues a mail to the invited address too, with the same link the inviter can copy, but only when the
+inviter's own email is verified. Otherwise nothing is mailed, the response says `mailed: false` and the web app tells the
+inviter to send the link. The mail is limited like the others, to 3 per address in 15 minutes; the invitation and its link
+to copy are not affected. The link carries the token after `#`, so no web server or request log sees it. A signed-out
+visitor keeps the fragment through the login and sign-up pages.
+
 A mail whose link has expired is dropped instead of sent. While Redis is down a mail is sent once, directly, without
 retries, and it can be sent twice if the worker dies while sending.
 
@@ -68,7 +74,8 @@ retries, and it can be sent twice if the worker dies while sending.
 
 ### Which to choose
 
-`init-project --identity=better-auth|firebase` keeps one and removes the other. A project cannot switch later.
+A web project from `init-project` has sign-in by default, and `--no-sign-in` leaves it out. Firebase is used by the
+Flutter app, which `init-project` does not yet offer as a product. A project cannot switch later.
 
 | Subject | Better Auth | Firebase |
 | --- | --- | --- |
@@ -79,6 +86,15 @@ retries, and it can be sent twice if the worker dies while sending.
 | Audit feed | sign-ins, password, two-factor and passkey changes | sign-ins; password changes happen in Firebase and are not listed |
 | Blocking a person | ban in the admin portal | ban through the admin API |
 | Passwords live in | your MongoDB | Firebase |
+
+## Known limits
+
+- A banned person's browser, or one whose session was revoked, can still be shown as signed in for up to 300 seconds. iam-service's
+  `get-session` answers a browser from a signed cookie for `IAM_SERVICE_SESSION_COOKIE_CACHE_SECONDS` (default and most 300).
+  Set it lower, down to 1, to shorten this; each browser session check then reads the database more often. Services are not
+  affected by the cookie: they ask with it off, and todo-service keeps the answer for
+  `TODO_SERVICE_IAM_SESSION_CACHE_TTL_MS` (60 seconds).
+- Other services can be kept out of the sign-in data only with [separate database users](database-users.md).
 
 ## Why it's this way
 

@@ -18,7 +18,7 @@ Gentleman's Stack is made by [Sanyam Arya](https://sanyamarya.com).
 | Area | Included |
 | --- | --- |
 | Backend | Contract-first Hono + oRPC services over MongoDB, a generated OpenAPI spec and `/docs`, Redis cache, per-procedure rate limits, security headers |
-| Identity | One IAM service that keeps sessions with Better Auth. A new project picks its sign-in: Better Auth (two-factor, passkeys, GitHub and Discord linking, account deletion) or Firebase (email, Google, Apple) |
+| Identity | One IAM service that keeps sessions with Better Auth. A new web product uses Better Auth (two-factor, passkeys, GitHub and Discord linking, account deletion); Firebase sign-in (email, Google, Apple) is for the app product that is coming |
 | Admin | An admin portal to create users, change roles, ban, impersonate, set passwords, manage sessions and remove accounts |
 | Workspaces | Soft tenancy: workspaces, members, invitations, intent-based roles, and an audit log with an Activity view, in one shared database. To call them teams or tenants, ask your AI assistant to rename them; `AGENTS.md` and the layer rules show it every place to change |
 | Web | TanStack Start app, shadcn/ui design system, schema-driven forms from one Zod schema, en and de messages |
@@ -31,7 +31,7 @@ Every choice, and why it beat the alternatives, is in [docs/stack.md](docs/stack
 
 ## What it is not
 
-- Not a published package yet: one command downloads it under your own name (see Getting started). Publishing the libs and a `create-` CLI are on the [backlog](docs/backlog.md).
+- Not one package: the shared code is on npm as `@gentlemans-stack/*`, and one command makes a project that installs it and owns the rest (see Getting started). The web product is in beta; the app product is coming ([choosing a product](docs/choosing-a-product.md)).
 - Not tied to a cloud: the core has no provider. Google Cloud Run is an optional add-on under `platforms/gcp`.
 - Not finished for production: the gaps (background jobs, billing and more) are listed in the
   [backlog](docs/backlog.md#production-readiness-gaps).
@@ -46,23 +46,34 @@ Every choice, and why it beat the alternatives, is in [docs/stack.md](docs/stack
 ## Getting started
 
 Start your own project with one command. It downloads the repo without its history, asks for a name, scope, bundle id
-and GitHub repo, renames everything (the two example apps become `<name>-web-app` and `<name>-mobile`), deletes the
-stack's own docs site, installs, formats and starts a fresh git repository:
+and GitHub repo, makes a web project, installs the stack's shared packages from npm, leaves out Flutter and the stack's own
+docs site, and starts a fresh git repository:
 
 ```bash
 npx tiged ersanyamarya/gentlemans-stack my-app && node my-app/scripts/project/init-project.mjs
 ```
 
-Pass flags to skip the questions (`--slug`, `--scope`, `--name`, `--org-id`, `--repo`, or `--yes` for defaults),
-`--identity firebase` for Firebase sign-in instead of Better Auth (the project keeps one and drops the other),
-`--drop-example` to delete the Todo example instead, and `--dry-run` to print the plan first
-(`node scripts/project/init-project.mjs --help`). The [docs site](https://gentlemans-stack.sanyamarya.com/) has a version that
-fills in the exact command for your project name. A `git clone` of the stack loses its history too (the script deletes
+That downloads `main`, which can be ahead of npm; `init-project` then stops and names the missing packages. Add a version
+(`"ersanyamarya/gentlemans-stack#v<version>"`) to get a published one; the [docs site](https://gentlemans-stack.sanyamarya.com/)
+fills it in. Pass flags to skip the questions (`--slug`, `--scope`, `--name`, `--org-id`, `--repo`, or `--yes` for defaults),
+`--workspace-name team` or `space` when the product does not call them workspaces (code, files, routes, collections and UI
+text are renamed), `--no-sign-in` for a web app with no sign-in or workspaces and one service of its own, `--drop-example`
+to leave out the sample feature (the web app stays), and `--dry-run` to print the plan first
+(`node scripts/project/init-project.mjs --help`). The docs site also
+fills in your project name. A `git clone` of the stack loses its history too (the script deletes
 `.git` when `origin` is the stack's repo; `--keep-git` and `--reset-git` override that). The project's own docs site
-comes back with `pnpm nx g @gentlemans-stack/nx-plugin:docs-site`. The result is a standalone project: renaming the
-scope ends `sync-from-stack` updates, so keep the scope if you want those (see "Starting a product"). An agent can run
-the same thing through the `setup-project` skill. To work on the stack itself, clone it instead and follow the steps
+comes back with `pnpm nx g @gentlemans-stack/nx-plugin:docs-site`. The result is your own project;
+`pnpm exec stack-scripts update` brings it later releases ([upgrading](docs/upgrading.md)). To work on the stack itself, clone it instead and follow the steps
 below.
+
+With a coding agent, install the stack's skill ([skills/gentlemans-stack](skills/gentlemans-stack/SKILL.md)) with the
+[skills CLI](https://github.com/vercel-labs/skills), or paste the prompt from the docs site's homepage, which needs no install:
+
+```bash
+npx skills add ersanyamarya/gentlemans-stack --skill gentlemans-stack
+```
+
+To work on the stack itself:
 
 ```bash
 pnpm install
@@ -133,17 +144,10 @@ What replaces each synced path:
 | Replace `x-gentlemans-stack-response` | Nothing: it is an internal OpenAPI marker in `contract-kit`, the same for everyone |
 | Exclude `brand-favicon.g.ts` | The `favicon` option of `server-setup` |
 
-1. Run the one-liner in Getting started for a standalone project, or clone this repo (or use it as a template) to stay
-   synced with the stack.
-2. Deprecated from 1.3.0: to stay synced, keep the `@gentlemans-stack/*` scope. Shared code reaches a product through
-   `node scripts/project/sync-from-stack.mjs --check` and the same command without `--check`; renaming the scope would cut that
-   link. The one-liner (or the `setup-project` skill) renames it for you, so it suits projects that take no further stack
-   updates.
-   A project takes only the kit it needs: `paths` in `stack-sync.json` lists the libraries, `exclude` drops one it replaces. Some
-   link in a chain: `libs/server-setup` imports `libs/auth`, and both import `libs/app-errors`, which needs a
-   `models/app-error-model` with the stack's error codes. A project with no backend takes none of them
-   (a brand-only project needs only `tools/brand-assets`). A backend with its own sign-in keeps its own `libs/auth` with the
-   same exports and excludes the stack's, as DeskMate does, which also leaves `libs/observability` out.
+1. Run the one-liner in Getting started. A project that already exists adds the packages instead
+   ([using the packages](docs/using-the-packages.md)).
+2. Take later releases with `pnpm exec stack-scripts update` ([upgrading](docs/upgrading.md)). `sync-from-stack` is for projects
+   that already sync.
 3. Rebrand the web and Flutter themes in `ui-libs/design-tokens/src/tokens.json`, then `pnpm nx run design-tokens:generate`.
    Replace the logo by redrawing `docs/brand/mark.svg`, then `pnpm brand` ([brand and logo](docs/brand.md)).
 4. Generate your own packages with `pnpm nx g @gentlemans-stack/nx-plugin:<generator> --dry-run` (model, contract, domain,

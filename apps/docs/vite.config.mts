@@ -4,11 +4,13 @@ import { tanstackStart } from "@tanstack/react-start/plugin/vite";
 import viteReact from "@vitejs/plugin-react";
 import { fumadocsMdx } from "fumadocs-mdx/vite";
 import { defineConfig } from "vite";
+import rootPackage from "../../package.json" with { type: "json" };
 
 export default defineConfig({
 	// The site lives at the root of its own domain (gentlemans-stack.sanyamarya.com); Start derives the router basepath from `base`.
 	base: "/",
 	cacheDir: "../../node_modules/.vite/apps/docs",
+	define: { __STACK_VERSION__: JSON.stringify(rootPackage.version) },
 	plugins: [
 		fumadocsMdx(),
 		tanstackStart({

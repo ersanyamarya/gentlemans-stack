@@ -18,6 +18,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import type { IamAuth } from "../src/lib/auth";
 import { createIamAuth } from "../src/lib/auth";
 import { createIamServiceApp } from "../src/lib/create-app";
+import { testIdempotency } from "./support/idempotency";
 import { createTestSignIn } from "./support/test-sign-in";
 
 const metrics = vi.hoisted(() => ({ authFailures: { add: vi.fn() }, invitesAccepted: { add: vi.fn() } }));
@@ -35,8 +36,10 @@ let client: MongoClient;
 let connection: Connection;
 let auth: IamAuth;
 let app: ReturnType<typeof createIamServiceApp>;
+let appWithoutMail: ReturnType<typeof createIamServiceApp>;
 /** What was counted while the app started, before any request. */
 let countedAtStart: unknown[][];
+const sendInvitation = vi.fn();
 
 beforeAll(async () => {
 	// Accept writes the invite and the workspace in one transaction, which needs a replica set.
@@ -58,7 +61,7 @@ beforeAll(async () => {
 		signIn: createTestSignIn(),
 		trustedOrigins: ["http://localhost:4200"],
 	});
-	app = createIamServiceApp({
+	const params = {
 		auth,
 		cache: createCacheStore(createMemoryCacheProvider()),
 		corsOrigins: ["http://localhost:4200"],
@@ -68,11 +71,15 @@ beforeAll(async () => {
 			workspace: createWorkspaceDomainRepository(connection, { info: () => undefined } as never),
 		},
 		getHealthData: undefined,
+		idempotency: testIdempotency(connection),
 		rateLimiter: createRateLimiter(createMemoryRateLimitProvider()),
 		serviceName: "iam-service",
 		serviceVersion: "0.0.1",
-	});
+	};
+	app = createIamServiceApp({ ...params, sendInvitation });
 	countedAtStart = [...metrics.invitesAccepted.add.mock.calls];
+	// A sign-in method without mail, as Firebase is.
+	appWithoutMail = createIamServiceApp(params);
 }, 60_000);
 
 afterAll(async () => {
@@ -158,6 +165,7 @@ describe("invitations.create", () => {
 			expiresAt: expect.any(String),
 			id: expect.stringMatching(OBJECT_ID),
 			invitedBy: owner.id,
+			mailed: true,
 			role: "admin",
 			token: expect.stringMatching(TOKEN),
 			workspaceId,
@@ -177,6 +185,77 @@ describe("invitations.create", () => {
 
 		const listed = await json(await request(owner, "GET", `/workspaces/${workspaceId}/invitations`));
 		expect(JSON.stringify(listed)).not.toContain(created.token as string);
+	});
+
+	it("mails the invitee the token it returns, with the inviter's and the workspace's names", async () => {
+		const [owner, invitee] = [await signUp("owner"), await signUp("invitee")];
+		const workspaceId = await seed(owner);
+		sendInvitation.mockClear();
+
+		const { mailed, token } = await json(await invite(owner, workspaceId, invitee.email.toUpperCase()));
+
+		expect(mailed).toBe(true);
+		expect(sendInvitation).toHaveBeenCalledExactlyOnceWith({
+			expiresInDays: 7,
+			inviterName: "owner",
+			to: invitee.email.toLowerCase(),
+			token,
+			userId: owner.id,
+			workspaceName: "Home",
+		});
+	});
+
+	it("names an inviter without a name Someone", async () => {
+		const owner = await signUp("");
+		const workspaceId = await seed(owner);
+		sendInvitation.mockClear();
+
+		await invite(owner, workspaceId, "nameless-invitee@example.com");
+
+		expect(sendInvitation).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ inviterName: "Someone" }));
+	});
+
+	it("still returns the token when the sign-in method has no mail", async () => {
+		const owner = await signUp("owner");
+		const workspaceId = await seed(owner);
+		sendInvitation.mockClear();
+
+		const response = await appWithoutMail.fetch(
+			new Request(`${BASE_URL}/api/workspaces/${workspaceId}/invitations`, {
+				body: JSON.stringify({ email: "no-mail@example.com", role: "member" }),
+				headers: { "content-type": "application/json", cookie: owner.cookie },
+				method: "POST",
+			})
+		);
+
+		const created = await json(response);
+		expect(created.token).toMatch(TOKEN);
+		expect(created.mailed).toBe(false);
+		expect(sendInvitation).not.toHaveBeenCalled();
+	});
+
+	it("creates the invite but mails nothing while the inviter's email is unverified", async () => {
+		const owner = await signUp("owner", { verified: false });
+		const workspaceId = await seed(owner);
+		sendInvitation.mockClear();
+
+		const response = await invite(owner, workspaceId, "unmailed@example.com");
+
+		expect(response.status).toBe(200);
+		const created = await json(response);
+		expect(created.token).toMatch(TOKEN);
+		expect(created.mailed).toBe(false);
+		expect(sendInvitation).not.toHaveBeenCalled();
+	});
+
+	it("sends nothing for a refused invitation", async () => {
+		const [owner, stranger] = [await signUp("owner"), await signUp("stranger")];
+		const workspaceId = await seed(owner);
+		sendInvitation.mockClear();
+
+		await invite(stranger, workspaceId, "someone@example.com");
+
+		expect(sendInvitation).not.toHaveBeenCalled();
 	});
 
 	it("refuses owner as an invite role and a malformed email as 400", async () => {

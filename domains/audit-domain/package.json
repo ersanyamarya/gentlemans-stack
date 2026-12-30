@@ -1,6 +1,6 @@
 {
   "name": "@gentlemans-stack/audit-domain",
-  "version": "1.4.0",
+  "version": "1.5.0",
   "private": true,
   "exports": {
     ".": {
@@ -22,6 +22,7 @@
   },
   "devDependencies": {
     "@gentlemans-stack/test-support": "workspace:*",
+    "@types/node": "catalog:",
     "mongodb-memory-server": "catalog:",
     "vitest": "catalog:"
   },

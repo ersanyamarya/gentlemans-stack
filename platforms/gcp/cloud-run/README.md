@@ -4,6 +4,9 @@ Deploy a stack service to Google Cloud Run. Bash scripts around `gcloud`, publis
 the core imports them. The core stays cloud-free: images are built by the core `docker:build` Nx target
 (`scripts/docker/build-docker-image.mjs`), and these scripts only log in to Artifact Registry, push, and deploy.
 
+Cloud Run is a ready-made option, not a requirement. The services and the web app ship as Dockerfiles, built with
+`pnpm nx docker:build <name>`, that run on any Docker host. Another host needs its own deploy settings, secrets and migration step.
+
 ## Install
 
 ```bash
@@ -81,7 +84,10 @@ external, and a missing one crashes the container with `MODULE_NOT_FOUND`.
    labels and tags, and grants the runtime account `roles/secretmanager.secretAccessor` on every referenced secret.
 4. Logs Docker in to Artifact Registry and runs `pnpm nx docker:build <service>` with `DOCKER_IMAGE_NAME`, `DOCKER_PLATFORMS=linux/amd64`
    and `DOCKER_PUSH=true`; the image is tagged `latest` and the package version.
-5. Runs `gcloud run deploy`. A revision that fails to start never gets traffic, so the old one keeps serving.
+5. With `SERVICE_MIGRATE=true`, runs the new image's `migrate.js` as the Cloud Run job `<service>-migrate`, with the service's
+   settings and secrets, and waits. A failed migration stops the deploy. The old revision serves while it runs, so a
+   migration must keep working with the old code.
+6. Runs `gcloud run deploy`. A revision that fails to start never gets traffic, so the old one keeps serving.
 
 ## Service config
 
@@ -97,6 +103,8 @@ Each service owns `cloud-run.config.sh`, a bash file sourced by the deploy scrip
 | `SERVICE_FILE_SECRETS` | Array of `SECRET_NAME\|relative/path`: a new version is added from that file in the repo (gitignored) |
 | `SERVICE_SECRET_LABELS` | Array of `SECRET_NAME\|key=value,key=value` |
 | `SERVICE_SECRET_TAGS` | Array of `SECRET_NAME\|tagValues/123,tagValues/456` |
+| `SERVICE_MIGRATE` | `true` to run `migrate.js` from the image before the deploy (default `false`) |
+| `SERVICE_DEPLOY_FLAGS` | Array of further flags for `gcloud run deploy`, such as `--min-instances=1` |
 
 ```bash
 SERVICE_PORT=33003
@@ -125,9 +133,43 @@ To check production secrets match your local files without printing values, comp
 bash -c 'set -a; source .env; set +a; for s in DATABASE_URI; do [ "$(gcloud secrets versions access latest --secret=$s | shasum -a 256)" = "$(printf "%s" "${!s}" | shasum -a 256)" ] && echo "$s match" || echo "$s DIFFERENT"; done'
 ```
 
+## The three services of the stack
+
+`services/iam-service`, `services/todo-service` and `apps/todo-ui` each have a `cloud-run.config.sh`. Deploy them in that
+order: the others call iam-service. See what a deploy would do with `--dry-run --skip-secret-sync`. The second flag matters on a
+developer machine: without it the script loads `.env`, whose local addresses replace the ones you exported.
+
+### Addresses
+
+The browser sends the sign-in cookie only to hosts under one parent domain, so give each a custom domain, for example
+`app.example.com` (web), `auth.example.com` (iam-service) and `api.example.com` (todo-service). `*.run.app` addresses cannot
+share a cookie. Use a Cloud Run domain mapping or a load balancer, not Firebase Hosting rewrites, which drop the cookie.
+
+| Variable | Value in the example |
+| --- | --- |
+| `IAM_SERVICE_BASE_URL`, `VITE_IAM_SERVICE_URL`, `TODO_SERVICE_IAM_URL` | `https://auth.example.com` |
+| `TODO_SERVICE_API_ADDRESS`, `VITE_TODO_SERVICE_URL` | `https://api.example.com` |
+| `IAM_SERVICE_TRUSTED_ORIGINS`, `TODO_SERVICE_TRUSTED_ORIGINS`, `IAM_SERVICE_WEB_APP_URL` | `https://app.example.com` |
+| `IAM_SERVICE_COOKIE_DOMAIN` | `example.com` |
+| `IAM_SERVICE_AUTH_DATABASE_NAME` | `gentlemans-stack-auth` (see [database users](https://github.com/ersanyamarya/gentlemans-stack/blob/main/docs/database-users.md)) |
+| `IAM_SERVICE_EMAIL_FROM`, `IAM_SERVICE_SMTP_HOST` | your sender and mail server |
+
+Optional: `IAM_SERVICE_SMTP_PORT` (587), `IAM_SERVICE_PASSKEY_RP_ID` (the cookie domain; it cannot change once people have
+passkeys), `IAM_SERVICE_TRUSTED_PROXIES` (change it behind a load balancer, to its address) and `WEB_APP_OTEL_COLLECTOR_URL`.
+
+Secrets, created once by hand: `IAM_SERVICE_AUTH_SECRET` (version 1 is pinned), `IAM_SERVICE_MONGO_URI`,
+`IAM_SERVICE_REDIS_URI`, `IAM_SERVICE_SMTP_USER`, `IAM_SERVICE_SMTP_PASSWORD`, `MONGO_URI` and `TODO_SERVICE_REDIS_URI`.
+MongoDB must be a replica set or Atlas, and Redis must be reachable from Cloud Run. iam-service sends mail from a worker in its
+own process, so it keeps one instance running with CPU always allocated, which is billed while idle.
+
+A project with Firebase sign-in needs no mail, cookie or web settings, and no `IAM_SERVICE_REDIS_URI` or SMTP secrets. It needs
+`IAM_SERVICE_FIREBASE_PROJECT_ID`.
+
+No part of this has run against a real Google Cloud project. It is checked by dry run only.
+
 ## Deploying from GitHub Actions
 
-`.github/workflows/deploy-cloud-run.yml` deploys one service from the Actions tab. It signs in with Workload Identity
+`.github/workflows/deploy-cloud-run.yml` deploys one service or the web app from the Actions tab. It signs in with Workload Identity
 Federation, so no key file exists, builds the image tagged with the commit SHA, and runs this script with
 `--skip-secret-sync`. Secrets must already exist in Secret Manager: CI never reads a local `.env`. The job runs in the
 GitHub environment `production`, which needs a reviewer's approval. Run it with `dry_run` on first (the default) and read
@@ -175,8 +217,7 @@ for secret in MONGO_URI TODO_SERVICE_REDIS_URI; do
 done
 ```
 
-todo-service needs a running `iam-service` (`TODO_SERVICE_IAM_URL`). The stack has no Cloud Run config for it yet, so deploy
-it yourself first ([backlog](https://github.com/ersanyamarya/gentlemans-stack/blob/main/docs/backlog.md)).
+Repeat steps 4 and 5 for `iam-service` and `todo-ui` (which has no secrets), with the secrets [above](#addresses).
 
 Then set the repository variable `CLOUD_RUN_DEPLOY_ENABLED` to `true` (the workflow skips its job otherwise), and in GitHub, under Settings, Environments, create `production` with yourself as a required reviewer and deployment
 branch `main`. Add these environment variables (none is a credential):
@@ -186,7 +227,7 @@ branch `main`. Add these environment variables (none is a credential):
 | `GCP_WORKLOAD_IDENTITY_PROVIDER` | `projects/<PROJECT_NUMBER>/locations/global/workloadIdentityPools/github/providers/github-repo` |
 | `GCP_DEPLOY_SERVICE_ACCOUNT` | the `DEPLOYER` address above |
 | `PROJECT_ID`, `REGION`, `REPOSITORY` | the same values as the settings table |
-| `TODO_SERVICE_API_ADDRESS`, `TODO_SERVICE_IAM_URL`, `TODO_SERVICE_TRUSTED_ORIGINS` | the values `todo-service/cloud-run.config.sh` reads |
+| The settings under [Addresses](#addresses) | the values each `cloud-run.config.sh` reads |
 
 Roll back by sending traffic to an earlier revision:
 

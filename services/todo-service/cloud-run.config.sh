@@ -4,6 +4,8 @@
 
 SERVICE_PORT=33002
 SERVICE_ALLOW_UNAUTHENTICATED=true
+# Runs migrate.js from the new image before the new revision takes traffic.
+SERVICE_MIGRATE=true
 SERVICE_ENV_VARS=(
 	"LOG_LEVEL=info"
 	"NODE_ENV=production"

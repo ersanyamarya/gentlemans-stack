@@ -1,0 +1,54 @@
+# todo-ui
+
+TanStack Start SSR application with Paraglide URL localization, Tailwind CSS v4, Vitest, and Nitro's standalone Node server output.
+
+- Locales: en, de (base: en)
+- Design system: design-system
+
+## Routes
+
+| Path | Page |
+| --- | --- |
+| `/` | Public landing page, with a link to the dashboard. |
+| `/design` | Design tokens and a Sidebar sample. |
+| `/dashboard` | Layout route: shadcn Sidebar, header with the language and theme controls, and an `<Outlet />`. Anyone can open it. |
+
+Every path also exists under `/de/`.
+
+**Add a dashboard page.** Create one route file `src/routes/dashboard/<name>.tsx` with `staticData: { nav: { icon, label: () => m.<key>(), order } }`. The sidebar builds its menu from the routes that carry `staticData.nav` (see `src/features/dashboard/dashboard-nav.ts`), so nothing else changes. Add the label to `messages/en.json` and `messages/de.json`.
+
+## Configuration
+
+| Variable | Default | Purpose |
+| --- | --- | --- |
+| `VITE_TODO_SERVICE_URL` | `http://localhost:33002` | Origin of todo-service. |
+| `VITE_OTEL_COLLECTOR_URL` | `http://localhost:4318` in development, unset otherwise | OpenTelemetry Collector for browser traces, errors and Web Vitals. Unset in a production build sends nothing. |
+
+## Tests
+
+The `test` target runs the Vitest suite under `src/` (jsdom, no services).
+
+The `e2e` target runs the Playwright specs in `e2e/` (chromium only) against real services: axe (WCAG 2 A and AA) on the
+landing page and the dashboard. Once per machine run `pnpm exec playwright install chromium`, then `pnpm infra:up`.
+
+## Size budget and Content-Security-Policy
+
+- **Size.** `budget.json` caps the gzip size of the built JavaScript and CSS under `.output/public`. `pnpm nx build todo-ui`
+  then `pnpm exec stack-scripts check-bundle-size todo-ui` prints each budget and exits non-zero over one. `lighthouserc.json`
+  sets the Lighthouse floors CI enforces on the landing page.
+- **Content-Security-Policy.** The root route's `headers` send a per-request nonce policy (`src/lib/csp.ts`). The dev server
+  sends no policy, so `e2e/csp.spec.ts` runs only with `E2E_CSP=1` against the production build. A new third-party origin the
+  browser calls must be added to `connect-src` in `src/routes/__root.tsx`.
+
+## Commands
+
+```bash
+pnpm nx run todo-ui:typecheck       # type-check the app and the e2e specs
+pnpm nx run todo-ui:test            # run the Vitest suite
+pnpm nx run todo-ui:dev             # run locally
+pnpm nx run todo-ui:build           # build the Nitro output
+pnpm nx run todo-ui:e2e             # run the Playwright end-to-end tests
+pnpm nx run todo-ui:generate-i18n   # compile the Paraglide messages
+pnpm nx run todo-ui:docker:build    # build the runtime image
+pnpm nx run todo-ui:docker:run      # run the runtime image
+```

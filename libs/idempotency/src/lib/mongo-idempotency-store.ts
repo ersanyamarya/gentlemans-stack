@@ -77,10 +77,17 @@ export const createMongoIdempotencyStore = (
 			await records().deleteOne({ _id: key, done: false });
 		},
 		save: async (key, record, ttlMs, options) => {
-			await records().replaceOne({ _id: key }, stored(record, ttlMs), {
-				session: options?.session as ClientSession | undefined,
-				upsert: true,
-			});
+			const session = options?.session as ClientSession | undefined;
+			if (!session) {
+				await records().replaceOne({ _id: key }, stored(record, ttlMs), { upsert: true });
+				return;
+			}
+			// A call that outlives its claim can run beside its own retry. Only one of them may find the claim still pending; the
+			// other throws here, so its transaction rolls its writes back.
+			const { matchedCount } = await records().replaceOne({ _id: key, done: false }, stored(record, ttlMs), { session });
+			if (matchedCount === 0) {
+				throw new Error("The idempotency key is no longer claimed by a pending call");
+			}
 		},
 		transactional: true,
 	};

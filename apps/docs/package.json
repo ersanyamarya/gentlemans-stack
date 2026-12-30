@@ -1,6 +1,6 @@
 {
   "name": "@gentlemans-stack/docs",
-  "version": "1.4.0",
+  "version": "1.5.0",
   "private": true,
   "type": "module",
   "dependencies": {
@@ -36,6 +36,7 @@
         "inputs": [
           "production",
           "^production",
+          "{workspaceRoot}/package.json",
           "{workspaceRoot}/docs/**/*.md",
           "{workspaceRoot}/*/*/README.md",
           "{workspaceRoot}/platforms/*/*/README.md",

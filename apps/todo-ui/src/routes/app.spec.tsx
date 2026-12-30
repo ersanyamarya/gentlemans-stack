@@ -102,6 +102,7 @@ afterEach(() => {
 	auth.session = null;
 	vi.clearAllMocks();
 	cleanup();
+	window.history.replaceState(null, "", "/");
 	overwriteGetLocale(() => "en");
 });
 
@@ -112,6 +113,12 @@ describe("landing page", () => {
 
 		await waitFor(() => expect(screen.getByRole("link", { name: "Sign in" })).toBeTruthy());
 		expect(screen.getByRole("link", { name: "Create an account" })).toBeTruthy();
+		expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Gentleman's Stack");
+		expect(screen.getAllByRole("heading", { level: 2 }).map((heading) => heading.textContent)).toEqual([
+			"Features",
+			"About",
+			"Contact",
+		]);
 	});
 
 	it("points the call to action at the dashboard when signed in", async () => {
@@ -206,6 +213,32 @@ describe("login page", () => {
 
 		await waitFor(() => expect(auth.signIn).toHaveBeenCalledWith({ email: "sam@example.com", password: "a-long-password" }));
 		await waitFor(() => expect(router.state.location.pathname).toBe("/dashboard/todos"));
+	});
+
+	it("takes a fragment along to the redirect target", async () => {
+		auth.signIn.mockImplementation(() => {
+			auth.session = { user: { name: "Sam" } };
+			return Promise.resolve({ data: {}, error: null });
+		});
+		window.history.replaceState(null, "", "/login?redirect=%2Fdashboard%2Ftodos#token=abc");
+		const router = await renderAt("/login?redirect=%2Fdashboard%2Ftodos#token=abc");
+
+		fill("Email", "sam@example.com");
+		fill("Password", "a-long-password");
+		fireEvent.click(screen.getByRole("button", { name: "Sign in" }));
+
+		await waitFor(() => expect(router.state.location.pathname).toBe("/dashboard/todos"));
+		expect(router.history.location.hash).toBe("#token=abc");
+	});
+
+	it("keeps a fragment when it switches to sign-up", async () => {
+		window.history.replaceState(null, "", "/login?redirect=%2Fdashboard%2Finvite#token=abc");
+		const router = await renderAt("/login?redirect=%2Fdashboard%2Finvite#token=abc");
+
+		fireEvent.click(await screen.findByRole("link", { name: "I need an account" }));
+
+		await waitFor(() => expect(router.history.location.search).toContain("mode=sign-up"));
+		expect(router.history.location.hash).toBe("#token=abc");
 	});
 
 	it("ignores an off-site redirect target", async () => {
@@ -306,11 +339,16 @@ describe("admin page", () => {
 
 describe("invite page", () => {
 	const TOKEN = "t".repeat(43);
+	// The page reads the fragment from the browser's address, which a memory history leaves alone.
+	const openAt = (path: string) => {
+		window.history.replaceState(null, "", path);
+		return renderAt(path);
+	};
 
 	it("joins the workspace and lands on the todos", async () => {
 		auth.session = { user: { name: "Sam" } };
 		auth.accept.mockResolvedValue({ id: "507f1f77bcf86cd799439022", members: [], name: "Home" });
-		const router = await renderAt(`/dashboard/invite/${TOKEN}`);
+		const router = await openAt(`/dashboard/invite#token=${TOKEN}`);
 
 		fireEvent.click(await screen.findByRole("button", { name: "Join workspace" }));
 
@@ -321,7 +359,7 @@ describe("invite page", () => {
 	it("says when the invite is for another account", async () => {
 		auth.session = { user: { name: "Sam" } };
 		auth.accept.mockRejectedValue({ data: { cause: "email_mismatch" } });
-		await renderAt(`/dashboard/invite/${TOKEN}`);
+		await openAt(`/dashboard/invite#token=${TOKEN}`);
 
 		fireEvent.click(await screen.findByRole("button", { name: "Join workspace" }));
 
@@ -331,7 +369,7 @@ describe("invite page", () => {
 	it("asks an unverified person to confirm their email first", async () => {
 		auth.session = { user: { name: "Sam" } };
 		auth.accept.mockRejectedValue({ data: { cause: "email_unverified" } });
-		await renderAt(`/dashboard/invite/${TOKEN}`);
+		await openAt(`/dashboard/invite#token=${TOKEN}`);
 
 		fireEvent.click(await screen.findByRole("button", { name: "Join workspace" }));
 
@@ -341,10 +379,34 @@ describe("invite page", () => {
 	it("says when the invite expired or was used", async () => {
 		auth.session = { user: { name: "Sam" } };
 		auth.accept.mockRejectedValue({ data: { cause: "invite_expired" } });
-		await renderAt(`/dashboard/invite/${TOKEN}`);
+		await openAt(`/dashboard/invite#token=${TOKEN}`);
 
 		fireEvent.click(await screen.findByRole("button", { name: "Join workspace" }));
 
 		expect(await screen.findByText("This invite is no longer valid")).toBeTruthy();
+	});
+
+	it("takes the token out of the address bar", async () => {
+		auth.session = { user: { name: "Sam" } };
+		await openAt(`/dashboard/invite#token=${TOKEN}`);
+
+		expect(await screen.findByRole("button", { name: "Join workspace" })).toBeTruthy();
+		expect(window.location.hash).toBe("");
+	});
+
+	it("asks for the whole link when it carries no token", async () => {
+		auth.session = { user: { name: "Sam" } };
+		await openAt("/dashboard/invite");
+
+		expect(await screen.findByText("Open your invite link again")).toBeTruthy();
+		expect(screen.queryByRole("button", { name: "Join workspace" })).toBeNull();
+	});
+
+	it("keeps the token in the fragment, not the query, on the way to the login page", async () => {
+		const router = await openAt(`/dashboard/invite#token=${TOKEN}`);
+
+		await waitFor(() => expect(router.history.location.pathname).toBe("/login"));
+		expect(router.history.location.search).toBe("?redirect=%2Fdashboard%2Finvite");
+		expect(router.history.location.hash).toBe(`#token=${TOKEN}`);
 	});
 });

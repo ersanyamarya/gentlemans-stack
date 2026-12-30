@@ -1,0 +1,29 @@
+import { createCacheStore } from "@gentlemans-stack/cache/cache-store";
+import { createMemoryCacheProvider } from "@gentlemans-stack/cache/memory-cache-provider";
+import { appErrorOpenApiCommonSchemas } from "@gentlemans-stack/contract-kit/errors";
+import { createMemoryRateLimitProvider } from "@gentlemans-stack/rate-limit/memory-rate-limit-provider";
+import { createRateLimiter } from "@gentlemans-stack/rate-limit/rate-limiter";
+import { serviceServerApp } from "@gentlemans-stack/server-setup/service-server";
+
+type CreateApiServiceAppParams = {
+	/** Browser origins allowed to call `/rpc` and `/api`. */
+	corsOrigins: readonly string[];
+	serviceName: string;
+	serviceVersion: string;
+};
+
+export const createApiServiceApp = ({ corsOrigins, serviceName, serviceVersion }: CreateApiServiceAppParams) =>
+	// Health is at `/`, the API reference at `/docs`. The router is empty: add a contract's handlers to it, and pass a Redis
+	// cache and rate limiter before you run more than one instance.
+	serviceServerApp(
+		{},
+		{
+			cache: createCacheStore(createMemoryCacheProvider(), { defaultTtlMs: 30_000 }),
+			commonSchemas: appErrorOpenApiCommonSchemas,
+			corsOrigins,
+			includeBearerAuth: false,
+			rateLimiter: createRateLimiter(createMemoryRateLimitProvider()),
+			serviceName,
+			serviceVersion,
+		}
+	);

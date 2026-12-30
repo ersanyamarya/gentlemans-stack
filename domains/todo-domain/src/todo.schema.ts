@@ -20,6 +20,8 @@ const todoSchemaDefinition = {
 	done: { default: false, type: Boolean },
 	ownerId: { required: true, type: String },
 	title: { required: true, type: String },
+	// A record stored before this field existed reads as 0 (`matchVersion`).
+	version: { default: 0, required: true, type: Number },
 	workspaceId: { required: true, type: String },
 } satisfies TodoSchemaDefinition;
 

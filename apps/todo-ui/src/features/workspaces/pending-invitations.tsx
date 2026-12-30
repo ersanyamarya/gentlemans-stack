@@ -1,5 +1,6 @@
 import { ActionButton, toast } from "@gentlemans-stack/design-system";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useLocation, useNavigate } from "@tanstack/react-router";
 import { useCallback } from "react";
 import { iamOrpc } from "../../lib/iam-orpc";
 import { m } from "../../paraglide/messages.js";
@@ -26,6 +27,8 @@ const InvitationRow = ({ invitation, onJoin }: { invitation: MyInvitation; onJoi
 export const PendingInvitations = () => {
 	const queryClient = useQueryClient();
 	const { setActiveId } = useActiveWorkspace();
+	const navigate = useNavigate();
+	const onInvitePage = useLocation({ select: ({ pathname }) => pathname.endsWith("/dashboard/invite") });
 	const invitations = useQuery(iamOrpc.invitations.listMine.queryOptions());
 	const accept = useMutation(
 		iamOrpc.invitations.acceptMine.mutationOptions({
@@ -34,6 +37,10 @@ export const PendingInvitations = () => {
 				await queryClient.invalidateQueries({ queryKey: iamOrpc.key() });
 				setActiveId(workspace.id);
 				toast.success(m.invite_joined({ workspace: workspace.name }));
+				// The invitation page would go on offering to join what was just joined.
+				if (onInvitePage) {
+					await navigate({ to: "/dashboard" });
+				}
 			},
 		})
 	);

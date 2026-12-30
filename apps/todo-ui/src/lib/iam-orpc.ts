@@ -6,12 +6,18 @@ import { createTanstackQueryUtils } from "@orpc/tanstack-query";
 
 const IAM_SERVICE_URL = import.meta.env.VITE_IAM_SERVICE_URL ?? "http://localhost:33001";
 
+type IamClientContext = {
+	/** Lets iam-service replay a create or a rename instead of running it twice. */
+	idempotencyKey?: string;
+};
+
 // The session cookie is httpOnly and set by iam-service, so the browser must send it cross-origin.
-const link = new RPCLink({
+const link = new RPCLink<IamClientContext>({
 	fetch: (request, init) => globalThis.fetch(request, { ...init, credentials: "include" }),
+	headers: ({ context }): Record<string, string> => (context.idempotencyKey ? { "idempotency-key": context.idempotencyKey } : {}),
 	url: `${IAM_SERVICE_URL}/rpc`,
 });
 
-const iamClient: ContractRouterClient<typeof workspaceContract> = createORPCClient(link);
+export const iamClient: ContractRouterClient<typeof workspaceContract, IamClientContext> = createORPCClient(link);
 
 export const iamOrpc = createTanstackQueryUtils(iamClient);

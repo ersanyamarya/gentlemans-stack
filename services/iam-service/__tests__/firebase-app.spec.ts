@@ -23,6 +23,7 @@ import { afterAll, beforeAll, describe, expect, it as test } from "vitest";
 import { createIamAuth } from "../src/lib/auth";
 import { createIamServiceApp } from "../src/lib/create-app";
 import { createFirebaseSignIn } from "../src/lib/sign-in/firebase/method";
+import { testIdempotency } from "./support/idempotency";
 
 // The whole service with Firebase sign-in, against the Auth emulator: `pnpm infra:firebase`, then set the host below.
 const EMULATOR = process.env.FIREBASE_AUTH_EMULATOR_HOST;
@@ -76,6 +77,7 @@ describe.skipIf(!EMULATOR)("iam-service with Firebase sign-in", () => {
 				workspace: createWorkspaceDomainRepository(connection, silent as never),
 			},
 			getHealthData: undefined,
+			idempotency: testIdempotency(connection),
 			rateLimiter: createRateLimiter(createMemoryRateLimitProvider()),
 			serviceName: "iam-service",
 			serviceVersion: "0.0.1",

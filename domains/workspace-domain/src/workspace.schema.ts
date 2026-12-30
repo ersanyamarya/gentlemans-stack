@@ -25,6 +25,8 @@ const workspaceSchema = new Schema<WorkspacePersistence, WorkspaceMongooseModel>
 	{
 		members: { default: [], type: [memberSchema] },
 		name: { required: true, type: String },
+		// A record stored before this field existed reads as 0 (`matchVersion`).
+		version: { default: 0, required: true, type: Number },
 	},
 	{ autoCreate: true, autoIndex: true, collection: "workspaces", timestamps: true }
 );

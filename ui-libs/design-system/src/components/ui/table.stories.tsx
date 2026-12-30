@@ -17,7 +17,7 @@ export const Default: StoryObj<typeof meta> = {
 			</TableHeader>
 			<TableBody>
 				<TableRow>
-					<TableCell>Sanyam Arya</TableCell>
+					<TableCell>Alex Morgan</TableCell>
 					<TableCell>Owner</TableCell>
 				</TableRow>
 				<TableRow>

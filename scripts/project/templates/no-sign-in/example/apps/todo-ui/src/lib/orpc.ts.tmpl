@@ -1,0 +1,13 @@
+import type { todoContract } from "@gentlemans-stack/todo-contracts";
+import { createORPCClient } from "@orpc/client";
+import { RPCLink } from "@orpc/client/fetch";
+import type { ContractRouterClient } from "@orpc/contract";
+import { createTanstackQueryUtils } from "@orpc/tanstack-query";
+
+const TODO_SERVICE_URL = import.meta.env.VITE_TODO_SERVICE_URL ?? "http://localhost:33002";
+
+export const todoClient: ContractRouterClient<typeof todoContract> = createORPCClient(
+	new RPCLink({ url: `${TODO_SERVICE_URL}/rpc` })
+);
+
+export const orpc = createTanstackQueryUtils(todoClient);

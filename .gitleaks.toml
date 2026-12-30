@@ -19,3 +19,9 @@ regexes = ['''eyJhbGciOiJIUzI1NiJ9\.eyJzdWIiOiIxMjM0In0\.s3cr3t-sig_nature''']
 description = "Demo Firebase API keys in firebase_options.dart"
 regexTarget = "match"
 regexes = ['''AIzaSyDemoOn''']
+
+# Made-up values that tests compare against: a fixed token and a sample Idempotency-Key. Neither opens anything.
+[[allowlists]]
+description = "Fixed test values"
+regexTarget = "match"
+regexes = ['''3NtROur7dHjnp74bzGT26mQts9mt6AkA''', '''6f9b1f0e-2f0a-4c1e-9d3b-1a2b3c4d5e6f''']

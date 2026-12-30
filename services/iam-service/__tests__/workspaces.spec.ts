@@ -16,6 +16,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { IamAuth } from "../src/lib/auth";
 import { createIamAuth } from "../src/lib/auth";
 import { createIamServiceApp } from "../src/lib/create-app";
+import { testIdempotency } from "./support/idempotency";
 import { createTestSignIn } from "./support/test-sign-in";
 
 const BASE_URL = "http://localhost:33001";
@@ -55,6 +56,7 @@ beforeAll(async () => {
 			workspace: createWorkspaceDomainRepository(connection, { info: () => undefined } as never),
 		},
 		getHealthData: undefined,
+		idempotency: testIdempotency(connection),
 		rateLimiter: createRateLimiter(createMemoryRateLimitProvider()),
 		serviceName: "iam-service",
 		serviceVersion: "0.0.1",
@@ -168,8 +170,8 @@ describe("workspaces", () => {
 			[viewer, "viewer"],
 		]);
 
-		expect((await request(viewer, "PATCH", `/workspaces/${workspaceId}`, { name: "Nope" })).status).toBe(403);
-		const renamed = await request(admin, "PATCH", `/workspaces/${workspaceId}`, { name: "Office" });
+		expect((await request(viewer, "PATCH", `/workspaces/${workspaceId}`, { name: "Nope", version: 0 })).status).toBe(403);
+		const renamed = await request(admin, "PATCH", `/workspaces/${workspaceId}`, { name: "Office", version: 0 });
 		expect(renamed.status).toBe(200);
 		expect((await json(renamed)).name).toBe("Office");
 	});
@@ -292,5 +294,74 @@ describe("members", () => {
 		const workspaceId = await seed(owner);
 
 		expect((await request(owner, "PATCH", `/workspaces/${workspaceId}/members/nobody`, { role: "viewer" })).status).toBe(404);
+	});
+});
+
+describe("versions and Idempotency-Key", () => {
+	const keyed = (person: Person, method: string, path: string, key: string, body: unknown) =>
+		app.fetch(
+			new Request(`${BASE_URL}/api${path}`, {
+				body: JSON.stringify(body),
+				headers: { "content-type": "application/json", cookie: person.cookie, "idempotency-key": key },
+				method,
+			})
+		);
+	const workspaces = () => getWorkspaceModel(connection);
+
+	it("creates once for a repeated key and gives the first answer", async () => {
+		const owner = await signUp("replay");
+
+		const first = await json(await keyed(owner, "POST", "/workspaces", "create-1", { name: "Once" }));
+		const second = await json(await keyed(owner, "POST", "/workspaces", "create-1", { name: "Once" }));
+
+		expect(first).toMatchObject({ name: "Once", version: 0 });
+		expect(second).toEqual(first);
+		await expect(workspaces().countDocuments({ name: "Once" })).resolves.toBe(1);
+	});
+
+	it("refuses the same key with another input", async () => {
+		const owner = await signUp("reused");
+		await keyed(owner, "POST", "/workspaces", "create-2", { name: "Kept" });
+
+		const response = await keyed(owner, "POST", "/workspaces", "create-2", { name: "Changed" });
+
+		expect(response.status).toBe(409);
+		expect(await json(response)).toMatchObject({ data: { cause: "idempotency_key_reused" } });
+	});
+
+	it("applies a repeated rename once and refuses an old version", async () => {
+		const owner = await signUp("versions");
+		const id = await seed(owner);
+		const path = `/workspaces/${id}`;
+
+		const first = await json(await keyed(owner, "PATCH", path, "rename-1", { name: "Office", version: 0 }));
+		const replay = await json(await keyed(owner, "PATCH", path, "rename-1", { name: "Office", version: 0 }));
+		const stale = await keyed(owner, "PATCH", path, "rename-2", { name: "Shed", version: 0 });
+
+		expect(replay).toEqual(first);
+		expect(first).toMatchObject({ name: "Office", version: 1 });
+		expect(stale.status).toBe(409);
+		expect(await json(stale)).toMatchObject({ data: { cause: "version_outdated", resource: "workspace" } });
+		await expect(workspaces().findById(id).lean()).resolves.toMatchObject({ name: "Office", version: 1 });
+		// The refused call freed its key, so the same key is judged again.
+		const retried = await keyed(owner, "PATCH", path, "rename-2", { name: "Shed", version: 0 });
+		expect(await json(retried)).toMatchObject({ data: { cause: "version_outdated" } });
+	});
+
+	it("requires a version to rename", async () => {
+		const owner = await signUp("unversioned");
+		const id = await seed(owner);
+
+		expect((await request(owner, "PATCH", `/workspaces/${id}`, { name: "Office" })).status).toBe(400);
+	});
+
+	it("deletes only the sent version", async () => {
+		const owner = await signUp("delete-version");
+		const id = await seed(owner);
+
+		const stale = await request(owner, "DELETE", `/workspaces/${id}`, { version: 4 });
+
+		expect(stale.status).toBe(409);
+		expect((await request(owner, "DELETE", `/workspaces/${id}`, { version: 0 })).status).toBe(200);
 	});
 });

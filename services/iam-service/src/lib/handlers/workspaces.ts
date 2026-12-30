@@ -17,11 +17,11 @@ export const createWorkspaceHandlers = ({
 	workspaceRepository,
 }: WorkspaceHandlersParams) => ({
 	create: open.workspaces.create.handler(({ context, input }) =>
-		workspaceRepository.create({ name: input.name, ownerId: callerId(context) })
+		workspaceRepository.create({ name: input.name, ownerId: callerId(context), session: context.dbSession })
 	),
 
 	delete: guarded.workspaces.delete.handler(async ({ input }) => {
-		const { id } = await workspaceRepository.delete(input.workspaceId);
+		const { id } = await workspaceRepository.delete(input.workspaceId, { version: input.version });
 		// Its invites can never be accepted again; remove them rather than leave tokens that point at nothing.
 		await invitationRepository.deleteForWorkspace(id);
 		return { id };
@@ -63,5 +63,7 @@ export const createWorkspaceHandlers = ({
 		return workspace;
 	}),
 
-	update: guarded.workspaces.update.handler(({ input }) => workspaceRepository.rename({ id: input.workspaceId, name: input.name })),
+	update: guarded.workspaces.update.handler(({ context, input }) =>
+		workspaceRepository.rename({ id: input.workspaceId, name: input.name, session: context.dbSession, version: input.version })
+	),
 });

@@ -1,0 +1,102 @@
+import { createCacheStore } from "@gentlemans-stack/cache/cache-store";
+import { createMemoryCacheProvider } from "@gentlemans-stack/cache/memory-cache-provider";
+import { createMemoryIdempotencyStore } from "@gentlemans-stack/idempotency/memory-idempotency-store";
+import { createMemoryRateLimitProvider } from "@gentlemans-stack/rate-limit/memory-rate-limit-provider";
+import { createRateLimiter } from "@gentlemans-stack/rate-limit/rate-limiter";
+import { createDependencyDouble } from "@gentlemans-stack/test-support";
+import type { TodoDomainRepository } from "@gentlemans-stack/todo-domain";
+import { describe, expect, it, vi } from "vitest";
+import { loadTodoServiceConfig } from "../src/lib/config";
+import { createTodoServiceApp } from "../src/lib/create-app";
+
+const TODO = { createdAt: "2026-09-15T10:30:00.000Z", done: false, id: "507f1f77bcf86cd799439011", title: "Write plan", version: 0 };
+
+const createApp = () => {
+	const todo = createDependencyDouble<TodoDomainRepository>(["complete", "create", "delete", "list", "update"]);
+	todo.complete.mockResolvedValue({ ...TODO, done: true });
+	todo.create.mockResolvedValue(TODO);
+	todo.delete.mockResolvedValue(TODO);
+	todo.list.mockResolvedValue([TODO]);
+	todo.update.mockResolvedValue({ ...TODO, version: 1 });
+	const app = createTodoServiceApp({
+		cache: createCacheStore(createMemoryCacheProvider(), { defaultTtlMs: 1000 }),
+		corsOrigins: ["http://localhost:4200"],
+		domains: { todo },
+		getHealthData: undefined,
+		idempotency: { store: createMemoryIdempotencyStore(), ttlMs: 30 * 86_400_000 },
+		rateLimiter: createRateLimiter(createMemoryRateLimitProvider()),
+		serviceName: "todo-service",
+		serviceVersion: "0.0.0",
+	});
+	return { app, todo };
+};
+
+const call = (path: string, method = "GET", body?: unknown, key?: string) =>
+	new Request(`http://localhost${path}`, {
+		body: body === undefined ? undefined : JSON.stringify(body),
+		headers: body === undefined ? {} : { "content-type": "application/json", ...(key && { "idempotency-key": key }) },
+		method,
+	});
+
+describe("todo service", () => {
+	it.each(["/", "/docs", "/openapi.json"])("serves %s without sign-in", async (path) => {
+		const { app } = createApp();
+		expect((await app.fetch(call(path))).status).toBe(200);
+	});
+
+	it("lists and creates todos", async () => {
+		const { app, todo } = createApp();
+
+		expect(await (await app.fetch(call("/api/"))).json()).toEqual([TODO]);
+		expect(await (await app.fetch(call("/api/", "POST", { title: "Write plan" }))).json()).toEqual(TODO);
+		expect(todo.create).toHaveBeenCalledWith({ session: undefined, title: "Write plan" });
+	});
+
+	it("completes and deletes a todo", async () => {
+		const { app, todo } = createApp();
+
+		expect((await app.fetch(call(`/api/${TODO.id}/complete`, "POST", {}))).status).toBe(200);
+		expect(await (await app.fetch(call(`/api/${TODO.id}`, "DELETE", {}))).json()).toEqual({ id: TODO.id });
+		expect(todo.complete).toHaveBeenCalledWith({ id: TODO.id });
+		expect(todo.delete).toHaveBeenCalledWith({ id: TODO.id, version: undefined });
+	});
+
+	it("refuses an empty title", async () => {
+		const { app, todo } = createApp();
+		expect((await app.fetch(call("/api/", "POST", { title: "" }))).status).toBe(400);
+		expect(todo.create).not.toHaveBeenCalled();
+	});
+
+	it("applies a repeated update once", async () => {
+		const { app, todo } = createApp();
+		const send = () => app.fetch(call(`/api/${TODO.id}`, "PATCH", { done: true, version: 0 }, "update-1"));
+
+		const first = await send();
+
+		expect(await (await send()).json()).toEqual(await first.json());
+		expect(todo.update).toHaveBeenCalledTimes(1);
+		expect(todo.update).toHaveBeenCalledWith({ done: true, id: TODO.id, session: undefined, title: undefined, version: 0 });
+	});
+
+	it("refuses an update that changes nothing", async () => {
+		const { app, todo } = createApp();
+		expect((await app.fetch(call(`/api/${TODO.id}`, "PATCH", { version: 0 }))).status).toBe(400);
+		expect(todo.update).not.toHaveBeenCalled();
+	});
+});
+
+describe("loadTodoServiceConfig", () => {
+	it("keeps idempotency keys for 30 days, and refuses to start with less", () => {
+		vi.stubEnv("MONGO_URI", "mongodb://localhost:27017");
+		vi.stubEnv("TODO_SERVICE_API_ADDRESS", "http://localhost:33002");
+		vi.stubEnv("TODO_SERVICE_REDIS_URI", "redis://localhost:6379");
+		const ttl = (value?: string) => {
+			vi.stubEnv("TODO_SERVICE_IDEMPOTENCY_TTL_MS", value);
+			return loadTodoServiceConfig().idempotencyTtlMs;
+		};
+
+		expect(ttl()).toBe(30 * 86_400_000);
+		expect(() => ttl("2591999999")).toThrow();
+		vi.unstubAllEnvs();
+	});
+});

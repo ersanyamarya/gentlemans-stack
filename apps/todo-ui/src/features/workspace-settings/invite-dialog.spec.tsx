@@ -14,6 +14,9 @@ vi.mock("../../lib/iam-orpc", () => ({
 	},
 }));
 
+const MAILED = /also gets its link by mail/u;
+const UNMAILED = /Nothing was mailed: invitations are only mailed once your own email is confirmed/u;
+
 afterEach(() => {
 	cleanup();
 	vi.clearAllMocks();
@@ -26,7 +29,7 @@ const renderDialog = () =>
 		</QueryClientProvider>
 	);
 
-const made = (email: string, role = "member") => ({ email, role, token: `token-${email}` });
+const made = (email: string, role = "member", mailed = true) => ({ email, mailed, role, token: `token-${email}` });
 const submit = () => fireEvent.click(screen.getByRole("button", { name: "Create invite links" }));
 const type = (label: string, value: string) => fireEvent.change(screen.getByLabelText(label), { target: { value } });
 
@@ -46,6 +49,25 @@ describe("InviteDialog", () => {
 			{ email: "grace@example.com", role: "admin", workspaceId: "w1" },
 		]);
 		expect(screen.getAllByRole("button", { name: "Copy" })).toHaveLength(2);
+	});
+
+	it("puts each token in its link's fragment and says the links are mailed", async () => {
+		create.mockImplementation((input: { email: string }) => Promise.resolve(made(input.email)));
+		renderDialog();
+		type("Email 1", "ada@example.com");
+		submit();
+		const link = await screen.findByRole("textbox", { name: "ada@example.com" });
+		expect((link as HTMLInputElement).value).toBe(`${window.location.origin}/dashboard/invite#token=token-ada%40example.com`);
+		expect(screen.getByText(MAILED)).toBeTruthy();
+	});
+
+	it("says nothing was mailed when the inviter's email is not confirmed", async () => {
+		create.mockImplementation((input: { email: string }) => Promise.resolve(made(input.email, "member", false)));
+		renderDialog();
+		type("Email 1", "ada@example.com");
+		submit();
+		expect(await screen.findByText(UNMAILED)).toBeTruthy();
+		expect(screen.queryByText(MAILED)).toBeNull();
 	});
 
 	it("flags a duplicate email on its row and does not invite", async () => {

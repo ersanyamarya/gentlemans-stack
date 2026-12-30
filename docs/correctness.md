@@ -1,12 +1,12 @@
 ---
 title: Data and correctness
-description: "Transactions, idempotency, fail-fast configuration and least privilege: what the stack guarantees and what it does not yet."
+description: "Transactions, idempotency, record versions, fail-fast configuration and least privilege: what the stack guarantees."
 status: verified
 ---
 
 # Data and correctness
 
-What the stack guarantees about data and access, and the one guarantee it does not make yet.
+What the stack guarantees about data and access.
 
 ## ACID
 
@@ -23,12 +23,21 @@ What the stack guarantees about data and access, and the one guarantee it does n
 
 ## Idempotency
 
-A procedure with `idempotent` in its contract meta runs once per `Idempotency-Key` and replays its first response to a retry.
-Only `todo.create` opts in today; see [libs/idempotency](../libs/idempotency/README.md), whose MongoDB store can also commit the
-saved response in the same transaction as the write. It is not a guarantee: `todo-service`
-keeps the keys in Redis and runs the call unprotected while Redis is down, so a retry during an outage can create a duplicate.
-A procedure where a duplicate does real harm, such as a payment, should leave `onStoreFailure` at `closed`. Optimistic
-concurrency on edits is not built; it is in the [backlog](backlog.md).
+- Rule. A change sent twice is applied once.
+- In this repo. A procedure with `idempotent` in its contract meta runs once per `Idempotency-Key` and replays its first
+  response to a retry, for 30 days. `create` and `update` of todos and workspaces opt in. The keys and responses are in
+  MongoDB ([libs/idempotency](../libs/idempotency/README.md)) and are saved in the same transaction as the write, and a
+  service refuses the call when it cannot save them. The header is optional, so a call without it is not protected.
+- How to spot a violation. A handler of an `idempotent` procedure writes without `context.dbSession`, or sends a mail.
+
+## Record versions
+
+- Rule. An edit made from an old read never overwrites a newer one.
+- In this repo. A todo and a workspace have a `version`. `update` requires the one that was read, and the repository filters
+  on it and raises it in one write, so of two edits exactly one succeeds. The other gets `RESOURCE_CONFLICT` with cause
+  `version_outdated` (see [errors](errors.md)). It counts the fields `update` can change: member changes do not raise a
+  workspace's version.
+- How to spot a violation. A repository reads a record, compares the version and then writes, or an update does not raise it.
 
 ## Fail-fast configuration
 

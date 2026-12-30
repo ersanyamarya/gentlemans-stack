@@ -36,6 +36,7 @@ test("groups by package and leaves out specs, entry points, config and untested 
 			"libs/auth/src/a.spec.ts",
 			"libs/auth/vitest.config.mts",
 			"services/todo-service/src/main.ts",
+			"services/todo-service/src/migrate.ts",
 			"services/todo-service/src/lib/config/index.ts",
 			"contracts/todo-contracts/src/a.ts",
 			"apps/todo-ui/src/a.ts",

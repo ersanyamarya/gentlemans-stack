@@ -4,6 +4,28 @@ All notable changes to `@gentlemans-stack/nx-plugin` are listed here, newest fir
 [Keep a Changelog](https://keepachangelog.com/en/1.0.0/). A release publishes this package only when it has an entry for
 the release version.
 
+## Unreleased
+
+## 1.5.0 (2026-12-30)
+
+### Added
+
+- `deployable-service` with a database writes `src/migrate.ts` and a `migrate` target, a deploy step that runs the service's migrations.
+  Existing services are not touched.
+- `contract` takes `--plural`, and route paths and default collections use proper plurals (`category` gives `/categories`).
+
+### Changed
+
+- The `contract` and `domain` generators write a working example with `create`, `get` and `update` of a record with a
+  `version`. A domain now depends on `app-errors` and `mongodb-connector`, and its tests run on a replica set.
+- `deployable-service` writes the handlers when a contract and a domain of the same name are still that example, and a
+  MongoDB service always keeps `Idempotency-Key` answers, so MongoDB must be a replica set.
+
+### Fixed
+
+- Generated code passes `pnpm check`, an `--auth=iam` service knows the web app's origin and iam-service's address, and
+  `.env.example` and the README match.
+
 ## 1.4.0 (2026-12-29)
 
 ### Changed

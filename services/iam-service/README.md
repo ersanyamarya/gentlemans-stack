@@ -81,11 +81,15 @@ Better Auth 1.7.x is mounted at `/api/auth/*` through the `mounts` option of `se
 
   oRPC procedures use `libs/rate-limit`.
 - Roles: `admin` plugin, default role `user`, admin role `admin` (application-wide). Per-tenant workspace roles exist via `workspace-model`. Sign-up never grants a role. Seed the first admin as an operator (for example `auth.api.createUser({ body: { role: "admin", ... } })` from a one-off script, or set `role` on the user document); there is no env-based promotion, because an unverified sign-up with a known address could claim it. An admin cannot ban or remove themselves (Better Auth refuses, `YOU_CANNOT_BAN_YOURSELF` / `YOU_CANNOT_REMOVE_YOURSELF`) or change their own role through `admin/set-role` or `admin/update-user` (a `hooks.before` guard in `src/lib/auth.ts`, 400 `CANNOT_CHANGE_OWN_ROLE`).
-- Production guards: startup fails when `NODE_ENV=production` and `IAM_SERVICE_BASE_URL` is not https or the secret is the example value; trusted origins must be exact (no `*`). The request log skips `/api/auth/verify-email` and `/api/auth/reset-password/**`, whose URL carries the reset token.
+- Start-up checks: the service refuses to start when `BETTER_AUTH_SECRETS` or `BETTER_AUTH_TRUSTED_ORIGINS` is set (Better Auth would use them over the `IAM_SERVICE_` settings), a trusted origin is not an exact `http` or `https` origin, the cookie cache is not 1 to 300 seconds, or a session is not 1 to 365 days.
+- Production guards: unless `NODE_ENV` is `development` or `test`, so also when it is unset, startup fails when `IAM_SERVICE_BASE_URL` is not https, the secret is the example value, or a sign-up or account deletion limit is above its default (5 and 3). The request log skips `/api/auth/verify-email` and `/api/auth/reset-password/**`, whose URL carries the reset token.
 - The shared `gentlemans_stack` database user can read Better Auth's collections. In production give iam-service its own user or database.
+- `invitations.create` also mails the link to copy (`<IAM_SERVICE_WEB_APP_URL>/dashboard/invite#token=<token>`) to the invited
+  address, through the same queue and limit. With mail turned off it is skipped. The service never logs the token.
 - Password reset and verification mails are sent over SMTP with `@gentlemans-stack/email` (`src/lib/sign-in/better-auth/email/`). Sign-up sends the verification mail; signing in does not require a verified address, but accepting an invite does, so invites need working mail. A reset signs the user out everywhere. Links open the web app with the token in the URL fragment, and the token, address and link are never logged.
 - Mails are queued in Redis and sent by a worker in this process, so neither the timing of a response nor its answer shows that an account exists. A failed send is tried 5 times, waiting 30 seconds and then twice as long each time; after the last try it is one error line. While Redis is down a mail is sent once, directly, without retries. A mail whose link has expired is dropped. One address gets at most 3 mails of each kind per 15 minutes; more are skipped.
 - On Cloud Run the send runs after the response, so iam-service needs instance-based billing (`--no-cpu-throttling`) there.
+  `cloud-run.config.sh` sets it; see [the Cloud Run guide](../../platforms/gcp/cloud-run/README.md#the-three-services-of-the-stack).
 - Better Auth writes its collections (`user`, `session`, `account` and `verification`) into the shared `gentlemans-stack` database, next to the service's own. Only this service writes them.
 - The adapter receives both `client` and `db` (`mongodbAdapter(db, { client })`), so Better Auth's multi-document writes run in transactions. This requires a replica set in every environment: local infra runs one (see [LOCAL_INFRA](../../LOCAL_INFRA/README.md#replica-set)), and production must be a replica set or Atlas.
 
@@ -176,6 +180,9 @@ If the plugin is abandoned or breaks, replace it with a small Better Auth plugin
 
 Run `pnpm infra:up`, then the `serve` target with the variables from Configuration set in the root `.env`.
 
+`workspaces.create` and `workspaces.update` accept an `Idempotency-Key` header. The keys are in MongoDB, saved in the same
+transaction as the write, so MongoDB must be a replica set.
+
 ## Complete the service
 
 1. Generate a contract under `contracts/<name>-contracts`, add it with the generator's `--contracts` option, and implement its procedures in `src/lib/create-app.ts` and, if needed, generate a domain in `domains/<name>-domain`.
@@ -210,16 +217,26 @@ Add these values to the repository root `.env`.
 | `IAM_SERVICE_SMTP_HOST`, `IAM_SERVICE_SMTP_PORT` | `localhost`, `1025` | The SMTP server. The defaults are the local Mailpit. Port 465 uses TLS from the start. |
 | `IAM_SERVICE_SMTP_USER`, `IAM_SERVICE_SMTP_PASSWORD` | unset | SMTP login. Both or neither. |
 | `IAM_SERVICE_EMAIL_FROM` | `Gentleman's Stack <no-reply@localhost>` | Sender of every mail. |
+| `IAM_SERVICE_IDEMPOTENCY_TTL_MS` | 30 days, and no less | How long the answer to a `create` or `update` with an `Idempotency-Key` is kept. |
 | `IAM_SERVICE_API_ADDRESS` | required | Externally advertised service address. |
 | `IAM_SERVICE_API_HOST` | `0.0.0.0` | Listener host. |
 | `IAM_SERVICE_API_PORT` | `33001` | Listener port. |
 | `IAM_SERVICE_FIREBASE_PROJECT_ID` | required only with Firebase sign-in | Firebase project id. Read only when Firebase is the active sign-in method (see [Firebase sign-in](#firebase-sign-in)). |
 
-`LOG_LEVEL` and `NODE_ENV` are shared logging/runtime configuration.
+`LOG_LEVEL` and `NODE_ENV` are shared logging/runtime configuration. An unset `NODE_ENV` counts as `production`.
 
 ## Tests
 
 Tests run against an in-memory MongoDB.
+
+## Migrations
+
+Changes to stored records are in `domains/workspace-domain/src/workspace.migrations.ts`. `src/migrate.ts` runs them as a deploy step
+of its own, before a version that needs them takes traffic; the service never does. It needs only `MONGO_URI` and, when set,
+`MONGO_DB_NAME`.
+
+- Run `pnpm nx run iam-service:migrate`, first with `--dry-run`, which only lists what would run. `pnpm nx migrate` is Nx's own command.
+- In the image, start Node with `migrate.js` instead of `main.js`.
 
 ## Commands
 
@@ -230,6 +247,7 @@ pnpm nx run iam-service:serve              # run locally
 pnpm nx run iam-service:build              # create the deployable bundle
 pnpm nx run iam-service:prune              # create the deployment manifest and workspace modules
 pnpm nx run iam-service:sync-deploy-deps   # check the bundle dependencies against the deploy manifest
+pnpm nx run iam-service:migrate            # change stored records before a deploy (--dry-run: only list)
 pnpm nx run iam-service:docker:build       # build the container image
 pnpm nx run iam-service:docker:run         # run the container image
 ```

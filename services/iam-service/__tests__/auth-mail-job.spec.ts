@@ -34,6 +34,32 @@ describe("createAuthMailJob", () => {
 		expect(logger.info).toHaveBeenCalledExactlyOnceWith({ kind: "resetPassword", message: "Auth mail sent", userId: "user-1" });
 	});
 
+	it("sends an invitation that waited longer than an account link lives, and keeps the token out of the log", async () => {
+		const { emailSender, job, logger } = setup();
+
+		await job.handle(
+			{
+				expiresInDays: 7,
+				inviterName: "Ada Lovelace",
+				kind: "invitation",
+				to: "grace@example.com",
+				token: "s3cret-t0ken",
+				userId: "user-1",
+				workspaceName: "Engines",
+			},
+			{ attempt: 1, enqueuedAt: 0 }
+		);
+
+		expect(emailSender.send).toHaveBeenCalledExactlyOnceWith({
+			html: expect.stringContaining("https://app.example.com/dashboard/invite#token=s3cret-t0ken"),
+			subject: "Ada Lovelace invited you to Engines",
+			text: expect.stringContaining("Ada Lovelace"),
+			to: "grace@example.com",
+		});
+		expect(logger.info).toHaveBeenCalledExactlyOnceWith({ kind: "invitation", message: "Auth mail sent", userId: "user-1" });
+		expect(logger.warn).not.toHaveBeenCalled();
+	});
+
 	it("throws a failed send, so the queue retries it", async () => {
 		const { emailSender, job, logger } = setup();
 		emailSender.send.mockRejectedValue(smtpError);

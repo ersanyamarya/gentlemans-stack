@@ -1,0 +1,35 @@
+import { defineConfig, devices } from "@playwright/test";
+import { SERVICE_URL, UI_URL } from "./e2e/env";
+
+/**
+ * End-to-end tests against real services: Mongo and Redis (`pnpm infra:up`), todo-service and todo-ui. Running servers are
+ * reused; missing ones are started.
+ */
+export default defineConfig({
+	forbidOnly: true,
+	projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"] } }],
+	reporter: "list",
+	retries: 0,
+	testDir: "e2e",
+	// csp.spec.ts needs the production build (the dev server sends no policy); see its header comment.
+	testIgnore: process.env.E2E_CSP ? [] : ["**/csp.spec.ts"],
+	use: { baseURL: UI_URL, screenshot: "off", trace: "off", video: "off" },
+	webServer: [
+		{
+			command: "pnpm nx serve todo-service",
+			cwd: "../..",
+			reuseExistingServer: true,
+			timeout: 180_000,
+			url: SERVICE_URL,
+		},
+		{
+			command: "pnpm nx dev todo-ui",
+			cwd: "../..",
+			// SIGTERM the whole tree: without it the Vite server outlives the run and the next run reuses a dying server.
+			gracefulShutdown: { signal: "SIGTERM", timeout: 10_000 },
+			reuseExistingServer: true,
+			timeout: 180_000,
+			url: UI_URL,
+		},
+	],
+});

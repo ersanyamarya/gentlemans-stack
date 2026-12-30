@@ -14,7 +14,24 @@ const createWorkspaceTree = () => {
 const readJson = (tree, path) => JSON.parse(tree.read(path, "utf8"));
 
 describe("contractGenerator", () => {
-	it("creates a contract package with one example procedure", async () => {
+	for (const [name, plural, path] of [
+		["category", undefined, "categories"],
+		["day", undefined, "days"],
+		["box", undefined, "boxes"],
+		["branch", undefined, "branches"],
+		["person", "people", "people"],
+	]) {
+		it(`serves ${name} records on /${path}`, async () => {
+			const tree = createWorkspaceTree();
+			await contractGenerator(tree, { name, plural });
+
+			const contract = tree.read(`contracts/${name}-contracts/src/${name}.contract.ts`, "utf8");
+			assert.ok(contract.includes(`path: "/${path}",`));
+			assert.ok(contract.includes(`path: "/${path}/{id}",`));
+		});
+	}
+
+	it("creates a contract package with create, get and update as the example", async () => {
 		const tree = createWorkspaceTree();
 		await contractGenerator(tree, { name: "todo" });
 
@@ -29,6 +46,13 @@ describe("contractGenerator", () => {
 		assert.ok(contract.includes("@gentlemans-stack/contract-kit/errors"));
 		assert.ok(contract.includes('.meta({ id: "Todo" })'));
 		assert.ok(contract.includes("export const todoContract"));
+		assert.ok(contract.startsWith("// Generated example\n"));
+		assert.ok(contract.includes("version: todoSchema.shape.version"));
+		assert.ok(contract.includes("resourceConflictContractError"));
+		assert.equal(contract.match(/idempotent: true/gu).length, 2);
+		for (const procedure of ["create", "get", "update"]) {
+			assert.ok(contract.includes(`const ${procedure} = `), procedure);
+		}
 		assert.ok(index.includes('export * from "./todo.contract"'));
 		assert.ok(rootTsConfig.references.some(({ path }) => path === "./contracts/todo-contracts"));
 	});

@@ -18,7 +18,7 @@ Generated TanStack Start SSR application with Paraglide URL localization, Tailwi
 | `/dashboard/todos` | The todos of the active workspace, each with who added it (the owner id resolved to a name from the workspace members; "you" for the caller, "a former member" when the member is gone) (`src/features/todos/todo-list.tsx`). |
 | `/dashboard/settings` | Settings, in parts chosen with tabs. **Account** (everyone, `/account`): five sections with `SectionNav` (`?section=`): profile (name, email, image), security (password, two-factor with an authenticator app, passkeys), sessions (list and revoke), linked accounts (GitHub, Discord) and delete account (`src/features/account/`). **Workspace** (`/workspace`, shown only to a workspace owner or admin, or to someone with no workspace yet): a Create workspace button, then Members (role and remove), Invites (create a copy-paste link, shown once, and revoke) and General (rename, transfer ownership, delete), each control shown by the caller's role through `isRoleAllowed` (`src/features/workspace-settings/`). Reached from the profile menu. The workspace switcher is at the top of the sidebar (`src/features/workspaces/`), under the app name, which links to the landing page. Invitations addressed to the signed-in email show as a banner at the top of the dashboard with a Join button (`invitations.listMine`, `acceptMine`), and as Pending rows in Members for people who can invite. `/dashboard/account` and `/dashboard/workspace` redirect here. |
 | `/dashboard/admin` | Admins only: a users table (search by email, role or banned filter, sort, paging) with create user and a per-row menu for role, ban or unban, a user's sessions, set password and remove (`src/features/admin/`). Not offered for your own row: ban, remove and role change. |
-| `/dashboard/invite/$token` | Accepts a workspace invite: a Join button calls `invitations.accept`, then makes that workspace active. A signed-out visitor is sent to login and back by the dashboard guard. |
+| `/dashboard/invite#token=` | Accepts a workspace invite: a Join button calls `invitations.accept`, then makes that workspace active. The token is in the fragment, which no server sees, and the page takes it out of the address bar. A signed-out visitor is sent to login by the dashboard guard and comes back with the fragment. |
 
 Every path also exists under `/de/`.
 
@@ -43,7 +43,10 @@ The browser reads `VITE_IAM_SERVICE_URL`; the server-side guard reads `IAM_SERVI
 | `VITE_IAM_SERVICE_URL` | `http://localhost:33001` | Origin of iam-service. |
 | `VITE_TODO_SERVICE_URL` | `http://localhost:33002` | Origin of todo-service. |
 | `VITE_OTEL_COLLECTOR_URL` | `http://localhost:4318` in development, unset otherwise | OpenTelemetry Collector for browser traces, errors and Web Vitals. Unset in a production build sends nothing. |
-| `IAM_SERVICE_URL` | `http://localhost:33001` | Server-side origin of iam-service that `getSession` asks (see The guard). |
+| `IAM_SERVICE_URL` | `VITE_IAM_SERVICE_URL`, else `http://localhost:33001` | Server-side origin of iam-service that `getSession` asks (see The guard). |
+
+In production the `VITE_` URLs are built into the image. [`cloud-run.config.sh`](cloud-run.config.sh) requires them as https
+URLs; [the Cloud Run guide](../../platforms/gcp/cloud-run/README.md#the-three-services-of-the-stack) has the addresses.
 
 ## Tests
 

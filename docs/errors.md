@@ -36,6 +36,16 @@ failure, such as a database message or a stack, goes to the log with the request
 The `cause` of `USER_UNAUTHORIZED` and `RESOURCE_CONFLICT` is an open string, so a product adds its own causes without changing
 the shared model.
 
+Causes of `RESOURCE_CONFLICT` for a write that is sent again or comes from an old read, and what a client does:
+
+| Cause | When | The client |
+| --- | --- | --- |
+| `version_outdated` | The `version` sent is not the record's | Reads the record again and tells the person. It never retries by itself |
+| `request_in_progress` | The first call with this `Idempotency-Key` still runs | Retries later with the same key |
+| `idempotency_key_reused`, `idempotency_key_invalid` | A key was sent with other input, or is not usable | Stops and reports: a bug in the client |
+
+After no answer, a 5xx or a 429, a client retries with the same key.
+
 ## Why it's this way
 
 - A public code exists only for a failure the client can act on. A client cannot fix a database outage, so it gets 500

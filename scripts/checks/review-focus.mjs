@@ -8,10 +8,9 @@
  * Used by: `pnpm review:focus`, and the test job of `.github/workflows/_verify.yml`, which puts it in the job summary.
  */
 import { execFileSync } from "node:child_process";
-import { dirname, resolve } from "node:path";
-import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 import { isHelpRequested, printHelp } from "../lib/help.mjs";
+import { projectRootOf } from "../lib/project.mjs";
 import { buildReport, parseDiff } from "../lib/review-focus.mjs";
 
 const HELP = {
@@ -29,7 +28,7 @@ if (isHelpRequested(process.argv.slice(2))) {
 }
 
 const { values } = parseArgs({ options: { base: { default: "origin/main", type: "string" } } });
-const root = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..");
+const root = projectRootOf(import.meta.dirname);
 const git = (...args) => execFileSync("git", args, { cwd: root, encoding: "utf8", maxBuffer: 256 * 1024 * 1024 });
 const list = (...args) =>
 	git(...args)

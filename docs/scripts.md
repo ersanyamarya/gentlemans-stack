@@ -18,8 +18,10 @@ This page is generated from the comment at the top of each script. Edit that com
 | Checks | [`check-built-links.mjs`](#scriptscheckscheck-built-linksmjs) | Fail when a built docs site has an internal link or asset that would answer 404 on GitHub Pages. |
 |  | [`check-bundle-size.mjs`](#scriptscheckscheck-bundle-sizemjs) | Check an app's built files: the gzip size budget, and no chunks that import each other. |
 |  | [`check-iam-boundary.mjs`](#scriptscheckscheck-iam-boundarymjs) | Fail when code outside `services/iam-service` reads Better Auth's collections. |
-|  | [`check-identity.mjs`](#scriptscheckscheck-identitymjs) | Prove that `init-project --identity=<i>` gives a working project: copy this checkout to a temporary folder, run
-init-project there, then verify, test, lint the docs and check that nothing of the other identity is left. For Firebase
+|  | [`check-identity.mjs`](#scriptscheckscheck-identitymjs) | Prove that `init-project --identity=<i>` gives a working project: copy this checkout to a temporary folder, publish its
+packages to a registry on this machine, run init-project there, then verify, test, lint the docs and check that nothing of
+the other identity and no source of a published package is left. The web product (Better Auth) must also name no Flutter
+and have current token outputs. With `--no-sign-in` it must also name no sign-in or workspaces. For Firebase
 the tests run with the Auth emulator, and the Flutter web app is built and browser-tested. |
 |  | [`check-mutations.mjs`](#scriptscheckscheck-mutationsmjs) | Check that the tests notice when the code a change touches breaks. |
 |  | [`docs-lint.mjs`](#scriptschecksdocs-lintmjs) | Check that the docs keep the shared shape. |
@@ -27,7 +29,8 @@ the tests run with the Auth emulator, and the Flutter web app is built and brows
 and dependencies. |
 |  | [`scripts-doc.mjs`](#scriptschecksscripts-docmjs) | Build `docs/scripts.md`, the docs page that lists every script, from the comment at the top of each script. |
 |  | [`serve-static.mjs`](#scriptschecksserve-staticmjs) | Serve a static build under a base path the way GitHub Pages does. |
-| Local infrastructure | [`worktree-env.mjs`](#scriptsinfraworktree-envmjs) | Give a git worktree its own `.env`, so it can run the app and the e2e tests next to the other worktrees. |
+| Local infrastructure | [`mongo-users.mjs`](#scriptsinframongo-usersmjs) | Creates the two MongoDB users a deployment needs, so only iam-service can read the sign-in database. |
+|  | [`worktree-env.mjs`](#scriptsinfraworktree-envmjs) | Give a git worktree its own `.env`, so it can run the app and the e2e tests next to the other worktrees. |
 | Release | [`build-package.mjs`](#scriptsreleasebuild-packagemjs) | Build one workspace package into its `dist-npm/` folder, ready to publish to npm. |
 |  | [`bump-version.mjs`](#scriptsreleasebump-versionmjs) | Bump one version across the monorepo in lockstep. |
 |  | [`first-publish.mjs`](#scriptsreleasefirst-publishmjs) | Put new package names on npm by hand, once, and give each a trusted publisher. |
@@ -40,6 +43,7 @@ and dependencies. |
 |  | [`sync-from-stack.mjs`](#scriptsprojectsync-from-stackmjs) | Copy the stack's kit paths into a project that follows the stack. |
 |  | [`sync-skills.mjs`](#scriptsprojectsync-skillsmjs) | Copy the stack's agent skills into this project's `.claude/skills`, as `stack-scripts skills`. A lock file records what was
 copied, so an update never overwrites a skill file the project edited, and never touches the project's own skills. |
+|  | [`update-from-stack.mjs`](#scriptsprojectupdate-from-stackmjs) | Take later stack changes to the files a project copied from the stack, keeping the project's own edits. |
 | Error reporting | [`decode-stack.mjs`](#scriptsobservabilitydecode-stackmjs) | Turns a minified production stack back into original files and lines. |
 |  | [`keep-source-maps.mjs`](#scriptsobservabilitykeep-source-mapsmjs) | Moves a web build's source maps out of the public folder, so they are never served. |
 |  | [`shoot-dashboards.mjs`](#scriptsobservabilityshoot-dashboardsmjs) | Takes the Grafana dashboard screenshots shown in the docs. |
@@ -103,15 +107,17 @@ node scripts/checks/check-iam-boundary.mjs [root]
 
 ### `scripts/checks/check-identity.mjs`
 
-Prove that `init-project --identity=<i>` gives a working project: copy this checkout to a temporary folder, run
-init-project there, then verify, test, lint the docs and check that nothing of the other identity is left. For Firebase
+Prove that `init-project --identity=<i>` gives a working project: copy this checkout to a temporary folder, publish its
+packages to a registry on this machine, run init-project there, then verify, test, lint the docs and check that nothing of
+the other identity and no source of a published package is left. The web product (Better Auth) must also name no Flutter
+and have current token outputs. With `--no-sign-in` it must also name no sign-in or workspaces. For Firebase
 the tests run with the Auth emulator, and the Flutter web app is built and browser-tested.
 
-Needs pnpm, Flutter, and for the Firebase browser test Docker (or `--no-infra` with MongoDB and Redis already up) and
+Needs pnpm, for Firebase Flutter, and for the Firebase browser test Docker (or `--no-infra` with MongoDB and Redis already up) and
 chromedriver. It belongs to the stack: init-project removes it.
 
 ```bash
-node scripts/checks/check-identity.mjs --identity <better-auth|firebase> [--drop-example]
+node scripts/checks/check-identity.mjs --identity <better-auth|firebase> [--drop-example] [--workspace-name <w>] [--no-sign-in]
 ```
 
 **Used by:** `.github/workflows/identity.yml`, and you before changing what an identity keeps.
@@ -193,6 +199,20 @@ node scripts/checks/serve-static.mjs <dir> <base-path>
 ## Local infrastructure
 
 Local development infrastructure.
+
+### `scripts/infra/mongo-users.mjs`
+
+Creates the two MongoDB users a deployment needs, so only iam-service can read the sign-in database.
+
+The app user may read and write the app database. The IAM user may read and write that and the sign-in database. Running
+it again sets the same roles and the passwords given, and takes away any other role. It needs a login that may manage
+users. MongoDB Atlas does not allow these commands: see docs/database-users.md.
+
+```bash
+node scripts/infra/mongo-users.mjs
+```
+
+**Used by:** you, by hand, once per deployment.
 
 ### `scripts/infra/worktree-env.mjs`
 
@@ -282,9 +302,9 @@ node scripts/release/pack-smoke.mjs <package-dir> [--with <package-dir>...]
 Check that a release tag is ready to publish and say which packages it publishes.
 
 Every publishable package (an Nx project tagged `publish:npm`) and the root `package.json` must carry the tag's version, and
-the root `CHANGELOG.md` must have an entry for it. A package is published when its own `CHANGELOG.md` has an entry for that
-version. A package with an entry must not depend on one without (the versions `nx-plugin` writes count too), unless
-`--registry` finds that version on npm. Files are read from the git tag, not from the working tree.
+the root `CHANGELOG.md` must have an entry for it. Every publishable package is published, with or without an entry in its own
+changelog, so all of them are on npm at one version. `--registry` skips the ones already there. Files are read from the git
+tag, not from the working tree.
 
 ```bash
 node scripts/release/release-plan.mjs <v-tag> [--ref <ref>] [--registry] [--json]  |  node scripts/release/release-plan.mjs <v-tag> --notes  |  node scripts/release/release-plan.mjs --from-push
@@ -343,18 +363,23 @@ For a project made from the stack.
 
 Turn a fresh download of the stack into your own project.
 
-Keeps one sign-in method, Better Auth or Firebase, and removes the other (scripts/project/lib/identity.mjs). The copy publishes nothing to npm, so it loses the release workflow and tag check (scripts/project/lib/publishing.mjs). Renames the scope, slug, display name, bundle id and repo URLs, renames the two example apps (or drops them), installs,
-formats and runs `git init`. It prompts for anything not given as a flag. For standalone projects only: renaming the scope ends
-`sync-from-stack` updates.
+The shared packages are installed from npm at the stack's version, under their own names (scripts/project/lib/packages.mjs).
+Makes the web product, which signs in with Better Auth; the app product is not ready yet. The other sign-in method is removed
+(scripts/project/lib/identity.mjs; `--identity firebase` keeps it for the stack's own checks). A web product gets its own
+README, rules and docs from scripts/project/templates/ (`--workspace-name` renames workspaces, scripts/project/lib/workspace-name.mjs;
+`--no-sign-in` leaves out sign-in and workspaces, scripts/project/lib/sign-in.mjs), and records the run in gentlemans-stack.config.json. The copy publishes nothing to npm, so it loses the release workflow and tag check (scripts/project/lib/publishing.mjs). Renames the scope, slug, display name, bundle id and repo URLs, renames the two example apps (or drops them), installs,
+formats and runs `git init`. It prompts for anything not given as a flag; `--files-only` only writes the files, the same
+ones for the same version and answers. `stack-scripts update` brings the finished project later
+releases.
 
 Run it once, right after the download:
 `npx tiged ersanyamarya/gentlemans-stack my-app && node my-app/scripts/project/init-project.mjs`
 
 ```bash
-node scripts/project/init-project.mjs [--slug <s>] [--scope <s>] [--name <n>] [--org-id <id>] [--repo <o/n>] [--identity <i>] [--yes]
+node scripts/project/init-project.mjs [--slug <s>] [--scope <s>] [--name <n>] [--org-id <id>] [--repo <o/n>] [--product <web|app>] [--workspace-name <workspace|team|space>] [--no-sign-in] [--yes]
 ```
 
-**Used by:** you, once, and the `setup-project` skill.
+**Used by:** you, once.
 
 ### `scripts/project/sync-from-stack.mjs`
 
@@ -383,6 +408,21 @@ node scripts/project/sync-skills.mjs [--check | --dry-run] [--force | --keep-edi
 ```
 
 **Used by:** a project after it upgrades the stack's packages.
+
+### `scripts/project/update-from-stack.mjs`
+
+Take later stack changes to the files a project copied from the stack, keeping the project's own edits.
+
+It downloads the release tags of the stack, makes the project again from the old and the new version with the answers recorded
+in gentlemans-stack.config.json, and merges the difference (scripts/project/lib/update.mjs). The design system, the email
+templates and iam-service are only changed when a person at a terminal chooses each one and confirms twice. It needs a clean
+git tree and never commits.
+
+```bash
+node scripts/project/update-from-stack.mjs [--dry-run] [--to <version>] [--yes] [--source <repo>]
+```
+
+**Used by:** you, in a project made by init-project, as `stack-scripts update`.
 
 ## Error reporting
 

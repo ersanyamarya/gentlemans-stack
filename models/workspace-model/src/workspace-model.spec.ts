@@ -16,6 +16,7 @@ const workspace = {
 	id: "507f1f77bcf86cd799439011",
 	members: [{ role: "owner", userId: "user-1" }],
 	name: "Home",
+	version: 0,
 };
 
 describe("workspaceSchema", () => {

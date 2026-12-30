@@ -73,6 +73,7 @@ describe("public error metadata schemas", () => {
 			"invite_used",
 			"last_owner",
 			"request_in_progress",
+			"version_outdated",
 		]);
 		expect(resourceConflictReasonSchema.safeParse("database_unavailable").success).toBe(false);
 	});

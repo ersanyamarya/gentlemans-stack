@@ -1,0 +1,103 @@
+import { AppError } from "@gentlemans-stack/app-errors";
+import { createCacheMiddleware } from "@gentlemans-stack/cache/cache.middleware";
+import type { CacheStore } from "@gentlemans-stack/cache/cache-store";
+import { createIdempotencyMiddleware } from "@gentlemans-stack/idempotency/idempotency.middleware";
+import type { IdempotencyStore } from "@gentlemans-stack/idempotency/idempotency-store";
+import { createSpanMiddleware } from "@gentlemans-stack/observability/orpc-middleware";
+import type { RateLimiter } from "@gentlemans-stack/rate-limit/rate-limit-provider";
+import { createClientIpRateLimitMiddleware } from "@gentlemans-stack/server-setup/client-ip-rate-limit";
+import type { RequestContext } from "@gentlemans-stack/server-setup/context";
+import type { GetHealthData } from "@gentlemans-stack/server-setup/service-server";
+import { serviceServerApp } from "@gentlemans-stack/server-setup/service-server";
+import { todoContract } from "@gentlemans-stack/todo-contracts";
+import type { TodoDomainRepository } from "@gentlemans-stack/todo-domain";
+import { implement } from "@orpc/server";
+import type { ClientSession } from "mongoose";
+import { serviceOpenApiSchemas } from "./openapi-schemas";
+
+export type TodoServiceDomains = {
+	todo: TodoDomainRepository;
+};
+
+type CreateTodoServiceAppParams = {
+	cache: CacheStore;
+	/** Browser origins allowed to call `/rpc` and `/api`. */
+	corsOrigins: readonly string[];
+	domains: TodoServiceDomains;
+	getHealthData: GetHealthData | undefined;
+	/** How repeated `create` and `update` calls are recognized and answered. */
+	idempotency: {
+		/** Commits a handler's writes together with its saved answer. A store that cannot join a transaction needs none. */
+		runInTransaction?: <T>(work: (dbSession: ClientSession) => Promise<T>) => Promise<T>;
+		store: IdempotencyStore;
+		/** How long a finished answer is replayed. */
+		ttlMs: number;
+	};
+	rateLimiter: RateLimiter;
+	serviceName: string;
+	serviceVersion: string;
+};
+
+export const createTodoServiceApp = ({
+	cache,
+	corsOrigins,
+	domains,
+	getHealthData,
+	idempotency,
+	rateLimiter,
+	serviceName,
+	serviceVersion,
+}: CreateTodoServiceAppParams) => {
+	const replayed = createIdempotencyMiddleware<RequestContext, ClientSession>({
+		createError: (refusal) => new AppError("RESOURCE_CONFLICT", { cause: refusal, resource: "request" }),
+		// Nobody signs in, so every caller shares one owner of keys.
+		resolveSubject: () => "anonymous",
+		resultTtlMs: idempotency.ttlMs,
+		runInTransaction: idempotency.runInTransaction,
+		store: idempotency.store,
+	});
+	// Anyone who can reach the service may call it. Rate limiting runs first so refused calls count.
+	const open = implement(todoContract)
+		// `dbSession` is set for a call with a key: handlers pass it to every read and write.
+		.$context<RequestContext & { dbSession?: ClientSession }>()
+		.use(createClientIpRateLimitMiddleware())
+		.use(createSpanMiddleware())
+		.use(createCacheMiddleware<RequestContext>())
+		// Innermost, so it saves only the handler's answer.
+		.use(replayed);
+
+	const router = implement(todoContract)
+		.$context<RequestContext & { dbSession?: ClientSession }>()
+		.router({
+			complete: open.complete.handler(({ input }) => domains.todo.complete({ id: input.id })),
+			create: open.create.handler(({ context, input }) => domains.todo.create({ session: context.dbSession, title: input.title })),
+			delete: open.delete.handler(async ({ input }) => {
+				await domains.todo.delete({ id: input.id, version: input.version });
+				return { id: input.id };
+			}),
+			list: open.list.handler(() => domains.todo.list()),
+			update: open.update.handler(({ context, input }) =>
+				domains.todo.update({
+					done: input.done,
+					id: input.id,
+					session: context.dbSession,
+					title: input.title,
+					version: input.version,
+				})
+			),
+		});
+
+	return {
+		...serviceServerApp(router, {
+			cache,
+			commonSchemas: serviceOpenApiSchemas,
+			corsOrigins,
+			getHealthData,
+			includeBearerAuth: false,
+			rateLimiter,
+			serviceName,
+			serviceVersion,
+		}),
+		domains,
+	};
+};

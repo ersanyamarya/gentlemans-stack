@@ -97,21 +97,23 @@ describe("createInvitationDomainRepository", () => {
 			const raw = await rawInvitation(invitation.id);
 			expect(raw?.tokenHash).toBe(hashOf(token));
 			expect(JSON.stringify(raw)).not.toContain(token);
-			expect(Object.keys(raw ?? {}).sort()).toEqual([
-				"__v",
-				"_id",
-				"createdAt",
-				"email",
-				"expiresAt",
-				"invitedBy",
-				"revokedAt",
-				"role",
-				"tokenHash",
-				"updatedAt",
-				"usedAt",
-				"usedBy",
-				"workspaceId",
-			]);
+			expect(Object.keys(raw ?? {}).sort()).toEqual(
+				[
+					"__v",
+					"_id",
+					"createdAt",
+					"email",
+					"expiresAt",
+					"invitedBy",
+					"revokedAt",
+					"role",
+					"tokenHash",
+					"updatedAt",
+					"usedAt",
+					"usedBy",
+					"workspaceId",
+				].sort()
+			);
 		});
 
 		it("refuses a second invite with the same token hash", async () => {

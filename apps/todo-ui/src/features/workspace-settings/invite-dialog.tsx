@@ -31,10 +31,12 @@ const roleOptions = () => INVITABLE_ROLES.map((role) => ({ label: roleLabel(role
 
 const newInvite = { email: "", role: "member" };
 
-type Created = { email: string; link: string; role: InvitableRole };
+type Created = { email: string; link: string; mailed: boolean; role: InvitableRole };
 
 /** The link is built from the token only once, here: IAM stores a hash and cannot show it again. */
-const inviteLink = (token: string) => `${window.location.origin}${localizeHref(`/dashboard/invite/${token}`)}`;
+// The token goes in the fragment, which the browser never sends to a server.
+const inviteLink = (token: string) =>
+	`${window.location.origin}${localizeHref("/dashboard/invite")}#token=${encodeURIComponent(token)}`;
 
 const CreatedRow = ({ created }: { created: Created }) => {
 	const handleCopy = useCallback(async () => {
@@ -84,7 +86,8 @@ export const InviteDialog = ({
 			results.forEach((result, index) => {
 				const invite = value.invites[index];
 				if (result.status === "fulfilled") {
-					made.push({ email: result.value.email, link: inviteLink(result.value.token), role: result.value.role });
+					const { email, mailed, role, token } = result.value;
+					made.push({ email, link: inviteLink(token), mailed, role });
 				} else if (invite) {
 					failed.push(invite);
 				}
@@ -113,7 +116,9 @@ export const InviteDialog = ({
 					<div className="flex flex-col gap-4">
 						<DialogHeader>
 							<DialogTitle>{m.ws_invite_ready_title()}</DialogTitle>
-							<DialogDescription>{m.ws_invite_ready_description()}</DialogDescription>
+							<DialogDescription>
+								{created.every((item) => item.mailed) ? m.ws_invite_ready_description() : m.ws_invite_ready_unmailed_description()}
+							</DialogDescription>
 						</DialogHeader>
 						<ul className="flex flex-col gap-3">
 							{created.map((item) => (

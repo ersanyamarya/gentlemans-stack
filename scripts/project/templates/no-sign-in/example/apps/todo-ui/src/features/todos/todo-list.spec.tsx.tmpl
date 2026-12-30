@@ -1,0 +1,73 @@
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { TodoList } from "./todo-list";
+
+const TODO = { createdAt: "2026-09-15T10:30:00.000Z", done: false, id: "507f1f77bcf86cd799439011", title: "Write plan", version: 0 };
+
+const mocks = vi.hoisted(() => ({
+	complete: vi.fn(async (input: unknown) => input),
+	create: vi.fn(async (input: unknown) => input),
+	delete: vi.fn(async (input: unknown) => input),
+	todos: { current: [] as unknown[] },
+}));
+
+vi.mock("../../lib/orpc", () => ({
+	orpc: {
+		complete: { mutationOptions: (options: object) => ({ ...options, mutationFn: mocks.complete }) },
+		create: { mutationOptions: (options: object) => ({ ...options, mutationFn: mocks.create }) },
+		delete: { mutationOptions: (options: object) => ({ ...options, mutationFn: mocks.delete }) },
+		list: { key: () => ["todo"], queryOptions: () => ({ queryFn: async () => mocks.todos.current, queryKey: ["todo"] }) },
+	},
+}));
+
+const renderList = () =>
+	render(
+		<QueryClientProvider client={new QueryClient()}>
+			<TodoList />
+		</QueryClientProvider>
+	);
+
+describe("TodoList", () => {
+	beforeEach(() => {
+		mocks.todos.current = [TODO];
+		vi.clearAllMocks();
+	});
+	afterEach(cleanup);
+
+	it("lists the todos", async () => {
+		renderList();
+		expect(await screen.findByText("Write plan")).toBeTruthy();
+	});
+
+	it("says when there is none", async () => {
+		mocks.todos.current = [];
+		renderList();
+		expect(await screen.findByText("No todos yet.")).toBeTruthy();
+	});
+
+	it("creates a todo with the trimmed title and clears the field", async () => {
+		renderList();
+		const field = screen.getByPlaceholderText<HTMLInputElement>("What needs doing?");
+		fireEvent.change(field, { target: { value: "  Ship it  " } });
+		fireEvent.click(screen.getByRole("button", { name: "Add" }));
+
+		await waitFor(() => expect(mocks.create.mock.calls[0]?.[0]).toEqual({ title: "Ship it" }));
+		expect(field.value).toBe("");
+	});
+
+	it("creates nothing for a blank title", () => {
+		renderList();
+		fireEvent.click(screen.getByRole("button", { name: "Add" }));
+		expect(mocks.create).not.toHaveBeenCalled();
+	});
+
+	it("completes and deletes a todo by its id", async () => {
+		renderList();
+		fireEvent.click(await screen.findByRole("button", { name: "Complete" }));
+		fireEvent.click(screen.getByRole("button", { name: "Delete" }));
+
+		await waitFor(() => expect(mocks.complete.mock.calls[0]?.[0]).toEqual({ id: TODO.id }));
+		expect(mocks.delete.mock.calls[0]?.[0]).toEqual({ id: TODO.id });
+	});
+});

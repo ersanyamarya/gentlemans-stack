@@ -7,10 +7,10 @@
  * Used by: the budgets job of `.github/workflows/_budgets.yml`.
  */
 import { existsSync, readFileSync } from "node:fs";
-import { dirname, join, resolve } from "node:path";
-import { fileURLToPath } from "node:url";
+import { join } from "node:path";
 import { findImportCycles, formatRows, measureBudgets } from "../lib/bundle-size.mjs";
 import { isHelpRequested, printHelp } from "../lib/help.mjs";
+import { projectRootOf } from "../lib/project.mjs";
 
 const HELP = {
 	description:
@@ -32,7 +32,7 @@ if (!app) {
 	throw new Error("Usage: node scripts/checks/check-bundle-size.mjs <app>");
 }
 
-const root = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..");
+const root = projectRootOf(import.meta.dirname);
 const appDir = join(root, "apps", app);
 const budgetFile = join(appDir, "budget.json");
 

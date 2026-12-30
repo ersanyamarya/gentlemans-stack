@@ -13,6 +13,8 @@ export const todoSchema = z
 		id: todoIdSchema,
 		ownerId: z.string(),
 		title: z.string(),
+		/** Counts changes to what `update` edits, so an edit made on an old copy is refused. */
+		version: z.number().int().min(0),
 		workspaceId: workspaceIdSchema,
 	})
 	.meta({ id: "Todo" });

@@ -1,0 +1,19 @@
+# todo-domain
+
+Mongoose persistence boundary for todo.
+
+## API
+
+- `createTodoDomainRepository`: the todo repository: `list()`, `create({ session?, title })`, `complete({ id })`,
+  `update({ done?, id, session?, title?, version })` and `delete({ id, version? })`. A missing todo is
+  `AppError("RESOURCE_NOT_FOUND", { resource: "todo" })`, and a changed one `RESOURCE_CONFLICT` with cause `version_outdated`.
+- `getTodoModel`: the Mongoose model for todos.
+- `todoMigrations`: the changes to stored todos, which `todo-service` runs with its `migrate` target.
+- Types: `TodoDomainRepository`, `TodoDocument`, `TodoMongooseModel`, `TodoPersistence`.
+
+## Commands
+
+```bash
+pnpm nx run todo-domain:typecheck   # type-check the package
+pnpm nx run todo-domain:test        # run the Vitest suite
+```

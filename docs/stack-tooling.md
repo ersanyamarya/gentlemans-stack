@@ -133,7 +133,7 @@ app's `brand-assets.config.json`, so the tool holds no app data and every app ge
 [tool's README](../tools/brand-assets/README.md#configuration).
 
 - What we chose. One tool in the stack, configured per app and run by skills. It is published as `@gentlemans-stack/brand-assets`;
-  a product that still syncs it through `sync-from-stack` gets it that way (sync is deprecated from 1.3.0; the replacement table is in the README, "Starting a product"). `mobile-app` always generates the three targets (`generate-assets`, `capture`,
+  a product installs it from npm. `mobile-app` always generates the three targets (`generate-assets`, `capture`,
   `store-assets`). Output is named the same in every project and lives under `dist/`, which is gitignored. Website images
   are written to `website.publicDir` and committed, because the site deploys from them.
 - Why we chose it. Colors and the font are design-token names, read from the product's own `tokens.json`, and the font

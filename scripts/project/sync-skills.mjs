@@ -12,8 +12,6 @@ import { isHelpRequested, printHelp } from "../lib/help.mjs";
 import { findProjectRoot } from "../lib/project.mjs";
 
 const LOCK = ".stack-skills.json";
-// Turns a fresh copy of the stack into a project, so it has nothing to do in one.
-const STACK_ONLY = new Set(["setup-project"]);
 
 const args = process.argv.slice(2);
 if (isHelpRequested(args)) {
@@ -58,9 +56,7 @@ const walk = (dir, prefix = "") =>
 		}
 		return entry.isFile() ? [file] : [];
 	});
-const shipped = walk(source)
-	.filter((file) => !STACK_ONLY.has(file.split("/")[0]))
-	.sort();
+const shipped = walk(source).sort();
 
 const writes = [];
 const removals = [];

@@ -4,6 +4,8 @@ const EMPTY_IMPLEMENT = /implement\(\{\}\)\s*\.\$context/u;
 const { describe, it } = require("node:test");
 const { createTreeWithEmptyWorkspace } = require("@nx/devkit/testing");
 const { seedStackWorkspace } = require("../shared/stack-workspace.test-helper");
+const { contractGenerator } = require("../contract/generator");
+const { domainGenerator } = require("../domain/generator");
 const { deployableServiceGenerator } = require("./generator");
 
 const RUN_INSTRUMENTATION = /runInstrumentation\(\{ serviceName: ["']notifications-api["'] \}\)/u;
@@ -59,7 +61,60 @@ const generateService = async (overrides = {}, { authFirebase = true } = {}) => 
 	return tree;
 };
 
+const generateExampleService = async (overrides = {}, edit = () => undefined) => {
+	const tree = createWorkspaceTree();
+	await contractGenerator(tree, { name: "invoice" });
+	await domainGenerator(tree, { name: "invoice" });
+	edit(tree);
+	await deployableServiceGenerator(tree, { contracts: ["invoice"], domains: ["invoice"], name: "billing-api", ...overrides });
+	return (path) => tree.read(`services/billing-api/${path}`, "utf8");
+};
+
+const BARE_TEST_CALL = /\btest\(/u;
+
 describe("deployableServiceGenerator", () => {
+	it("writes handlers with a version and keys for a contract and a domain that are still the example", async () => {
+		const read = await generateExampleService();
+		const createApp = read("src/lib/create-app.ts");
+
+		assert.ok(createApp.includes("procedures.invoice.create.handler"));
+		assert.ok(createApp.includes("procedures.invoice.get.handler"));
+		assert.ok(createApp.includes("procedures.invoice.update.handler"));
+		assert.ok(createApp.includes("version: input.version"));
+		assert.ok(createApp.includes("session: context.dbSession"));
+		assert.ok(createApp.includes("createIdempotencyMiddleware"));
+		assert.ok(read("src/main.ts").includes("createRunInTransaction(mongodbConnector.getConnection())"));
+		assert.ok(read("src/main.ts").includes("createMongoIdempotencyStore(mongodbConnector.getConnection())"));
+		assert.ok(read("src/lib/config/index.ts").includes(".min(MIN_IDEMPOTENCY_TTL_MS)"));
+		assert.ok(read("src/lib/config/index.ts").includes("BILLING_API_IDEMPOTENCY_TTL_MS"));
+		assert.ok(read("package.json").includes("@gentlemans-stack/idempotency"));
+		assert.ok(read("tsconfig.app.json").includes("libs/idempotency/"));
+		assert.ok(read("__tests__/app.spec.ts").includes("repeated with its key"));
+		assert.ok(read("README.md").includes("BILLING_API_IDEMPOTENCY_TTL_MS"));
+		assert.ok(!read("README.md").includes("No handlers were written"));
+	});
+
+	it("writes no handlers once the example's marker is gone, and says what to add", async () => {
+		const read = await generateExampleService({}, (tree) => {
+			const path = "domains/invoice-domain/src/invoice.repository.ts";
+			tree.write(path, tree.read(path, "utf8").replace("// Generated example\n", ""));
+		});
+
+		assert.ok(!read("src/lib/create-app.ts").includes(".handler("));
+		assert.ok(read("src/lib/create-app.ts").includes("createIdempotencyMiddleware"));
+		assert.ok(read("README.md").includes("No handlers were written for invoice"));
+	});
+
+	it("has neither a version nor keys without a database", async () => {
+		const tree = createWorkspaceTree();
+		await deployableServiceGenerator(tree, { database: "none", name: "worker-api" });
+		const read = (path) => tree.read(`services/worker-api/${path}`, "utf8");
+
+		for (const path of ["package.json", "src/main.ts", "src/lib/create-app.ts", "src/lib/config/index.ts"]) {
+			assert.ok(!read(path).toLowerCase().includes("idempotency"), path);
+		}
+	});
+
 	it("adds the IAM auth package only with --auth=iam, and counts auth failures only with telemetry", async () => {
 		const read = (tree, path) => tree.read(`services/notifications-api/${path}`, "utf8");
 		const iam = await generateService({ auth: "iam" });
@@ -112,6 +167,26 @@ describe("deployableServiceGenerator", () => {
 		assert.ok(tree.read("services/notifications-api/pnpm-workspace.yaml", "utf8").includes("protobufjs: true"));
 	});
 
+	it("gives a service with a database its own migration step, and one without none", async () => {
+		const tree = await generateService();
+		const root = "services/notifications-api";
+		const { migrate } = readJson(tree, `${root}/package.json`).nx.targets;
+
+		assert.deepEqual(migrate, { command: `node ${root}/dist/migrate.js`, dependsOn: ["build"] });
+		assert.ok(tree.read(`${root}/src/migrate.ts`, "utf8").includes("scope: 'notifications-api'"));
+		assert.ok(tree.read(`${root}/src/lib/config/index.ts`, "utf8").includes("export const loadMigrationConfig"));
+		assert.ok(tree.read(`${root}/Dockerfile`, "utf8").includes("/app/migrate.js ./migrate.js"));
+		assert.ok(tree.read(`${root}/vitest.config.mts`, "utf8").includes("src/migrate.ts"));
+		assert.ok(tree.read(`${root}/README.md`, "utf8").includes("pnpm nx run notifications-api:migrate"));
+		assert.ok(!tree.read(`${root}/src/main.ts`, "utf8").includes("igrat"));
+
+		const plain = await generateService({ database: "none" });
+		assert.ok(!plain.exists(`${root}/src/migrate.ts`));
+		for (const path of ["package.json", "Dockerfile", "vitest.config.mts", "README.md", "src/lib/config/index.ts"]) {
+			assert.ok(!plain.read(`${root}/${path}`, "utf8").includes("igrat"), path);
+		}
+	});
+
 	it("instruments the service with OpenTelemetry by default", async () => {
 		const tree = await generateService({ deploy: "cloud-run", platform: "gcp" });
 		const root = "services/notifications-api";
@@ -121,7 +196,7 @@ describe("deployableServiceGenerator", () => {
 		const dockerfile = tree.read(`${root}/Dockerfile`, "utf8");
 
 		assert.match(tree.read(`${root}/src/instrument.ts`, "utf8"), RUN_INSTRUMENTATION);
-		assert.deepEqual(build.options.additionalEntryPoints, [`${root}/src/instrument.ts`]);
+		assert.deepEqual(build.options.additionalEntryPoints, [`${root}/src/instrument.ts`, `${root}/src/migrate.ts`]);
 		assert.deepEqual(serve.options.runtimeArgs, ["--require", "./{projectRoot}/dist/instrument.js"]);
 		assert.equal(packageJson.dependencies["@gentlemans-stack/observability"], "workspace:*");
 		for (const name of ["@opentelemetry/api", "@opentelemetry/sdk-node", "@opentelemetry/instrumentation-http", "@orpc/otel"]) {
@@ -144,7 +219,7 @@ describe("deployableServiceGenerator", () => {
 		const dockerfile = tree.read(`${root}/Dockerfile`, "utf8");
 
 		assert.ok(!tree.exists(`${root}/src/instrument.ts`));
-		assert.equal(packageJson.nx.targets.build.options.additionalEntryPoints, undefined);
+		assert.deepEqual(packageJson.nx.targets.build.options.additionalEntryPoints, [`${root}/src/migrate.ts`]);
 		assert.equal(packageJson.nx.targets.serve.options.runtimeArgs, undefined);
 		assert.equal(packageJson.dependencies["@gentlemans-stack/observability"], undefined);
 		assert.equal(packageJson.dependencies["@opentelemetry/sdk-node"], undefined);
@@ -188,6 +263,27 @@ describe("deployableServiceGenerator", () => {
 		assert.match(config, IAM_TIMEOUT_ENV);
 		assert.match(spec, SPEC_DEV_PROVIDER);
 		assert.ok(tree.read(`${root}/README.md`, "utf8").includes("NOTIFICATIONS_API_IAM_URL"));
+	});
+
+	it("gives a deployed service behind IAM the address of IAM and of the web app", async () => {
+		const tree = await generateService({ auth: "iam", deploy: "cloud-run", platform: "gcp" });
+		const config = tree.read("services/notifications-api/cloud-run.config.sh", "utf8");
+
+		assert.ok(config.includes("NOTIFICATIONS_API_IAM_URL=https://"));
+		assert.ok(config.includes("NOTIFICATIONS_API_TRUSTED_ORIGINS=https://"));
+	});
+
+	it("lets the web app call a service behind IAM, and adds what it needs to start to .env.example", async () => {
+		const tree = await generateService({ auth: "iam" });
+		tree.write(".env.example", "MONGO_URI=mongodb://localhost\n");
+		await deployableServiceGenerator(tree, { auth: "iam", name: "orders-api" });
+		const root = "services/orders-api";
+
+		assert.ok(tree.read(`${root}/src/main.ts`, "utf8").includes("corsOrigins: config.trustedOrigins"));
+		assert.ok(tree.read(`${root}/src/lib/config/index.ts`, "utf8").includes("ORDERS_API_TRUSTED_ORIGINS"));
+		assert.ok(tree.read(`${root}/__tests__/app.spec.ts`, "utf8").includes("access-control-allow-origin"));
+		assert.ok(tree.read(".env.example", "utf8").includes("\nORDERS_API_API_ADDRESS=http://localhost:33003\n"));
+		assert.doesNotMatch(tree.read(`${root}/__tests__/app.spec.ts`, "utf8"), BARE_TEST_CALL);
 	});
 
 	it("writes a README with the API section docs-lint requires", async () => {
@@ -243,6 +339,7 @@ describe("deployableServiceGenerator", () => {
 		assert.ok(cloudRunConfig.includes("SERVICE_PORT=33003"));
 		assert.ok(cloudRunConfig.includes("SERVICE_ALLOW_UNAUTHENTICATED=false"));
 		assert.ok(cloudRunConfig.includes('SERVICE_SECRET_REFS=("MONGO_URI=MONGO_URI:latest")'));
+		assert.ok(cloudRunConfig.includes("\nSERVICE_MIGRATE=true\n"));
 		assert.ok(cloudRunConfig.includes('SERVICE_ENV_SECRET_VALUES=("MONGO_URI|MONGO_URI")'));
 		assert.ok(readme.includes("pnpm nx deploy notifications-api"));
 		assert.ok(readme.includes("createFirebaseJwksAuthProvider"));
@@ -281,6 +378,7 @@ describe("deployableServiceGenerator", () => {
 		const cloudRunConfig = tree.read("services/webhooks-api/cloud-run.config.sh", "utf8");
 
 		assert.ok(cloudRunConfig.includes("SERVICE_SECRET_REFS=()"));
+		assert.ok(!cloudRunConfig.includes("SERVICE_MIGRATE"));
 		assert.ok(!cloudRunConfig.includes("MONGO_URI"));
 	});
 

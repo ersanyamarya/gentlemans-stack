@@ -16,6 +16,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import type { IamAuth } from "../src/lib/auth";
 import { createIamAuth } from "../src/lib/auth";
 import { createIamServiceApp } from "../src/lib/create-app";
+import { testIdempotency } from "./support/idempotency";
 import { createTestSignIn } from "./support/test-sign-in";
 
 const BASE_URL = "http://localhost:33001";
@@ -58,6 +59,7 @@ beforeAll(async () => {
 			workspace: createWorkspaceDomainRepository(connection, { info: () => undefined } as never),
 		},
 		getHealthData: undefined,
+		idempotency: testIdempotency(connection),
 		rateLimiter: createRateLimiter(createMemoryRateLimitProvider()),
 		serviceName: "iam-service",
 		serviceVersion: "0.0.1",
@@ -174,7 +176,7 @@ describe("workspace audit rows", () => {
 		const owner = await signUp("owner");
 		const workspaceId = await seed(owner);
 
-		await request(owner, "PATCH", `/workspaces/${workspaceId}`, { name: "Renamed" });
+		await request(owner, "PATCH", `/workspaces/${workspaceId}`, { name: "Renamed", version: 0 });
 
 		const rows = (await rowsFor(workspaceId)).filter(({ action }) => action === "workspace.renamed");
 		expect(rows).toHaveLength(1);
@@ -249,8 +251,8 @@ describe("audit.list", () => {
 	it("gives an owner the workspace's trail, newest first, without trace ids or ip", async () => {
 		const owner = await signUp("owner");
 		const workspaceId = await seed(owner);
-		await request(owner, "PATCH", `/workspaces/${workspaceId}`, { name: "First" });
-		await request(owner, "PATCH", `/workspaces/${workspaceId}`, { name: "Second" });
+		await request(owner, "PATCH", `/workspaces/${workspaceId}`, { name: "First", version: 0 });
+		await request(owner, "PATCH", `/workspaces/${workspaceId}`, { name: "Second", version: 1 });
 
 		const response = await request(owner, "GET", `/workspaces/${workspaceId}/audit`);
 
@@ -268,9 +270,9 @@ describe("audit.list", () => {
 	it("filters by action and pages with a cursor", async () => {
 		const owner = await signUp("owner");
 		const workspaceId = await seed(owner);
-		for (const name of ["A", "B", "C"]) {
+		for (const [version, name] of ["A", "B", "C"].entries()) {
 			// biome-ignore lint/performance/noAwaitInLoops: the renames must land in order for the paging assertions
-			await request(owner, "PATCH", `/workspaces/${workspaceId}`, { name });
+			await request(owner, "PATCH", `/workspaces/${workspaceId}`, { name, version });
 		}
 
 		const first = (await json(
@@ -313,7 +315,7 @@ describe("request pipeline", () => {
 		const workspaceId = await seed(owner);
 		const getSession = vi.spyOn(auth.api, "getSession");
 
-		await request(owner, "PATCH", `/workspaces/${workspaceId}`, { name: "Once" });
+		await request(owner, "PATCH", `/workspaces/${workspaceId}`, { name: "Once", version: 0 });
 
 		expect(getSession).toHaveBeenCalledTimes(1);
 		getSession.mockRestore();

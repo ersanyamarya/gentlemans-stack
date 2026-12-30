@@ -1,11 +1,17 @@
+import { execFileSync, spawnSync } from "node:child_process";
+import { existsSync, readFileSync } from "node:fs";
+import path from "node:path";
 import { describe, expect, it } from "vitest";
 import {
+	AGENT_PROMPT,
 	buildQuickStart,
 	DEFAULT_SLUG,
 	defaultDisplayName,
 	defaultOrgId,
 	EMPTY_FIELDS,
 	normalizeSlug,
+	RELEASE_TAG,
+	SKILL_URL,
 	shellQuote,
 	slugFromQuery,
 	validate,
@@ -61,7 +67,7 @@ describe("buildQuickStart", () => {
 	it("builds the default commands", () => {
 		expect(texts()).toEqual([
 			[
-				'npx tiged ersanyamarya/gentlemans-stack my-app && node my-app/scripts/project/init-project.mjs --yes --slug my-app --name "My App" --org-id com.myapp',
+				`npx tiged "ersanyamarya/gentlemans-stack#${RELEASE_TAG}" my-app && node my-app/scripts/project/init-project.mjs --yes --product web --slug my-app --name "My App" --org-id com.myapp`,
 			],
 			["cd my-app", "cp .env.example .env", "pnpm infra:up"],
 			["pnpm nx serve iam-service"],
@@ -77,7 +83,7 @@ describe("buildQuickStart", () => {
 	it("follows the name, and adds --repo only when set", () => {
 		const [download, first] = texts({ displayName: "", orgId: "", repo: "acme/shop", slug: "Shop Front" });
 		expect(download?.[0]).toBe(
-			'npx tiged ersanyamarya/gentlemans-stack shop-front && node shop-front/scripts/project/init-project.mjs --yes --slug shop-front --name "Shop Front" --org-id com.shopfront --repo acme/shop'
+			`npx tiged "ersanyamarya/gentlemans-stack#${RELEASE_TAG}" shop-front && node shop-front/scripts/project/init-project.mjs --yes --product web --slug shop-front --name "Shop Front" --org-id com.shopfront --repo acme/shop`
 		);
 		expect(first?.[0]).toBe("cd shop-front");
 	});
@@ -99,6 +105,51 @@ describe("buildQuickStart", () => {
 	it("quotes a display name with shell metacharacters", () => {
 		const [download] = texts({ ...EMPTY_FIELDS, displayName: "$(rm -rf ~) `x`" });
 		expect(download?.[0]).toContain("--name '$(rm -rf ~) `x`' ");
+	});
+});
+
+describe("the copied command", () => {
+	const root = path.resolve(import.meta.dirname, "../../../..");
+	const script = path.join(root, "scripts/project/init-project.mjs");
+	const command = texts({ displayName: "Bob's $HOME app", orgId: "io.acme", repo: "acme/shop", slug: "shop-front" })[0]?.[0] ?? "";
+	const [download, init] = command.split(" && ");
+	const args = init?.replace("node shop-front/scripts/project/init-project.mjs ", "") ?? "";
+
+	it("downloads the release tag of the root version", () => {
+		const { version } = JSON.parse(readFileSync(path.join(root, "package.json"), "utf8"));
+		expect(download).toBe(`npx tiged "ersanyamarya/gentlemans-stack#v${version}" shop-front`);
+	});
+
+	it("passes only flags that init-project lists in its help", () => {
+		const help = execFileSync("node", [script, "--help"], { encoding: "utf8" });
+		const flags = args.match(/--[a-z-]+/gu) ?? [];
+		expect(flags).toContain("--product");
+		for (const flag of flags) {
+			expect(help).toContain(`  ${flag}`);
+		}
+	});
+
+	// The shell reads the arguments, so the quoting is tested too. A dry run writes nothing.
+	it("is accepted by init-project", () => {
+		const run = spawnSync("sh", ["-c", `node "${script}" ${args} --dry-run`], { encoding: "utf8" });
+		expect(run.stderr).toBe("");
+		expect(run.status).toBe(0);
+		expect(JSON.parse(run.stdout).dryRun).toBe(true);
+	}, 60_000);
+});
+
+describe("the prompt for an agent", () => {
+	it("gives the skill's address at the release tag, and the skill is at that path", () => {
+		const [, address] = SKILL_URL.split(`/${RELEASE_TAG}/`);
+		expect(AGENT_PROMPT.map((line) => line.text)).toContain(SKILL_URL);
+		expect(address).toBe("skills/gentlemans-stack/SKILL.md");
+		expect(existsSync(path.resolve(import.meta.dirname, "../../../..", address ?? ""))).toBe(true);
+	});
+
+	it("leaves a place for what the user wants, and asks before installing", () => {
+		const text = AGENT_PROMPT.map((line) => line.text).join("\n");
+		expect(text).toContain("What I want to build:");
+		expect(text).toContain("install nothing without asking me");
 	});
 });
 
