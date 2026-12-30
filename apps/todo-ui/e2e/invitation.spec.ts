@@ -69,12 +69,13 @@ test("a signed-out person signs up from a mailed invite and joins, and the token
 		await guest.getByLabel("Password", { exact: true }).fill(password);
 		await guest.getByRole("button", { name: "Create account" }).click();
 		await expect(guest).toHaveURL(INVITE_PATH);
-		await guest.getByRole("button", { name: "Join workspace" }).click();
+		// The page and the pending-invitations banner can both offer the button; either one accepts.
+		await guest.getByRole("button", { name: "Join workspace" }).first().click();
 		await expect(guest.getByText("Confirm your email first")).toBeVisible();
 
 		await confirmEmail({ email: invitee, page: guest });
 		await guest.goto(mailed);
-		await guest.getByRole("button", { name: "Join workspace" }).click();
+		await guest.getByRole("button", { name: "Join workspace" }).first().click();
 		await expect(guest).toHaveURL(DASHBOARD_URL);
 
 		const token = mailed.split("#token=")[1] ?? "";
