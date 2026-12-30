@@ -12,6 +12,7 @@ import { productPlan } from "./lib/product.mjs";
 import { removeReleaseFlow } from "./lib/publishing.mjs";
 import { applyScripts } from "./lib/scripts.mjs";
 import { apiTemplates, signInPlan, signInReferences, toApiService } from "./lib/sign-in.mjs";
+import { isStackFile } from "./lib/stack-files.mjs";
 
 const REPO = resolve(dirname(import.meta.filename), "..", "..");
 const UNKNOWN_BLOCK = /means nothing/u;
@@ -71,7 +72,7 @@ for (const [name, dropExample] of [
 			const kept = files.filter(
 				(file) =>
 					existsSync(join(root, file)) &&
-					!(later.includes(file) || elsewhere.some((dir) => file.startsWith(dir))) &&
+					!(later.includes(file) || elsewhere.some((dir) => file.startsWith(dir)) || isStackFile(file)) &&
 					!file.startsWith(".github/workflows/identity") &&
 					!file.startsWith(".github/workflows/docs")
 			);

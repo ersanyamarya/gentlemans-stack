@@ -32,6 +32,7 @@ import { productPlan } from "./lib/product.mjs";
 import { RELEASE_DEPENDENCIES, removeReleaseFlow } from "./lib/publishing.mjs";
 import { applyScripts, REMOVED_PATHS } from "./lib/scripts.mjs";
 import { apiTemplates, signInPlan, toApiService } from "./lib/sign-in.mjs";
+import { isStackFile, STACK_FILES } from "./lib/stack-files.mjs";
 import { dropUnusedDependencies } from "./lib/unused-dependencies.mjs";
 import { renameWorkspaces, WORKSPACE_NAMES } from "./lib/workspace-name.mjs";
 
@@ -297,10 +298,14 @@ try {
 	fail(error.message);
 }
 // Tests and checks of the stack itself, which a project made from it cannot pass.
-const STACK_FILES = [".github/workflows/identity.yml", "scripts/checks/check-identity.mjs", "scripts/project/identity.test.mjs"];
+/** What the stack's README and rules say about the public skill, for the project that keeps those two files. */
+const README_SKILL = /^With a coding agent, install the stack's skill[\s\S]*?^To work on the stack itself:\n\n/mu;
+const AGENTS_SKILL = /^- \*\*The public skill\*\*.*\n(?: {2}.*\n)*/mu;
+/** Only the eval plugin of the stack loads the public skill, so a new project's plugin names no folder for it. */
+const PLUGIN_SKILLS = /^\s*"skills": \["\.\/public-skills"\],\n/mu;
 // A file the plan writes anew is in `paths` too, and is still rewritten like any other.
 const isRemovedForIdentity = (file) =>
-	STACK_FILES.includes(file) || (!(file in plan.files) && plan.paths.some((path) => file === path || file.startsWith(`${path}/`)));
+	isStackFile(file) || (!(file in plan.files) && plan.paths.some((path) => file === path || file.startsWith(`${path}/`)));
 
 const DOCS_DIR = "apps/docs";
 // The link checks stay: `tools/stack-scripts` publishes them, and the docs-site generator runs them.
@@ -713,8 +718,11 @@ if (apiService) {
 }
 // Last, so the text edits above still find the paths they replace.
 relinkDocs(root, fromNpm.packages);
+editText("README.md", (text) => text.replace(README_SKILL, ""));
+editText("AGENTS.md", (text) => text.replace(AGENTS_SKILL, ""));
+editText(".claude/.claude-plugin/plugin.json", (text) => text.replace(PLUGIN_SKILLS, ""));
 for (const file of STACK_FILES) {
-	rmSync(join(root, file), { force: true });
+	rmSync(join(root, file), { force: true, recursive: true });
 }
 const unused = dropUnusedDependencies({
 	candidates: [...docsSite.candidates, ...plan.candidates, ...RELEASE_DEPENDENCIES],

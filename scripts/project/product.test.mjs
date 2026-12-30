@@ -12,6 +12,7 @@ import { applyPlan, mergePlans } from "./lib/plan.mjs";
 import { flutterReferences, productPlan } from "./lib/product.mjs";
 import { removeReleaseFlow } from "./lib/publishing.mjs";
 import { applyScripts } from "./lib/scripts.mjs";
+import { isStackFile } from "./lib/stack-files.mjs";
 
 const REPO = resolve(dirname(import.meta.filename), "..", "..");
 const PLANS = {
@@ -56,7 +57,7 @@ describe("the web product's lists", () => {
 			const kept = files.filter(
 				(file) => existsSync(join(root, file)) && !elsewhere.some((dir) => file === dir || file.startsWith(`${dir}/`))
 			);
-			const left = flutterReferences({ files: kept, root }).filter((hit) => !hit.startsWith(".github/workflows/identity.yml"));
+			const left = flutterReferences({ files: kept.filter((file) => !isStackFile(file)), root });
 			assert.deepEqual(left, []);
 		});
 	}

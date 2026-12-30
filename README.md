@@ -66,6 +66,15 @@ comes back with `pnpm nx g @gentlemans-stack/nx-plugin:docs-site`. The result is
 `pnpm exec stack-scripts update` brings it later releases ([upgrading](docs/upgrading.md)). To work on the stack itself, clone it instead and follow the steps
 below.
 
+With a coding agent, install the stack's skill ([skills/gentlemans-stack](skills/gentlemans-stack/SKILL.md)) with the
+[skills CLI](https://github.com/vercel-labs/skills), or paste the prompt from the docs site's homepage, which needs no install:
+
+```bash
+npx skills add ersanyamarya/gentlemans-stack --skill gentlemans-stack
+```
+
+To work on the stack itself:
+
 ```bash
 pnpm install
 cp .env.example .env     # then set IAM_SERVICE_AUTH_SECRET to a random string of at least 32 characters

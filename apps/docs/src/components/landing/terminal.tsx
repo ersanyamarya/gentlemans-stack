@@ -27,19 +27,21 @@ const writeClipboard = async (text: string) => {
 
 /**
  * A command block in a dev-tool frame: a title bar, `$` prompts that are not copied, and one button that copies every
- * command. Comment lines are shown but left out of the copy. `disabled` greys the block and turns the button off, for commands
+ * command. `shell={false}` shows text that is not a command, without prompts. Comment lines are shown but left out of the copy. `disabled` greys the block and turns the button off, for commands
  * that are out of date. A polite live region announces the result of a copy, since the button text alone is not announced.
  */
 export const Terminal = ({
 	className,
 	disabled = false,
 	lines,
+	shell = true,
 	title,
 	typed = false,
 }: {
 	className?: string;
 	disabled?: boolean;
 	lines: readonly Line[];
+	shell?: boolean;
 	title: string;
 	typed?: boolean;
 }) => {
@@ -87,7 +89,7 @@ export const Terminal = ({
 					{state === "failed" && `Could not copy ${title}. The text is selected: press Control C.`}
 				</span>
 			</figcaption>
-			<pre className="p-4 font-mono text-sm leading-7 break-all whitespace-pre-wrap">
+			<pre className={`p-4 font-mono text-sm leading-7 whitespace-pre-wrap ${shell ? "break-all" : "wrap-anywhere"}`}>
 				<code className={disabled ? "opacity-60" : undefined} ref={code}>
 					{lines.map((line) =>
 						line.comment ? (
@@ -96,9 +98,11 @@ export const Terminal = ({
 							</span>
 						) : (
 							<span className="block" data-type-line={typed ? "" : undefined} key={line.text}>
-								<span aria-hidden="true" className="text-primary select-none">
-									{"$ "}
-								</span>
+								{shell ? (
+									<span aria-hidden="true" className="text-primary select-none">
+										{"$ "}
+									</span>
+								) : null}
 								<span data-type-text>{line.text}</span>
 							</span>
 						)

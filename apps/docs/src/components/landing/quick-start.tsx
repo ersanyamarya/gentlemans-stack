@@ -1,7 +1,15 @@
 import type { ChangeEvent, FormEvent, ReactNode, SyntheticEvent } from "react";
 import { useEffect, useId, useRef, useState } from "react";
 import type { Errors, Fields, QuickStart as QuickStartData } from "../../lib/quick-start";
-import { buildQuickStart, EMPTY_FIELDS, hasErrors, normalizeSlug, slugFromQuery, validate } from "../../lib/quick-start";
+import {
+	AGENT_PROMPT,
+	buildQuickStart,
+	EMPTY_FIELDS,
+	hasErrors,
+	normalizeSlug,
+	slugFromQuery,
+	validate,
+} from "../../lib/quick-start";
 import { Panel } from "./panel";
 import { Terminal } from "./terminal";
 import { setQuickStartFields, useQuickStartFields } from "./use-quick-start-fields";
@@ -85,122 +93,128 @@ export const QuickStart = () => {
 
 	return (
 		<div className="mt-10 grid gap-8 lg:grid-cols-[0.8fr_1.2fr] lg:gap-12">
-			<Panel className="self-start" data-qs-form title="your project">
-				<form className="grid gap-5 p-5" noValidate onSubmit={preventSubmit}>
-					<fieldset>
-						<legend className="text-sm font-medium">Product</legend>
-						<div className="mt-1.5 grid gap-2">
-							{PRODUCTS.map((product) => (
-								<label
-									className="border-border has-checked:border-primary has-disabled:text-muted-foreground flex items-start gap-2.5 rounded-md border px-3 py-2"
-									key={product.value}
+			<div className="flex min-w-0 flex-col gap-4 self-start">
+				<Panel data-qs-form title="your project">
+					<form className="grid gap-5 p-5" noValidate onSubmit={preventSubmit}>
+						<fieldset>
+							<legend className="text-sm font-medium">Product</legend>
+							<div className="mt-1.5 grid gap-2">
+								{PRODUCTS.map((product) => (
+									<label
+										className="border-border has-checked:border-primary has-disabled:text-muted-foreground flex items-start gap-2.5 rounded-md border px-3 py-2"
+										key={product.value}
+									>
+										<input
+											className="accent-primary mt-1"
+											defaultChecked={!product.coming}
+											disabled={product.coming}
+											name="product"
+											type="radio"
+											value={product.value}
+										/>
+										<span className="text-sm">
+											<span className="font-medium">{product.name}</span>{" "}
+											<span className="text-primary font-mono">{product.status}</span>
+											<span className="text-muted-foreground block text-pretty">{product.detail}</span>
+										</span>
+									</label>
+								))}
+							</div>
+						</fieldset>
+						<Field
+							error={errors.slug}
+							hint={!stale && typed !== fields.slug ? `Will be used as ${typed}` : "Lowercase letters, digits and dashes."}
+							id={ids.slug}
+							label="Project name"
+						>
+							{(a11y) => (
+								<input
+									{...a11y}
+									autoCapitalize="none"
+									autoComplete="off"
+									autoCorrect="off"
+									className={INPUT}
+									name="project-name"
+									onChange={on("slug")}
+									placeholder="my-app"
+									required
+									spellCheck={false}
+									type="text"
+									value={fields.slug}
+								/>
+							)}
+						</Field>
+						<details onToggle={toggle} open={open || moreInvalid}>
+							<summary className="decoration-border hover:decoration-primary focus-visible:outline-ring w-fit cursor-pointer rounded-sm text-sm font-medium underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2">
+								More options
+							</summary>
+							<div className="mt-4 grid gap-5">
+								<Field hint="Shown in the app. Defaults to the name in Title Case." id={ids.displayName} label="Display name">
+									{(a11y) => (
+										<input
+											{...a11y}
+											autoComplete="off"
+											className={INPUT}
+											maxLength={60}
+											name="display-name"
+											onChange={on("displayName")}
+											placeholder={good.displayName}
+											type="text"
+											value={fields.displayName}
+										/>
+									)}
+								</Field>
+								<Field
+									error={errors.orgId}
+									hint="Reverse-domain id for apps you add later. Defaults to com. plus the name."
+									id={ids.orgId}
+									label="Bundle id prefix"
 								>
-									<input
-										className="accent-primary mt-1"
-										defaultChecked={!product.coming}
-										disabled={product.coming}
-										name="product"
-										type="radio"
-										value={product.value}
-									/>
-									<span className="text-sm">
-										<span className="font-medium">{product.name}</span>{" "}
-										<span className="text-primary font-mono">{product.status}</span>
-										<span className="text-muted-foreground block text-pretty">{product.detail}</span>
-									</span>
-								</label>
-							))}
-						</div>
-					</fieldset>
-					<Field
-						error={errors.slug}
-						hint={!stale && typed !== fields.slug ? `Will be used as ${typed}` : "Lowercase letters, digits and dashes."}
-						id={ids.slug}
-						label="Project name"
-					>
-						{(a11y) => (
-							<input
-								{...a11y}
-								autoCapitalize="none"
-								autoComplete="off"
-								autoCorrect="off"
-								className={INPUT}
-								name="project-name"
-								onChange={on("slug")}
-								placeholder="my-app"
-								required
-								spellCheck={false}
-								type="text"
-								value={fields.slug}
-							/>
-						)}
-					</Field>
-					<details onToggle={toggle} open={open || moreInvalid}>
-						<summary className="decoration-border hover:decoration-primary focus-visible:outline-ring w-fit cursor-pointer rounded-sm text-sm font-medium underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2">
-							More options
-						</summary>
-						<div className="mt-4 grid gap-5">
-							<Field hint="Shown in the app. Defaults to the name in Title Case." id={ids.displayName} label="Display name">
-								{(a11y) => (
-									<input
-										{...a11y}
-										autoComplete="off"
-										className={INPUT}
-										maxLength={60}
-										name="display-name"
-										onChange={on("displayName")}
-										placeholder={good.displayName}
-										type="text"
-										value={fields.displayName}
-									/>
-								)}
-							</Field>
-							<Field
-								error={errors.orgId}
-								hint="Reverse-domain id for apps you add later. Defaults to com. plus the name."
-								id={ids.orgId}
-								label="Bundle id prefix"
-							>
-								{(a11y) => (
-									<input
-										{...a11y}
-										autoCapitalize="none"
-										autoComplete="off"
-										className={INPUT}
-										name="org-id"
-										onChange={on("orgId")}
-										placeholder={good.orgId}
-										spellCheck={false}
-										type="text"
-										value={fields.orgId}
-									/>
-								)}
-							</Field>
-							<Field
-								error={errors.repo}
-								hint="Optional. Rewrites the stack's GitHub links to yours."
-								id={ids.repo}
-								label="GitHub repo"
-							>
-								{(a11y) => (
-									<input
-										{...a11y}
-										autoCapitalize="none"
-										autoComplete="off"
-										className={INPUT}
-										name="repo"
-										onChange={on("repo")}
-										placeholder="owner/name"
-										spellCheck={false}
-										type="text"
-										value={fields.repo}
-									/>
-								)}
-							</Field>
-						</div>
-					</details>
-				</form>
-			</Panel>
+									{(a11y) => (
+										<input
+											{...a11y}
+											autoCapitalize="none"
+											autoComplete="off"
+											className={INPUT}
+											name="org-id"
+											onChange={on("orgId")}
+											placeholder={good.orgId}
+											spellCheck={false}
+											type="text"
+											value={fields.orgId}
+										/>
+									)}
+								</Field>
+								<Field
+									error={errors.repo}
+									hint="Optional. Rewrites the stack's GitHub links to yours."
+									id={ids.repo}
+									label="GitHub repo"
+								>
+									{(a11y) => (
+										<input
+											{...a11y}
+											autoCapitalize="none"
+											autoComplete="off"
+											className={INPUT}
+											name="repo"
+											onChange={on("repo")}
+											placeholder="owner/name"
+											spellCheck={false}
+											type="text"
+											value={fields.repo}
+										/>
+									)}
+								</Field>
+							</div>
+						</details>
+					</form>
+				</Panel>
+				<p className="text-muted-foreground text-sm text-pretty">
+					Or paste this into your coding agent, such as Claude Code or OpenCode, and say what you want to build.
+				</p>
+				<Terminal lines={AGENT_PROMPT} shell={false} title="prompt for your agent" />
+			</div>
 
 			<div className="flex min-w-0 flex-col gap-4">
 				{stale && (

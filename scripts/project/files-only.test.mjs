@@ -9,7 +9,16 @@ import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
 
 const REPO = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
-const tracked = execFileSync("git", ["ls-files", "-z"], { cwd: REPO, encoding: "utf8" }).split("\0").filter(Boolean);
+// Untracked files too, so a new file is checked before its first commit.
+const tracked = execFileSync("git", ["ls-files", "-z", "--cached", "--others", "--exclude-standard"], {
+	cwd: REPO,
+	encoding: "utf8",
+})
+	.split("\0")
+	.filter(Boolean);
+
+/** The stack's public skill, and what loads and tests it: no project gets them. */
+const STACK_ONLY = /^(?:skills\/|\.claude\/(?:public-skills|evals\/triggers\/gentlemans-stack))|public-skill\.test/u;
 
 /** The files `init-project --files-only` writes into a copy of this repository's tracked files, as `path hash` lines. */
 const written = async (folder, args) => {
@@ -28,7 +37,8 @@ const written = async (folder, args) => {
 				return `${relative(root, path)} ${createHash("sha256").update(content).digest("hex")}`;
 			})
 			.sort();
-		return { files, git: existsSync(join(root, ".git")) };
+		const plugin = readFileSync(join(root, ".claude/.claude-plugin/plugin.json"), "utf8");
+		return { files, git: existsSync(join(root, ".git")), plugin: JSON.parse(plugin) };
 	} finally {
 		rmSync(dirname(root), { force: true, recursive: true });
 	}
@@ -42,6 +52,11 @@ describe("init-project --files-only writes the same files twice", { concurrency:
 
 			assert.equal(first.git, false, "no git init");
 			assert.deepEqual(second.files, first.files);
+			assert.deepEqual(
+				first.files.filter((file) => STACK_ONLY.test(file)),
+				[]
+			);
+			assert.equal(first.plugin.skills, undefined);
 		});
 	}
 });

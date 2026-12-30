@@ -1,8 +1,9 @@
 import { execFileSync, spawnSync } from "node:child_process";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import {
+	AGENT_PROMPT,
 	buildQuickStart,
 	DEFAULT_SLUG,
 	defaultDisplayName,
@@ -10,6 +11,7 @@ import {
 	EMPTY_FIELDS,
 	normalizeSlug,
 	RELEASE_TAG,
+	SKILL_URL,
 	shellQuote,
 	slugFromQuery,
 	validate,
@@ -134,6 +136,21 @@ describe("the copied command", () => {
 		expect(run.status).toBe(0);
 		expect(JSON.parse(run.stdout).dryRun).toBe(true);
 	}, 60_000);
+});
+
+describe("the prompt for an agent", () => {
+	it("gives the skill's address at the release tag, and the skill is at that path", () => {
+		const [, address] = SKILL_URL.split(`/${RELEASE_TAG}/`);
+		expect(AGENT_PROMPT.map((line) => line.text)).toContain(SKILL_URL);
+		expect(address).toBe("skills/gentlemans-stack/SKILL.md");
+		expect(existsSync(path.resolve(import.meta.dirname, "../../../..", address ?? ""))).toBe(true);
+	});
+
+	it("leaves a place for what the user wants, and asks before installing", () => {
+		const text = AGENT_PROMPT.map((line) => line.text).join("\n");
+		expect(text).toContain("What I want to build:");
+		expect(text).toContain("install nothing without asking me");
+	});
 });
 
 describe("shellQuote", () => {
