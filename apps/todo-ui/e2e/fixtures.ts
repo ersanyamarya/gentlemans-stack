@@ -57,3 +57,13 @@ export const createWorkspace = async ({ name, page }: { name: string; page: Page
 	await dialog.getByRole("button", { exact: true, name: "Create" }).click();
 	await expect(dialog).toBeHidden();
 };
+
+/**
+ * The invitation page's own Join button, found by the card's heading. The pending-invitations banner offers one with the same
+ * name, which accepts without leaving the page.
+ */
+export const invitationCardJoinButton = (page: Page) =>
+	page
+		.locator("section")
+		.filter({ has: page.getByRole("heading", { exact: true, name: "Join a workspace" }) })
+		.getByRole("button", { exact: true, name: "Join workspace" });
