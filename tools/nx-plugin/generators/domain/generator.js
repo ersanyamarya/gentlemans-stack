@@ -12,6 +12,7 @@ const {
 	pluralize,
 	stackDependency,
 	writeJson,
+	formatWithBiome,
 } = require("../shared/generator-utils");
 
 const testFilePatterns = [
@@ -355,6 +356,7 @@ async function domainGenerator(tree, options) {
 
 	addRootTypeScriptReference(tree, projectRoot);
 	await formatFiles(tree);
+	return formatWithBiome(tree);
 }
 
 module.exports = { domainGenerator };

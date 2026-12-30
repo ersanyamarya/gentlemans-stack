@@ -12,6 +12,7 @@ const {
 	getProjectScope,
 	stackDependency,
 	writeJson,
+	formatWithBiome,
 } = require("../shared/generator-utils");
 
 const CONNECTOR_FACTORY = "connector-factory";
@@ -221,6 +222,7 @@ async function connectorGenerator(tree, options) {
 	addRootDevDependencies(tree, ["@vitest/coverage-v8", "vitest"]);
 	addRootTypeScriptReference(tree, projectRoot);
 	await formatFiles(tree);
+	return formatWithBiome(tree);
 }
 
 module.exports = { connectorGenerator };

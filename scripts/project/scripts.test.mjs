@@ -10,6 +10,8 @@ import { applyScripts, REMOVED_PATHS, SCRIPT_COMMANDS } from "./lib/scripts.mjs"
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
 const read = (path) => readFileSync(join(root, path), "utf8");
+const DEPLOY_BIN = /run: pnpm exec deploy-cloud-run /u;
+const PLATFORMS = /platforms\//u;
 const NODE_SCRIPT = /node (?:\.\.\/\.\.\/)?scripts\/[\w/-]+\.mjs/u;
 
 test("the list matches this repository", () => {
@@ -67,6 +69,10 @@ for (const identity of ["better-auth", "firebase"]) {
 			for (const file of edited.filter((path) => existsSync(join(project, path)))) {
 				assert.doesNotMatch(readFileSync(join(project, file), "utf8"), NODE_SCRIPT, file);
 			}
+			// A project has no `platforms/`: its deploy runs the bin of the installed package.
+			const deploy = readFileSync(join(project, ".github/workflows/deploy-cloud-run.yml"), "utf8");
+			assert.match(deploy, DEPLOY_BIN);
+			assert.doesNotMatch(deploy, PLATFORMS);
 		} finally {
 			rmSync(project, { force: true, recursive: true });
 		}

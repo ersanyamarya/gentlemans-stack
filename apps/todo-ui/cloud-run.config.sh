@@ -17,7 +17,7 @@ export VITE_IAM_SERVICE_URL="${VITE_IAM_SERVICE_URL:?Set VITE_IAM_SERVICE_URL to
 export VITE_TODO_SERVICE_URL="${VITE_TODO_SERVICE_URL:?Set VITE_TODO_SERVICE_URL to the public URL of todo-service}"
 [[ "$VITE_TODO_SERVICE_URL" == https://* ]] || { echo "[ERROR] VITE_TODO_SERVICE_URL must be an https URL" >&2; exit 1; }
 # Empty turns browser telemetry off. Always set, so a .env file cannot put a local Collector into the build.
-export VITE_OTEL_COLLECTOR_URL="${TODO_UI_OTEL_COLLECTOR_URL:-}"
+export VITE_OTEL_COLLECTOR_URL="${WEB_APP_OTEL_COLLECTOR_URL:-}"
 [[ "${IMAGE_TAG:-latest}" == "latest" ]] || export VITE_RELEASE="$IMAGE_TAG"
 
 SERVICE_PORT=3000

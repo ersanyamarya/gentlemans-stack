@@ -28,6 +28,23 @@ Workspaces are the reference: `models/workspace-model`, `contracts/workspace-con
 5. Typecheck and test the affected layers, then check the generated spec at `/docs`.
 6. Update the docs in the same change, following the table in [AGENTS.md](../AGENTS.md#keeping-the-docs-current).
 
+## Calling a new service from the web app
+
+The web app already calls `iam-service` (and `todo-service` while the example is there). For a service generated with
+`--auth=iam`, repeat what `apps/<web>/src/lib/iam-orpc.ts` does, in the app:
+
+1. Add the contract and model packages to the app: `pnpm add <contracts> <model> --filter <app> --workspace`, then
+   `pnpm nx sync`.
+2. Write `src/lib/<x>-orpc.ts`: an `RPCLink` to `VITE_<X>_SERVICE_URL` (default `http://localhost:<port>`) at `/rpc`, with
+   `credentials: "include"`, typed `ContractRouterClient<{ <x>: typeof <x>Contract }>`, the key the service's router uses.
+3. Add that URL to `CONNECT_ORIGINS` in `src/routes/__root.tsx`, or the Content-Security-Policy blocks the request, and to
+   `apiOrigins` in `src/lib/observability.ts`.
+4. Add the page as one route file under `src/routes/dashboard/`, and its messages to `messages/en.json` and `messages/de.json`.
+5. For a deploy, export `VITE_<X>_SERVICE_URL` in the app's `cloud-run.config.sh`, and set the service's `<X>_IAM_URL` and
+   `<X>_TRUSTED_ORIGINS` in its own.
+
+The service already accepts the web app's origin: `<X>_TRUSTED_ORIGINS` is `http://localhost:4200` unless you set it.
+
 ## Creating and changing records
 
 A `create` or `update` must be safe to send twice, and an `update` must not overwrite a change its sender has not seen. The
@@ -50,10 +67,24 @@ A `create` or `update` must be safe to send twice, and an `update` must not over
 A new required field, or a new form of an old one, needs a migration for the records already stored.
 
 1. Let the code accept both forms. The old version keeps running while the migration does, and so may the new one.
-2. Add a step at the end of the domain's list, as `domains/todo-domain/src/todo.migrations.ts` does, with a test. It must be safe to run
-   again: filter on the old form.
-3. One service runs the list in its `src/migrate.ts`. Before the deploy, run `pnpm nx run todo-service:migrate --dry-run`, then without
-   the flag.
+2. Add a step at the end of the domain's list, `domains/<x>-domain/src/<x>.migrations.ts`, with a test. It must be safe to run
+   again: filter on the old form. The first one also creates the list, exports it from the domain and hands it to
+   `migrate.ts`:
+
+   ```ts
+   import type { Migration } from "@gentlemans-stack/mongodb-connector/migrations";
+
+   export const bookmarkMigrations: Migration[] = [
+   	{
+   		id: "2026-01-31-bookmark-version", // recorded in the database: never change or reuse it
+   		up: async ({ db }) => {
+   			await db.collection("bookmarks").updateMany({ version: null }, { $set: { version: 0 } });
+   		},
+   	},
+   ];
+   ```
+3. One service runs the list in its `src/migrate.ts`. Before the deploy, run `pnpm nx run <x>-service:migrate --dry-run`, then
+   without the flag.
 
 How the runner locks, records and continues is in the [mongodb-connector README](../connectors/mongodb-connector/README.md#migrations).
 

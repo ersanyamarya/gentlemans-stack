@@ -108,6 +108,22 @@ const EDITS = [
 		to: '"pnpm --dir \\"${CLAUDE_PROJECT_DIR:-.}\\" exec stack-scripts flutter-stop-hook"',
 	},
 	{ file: ".fallowrc.json", from: /^ *"(?:scripts|tools\/brand-assets|ui-libs\/design-tokens\/scripts)\/[^"]*",\n/gmu, to: "" },
+	// The deploy scripts come with `@gentlemans-stack/cloud-run`; `platforms/` is not in the project.
+	{
+		file: ".github/workflows/deploy-cloud-run.yml",
+		from: "run: platforms/gcp/cloud-run/deploy-cloud-run.sh",
+		to: "run: pnpm exec deploy-cloud-run",
+	},
+	{
+		file: ".github/workflows/deploy-cloud-run.yml",
+		from: /platforms\/gcp\/cloud-run\/README\.md/gu,
+		to: "the @gentlemans-stack/cloud-run README",
+	},
+	{
+		file: "apps/todo-ui/cloud-run.config.sh",
+		from: "platforms/gcp/cloud-run/deploy-cloud-run.sh; see its README",
+		to: "deploy-cloud-run; see the @gentlemans-stack/cloud-run README",
+	},
 	{ file: ".github/workflows/_verify.yml", from: "      - run: pnpm test:scripts\n", to: "" },
 	{ file: ".github/workflows/_verify.yml", from: /\n {2}stack-sync:\n[\s\S]*?sync-from-stack\.mjs --check\n/u, to: "" },
 	{ file: "AGENTS.md", from: /^pnpm docs:scripts .*\n/mu, to: "" },

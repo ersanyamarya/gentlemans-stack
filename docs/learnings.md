@@ -12,6 +12,11 @@ one approach beat another go to trail (`trail note`, saved in `.trail/learnings/
 New entries go at the top. Keep each one short: what was learned, and why it matters. Delete an entry once the code or
 another doc states it or it stops being true.
 
+## 2026-12-30 — A generated service's `pnpm-workspace.yaml` is not the project root
+
+Each generated service has one for its Docker image. A script that walks up to the first `pnpm-workspace.yaml` stops there when
+Nx runs it in the service folder; `project_root` in `platforms/gcp/cloud-run/lib.sh` skips files that list `workspace_modules`.
+
 ## 2026-12-29 — `pnpm nx migrate <service>` is not the service's target
 
 `migrate` is a command of Nx itself, so the short form starts an Nx package update. Write `pnpm nx run todo-service:migrate`.

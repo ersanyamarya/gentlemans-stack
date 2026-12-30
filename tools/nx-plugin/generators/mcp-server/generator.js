@@ -10,6 +10,7 @@ const {
 	getProjectScope,
 	PROJECT_NAME_PATTERN,
 	writeJson,
+	formatWithBiome,
 } = require("../shared/generator-utils");
 
 // biome-ignore lint/correctness/noGlobalDirnameFilename: this generator is CommonJS, where import.meta is a syntax error
@@ -244,6 +245,7 @@ async function mcpServerGenerator(tree, options) {
 
 	addRootTypeScriptReference(tree, projectRoot);
 	await formatFiles(tree);
+	return formatWithBiome(tree);
 }
 
 module.exports = { mcpServerGenerator };

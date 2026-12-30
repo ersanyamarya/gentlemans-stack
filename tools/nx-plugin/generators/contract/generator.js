@@ -10,6 +10,7 @@ const {
 	pluralize,
 	stackDependency,
 	writeJson,
+	formatWithBiome,
 } = require("../shared/generator-utils");
 
 const createPackageJson = ({ contractKit, projectName, scope }) => ({
@@ -161,6 +162,7 @@ async function contractGenerator(tree, options) {
 
 	addRootTypeScriptReference(tree, projectRoot);
 	await formatFiles(tree);
+	return formatWithBiome(tree);
 }
 
 module.exports = { contractGenerator };

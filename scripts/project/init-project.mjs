@@ -160,7 +160,8 @@ const answer = async (option, question, fallback) => {
 		const typed = (await rl.question(`${question}${fallback ? ` [${fallback}]` : ""}: `)).trim();
 		return typed || fallback;
 	}
-	if (yes && fallback !== undefined) {
+	// A preview writes nothing, so it takes the defaults and the plan shows them.
+	if ((yes || dryRun) && fallback !== undefined) {
 		return fallback;
 	}
 	return fail(`${option} is required when there is no terminal to ask in (or pass --yes for defaults).`);

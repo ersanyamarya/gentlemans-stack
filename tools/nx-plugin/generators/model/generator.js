@@ -9,6 +9,7 @@ const {
 	ensureWorkspaceRoot,
 	getProjectScope,
 	writeJson,
+	formatWithBiome,
 } = require("../shared/generator-utils");
 
 const createPackageJson = (scope, projectName) => ({
@@ -107,6 +108,7 @@ async function modelGenerator(tree, options) {
 
 	addRootTypeScriptReference(tree, projectRoot);
 	await formatFiles(tree);
+	return formatWithBiome(tree);
 }
 
 module.exports = { modelGenerator };

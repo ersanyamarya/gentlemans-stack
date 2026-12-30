@@ -1,5 +1,6 @@
 const path = require("node:path");
-const { readFileSync } = require("node:fs");
+const { execFileSync } = require("node:child_process");
+const { existsSync, readFileSync } = require("node:fs");
 const { updateJson } = require("@nx/devkit");
 
 const PROJECT_NAME_PATTERN = /^[a-z][a-z0-9-]*$/u;
@@ -291,7 +292,33 @@ const ensureWorkspaceRoot = (tree, folder) => {
 	tree.write(WORKSPACE_FILE, `${lines.join("\n")}\n`);
 };
 
+/**
+ * The generator task that leaves the written files as the workspace's Biome wants them, so `pnpm verify` passes right after a
+ * generator. A workspace without Biome keeps them as they are.
+ */
+const formatWithBiome = (tree) => {
+	const files = tree
+		.listChanges()
+		.filter(({ path: file, type }) => type !== "DELETE" && !file.endsWith("pnpm-lock.yaml"))
+		.map(({ path: file }) => file);
+	return () => {
+		const biome = path.join(tree.root, "node_modules/.bin/biome");
+		if (!(files.length > 0 && existsSync(biome))) {
+			return;
+		}
+		try {
+			execFileSync(biome, ["check", "--write", "--files-ignore-unknown=true", "--no-errors-on-unmatched", ...files], {
+				cwd: tree.root,
+				stdio: "ignore",
+			});
+		} catch {
+			// What Biome cannot fix itself is for `pnpm check` to report.
+		}
+	};
+};
+
 module.exports = {
+	formatWithBiome,
 	pluralize,
 	addRootDevDependencies,
 	addRootTypeScriptReference,

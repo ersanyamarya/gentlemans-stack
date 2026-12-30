@@ -154,7 +154,7 @@ const firebase = {
 		{ file: `${IAM}/cloud-run.config.sh`, from: /^# Better Auth's own sign-in[\s\S]*/mu, to: FIREBASE_DEPLOY },
 		{
 			file: ".github/workflows/deploy-cloud-run.yml",
-			from: /^ +(?:IAM_SERVICE_(?:COOKIE|EMAIL|PASSKEY|SMTP|WEB)_[A-Z_]+|TODO_UI_[A-Z_]+|VITE_[A-Z_]+): .*\n/gmu,
+			from: /^ +(?:IAM_SERVICE_(?:COOKIE|EMAIL|PASSKEY|SMTP|WEB)_[A-Z_]+|WEB_APP_[A-Z_]+|VITE_[A-Z_]+): .*\n/gmu,
 			to: "",
 		},
 		{

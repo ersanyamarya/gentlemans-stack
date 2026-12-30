@@ -11,6 +11,7 @@ const UNKNOWN_PRODUCT = /--product must be web or app, got "desktop"/u;
 const BAD_SLUG = /--slug must be kebab-case/u;
 const NEEDS_SLUG = /--files-only needs --slug/u;
 const PRODUCT_FLAG = /--product <p>/u;
+const PREVIEW_SLUG = /preview-me/u;
 const HIDDEN_FLAGS = /--identity|--skip-mobile/u;
 const run = (...args) => spawnSync("node", [script, "--dry-run", "--yes", ...args], { encoding: "utf8" });
 
@@ -46,4 +47,10 @@ test("--files-only refuses to take the slug from the folder name", () => {
 
 	assert.equal(result.status, 1);
 	assert.match(result.stderr, NEEDS_SLUG);
+});
+
+test("a preview without a terminal takes the default for every answer not given", () => {
+	const { status, stderr, stdout } = spawnSync("node", [script, "--dry-run", "--slug", "preview-me"], { encoding: "utf8" });
+	assert.equal(status, 0, stderr);
+	assert.match(stdout, PREVIEW_SLUG);
 });

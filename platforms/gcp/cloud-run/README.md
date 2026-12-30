@@ -155,7 +155,7 @@ share a cookie. Use a Cloud Run domain mapping or a load balancer, not Firebase 
 | `IAM_SERVICE_EMAIL_FROM`, `IAM_SERVICE_SMTP_HOST` | your sender and mail server |
 
 Optional: `IAM_SERVICE_SMTP_PORT` (587), `IAM_SERVICE_PASSKEY_RP_ID` (the cookie domain; it cannot change once people have
-passkeys), `IAM_SERVICE_TRUSTED_PROXIES` (change it behind a load balancer, to its address) and `TODO_UI_OTEL_COLLECTOR_URL`.
+passkeys), `IAM_SERVICE_TRUSTED_PROXIES` (change it behind a load balancer, to its address) and `WEB_APP_OTEL_COLLECTOR_URL`.
 
 Secrets, created once by hand: `IAM_SERVICE_AUTH_SECRET` (version 1 is pinned), `IAM_SERVICE_MONGO_URI`,
 `IAM_SERVICE_REDIS_URI`, `IAM_SERVICE_SMTP_USER`, `IAM_SERVICE_SMTP_PASSWORD`, `MONGO_URI` and `TODO_SERVICE_REDIS_URI`.

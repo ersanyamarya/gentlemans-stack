@@ -9,6 +9,8 @@ mkdirSync("services/api", { recursive: true });
 mkdirSync("stub", { recursive: true });
 writeFileSync("pnpm-workspace.yaml", "packages:\n");
 writeFileSync("services/api/package.json", JSON.stringify({ version: "1.0.0" }));
+// A generated service has one, for its image: the deploy must still find the project above it.
+writeFileSync("services/api/pnpm-workspace.yaml", 'packages:\n  - "."\n  - "workspace_modules/@acme/*"\n');
 writeFileSync(
 	"services/api/cloud-run.config.sh",
 	[

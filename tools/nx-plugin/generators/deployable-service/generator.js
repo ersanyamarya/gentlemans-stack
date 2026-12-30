@@ -11,6 +11,7 @@ const {
 	createVitestSpecTsConfig,
 	resolvePlatformOptions,
 	writeJson,
+	formatWithBiome,
 } = require("../shared/generator-utils");
 const {
 	createCallerId,
@@ -260,6 +261,21 @@ export const loadMigrationConfig = () => {
 };
 `;
 
+// The web app calls with the session cookie, so the browser needs its origin named.
+const TRUSTED_ORIGINS_SCHEMA = `// Exact origins only: a \`*\` would let any site send credentialed requests.
+const trustedOriginsSchema = z
+	.string()
+	.default("http://localhost:4200")
+	.transform((value) =>
+		value
+			.split(",")
+			.map((origin) => origin.trim())
+			.filter(Boolean)
+	)
+	.refine((origins) => origins.every((origin) => !origin.includes("*")), "Trusted origins must be exact, without wildcards");
+
+`;
+
 const createConfig = ({
 	className,
 	databaseName,
@@ -269,9 +285,9 @@ const createConfig = ({
 }) => `import { getPackageJsonContent, loadConfigFromEnv, numberTransformSchema } from "@gentlemans-stack/configuration";
 import { z } from "zod";
 
-${usesMongoDb ? "// Phones resend a change for 29 days, so a key is never kept for less than 30.\nconst MIN_IDEMPOTENCY_TTL_MS = 30 * 86_400_000;\n\n" : ""}const configSchema = z.object({
+${usesMongoDb ? "// Phones resend a change for 29 days, so a key is never kept for less than 30.\nconst MIN_IDEMPOTENCY_TTL_MS = 30 * 86_400_000;\n\n" : ""}${usesIam ? TRUSTED_ORIGINS_SCHEMA : ""}const configSchema = z.object({
 	${usesIam ? `iam: z.object({\n\t\tsessionCacheTtlMs: numberTransformSchema.default(60_000).describe("${envPrefix}_IAM_SESSION_CACHE_TTL_MS"),\n\t\ttimeoutMs: numberTransformSchema.default(3000).describe("${envPrefix}_IAM_TIMEOUT_MS"),\n\t\turl: z.string().default("http://localhost:33001").describe("${envPrefix}_IAM_URL"),\n\t}),\n\t` : ""}${usesMongoDb ? `idempotencyTtlMs: numberTransformSchema.int().min(MIN_IDEMPOTENCY_TTL_MS).default(MIN_IDEMPOTENCY_TTL_MS).describe("${envPrefix}_IDEMPOTENCY_TTL_MS"),\n\t` : ""}${usesMongoDb ? `mongoDbName: z.string().default("${databaseName}").describe("MONGO_DB_NAME"),\n\tmongoUri: z.string().describe("MONGO_URI"),\n\t` : ""}logLevel: z.enum(["error", "warn", "info", "debug"]).default("info").describe("LOG_LEVEL"),
-	nodeEnv: z.enum(["development", "production", "test"]).default("development").describe("NODE_ENV"),
+	nodeEnv: z.enum(["development", "production", "test"]).default("development").describe("NODE_ENV"),${usesIam ? `\n\ttrustedOrigins: trustedOriginsSchema.describe("${envPrefix}_TRUSTED_ORIGINS"),` : ""}
 	server: z.object({
 		address: z.string().describe("${envPrefix}_API_ADDRESS"),
 		host: z.string().default("0.0.0.0").describe("${envPrefix}_API_HOST"),
@@ -394,21 +410,21 @@ import { implement } from "@orpc/server";
 ${idempotency.mongooseImport}import { serviceOpenApiSchemas } from "./openapi-schemas";${domainsType}${idempotency.type}
 
 type Create${className}AppParams = {${authParamField}
-	cache: CacheStore;${domainsParamField}
+	cache: CacheStore;${usesIam ? "\n\t/** Browser origins allowed to call `/rpc` and `/api` with cookies. */\n\tcorsOrigins: readonly string[];" : ""}${domainsParamField}
 	getHealthData: GetHealthData | undefined;${idempotency.paramField}
 	rateLimiter: RateLimiter;
 	serviceName: string;
 	serviceVersion: string;
 };
 
-export const create${className}App = ({ ${authDestructure}cache, ${domainsDestructure}getHealthData, ${idempotency.destructure}rateLimiter, serviceName, serviceVersion }: Create${className}AppParams) => {
+export const create${className}App = ({ ${authDestructure}cache, ${usesIam ? "corsOrigins, " : ""}${domainsDestructure}getHealthData, ${idempotency.destructure}rateLimiter, serviceName, serviceVersion }: Create${className}AppParams) => {
 ${usesOtel ? "\tconst { authFailures } = createMetrics();\n\t// Prometheus cannot see a series' first value as an increase, so start at zero.\n\tauthFailures.add(0);\n" : ""}	const authenticate = ${authenticateLine};
 ${idempotency.middleware}${router}
 
 	return {
 		...serviceServerApp(router, {
 			cache,
-			commonSchemas: serviceOpenApiSchemas,
+			commonSchemas: serviceOpenApiSchemas,${usesIam ? "\n\t\t\tcorsOrigins," : ""}
 			getHealthData,
 			includeBearerAuth: true,
 			rateLimiter,
@@ -505,7 +521,7 @@ const start${className} = ${usesMongoDb ? "async " : ""}() => {
 	const cache = createCacheStore(createMemoryCacheProvider());${authSetup}
 
 	const { fetch: appFetch, mainRoutes } = create${className}App({${authArg}
-		cache,${domainsArg}
+		cache,${usesIam ? "\n\t\tcorsOrigins: config.trustedOrigins," : ""}${domainsArg}
 		getHealthData: ${healthData},${idempotencyArg}
 		rateLimiter,
 		serviceName: config.service.name,
@@ -576,6 +592,7 @@ migrate().catch((error: unknown) => {
 const createCloudRunConfig = ({
 	cloudRunDocs,
 	envPrefix,
+	usesIam,
 	usesMongoDb,
 	usesOtel,
 }) => `# Sourced by ${cloudRunDocs.script}; non-secret values only (see ${cloudRunDocs.readme}).
@@ -584,7 +601,7 @@ SERVICE_PORT=33003
 # The generated app authenticates with createDevAuthProvider(); swap in a real provider before allowing public traffic.
 SERVICE_ALLOW_UNAUTHENTICATED=false
 # Replace ${envPrefix}_API_ADDRESS with the service's public URL once it is known.
-SERVICE_ENV_VARS=("NODE_ENV=production" "LOG_LEVEL=info" "${envPrefix}_API_ADDRESS=https://REPLACE_WITH_SERVICE_URL")
+SERVICE_ENV_VARS=("NODE_ENV=production" "LOG_LEVEL=info" "${envPrefix}_API_ADDRESS=https://REPLACE_WITH_SERVICE_URL"${usesIam ? ` "${envPrefix}_IAM_URL=https://REPLACE_WITH_IAM_URL" "${envPrefix}_TRUSTED_ORIGINS=https://REPLACE_WITH_WEB_APP_URL"` : ""})
 ${
 	usesOtel
 		? "# Telemetry stays off until a Collector is reachable: add OTEL_EXPORTER_OTLP_ENDPOINT=<collector url> to SERVICE_ENV_VARS.\n"
@@ -641,7 +658,7 @@ ${importLine}
 
 ${doubles}const createApp = (${hasExamples ? "domains = createDomains()" : ""}) =>
 	create${className}App({${authArg}
-		cache: createCacheStore(createMemoryCacheProvider()),${domainsArg}
+		cache: createCacheStore(createMemoryCacheProvider()),${usesIam ? `\n\t\tcorsOrigins: ["http://localhost:4200"],` : ""}${domainsArg}
 		getHealthData: undefined,${idempotencyArg}
 		rateLimiter: createRateLimiter(createMemoryRateLimitProvider()),
 		serviceName: "${projectName}",
@@ -649,7 +666,7 @@ ${doubles}const createApp = (${hasExamples ? "domains = createDomains()" : ""}) 
 	});
 ${send}
 describe("${projectName} HTTP service", () => {
-	test("serves service metadata from the health route", async () => {
+	it("serves service metadata from the health route", async () => {
 		const app = createApp();
 		const response = await app.fetch(new Request("http://localhost/"));
 
@@ -668,9 +685,26 @@ describe("${projectName} HTTP service", () => {
 		expect(response.status).toBe(200);
 		${hasExamples ? `expect(Object.keys(spec.paths ?? {}).sort()).toEqual([${listPaths(examples)}]);` : "expect(spec.paths ?? {}).toEqual({});"}
 	});
-${examples.map(createExampleTests).join("")}});
+${usesIam ? createCorsTest() : ""}${examples.map(createExampleTests).join("")}});
 `;
 };
+
+const createCorsTest = () => `
+	it("lets only the web app call with cookies", async () => {
+		const preflight = (origin: string) =>
+			createApp().fetch(
+				new Request("http://localhost/rpc/any", {
+					headers: { "access-control-request-method": "POST", origin },
+					method: "OPTIONS",
+				})
+			);
+		const allowed = await preflight("http://localhost:4200");
+
+		expect(allowed.headers.get("access-control-allow-origin")).toBe("http://localhost:4200");
+		expect(allowed.headers.get("access-control-allow-credentials")).toBe("true");
+		expect((await preflight("http://other.example")).headers.get("access-control-allow-origin")).toBeNull();
+	});
+`;
 
 const createVitestConfig = (projectName, uncovered) => `import { defineConfig } from "vitest/config";
 
@@ -705,7 +739,7 @@ const getContractWiring = (contracts, hasExamples) => {
 };
 
 const getFirstStep = (contracts, examples) => {
-	const unwired = contracts.filter((contract) => !examples.includes(contract));
+	const unwired = contracts.filter((contract) => !examples.some(({ fileName }) => fileName === contract.fileName));
 	if (unwired.length > 0) {
 		return `${getContractWiring(unwired, examples.length > 0)} Implement their procedures`;
 	}
@@ -760,7 +794,7 @@ Add these values to the repository root \`.env\`:
 ${usesMongoDb ? "- `MONGO_URI` — MongoDB connection URI, shared by every service.\n" : ""}- \`${envPrefix}_API_ADDRESS\` — externally advertised service address.
 - \`${envPrefix}_API_HOST\` — listener host; defaults to \`0.0.0.0\`.
 - \`${envPrefix}_API_PORT\` — listener port; defaults to \`33003\`.
-${usesMongoDb ? `- \`${envPrefix}_IDEMPOTENCY_TTL_MS\` — how long keys are kept; 30 days, and no less.\n` : ""}- \`LOG_LEVEL\` and \`NODE_ENV\` — shared logging/runtime configuration.
+${usesIam ? `- \`${envPrefix}_TRUSTED_ORIGINS\` — web origins allowed to call with cookies, comma separated; defaults to \`http://localhost:4200\`.\n` : ""}${usesMongoDb ? `- \`${envPrefix}_IDEMPOTENCY_TTL_MS\` — how long keys are kept; 30 days, and no less.\n` : ""}- \`LOG_LEVEL\` and \`NODE_ENV\` — shared logging/runtime configuration.
 ${
 	usesOtel
 		? "- `OTEL_EXPORTER_OTLP_ENDPOINT` (optional) — Collector URL, for example `http://localhost:4318`; `OTEL_SDK_DISABLED=true` turns telemetry off (see " +
@@ -801,6 +835,17 @@ ${
 			: ""
 	}
 `;
+};
+
+/** `API_ADDRESS` has no default, so a copy of `.env.example` must hold it for the service to start. */
+const addEnvExample = (tree, { envPrefix, projectName }) => {
+	if (!tree.exists(".env.example")) {
+		return;
+	}
+	const current = tree.read(".env.example", "utf8");
+	if (!current.includes(`${envPrefix}_API_ADDRESS=`)) {
+		tree.write(".env.example", `${current.trimEnd()}\n\n# ${projectName}\n${envPrefix}_API_ADDRESS=http://localhost:33003\n`);
+	}
 };
 
 async function deployableServiceGenerator(tree, options) {
@@ -956,7 +1001,10 @@ async function deployableServiceGenerator(tree, options) {
 		["packages:", '  - "."', `  - "workspace_modules/${scope}/*"`, getBuildPolicy(tree)].join("\n")
 	);
 	if (usesCloudRun) {
-		tree.write(`${projectRoot}/cloud-run.config.sh`, createCloudRunConfig({ cloudRunDocs, envPrefix, usesMongoDb, usesOtel }));
+		tree.write(
+			`${projectRoot}/cloud-run.config.sh`,
+			createCloudRunConfig({ cloudRunDocs, envPrefix, usesIam, usesMongoDb, usesOtel })
+		);
 	}
 	tree.write(
 		`${projectRoot}/README.md`,
@@ -979,6 +1027,8 @@ async function deployableServiceGenerator(tree, options) {
 		})
 	);
 
+	addEnvExample(tree, { envPrefix, projectName });
+
 	ensureCatalogFor(tree, `${projectRoot}/package.json`);
 	addRootDevDependencies(tree, [
 		"@nx/esbuild",
@@ -990,6 +1040,7 @@ async function deployableServiceGenerator(tree, options) {
 	]);
 
 	await formatFiles(tree);
+	return formatWithBiome(tree);
 }
 
 module.exports = { deployableServiceGenerator };

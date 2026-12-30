@@ -70,6 +70,8 @@ const generateExampleService = async (overrides = {}, edit = () => undefined) =>
 	return (path) => tree.read(`services/billing-api/${path}`, "utf8");
 };
 
+const BARE_TEST_CALL = /\btest\(/u;
+
 describe("deployableServiceGenerator", () => {
 	it("writes handlers with a version and keys for a contract and a domain that are still the example", async () => {
 		const read = await generateExampleService();
@@ -89,6 +91,7 @@ describe("deployableServiceGenerator", () => {
 		assert.ok(read("tsconfig.app.json").includes("libs/idempotency/"));
 		assert.ok(read("__tests__/app.spec.ts").includes("repeated with its key"));
 		assert.ok(read("README.md").includes("BILLING_API_IDEMPOTENCY_TTL_MS"));
+		assert.ok(!read("README.md").includes("No handlers were written"));
 	});
 
 	it("writes no handlers once the example's marker is gone, and says what to add", async () => {
@@ -260,6 +263,27 @@ describe("deployableServiceGenerator", () => {
 		assert.match(config, IAM_TIMEOUT_ENV);
 		assert.match(spec, SPEC_DEV_PROVIDER);
 		assert.ok(tree.read(`${root}/README.md`, "utf8").includes("NOTIFICATIONS_API_IAM_URL"));
+	});
+
+	it("gives a deployed service behind IAM the address of IAM and of the web app", async () => {
+		const tree = await generateService({ auth: "iam", deploy: "cloud-run", platform: "gcp" });
+		const config = tree.read("services/notifications-api/cloud-run.config.sh", "utf8");
+
+		assert.ok(config.includes("NOTIFICATIONS_API_IAM_URL=https://"));
+		assert.ok(config.includes("NOTIFICATIONS_API_TRUSTED_ORIGINS=https://"));
+	});
+
+	it("lets the web app call a service behind IAM, and adds what it needs to start to .env.example", async () => {
+		const tree = await generateService({ auth: "iam" });
+		tree.write(".env.example", "MONGO_URI=mongodb://localhost\n");
+		await deployableServiceGenerator(tree, { auth: "iam", name: "orders-api" });
+		const root = "services/orders-api";
+
+		assert.ok(tree.read(`${root}/src/main.ts`, "utf8").includes("corsOrigins: config.trustedOrigins"));
+		assert.ok(tree.read(`${root}/src/lib/config/index.ts`, "utf8").includes("ORDERS_API_TRUSTED_ORIGINS"));
+		assert.ok(tree.read(`${root}/__tests__/app.spec.ts`, "utf8").includes("access-control-allow-origin"));
+		assert.ok(tree.read(".env.example", "utf8").includes("\nORDERS_API_API_ADDRESS=http://localhost:33003\n"));
+		assert.doesNotMatch(tree.read(`${root}/__tests__/app.spec.ts`, "utf8"), BARE_TEST_CALL);
 	});
 
 	it("writes a README with the API section docs-lint requires", async () => {

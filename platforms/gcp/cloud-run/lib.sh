@@ -29,7 +29,8 @@ log_error() {
 project_root() {
    local dir="$PWD"
    while [[ "$dir" != "/" ]]; do
-      if [[ -f "$dir/pnpm-workspace.yaml" ]]; then
+      # A generated service has a workspace file of its own for its image; that is not the project root.
+      if [[ -f "$dir/pnpm-workspace.yaml" ]] && ! grep -q workspace_modules "$dir/pnpm-workspace.yaml"; then
          printf '%s\n' "$dir"
          return 0
       fi

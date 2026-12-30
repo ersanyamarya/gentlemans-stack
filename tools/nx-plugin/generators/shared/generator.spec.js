@@ -1,4 +1,7 @@
 const assert = require("node:assert/strict");
+const { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } = require("node:fs");
+const { tmpdir } = require("node:os");
+const { join } = require("node:path");
 const { describe, it } = require("node:test");
 const { createTreeWithEmptyWorkspace } = require("@nx/devkit/testing");
 const {
@@ -16,6 +19,7 @@ const {
 	createVitestSpecTsConfig,
 	resolvePlatformOptions,
 	writeJson,
+	formatWithBiome,
 } = require("./generator-utils");
 
 const createWorkspaceTree = () => {
@@ -223,5 +227,29 @@ describe("ensureWorkspaceRoot", () => {
 		const tree = createWorkspaceTree();
 		tree.delete("package.json");
 		assert.throws(() => ensureWorkspaceRoot(tree, "models"), NO_PACKAGE_JSON);
+	});
+});
+
+const CHECK_WRITE = /^check --write .*models\/a\/src\/index\.ts/u;
+
+describe("formatWithBiome", () => {
+	it("checks and writes only what the generator wrote, and does nothing without Biome", () => {
+		const root = mkdtempSync(join(tmpdir(), "format-biome-"));
+		try {
+			const tree = createWorkspaceTree();
+			tree.root = root;
+			tree.write("models/a/src/index.ts", "export {};\n");
+			assert.doesNotThrow(formatWithBiome(tree));
+
+			// A stand-in that records how it was called.
+			mkdirSync(join(root, "node_modules/.bin"), { recursive: true });
+			writeFileSync(join(root, "node_modules/.bin/biome"), '#!/bin/sh\necho "$@" > called\nexit 1\n', { mode: 0o755 });
+			formatWithBiome(tree)();
+
+			const called = readFileSync(join(root, "called"), "utf8");
+			assert.match(called, CHECK_WRITE);
+		} finally {
+			rmSync(root, { force: true, recursive: true });
+		}
 	});
 });
