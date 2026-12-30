@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
     inputs:
       service:
-        description: Service to deploy. It needs services/<name>/cloud-run.config.sh.
+        description: What to deploy. It needs a cloud-run.config.sh in services/<name> or apps/<name>.
         type: string
         default: todo-service
         required: true
@@ -38,9 +38,22 @@ jobs:
       PROJECT_ID: ${{ vars.PROJECT_ID }}
       REGION: ${{ vars.REGION }}
       REPOSITORY: ${{ vars.REPOSITORY }}
+      IAM_SERVICE_AUTH_DATABASE_NAME: ${{ vars.IAM_SERVICE_AUTH_DATABASE_NAME }}
+      IAM_SERVICE_BASE_URL: ${{ vars.IAM_SERVICE_BASE_URL }}
+      IAM_SERVICE_COOKIE_DOMAIN: ${{ vars.IAM_SERVICE_COOKIE_DOMAIN }}
+      IAM_SERVICE_EMAIL_FROM: ${{ vars.IAM_SERVICE_EMAIL_FROM }}
+      IAM_SERVICE_PASSKEY_RP_ID: ${{ vars.IAM_SERVICE_PASSKEY_RP_ID }}
+      IAM_SERVICE_SMTP_HOST: ${{ vars.IAM_SERVICE_SMTP_HOST }}
+      IAM_SERVICE_SMTP_PORT: ${{ vars.IAM_SERVICE_SMTP_PORT }}
+      IAM_SERVICE_TRUSTED_ORIGINS: ${{ vars.IAM_SERVICE_TRUSTED_ORIGINS }}
+      IAM_SERVICE_TRUSTED_PROXIES: ${{ vars.IAM_SERVICE_TRUSTED_PROXIES }}
+      IAM_SERVICE_WEB_APP_URL: ${{ vars.IAM_SERVICE_WEB_APP_URL }}
       TODO_SERVICE_API_ADDRESS: ${{ vars.TODO_SERVICE_API_ADDRESS }}
       TODO_SERVICE_IAM_URL: ${{ vars.TODO_SERVICE_IAM_URL }}
       TODO_SERVICE_TRUSTED_ORIGINS: ${{ vars.TODO_SERVICE_TRUSTED_ORIGINS }}
+      TODO_UI_OTEL_COLLECTOR_URL: ${{ vars.TODO_UI_OTEL_COLLECTOR_URL }}
+      VITE_IAM_SERVICE_URL: ${{ vars.VITE_IAM_SERVICE_URL }}
+      VITE_TODO_SERVICE_URL: ${{ vars.VITE_TODO_SERVICE_URL }}
     steps:
       - uses: actions/checkout@v7
       - uses: ./.github/actions/setup

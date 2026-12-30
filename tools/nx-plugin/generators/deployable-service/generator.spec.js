@@ -315,6 +315,7 @@ describe("deployableServiceGenerator", () => {
 		assert.ok(cloudRunConfig.includes("SERVICE_PORT=33003"));
 		assert.ok(cloudRunConfig.includes("SERVICE_ALLOW_UNAUTHENTICATED=false"));
 		assert.ok(cloudRunConfig.includes('SERVICE_SECRET_REFS=("MONGO_URI=MONGO_URI:latest")'));
+		assert.ok(cloudRunConfig.includes("\nSERVICE_MIGRATE=true\n"));
 		assert.ok(cloudRunConfig.includes('SERVICE_ENV_SECRET_VALUES=("MONGO_URI|MONGO_URI")'));
 		assert.ok(readme.includes("pnpm nx deploy notifications-api"));
 		assert.ok(readme.includes("createFirebaseJwksAuthProvider"));
@@ -353,6 +354,7 @@ describe("deployableServiceGenerator", () => {
 		const cloudRunConfig = tree.read("services/webhooks-api/cloud-run.config.sh", "utf8");
 
 		assert.ok(cloudRunConfig.includes("SERVICE_SECRET_REFS=()"));
+		assert.ok(!cloudRunConfig.includes("SERVICE_MIGRATE"));
 		assert.ok(!cloudRunConfig.includes("MONGO_URI"));
 	});
 

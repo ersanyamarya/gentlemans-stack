@@ -103,7 +103,8 @@ export const examplePlan = {
 		text(".github/workflows/_verify.yml", /^ {6}# todo-service needs Redis.*\n/mu, ""),
 		text("LOCAL_INFRA/docker-compose.yml", "redis/acl.d/10-todo-service.acl", "redis/acl.d/20-iam-service.acl"),
 		text("LOCAL_INFRA/README.md", /10-todo-service\.acl/gu, "20-iam-service.acl"),
-		lines(".github/workflows/deploy-cloud-run.yml", /^ +TODO_SERVICE_[A-Z_]+: .*\n/gmu),
+		lines(".github/workflows/deploy-cloud-run.yml", /^ +(?:VITE_)?TODO_SERVICE_[A-Z_]+: .*\n/gmu),
+		lines(ui("cloud-run.config.sh"), /^.*(?:todo-service|TODO_SERVICE).*\n/gmu),
 		// The React app.
 		line(ui("package.json"), '    "@gentlemans-stack/todo-contracts":'),
 		text(ui("package.json"), /\n\s*\{\n\s*"env": "VITE_TODO_SERVICE_URL"\n\s*\},/u, ""),

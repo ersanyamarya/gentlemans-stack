@@ -34,6 +34,12 @@ const dropTarget = (name) => ({
 const README_ROW = /^\| Identity \| One IAM service .*\n/mu;
 const OVERVIEW_CHOICE = /^- Sign-in\. A new project picks.*\n(?: {2}.*\n)*/mu;
 
+const FIREBASE_DEPLOY = `# Firebase sign-in. Credentials come from the runtime service account.
+SERVICE_ENV_VARS+=(
+	"IAM_SERVICE_FIREBASE_PROJECT_ID=\${IAM_SERVICE_FIREBASE_PROJECT_ID:?Set IAM_SERVICE_FIREBASE_PROJECT_ID to your Firebase project}"
+)
+`;
+
 const BETTER_AUTH_SPECS = [
 	"auth-mail-job",
 	"auth-mailer",
@@ -144,6 +150,19 @@ const firebase = {
 		// The store tool writes the website's images into the React app; there is none, so they go to the build folder.
 		{ file: `${APP}/brand-assets.config.json`, from: '"../todo-ui/public"', to: '"build/website"' },
 		{ file: `${IAM}/README.md`, from: "## Better Auth", to: dropSection("## Better Auth") },
+		// No shared cookie, passkeys or mails; the Firebase project takes their place. The React app's settings go with it.
+		{ file: `${IAM}/cloud-run.config.sh`, from: /^# Better Auth's own sign-in[\s\S]*/mu, to: FIREBASE_DEPLOY },
+		{
+			file: ".github/workflows/deploy-cloud-run.yml",
+			from: /^ +(?:IAM_SERVICE_(?:COOKIE|EMAIL|PASSKEY|SMTP|WEB)_[A-Z_]+|TODO_UI_[A-Z_]+|VITE_[A-Z_]+): .*\n/gmu,
+			to: "",
+		},
+		{
+			file: ".github/workflows/deploy-cloud-run.yml",
+			from: /^(?<indent> +)(?=IAM_SERVICE_TRUSTED_ORIGINS:)/mu,
+			// biome-ignore lint/suspicious/noTemplateCurlyInString: GitHub Actions syntax, written as text
+			to: "$<indent>IAM_SERVICE_FIREBASE_PROJECT_ID: ${{ vars.IAM_SERVICE_FIREBASE_PROJECT_ID }}\n$<indent>",
+		},
 		{
 			file: "README.md",
 			from: README_ROW,

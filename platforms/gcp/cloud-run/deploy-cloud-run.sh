@@ -35,8 +35,9 @@
 #   - Images come from the core `docker:build` Nx target (scripts/docker/build-docker-image.mjs); this script only pushes and deploys.
 #   - Cloud Run publishes linux/amd64 only; multi-platform builds remain opt-in elsewhere.
 #   - Service configuration is a bash file that sets SERVICE_PORT, SERVICE_ALLOW_UNAUTHENTICATED, SERVICE_ENV_VARS,
-#     SERVICE_SECRET_REFS, SERVICE_FILE_SECRETS, SERVICE_ENV_SECRET_VALUES, SERVICE_SECRET_LABELS and SERVICE_SECRET_TAGS
-#     (see README.md in this directory).
+#     SERVICE_SECRET_REFS, SERVICE_FILE_SECRETS, SERVICE_ENV_SECRET_VALUES, SERVICE_SECRET_LABELS, SERVICE_SECRET_TAGS,
+#     SERVICE_MIGRATE and SERVICE_DEPLOY_FLAGS (see README.md in this directory).
+#   - With SERVICE_MIGRATE=true the new image's migrate.js runs as a Cloud Run job first; a failure stops the deploy.
 #   - Secret labels are configured as SECRET_NAME|key=value,key=value entries.
 #   - Secret tags are configured as SECRET_NAME|tagValues/123,tagValues/456 entries.
 #   - Values are loaded automatically from the repository .env file when present.
@@ -169,6 +170,8 @@ SERVICE_FILE_SECRETS=("${SERVICE_FILE_SECRETS[@]:-}")
 SERVICE_ENV_SECRET_VALUES=("${SERVICE_ENV_SECRET_VALUES[@]:-}")
 SERVICE_SECRET_LABELS=("${SERVICE_SECRET_LABELS[@]:-}")
 SERVICE_SECRET_TAGS=("${SERVICE_SECRET_TAGS[@]:-}")
+SERVICE_DEPLOY_FLAGS=("${SERVICE_DEPLOY_FLAGS[@]:-}")
+SERVICE_MIGRATE="${SERVICE_MIGRATE:-false}"
 
 secret_exists() {
    query gcloud secrets describe "$1" --project="$PROJECT_ID" >/dev/null 2>&1
@@ -396,6 +399,30 @@ fi
 SECRET_REFS_ARG="$(join_by , "${SERVICE_SECRET_REFS[@]}")"
 if [[ -n "$SECRET_REFS_ARG" ]]; then
    DEPLOY_ARGS+=(--update-secrets="$SECRET_REFS_ARG")
+fi
+
+for flag in "${SERVICE_DEPLOY_FLAGS[@]}"; do
+   [[ -n "$flag" ]] && DEPLOY_ARGS+=("$flag")
+done
+
+# The same image, settings and secrets as the service. --wait fails when the migration fails, and `set -e` stops here,
+# so the old revision keeps serving.
+if [[ "$SERVICE_MIGRATE" == "true" ]]; then
+   log_info "Running database migrations before the new revision takes traffic"
+   MIGRATE_ARGS=(
+      run jobs deploy "${SERVICE}-migrate"
+      --project="$PROJECT_ID"
+      --region="$REGION"
+      --image="${IMAGE}:${IMAGE_TAG}"
+      --service-account="$RUNTIME_SERVICE_ACCOUNT"
+      --command=node
+      --args=migrate.js
+      --set-env-vars="^##^$(join_by "##" "${SERVICE_ENV_VARS[@]}")"
+      --max-retries=0
+      --wait
+   )
+   [[ -n "$SECRET_REFS_ARG" ]] && MIGRATE_ARGS+=(--set-secrets="$SECRET_REFS_ARG")
+   run gcloud "${MIGRATE_ARGS[@]}"
 fi
 
 log_info "Deploying Cloud Run service"

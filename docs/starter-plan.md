@@ -326,10 +326,10 @@ command for both services and the web app.
 | [x] | Add a `migrate` target to both services and to the `deployable-service` generator. The first real migration sets `version` to 0 on workspaces and todos that have none. The code keeps accepting a missing version. | claude-agent/sonnet |
 | [x] | Write `docs/backups.md`: how to back up, restore and rehearse a restore, with MongoDB's own tools. Run every command against the local database first, and include the replica set that Better Auth needs. | claude-agent/sonnet |
 | [x] | Send workspace invitations by mail. Add a template to `apps/email-templates`, an invitation mail in `services/iam-service` that uses the existing queue, and the content in the service's `mails.ts`. The link to copy stays. The token never appears in a log. | claude-agent/sonnet |
-| [ ] | Add `services/iam-service/cloud-run.config.sh`, following the one in `services/todo-service`, with secrets by name only. Run migrations before the new version takes traffic. This reverses the "Not planned" entry in the roadmap. | claude-agent/sonnet |
-| [ ] | Add the same for the web app, which has a Dockerfile and no deploy config. State the cookie domain and origins the three addresses need, and add all three to `deploy-cloud-run.yml` and the init tool's edits. | claude-agent/sonnet |
-| [ ] | Close the first open item of the IAM review: a guide and a script for separate MongoDB users, so only iam-service can read the sign-in database (`IAM_SERVICE_AUTH_DATABASE_NAME`). Test it against the local database with the restricted user. | claude-agent/sonnet |
-| [ ] | List the second item, a banned person's browser session that can last up to 300 seconds, as a known limit in `docs/identity.md`, with the setting that shortens it. Remove finished items from the roadmap. | claude-agent/haiku |
+| [x] | Add `services/iam-service/cloud-run.config.sh`, following the one in `services/todo-service`, with secrets by name only. Run migrations before the new version takes traffic. This reverses the "Not planned" entry in the roadmap. | claude-agent/sonnet |
+| [x] | Add the same for the web app, which has a Dockerfile and no deploy config. State the cookie domain and origins the three addresses need, and add all three to `deploy-cloud-run.yml` and the init tool's edits. | claude-agent/sonnet |
+| [x] | Close the first open item of the IAM review: a guide and a script for separate MongoDB users, so only iam-service can read the sign-in database (`IAM_SERVICE_AUTH_DATABASE_NAME`). Test it against the local database with the restricted user. | claude-agent/sonnet |
+| [x] | List the second item, a banned person's browser session that can last up to 300 seconds, as a known limit in `docs/identity.md`, with the setting that shortens it. Remove finished items from the roadmap. | claude-agent/haiku |
 
 ## Phase 7: Homepage, docs, skill and prompt for the web beta
 
@@ -670,3 +670,6 @@ first. The free pool is not allowed here.
 | 2026-12-29 | Phase 6: `migrate.js` is in the service's image. Running it before the new version takes traffic is the task of the Cloud Run row. |
 | 2026-12-29 | Phase 6: the backup is `mongodump --oplog` of the whole server. Restore empties the app database and runs without `--drop`: with it, `mongorestore` replaced its own login halfway and created no indexes. |
 | 2026-12-29 | Phase 6: invitation mails are English, like the other mails. The link is the same as the copied one, with the token in its path, so a web server's request log holds it once opened. |
+| 2026-12-30 | The user added: Cloud Run is a ready-made option, not a requirement. The services and the web app ship as Dockerfiles that run on any Docker host; other hosts need their own deploy settings. |
+| 2026-12-30 | Phase 6: a deploy with `SERVICE_MIGRATE=true` runs `migrate.js` as a Cloud Run job before the new revision. iam-service keeps one instance with CPU always allocated for its mail worker. |
+| 2026-12-30 | Phase 6: separate database users are made by `scripts/infra/mongo-users.mjs`; tried against a throwaway replica set with authentication, not Atlas. |

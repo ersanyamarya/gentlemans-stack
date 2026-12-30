@@ -45,6 +45,9 @@ The browser reads `VITE_IAM_SERVICE_URL`; the server-side guard reads `IAM_SERVI
 | `VITE_OTEL_COLLECTOR_URL` | `http://localhost:4318` in development, unset otherwise | OpenTelemetry Collector for browser traces, errors and Web Vitals. Unset in a production build sends nothing. |
 | `IAM_SERVICE_URL` | `VITE_IAM_SERVICE_URL`, else `http://localhost:33001` | Server-side origin of iam-service that `getSession` asks (see The guard). |
 
+In production the `VITE_` URLs are built into the image. [`cloud-run.config.sh`](cloud-run.config.sh) requires them as https
+URLs; [the Cloud Run guide](../../platforms/gcp/cloud-run/README.md#the-three-services-of-the-stack) has the addresses.
+
 ## Tests
 
 The `test` target runs the Vitest suite under `src/` (jsdom, no services).

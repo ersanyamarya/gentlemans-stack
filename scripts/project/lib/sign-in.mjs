@@ -125,6 +125,10 @@ const SIGN_IN_PACKAGES = [
 
 /** Paths that go in both cases. */
 const REMOVED = [
+	// The database users that keep other services out of the sign-in data.
+	"docs/database-users.md",
+	"scripts/infra/mongo-users.mjs",
+	"scripts/infra/mongo-users.test.mjs",
 	// The sign-in service and what only it and the pages behind it use.
 	// The sign-in service and the packages only it uses (`libs/auth-iam` is published, so it goes with those).
 	...SIGN_IN_PACKAGES,
@@ -249,7 +253,7 @@ const workflowEdits = [
 `
 	),
 	lines(".github/workflows/_verify.yml", /^ {6}# Mailpit catches the mails.*\n/gmu),
-	lines(".github/workflows/deploy-cloud-run.yml", /^ +TODO_SERVICE_IAM_URL: .*\n/gmu),
+	lines(".github/workflows/deploy-cloud-run.yml", /^ +(?:TODO_SERVICE_IAM_URL|(?:VITE_)?IAM_SERVICE_[A-Z_]+): .*\n/gmu),
 ];
 
 /** Configuration at the root and in LOCAL_INFRA. */
@@ -297,6 +301,7 @@ const skillEdits = [
 	text(`${SKILLS}/api-endpoints/SKILL.md`, 'to workspaces"', 'to todos"'),
 	text(`${SKILLS}/api-endpoints/SKILL.md`, "as `workspace.contract.ts` does: ", ""),
 	section("docs/backups.md", "## The sign-in data"),
+	line("docs/README.md", "| How do I keep other services out of the sign-in database? |"),
 	section(`${SKILLS}/api-endpoints/SKILL.md`, "## Auth"),
 	text(`${SKILLS}/api-endpoints/SKILL.md`, /\s+\(`create` in `workspace\.contract\.ts`\)/u, ""),
 	text(`${SKILLS}/api-endpoints/SKILL.md`, /runs before authentication and\n {2}knows only/u, "knows only"),
@@ -410,7 +415,10 @@ const bareEdits = [
 	text(".env.example", /^# Todo UI \(defaults.*\nVITE_TODO_SERVICE_URL=.*\n\n?/mu, ""),
 	text(".env.example", "organization/todo-service", "organization/api-service"),
 	lines(".github/workflows/_verify.yml", /^ {6}# todo-service needs Redis.*\n/mu),
-	lines(".github/workflows/deploy-cloud-run.yml", /^ +TODO_SERVICE_[A-Z_]+: .*\n/gmu),
+	lines(".github/workflows/deploy-cloud-run.yml", /^ +(?:VITE_)?TODO_SERVICE_[A-Z_]+: .*\n/gmu),
+	// Nothing to migrate without a database.
+	text(`${SERVICE}/cloud-run.config.sh`, /^# Runs migrate\.js.*\nSERVICE_MIGRATE=true\n/mu, ""),
+	lines(ui("cloud-run.config.sh"), /^.*(?:todo-service|TODO_SERVICE).*\n/gmu),
 	text(".github/workflows/deploy-cloud-run.yml", "default: todo-service", "default: api-service"),
 	text("LOCAL_INFRA/docker-compose.yml", "redis/acl.d/10-todo-service.acl", "LOCAL_INFRA/README.md"),
 	text(
@@ -421,6 +429,9 @@ const bareEdits = [
 ];
 
 const webEdits = [
+	// Nothing to share a cookie with, and no address of a sign-in service.
+	text(ui("cloud-run.config.sh"), /^# The sign-in cookie[\s\S]*?^# set:\n(?:# {3}.*\n)+/mu, ""),
+	lines(ui("cloud-run.config.sh"), /^.*IAM_SERVICE.*\n/gmu),
 	text(ui("package.json"), /\n\s*\{\n\s*"env": "VITE_IAM_SERVICE_URL"\n\s*\},/u, ""),
 	text(
 		ui("src/features/design/sidebar-sample.tsx"),

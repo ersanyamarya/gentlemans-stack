@@ -165,18 +165,8 @@ A new project picks its sign-in method ([identity.md](identity.md)). What is lef
     roles, so it needs a data migration or its own `resolveRole`, which `createRequireIntent` accepts.
   - DeskMate can stop excluding `libs/auth`, since the core no longer needs observability or `not_a_member`.
 
-### Known gaps from the IAM security review (planned)
-
-- The shared Mongo user can still read Better Auth's collections until production sets `IAM_SERVICE_AUTH_DATABASE_NAME` and
-  gives the other services a Mongo user with no access to that database. The option and the boundary check
-  (`pnpm check:iam-boundary`) exist; the production users do not.
-- A browser's own `get-session` call can still show a banned or revoked session for up to
-  `IAM_SERVICE_SESSION_COOKIE_CACHE_SECONDS` (300). Every service call is fresh: services ask IAM with
-  `disableCookieCache`, and todo-service then trusts the answer for `TODO_SERVICE_IAM_SESSION_CACHE_TTL_MS` (60 s).
-
 ### Workspaces follow-ups (not started)
 
-- Invites: send the invite by mail instead of a link to copy.
 - Cache tags in todo-service are per service (`todo`), because contract meta is static; a write clears every
   workspace's cached list.
 
@@ -194,7 +184,6 @@ A new project picks its sign-in method ([identity.md](identity.md)). What is lef
 - Dashboard pages beyond Todos, Account and Admin; the layout only makes them one-file additions.
 - Better Auth's organization plugin (ruled out), and models or Mongoose schemas for Better Auth's collections.
 - Magic links and SSO providers, custom roles and permissions.
-- A Cloud Run deploy config for iam-service.
 - Swapping Better Auth's limiter to `libs/rate-limit` storage.
 
 ## todo-mobile follow-ups (not started)
@@ -213,7 +202,6 @@ Found in a review of what a production SaaS needs beyond what the stack has. Mos
 
 ### Backend (not started)
 
-- **Backups.** A backup and restore guide.
 - **Billing** (optional add-on). Plans, subscriptions, usage limits and a Stripe webhook receiver.
 
 ### Background jobs follow-ups (not started)

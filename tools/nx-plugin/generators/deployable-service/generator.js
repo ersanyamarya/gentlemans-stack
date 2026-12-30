@@ -591,7 +591,9 @@ ${
 		: ""
 }${
 	usesMongoDb
-		? `SERVICE_SECRET_REFS=("MONGO_URI=MONGO_URI:latest")
+		? `# Runs migrate.js from the new image before the new revision takes traffic.
+SERVICE_MIGRATE=true
+SERVICE_SECRET_REFS=("MONGO_URI=MONGO_URI:latest")
 SERVICE_ENV_SECRET_VALUES=("MONGO_URI|MONGO_URI")`
 		: "SERVICE_SECRET_REFS=()\nSERVICE_ENV_SECRET_VALUES=()"
 }
@@ -787,7 +789,7 @@ ${
 - \`pnpm nx docker:build ${projectName}\` — build the container image.${
 		usesCloudRun
 			? `
-- \`PROJECT_ID=<project> REGION=<region> REPOSITORY=<registry> pnpm nx deploy ${projectName}\` — build, push and deploy to Cloud Run with \`cloud-run.config.sh\` (add \`--dry-run\` to print the commands; see ${cloudRunDocs.readmePath}).`
+- \`PROJECT_ID=<project> REGION=<region> REPOSITORY=<registry> pnpm nx deploy ${projectName}\` — build, push and deploy to Cloud Run with \`cloud-run.config.sh\` (add \`--dry-run\` to print the commands; see ${cloudRunDocs.readmePath}). Cloud Run is optional: the image runs on any Docker host, which needs its own deploy settings.`
 			: ""
 	}${
 		usesAuthFirebase

@@ -87,6 +87,15 @@ Flutter app, which `init-project` does not yet offer as a product. A project can
 | Blocking a person | ban in the admin portal | ban through the admin API |
 | Passwords live in | your MongoDB | Firebase |
 
+## Known limits
+
+- A banned person's browser, or one whose session was revoked, can still be shown as signed in for up to 300 seconds. iam-service's
+  `get-session` answers a browser from a signed cookie for `IAM_SERVICE_SESSION_COOKIE_CACHE_SECONDS` (default and most 300).
+  Set it lower, down to 1, to shorten this; each browser session check then reads the database more often. Services are not
+  affected by the cookie: they ask with it off, and todo-service keeps the answer for
+  `TODO_SERVICE_IAM_SESSION_CACHE_TTL_MS` (60 seconds).
+- Other services can be kept out of the sign-in data only with [separate database users](database-users.md).
+
 ## Why it's this way
 
 - Database sessions can be revoked. A bearer request is checked against the database every time, and a cached session

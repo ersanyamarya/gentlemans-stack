@@ -29,7 +29,8 @@ the tests run with the Auth emulator, and the Flutter web app is built and brows
 and dependencies. |
 |  | [`scripts-doc.mjs`](#scriptschecksscripts-docmjs) | Build `docs/scripts.md`, the docs page that lists every script, from the comment at the top of each script. |
 |  | [`serve-static.mjs`](#scriptschecksserve-staticmjs) | Serve a static build under a base path the way GitHub Pages does. |
-| Local infrastructure | [`worktree-env.mjs`](#scriptsinfraworktree-envmjs) | Give a git worktree its own `.env`, so it can run the app and the e2e tests next to the other worktrees. |
+| Local infrastructure | [`mongo-users.mjs`](#scriptsinframongo-usersmjs) | Creates the two MongoDB users a deployment needs, so only iam-service can read the sign-in database. |
+|  | [`worktree-env.mjs`](#scriptsinfraworktree-envmjs) | Give a git worktree its own `.env`, so it can run the app and the e2e tests next to the other worktrees. |
 | Release | [`build-package.mjs`](#scriptsreleasebuild-packagemjs) | Build one workspace package into its `dist-npm/` folder, ready to publish to npm. |
 |  | [`bump-version.mjs`](#scriptsreleasebump-versionmjs) | Bump one version across the monorepo in lockstep. |
 |  | [`first-publish.mjs`](#scriptsreleasefirst-publishmjs) | Put new package names on npm by hand, once, and give each a trusted publisher. |
@@ -198,6 +199,20 @@ node scripts/checks/serve-static.mjs <dir> <base-path>
 ## Local infrastructure
 
 Local development infrastructure.
+
+### `scripts/infra/mongo-users.mjs`
+
+Creates the two MongoDB users a deployment needs, so only iam-service can read the sign-in database.
+
+The app user may read and write the app database. The IAM user may read and write that and the sign-in database. Running
+it again sets the same roles and the passwords given, and takes away any other role. It needs a login that may manage
+users. MongoDB Atlas does not allow these commands: see docs/database-users.md.
+
+```bash
+node scripts/infra/mongo-users.mjs
+```
+
+**Used by:** you, by hand, once per deployment.
 
 ### `scripts/infra/worktree-env.mjs`
 

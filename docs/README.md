@@ -14,6 +14,7 @@ this way, and Project.
 | What error does the client see? | [errors.md](errors.md) |
 | Where do traces and logs go? | [observability.md](observability.md) |
 | How do I back up and restore the database? | [backups.md](backups.md) |
+| How do I keep other services out of the sign-in database? | [database-users.md](database-users.md) |
 | How are colours and fonts shared? | [tokens.md](tokens.md); the values are in the generated [design-tokens.md](design-tokens.md) |
 | How do I build a form? | [forms.md](forms.md) |
 | Where does cloud-specific code go? | [platforms.md](platforms.md) |
