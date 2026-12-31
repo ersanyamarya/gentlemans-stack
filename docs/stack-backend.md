@@ -116,8 +116,8 @@ The server side of the stack: the HTTP server, the contract layer, schemas, stor
 
 - What we chose. Better Auth (with `@better-auth/passkey`) runs in one IAM service, `services/iam-service`.
   It uses database-backed cookie sessions (httpOnly, prefixed), the `admin` plugin for the application-wide role, the
-  `bearer` plugin for non-browser clients, two-factor (TOTP), passkeys, account linking (GitHub and Discord, on only when
-  their OAuth credentials are set) and `deleteUser` for the account page. Workspaces, members and per-workspace roles are
+  `bearer` plugin for non-browser clients, two-factor (TOTP), passkeys, sign-in and account linking with Google, Apple,
+  GitHub and Discord (each on only when its settings are set) and `deleteUser` for the account page. Workspaces, members and per-workspace roles are
   this app's own data in `workspace-domain`, not Better Auth's organization plugin, which the roadmap rules out.
   Authorization inside a workspace is intent-based: a contract declares an `intent`, and one `ROLE_INTENTS` table maps
   roles to intents.

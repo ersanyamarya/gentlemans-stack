@@ -131,7 +131,7 @@ export const createIamAuth = ({
 			cookieCache: { enabled: true, maxAge: cookieCacheSeconds },
 			expiresIn: sessionExpiresDays * SECONDS_PER_DAY,
 		},
-		trustedOrigins,
+		trustedOrigins: [...trustedOrigins, ...(signIn.trustedOrigins ?? [])],
 	});
 	return auth;
 };

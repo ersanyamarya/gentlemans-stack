@@ -187,6 +187,8 @@ Left over from [apps/todo-mobile](../apps/todo-mobile/README.md), most important
 - Two-factor sign-in, password reset and email verification.
 - GitHub and Discord sign-in, which need a browser round trip and a deep link back into the app.
 - Production base URLs, flavors and release signing.
+- Before release, return from a browser sign-in through a verified `https` app link instead of the app's own scheme, which another
+  app can claim.
 - Crash reports for both sign-in methods, with no personal data. Crashlytics needs Firebase and does not cover web; `sentry_flutter`
   was proposed. `scripts/flutter/build-bundles.mjs` only knows the Crashlytics symbol upload.
 

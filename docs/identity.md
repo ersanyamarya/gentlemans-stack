@@ -36,11 +36,17 @@ with either method:
 
 ### Better Auth sign-in
 
-- People sign in to Better Auth with email and password. It also has two-factor, passkeys, and GitHub and Discord linking.
-  Passwords are hashed in the `account` collection.
+- People sign in to Better Auth with email and password. It also has two-factor, passkeys, and sign-in and linking with
+  Google, Apple, GitHub and Discord, each off until its settings are set. `todo-ui` has
+  buttons only for linking GitHub and Discord. Passwords are hashed in the `account` collection.
 - `apps/todo-ui` is the web app, with the account page and the admin portal.
 - The mobile app signs in with email and password. A two-factor account still gets a `set-auth-token`, for a session IAM
   has already deleted, so the app checks `twoFactorRedirect` in the body first. Two-factor is not supported on mobile yet.
+- An app can also sign in with a provider: with an ID token from Google or Apple, or through the browser. The browser hands the app a
+  code that works once, for a minute, and only with a secret the app kept. This is off until the app's address is listed. The mobile
+  app does not use it yet. The steps, the threats and the provider setup are in the
+  [service README](../services/iam-service/README.md#sign-in-through-the-browser-for-an-app).
+- A provider joins an existing account only when both sides have verified the same address.
 - Verification is not required to sign in, so the verification mail is what makes invites work. A reset ends every session.
 - IAM queues the reset and verification mails without making the request wait, so no answer shows that an account exists.
 - The code is in `services/iam-service/src/lib/sign-in/better-auth/`; `connectors/queue-connector` wraps BullMQ.
@@ -80,7 +86,7 @@ Flutter app, which `init-project` does not yet offer as a product. A project can
 | Subject | Better Auth | Firebase |
 | --- | --- | --- |
 | Web app | `todo-ui` (React) | the Flutter app |
-| Sign-in | email, GitHub and Discord linking | email, Google, Apple |
+| Sign-in | email; iam-service also takes Google, Apple, GitHub and Discord | email, Google, Apple |
 | Two-factor and passkeys | yes, on the web | no |
 | Mails | sent by iam-service over SMTP | sent by Firebase |
 | Audit feed | sign-ins, password, two-factor and passkey changes | sign-ins; password changes happen in Firebase and are not listed |

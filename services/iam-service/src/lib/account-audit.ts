@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import { resolveAuditClientIp } from "@gentlemans-stack/audit-domain";
 import type { AuditAction, AuditEventInput } from "@gentlemans-stack/audit-model";
 import { getTraceContext } from "@gentlemans-stack/observability";
-import { createAuthMiddleware } from "better-auth/api";
+import { createAuthMiddleware, isAPIError } from "better-auth/api";
 
 const SESSION_REVOKE_PATHS = new Set(["/revoke-other-sessions", "/revoke-session", "/revoke-sessions"]);
 const SERVICE = "iam-service";
@@ -76,6 +76,9 @@ const resolveParties = <User>(action: AuditAction | undefined, sessionUser: User
 	return { target: undefined, user: newUser ?? sessionUser };
 };
 
+/** Better Auth throws its redirects too, and a sign-in through a provider ends in one. */
+const isFailure = (returned: unknown) => returned instanceof Error && !(isAPIError(returned) && returned.statusCode < 400);
+
 export type AccountAuditDeps = {
 	auditRepository: { record: (event: AuditEventInput) => Promise<unknown> };
 	logger: { error: (event: { message: string; [key: string]: unknown }) => void };
@@ -91,7 +94,7 @@ export const createAccountAuditHook = ({ auditRepository, logger, signInPaths }:
 	createAuthMiddleware(async (ctx) => {
 		const sessionUser = ctx.context.session?.user;
 		const action = resolveAccountAction({
-			failed: ctx.context.returned instanceof Error,
+			failed: isFailure(ctx.context.returned),
 			hasNewSession: Boolean(ctx.context.newSession),
 			path: ctx.path,
 			signInPaths,

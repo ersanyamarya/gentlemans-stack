@@ -25,11 +25,13 @@ One command now makes a web product on the published packages: sign-in, workspac
 - Database migrations as their own deploy step, a backup guide and separate database users.
 - Workspace invitations by mail, sent only from a verified address.
 - Cloud Run settings for `iam-service` and the web app. Cloud Run is optional and was checked by dry run only.
+- `iam-service`: sign-in with Google and Apple, and a browser sign-in that hands an app its session. Both are off until set up.
 - A public agent skill (`skills/gentlemans-stack`), a homepage prompt and pages on choosing, using and upgrading.
 
 ### Fixed
 
 - Generated code passes the project's checks, and the deploy workflow works outside the stack.
+- The audit feed records sign-ins through a provider. They ended in a redirect, which was taken for a failure.
 - The web app checks the session against the iam-service port set in `.env`.
 
 ### Copied files
