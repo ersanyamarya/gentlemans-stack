@@ -2,6 +2,7 @@ import { LogoMark } from "@gentlemans-stack/design-system";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { ThemeSwitch } from "fumadocs-ui/layouts/shared/slots/theme-switch";
 import { useRef } from "react";
+import { CookieSettingsButton } from "../components/cookie-consent";
 import { AreaList } from "../components/landing/area-list";
 import { FileGlyph, FolderGlyph } from "../components/landing/glyphs";
 import { HeroStart } from "../components/landing/hero-start";
@@ -121,7 +122,7 @@ const HomePage = () => {
 					<LogoMark className="size-7" />
 					Gentleman's Stack
 				</span>
-				<nav aria-label="Primary" className="flex items-center gap-4 text-sm sm:gap-6">
+				<nav aria-label="Primary" className="flex flex-wrap items-center gap-4 text-sm sm:gap-6">
 					<Link className={`rounded-sm hover:underline ${FOCUS}`} params={{ _splat: "overview" }} to="/docs/$">
 						Docs
 					</Link>
@@ -354,9 +355,16 @@ const HomePage = () => {
 						<a className={`text-foreground rounded-sm font-medium hover:underline ${FOCUS}`} href={DESIGNER.url}>
 							{DESIGNER.name}
 						</a>
-						. License not chosen yet.
+						.{" "}
+						<a
+							className={`text-foreground rounded-sm font-medium hover:underline ${FOCUS}`}
+							href={`${GITHUB_URL}/blob/main/LICENSE`}
+						>
+							MIT License
+						</a>
+						.
 					</span>
-					<nav aria-label="Footer" className="flex gap-6">
+					<nav aria-label="Footer" className="flex flex-wrap gap-x-6 gap-y-2">
 						<Link className={`rounded-sm hover:underline ${FOCUS}`} params={{ _splat: "overview" }} to="/docs/$">
 							Docs
 						</Link>
@@ -366,6 +374,10 @@ const HomePage = () => {
 						<a className={`rounded-sm hover:underline ${FOCUS}`} href={GITHUB_URL}>
 							Source on GitHub
 						</a>
+						<Link className={`rounded-sm hover:underline ${FOCUS}`} to="/privacy">
+							Privacy
+						</Link>
+						<CookieSettingsButton className={`cursor-pointer rounded-sm hover:underline ${FOCUS}`} />
 					</nav>
 				</div>
 			</footer>

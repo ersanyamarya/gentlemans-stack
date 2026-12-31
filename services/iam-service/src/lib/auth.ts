@@ -1,4 +1,5 @@
 import type { AuditEventInput } from "@gentlemans-stack/audit-model";
+import { USER_NAME_MAX_LENGTH } from "@gentlemans-stack/workspace-model";
 import { betterAuth } from "better-auth";
 import { mongodbAdapter } from "better-auth/adapters/mongodb";
 import { APIError, createAuthMiddleware } from "better-auth/api";
@@ -37,13 +38,15 @@ export type CreateIamAuthParams = {
 	sessionExpiresDays: number;
 	/** How people prove who they are. */
 	signIn: SignInMethod;
-	/** Proxy IPs or CIDRs that may append to a multi-hop `clientIpHeader`. */
+	/** Proxy IPs or CIDRs that may append to the header the client IP is read from (`x-forwarded-for` unless `clientIpHeader` is set). */
 	trustedProxies?: string[];
 	/** Browser origins allowed to call the auth endpoints, for example the todo-ui origin. */
 	trustedOrigins: string[];
 };
 
 const SECONDS_PER_DAY = 86_400;
+/** Better Auth limits neither, on sign-up, profile and admin calls alike. */
+const PROFILE_MAX_LENGTHS = { image: 2048, name: USER_NAME_MAX_LENGTH };
 
 /**
  * Builds the Better Auth instance around a sign-in method. The adapter gets `client` as well as `db`, so its multi-document writes run in
@@ -72,7 +75,10 @@ export const createIamAuth = ({
 		...signIn.options,
 		advanced: {
 			cookiePrefix: appName,
-			...(clientIpHeader ? { ipAddress: { ipAddressHeaders: [clientIpHeader], trustedProxies } } : {}),
+			ipAddress: {
+				...(clientIpHeader ? { ipAddressHeaders: [clientIpHeader] } : {}),
+				...(trustedProxies ? { trustedProxies } : {}),
+			},
 			...(cookieDomain ? { crossSubDomainCookies: { domain: cookieDomain, enabled: true } } : {}),
 		},
 		appName,
@@ -88,8 +94,15 @@ export const createIamAuth = ({
 						}),
 					}
 				: {}),
-			// Better Auth already refuses an admin banning or removing themselves; changing their own role it allows.
+			// Refuses overlong profile text. Better Auth already refuses an admin banning or removing themselves; changing their own role it allows.
 			before: createAuthMiddleware(async (ctx) => {
+				const tooLong = Object.entries(PROFILE_MAX_LENGTHS).find(([field, max]) =>
+					[ctx.body?.[field], ctx.body?.data?.[field]].some((value) => typeof value === "string" && value.length > max)
+				);
+				if (tooLong) {
+					const [field, max] = tooLong;
+					throw new APIError("BAD_REQUEST", { code: "TEXT_TOO_LONG", message: `${field} must be at most ${max} characters` });
+				}
 				const changesRole =
 					ctx.path === "/admin/set-role" || (ctx.path === "/admin/update-user" && ctx.body?.data?.role !== undefined);
 				if (!changesRole) {
@@ -120,7 +133,8 @@ export const createIamAuth = ({
 				"/admin/impersonate-user": { max: 10, window: 60 },
 				"/admin/remove-user": { max: 10, window: 60 },
 				"/admin/set-user-password": { max: 5, window: 60 },
-				"/get-session": { max: 300, window: 60 },
+				// Limited per session instead (session-check-limit.ts): servers ask for many people from one address.
+				"/get-session": false,
 				...signIn.rateLimits,
 			},
 			enabled: true,

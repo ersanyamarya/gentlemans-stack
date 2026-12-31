@@ -21,22 +21,25 @@
   "include": ["src/**/*.ts", "src/**/*.tsx"],
   "references": [
     {
-      "path": "../../models/audit-model/tsconfig.lib.json"
-    },
-    {
       "path": "../../models/workspace-model/tsconfig.lib.json"
     },
     {
       "path": "../../contracts/workspace-contracts/tsconfig.lib.json"
     },
     {
+      "path": "../../models/todo-model/tsconfig.lib.json"
+    },
+    {
       "path": "../../contracts/todo-contracts/tsconfig.lib.json"
+    },
+    {
+      "path": "../../libs/observability/tsconfig.lib.json"
     },
     {
       "path": "../../ui-libs/design-system/tsconfig.lib.json"
     },
     {
-      "path": "../../libs/observability/tsconfig.lib.json"
+      "path": "../../models/audit-model/tsconfig.lib.json"
     }
   ]
 }

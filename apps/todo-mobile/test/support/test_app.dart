@@ -46,7 +46,7 @@ class TestApp {
     app.http
       ..on('GET', '/auth/get-session', sessionReply())
       ..on('GET', '/workspaces', FakeReply(200, [workspaceJson()]))
-      ..on('GET', '/', const FakeReply(200, <Object?>[]));
+      ..on('GET', '/', FakeReply(200, todoPageJson([])));
     return app;
   }
 

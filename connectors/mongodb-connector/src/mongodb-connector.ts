@@ -5,9 +5,20 @@ import { createConnection } from "mongoose";
 
 export type MongoDBConfig = {
 	name?: string;
+	/** Passed to Mongoose. The timeouts have defaults here: see `DEFAULT_TIMEOUTS`. */
 	options?: ConnectOptions;
 	uri: string;
 };
+
+/**
+ * What bounds a call when the database accepts connections and then never answers. The driver's own default for the last two is
+ * no limit, so a silent database would hold every pooled connection and every request behind it.
+ */
+const DEFAULT_TIMEOUTS = {
+	serverSelectionTimeoutMS: 5000,
+	socketTimeoutMS: 30_000,
+	waitQueueTimeoutMS: 5000,
+} as const satisfies ConnectOptions;
 
 const getMongoHealth = (connection: Connection): HealthCheck => {
 	const connected = connection.readyState === 1;
@@ -24,7 +35,7 @@ export const createMongoDBConnector: ConnectorFactory<MongoDBConfig, Connection>
 		connect: async (): Promise<ConnectorInfo> => {
 			closing = false;
 			logger.info({ message: "Connecting to MongoDB", name, status: "Connecting" });
-			connection = createConnection(uri, options);
+			connection = createConnection(uri, { ...DEFAULT_TIMEOUTS, ...options });
 
 			connection.on("connected", () => {
 				logger.info({ message: "Connected to MongoDB", name, status: "✅ Connected" });

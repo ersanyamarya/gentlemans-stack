@@ -29,6 +29,11 @@ Missing packages come from the `model`, `contract`, `domain` and `deployable-ser
 - Handlers call the repository directly; add no service layer for plain CRUD.
 - A new domain dependency goes into the service's `domains` params type and is built in `main.ts`; no generator re-run.
 
+## Lists
+
+A list that can grow is paged: `cursor` and a capped `limit` in, `{ items, nextCursor? }` out. Follow "Listing records" in
+`docs/adding-an-endpoint.md`.
+
 ## Versions and keys
 
 The rules are in [creating and changing records](../../../docs/adding-an-endpoint.md#creating-and-changing-records). What bites:

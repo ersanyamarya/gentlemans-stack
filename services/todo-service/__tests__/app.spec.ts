@@ -196,6 +196,7 @@ describe("todo-service HTTP service", () => {
 		it.each([
 			["without a version", { title: "New" }],
 			["that changes nothing", { version: 0 }],
+			["with a title over 500 characters", { title: "x".repeat(501), version: 0 }],
 		])("answers 400 to an update %s", async (_name, body) => {
 			const todo = createTodoDouble();
 
@@ -347,20 +348,37 @@ describe("todo-service HTTP service", () => {
 
 		it("lets a viewer read the workspace's todos", async () => {
 			const todo = createTodoDouble();
-			todo.list.mockResolvedValue([todoFixture()]);
+			todo.list.mockResolvedValue({ items: [todoFixture()] });
 			const app = createApp(todo);
 
 			const response = await app.fetch(list("viewer-1"));
 
 			expect(response.status).toBe(200);
-			expect(await response.json()).toEqual([todoFixture()]);
-			expect(todo.list).toHaveBeenCalledWith(WORKSPACE_ID);
+			expect(await response.json()).toEqual({ items: [todoFixture()] });
+			expect(todo.list).toHaveBeenCalledWith({ limit: 50, workspaceId: WORKSPACE_ID });
+		});
+
+		it("passes the page asked for, of at most 100 todos", async () => {
+			const todo = createTodoDouble();
+			todo.list.mockResolvedValue({ items: [], nextCursor: TODO_ID });
+			const app = createApp(todo);
+			const page = (query: string) =>
+				app.fetch(new Request(`http://localhost/api/?workspaceId=${WORKSPACE_ID}&${query}`, { headers: asUser("viewer-1") }));
+
+			const response = await page(`cursor=${TODO_ID}&limit=100`);
+
+			expect(await response.json()).toEqual({ items: [], nextCursor: TODO_ID });
+			expect(todo.list).toHaveBeenCalledWith({ cursor: TODO_ID, limit: 100, workspaceId: WORKSPACE_ID });
+			expect((await page("limit=101")).status).toBe(400);
+			expect((await page("limit=0")).status).toBe(400);
+			expect((await page("cursor=nope")).status).toBe(400);
+			expect(todo.list).toHaveBeenCalledTimes(1);
 		});
 
 		it("lists and creates todos while Redis is down", async () => {
 			const down = () => Promise.reject(new Error("Redis is down"));
 			const todo = createTodoDouble();
-			todo.list.mockResolvedValue([todoFixture()]);
+			todo.list.mockResolvedValue({ items: [todoFixture()] });
 			todo.create.mockResolvedValue(todoFixture());
 			const app = createApp(todo, createAuditDouble(), {
 				cache: { ...memoryStores().cache, get: down, invalidateTag: down, set: down },
@@ -375,20 +393,20 @@ describe("todo-service HTTP service", () => {
 
 		it("serves a cached list on a second call without hitting the domain again", async () => {
 			const todo = createTodoDouble();
-			todo.list.mockResolvedValue([]);
+			todo.list.mockResolvedValue({ items: [] });
 			const app = createApp(todo);
 
 			await app.fetch(list("viewer-1"));
 			const response = await app.fetch(list("viewer-1"));
 
 			expect(response.status).toBe(200);
-			expect(await response.json()).toEqual([]);
+			expect(await response.json()).toEqual({ items: [] });
 			expect(todo.list).toHaveBeenCalledTimes(1);
 		});
 
 		it("never serves a cached list to a caller who may not read it", async () => {
 			const todo = createTodoDouble();
-			todo.list.mockResolvedValue([todoFixture()]);
+			todo.list.mockResolvedValue({ items: [todoFixture()] });
 			const app = createApp(todo);
 			await app.fetch(list("viewer-1"));
 
@@ -401,19 +419,32 @@ describe("todo-service HTTP service", () => {
 
 		it("keeps one workspace's cached list apart from another's", async () => {
 			const todo = createTodoDouble();
-			todo.list.mockResolvedValue([]);
+			todo.list.mockResolvedValue({ items: [] });
 			const app = createApp(todo);
 			ROLES[`viewer-1:${OTHER_WORKSPACE_ID}`] = "viewer";
 
 			await app.fetch(list("viewer-1", WORKSPACE_ID));
 			await app.fetch(list("viewer-1", OTHER_WORKSPACE_ID));
 
-			expect(todo.list.mock.calls).toEqual([[WORKSPACE_ID], [OTHER_WORKSPACE_ID]]);
+			expect(todo.list.mock.calls).toEqual([
+				[{ limit: 50, workspaceId: WORKSPACE_ID }],
+				[{ limit: 50, workspaceId: OTHER_WORKSPACE_ID }],
+			]);
 			delete ROLES[`viewer-1:${OTHER_WORKSPACE_ID}`];
 		});
 	});
 
 	describe("create", () => {
+		it("takes a title of 500 characters and refuses a longer one", async () => {
+			const todo = createTodoDouble();
+			todo.create.mockResolvedValue(todoFixture());
+			const app = createApp(todo);
+
+			expect((await app.fetch(authedPost(createBody("x".repeat(500))))).status).toBe(200);
+			expect((await app.fetch(authedPost(createBody("x".repeat(501))))).status).toBe(400);
+			expect(todo.create).toHaveBeenCalledTimes(1);
+		});
+
 		it("rejects creating a todo without a credential", async () => {
 			const app = createApp();
 
@@ -453,7 +484,7 @@ describe("todo-service HTTP service", () => {
 
 		it("invalidates the cached list after creating a todo", async () => {
 			const todo = createTodoDouble();
-			todo.list.mockResolvedValue([]);
+			todo.list.mockResolvedValue({ items: [] });
 			todo.create.mockResolvedValue(todoFixture());
 			const app = createApp(todo);
 

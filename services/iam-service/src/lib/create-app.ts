@@ -8,6 +8,7 @@ import type { IamAuth } from "./auth";
 import { createWorkspaceRouter } from "./handlers";
 import type { IdempotencyParams } from "./handlers/implementers";
 import { serviceOpenApiSchemas } from "./openapi-schemas";
+import { limitSessionChecks } from "./session-check-limit";
 import type { SendInvitation } from "./sign-in/types";
 
 type IamServiceDomains = {
@@ -67,7 +68,7 @@ export const createIamServiceApp = ({
 			mounts: [
 				{
 					corsOrigins,
-					handler: auth.handler,
+					handler: limitSessionChecks({ cookiePrefix: auth.options.advanced?.cookiePrefix, handler: auth.handler, rateLimiter }),
 					openApi: { document: () => auth.api.generateOpenAPISchema(), namespace: "Auth" },
 					path: "/api/auth",
 				},

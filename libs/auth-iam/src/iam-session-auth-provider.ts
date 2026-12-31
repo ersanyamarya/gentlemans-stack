@@ -5,6 +5,7 @@ import type { AuthProvider, Principal } from "@gentlemans-stack/auth";
 const BEARER_REGEX = /^Bearer\s+(?<token>\S+)\s*$/iu;
 const MAX_CACHE_ENTRIES = 1000;
 const MAX_CACHE_TTL_MS = 300_000;
+const HTTP_TOO_MANY_REQUESTS = 429;
 
 /** Methods, not properties, so a service's richer logger still fits this shape. */
 export type IamSessionLogger = {
@@ -120,7 +121,8 @@ const unauthenticated = () => new AppError("USER_UNAUTHENTICATED", { cause: "inv
  *
  * IAM is the identity authority, so this provider claims every credential it is given: a refused session (401/403, a
  * `null` body, a banned user) throws `USER_UNAUTHENTICATED`, and so does an unreachable IAM or a 5xx (logged as an error),
- * since an outage must never let a request through or on to another provider. In a chain it therefore goes last, after any
+ * since an outage must never let a request through or on to another provider. A 429 throws `RATE_LIMIT_EXCEEDED`: the session
+ * may be fine, so the caller must not be signed out. In a chain it therefore goes last, after any
  * provider that recognises its own tokens (the access-token provider's prefix, say). It returns `undefined` only when the
  * request carries neither a bearer token nor a cookie.
  *
@@ -183,6 +185,10 @@ export const createIamSessionAuthProvider = <TContext extends IamSessionRequestC
 				throw unauthenticated();
 			}
 
+			if (response.status === HTTP_TOO_MANY_REQUESTS) {
+				context.logger.warn("IAM limited the session check", { status: response.status });
+				throw new AppError("RATE_LIMIT_EXCEEDED", { cause: "too_many_requests" });
+			}
 			if (!response.ok) {
 				if (response.status >= 500) {
 					context.logger.error("IAM get-session answered with a server error", { status: response.status });

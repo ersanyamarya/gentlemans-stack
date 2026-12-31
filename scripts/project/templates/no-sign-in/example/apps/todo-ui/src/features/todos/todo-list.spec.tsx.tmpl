@@ -4,10 +4,12 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { TodoList } from "./todo-list";
 
 const TODO = { createdAt: "2026-09-15T10:30:00.000Z", done: false, id: "507f1f77bcf86cd799439011", title: "Write plan", version: 0 };
+const OLDER = { ...TODO, id: "507f1f77bcf86cd799439010", title: "Older" };
 
 const mocks = vi.hoisted(() => ({
 	complete: vi.fn(async (input: unknown) => input),
 	create: vi.fn(async (input: unknown) => input),
+	cursor: { current: undefined as string | undefined },
 	delete: vi.fn(async (input: unknown) => input),
 	todos: { current: [] as unknown[] },
 }));
@@ -17,7 +19,15 @@ vi.mock("../../lib/orpc", () => ({
 		complete: { mutationOptions: (options: object) => ({ ...options, mutationFn: mocks.complete }) },
 		create: { mutationOptions: (options: object) => ({ ...options, mutationFn: mocks.create }) },
 		delete: { mutationOptions: (options: object) => ({ ...options, mutationFn: mocks.delete }) },
-		list: { key: () => ["todo"], queryOptions: () => ({ queryFn: async () => mocks.todos.current, queryKey: ["todo"] }) },
+		list: {
+			infiniteOptions: ({ input, ...options }: { input: (cursor?: string) => { cursor?: string } }) => ({
+				...options,
+				queryFn: async ({ pageParam }: { pageParam?: string }) =>
+					input(pageParam).cursor ? { items: [OLDER] } : { items: mocks.todos.current, nextCursor: mocks.cursor.current },
+				queryKey: ["todo"],
+			}),
+			key: () => ["todo"],
+		},
 	},
 }));
 
@@ -31,6 +41,7 @@ const renderList = () =>
 describe("TodoList", () => {
 	beforeEach(() => {
 		mocks.todos.current = [TODO];
+		mocks.cursor.current = undefined;
 		vi.clearAllMocks();
 	});
 	afterEach(cleanup);
@@ -38,6 +49,16 @@ describe("TodoList", () => {
 	it("lists the todos", async () => {
 		renderList();
 		expect(await screen.findByText("Write plan")).toBeTruthy();
+	});
+
+	it("adds the next page below the first", async () => {
+		mocks.cursor.current = TODO.id;
+		renderList();
+		fireEvent.click(await screen.findByText("Load more"));
+
+		expect(await screen.findByText("Older")).toBeTruthy();
+		expect(screen.getByText("Write plan")).toBeTruthy();
+		expect(screen.queryByText("Load more")).toBeNull();
 	});
 
 	it("says when there is none", async () => {

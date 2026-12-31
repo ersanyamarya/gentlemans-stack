@@ -12,6 +12,7 @@ describe("createTodoDomainRepository", () => {
 
 	const logger = { info: vi.fn() } as unknown as Parameters<typeof createTodoDomainRepository>[1];
 	const repository = () => createTodoDomainRepository(connection, logger);
+	const list = async () => (await repository().list({ limit: 50 })).items;
 
 	beforeAll(async () => {
 		// A service saves a keyed write in a transaction, which a standalone mongod refuses.
@@ -35,12 +36,24 @@ describe("createTodoDomainRepository", () => {
 		expect(logger.info).toHaveBeenCalledWith({ message: "Initializing Todo Domain Repository" });
 	});
 
-	it("creates todos and lists them oldest first", async () => {
+	it("creates todos and lists them newest first", async () => {
 		const first = await repository().create({ title: "Write plan" });
 		await repository().create({ title: "Ship it" });
 
 		expect(first).toMatchObject({ done: false, title: "Write plan" });
-		expect((await repository().list()).map(({ title }) => title)).toEqual(["Write plan", "Ship it"]);
+		expect((await list()).map(({ title }) => title)).toEqual(["Ship it", "Write plan"]);
+	});
+
+	it("lists page after page, and a todo added meanwhile moves none of them", async () => {
+		const a = await repository().create({ title: "a" });
+		const b = await repository().create({ title: "b" });
+		const c = await repository().create({ title: "c" });
+
+		const first = await repository().list({ limit: 2 });
+		await repository().create({ title: "d" });
+
+		expect(first).toEqual({ items: [c, b], nextCursor: b.id });
+		expect(await repository().list({ cursor: first.nextCursor, limit: 2 })).toEqual({ items: [a] });
 	});
 
 	it("completes and deletes a todo", async () => {
@@ -48,7 +61,7 @@ describe("createTodoDomainRepository", () => {
 
 		expect(await repository().complete({ id })).toMatchObject({ done: true, id });
 		expect(await repository().delete({ id })).toMatchObject({ id });
-		expect(await repository().list()).toEqual([]);
+		expect(await list()).toEqual([]);
 	});
 
 	it.each(["complete", "delete"] as const)("answers %s of a missing todo with RESOURCE_NOT_FOUND", async (method) => {
@@ -81,7 +94,7 @@ describe("createTodoDomainRepository", () => {
 	it("lets exactly one of two parallel updates through, also on a todo stored without a version", async () => {
 		const { id } = await repository().create({ title: "Write plan" });
 		await getTodoModel(connection).collection.updateOne({ _id: new Types.ObjectId(id) }, { $unset: { version: 1 } });
-		expect((await repository().list())[0]?.version).toBe(0);
+		expect((await list())[0]?.version).toBe(0);
 
 		const results = await Promise.allSettled([
 			repository().update({ id, title: "first", version: 0 }),
@@ -110,6 +123,6 @@ describe("createTodoDomainRepository", () => {
 		).rejects.toThrow("abort");
 		await session.endSession();
 
-		expect(await repository().list()).toEqual([]);
+		expect(await list()).toEqual([]);
 	});
 });

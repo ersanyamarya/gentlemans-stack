@@ -25,6 +25,7 @@ test.describe("signed out", () => {
 		"/reset-password#token=none",
 		"/verify-email#token=none",
 		"/no-such-page",
+		"/privacy",
 	]) {
 		test(`${path.split("#")[0]} has no serious accessibility violations`, async ({ page }) => {
 			await page.goto(path);

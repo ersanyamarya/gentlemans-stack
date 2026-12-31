@@ -127,6 +127,16 @@ describe("createIamSessionAuthProvider", () => {
 		expect(logger.warn).toHaveBeenCalledWith("IAM refused the session", { status });
 	});
 
+	it("throws RATE_LIMIT_EXCEEDED, not signed out, when IAM answers 429", async () => {
+		const logger = createLogger();
+		const error = await rejectionOf(() =>
+			createProvider(createFetch(respond(429))).verifyToken(COOKIE, createRequest({ cookie: COOKIE }, logger))
+		);
+
+		expect(summarize(error)).toEqual({ code: "RATE_LIMIT_EXCEEDED", metadata: { cause: "too_many_requests" } });
+		expect(logger.warn).toHaveBeenCalledWith("IAM limited the session check", { status: 429 });
+	});
+
 	it("throws USER_UNAUTHENTICATED when IAM answers 200 with a null session", async () => {
 		const error = await rejectionOf(() =>
 			createProvider(createFetch(respond(200, null))).verifyToken(COOKIE, createRequest({ cookie: COOKIE }))

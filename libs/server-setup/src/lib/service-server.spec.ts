@@ -85,6 +85,29 @@ const docsIcon = async (favicon?: string) => {
 	return ICON_LINK.exec(html)?.groups?.href;
 };
 
+describe("the request body limit", () => {
+	const send = (app: ReturnType<typeof createApp>, body: ReadableStream | string) =>
+		app.fetch(new Request("http://localhost/api/auth/echo", { body, duplex: "half", method: "POST" } as RequestInit));
+	const streamOf = (text: string) => new Response(text).body as ReadableStream;
+	const mounts = [{ handler: echoHandler, path: "/api/auth" }];
+
+	it("accepts one mebibyte and refuses one byte more", async () => {
+		const app = createApp(mounts);
+
+		expect((await send(app, "x".repeat(1_048_576))).status).toBe(200);
+		expect((await send(app, "x".repeat(1_048_577))).status).toBe(413);
+	});
+
+	it("is the service's own when given, and counts a body sent without a length", async () => {
+		const app = serviceServerApp(router, { ...serviceOptions, maxBodyBytes: 5, mounts });
+
+		expect(await (await send(app, streamOf("12345"))).json()).toMatchObject({ body: "12345" });
+		const refused = await send(app, streamOf("123456"));
+		expect(refused.status).toBe(413);
+		expect(await refused.text()).toBe("Request body too large");
+	});
+});
+
 describe("the /docs favicon", () => {
 	it("is the stack's icon by default", async () => {
 		expect(await docsIcon()).toMatch(SVG_DATA_URI);

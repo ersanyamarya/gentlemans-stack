@@ -44,7 +44,10 @@ describe("createTodoDomainRepository", () => {
 	const WORKSPACE_B = new Types.ObjectId().toHexString();
 	const params = (title: string, workspaceId = WORKSPACE_A) => ({ ownerId: "user-1", title, workspaceId });
 
-	it("creates and lists todos ordered by creation time", async () => {
+	const listOf = async (workspaceId: string) =>
+		(await createTodoDomainRepository(connection, initializationLogger).list({ limit: 50, workspaceId })).items;
+
+	it("creates todos and lists them newest first", async () => {
 		const repository = createTodoDomainRepository(connection, initializationLogger);
 
 		const first = await repository.create(params("Write plan"));
@@ -54,7 +57,22 @@ describe("createTodoDomainRepository", () => {
 		expect(first.id).toMatch(objectIdPattern);
 		expect(first.createdAt).toBe(new Date(first.createdAt).toISOString());
 		expect(todoSchema.safeParse(first).success).toBe(true);
-		expect(await repository.list(WORKSPACE_A)).toEqual([first, second]);
+		expect(await listOf(WORKSPACE_A)).toEqual([second, first]);
+	});
+
+	it("lists page after page, and a todo added meanwhile moves none of them", async () => {
+		const repository = createTodoDomainRepository(connection, initializationLogger);
+		const add = (title: string) => repository.create(params(title));
+		const [a, b, c, d] = [await add("a"), await add("b"), await add("c"), await add("d")];
+		await repository.create(params("elsewhere", WORKSPACE_B));
+
+		const first = await repository.list({ limit: 2, workspaceId: WORKSPACE_A });
+		expect(await repository.list({ limit: 1, workspaceId: WORKSPACE_A })).toEqual({ items: [d], nextCursor: d.id });
+		await add("e");
+		const second = await repository.list({ cursor: first.nextCursor, limit: 2, workspaceId: WORKSPACE_A });
+
+		expect(first).toEqual({ items: [d, c], nextCursor: c.id });
+		expect(second).toEqual({ items: [b, a] });
 	});
 
 	it("lists only the todos of the requested workspace", async () => {
@@ -62,9 +80,9 @@ describe("createTodoDomainRepository", () => {
 		const inA = await repository.create(params("In A"));
 		const inB = await repository.create(params("In B", WORKSPACE_B));
 
-		expect(await repository.list(WORKSPACE_A)).toEqual([inA]);
-		expect(await repository.list(WORKSPACE_B)).toEqual([inB]);
-		expect(await repository.list(new Types.ObjectId().toHexString())).toEqual([]);
+		expect(await listOf(WORKSPACE_A)).toEqual([inA]);
+		expect(await listOf(WORKSPACE_B)).toEqual([inB]);
+		expect(await listOf(new Types.ObjectId().toHexString())).toEqual([]);
 	});
 
 	it("finds a todo by id inside its workspace only", async () => {
@@ -102,7 +120,7 @@ describe("createTodoDomainRepository", () => {
 
 		await expect(complete).rejects.toSatisfy((error: unknown) => isAppError(error) && error.code === "RESOURCE_NOT_FOUND");
 		await expect(remove).rejects.toSatisfy((error: unknown) => isAppError(error) && error.code === "RESOURCE_NOT_FOUND");
-		expect(await repository.list(WORKSPACE_A)).toEqual([created]);
+		expect(await listOf(WORKSPACE_A)).toEqual([created]);
 	});
 
 	it("deletes a todo by id", async () => {
@@ -112,7 +130,7 @@ describe("createTodoDomainRepository", () => {
 		const deleted = await repository.delete({ id: created.id, workspaceId: WORKSPACE_A });
 
 		expect(deleted).toMatchObject({ id: created.id });
-		expect(await repository.list(WORKSPACE_A)).toEqual([]);
+		expect(await listOf(WORKSPACE_A)).toEqual([]);
 	});
 
 	it("throws RESOURCE_NOT_FOUND when deleting a missing todo", async () => {
@@ -223,6 +241,6 @@ describe("createTodoDomainRepository", () => {
 		).rejects.toThrow("abort");
 		await session.endSession();
 
-		expect(await repository.list(WORKSPACE_A)).toEqual([]);
+		expect(await listOf(WORKSPACE_A)).toEqual([]);
 	});
 });

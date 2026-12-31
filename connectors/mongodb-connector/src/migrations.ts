@@ -242,7 +242,8 @@ export const migrateDatabase = async ({
 }: Omit<RunMigrationsParams, "connection"> & { databaseName: string; uri: string }): Promise<MigrationResult> => {
 	const connector = createMongoDBConnector(params.logger, {
 		name: `${params.scope}-migrations`,
-		options: { dbName: databaseName, serverSelectionTimeoutMS: 5000 },
+		// No socket limit: a migration may rewrite a large collection or build an index in one long command.
+		options: { dbName: databaseName, socketTimeoutMS: 0 },
 		uri,
 	});
 	try {

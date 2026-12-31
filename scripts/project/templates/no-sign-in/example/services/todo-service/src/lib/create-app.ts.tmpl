@@ -75,7 +75,7 @@ export const createTodoServiceApp = ({
 				await domains.todo.delete({ id: input.id, version: input.version });
 				return { id: input.id };
 			}),
-			list: open.list.handler(() => domains.todo.list()),
+			list: open.list.handler(({ input }) => domains.todo.list(input)),
 			update: open.update.handler(({ context, input }) =>
 				domains.todo.update({
 					done: input.done,

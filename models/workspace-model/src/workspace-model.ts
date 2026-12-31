@@ -5,7 +5,8 @@ export const workspaceIdSchema = z
 	.regex(/^[0-9a-fA-F]{24}$/u)
 	.meta({ id: "WorkspaceId" });
 
-/** Longest workspace name and invitation email the API accepts; the UI forms read the same numbers. */
+/** Longest user name, workspace name and invitation email the API accepts; the UI forms read the same numbers. */
+export const USER_NAME_MAX_LENGTH = 100;
 export const WORKSPACE_NAME_MAX_LENGTH = 100;
 export const INVITE_EMAIL_MAX_LENGTH = 254;
 

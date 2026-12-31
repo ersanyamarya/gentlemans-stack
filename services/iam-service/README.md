@@ -77,7 +77,8 @@ Better Auth 1.7.x is mounted at `/api/auth/*` through the `mounts` option of `se
   - 5: email sign-in, `change-password`, `admin/set-user-password` and the two-factor code check. Sign-up 5 and account
     deletion 3 by default (both configurable).
   - 10: each step of the browser handoff, when it is on, and `admin/create-user`, `admin/ban-user`, `admin/remove-user` and `admin/impersonate-user`.
-  - 300: `get-session`.
+  - No limit per address: `get-session`. The web app's server and other services ask for many people from one address, so it is
+    limited per session instead (300 a minute, `src/lib/session-check-limit.ts`). A 429 never means signed out.
 
   oRPC procedures use `libs/rate-limit`.
 - Roles: `admin` plugin, default role `user`, admin role `admin` (application-wide). Per-tenant workspace roles exist via `workspace-model`. Sign-up never grants a role. Seed the first admin as an operator (for example `auth.api.createUser({ body: { role: "admin", ... } })` from a one-off script, or set `role` on the user document); there is no env-based promotion, because an unverified sign-up with a known address could claim it. An admin cannot ban or remove themselves (Better Auth refuses, `YOU_CANNOT_BAN_YOURSELF` / `YOU_CANNOT_REMOVE_YOURSELF`) or change their own role through `admin/set-role` or `admin/update-user` (a `hooks.before` guard in `src/lib/auth.ts`, 400 `CANNOT_CHANGE_OWN_ROLE`).
@@ -298,7 +299,7 @@ Add these values to the repository root `.env`.
 | `IAM_SERVICE_SIGN_UP_RATE_LIMIT` | `5` | Sign-ups per client IP per minute. Only the e2e run raises it (`apps/todo-ui/playwright.config.ts`). |
 | `IAM_SERVICE_COOKIE_DOMAIN` | unset | Parent domain (for example `example.com`) that makes sibling subdomains share the session. Unset for a single host. |
 | `IAM_SERVICE_CLIENT_IP_HEADER` | unset (`x-forwarded-for`) | Header the client IP is read from for rate limits. Name only a header your proxy overwrites; behind none, clients can spoof it and dodge the limits. |
-| `IAM_SERVICE_TRUSTED_PROXIES` | unset | Comma-separated proxy IPs or CIDRs allowed to append to a multi-hop `IAM_SERVICE_CLIENT_IP_HEADER`. |
+| `IAM_SERVICE_TRUSTED_PROXIES` | unset | Comma-separated proxy IPs or CIDRs that append to the header. The client is the last entry that is not one of them. Without it, a request with several entries has no known client and shares one limit with every other such request. |
 | `IAM_SERVICE_PASSKEY_RP_ID` | unset (the host of `IAM_SERVICE_BASE_URL`) | Relying-party ID for passkeys: the registrable domain the web app runs on (`example.com`). It cannot change later without invalidating passkeys. |
 | `IAM_SERVICE_GITHUB_CLIENT_ID`, `IAM_SERVICE_GITHUB_CLIENT_SECRET` | unset | A GitHub OAuth app, for signing in and for linking in the account. Both or neither; unset keeps GitHub off. |
 | `IAM_SERVICE_DISCORD_CLIENT_ID`, `IAM_SERVICE_DISCORD_CLIENT_SECRET` | unset | A Discord OAuth app, same rule. |

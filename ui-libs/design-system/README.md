@@ -8,6 +8,13 @@ Exported from `src/index.ts`: `Accordion`, `ArrayField`, `ConfirmDialog`, `Empty
 
 Add components with the shadcn CLI, always pointed at this package: `pnpm dlx shadcn@latest add <name> -c ui-libs/design-system`. Answer `n` when it asks to overwrite an existing component.
 
+## Consent
+
+`ConsentBanner` asks for consent and remembers the answer in local storage. It knows nothing about cookies or vendors: pass
+`items` (`{ id, title, description?, required? }`), a `storageKey` and the texts, and switch things on or off in `onChange`, which gets
+the accepted ids on every load and after every decision. `openConsentSettings(storageKey)` opens it again, for a "Cookie settings"
+link. Checkboxes appear only with more than one optional item, and adding an optional item asks everyone again.
+
 ## Forms
 
 `@gentlemans-stack/design-system/data-table` is a separate entry point too (it loads `@tanstack/react-table` v9, which the root export never does). `DataTable<T>` takes `columns` (`ColumnDef<T>[]`, which fills in the table's `features`; `createColumnHelper` and `SortingState` are re-exported from TanStack), `data`, `getRowId`, an `emptyState` node and optional `filter` and `pagination` (all labels are props). Client mode sorts, filters and pages the rows it is given. Pass `manual` (`pageIndex`, `total`, `sorting`, `onPageChange`, `onSortingChange`) and one page of rows for server mode: the table only reports clicks. Columns opt out of sorting with `enableSorting: false`.

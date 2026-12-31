@@ -13,7 +13,7 @@ const HTTP_UNAUTHORIZED = 401;
 const HTTP_NOT_FOUND = 404;
 
 type Workspace = { id: string; members: { role: string; userId: string }[] };
-type Todo = { id: string };
+type TodoPage = { items: { id: string }[] };
 
 const ok = (step: string, response: APIResponse) => {
 	if (!response.ok()) {
@@ -24,6 +24,18 @@ const ok = (step: string, response: APIResponse) => {
 const jsonOf = async <T>(step: string, response: APIResponse): Promise<T> => {
 	ok(step, response);
 	return (await response.json()) as T;
+};
+
+/** Deletes page after page until the list is empty. */
+const deleteTodos = async (api: APIRequestContext, workspaceId: string): Promise<void> => {
+	const { items } = await jsonOf<TodoPage>("list todos", await api.get(`${TODO_URL}/api/`, { headers, params: { workspaceId } }));
+	if (items.length === 0) {
+		return;
+	}
+	await Promise.all(
+		items.map(async ({ id }) => ok("delete todo", await api.delete(`${TODO_URL}/api/${id}`, { data: { workspaceId }, headers })))
+	);
+	await deleteTodos(api, workspaceId);
 };
 
 /** Returns false when the account is already gone (its session no longer works). Throws when a step fails. */
@@ -43,15 +55,7 @@ export const deleteAccountAndData = async (api: APIRequestContext): Promise<bool
 	const owned = workspaces.filter(({ members }) => members.some((m) => m.userId === userId && m.role === "owner"));
 	await Promise.all(
 		owned.map(async (workspace) => {
-			const todos = await jsonOf<Todo[]>(
-				"list todos",
-				await api.get(`${TODO_URL}/api/`, { headers, params: { workspaceId: workspace.id } })
-			);
-			await Promise.all(
-				todos.map(async (todo) =>
-					ok("delete todo", await api.delete(`${TODO_URL}/api/${todo.id}`, { data: { workspaceId: workspace.id }, headers }))
-				)
-			);
+			await deleteTodos(api, workspace.id);
 			ok("delete workspace", await api.delete(`${IAM_URL}/api/workspaces/${workspace.id}`, { headers }));
 		})
 	);

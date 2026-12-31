@@ -57,10 +57,13 @@ void main() {
     app.http.on(
       'GET',
       '/',
-      FakeReply(200, [
-        todoJson(title: 'Write the plan', done: true),
-        todoJson(title: 'Ship it'),
-      ]),
+      FakeReply(
+        200,
+        todoPageJson([
+          todoJson(title: 'Write the plan', done: true),
+          todoJson(title: 'Ship it'),
+        ]),
+      ),
     );
     await app.launch(tester);
 
@@ -73,6 +76,46 @@ void main() {
     expect(find.byIcon(Icons.radio_button_unchecked), findsOneWidget);
     final request = app.http.requests.last;
     expect(request.uri.queryParameters['workspaceId'], fixtureWorkspaceId);
+    expect(find.text('Load more'), findsNothing);
+  });
+
+  testWidgets('"Load more" adds the next page, and a failure keeps the list', (
+    tester,
+  ) async {
+    final app = TestApp.signedIn();
+    app.http.on(
+      'GET',
+      '/',
+      FakeReply(
+        200,
+        todoPageJson([todoJson(title: 'Newest')], nextCursor: 'cursor-1'),
+      ),
+    );
+    await app.launch(tester);
+    await tester.tap(find.text('Acme'));
+    await settle(tester);
+
+    app.http.on('GET', '/', const FakeReply.offline());
+    await tester.tap(find.text('Load more'));
+    await settle(tester);
+    expect(find.textContaining("Can't reach the server"), findsOneWidget);
+    expect(find.text('Newest'), findsOneWidget);
+
+    app.http.on(
+      'GET',
+      '/',
+      FakeReply(200, todoPageJson([todoJson(title: 'Oldest')])),
+    );
+    ScaffoldMessenger.of(tester.element(find.text('Newest')))
+        .removeCurrentSnackBar();
+    await settle(tester);
+    await tester.tap(find.text('Load more'));
+    await settle(tester);
+
+    expect(app.http.requests.last.uri.queryParameters['cursor'], 'cursor-1');
+    expect(find.text('Newest'), findsOneWidget);
+    expect(find.text('Oldest'), findsOneWidget);
+    expect(find.text('Load more'), findsNothing);
   });
 
   testWidgets('an empty workspace says it has no todos', (tester) async {
@@ -93,7 +136,11 @@ void main() {
     await settle(tester);
     expect(find.textContaining("Can't reach the server"), findsOneWidget);
 
-    app.http.on('GET', '/', FakeReply(200, [todoJson(title: 'Ship it')]));
+    app.http.on(
+      'GET',
+      '/',
+      FakeReply(200, todoPageJson([todoJson(title: 'Ship it')])),
+    );
     await tester.tap(find.widgetWithText(FilledButton, 'Try again'));
     await settle(tester);
 

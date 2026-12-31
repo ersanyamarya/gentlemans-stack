@@ -133,6 +133,7 @@ Map<String, Object?> workspaceJson({
     {'role': role, 'userId': fixtureUserId},
   ],
   'name': name,
+  'version': 0,
 };
 
 Map<String, Object?> todoJson({required String title, bool done = false}) => {
@@ -141,5 +142,11 @@ Map<String, Object?> todoJson({required String title, bool done = false}) => {
   'id': '6b0fb267a28ae3a41944ed2${title.length % 10}',
   'ownerId': fixtureUserId,
   'title': title,
+  'version': 0,
   'workspaceId': fixtureWorkspaceId,
 };
+
+Map<String, Object?> todoPageJson(
+  List<Map<String, Object?>> items, {
+  String? nextCursor,
+}) => {'items': items, 'nextCursor': ?nextCursor};

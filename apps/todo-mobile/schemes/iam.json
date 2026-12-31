@@ -42,7 +42,9 @@
             "type": "string"
           }
         },
-        "required": ["cause"]
+        "required": [
+          "cause"
+        ]
       },
       "ResourceConflictErrorMetadata": {
         "type": "object",
@@ -54,7 +56,10 @@
             "type": "string"
           }
         },
-        "required": ["cause", "resource"]
+        "required": [
+          "cause",
+          "resource"
+        ]
       },
       "ResourceNotFoundErrorMetadata": {
         "type": "object",
@@ -63,7 +68,9 @@
             "type": "string"
           }
         },
-        "required": ["resource"]
+        "required": [
+          "resource"
+        ]
       },
       "UnauthenticatedErrorMetadata": {
         "type": "object",
@@ -72,7 +79,9 @@
             "$ref": "#/components/schemas/UnauthenticatedReason"
           }
         },
-        "required": ["cause"]
+        "required": [
+          "cause"
+        ]
       },
       "UnauthorizedErrorMetadata": {
         "type": "object",
@@ -81,10 +90,16 @@
             "type": "string"
           }
         },
-        "required": ["cause"]
+        "required": [
+          "cause"
+        ]
       },
       "UnauthenticatedReason": {
-        "enum": ["expired_token", "invalid_token", "missing_token"],
+        "enum": [
+          "expired_token",
+          "invalid_token",
+          "missing_token"
+        ],
         "type": "string"
       },
       "ValidationIssue": {
@@ -103,7 +118,11 @@
             }
           }
         },
-        "required": ["code", "message", "path"]
+        "required": [
+          "code",
+          "message",
+          "path"
+        ]
       },
       "GenericCauseErrorMetadata": {
         "type": "object",
@@ -112,7 +131,9 @@
             "type": "string"
           }
         },
-        "required": ["cause"]
+        "required": [
+          "cause"
+        ]
       },
       "ORPCError_INPUT_VALIDATION_ERROR": {
         "type": "object",
@@ -134,7 +155,13 @@
             "$ref": "#/components/schemas/ValidationErrorMetadata"
           }
         },
-        "required": ["defined", "code", "status", "message", "data"]
+        "required": [
+          "defined",
+          "code",
+          "status",
+          "message",
+          "data"
+        ]
       },
       "ORPCError_SYNTAX_ERROR": {
         "type": "object",
@@ -156,7 +183,13 @@
             "$ref": "#/components/schemas/GenericCauseErrorMetadata"
           }
         },
-        "required": ["defined", "code", "status", "message", "data"]
+        "required": [
+          "defined",
+          "code",
+          "status",
+          "message",
+          "data"
+        ]
       },
       "ORPCError_USER_UNAUTHENTICATED": {
         "type": "object",
@@ -178,7 +211,13 @@
             "$ref": "#/components/schemas/UnauthenticatedErrorMetadata"
           }
         },
-        "required": ["defined", "code", "status", "message", "data"]
+        "required": [
+          "defined",
+          "code",
+          "status",
+          "message",
+          "data"
+        ]
       },
       "ORPCError_USER_UNAUTHORIZED": {
         "type": "object",
@@ -200,7 +239,13 @@
             "$ref": "#/components/schemas/UnauthorizedErrorMetadata"
           }
         },
-        "required": ["defined", "code", "status", "message", "data"]
+        "required": [
+          "defined",
+          "code",
+          "status",
+          "message",
+          "data"
+        ]
       },
       "ORPCError_INTERNAL_SERVICE_ERROR": {
         "type": "object",
@@ -222,7 +267,13 @@
             "$ref": "#/components/schemas/InternalServiceErrorMetadata"
           }
         },
-        "required": ["defined", "code", "status", "message", "data"]
+        "required": [
+          "defined",
+          "code",
+          "status",
+          "message",
+          "data"
+        ]
       },
       "ORPCError_RESOURCE_NOT_FOUND": {
         "type": "object",
@@ -244,7 +295,13 @@
             "$ref": "#/components/schemas/ResourceNotFoundErrorMetadata"
           }
         },
-        "required": ["defined", "code", "status", "message", "data"]
+        "required": [
+          "defined",
+          "code",
+          "status",
+          "message",
+          "data"
+        ]
       },
       "ORPCError_RESOURCE_CONFLICT": {
         "type": "object",
@@ -266,7 +323,13 @@
             "$ref": "#/components/schemas/ResourceConflictErrorMetadata"
           }
         },
-        "required": ["defined", "code", "status", "message", "data"]
+        "required": [
+          "defined",
+          "code",
+          "status",
+          "message",
+          "data"
+        ]
       },
       "ORPCError_RATE_LIMIT_EXCEEDED": {
         "type": "object",
@@ -288,7 +351,13 @@
             "$ref": "#/components/schemas/RateLimitExceededErrorMetadata"
           }
         },
-        "required": ["defined", "code", "status", "message", "data"]
+        "required": [
+          "defined",
+          "code",
+          "status",
+          "message",
+          "data"
+        ]
       },
       "MongoObjectId": {
         "pattern": "^[0-9a-fA-F]{24}$",
@@ -574,7 +643,9 @@
             "readOnly": true
           }
         },
-        "required": ["id"]
+        "required": [
+          "id"
+        ]
       },
       "AuthRateLimit": {
         "type": "object",
@@ -593,13 +664,18 @@
             "type": "number"
           }
         },
-        "required": ["id", "key", "count", "lastRequest"]
+        "required": [
+          "id",
+          "key",
+          "count",
+          "lastRequest"
+        ]
       }
     }
   },
   "info": {
     "title": "@gentlemans-stack/iam-service",
-    "version": "1.2.0"
+    "version": "1.5.0"
   },
   "servers": [
     {
@@ -729,11 +805,16 @@
                                 "type": "string"
                               },
                               "type": {
-                                "enum": ["system", "user"],
+                                "enum": [
+                                  "system",
+                                  "user"
+                                ],
                                 "type": "string"
                               }
                             },
-                            "required": ["type"]
+                            "required": [
+                              "type"
+                            ]
                           },
                           "changes": {
                             "type": "object",
@@ -953,10 +1034,17 @@
                                 "type": "string"
                               }
                             },
-                            "required": ["requestId", "service"]
+                            "required": [
+                              "requestId",
+                              "service"
+                            ]
                           },
                           "outcome": {
-                            "enum": ["denied", "failed", "success"],
+                            "enum": [
+                              "denied",
+                              "failed",
+                              "success"
+                            ],
                             "type": "string"
                           },
                           "target": {
@@ -974,7 +1062,10 @@
                                 "minLength": 1
                               }
                             },
-                            "required": ["id", "type"]
+                            "required": [
+                              "id",
+                              "type"
+                            ]
                           },
                           "workspaceId": {
                             "type": "string",
@@ -1003,7 +1094,9 @@
                       "type": "string"
                     }
                   },
-                  "required": ["items"]
+                  "required": [
+                    "items"
+                  ]
                 }
               }
             }
@@ -1099,7 +1192,9 @@
                     "pattern": "^[A-Za-z0-9_-]{43}$"
                   }
                 },
-                "required": ["token"]
+                "required": [
+                  "token"
+                ]
               }
             }
           }
@@ -1126,22 +1221,41 @@
                         "type": "object",
                         "properties": {
                           "role": {
-                            "enum": ["admin", "member", "owner", "viewer"],
+                            "enum": [
+                              "admin",
+                              "member",
+                              "owner",
+                              "viewer"
+                            ],
                             "type": "string"
                           },
                           "userId": {
                             "$ref": "#/components/schemas/MongoObjectId"
                           }
                         },
-                        "required": ["role", "userId"]
+                        "required": [
+                          "role",
+                          "userId"
+                        ]
                       }
                     },
                     "name": {
                       "type": "string",
                       "minLength": 1
+                    },
+                    "version": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 9007199254740991
                     }
                   },
-                  "required": ["createdAt", "id", "members", "name"]
+                  "required": [
+                    "createdAt",
+                    "id",
+                    "members",
+                    "name",
+                    "version"
+                  ]
                 }
               }
             }
@@ -1309,22 +1423,41 @@
                         "type": "object",
                         "properties": {
                           "role": {
-                            "enum": ["admin", "member", "owner", "viewer"],
+                            "enum": [
+                              "admin",
+                              "member",
+                              "owner",
+                              "viewer"
+                            ],
                             "type": "string"
                           },
                           "userId": {
                             "$ref": "#/components/schemas/MongoObjectId"
                           }
                         },
-                        "required": ["role", "userId"]
+                        "required": [
+                          "role",
+                          "userId"
+                        ]
                       }
                     },
                     "name": {
                       "type": "string",
                       "minLength": 1
+                    },
+                    "version": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 9007199254740991
                     }
                   },
-                  "required": ["createdAt", "id", "members", "name"]
+                  "required": [
+                    "createdAt",
+                    "id",
+                    "members",
+                    "name",
+                    "version"
+                  ]
                 }
               }
             }
@@ -1458,7 +1591,7 @@
       "post": {
         "operationId": "invitations.create",
         "summary": "Create invitation",
-        "description": "Invite an email address to the workspace as admin, member or viewer. The token is returned only here, once; it expires after 7 days.",
+        "description": "Invite an email address to the workspace as admin, member or viewer. The token is returned only here, once; it expires after 7 days. `mailed` says whether a mail with the link was queued, which needs the caller's email to be verified.",
         "parameters": [
           {
             "name": "workspaceId",
@@ -1483,11 +1616,18 @@
                     "format": "email"
                   },
                   "role": {
-                    "enum": ["admin", "member", "viewer"],
+                    "enum": [
+                      "admin",
+                      "member",
+                      "viewer"
+                    ],
                     "type": "string"
                   }
                 },
-                "required": ["email", "role"]
+                "required": [
+                  "email",
+                  "role"
+                ]
               }
             }
           }
@@ -1521,12 +1661,19 @@
                       "minLength": 1
                     },
                     "role": {
-                      "enum": ["admin", "member", "viewer"],
+                      "enum": [
+                        "admin",
+                        "member",
+                        "viewer"
+                      ],
                       "type": "string"
                     },
                     "workspaceId": {
                       "type": "string",
                       "pattern": "^[0-9a-fA-F]{24}$"
+                    },
+                    "mailed": {
+                      "type": "boolean"
                     },
                     "token": {
                       "type": "string",
@@ -1541,6 +1688,7 @@
                     "invitedBy",
                     "role",
                     "workspaceId",
+                    "mailed",
                     "token"
                   ]
                 }
@@ -1683,7 +1831,11 @@
                         "minLength": 1
                       },
                       "role": {
-                        "enum": ["admin", "member", "viewer"],
+                        "enum": [
+                          "admin",
+                          "member",
+                          "viewer"
+                        ],
                         "type": "string"
                       },
                       "workspaceId": {
@@ -1815,7 +1967,11 @@
                         "minLength": 1
                       },
                       "role": {
-                        "enum": ["admin", "member", "viewer"],
+                        "enum": [
+                          "admin",
+                          "member",
+                          "viewer"
+                        ],
                         "type": "string"
                       },
                       "workspaceId": {
@@ -1969,7 +2125,11 @@
                       "minLength": 1
                     },
                     "role": {
-                      "enum": ["admin", "member", "viewer"],
+                      "enum": [
+                        "admin",
+                        "member",
+                        "viewer"
+                      ],
                       "type": "string"
                     },
                     "workspaceId": {
@@ -2108,7 +2268,12 @@
                     "type": "object",
                     "properties": {
                       "role": {
-                        "enum": ["admin", "member", "owner", "viewer"],
+                        "enum": [
+                          "admin",
+                          "member",
+                          "owner",
+                          "viewer"
+                        ],
                         "type": "string"
                       },
                       "userId": {
@@ -2121,7 +2286,12 @@
                         "type": "string"
                       }
                     },
-                    "required": ["role", "userId", "email", "name"]
+                    "required": [
+                      "role",
+                      "userId",
+                      "email",
+                      "name"
+                    ]
                   }
                 }
               }
@@ -2265,22 +2435,41 @@
                         "type": "object",
                         "properties": {
                           "role": {
-                            "enum": ["admin", "member", "owner", "viewer"],
+                            "enum": [
+                              "admin",
+                              "member",
+                              "owner",
+                              "viewer"
+                            ],
                             "type": "string"
                           },
                           "userId": {
                             "$ref": "#/components/schemas/MongoObjectId"
                           }
                         },
-                        "required": ["role", "userId"]
+                        "required": [
+                          "role",
+                          "userId"
+                        ]
                       }
                     },
                     "name": {
                       "type": "string",
                       "minLength": 1
+                    },
+                    "version": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 9007199254740991
                     }
                   },
-                  "required": ["createdAt", "id", "members", "name"]
+                  "required": [
+                    "createdAt",
+                    "id",
+                    "members",
+                    "name",
+                    "version"
+                  ]
                 }
               }
             }
@@ -2424,11 +2613,17 @@
                 "type": "object",
                 "properties": {
                   "role": {
-                    "enum": ["admin", "member", "viewer"],
+                    "enum": [
+                      "admin",
+                      "member",
+                      "viewer"
+                    ],
                     "type": "string"
                   }
                 },
-                "required": ["role"]
+                "required": [
+                  "role"
+                ]
               }
             }
           }
@@ -2455,22 +2650,41 @@
                         "type": "object",
                         "properties": {
                           "role": {
-                            "enum": ["admin", "member", "owner", "viewer"],
+                            "enum": [
+                              "admin",
+                              "member",
+                              "owner",
+                              "viewer"
+                            ],
                             "type": "string"
                           },
                           "userId": {
                             "$ref": "#/components/schemas/MongoObjectId"
                           }
                         },
-                        "required": ["role", "userId"]
+                        "required": [
+                          "role",
+                          "userId"
+                        ]
                       }
                     },
                     "name": {
                       "type": "string",
                       "minLength": 1
+                    },
+                    "version": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 9007199254740991
                     }
                   },
-                  "required": ["createdAt", "id", "members", "name"]
+                  "required": [
+                    "createdAt",
+                    "id",
+                    "members",
+                    "name",
+                    "version"
+                  ]
                 }
               }
             }
@@ -2587,7 +2801,7 @@
       "post": {
         "operationId": "workspaces.create",
         "summary": "Create workspace",
-        "description": "Create a workspace. The caller becomes its only owner.",
+        "description": "Create a workspace. The caller becomes its only owner. Send an Idempotency-Key header to make retries safe.",
         "requestBody": {
           "required": true,
           "content": {
@@ -2601,7 +2815,9 @@
                     "maxLength": 100
                   }
                 },
-                "required": ["name"]
+                "required": [
+                  "name"
+                ]
               }
             }
           }
@@ -2628,22 +2844,41 @@
                         "type": "object",
                         "properties": {
                           "role": {
-                            "enum": ["admin", "member", "owner", "viewer"],
+                            "enum": [
+                              "admin",
+                              "member",
+                              "owner",
+                              "viewer"
+                            ],
                             "type": "string"
                           },
                           "userId": {
                             "$ref": "#/components/schemas/MongoObjectId"
                           }
                         },
-                        "required": ["role", "userId"]
+                        "required": [
+                          "role",
+                          "userId"
+                        ]
                       }
                     },
                     "name": {
                       "type": "string",
                       "minLength": 1
+                    },
+                    "version": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 9007199254740991
                     }
                   },
-                  "required": ["createdAt", "id", "members", "name"]
+                  "required": [
+                    "createdAt",
+                    "id",
+                    "members",
+                    "name",
+                    "version"
+                  ]
                 }
               }
             }
@@ -2693,6 +2928,23 @@
                   "oneOf": [
                     {
                       "$ref": "#/components/schemas/ORPCError_USER_UNAUTHORIZED"
+                    }
+                  ],
+                  "discriminator": {
+                    "propertyName": "code"
+                  }
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "409",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/ORPCError_RESOURCE_CONFLICT"
                     }
                   ],
                   "discriminator": {
@@ -2766,22 +3018,41 @@
                           "type": "object",
                           "properties": {
                             "role": {
-                              "enum": ["admin", "member", "owner", "viewer"],
+                              "enum": [
+                                "admin",
+                                "member",
+                                "owner",
+                                "viewer"
+                              ],
                               "type": "string"
                             },
                             "userId": {
                               "$ref": "#/components/schemas/MongoObjectId"
                             }
                           },
-                          "required": ["role", "userId"]
+                          "required": [
+                            "role",
+                            "userId"
+                          ]
                         }
                       },
                       "name": {
                         "type": "string",
                         "minLength": 1
+                      },
+                      "version": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 9007199254740991
                       }
                     },
-                    "required": ["createdAt", "id", "members", "name"]
+                    "required": [
+                      "createdAt",
+                      "id",
+                      "members",
+                      "name",
+                      "version"
+                    ]
                   }
                 }
               }
@@ -2877,6 +3148,23 @@
             }
           }
         ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "version": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 9007199254740991
+                  }
+                }
+              }
+            }
+          }
+        },
         "responses": {
           "200": {
             "description": "OK",
@@ -2890,7 +3178,9 @@
                       "pattern": "^[0-9a-fA-F]{24}$"
                     }
                   },
-                  "required": ["id"]
+                  "required": [
+                    "id"
+                  ]
                 }
               }
             }
@@ -2966,6 +3256,23 @@
               }
             }
           },
+          "409": {
+            "description": "409",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/ORPCError_RESOURCE_CONFLICT"
+                    }
+                  ],
+                  "discriminator": {
+                    "propertyName": "code"
+                  }
+                }
+              }
+            }
+          },
           "500": {
             "description": "500",
             "content": {
@@ -3022,22 +3329,41 @@
                         "type": "object",
                         "properties": {
                           "role": {
-                            "enum": ["admin", "member", "owner", "viewer"],
+                            "enum": [
+                              "admin",
+                              "member",
+                              "owner",
+                              "viewer"
+                            ],
                             "type": "string"
                           },
                           "userId": {
                             "$ref": "#/components/schemas/MongoObjectId"
                           }
                         },
-                        "required": ["role", "userId"]
+                        "required": [
+                          "role",
+                          "userId"
+                        ]
                       }
                     },
                     "name": {
                       "type": "string",
                       "minLength": 1
+                    },
+                    "version": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 9007199254740991
                     }
                   },
-                  "required": ["createdAt", "id", "members", "name"]
+                  "required": [
+                    "createdAt",
+                    "id",
+                    "members",
+                    "name",
+                    "version"
+                  ]
                 }
               }
             }
@@ -3135,7 +3461,7 @@
       "patch": {
         "operationId": "workspaces.update",
         "summary": "Update workspace",
-        "description": "Rename a workspace.",
+        "description": "Rename a workspace. Send the version that was read; an old one is refused.",
         "parameters": [
           {
             "name": "workspaceId",
@@ -3158,9 +3484,17 @@
                     "type": "string",
                     "minLength": 1,
                     "maxLength": 100
+                  },
+                  "version": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 9007199254740991
                   }
                 },
-                "required": ["name"]
+                "required": [
+                  "name",
+                  "version"
+                ]
               }
             }
           }
@@ -3187,22 +3521,41 @@
                         "type": "object",
                         "properties": {
                           "role": {
-                            "enum": ["admin", "member", "owner", "viewer"],
+                            "enum": [
+                              "admin",
+                              "member",
+                              "owner",
+                              "viewer"
+                            ],
                             "type": "string"
                           },
                           "userId": {
                             "$ref": "#/components/schemas/MongoObjectId"
                           }
                         },
-                        "required": ["role", "userId"]
+                        "required": [
+                          "role",
+                          "userId"
+                        ]
                       }
                     },
                     "name": {
                       "type": "string",
                       "minLength": 1
+                    },
+                    "version": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 9007199254740991
                     }
                   },
-                  "required": ["createdAt", "id", "members", "name"]
+                  "required": [
+                    "createdAt",
+                    "id",
+                    "members",
+                    "name",
+                    "version"
+                  ]
                 }
               }
             }
@@ -3278,6 +3631,23 @@
               }
             }
           },
+          "409": {
+            "description": "409",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/ORPCError_RESOURCE_CONFLICT"
+                    }
+                  ],
+                  "discriminator": {
+                    "propertyName": "code"
+                  }
+                }
+              }
+            }
+          },
           "500": {
             "description": "500",
             "content": {
@@ -3325,7 +3695,9 @@
                     "$ref": "#/components/schemas/MongoObjectId"
                   }
                 },
-                "required": ["userId"]
+                "required": [
+                  "userId"
+                ]
               }
             }
           }
@@ -3352,22 +3724,41 @@
                         "type": "object",
                         "properties": {
                           "role": {
-                            "enum": ["admin", "member", "owner", "viewer"],
+                            "enum": [
+                              "admin",
+                              "member",
+                              "owner",
+                              "viewer"
+                            ],
                             "type": "string"
                           },
                           "userId": {
                             "$ref": "#/components/schemas/MongoObjectId"
                           }
                         },
-                        "required": ["role", "userId"]
+                        "required": [
+                          "role",
+                          "userId"
+                        ]
                       }
                     },
                     "name": {
                       "type": "string",
                       "minLength": 1
+                    },
+                    "version": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 9007199254740991
                     }
                   },
-                  "required": ["createdAt", "id", "members", "name"]
+                  "required": [
+                    "createdAt",
+                    "id",
+                    "members",
+                    "name",
+                    "version"
+                  ]
                 }
               }
             }
@@ -3482,7 +3873,9 @@
     },
     "/auth/sign-in/social": {
       "post": {
-        "tags": ["Default"],
+        "tags": [
+          "Default"
+        ],
         "description": "Sign in with a social provider",
         "operationId": "socialSignIn",
         "security": [
@@ -3605,7 +3998,9 @@
                         "description": "The user object from the provider. Only available for some providers like Apple."
                       }
                     },
-                    "required": ["token"]
+                    "required": [
+                      "token"
+                    ]
                   },
                   "scopes": {
                     "type": "array",
@@ -3640,7 +4035,9 @@
                     "additionalProperties": {}
                   }
                 },
-                "required": ["provider"]
+                "required": [
+                  "provider"
+                ]
               }
             }
           }
@@ -3668,7 +4065,9 @@
                       "type": "boolean"
                     }
                   },
-                  "required": ["redirect"]
+                  "required": [
+                    "redirect"
+                  ]
                 }
               }
             }
@@ -3683,7 +4082,9 @@
                       "type": "string"
                     }
                   },
-                  "required": ["message"]
+                  "required": [
+                    "message"
+                  ]
                 }
               }
             },
@@ -3699,7 +4100,9 @@
                       "type": "string"
                     }
                   },
-                  "required": ["message"]
+                  "required": [
+                    "message"
+                  ]
                 }
               }
             },
@@ -3770,7 +4173,9 @@
     },
     "/auth/callback/{id}": {
       "get": {
-        "tags": ["Default"],
+        "tags": [
+          "Default"
+        ],
         "security": [
           {
             "AuthBearerAuth": []
@@ -3846,7 +4251,9 @@
                       "type": "string"
                     }
                   },
-                  "required": ["message"]
+                  "required": [
+                    "message"
+                  ]
                 }
               }
             },
@@ -3862,7 +4269,9 @@
                       "type": "string"
                     }
                   },
-                  "required": ["message"]
+                  "required": [
+                    "message"
+                  ]
                 }
               }
             },
@@ -3931,7 +4340,9 @@
         }
       },
       "post": {
-        "tags": ["Default"],
+        "tags": [
+          "Default"
+        ],
         "security": [
           {
             "AuthBearerAuth": []
@@ -4040,7 +4451,9 @@
                       "type": "string"
                     }
                   },
-                  "required": ["message"]
+                  "required": [
+                    "message"
+                  ]
                 }
               }
             },
@@ -4056,7 +4469,9 @@
                       "type": "string"
                     }
                   },
-                  "required": ["message"]
+                  "required": [
+                    "message"
+                  ]
                 }
               }
             },
@@ -4127,7 +4542,9 @@
     },
     "/auth/get-session": {
       "get": {
-        "tags": ["Default"],
+        "tags": [
+          "Default"
+        ],
         "description": "Get the current session",
         "operationId": "getSession",
         "security": [
@@ -4159,7 +4576,10 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": ["object", "null"],
+                  "type": [
+                    "object",
+                    "null"
+                  ],
                   "properties": {
                     "session": {
                       "$ref": "#/components/schemas/AuthSession"
@@ -4168,7 +4588,10 @@
                       "$ref": "#/components/schemas/AuthUser"
                     }
                   },
-                  "required": ["session", "user"]
+                  "required": [
+                    "session",
+                    "user"
+                  ]
                 }
               }
             }
@@ -4183,7 +4606,9 @@
                       "type": "string"
                     }
                   },
-                  "required": ["message"]
+                  "required": [
+                    "message"
+                  ]
                 }
               }
             },
@@ -4199,7 +4624,9 @@
                       "type": "string"
                     }
                   },
-                  "required": ["message"]
+                  "required": [
+                    "message"
+                  ]
                 }
               }
             },
@@ -4268,7 +4695,9 @@
         }
       },
       "post": {
-        "tags": ["Default"],
+        "tags": [
+          "Default"
+        ],
         "description": "Get the current session",
         "operationId": "getSessionPost",
         "security": [
@@ -4310,7 +4739,10 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": ["object", "null"],
+                  "type": [
+                    "object",
+                    "null"
+                  ],
                   "properties": {
                     "session": {
                       "$ref": "#/components/schemas/AuthSession"
@@ -4319,7 +4751,10 @@
                       "$ref": "#/components/schemas/AuthUser"
                     }
                   },
-                  "required": ["session", "user"]
+                  "required": [
+                    "session",
+                    "user"
+                  ]
                 }
               }
             }
@@ -4334,7 +4769,9 @@
                       "type": "string"
                     }
                   },
-                  "required": ["message"]
+                  "required": [
+                    "message"
+                  ]
                 }
               }
             },
@@ -4350,7 +4787,9 @@
                       "type": "string"
                     }
                   },
-                  "required": ["message"]
+                  "required": [
+                    "message"
+                  ]
                 }
               }
             },
@@ -4421,7 +4860,9 @@
     },
     "/auth/sign-out": {
       "post": {
-        "tags": ["Default"],
+        "tags": [
+          "Default"
+        ],
         "description": "Sign out the current user",
         "operationId": "signOut",
         "security": [
@@ -4488,7 +4929,9 @@
                       "type": "string"
                     }
                   },
-                  "required": ["message"]
+                  "required": [
+                    "message"
+                  ]
                 }
               }
             },
@@ -4504,7 +4947,9 @@
                       "type": "string"
                     }
                   },
-                  "required": ["message"]
+                  "required": [
+                    "message"
+                  ]
                 }
               }
             },
@@ -4575,7 +5020,9 @@
     },
     "/auth/sign-up/email": {
       "post": {
-        "tags": ["Default"],
+        "tags": [
+          "Default"
+        ],
         "description": "Sign up a user using email and password",
         "operationId": "signUpWithEmailAndPassword",
         "security": [
@@ -4615,7 +5062,11 @@
                     "description": "If this is false, the session will not be remembered. Default is `true`."
                   }
                 },
-                "required": ["name", "email", "password"]
+                "required": [
+                  "name",
+                  "email",
+                  "password"
+                ]
               }
             }
           }
@@ -4680,7 +5131,9 @@
                       ]
                     }
                   },
-                  "required": ["user"]
+                  "required": [
+                    "user"
+                  ]
                 }
               }
             }
@@ -4695,7 +5148,9 @@
                       "type": "string"
                     }
                   },
-                  "required": ["message"]
+                  "required": [
+                    "message"
+                  ]
                 }
               }
             },
@@ -4711,7 +5166,9 @@
                       "type": "string"
                     }
                   },
-                  "required": ["message"]
+                  "required": [
+                    "message"
+                  ]
                 }
               }
             },
@@ -4797,7 +5254,9 @@
     },
     "/auth/sign-in/email": {
       "post": {
-        "tags": ["Default"],
+        "tags": [
+          "Default"
+        ],
         "description": "Sign in with email and password",
         "operationId": "signInEmail",
         "security": [
@@ -4830,7 +5289,10 @@
                     "description": "If this is false, the session will not be remembered. Default is `true`."
                   }
                 },
-                "required": ["email", "password"]
+                "required": [
+                  "email",
+                  "password"
+                ]
               }
             }
           }
@@ -4846,7 +5308,9 @@
                   "properties": {
                     "redirect": {
                       "type": "boolean",
-                      "enum": [false]
+                      "enum": [
+                        false
+                      ]
                     },
                     "token": {
                       "type": "string",
@@ -4861,7 +5325,11 @@
                       "$ref": "#/components/schemas/AuthUser"
                     }
                   },
-                  "required": ["redirect", "token", "user"]
+                  "required": [
+                    "redirect",
+                    "token",
+                    "user"
+                  ]
                 }
               }
             }
@@ -4876,7 +5344,9 @@
                       "type": "string"
                     }
                   },
-                  "required": ["message"]
+                  "required": [
+                    "message"
+                  ]
                 }
               }
             },
@@ -4892,7 +5362,9 @@
                       "type": "string"
                     }
                   },
-                  "required": ["message"]
+                  "required": [
+                    "message"
+                  ]
                 }
               }
             },
@@ -4963,7 +5435,9 @@
     },
     "/auth/reset-password": {
       "post": {
-        "tags": ["Default"],
+        "tags": [
+          "Default"
+        ],
         "description": "Reset the password for a user",
         "operationId": "resetPassword",
         "security": [
@@ -4996,7 +5470,9 @@
                     "description": "The token to reset the password"
                   }
                 },
-                "required": ["newPassword"]
+                "required": [
+                  "newPassword"
+                ]
               }
             }
           }
@@ -5027,7 +5503,9 @@
                       "type": "string"
                     }
                   },
-                  "required": ["message"]
+                  "required": [
+                    "message"
+                  ]
                 }
               }
             },
@@ -5043,7 +5521,9 @@
                       "type": "string"
                     }
                   },
-                  "required": ["message"]
+                  "required": [
+                    "message"
+                  ]
                 }
               }
             },
@@ -5114,7 +5594,9 @@
     },
     "/auth/verify-password": {
       "post": {
-        "tags": ["Default"],
+        "tags": [
+          "Default"
+        ],
         "description": "Verify the current user's password",
         "operationId": "verifyPassword",
         "security": [
@@ -5135,7 +5617,9 @@
                     "description": "The password to verify"
                   }
                 },
-                "required": ["password"]
+                "required": [
+                  "password"
+                ]
               }
             }
           }
@@ -5166,7 +5650,9 @@
                       "type": "string"
                     }
                   },
-                  "required": ["message"]
+                  "required": [
+                    "message"
+                  ]
                 }
               }
             },
@@ -5182,7 +5668,9 @@
                       "type": "string"
                     }
                   },
-                  "required": ["message"]
+                  "required": [
+                    "message"
+                  ]
                 }
               }
             },
@@ -5253,7 +5741,9 @@
     },
     "/auth/verify-email": {
       "get": {
-        "tags": ["Default"],
+        "tags": [
+          "Default"
+        ],
         "description": "Verify the email of the user",
         "security": [
           {
@@ -5297,7 +5787,10 @@
                       "description": "Indicates if the email was verified successfully"
                     }
                   },
-                  "required": ["user", "status"]
+                  "required": [
+                    "user",
+                    "status"
+                  ]
                 }
               }
             }
@@ -5312,7 +5805,9 @@
                       "type": "string"
                     }
                   },
-                  "required": ["message"]
+                  "required": [
+                    "message"
+                  ]
                 }
               }
             },
@@ -5328,7 +5823,9 @@
                       "type": "string"
                     }
                   },
-                  "required": ["message"]
+                  "required": [
+                    "message"
+                  ]
                 }
               }
             },
@@ -5399,7 +5896,9 @@
     },
     "/auth/send-verification-email": {
       "post": {
-        "tags": ["Default"],
+        "tags": [
+          "Default"
+        ],
         "description": "Send a verification email to the user",
         "operationId": "sendVerificationEmail",
         "security": [
@@ -5426,7 +5925,9 @@
                     "nullable": true
                   }
                 },
-                "required": ["email"]
+                "required": [
+                  "email"
+                ]
               }
             }
           }
@@ -5476,7 +5977,9 @@
                       "type": "string"
                     }
                   },
-                  "required": ["message"]
+                  "required": [
+                    "message"
+                  ]
                 }
               }
             },
@@ -5547,7 +6050,9 @@
     },
     "/auth/change-email": {
       "post": {
-        "tags": ["Default"],
+        "tags": [
+          "Default"
+        ],
         "operationId": "changeEmail",
         "security": [
           {
@@ -5571,7 +6076,9 @@
                     "description": "The URL to redirect to after email verification"
                   }
                 },
-                "required": ["newEmail"]
+                "required": [
+                  "newEmail"
+                ]
               }
             }
           }
@@ -5594,12 +6101,17 @@
                     },
                     "message": {
                       "type": "string",
-                      "enum": ["Email updated", "Verification email sent"],
+                      "enum": [
+                        "Email updated",
+                        "Verification email sent"
+                      ],
                       "description": "Status message of the email change process",
                       "nullable": true
                     }
                   },
-                  "required": ["status"]
+                  "required": [
+                    "status"
+                  ]
                 }
               }
             }
@@ -5614,7 +6126,9 @@
                       "type": "string"
                     }
                   },
-                  "required": ["message"]
+                  "required": [
+                    "message"
+                  ]
                 }
               }
             },
@@ -5630,7 +6144,9 @@
                       "type": "string"
                     }
                   },
-                  "required": ["message"]
+                  "required": [
+                    "message"
+                  ]
                 }
               }
             },
@@ -5701,7 +6217,9 @@
     },
     "/auth/change-password": {
       "post": {
-        "tags": ["Default"],
+        "tags": [
+          "Default"
+        ],
         "description": "Change the password of the user",
         "operationId": "changePassword",
         "security": [
@@ -5730,7 +6248,10 @@
                     "description": "Must be a boolean value"
                   }
                 },
-                "required": ["newPassword", "currentPassword"]
+                "required": [
+                  "newPassword",
+                  "currentPassword"
+                ]
               }
             }
           }
@@ -5795,7 +6316,9 @@
                       ]
                     }
                   },
-                  "required": ["user"]
+                  "required": [
+                    "user"
+                  ]
                 }
               }
             }
@@ -5810,7 +6333,9 @@
                       "type": "string"
                     }
                   },
-                  "required": ["message"]
+                  "required": [
+                    "message"
+                  ]
                 }
               }
             },
@@ -5826,7 +6351,9 @@
                       "type": "string"
                     }
                   },
-                  "required": ["message"]
+                  "required": [
+                    "message"
+                  ]
                 }
               }
             },
@@ -5897,7 +6424,9 @@
     },
     "/auth/update-session": {
       "post": {
-        "tags": ["Default"],
+        "tags": [
+          "Default"
+        ],
         "description": "Update the current session",
         "operationId": "updateSession",
         "security": [
@@ -5948,7 +6477,9 @@
                       "type": "string"
                     }
                   },
-                  "required": ["message"]
+                  "required": [
+                    "message"
+                  ]
                 }
               }
             },
@@ -5964,7 +6495,9 @@
                       "type": "string"
                     }
                   },
-                  "required": ["message"]
+                  "required": [
+                    "message"
+                  ]
                 }
               }
             },
@@ -6035,7 +6568,9 @@
     },
     "/auth/update-user": {
       "post": {
-        "tags": ["Default"],
+        "tags": [
+          "Default"
+        ],
         "description": "Update the current user",
         "operationId": "updateUser",
         "security": [
@@ -6091,7 +6626,9 @@
                       "type": "string"
                     }
                   },
-                  "required": ["message"]
+                  "required": [
+                    "message"
+                  ]
                 }
               }
             },
@@ -6107,7 +6644,9 @@
                       "type": "string"
                     }
                   },
-                  "required": ["message"]
+                  "required": [
+                    "message"
+                  ]
                 }
               }
             },
@@ -6178,7 +6717,9 @@
     },
     "/auth/delete-user": {
       "post": {
-        "tags": ["Default"],
+        "tags": [
+          "Default"
+        ],
         "description": "Delete the user",
         "operationId": "deleteUser",
         "security": [
@@ -6224,11 +6765,17 @@
                     },
                     "message": {
                       "type": "string",
-                      "enum": ["User deleted", "Verification email sent"],
+                      "enum": [
+                        "User deleted",
+                        "Verification email sent"
+                      ],
                       "description": "Status message of the deletion process"
                     }
                   },
-                  "required": ["success", "message"]
+                  "required": [
+                    "success",
+                    "message"
+                  ]
                 }
               }
             }
@@ -6243,7 +6790,9 @@
                       "type": "string"
                     }
                   },
-                  "required": ["message"]
+                  "required": [
+                    "message"
+                  ]
                 }
               }
             },
@@ -6259,7 +6808,9 @@
                       "type": "string"
                     }
                   },
-                  "required": ["message"]
+                  "required": [
+                    "message"
+                  ]
                 }
               }
             },
@@ -6330,7 +6881,9 @@
     },
     "/auth/request-password-reset": {
       "post": {
-        "tags": ["Default"],
+        "tags": [
+          "Default"
+        ],
         "description": "Send a password reset email to the user",
         "operationId": "requestPasswordReset",
         "security": [
@@ -6355,7 +6908,9 @@
                     "description": "The URL to redirect the user to reset their password. If the token isn't valid or expired, it'll be redirected with a query parameter `?error=INVALID_TOKEN`. If the token is valid, it'll be redirected with a query parameter `?token=VALID_TOKEN"
                   }
                 },
-                "required": ["email"]
+                "required": [
+                  "email"
+                ]
               }
             }
           }
@@ -6389,7 +6944,9 @@
                       "type": "string"
                     }
                   },
-                  "required": ["message"]
+                  "required": [
+                    "message"
+                  ]
                 }
               }
             },
@@ -6405,7 +6962,9 @@
                       "type": "string"
                     }
                   },
-                  "required": ["message"]
+                  "required": [
+                    "message"
+                  ]
                 }
               }
             },
@@ -6476,7 +7035,9 @@
     },
     "/auth/reset-password/{token}": {
       "get": {
-        "tags": ["Default"],
+        "tags": [
+          "Default"
+        ],
         "description": "Redirects the user to the callback URL with the token",
         "operationId": "resetPasswordCallback",
         "security": [
@@ -6530,7 +7091,9 @@
                       "type": "string"
                     }
                   },
-                  "required": ["message"]
+                  "required": [
+                    "message"
+                  ]
                 }
               }
             },
@@ -6546,7 +7109,9 @@
                       "type": "string"
                     }
                   },
-                  "required": ["message"]
+                  "required": [
+                    "message"
+                  ]
                 }
               }
             },
@@ -6617,7 +7182,9 @@
     },
     "/auth/list-sessions": {
       "get": {
-        "tags": ["Default"],
+        "tags": [
+          "Default"
+        ],
         "description": "List all active sessions for the user",
         "operationId": "listUserSessions",
         "security": [
@@ -6650,7 +7217,9 @@
                       "type": "string"
                     }
                   },
-                  "required": ["message"]
+                  "required": [
+                    "message"
+                  ]
                 }
               }
             },
@@ -6666,7 +7235,9 @@
                       "type": "string"
                     }
                   },
-                  "required": ["message"]
+                  "required": [
+                    "message"
+                  ]
                 }
               }
             },
@@ -6737,7 +7308,9 @@
     },
     "/auth/revoke-session": {
       "post": {
-        "tags": ["Default"],
+        "tags": [
+          "Default"
+        ],
         "description": "Revoke a single session",
         "security": [
           {
@@ -6756,7 +7329,9 @@
                     "description": "The token to revoke"
                   }
                 },
-                "required": ["token"]
+                "required": [
+                  "token"
+                ]
               }
             }
           }
@@ -6774,7 +7349,9 @@
                       "description": "Indicates if the session was revoked successfully"
                     }
                   },
-                  "required": ["status"]
+                  "required": [
+                    "status"
+                  ]
                 }
               }
             }
@@ -6789,7 +7366,9 @@
                       "type": "string"
                     }
                   },
-                  "required": ["message"]
+                  "required": [
+                    "message"
+                  ]
                 }
               }
             },
@@ -6805,7 +7384,9 @@
                       "type": "string"
                     }
                   },
-                  "required": ["message"]
+                  "required": [
+                    "message"
+                  ]
                 }
               }
             },
@@ -6876,7 +7457,9 @@
     },
     "/auth/revoke-sessions": {
       "post": {
-        "tags": ["Default"],
+        "tags": [
+          "Default"
+        ],
         "description": "Revoke all sessions for the user",
         "security": [
           {
@@ -6907,7 +7490,9 @@
                       "description": "Indicates if all sessions were revoked successfully"
                     }
                   },
-                  "required": ["status"]
+                  "required": [
+                    "status"
+                  ]
                 }
               }
             }
@@ -6922,7 +7507,9 @@
                       "type": "string"
                     }
                   },
-                  "required": ["message"]
+                  "required": [
+                    "message"
+                  ]
                 }
               }
             },
@@ -6938,7 +7525,9 @@
                       "type": "string"
                     }
                   },
-                  "required": ["message"]
+                  "required": [
+                    "message"
+                  ]
                 }
               }
             },
@@ -7009,7 +7598,9 @@
     },
     "/auth/revoke-other-sessions": {
       "post": {
-        "tags": ["Default"],
+        "tags": [
+          "Default"
+        ],
         "description": "Revoke all other sessions for the user except the current one",
         "security": [
           {
@@ -7040,7 +7631,9 @@
                       "description": "Indicates if all other sessions were revoked successfully"
                     }
                   },
-                  "required": ["status"]
+                  "required": [
+                    "status"
+                  ]
                 }
               }
             }
@@ -7055,7 +7648,9 @@
                       "type": "string"
                     }
                   },
-                  "required": ["message"]
+                  "required": [
+                    "message"
+                  ]
                 }
               }
             },
@@ -7071,7 +7666,9 @@
                       "type": "string"
                     }
                   },
-                  "required": ["message"]
+                  "required": [
+                    "message"
+                  ]
                 }
               }
             },
@@ -7142,7 +7739,9 @@
     },
     "/auth/link-social": {
       "post": {
-        "tags": ["Default"],
+        "tags": [
+          "Default"
+        ],
         "description": "Link a social account to the user",
         "operationId": "linkSocialAccount",
         "security": [
@@ -7226,7 +7825,9 @@
                         "type": "string"
                       }
                     },
-                    "required": ["token"]
+                    "required": [
+                      "token"
+                    ]
                   },
                   "requestSignUp": {
                     "type": "boolean"
@@ -7268,7 +7869,9 @@
                     "additionalProperties": {}
                   }
                 },
-                "required": ["provider"]
+                "required": [
+                  "provider"
+                ]
               }
             }
           }
@@ -7293,7 +7896,9 @@
                       "type": "boolean"
                     }
                   },
-                  "required": ["redirect"]
+                  "required": [
+                    "redirect"
+                  ]
                 }
               }
             }
@@ -7308,7 +7913,9 @@
                       "type": "string"
                     }
                   },
-                  "required": ["message"]
+                  "required": [
+                    "message"
+                  ]
                 }
               }
             },
@@ -7324,7 +7931,9 @@
                       "type": "string"
                     }
                   },
-                  "required": ["message"]
+                  "required": [
+                    "message"
+                  ]
                 }
               }
             },
@@ -7395,7 +8004,9 @@
     },
     "/auth/list-accounts": {
       "get": {
-        "tags": ["Default"],
+        "tags": [
+          "Default"
+        ],
         "description": "List all accounts linked to the user",
         "operationId": "listUserAccounts",
         "security": [
@@ -7465,7 +8076,9 @@
                       "type": "string"
                     }
                   },
-                  "required": ["message"]
+                  "required": [
+                    "message"
+                  ]
                 }
               }
             },
@@ -7481,7 +8094,9 @@
                       "type": "string"
                     }
                   },
-                  "required": ["message"]
+                  "required": [
+                    "message"
+                  ]
                 }
               }
             },
@@ -7552,7 +8167,9 @@
     },
     "/auth/delete-user/callback": {
       "get": {
-        "tags": ["Default"],
+        "tags": [
+          "Default"
+        ],
         "description": "Callback to complete user deletion with verification token",
         "security": [
           {
@@ -7591,11 +8208,16 @@
                     },
                     "message": {
                       "type": "string",
-                      "enum": ["User deleted"],
+                      "enum": [
+                        "User deleted"
+                      ],
                       "description": "Confirmation message"
                     }
                   },
-                  "required": ["success", "message"]
+                  "required": [
+                    "success",
+                    "message"
+                  ]
                 }
               }
             }
@@ -7610,7 +8232,9 @@
                       "type": "string"
                     }
                   },
-                  "required": ["message"]
+                  "required": [
+                    "message"
+                  ]
                 }
               }
             },
@@ -7626,7 +8250,9 @@
                       "type": "string"
                     }
                   },
-                  "required": ["message"]
+                  "required": [
+                    "message"
+                  ]
                 }
               }
             },
@@ -7697,7 +8323,9 @@
     },
     "/auth/unlink-account": {
       "post": {
-        "tags": ["Default"],
+        "tags": [
+          "Default"
+        ],
         "description": "Unlink an account",
         "security": [
           {
@@ -7717,7 +8345,9 @@
                     "description": "The Better Auth account ID to unlink"
                   }
                 },
-                "required": ["accountId"]
+                "required": [
+                  "accountId"
+                ]
               }
             }
           }
@@ -7748,7 +8378,9 @@
                       "type": "string"
                     }
                   },
-                  "required": ["message"]
+                  "required": [
+                    "message"
+                  ]
                 }
               }
             },
@@ -7764,7 +8396,9 @@
                       "type": "string"
                     }
                   },
-                  "required": ["message"]
+                  "required": [
+                    "message"
+                  ]
                 }
               }
             },
@@ -7835,7 +8469,9 @@
     },
     "/auth/refresh-token": {
       "post": {
-        "tags": ["Default"],
+        "tags": [
+          "Default"
+        ],
         "description": "Refresh the access token using a refresh token",
         "security": [
           {
@@ -7861,13 +8497,17 @@
                         "description": "The user ID associated with the account"
                       }
                     },
-                    "required": ["accountId"]
+                    "required": [
+                      "accountId"
+                    ]
                   },
                   {
                     "type": "object",
                     "properties": {
                       "useAccountCookie": {
-                        "enum": [true],
+                        "enum": [
+                          true
+                        ],
                         "description": "Select the current OAuth account from its signed cookie"
                       },
                       "userId": {
@@ -7875,7 +8515,9 @@
                         "description": "The user ID associated with the account"
                       }
                     },
-                    "required": ["useAccountCookie"]
+                    "required": [
+                      "useAccountCookie"
+                    ]
                   }
                 ]
               }
@@ -7928,7 +8570,9 @@
                       "type": "string"
                     }
                   },
-                  "required": ["message"]
+                  "required": [
+                    "message"
+                  ]
                 }
               }
             },
@@ -7999,7 +8643,9 @@
     },
     "/auth/get-access-token": {
       "post": {
-        "tags": ["Default"],
+        "tags": [
+          "Default"
+        ],
         "description": "Get a valid access token, doing a refresh if needed",
         "security": [
           {
@@ -8025,13 +8671,17 @@
                         "description": "The user ID associated with the account"
                       }
                     },
-                    "required": ["accountId"]
+                    "required": [
+                      "accountId"
+                    ]
                   },
                   {
                     "type": "object",
                     "properties": {
                       "useAccountCookie": {
-                        "enum": [true],
+                        "enum": [
+                          true
+                        ],
                         "description": "Select the current OAuth account from its signed cookie"
                       },
                       "userId": {
@@ -8039,7 +8689,9 @@
                         "description": "The user ID associated with the account"
                       }
                     },
-                    "required": ["useAccountCookie"]
+                    "required": [
+                      "useAccountCookie"
+                    ]
                   }
                 ]
               }
@@ -8085,7 +8737,9 @@
                       "type": "string"
                     }
                   },
-                  "required": ["message"]
+                  "required": [
+                    "message"
+                  ]
                 }
               }
             },
@@ -8156,7 +8810,9 @@
     },
     "/auth/account-info": {
       "get": {
-        "tags": ["Default"],
+        "tags": [
+          "Default"
+        ],
         "description": "Get the account info provided by the provider",
         "security": [
           {
@@ -8189,7 +8845,9 @@
                           "type": "boolean"
                         }
                       },
-                      "required": ["emailVerified"]
+                      "required": [
+                        "emailVerified"
+                      ]
                     },
                     "account": {
                       "type": "object",
@@ -8204,7 +8862,11 @@
                           "type": "string"
                         }
                       },
-                      "required": ["id", "providerId", "accountId"],
+                      "required": [
+                        "id",
+                        "providerId",
+                        "accountId"
+                      ],
                       "additionalProperties": false
                     },
                     "data": {
@@ -8213,7 +8875,11 @@
                       "additionalProperties": true
                     }
                   },
-                  "required": ["user", "data", "account"],
+                  "required": [
+                    "user",
+                    "data",
+                    "account"
+                  ],
                   "additionalProperties": false
                 }
               }
@@ -8229,7 +8895,9 @@
                       "type": "string"
                     }
                   },
-                  "required": ["message"]
+                  "required": [
+                    "message"
+                  ]
                 }
               }
             },
@@ -8245,7 +8913,9 @@
                       "type": "string"
                     }
                   },
-                  "required": ["message"]
+                  "required": [
+                    "message"
+                  ]
                 }
               }
             },
@@ -8316,7 +8986,9 @@
     },
     "/auth/ok": {
       "get": {
-        "tags": ["Default"],
+        "tags": [
+          "Default"
+        ],
         "description": "Check if the API is working",
         "security": [
           {
@@ -8337,7 +9009,9 @@
                       "description": "Indicates if the API is working"
                     }
                   },
-                  "required": ["ok"]
+                  "required": [
+                    "ok"
+                  ]
                 }
               }
             }
@@ -8352,7 +9026,9 @@
                       "type": "string"
                     }
                   },
-                  "required": ["message"]
+                  "required": [
+                    "message"
+                  ]
                 }
               }
             },
@@ -8368,7 +9044,9 @@
                       "type": "string"
                     }
                   },
-                  "required": ["message"]
+                  "required": [
+                    "message"
+                  ]
                 }
               }
             },
@@ -8439,7 +9117,9 @@
     },
     "/auth/error": {
       "get": {
-        "tags": ["Default"],
+        "tags": [
+          "Default"
+        ],
         "description": "Displays an error page",
         "security": [
           {
@@ -8469,7 +9149,9 @@
                       "type": "string"
                     }
                   },
-                  "required": ["message"]
+                  "required": [
+                    "message"
+                  ]
                 }
               }
             },
@@ -8485,7 +9167,9 @@
                       "type": "string"
                     }
                   },
-                  "required": ["message"]
+                  "required": [
+                    "message"
+                  ]
                 }
               }
             },
@@ -8556,7 +9240,9 @@
     },
     "/auth/admin/set-role": {
       "post": {
-        "tags": ["Admin"],
+        "tags": [
+          "Admin"
+        ],
         "description": "Set the role of a user",
         "operationId": "setUserRole",
         "security": [
@@ -8593,7 +9279,10 @@
                     "description": "The role to set, this can be a string or an array of strings. Eg: `admin` or `[admin, user]`"
                   }
                 },
-                "required": ["userId", "role"]
+                "required": [
+                  "userId",
+                  "role"
+                ]
               }
             }
           }
@@ -8624,7 +9313,9 @@
                       "type": "string"
                     }
                   },
-                  "required": ["message"]
+                  "required": [
+                    "message"
+                  ]
                 }
               }
             },
@@ -8640,7 +9331,9 @@
                       "type": "string"
                     }
                   },
-                  "required": ["message"]
+                  "required": [
+                    "message"
+                  ]
                 }
               }
             },
@@ -8711,7 +9404,9 @@
     },
     "/auth/admin/get-user": {
       "get": {
-        "tags": ["Admin"],
+        "tags": [
+          "Admin"
+        ],
         "description": "Get an existing user",
         "operationId": "getUser",
         "security": [
@@ -8755,7 +9450,9 @@
                       "type": "string"
                     }
                   },
-                  "required": ["message"]
+                  "required": [
+                    "message"
+                  ]
                 }
               }
             },
@@ -8771,7 +9468,9 @@
                       "type": "string"
                     }
                   },
-                  "required": ["message"]
+                  "required": [
+                    "message"
+                  ]
                 }
               }
             },
@@ -8842,7 +9541,9 @@
     },
     "/auth/admin/create-user": {
       "post": {
-        "tags": ["Admin"],
+        "tags": [
+          "Admin"
+        ],
         "description": "Create a new user",
         "operationId": "createUser",
         "security": [
@@ -8892,7 +9593,10 @@
                     "additionalProperties": {}
                   }
                 },
-                "required": ["email", "name"]
+                "required": [
+                  "email",
+                  "name"
+                ]
               }
             }
           }
@@ -8923,7 +9627,9 @@
                       "type": "string"
                     }
                   },
-                  "required": ["message"]
+                  "required": [
+                    "message"
+                  ]
                 }
               }
             },
@@ -8939,7 +9645,9 @@
                       "type": "string"
                     }
                   },
-                  "required": ["message"]
+                  "required": [
+                    "message"
+                  ]
                 }
               }
             },
@@ -9010,7 +9718,9 @@
     },
     "/auth/admin/update-user": {
       "post": {
-        "tags": ["Admin"],
+        "tags": [
+          "Admin"
+        ],
         "description": "Update a user's details",
         "operationId": "adminUpdateUser",
         "security": [
@@ -9037,7 +9747,10 @@
                     "description": "The user data to update"
                   }
                 },
-                "required": ["userId", "data"]
+                "required": [
+                  "userId",
+                  "data"
+                ]
               }
             }
           }
@@ -9068,7 +9781,9 @@
                       "type": "string"
                     }
                   },
-                  "required": ["message"]
+                  "required": [
+                    "message"
+                  ]
                 }
               }
             },
@@ -9084,7 +9799,9 @@
                       "type": "string"
                     }
                   },
-                  "required": ["message"]
+                  "required": [
+                    "message"
+                  ]
                 }
               }
             },
@@ -9155,7 +9872,9 @@
     },
     "/auth/admin/list-users": {
       "get": {
-        "tags": ["Admin"],
+        "tags": [
+          "Admin"
+        ],
         "description": "List users",
         "operationId": "listUsers",
         "security": [
@@ -9176,7 +9895,10 @@
             "in": "query",
             "schema": {
               "type": "string",
-              "enum": ["email", "name"],
+              "enum": [
+                "email",
+                "name"
+              ],
               "description": "The field to search in, defaults to email. Can be `email` or `name`. Eg: \"name\""
             }
           },
@@ -9185,7 +9907,11 @@
             "in": "query",
             "schema": {
               "type": "string",
-              "enum": ["contains", "starts_with", "ends_with"],
+              "enum": [
+                "contains",
+                "starts_with",
+                "ends_with"
+              ],
               "description": "The operator to use for the search. Can be `contains`, `starts_with` or `ends_with`. Eg: \"contains\""
             }
           },
@@ -9232,7 +9958,10 @@
             "in": "query",
             "schema": {
               "type": "string",
-              "enum": ["asc", "desc"],
+              "enum": [
+                "asc",
+                "desc"
+              ],
               "description": "The direction to sort by"
             }
           },
@@ -9332,7 +10061,10 @@
                       "type": "number"
                     }
                   },
-                  "required": ["users", "total"]
+                  "required": [
+                    "users",
+                    "total"
+                  ]
                 }
               }
             }
@@ -9347,7 +10079,9 @@
                       "type": "string"
                     }
                   },
-                  "required": ["message"]
+                  "required": [
+                    "message"
+                  ]
                 }
               }
             },
@@ -9363,7 +10097,9 @@
                       "type": "string"
                     }
                   },
-                  "required": ["message"]
+                  "required": [
+                    "message"
+                  ]
                 }
               }
             },
@@ -9434,7 +10170,9 @@
     },
     "/auth/admin/list-user-sessions": {
       "post": {
-        "tags": ["Admin"],
+        "tags": [
+          "Admin"
+        ],
         "description": "List user sessions",
         "operationId": "adminListUserSessions",
         "security": [
@@ -9455,7 +10193,9 @@
                     "description": "The user id"
                   }
                 },
-                "required": ["userId"]
+                "required": [
+                  "userId"
+                ]
               }
             }
           }
@@ -9489,7 +10229,9 @@
                       "type": "string"
                     }
                   },
-                  "required": ["message"]
+                  "required": [
+                    "message"
+                  ]
                 }
               }
             },
@@ -9505,7 +10247,9 @@
                       "type": "string"
                     }
                   },
-                  "required": ["message"]
+                  "required": [
+                    "message"
+                  ]
                 }
               }
             },
@@ -9576,7 +10320,9 @@
     },
     "/auth/admin/unban-user": {
       "post": {
-        "tags": ["Admin"],
+        "tags": [
+          "Admin"
+        ],
         "description": "Unban a user",
         "operationId": "unbanUser",
         "security": [
@@ -9597,7 +10343,9 @@
                     "description": "The user id"
                   }
                 },
-                "required": ["userId"]
+                "required": [
+                  "userId"
+                ]
               }
             }
           }
@@ -9628,7 +10376,9 @@
                       "type": "string"
                     }
                   },
-                  "required": ["message"]
+                  "required": [
+                    "message"
+                  ]
                 }
               }
             },
@@ -9644,7 +10394,9 @@
                       "type": "string"
                     }
                   },
-                  "required": ["message"]
+                  "required": [
+                    "message"
+                  ]
                 }
               }
             },
@@ -9715,7 +10467,9 @@
     },
     "/auth/admin/ban-user": {
       "post": {
-        "tags": ["Admin"],
+        "tags": [
+          "Admin"
+        ],
         "description": "Ban a user",
         "operationId": "banUser",
         "security": [
@@ -9744,7 +10498,9 @@
                     "description": "The number of seconds until the ban expires"
                   }
                 },
-                "required": ["userId"]
+                "required": [
+                  "userId"
+                ]
               }
             }
           }
@@ -9775,7 +10531,9 @@
                       "type": "string"
                     }
                   },
-                  "required": ["message"]
+                  "required": [
+                    "message"
+                  ]
                 }
               }
             },
@@ -9791,7 +10549,9 @@
                       "type": "string"
                     }
                   },
-                  "required": ["message"]
+                  "required": [
+                    "message"
+                  ]
                 }
               }
             },
@@ -9862,7 +10622,9 @@
     },
     "/auth/admin/impersonate-user": {
       "post": {
-        "tags": ["Admin"],
+        "tags": [
+          "Admin"
+        ],
         "description": "Impersonate a user",
         "operationId": "impersonateUser",
         "security": [
@@ -9883,7 +10645,9 @@
                     "description": "The user id"
                   }
                 },
-                "required": ["userId"]
+                "required": [
+                  "userId"
+                ]
               }
             }
           }
@@ -9917,7 +10681,9 @@
                       "type": "string"
                     }
                   },
-                  "required": ["message"]
+                  "required": [
+                    "message"
+                  ]
                 }
               }
             },
@@ -9933,7 +10699,9 @@
                       "type": "string"
                     }
                   },
-                  "required": ["message"]
+                  "required": [
+                    "message"
+                  ]
                 }
               }
             },
@@ -10004,7 +10772,9 @@
     },
     "/auth/admin/stop-impersonating": {
       "post": {
-        "tags": ["Admin"],
+        "tags": [
+          "Admin"
+        ],
         "security": [
           {
             "AuthBearerAuth": []
@@ -10022,7 +10792,9 @@
                       "type": "string"
                     }
                   },
-                  "required": ["message"]
+                  "required": [
+                    "message"
+                  ]
                 }
               }
             },
@@ -10038,7 +10810,9 @@
                       "type": "string"
                     }
                   },
-                  "required": ["message"]
+                  "required": [
+                    "message"
+                  ]
                 }
               }
             },
@@ -10109,7 +10883,9 @@
     },
     "/auth/admin/revoke-user-session": {
       "post": {
-        "tags": ["Admin"],
+        "tags": [
+          "Admin"
+        ],
         "description": "Revoke a user session",
         "operationId": "revokeUserSession",
         "security": [
@@ -10130,7 +10906,9 @@
                     "description": "The session token"
                   }
                 },
-                "required": ["sessionToken"]
+                "required": [
+                  "sessionToken"
+                ]
               }
             }
           }
@@ -10161,7 +10939,9 @@
                       "type": "string"
                     }
                   },
-                  "required": ["message"]
+                  "required": [
+                    "message"
+                  ]
                 }
               }
             },
@@ -10177,7 +10957,9 @@
                       "type": "string"
                     }
                   },
-                  "required": ["message"]
+                  "required": [
+                    "message"
+                  ]
                 }
               }
             },
@@ -10248,7 +11030,9 @@
     },
     "/auth/admin/revoke-user-sessions": {
       "post": {
-        "tags": ["Admin"],
+        "tags": [
+          "Admin"
+        ],
         "description": "Revoke all user sessions",
         "operationId": "revokeUserSessions",
         "security": [
@@ -10269,7 +11053,9 @@
                     "description": "The user id"
                   }
                 },
-                "required": ["userId"]
+                "required": [
+                  "userId"
+                ]
               }
             }
           }
@@ -10300,7 +11086,9 @@
                       "type": "string"
                     }
                   },
-                  "required": ["message"]
+                  "required": [
+                    "message"
+                  ]
                 }
               }
             },
@@ -10316,7 +11104,9 @@
                       "type": "string"
                     }
                   },
-                  "required": ["message"]
+                  "required": [
+                    "message"
+                  ]
                 }
               }
             },
@@ -10387,7 +11177,9 @@
     },
     "/auth/admin/remove-user": {
       "post": {
-        "tags": ["Admin"],
+        "tags": [
+          "Admin"
+        ],
         "description": "Delete a user and all their sessions and accounts. Cannot be undone.",
         "operationId": "removeUser",
         "security": [
@@ -10408,7 +11200,9 @@
                     "description": "The user id"
                   }
                 },
-                "required": ["userId"]
+                "required": [
+                  "userId"
+                ]
               }
             }
           }
@@ -10439,7 +11233,9 @@
                       "type": "string"
                     }
                   },
-                  "required": ["message"]
+                  "required": [
+                    "message"
+                  ]
                 }
               }
             },
@@ -10455,7 +11251,9 @@
                       "type": "string"
                     }
                   },
-                  "required": ["message"]
+                  "required": [
+                    "message"
+                  ]
                 }
               }
             },
@@ -10526,7 +11324,9 @@
     },
     "/auth/admin/set-user-password": {
       "post": {
-        "tags": ["Admin"],
+        "tags": [
+          "Admin"
+        ],
         "description": "Set a user's password",
         "operationId": "setUserPassword",
         "security": [
@@ -10553,7 +11353,10 @@
                     "description": "The user id"
                   }
                 },
-                "required": ["newPassword", "userId"]
+                "required": [
+                  "newPassword",
+                  "userId"
+                ]
               }
             }
           }
@@ -10584,7 +11387,9 @@
                       "type": "string"
                     }
                   },
-                  "required": ["message"]
+                  "required": [
+                    "message"
+                  ]
                 }
               }
             },
@@ -10600,7 +11405,9 @@
                       "type": "string"
                     }
                   },
-                  "required": ["message"]
+                  "required": [
+                    "message"
+                  ]
                 }
               }
             },
@@ -10671,7 +11478,9 @@
     },
     "/auth/admin/has-permission": {
       "post": {
-        "tags": ["Admin"],
+        "tags": [
+          "Admin"
+        ],
         "description": "Check if the user has permission",
         "security": [
           {
@@ -10690,7 +11499,9 @@
                     "description": "The permission to check"
                   }
                 },
-                "required": ["permissions"]
+                "required": [
+                  "permissions"
+                ]
               }
             }
           }
@@ -10710,7 +11521,9 @@
                       "type": "boolean"
                     }
                   },
-                  "required": ["success"]
+                  "required": [
+                    "success"
+                  ]
                 }
               }
             }
@@ -10725,7 +11538,9 @@
                       "type": "string"
                     }
                   },
-                  "required": ["message"]
+                  "required": [
+                    "message"
+                  ]
                 }
               }
             },
@@ -10741,7 +11556,9 @@
                       "type": "string"
                     }
                   },
-                  "required": ["message"]
+                  "required": [
+                    "message"
+                  ]
                 }
               }
             },
@@ -10812,7 +11629,9 @@
     },
     "/auth/passkey/generate-register-options": {
       "get": {
-        "tags": ["Passkey"],
+        "tags": [
+          "Passkey"
+        ],
         "description": "Generate registration options for a new passkey",
         "operationId": "generatePasskeyRegistrationOptions",
         "security": [
@@ -10828,7 +11647,10 @@
             "description": "Type of authenticator to use for registration.\n                          \"platform\" for device-specific authenticators,\n                          \"cross-platform\" for authenticators that can be used across devices.",
             "schema": {
               "type": "string",
-              "enum": ["platform", "cross-platform"]
+              "enum": [
+                "platform",
+                "cross-platform"
+              ]
             }
           },
           {
@@ -10958,7 +11780,9 @@
                       "type": "string"
                     }
                   },
-                  "required": ["message"]
+                  "required": [
+                    "message"
+                  ]
                 }
               }
             },
@@ -10974,7 +11798,9 @@
                       "type": "string"
                     }
                   },
-                  "required": ["message"]
+                  "required": [
+                    "message"
+                  ]
                 }
               }
             },
@@ -11045,7 +11871,9 @@
     },
     "/auth/passkey/generate-authenticate-options": {
       "get": {
-        "tags": ["Passkey"],
+        "tags": [
+          "Passkey"
+        ],
         "description": "Generate authentication options for a passkey",
         "operationId": "passkeyGenerateAuthenticateOptions",
         "security": [
@@ -11148,7 +11976,9 @@
                       "type": "string"
                     }
                   },
-                  "required": ["message"]
+                  "required": [
+                    "message"
+                  ]
                 }
               }
             },
@@ -11164,7 +11994,9 @@
                       "type": "string"
                     }
                   },
-                  "required": ["message"]
+                  "required": [
+                    "message"
+                  ]
                 }
               }
             },
@@ -11235,7 +12067,9 @@
     },
     "/auth/passkey/verify-registration": {
       "post": {
-        "tags": ["Passkey"],
+        "tags": [
+          "Passkey"
+        ],
         "description": "Verify registration of a new passkey",
         "operationId": "passkeyVerifyRegistration",
         "security": [
@@ -11261,7 +12095,9 @@
                     "description": "Create a session after registering the passkey"
                   }
                 },
-                "required": ["response"]
+                "required": [
+                  "response"
+                ]
               }
             }
           }
@@ -11306,7 +12142,9 @@
                       "type": "string"
                     }
                   },
-                  "required": ["message"]
+                  "required": [
+                    "message"
+                  ]
                 }
               }
             },
@@ -11377,7 +12215,9 @@
     },
     "/auth/passkey/verify-authentication": {
       "post": {
-        "tags": ["Passkey"],
+        "tags": [
+          "Passkey"
+        ],
         "description": "Verify authentication of a passkey",
         "operationId": "passkeyVerifyAuthentication",
         "security": [
@@ -11399,7 +12239,9 @@
                     "additionalProperties": {}
                   }
                 },
-                "required": ["response"]
+                "required": [
+                  "response"
+                ]
               }
             }
           }
@@ -11433,7 +12275,9 @@
                       "type": "string"
                     }
                   },
-                  "required": ["message"]
+                  "required": [
+                    "message"
+                  ]
                 }
               }
             },
@@ -11449,7 +12293,9 @@
                       "type": "string"
                     }
                   },
-                  "required": ["message"]
+                  "required": [
+                    "message"
+                  ]
                 }
               }
             },
@@ -11520,7 +12366,9 @@
     },
     "/auth/passkey/list-user-passkeys": {
       "get": {
-        "tags": ["Passkey"],
+        "tags": [
+          "Passkey"
+        ],
         "description": "List all passkeys for the authenticated user",
         "security": [
           {
@@ -11560,7 +12408,9 @@
                       "type": "string"
                     }
                   },
-                  "required": ["message"]
+                  "required": [
+                    "message"
+                  ]
                 }
               }
             },
@@ -11576,7 +12426,9 @@
                       "type": "string"
                     }
                   },
-                  "required": ["message"]
+                  "required": [
+                    "message"
+                  ]
                 }
               }
             },
@@ -11647,7 +12499,9 @@
     },
     "/auth/passkey/delete-passkey": {
       "post": {
-        "tags": ["Passkey"],
+        "tags": [
+          "Passkey"
+        ],
         "description": "Delete a specific passkey",
         "security": [
           {
@@ -11667,7 +12521,9 @@
                     "description": "The ID of the passkey to delete. Eg: \"some-passkey-id\""
                   }
                 },
-                "required": ["id"]
+                "required": [
+                  "id"
+                ]
               }
             }
           }
@@ -11685,7 +12541,9 @@
                       "description": "Indicates whether the deletion was successful"
                     }
                   },
-                  "required": ["status"]
+                  "required": [
+                    "status"
+                  ]
                 }
               }
             }
@@ -11700,7 +12558,9 @@
                       "type": "string"
                     }
                   },
-                  "required": ["message"]
+                  "required": [
+                    "message"
+                  ]
                 }
               }
             },
@@ -11716,7 +12576,9 @@
                       "type": "string"
                     }
                   },
-                  "required": ["message"]
+                  "required": [
+                    "message"
+                  ]
                 }
               }
             },
@@ -11787,7 +12649,9 @@
     },
     "/auth/passkey/update-passkey": {
       "post": {
-        "tags": ["Passkey"],
+        "tags": [
+          "Passkey"
+        ],
         "description": "Update a specific passkey's name",
         "security": [
           {
@@ -11812,7 +12676,10 @@
                     "description": "The new name which the passkey will be updated to. Eg: \"my-new-passkey-name\""
                   }
                 },
-                "required": ["id", "name"]
+                "required": [
+                  "id",
+                  "name"
+                ]
               }
             }
           }
@@ -11829,7 +12696,9 @@
                       "$ref": "#/components/schemas/AuthPasskey"
                     }
                   },
-                  "required": ["passkey"]
+                  "required": [
+                    "passkey"
+                  ]
                 }
               }
             }
@@ -11844,7 +12713,9 @@
                       "type": "string"
                     }
                   },
-                  "required": ["message"]
+                  "required": [
+                    "message"
+                  ]
                 }
               }
             },
@@ -11860,7 +12731,9 @@
                       "type": "string"
                     }
                   },
-                  "required": ["message"]
+                  "required": [
+                    "message"
+                  ]
                 }
               }
             },
@@ -11931,7 +12804,9 @@
     },
     "/auth/two-factor/get-totp-uri": {
       "post": {
-        "tags": ["Two-factor"],
+        "tags": [
+          "Two-factor"
+        ],
         "description": "Use this endpoint to get the TOTP URI",
         "security": [
           {
@@ -11951,7 +12826,9 @@
                     "description": "User password"
                   }
                 },
-                "required": ["password"]
+                "required": [
+                  "password"
+                ]
               }
             }
           }
@@ -11982,7 +12859,9 @@
                       "type": "string"
                     }
                   },
-                  "required": ["message"]
+                  "required": [
+                    "message"
+                  ]
                 }
               }
             },
@@ -11998,7 +12877,9 @@
                       "type": "string"
                     }
                   },
-                  "required": ["message"]
+                  "required": [
+                    "message"
+                  ]
                 }
               }
             },
@@ -12069,7 +12950,9 @@
     },
     "/auth/two-factor/verify-totp": {
       "post": {
-        "tags": ["Two-factor"],
+        "tags": [
+          "Two-factor"
+        ],
         "description": "Verify two factor TOTP",
         "security": [
           {
@@ -12093,7 +12976,9 @@
                     "description": "If true, the device will be trusted for 30 days. It'll be refreshed on every sign in request within this time. Eg: true"
                   }
                 },
-                "required": ["code"]
+                "required": [
+                  "code"
+                ]
               }
             }
           }
@@ -12124,7 +13009,9 @@
                       "type": "string"
                     }
                   },
-                  "required": ["message"]
+                  "required": [
+                    "message"
+                  ]
                 }
               }
             },
@@ -12140,7 +13027,9 @@
                       "type": "string"
                     }
                   },
-                  "required": ["message"]
+                  "required": [
+                    "message"
+                  ]
                 }
               }
             },
@@ -12211,7 +13100,9 @@
     },
     "/auth/two-factor/send-otp": {
       "post": {
-        "tags": ["Two-factor"],
+        "tags": [
+          "Two-factor"
+        ],
         "description": "Send two factor OTP to the user",
         "security": [
           {
@@ -12260,7 +13151,9 @@
                       "type": "string"
                     }
                   },
-                  "required": ["message"]
+                  "required": [
+                    "message"
+                  ]
                 }
               }
             },
@@ -12276,7 +13169,9 @@
                       "type": "string"
                     }
                   },
-                  "required": ["message"]
+                  "required": [
+                    "message"
+                  ]
                 }
               }
             },
@@ -12347,7 +13242,9 @@
     },
     "/auth/two-factor/verify-otp": {
       "post": {
-        "tags": ["Two-factor"],
+        "tags": [
+          "Two-factor"
+        ],
         "description": "Verify two factor OTP",
         "security": [
           {
@@ -12370,7 +13267,9 @@
                     "type": "boolean"
                   }
                 },
-                "required": ["code"]
+                "required": [
+                  "code"
+                ]
               }
             }
           }
@@ -12427,11 +13326,18 @@
                           "description": "Timestamp when the user was last updated"
                         }
                       },
-                      "required": ["id", "createdAt", "updatedAt"],
+                      "required": [
+                        "id",
+                        "createdAt",
+                        "updatedAt"
+                      ],
                       "description": "The authenticated user object"
                     }
                   },
-                  "required": ["token", "user"]
+                  "required": [
+                    "token",
+                    "user"
+                  ]
                 }
               }
             }
@@ -12446,7 +13352,9 @@
                       "type": "string"
                     }
                   },
-                  "required": ["message"]
+                  "required": [
+                    "message"
+                  ]
                 }
               }
             },
@@ -12462,7 +13370,9 @@
                       "type": "string"
                     }
                   },
-                  "required": ["message"]
+                  "required": [
+                    "message"
+                  ]
                 }
               }
             },
@@ -12533,7 +13443,9 @@
     },
     "/auth/two-factor/verify-backup-code": {
       "post": {
-        "tags": ["Two-factor"],
+        "tags": [
+          "Two-factor"
+        ],
         "description": "Verify a backup code for two-factor authentication",
         "security": [
           {
@@ -12561,7 +13473,9 @@
                     "description": "If true, the device will be trusted for 30 days. It'll be refreshed on every sign in request within this time. Eg: true"
                   }
                 },
-                "required": ["code"]
+                "required": [
+                  "code"
+                ]
               }
             }
           }
@@ -12648,11 +13562,19 @@
                           "description": "Timestamp when the session expires"
                         }
                       },
-                      "required": ["token", "userId", "createdAt", "expiresAt"],
+                      "required": [
+                        "token",
+                        "userId",
+                        "createdAt",
+                        "expiresAt"
+                      ],
                       "description": "The current session object, included unless disableSession is true"
                     }
                   },
-                  "required": ["user", "session"]
+                  "required": [
+                    "user",
+                    "session"
+                  ]
                 }
               }
             }
@@ -12667,7 +13589,9 @@
                       "type": "string"
                     }
                   },
-                  "required": ["message"]
+                  "required": [
+                    "message"
+                  ]
                 }
               }
             },
@@ -12683,7 +13607,9 @@
                       "type": "string"
                     }
                   },
-                  "required": ["message"]
+                  "required": [
+                    "message"
+                  ]
                 }
               }
             },
@@ -12754,7 +13680,9 @@
     },
     "/auth/two-factor/generate-backup-codes": {
       "post": {
-        "tags": ["Two-factor"],
+        "tags": [
+          "Two-factor"
+        ],
         "description": "Generate new backup codes for two-factor authentication",
         "security": [
           {
@@ -12774,7 +13702,9 @@
                     "description": "The users password."
                   }
                 },
-                "required": ["password"]
+                "required": [
+                  "password"
+                ]
               }
             }
           }
@@ -12790,7 +13720,9 @@
                     "status": {
                       "type": "boolean",
                       "description": "Indicates if the backup codes were generated successfully",
-                      "enum": [true]
+                      "enum": [
+                        true
+                      ]
                     },
                     "backupCodes": {
                       "type": "array",
@@ -12800,7 +13732,10 @@
                       "description": "Array of generated backup codes in plain text"
                     }
                   },
-                  "required": ["status", "backupCodes"]
+                  "required": [
+                    "status",
+                    "backupCodes"
+                  ]
                 }
               }
             }
@@ -12815,7 +13750,9 @@
                       "type": "string"
                     }
                   },
-                  "required": ["message"]
+                  "required": [
+                    "message"
+                  ]
                 }
               }
             },
@@ -12831,7 +13768,9 @@
                       "type": "string"
                     }
                   },
-                  "required": ["message"]
+                  "required": [
+                    "message"
+                  ]
                 }
               }
             },
@@ -12902,7 +13841,9 @@
     },
     "/auth/two-factor/enable": {
       "post": {
-        "tags": ["Two-factor"],
+        "tags": [
+          "Two-factor"
+        ],
         "description": "Enable two factor authentication. Pass method 'totp' (default) to set up an authenticator app (returns TOTP URI and backup codes), or 'otp' to enable email/SMS-based codes immediately.",
         "security": [
           {
@@ -12923,14 +13864,19 @@
                   },
                   "method": {
                     "type": "string",
-                    "enum": ["otp", "totp"]
+                    "enum": [
+                      "otp",
+                      "totp"
+                    ]
                   },
                   "issuer": {
                     "type": "string",
                     "description": "Custom issuer for the TOTP URI"
                   }
                 },
-                "required": ["password"]
+                "required": [
+                  "password"
+                ]
               }
             }
           }
@@ -12945,7 +13891,10 @@
                   "properties": {
                     "method": {
                       "type": "string",
-                      "enum": ["otp", "totp"],
+                      "enum": [
+                        "otp",
+                        "totp"
+                      ],
                       "description": "The 2FA method that was enabled."
                     },
                     "totpURI": {
@@ -12960,7 +13909,9 @@
                       "description": "Recovery backup codes. Only present when method is 'totp'."
                     }
                   },
-                  "required": ["method"]
+                  "required": [
+                    "method"
+                  ]
                 }
               }
             }
@@ -12975,7 +13926,9 @@
                       "type": "string"
                     }
                   },
-                  "required": ["message"]
+                  "required": [
+                    "message"
+                  ]
                 }
               }
             },
@@ -12991,7 +13944,9 @@
                       "type": "string"
                     }
                   },
-                  "required": ["message"]
+                  "required": [
+                    "message"
+                  ]
                 }
               }
             },
@@ -13062,7 +14017,9 @@
     },
     "/auth/two-factor/disable": {
       "post": {
-        "tags": ["Two-factor"],
+        "tags": [
+          "Two-factor"
+        ],
         "description": "Use this endpoint to disable two factor authentication.",
         "security": [
           {
@@ -13082,7 +14039,9 @@
                     "description": "User password"
                   }
                 },
-                "required": ["password"]
+                "required": [
+                  "password"
+                ]
               }
             }
           }
@@ -13113,7 +14072,9 @@
                       "type": "string"
                     }
                   },
-                  "required": ["message"]
+                  "required": [
+                    "message"
+                  ]
                 }
               }
             },
@@ -13129,7 +14090,9 @@
                       "type": "string"
                     }
                   },
-                  "required": ["message"]
+                  "required": [
+                    "message"
+                  ]
                 }
               }
             },

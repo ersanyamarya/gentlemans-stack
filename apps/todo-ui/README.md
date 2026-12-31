@@ -28,7 +28,7 @@ The browser talks to iam-service through Better Auth's client (`src/lib/auth-cli
 
 The cookie reaches IAM only when both are on the same site (same registrable domain, or one reverse proxy; `localhost` ports count as one site). IAM must list this app's origin in `IAM_SERVICE_TRUSTED_ORIGINS`, which also drives its CORS allow-list. todo-service calls send the same cookie (`credentials: "include"`).
 
-**The guard** is `beforeLoad` on `src/routes/dashboard.tsx`: it calls the `getSession` server function (`src/lib/session.ts`), which forwards the request's `Cookie` header to iam-service's `GET /api/auth/get-session` and treats any error as signed out. Every sub-route inherits it, on SSR and on client navigation. It is UX only; it protects nothing on the server.
+**The guard** is `beforeLoad` on `src/routes/dashboard.tsx`: it calls the `getSession` server function (`src/lib/session.ts`), which forwards the request's `Cookie` header to iam-service's `GET /api/auth/get-session` and treats an error as signed out, except a 429, which shows the error screen with a retry. Every sub-route inherits it, on SSR and on client navigation. It is UX only; it protects nothing on the server.
 
 **Admin-only pages.** set `roles: ["admin"]` in `staticData.nav` to hide the sidebar entry from other roles, and add a `beforeLoad` that redirects when `context.user.role !== "admin"` (see `src/routes/dashboard/admin.tsx`). Both are UX only: iam-service's admin endpoints refuse a non-admin, and refuse self-ban, self-remove and changing your own role (`services/iam-service/README.md`). A ban, a revoked session or a role change reaches a browser that still holds its cookie only after `IAM_SERVICE_SESSION_COOKIE_CACHE_SECONDS`.
 

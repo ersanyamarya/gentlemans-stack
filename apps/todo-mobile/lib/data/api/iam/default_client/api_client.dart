@@ -54,7 +54,7 @@ class ApiClient {
 
   /// Create workspace
   ///
-  /// Create a workspace. The caller becomes its only owner.
+  /// Create a workspace. The caller becomes its only owner. Send an Idempotency-Key header to make retries safe.
   Future<models.WorkspacesCreateResponse200> workspacesCreate({
     Map<String, Object?> extra = const {
       "openapi.servers": [

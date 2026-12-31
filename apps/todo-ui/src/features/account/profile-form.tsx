@@ -1,5 +1,6 @@
 import { toast } from "@gentlemans-stack/design-system";
 import { useAppForm } from "@gentlemans-stack/design-system/form";
+import { USER_NAME_MAX_LENGTH } from "@gentlemans-stack/workspace-model";
 import { useMutation } from "@tanstack/react-query";
 import { z } from "zod";
 import { authClient } from "../../lib/auth-client";
@@ -8,9 +9,7 @@ import { email, optionalUrl, requiredText } from "../../lib/form-schemas";
 import { useFormDialog } from "../../lib/use-form-dialog";
 import { m } from "../../paraglide/messages.js";
 
-const NAME_MAX_LENGTH = 100;
-
-const profileSchema = z.object({ email: email(), image: optionalUrl(), name: requiredText({ max: NAME_MAX_LENGTH }) });
+const profileSchema = z.object({ email: email(), image: optionalUrl(), name: requiredText({ max: USER_NAME_MAX_LENGTH }) });
 
 type ProfileValues = { email: string; image: string; name: string };
 
@@ -36,7 +35,7 @@ const ProfileFields = ({ email: current, image, name }: ProfileValues) => {
 		<form.AppForm>
 			<form.Form className="flex flex-col gap-4">
 				<form.AppField name="name">
-					{(field) => <field.Text label={m.account_profile_name()} maxLength={NAME_MAX_LENGTH} />}
+					{(field) => <field.Text label={m.account_profile_name()} maxLength={USER_NAME_MAX_LENGTH} />}
 				</form.AppField>
 				<form.AppField name="email">
 					{(field) => (

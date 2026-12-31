@@ -33,7 +33,7 @@ void main() {
     store.token = secretToken;
     http
       ..on('GET', '/auth/get-session', sessionReply())
-      ..on('GET', '/', const FakeReply(200, <Object?>[]));
+      ..on('GET', '/', FakeReply(200, todoPageJson([])));
 
     await clients.iam.default2.getSession();
     await clients.todo.api.list(workspaceId: 'w1');

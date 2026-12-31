@@ -39,7 +39,15 @@ vi.mock("../lib/orpc", () => ({
 		complete: { mutationOptions: () => ({}) },
 		create: { mutationOptions: () => ({}) },
 		delete: { mutationOptions: () => ({}) },
-		list: { key: () => ["todo", "list"], queryOptions: () => ({ queryFn: async () => [], queryKey: ["todo", "list"] }) },
+		list: {
+			infiniteOptions: () => ({
+				getNextPageParam: () => undefined,
+				initialPageParam: undefined,
+				queryFn: async () => ({ items: [] }),
+				queryKey: ["todo", "list"],
+			}),
+			key: () => ["todo", "list"],
+		},
 	},
 }));
 

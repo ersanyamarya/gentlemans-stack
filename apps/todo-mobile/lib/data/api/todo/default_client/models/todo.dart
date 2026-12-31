@@ -9,6 +9,7 @@ class Todo {
     required this.id,
     required this.ownerId,
     required this.title,
+    required this.version,
     required this.workspaceId,
     this.additionalProperties = const {},
   });
@@ -23,6 +24,7 @@ class Todo {
       id: TodoId.fromJson(json["id"]),
       ownerId: json["ownerId"] as String,
       title: json["title"] as String,
+      version: json["version"] as int,
       workspaceId: json["workspaceId"] as String,
       additionalProperties: {
         for (final entry in json.entries)
@@ -41,6 +43,8 @@ class Todo {
 
   final String title;
 
+  final int version;
+
   final String workspaceId;
 
   static const _knownKeys = <String>{
@@ -49,6 +53,7 @@ class Todo {
     "id",
     "ownerId",
     "title",
+    "version",
     "workspaceId",
   };
 
@@ -62,6 +67,7 @@ class Todo {
     "id": this.id.toJson(),
     "ownerId": this.ownerId,
     "title": this.title,
+    "version": this.version,
     "workspaceId": this.workspaceId,
   };
 }

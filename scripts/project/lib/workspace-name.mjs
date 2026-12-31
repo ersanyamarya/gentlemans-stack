@@ -76,12 +76,13 @@ const boundaryFor = (dropExample) => BOUNDARY.filter((entry) => !(entry.example 
 
 /** Masculine, so `Space` takes every form of `Arbeitsbereich` as it is. */
 const GERMAN_SPACE = [
+	[/Arbeitsbereichen?(?![\p{L}])/gu, "Spaces"],
 	[/Arbeitsbereiche?(?<genitive>s?)/gu, "Space$<genitive>"],
-	[/Arbeitsbereichen/gu, "Spaces"],
 ];
 
 /** `Team` is neuter: the words in front of it change too. */
 const GERMAN_TEAM = [
+	[/Arbeitsbereichen?(?![\p{L}])/gu, "Teams"],
 	[/Aktiver Arbeitsbereich/gu, "Aktives Team"],
 	[/Der Arbeitsbereich/gu, "Das Team"],
 	[/(?<![\p{L}])(?:der|den) Arbeitsbereich(?![\p{L}])/gu, "das Team"],

@@ -558,6 +558,7 @@ overrides:
   glob: ^15.0.5
   minimatch: ^11.0.13
   qs: ^6.17.2
+  ws: ^8.23.4
 
 patchedDependencies:
   '@tanstack/start-static-server-functions@1.167.47': b1a42046f8dfb1e01e031d02405f7d81e0a86a98015e99b7f17b9f543b13c597
@@ -673,19 +674,19 @@ importers:
         version: 1.17.4(@opentelemetry/api@1.10.0)
       '@orpc/openapi':
         specifier: 'catalog:'
-        version: 1.17.4(@opentelemetry/api@1.10.0)(crossws@0.4.17(srvx@1.0.11))(ws@8.23.2)
+        version: 1.17.4(@opentelemetry/api@1.10.0)(crossws@0.4.17(srvx@1.0.11))(ws@8.23.4)
       '@orpc/otel':
         specifier: 'catalog:'
         version: 1.17.4(@opentelemetry/api@1.10.0)(@opentelemetry/instrumentation@0.303.0(@opentelemetry/api@1.10.0)(supports-color@7.2.0))
       '@orpc/server':
         specifier: 'catalog:'
-        version: 1.17.4(@opentelemetry/api@1.10.0)(crossws@0.4.17(srvx@1.0.11))(ws@8.23.2)
+        version: 1.17.4(@opentelemetry/api@1.10.0)(crossws@0.4.17(srvx@1.0.11))(ws@8.23.4)
       '@orpc/tanstack-query':
         specifier: 'catalog:'
         version: 1.17.4(@opentelemetry/api@1.10.0)(@orpc/client@1.17.4(@opentelemetry/api@1.10.0))(@tanstack/query-core@5.108.9)
       '@orpc/zod':
         specifier: 'catalog:'
-        version: 1.17.4(@opentelemetry/api@1.10.0)(@orpc/contract@1.17.4(@opentelemetry/api@1.10.0))(@orpc/server@1.17.4(@opentelemetry/api@1.10.0)(crossws@0.4.17(srvx@1.0.11))(ws@8.23.2))(crossws@0.4.17(srvx@1.0.11))(ws@8.23.2)(zod@4.6.7)
+        version: 1.17.4(@opentelemetry/api@1.10.0)(@orpc/contract@1.17.4(@opentelemetry/api@1.10.0))(@orpc/server@1.17.4(@opentelemetry/api@1.10.0)(crossws@0.4.17(srvx@1.0.11))(ws@8.23.4))(crossws@0.4.17(srvx@1.0.11))(ws@8.23.4)(zod@4.6.7)
       '@playwright/test':
         specifier: 'catalog:'
         version: 1.66.1
@@ -799,7 +800,7 @@ importers:
         version: 0.28.2
       evlog:
         specifier: 'catalog:'
-        version: 2.41.0(@orpc/server@1.17.4(@opentelemetry/api@1.10.0)(crossws@0.4.17(srvx@1.0.11))(ws@8.23.2))(@tanstack/start-client-core@1.170.42)(express@5.3.0(supports-color@7.2.0))(h3@2.1.2(crossws@0.4.17(srvx@1.0.11))(ocache@0.3.3))(hono@5.0.5)(next@16.5.0(@babel/core@8.1.9)(@opentelemetry/api@1.10.0)(@playwright/test@1.66.1)(@types/node@26.6.12)(babel-plugin-macros@3.1.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(nitro@3.0.26122300)(react@19.3.1)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))
+        version: 2.41.0(@orpc/server@1.17.4(@opentelemetry/api@1.10.0)(crossws@0.4.17(srvx@1.0.11))(ws@8.23.4))(@tanstack/start-client-core@1.170.42)(express@5.3.0(supports-color@7.2.0))(h3@2.1.2(crossws@0.4.17(srvx@1.0.11))(ocache@0.3.3))(hono@5.0.5)(next@16.5.0(@babel/core@8.1.9)(@opentelemetry/api@1.10.0)(@playwright/test@1.66.1)(@types/node@26.6.12)(babel-plugin-macros@3.1.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(nitro@3.0.26122300)(react@19.3.1)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))
       fallow:
         specifier: 'catalog:'
         version: 4.0.0
@@ -1042,6 +1043,9 @@ importers:
       '@gentlemans-stack/todo-contracts':
         specifier: workspace:*
         version: link:../../contracts/todo-contracts
+      '@gentlemans-stack/todo-model':
+        specifier: workspace:*
+        version: link:../../models/todo-model
       '@gentlemans-stack/workspace-contracts':
         specifier: workspace:*
         version: link:../../contracts/workspace-contracts
@@ -1132,7 +1136,7 @@ importers:
     dependencies:
       evlog:
         specifier: 'catalog:'
-        version: 2.41.0(@orpc/server@1.17.4(@opentelemetry/api@1.10.0)(crossws@0.4.17(srvx@1.0.11))(ws@8.23.2))(@tanstack/start-client-core@1.170.42)(express@5.3.0(supports-color@8.1.1))(h3@2.1.2(crossws@0.4.17(srvx@1.0.11))(ocache@0.3.3))(hono@5.0.5)(next@16.5.0(@babel/core@8.1.9)(@opentelemetry/api@1.10.0)(@playwright/test@1.66.1)(@types/node@26.6.12)(babel-plugin-macros@3.1.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(nitro@3.0.26122300)(react@19.3.1)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))
+        version: 2.41.0(@orpc/server@1.17.4(@opentelemetry/api@1.10.0)(crossws@0.4.17(srvx@1.0.11))(ws@8.23.4))(@tanstack/start-client-core@1.170.42)(express@5.3.0(supports-color@8.1.1))(h3@2.1.2(crossws@0.4.17(srvx@1.0.11))(ocache@0.3.3))(hono@5.0.5)(next@16.5.0(@babel/core@8.1.9)(@opentelemetry/api@1.10.0)(@playwright/test@1.66.1)(@types/node@26.6.12)(babel-plugin-macros@3.1.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(nitro@3.0.26122300)(react@19.3.1)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))
     devDependencies:
       '@types/node':
         specifier: 'catalog:'
@@ -1275,10 +1279,10 @@ importers:
         version: link:../../libs/observability
       '@orpc/server':
         specifier: 'catalog:'
-        version: 1.17.4(@opentelemetry/api@1.10.0)(crossws@0.4.17(srvx@1.0.11))(ws@8.23.2)
+        version: 1.17.4(@opentelemetry/api@1.10.0)(crossws@0.4.17(srvx@1.0.11))(ws@8.23.4)
       evlog:
         specifier: 'catalog:'
-        version: 2.41.0(@orpc/server@1.17.4(@opentelemetry/api@1.10.0)(crossws@0.4.17(srvx@1.0.11))(ws@8.23.2))(@tanstack/start-client-core@1.170.42)(express@5.3.0(supports-color@8.1.1))(h3@2.1.2(crossws@0.4.17(srvx@1.0.11))(ocache@0.3.3))(hono@5.0.5)(next@16.5.0(@babel/core@8.1.9)(@opentelemetry/api@1.10.0)(@playwright/test@1.66.1)(@types/node@26.6.12)(babel-plugin-macros@3.1.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(nitro@3.0.26122300)(react@19.3.1)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))
+        version: 2.41.0(@orpc/server@1.17.4(@opentelemetry/api@1.10.0)(crossws@0.4.17(srvx@1.0.11))(ws@8.23.4))(@tanstack/start-client-core@1.170.42)(express@5.3.0(supports-color@8.1.1))(h3@2.1.2(crossws@0.4.17(srvx@1.0.11))(ocache@0.3.3))(hono@5.0.5)(next@16.5.0(@babel/core@8.1.9)(@opentelemetry/api@1.10.0)(@playwright/test@1.66.1)(@types/node@26.6.12)(babel-plugin-macros@3.1.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(nitro@3.0.26122300)(react@19.3.1)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))
       mongoose:
         specifier: 'catalog:'
         version: 9.13.6
@@ -1309,7 +1313,7 @@ importers:
         version: link:../../models/todo-model
       evlog:
         specifier: 'catalog:'
-        version: 2.41.0(@orpc/server@1.17.4(@opentelemetry/api@1.10.0)(crossws@0.4.17(srvx@1.0.11))(ws@8.23.2))(@tanstack/start-client-core@1.170.42)(express@5.3.0(supports-color@8.1.1))(h3@2.1.2(crossws@0.4.17(srvx@1.0.11))(ocache@0.3.3))(hono@5.0.5)(next@16.5.0(@babel/core@8.1.9)(@opentelemetry/api@1.10.0)(@playwright/test@1.66.1)(@types/node@26.6.12)(babel-plugin-macros@3.1.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(nitro@3.0.26122300)(react@19.3.1)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))
+        version: 2.41.0(@orpc/server@1.17.4(@opentelemetry/api@1.10.0)(crossws@0.4.17(srvx@1.0.11))(ws@8.23.4))(@tanstack/start-client-core@1.170.42)(express@5.3.0(supports-color@8.1.1))(h3@2.1.2(crossws@0.4.17(srvx@1.0.11))(ocache@0.3.3))(hono@5.0.5)(next@16.5.0(@babel/core@8.1.9)(@opentelemetry/api@1.10.0)(@playwright/test@1.66.1)(@types/node@26.6.12)(babel-plugin-macros@3.1.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(nitro@3.0.26122300)(react@19.3.1)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))
       mongoose:
         specifier: 'catalog:'
         version: 9.13.6
@@ -1337,7 +1341,7 @@ importers:
         version: link:../../models/workspace-model
       evlog:
         specifier: 'catalog:'
-        version: 2.41.0(@orpc/server@1.17.4(@opentelemetry/api@1.10.0)(crossws@0.4.17(srvx@1.0.11))(ws@8.23.2))(@tanstack/start-client-core@1.170.42)(express@5.3.0(supports-color@8.1.1))(h3@2.1.2(crossws@0.4.17(srvx@1.0.11))(ocache@0.3.3))(hono@5.0.5)(next@16.5.0(@babel/core@8.1.9)(@opentelemetry/api@1.10.0)(@playwright/test@1.66.1)(@types/node@26.6.12)(babel-plugin-macros@3.1.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(nitro@3.0.26122300)(react@19.3.1)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))
+        version: 2.41.0(@orpc/server@1.17.4(@opentelemetry/api@1.10.0)(crossws@0.4.17(srvx@1.0.11))(ws@8.23.4))(@tanstack/start-client-core@1.170.42)(express@5.3.0(supports-color@8.1.1))(h3@2.1.2(crossws@0.4.17(srvx@1.0.11))(ocache@0.3.3))(hono@5.0.5)(next@16.5.0(@babel/core@8.1.9)(@opentelemetry/api@1.10.0)(@playwright/test@1.66.1)(@types/node@26.6.12)(babel-plugin-macros@3.1.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(nitro@3.0.26122300)(react@19.3.1)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))
       mongoose:
         specifier: 'catalog:'
         version: 9.13.6
@@ -1362,7 +1366,7 @@ importers:
         version: link:../../models/app-error-model
       '@orpc/server':
         specifier: 'catalog:'
-        version: 1.17.4(@opentelemetry/api@1.10.0)(crossws@0.4.17(srvx@1.0.11))(ws@8.23.2)
+        version: 1.17.4(@opentelemetry/api@1.10.0)(crossws@0.4.17(srvx@1.0.11))(ws@8.23.4)
       zod:
         specifier: 'catalog:'
         version: 4.6.7
@@ -1384,7 +1388,7 @@ importers:
         version: link:../app-errors
       '@orpc/server':
         specifier: 'catalog:'
-        version: 1.17.4(@opentelemetry/api@1.10.0)(crossws@0.4.17(srvx@1.0.11))(ws@8.23.2)
+        version: 1.17.4(@opentelemetry/api@1.10.0)(crossws@0.4.17(srvx@1.0.11))(ws@8.23.4)
       jose:
         specifier: 'catalog:'
         version: 6.3.1
@@ -1406,7 +1410,7 @@ importers:
         version: link:../auth
       '@orpc/server':
         specifier: 'catalog:'
-        version: 1.17.4(@opentelemetry/api@1.10.0)(crossws@0.4.17(srvx@1.0.11))(ws@8.23.2)
+        version: 1.17.4(@opentelemetry/api@1.10.0)(crossws@0.4.17(srvx@1.0.11))(ws@8.23.4)
     devDependencies:
       '@types/node':
         specifier: 'catalog:'
@@ -1419,7 +1423,7 @@ importers:
     dependencies:
       '@orpc/server':
         specifier: 'catalog:'
-        version: 1.17.4(@opentelemetry/api@1.10.0)(crossws@0.4.17(srvx@1.0.11))(ws@8.23.2)
+        version: 1.17.4(@opentelemetry/api@1.10.0)(crossws@0.4.17(srvx@1.0.11))(ws@8.23.4)
       ioredis:
         specifier: 'catalog:'
         version: 6.2.0(supports-color@8.1.1)
@@ -1483,7 +1487,7 @@ importers:
     dependencies:
       '@orpc/server':
         specifier: 'catalog:'
-        version: 1.17.4(@opentelemetry/api@1.10.0)(crossws@0.4.17(srvx@1.0.11))(ws@8.23.2)
+        version: 1.17.4(@opentelemetry/api@1.10.0)(crossws@0.4.17(srvx@1.0.11))(ws@8.23.4)
       ioredis:
         specifier: 'catalog:'
         version: 6.2.0(supports-color@8.1.1)
@@ -1556,10 +1560,10 @@ importers:
         version: 1.17.4(@opentelemetry/api@1.10.0)(@opentelemetry/instrumentation@0.303.0(@opentelemetry/api@1.10.0)(supports-color@8.1.1))
       '@orpc/server':
         specifier: 'catalog:'
-        version: 1.17.4(@opentelemetry/api@1.10.0)(crossws@0.4.17(srvx@1.0.11))(ws@8.23.2)
+        version: 1.17.4(@opentelemetry/api@1.10.0)(crossws@0.4.17(srvx@1.0.11))(ws@8.23.4)
       evlog:
         specifier: 'catalog:'
-        version: 2.41.0(@orpc/server@1.17.4(@opentelemetry/api@1.10.0)(crossws@0.4.17(srvx@1.0.11))(ws@8.23.2))(@tanstack/start-client-core@1.170.42)(express@5.3.0(supports-color@8.1.1))(h3@2.1.2(crossws@0.4.17(srvx@1.0.11))(ocache@0.3.3))(hono@5.0.5)(next@16.5.0(@babel/core@8.1.9)(@opentelemetry/api@1.10.0)(@playwright/test@1.66.1)(@types/node@26.6.12)(babel-plugin-macros@3.1.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(nitro@3.0.26122300)(react@19.3.1)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))
+        version: 2.41.0(@orpc/server@1.17.4(@opentelemetry/api@1.10.0)(crossws@0.4.17(srvx@1.0.11))(ws@8.23.4))(@tanstack/start-client-core@1.170.42)(express@5.3.0(supports-color@8.1.1))(h3@2.1.2(crossws@0.4.17(srvx@1.0.11))(ocache@0.3.3))(hono@5.0.5)(next@16.5.0(@babel/core@8.1.9)(@opentelemetry/api@1.10.0)(@playwright/test@1.66.1)(@types/node@26.6.12)(babel-plugin-macros@3.1.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(nitro@3.0.26122300)(react@19.3.1)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))
       web-vitals:
         specifier: 'catalog:'
         version: 6.2.3
@@ -1578,7 +1582,7 @@ importers:
     dependencies:
       '@orpc/server':
         specifier: 'catalog:'
-        version: 1.17.4(@opentelemetry/api@1.10.0)(crossws@0.4.17(srvx@1.0.11))(ws@8.23.2)
+        version: 1.17.4(@opentelemetry/api@1.10.0)(crossws@0.4.17(srvx@1.0.11))(ws@8.23.4)
       ioredis:
         specifier: 'catalog:'
         version: 6.2.0(supports-color@8.1.1)
@@ -1594,7 +1598,7 @@ importers:
     dependencies:
       evlog:
         specifier: 'catalog:'
-        version: 2.41.0(@orpc/server@1.17.4(@opentelemetry/api@1.10.0)(crossws@0.4.17(srvx@1.0.11))(ws@8.23.2))(@tanstack/start-client-core@1.170.42)(express@5.3.0(supports-color@8.1.1))(h3@2.1.2(crossws@0.4.17(srvx@1.0.11))(ocache@0.3.3))(hono@5.0.5)(next@16.5.0(@babel/core@8.1.9)(@opentelemetry/api@1.10.0)(@playwright/test@1.66.1)(@types/node@26.6.12)(babel-plugin-macros@3.1.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(nitro@3.0.26122300)(react@19.3.1)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))
+        version: 2.41.0(@orpc/server@1.17.4(@opentelemetry/api@1.10.0)(crossws@0.4.17(srvx@1.0.11))(ws@8.23.4))(@tanstack/start-client-core@1.170.42)(express@5.3.0(supports-color@8.1.1))(h3@2.1.2(crossws@0.4.17(srvx@1.0.11))(ocache@0.3.3))(hono@5.0.5)(next@16.5.0(@babel/core@8.1.9)(@opentelemetry/api@1.10.0)(@playwright/test@1.66.1)(@types/node@26.6.12)(babel-plugin-macros@3.1.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(nitro@3.0.26122300)(react@19.3.1)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))
     devDependencies:
       '@types/node':
         specifier: 'catalog:'
@@ -1625,16 +1629,16 @@ importers:
         version: 2.1.13(hono@5.0.5)
       '@orpc/openapi':
         specifier: 'catalog:'
-        version: 1.17.4(@opentelemetry/api@1.10.0)(crossws@0.4.17(srvx@1.0.11))(ws@8.23.2)
+        version: 1.17.4(@opentelemetry/api@1.10.0)(crossws@0.4.17(srvx@1.0.11))(ws@8.23.4)
       '@orpc/server':
         specifier: 'catalog:'
-        version: 1.17.4(@opentelemetry/api@1.10.0)(crossws@0.4.17(srvx@1.0.11))(ws@8.23.2)
+        version: 1.17.4(@opentelemetry/api@1.10.0)(crossws@0.4.17(srvx@1.0.11))(ws@8.23.4)
       '@orpc/zod':
         specifier: 'catalog:'
-        version: 1.17.4(@opentelemetry/api@1.10.0)(@orpc/contract@1.17.4(@opentelemetry/api@1.10.0))(@orpc/server@1.17.4(@opentelemetry/api@1.10.0)(crossws@0.4.17(srvx@1.0.11))(ws@8.23.2))(crossws@0.4.17(srvx@1.0.11))(ws@8.23.2)(zod@4.6.7)
+        version: 1.17.4(@opentelemetry/api@1.10.0)(@orpc/contract@1.17.4(@opentelemetry/api@1.10.0))(@orpc/server@1.17.4(@opentelemetry/api@1.10.0)(crossws@0.4.17(srvx@1.0.11))(ws@8.23.4))(crossws@0.4.17(srvx@1.0.11))(ws@8.23.4)(zod@4.6.7)
       evlog:
         specifier: 'catalog:'
-        version: 2.41.0(@orpc/server@1.17.4(@opentelemetry/api@1.10.0)(crossws@0.4.17(srvx@1.0.11))(ws@8.23.2))(@tanstack/start-client-core@1.170.42)(express@5.3.0(supports-color@8.1.1))(h3@2.1.2(crossws@0.4.17(srvx@1.0.11))(ocache@0.3.3))(hono@5.0.5)(next@16.5.0(@babel/core@8.1.9)(@opentelemetry/api@1.10.0)(@playwright/test@1.66.1)(@types/node@26.6.12)(babel-plugin-macros@3.1.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(nitro@3.0.26122300)(react@19.3.1)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))
+        version: 2.41.0(@orpc/server@1.17.4(@opentelemetry/api@1.10.0)(crossws@0.4.17(srvx@1.0.11))(ws@8.23.4))(@tanstack/start-client-core@1.170.42)(express@5.3.0(supports-color@8.1.1))(h3@2.1.2(crossws@0.4.17(srvx@1.0.11))(ocache@0.3.3))(hono@5.0.5)(next@16.5.0(@babel/core@8.1.9)(@opentelemetry/api@1.10.0)(@playwright/test@1.66.1)(@types/node@26.6.12)(babel-plugin-macros@3.1.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(nitro@3.0.26122300)(react@19.3.1)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))
       hono:
         specifier: 'catalog:'
         version: 5.0.5
@@ -1650,7 +1654,7 @@ importers:
     dependencies:
       '@orpc/server':
         specifier: 'catalog:'
-        version: 1.17.4(@opentelemetry/api@1.10.0)(crossws@0.4.17(srvx@1.0.11))(ws@8.23.2)
+        version: 1.17.4(@opentelemetry/api@1.10.0)(crossws@0.4.17(srvx@1.0.11))(ws@8.23.4)
       bson:
         specifier: 'catalog:'
         version: 7.4.0
@@ -1820,16 +1824,16 @@ importers:
         version: 1.17.4(@opentelemetry/api@1.10.0)
       '@orpc/openapi':
         specifier: 'catalog:'
-        version: 1.17.4(@opentelemetry/api@1.10.0)(crossws@0.4.17(srvx@1.0.11))(ws@8.23.2)
+        version: 1.17.4(@opentelemetry/api@1.10.0)(crossws@0.4.17(srvx@1.0.11))(ws@8.23.4)
       '@orpc/otel':
         specifier: 'catalog:'
         version: 1.17.4(@opentelemetry/api@1.10.0)(@opentelemetry/instrumentation@0.303.0(@opentelemetry/api@1.10.0)(supports-color@8.1.1))
       '@orpc/server':
         specifier: 'catalog:'
-        version: 1.17.4(@opentelemetry/api@1.10.0)(crossws@0.4.17(srvx@1.0.11))(ws@8.23.2)
+        version: 1.17.4(@opentelemetry/api@1.10.0)(crossws@0.4.17(srvx@1.0.11))(ws@8.23.4)
       '@orpc/zod':
         specifier: 'catalog:'
-        version: 1.17.4(@opentelemetry/api@1.10.0)(@orpc/contract@1.17.4(@opentelemetry/api@1.10.0))(@orpc/server@1.17.4(@opentelemetry/api@1.10.0)(crossws@0.4.17(srvx@1.0.11))(ws@8.23.2))(crossws@0.4.17(srvx@1.0.11))(ws@8.23.2)(zod@4.6.7)
+        version: 1.17.4(@opentelemetry/api@1.10.0)(@orpc/contract@1.17.4(@opentelemetry/api@1.10.0))(@orpc/server@1.17.4(@opentelemetry/api@1.10.0)(crossws@0.4.17(srvx@1.0.11))(ws@8.23.4))(crossws@0.4.17(srvx@1.0.11))(ws@8.23.4)(zod@4.6.7)
       '@react-email/render':
         specifier: 'catalog:'
         version: 2.3.2(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
@@ -1847,7 +1851,7 @@ importers:
         version: 6.9.1(ioredis@6.2.0(supports-color@8.1.1))
       evlog:
         specifier: 'catalog:'
-        version: 2.41.0(@orpc/server@1.17.4(@opentelemetry/api@1.10.0)(crossws@0.4.17(srvx@1.0.11))(ws@8.23.2))(@tanstack/start-client-core@1.170.42)(express@5.3.0(supports-color@8.1.1))(h3@2.1.2(crossws@0.4.17(srvx@1.0.11))(ocache@0.3.3))(hono@5.0.5)(next@16.5.0(@babel/core@8.1.9)(@opentelemetry/api@1.10.0)(@playwright/test@1.66.1)(@types/node@26.6.12)(babel-plugin-macros@3.1.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(nitro@3.0.26122300)(react@19.3.1)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))
+        version: 2.41.0(@orpc/server@1.17.4(@opentelemetry/api@1.10.0)(crossws@0.4.17(srvx@1.0.11))(ws@8.23.4))(@tanstack/start-client-core@1.170.42)(express@5.3.0(supports-color@8.1.1))(h3@2.1.2(crossws@0.4.17(srvx@1.0.11))(ocache@0.3.3))(hono@5.0.5)(next@16.5.0(@babel/core@8.1.9)(@opentelemetry/api@1.10.0)(@playwright/test@1.66.1)(@types/node@26.6.12)(babel-plugin-macros@3.1.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(nitro@3.0.26122300)(react@19.3.1)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))
       firebase-admin:
         specifier: 'catalog:'
         version: 14.7.0(supports-color@8.1.1)
@@ -1974,22 +1978,22 @@ importers:
         version: 1.17.4(@opentelemetry/api@1.10.0)
       '@orpc/openapi':
         specifier: 'catalog:'
-        version: 1.17.4(@opentelemetry/api@1.10.0)(crossws@0.4.17(srvx@1.0.11))(ws@8.23.2)
+        version: 1.17.4(@opentelemetry/api@1.10.0)(crossws@0.4.17(srvx@1.0.11))(ws@8.23.4)
       '@orpc/otel':
         specifier: 'catalog:'
         version: 1.17.4(@opentelemetry/api@1.10.0)(@opentelemetry/instrumentation@0.303.0(@opentelemetry/api@1.10.0)(supports-color@8.1.1))
       '@orpc/server':
         specifier: 'catalog:'
-        version: 1.17.4(@opentelemetry/api@1.10.0)(crossws@0.4.17(srvx@1.0.11))(ws@8.23.2)
+        version: 1.17.4(@opentelemetry/api@1.10.0)(crossws@0.4.17(srvx@1.0.11))(ws@8.23.4)
       '@orpc/zod':
         specifier: 'catalog:'
-        version: 1.17.4(@opentelemetry/api@1.10.0)(@orpc/contract@1.17.4(@opentelemetry/api@1.10.0))(@orpc/server@1.17.4(@opentelemetry/api@1.10.0)(crossws@0.4.17(srvx@1.0.11))(ws@8.23.2))(crossws@0.4.17(srvx@1.0.11))(ws@8.23.2)(zod@4.6.7)
+        version: 1.17.4(@opentelemetry/api@1.10.0)(@orpc/contract@1.17.4(@opentelemetry/api@1.10.0))(@orpc/server@1.17.4(@opentelemetry/api@1.10.0)(crossws@0.4.17(srvx@1.0.11))(ws@8.23.4))(crossws@0.4.17(srvx@1.0.11))(ws@8.23.4)(zod@4.6.7)
       bson:
         specifier: 'catalog:'
         version: 7.4.0
       evlog:
         specifier: 'catalog:'
-        version: 2.41.0(@orpc/server@1.17.4(@opentelemetry/api@1.10.0)(crossws@0.4.17(srvx@1.0.11))(ws@8.23.2))(@tanstack/start-client-core@1.170.42)(express@5.3.0(supports-color@8.1.1))(h3@2.1.2(crossws@0.4.17(srvx@1.0.11))(ocache@0.3.3))(hono@5.0.5)(next@16.5.0(@babel/core@8.1.9)(@opentelemetry/api@1.10.0)(@playwright/test@1.66.1)(@types/node@26.6.12)(babel-plugin-macros@3.1.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(nitro@3.0.26122300)(react@19.3.1)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))
+        version: 2.41.0(@orpc/server@1.17.4(@opentelemetry/api@1.10.0)(crossws@0.4.17(srvx@1.0.11))(ws@8.23.4))(@tanstack/start-client-core@1.170.42)(express@5.3.0(supports-color@8.1.1))(h3@2.1.2(crossws@0.4.17(srvx@1.0.11))(ocache@0.3.3))(hono@5.0.5)(next@16.5.0(@babel/core@8.1.9)(@opentelemetry/api@1.10.0)(@playwright/test@1.66.1)(@types/node@26.6.12)(babel-plugin-macros@3.1.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(nitro@3.0.26122300)(react@19.3.1)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))
       hono:
         specifier: 'catalog:'
         version: 5.0.5
@@ -4872,7 +4876,7 @@ packages:
     resolution: {integrity: sha512-pZ0kzyv+hPiLhlKeb62DvOa7XkQh+1GjlkS+Bupus4sl1kx5byutHPRzfRSyk3mlEDhyNkn9t7kHHWPUjXzu2Q==}
     peerDependencies:
       crossws: '>=0.3.4'
-      ws: '>=8.18.1'
+      ws: ^8.23.4
     peerDependenciesMeta:
       crossws:
         optional: true
@@ -11716,8 +11720,8 @@ packages:
     resolution: {integrity: sha512-+QU2zd6OTD8XWIJCbffaiQeH9U73qIqafo1x6V1snCWYGJf6cVE0cDR4D8xRzcEnfI21IFrUPzPGtcPf8AC+Rw==}
     engines: {node: ^14.17.0 || ^16.13.0 || >=18.0.0}
 
-  ws@8.23.2:
-    resolution: {integrity: sha512-k8Zc7HsqpROHbKpQHKLrwhmxCjtQjinQaM0+9KTmMvwl+kKvLKS3DZWvJYcBVcc1bRX0lo9T0zgVwmmclQ9V7g==}
+  ws@8.23.4:
+    resolution: {integrity: sha512-fCvBW950sCPQdxt9hnxMvBNfEuoVX+yoX47AfFV1lrNkH2UVa51ek9M44MbNYqJ8yL6akB3JNdzSYGjeDv3DMw==}
     engines: {node: '>=10.0.0'}
     peerDependencies:
       bufferutil: ^4.0.1
@@ -15921,12 +15925,12 @@ snapshots:
 
   '@orpc/interop@1.17.4': {}
 
-  '@orpc/json-schema@1.17.4(@opentelemetry/api@1.10.0)(crossws@0.4.17(srvx@1.0.11))(ws@8.23.2)':
+  '@orpc/json-schema@1.17.4(@opentelemetry/api@1.10.0)(crossws@0.4.17(srvx@1.0.11))(ws@8.23.4)':
     dependencies:
       '@orpc/contract': 1.17.4(@opentelemetry/api@1.10.0)
       '@orpc/interop': 1.17.4
-      '@orpc/openapi': 1.17.4(@opentelemetry/api@1.10.0)(crossws@0.4.17(srvx@1.0.11))(ws@8.23.2)
-      '@orpc/server': 1.17.4(@opentelemetry/api@1.10.0)(crossws@0.4.17(srvx@1.0.11))(ws@8.23.2)
+      '@orpc/openapi': 1.17.4(@opentelemetry/api@1.10.0)(crossws@0.4.17(srvx@1.0.11))(ws@8.23.4)
+      '@orpc/server': 1.17.4(@opentelemetry/api@1.10.0)(crossws@0.4.17(srvx@1.0.11))(ws@8.23.4)
       '@orpc/shared': 1.17.4(@opentelemetry/api@1.10.0)
       json-schema-typed: 8.0.2
     transitivePeerDependencies:
@@ -15944,13 +15948,13 @@ snapshots:
     transitivePeerDependencies:
       - '@opentelemetry/api'
 
-  '@orpc/openapi@1.17.4(@opentelemetry/api@1.10.0)(crossws@0.4.17(srvx@1.0.11))(ws@8.23.2)':
+  '@orpc/openapi@1.17.4(@opentelemetry/api@1.10.0)(crossws@0.4.17(srvx@1.0.11))(ws@8.23.4)':
     dependencies:
       '@orpc/client': 1.17.4(@opentelemetry/api@1.10.0)
       '@orpc/contract': 1.17.4(@opentelemetry/api@1.10.0)
       '@orpc/interop': 1.17.4
       '@orpc/openapi-client': 1.17.4(@opentelemetry/api@1.10.0)
-      '@orpc/server': 1.17.4(@opentelemetry/api@1.10.0)(crossws@0.4.17(srvx@1.0.11))(ws@8.23.2)
+      '@orpc/server': 1.17.4(@opentelemetry/api@1.10.0)(crossws@0.4.17(srvx@1.0.11))(ws@8.23.4)
       '@orpc/shared': 1.17.4(@opentelemetry/api@1.10.0)
       '@orpc/standard-server': 1.17.4(@opentelemetry/api@1.10.0)
       json-schema-typed: 8.0.2
@@ -15973,7 +15977,7 @@ snapshots:
       '@opentelemetry/instrumentation': 0.303.0(@opentelemetry/api@1.10.0)(supports-color@8.1.1)
       '@orpc/shared': 1.17.4(@opentelemetry/api@1.10.0)
 
-  '@orpc/server@1.17.4(@opentelemetry/api@1.10.0)(crossws@0.4.17(srvx@1.0.11))(ws@8.23.2)':
+  '@orpc/server@1.17.4(@opentelemetry/api@1.10.0)(crossws@0.4.17(srvx@1.0.11))(ws@8.23.4)':
     dependencies:
       '@orpc/client': 1.17.4(@opentelemetry/api@1.10.0)
       '@orpc/contract': 1.17.4(@opentelemetry/api@1.10.0)
@@ -15988,7 +15992,7 @@ snapshots:
       cookie: 1.1.1
     optionalDependencies:
       crossws: 0.4.17(srvx@1.0.11)
-      ws: 8.23.2
+      ws: 8.23.4
     transitivePeerDependencies:
       - '@opentelemetry/api'
       - fastify
@@ -16053,12 +16057,12 @@ snapshots:
     transitivePeerDependencies:
       - '@opentelemetry/api'
 
-  '@orpc/zod@1.17.4(@opentelemetry/api@1.10.0)(@orpc/contract@1.17.4(@opentelemetry/api@1.10.0))(@orpc/server@1.17.4(@opentelemetry/api@1.10.0)(crossws@0.4.17(srvx@1.0.11))(ws@8.23.2))(crossws@0.4.17(srvx@1.0.11))(ws@8.23.2)(zod@4.6.7)':
+  '@orpc/zod@1.17.4(@opentelemetry/api@1.10.0)(@orpc/contract@1.17.4(@opentelemetry/api@1.10.0))(@orpc/server@1.17.4(@opentelemetry/api@1.10.0)(crossws@0.4.17(srvx@1.0.11))(ws@8.23.4))(crossws@0.4.17(srvx@1.0.11))(ws@8.23.4)(zod@4.6.7)':
     dependencies:
       '@orpc/contract': 1.17.4(@opentelemetry/api@1.10.0)
-      '@orpc/json-schema': 1.17.4(@opentelemetry/api@1.10.0)(crossws@0.4.17(srvx@1.0.11))(ws@8.23.2)
-      '@orpc/openapi': 1.17.4(@opentelemetry/api@1.10.0)(crossws@0.4.17(srvx@1.0.11))(ws@8.23.2)
-      '@orpc/server': 1.17.4(@opentelemetry/api@1.10.0)(crossws@0.4.17(srvx@1.0.11))(ws@8.23.2)
+      '@orpc/json-schema': 1.17.4(@opentelemetry/api@1.10.0)(crossws@0.4.17(srvx@1.0.11))(ws@8.23.4)
+      '@orpc/openapi': 1.17.4(@opentelemetry/api@1.10.0)(crossws@0.4.17(srvx@1.0.11))(ws@8.23.4)
+      '@orpc/server': 1.17.4(@opentelemetry/api@1.10.0)(crossws@0.4.17(srvx@1.0.11))(ws@8.23.4)
       '@orpc/shared': 1.17.4(@opentelemetry/api@1.10.0)
       escape-string-regexp: 5.0.0
       wildcard-match: 5.1.6
@@ -20221,7 +20225,7 @@ snapshots:
       cors: 2.8.6
       debug: 4.4.3(supports-color@7.2.0)
       engine.io-parser: 5.2.3
-      ws: 8.23.2
+      ws: 8.23.4
     transitivePeerDependencies:
       - bufferutil
       - supports-color
@@ -20237,7 +20241,7 @@ snapshots:
       cors: 2.8.6
       debug: 4.4.3(supports-color@8.1.1)
       engine.io-parser: 5.2.3
-      ws: 8.23.2
+      ws: 8.23.4
     transitivePeerDependencies:
       - bufferutil
       - supports-color
@@ -20495,9 +20499,9 @@ snapshots:
     dependencies:
       eventsource-parser: 3.1.1
 
-  evlog@2.41.0(@orpc/server@1.17.4(@opentelemetry/api@1.10.0)(crossws@0.4.17(srvx@1.0.11))(ws@8.23.2))(@tanstack/start-client-core@1.170.42)(express@5.3.0(supports-color@7.2.0))(h3@2.1.2(crossws@0.4.17(srvx@1.0.11))(ocache@0.3.3))(hono@5.0.5)(next@16.5.0(@babel/core@8.1.9)(@opentelemetry/api@1.10.0)(@playwright/test@1.66.1)(@types/node@26.6.12)(babel-plugin-macros@3.1.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(nitro@3.0.26122300)(react@19.3.1)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1)):
+  evlog@2.41.0(@orpc/server@1.17.4(@opentelemetry/api@1.10.0)(crossws@0.4.17(srvx@1.0.11))(ws@8.23.4))(@tanstack/start-client-core@1.170.42)(express@5.3.0(supports-color@7.2.0))(h3@2.1.2(crossws@0.4.17(srvx@1.0.11))(ocache@0.3.3))(hono@5.0.5)(next@16.5.0(@babel/core@8.1.9)(@opentelemetry/api@1.10.0)(@playwright/test@1.66.1)(@types/node@26.6.12)(babel-plugin-macros@3.1.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(nitro@3.0.26122300)(react@19.3.1)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1)):
     optionalDependencies:
-      '@orpc/server': 1.17.4(@opentelemetry/api@1.10.0)(crossws@0.4.17(srvx@1.0.11))(ws@8.23.2)
+      '@orpc/server': 1.17.4(@opentelemetry/api@1.10.0)(crossws@0.4.17(srvx@1.0.11))(ws@8.23.4)
       '@tanstack/start-client-core': 1.170.42
       express: 5.3.0(supports-color@7.2.0)
       h3: 2.1.2(crossws@0.4.17(srvx@1.0.11))(ocache@0.3.3)
@@ -20507,9 +20511,9 @@ snapshots:
       react: 19.3.1
       vite: 8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1)
 
-  evlog@2.41.0(@orpc/server@1.17.4(@opentelemetry/api@1.10.0)(crossws@0.4.17(srvx@1.0.11))(ws@8.23.2))(@tanstack/start-client-core@1.170.42)(express@5.3.0(supports-color@8.1.1))(h3@2.1.2(crossws@0.4.17(srvx@1.0.11))(ocache@0.3.3))(hono@5.0.5)(next@16.5.0(@babel/core@8.1.9)(@opentelemetry/api@1.10.0)(@playwright/test@1.66.1)(@types/node@26.6.12)(babel-plugin-macros@3.1.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(nitro@3.0.26122300)(react@19.3.1)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1)):
+  evlog@2.41.0(@orpc/server@1.17.4(@opentelemetry/api@1.10.0)(crossws@0.4.17(srvx@1.0.11))(ws@8.23.4))(@tanstack/start-client-core@1.170.42)(express@5.3.0(supports-color@8.1.1))(h3@2.1.2(crossws@0.4.17(srvx@1.0.11))(ocache@0.3.3))(hono@5.0.5)(next@16.5.0(@babel/core@8.1.9)(@opentelemetry/api@1.10.0)(@playwright/test@1.66.1)(@types/node@26.6.12)(babel-plugin-macros@3.1.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(nitro@3.0.26122300)(react@19.3.1)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1)):
     optionalDependencies:
-      '@orpc/server': 1.17.4(@opentelemetry/api@1.10.0)(crossws@0.4.17(srvx@1.0.11))(ws@8.23.2)
+      '@orpc/server': 1.17.4(@opentelemetry/api@1.10.0)(crossws@0.4.17(srvx@1.0.11))(ws@8.23.4)
       '@tanstack/start-client-core': 1.170.42
       express: 5.3.0(supports-color@8.1.1)
       h3: 2.1.2(crossws@0.4.17(srvx@1.0.11))(ocache@0.3.3)
@@ -24453,7 +24457,7 @@ snapshots:
   socket.io-adapter@2.5.9(supports-color@7.2.0):
     dependencies:
       debug: 4.4.3(supports-color@7.2.0)
-      ws: 8.23.2
+      ws: 8.23.4
     transitivePeerDependencies:
       - bufferutil
       - supports-color
@@ -24462,7 +24466,7 @@ snapshots:
   socket.io-adapter@2.5.9(supports-color@8.1.1):
     dependencies:
       debug: 4.4.3(supports-color@8.1.1)
-      ws: 8.23.2
+      ws: 8.23.4
     transitivePeerDependencies:
       - bufferutil
       - supports-color
@@ -25366,7 +25370,7 @@ snapshots:
       imurmurhash: 0.1.4
       signal-exit: 4.1.0
 
-  ws@8.23.2: {}
+  ws@8.23.4: {}
 
   xml-name-validator@5.0.0: {}
 

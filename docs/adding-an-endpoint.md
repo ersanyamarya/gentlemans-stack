@@ -45,6 +45,18 @@ The web app already calls `iam-service` (and `todo-service` while the example is
 
 The service already accepts the web app's origin: `<X>_TRUSTED_ORIGINS` is `http://localhost:4200` unless you set it.
 
+## Listing records
+
+A list that can grow comes in pages, so one call cannot read a whole collection. `todos.list` is the example.
+
+- The model has a page schema, `{ items, nextCursor? }`, and constants for the default and largest page size. The cursor schema has
+  no `.meta({ id })`: the generated spec marks a query parameter that is a `$ref` as an object, and the Flutter client then
+  leaves the call out.
+- The contract takes an optional `cursor` and `limit: z.coerce.number().int().min(1).max(MAX).default(DEFAULT)`.
+- The repository sorts by `_id`, filters `_id: { $lt: cursor }`, reads `limit + 1` records, and sets `nextCursor` to the last
+  returned ID only when the extra one came back. Add an index that starts with the filter and ends with `_id`.
+- The web app reads it with `useInfiniteQuery` and `infiniteOptions`, the Flutter app with `AsyncListView`.
+
 ## Creating and changing records
 
 A `create` or `update` must be safe to send twice, and an `update` must not overwrite a change its sender has not seen. The

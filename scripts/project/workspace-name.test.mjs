@@ -69,6 +69,10 @@ test("German gets the gender of the new noun", () => {
 		'"a": "Team löschen"\n"b": "Das Team fehlt. Wähle ein Team."\n"c": "Bereiche des Teams, Aktives Team, in diesem Team"'
 	);
 	assert.equal(rename(german, { file: GERMAN, name: "space" }), german.replaceAll("Arbeitsbereich", "Space"));
+
+	const plural = '"a": "Alle Arbeitsbereiche bleiben, in zwei Arbeitsbereichen."';
+	assert.equal(rename(plural, { file: GERMAN }), '"a": "Alle Teams bleiben, in zwei Teams."');
+	assert.equal(rename(plural, { file: GERMAN, name: "space" }), '"a": "Alle Spaces bleiben, in zwei Spaces."');
 });
 
 test("a German string without a rule, a renamed monorepo term and a doubled message fail the run", () => {

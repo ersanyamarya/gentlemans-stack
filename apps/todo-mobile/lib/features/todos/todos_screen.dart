@@ -24,7 +24,13 @@ class TodosScreen extends StatelessWidget {
       body: CenteredContent(
         child: AsyncListView<Todo>(
           emptyMessage: 'No todos in this workspace yet.',
-          load: () => todo.api.list(workspaceId: workspaceId),
+          load: ({cursor}) async {
+            final page = await todo.api.list(
+              workspaceId: workspaceId,
+              cursor: cursor,
+            );
+            return (items: page.items, nextCursor: page.nextCursor);
+          },
           itemBuilder: (context, item) => ListTile(
             leading: Icon(
               item.done ? Icons.check_circle : Icons.radio_button_unchecked,

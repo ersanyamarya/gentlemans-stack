@@ -18,7 +18,9 @@ const mocks = vi.hoisted(() => ({
 	complete: vi.fn(async (input: unknown) => input),
 	create: vi.fn(async (input: unknown) => input),
 	delete: vi.fn(async (input: unknown) => input),
+	cursor: { current: undefined as string | undefined },
 	listInput: vi.fn(),
+	nextTodos: { current: [] as unknown[] },
 	todos: { current: [] as unknown[] },
 }));
 
@@ -51,10 +53,16 @@ vi.mock("../../lib/orpc", () => ({
 		delete: { mutationOptions: () => ({ mutationFn: mocks.delete }) },
 		list: {
 			key: () => ["todo", "list"],
-			queryOptions: ({ input }: { input: unknown }) => {
-				mocks.listInput(input);
-				return { queryFn: async () => mocks.todos.current, queryKey: ["todo", "list", input] };
-			},
+			infiniteOptions: ({ input, ...options }: { input: (cursor?: string) => unknown }) => ({
+				...options,
+				queryFn: ({ pageParam }: { pageParam?: string }) => {
+					mocks.listInput(input(pageParam));
+					return Promise.resolve(
+						pageParam ? { items: mocks.nextTodos.current } : { items: mocks.todos.current, nextCursor: mocks.cursor.current }
+					);
+				},
+				queryKey: ["todo", "list"],
+			}),
 		},
 	},
 }));
@@ -72,6 +80,7 @@ describe("TodoList", () => {
 	beforeEach(() => {
 		mocks.active.current = { id: WORKSPACE_ID, name: "Home" };
 		mocks.todos.current = [];
+		mocks.cursor.current = undefined;
 		vi.clearAllMocks();
 	});
 
@@ -95,7 +104,22 @@ describe("TodoList", () => {
 	it("lists the todos of the active workspace", async () => {
 		renderTodoList();
 
-		await waitFor(() => expect(mocks.listInput).toHaveBeenCalledWith({ workspaceId: WORKSPACE_ID }));
+		await waitFor(() => expect(mocks.listInput).toHaveBeenCalledWith({ cursor: undefined, workspaceId: WORKSPACE_ID }));
+		expect(screen.queryByText("Load more")).toBeNull();
+	});
+
+	it("adds the next page below the first", async () => {
+		mocks.todos.current = [TODO];
+		mocks.cursor.current = TODO.id;
+		mocks.nextTodos.current = [{ ...TODO, id: "507f1f77bcf86cd799439010", title: "Older" }];
+		renderTodoList();
+
+		fireEvent.click(await screen.findByText("Load more"));
+
+		await screen.findByText("Older");
+		expect(screen.getByText("Write plan")).toBeTruthy();
+		expect(mocks.listInput).toHaveBeenLastCalledWith({ cursor: TODO.id, workspaceId: WORKSPACE_ID });
+		expect(screen.queryByText("Load more")).toBeNull();
 	});
 
 	it("sends the active workspace id with create, complete and delete", async () => {

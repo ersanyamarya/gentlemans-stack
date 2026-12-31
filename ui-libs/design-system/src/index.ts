@@ -44,6 +44,7 @@ export {
 	CommandShortcut,
 } from "./components/ui/command";
 export { ConfirmDialog, type ConfirmDialogProps } from "./components/ui/confirm-dialog";
+export { ConsentBanner, type ConsentBannerProps, type ConsentItem, openConsentSettings } from "./components/ui/consent-banner";
 export {
 	Dialog,
 	DialogClose,

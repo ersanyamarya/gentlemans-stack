@@ -214,6 +214,87 @@ describe("iam-service HTTP service", () => {
 		expect(statuses[max]).toBe(429);
 	});
 
+	describe("session checks", () => {
+		const signIn = async (email: string) => {
+			await post("/api/auth/sign-up/email", { email, name: "Checker", password: PASSWORD });
+			const response = await post("/api/auth/sign-in/email", { email, password: PASSWORD });
+			return {
+				bearer: response.headers.get("set-auth-token") ?? "",
+				cookie: response.headers
+					.getSetCookie()
+					.map((value) => value.split(";")[0])
+					.join("; "),
+			};
+		};
+		const check = (headers: Record<string, string>) =>
+			app.fetch(
+				// Two forwarded entries, as Cloud Run sends for a call from the web app's server.
+				new Request(`${BASE_URL}/api/auth/get-session`, {
+					headers: { "x-forwarded-for": "198.51.100.7, 203.0.113.60", ...headers },
+				})
+			);
+
+		it("are limited per session, so one busy session does not lock out others from the same address", async () => {
+			const busy = await signIn("busy@example.com");
+			const other = await signIn("other@example.com");
+
+			const answers = await Promise.all(Array.from({ length: 300 }, () => check({ cookie: busy.cookie })));
+			expect(answers.every(({ status }) => status === 200)).toBe(true);
+
+			const refused = await check({ authorization: `Bearer ${busy.bearer}` });
+			expect(refused.status).toBe(429);
+			expect(await refused.json()).toEqual({ message: "Too many requests. Please try again later." });
+			const retryAfter = Number(refused.headers.get("retry-after"));
+			expect(retryAfter).toBeGreaterThan(0);
+			expect(retryAfter).toBeLessThanOrEqual(60);
+
+			const answer = await check({ cookie: other.cookie });
+			expect(answer.status).toBe(200);
+			expect(((await answer.json()) as { user?: { email?: string } }).user?.email).toBe("other@example.com");
+		});
+
+		it("without a session are never refused", async () => {
+			const answers = await Promise.all(Array.from({ length: 301 }, () => check({})));
+
+			expect(answers.every(({ status }) => status === 200)).toBe(true);
+		});
+	});
+
+	it("reads the address a trusted proxy appended, also without a header setting", () => {
+		const behindProxy = createIamAuth({
+			appName: APP_NAME,
+			baseURL: BASE_URL,
+			client,
+			cookieCacheSeconds: 60,
+			db: client.db("gentlemans-stack-test"),
+			logger: { info: () => undefined },
+			secret: "test-secret-test-secret-test-secret-1234",
+			sessionExpiresDays: 7,
+			signIn: createTestSignIn(),
+			trustedOrigins: [ORIGIN],
+			trustedProxies: ["127.0.0.1"],
+		});
+
+		expect(behindProxy.options.advanced?.ipAddress).toEqual({ trustedProxies: ["127.0.0.1"] });
+	});
+
+	it.each([
+		["/sign-up/email", { email: "long@example.com", name: "x".repeat(101), password: PASSWORD }, "name"],
+		["/update-user", { image: `https://example.com/${"x".repeat(2048)}` }, "image"],
+		["/admin/update-user", { data: { name: "x".repeat(101) }, userId: "1" }, "name"],
+	])("refuses overlong profile text on %s", async (path, body, field) => {
+		const response = await post(`/api/auth${path}`, body, { "x-forwarded-for": "203.0.113.50" });
+
+		expect(response.status).toBe(400);
+		expect(await response.json()).toMatchObject({ code: "TEXT_TOO_LONG", message: expect.stringContaining(field) });
+	});
+
+	it("accepts a name of exactly the longest length", async () => {
+		const body = { email: "exact@example.com", name: "x".repeat(100), password: PASSWORD };
+
+		expect((await post("/api/auth/sign-up/email", body, { "x-forwarded-for": "203.0.113.51" })).status).toBe(200);
+	});
+
 	it("keeps the verification token out of the request log", async () => {
 		const output = vi.spyOn(console, "log");
 		const info = vi.spyOn(console, "info");

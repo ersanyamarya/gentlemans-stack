@@ -7,3 +7,5 @@ export 'default_client/models/delete_request.dart';
 export 'default_client/models/delete_todo_result.dart';
 export 'default_client/models/todo.dart';
 export 'default_client/models/todo_id.dart';
+export 'default_client/models/todo_page.dart';
+export 'default_client/models/update_request.dart';

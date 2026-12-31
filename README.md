@@ -35,6 +35,8 @@ Every choice, and why it beat the alternatives, is in [docs/stack.md](docs/stack
 - Not tied to a cloud: the core has no provider. Google Cloud Run is an optional add-on under `platforms/gcp`.
 - Not finished for production: the gaps (background jobs, billing and more) are listed in the
   [backlog](docs/backlog.md#production-readiness-gaps).
+- Not ready for real health data: consent records, full deletion and export, read logs and more are
+  [missing](docs/overview.md#what-is-missing). The privacy page is a template you must fill in.
 
 ## Requirements
 

@@ -5,7 +5,15 @@ import {
 	resourceConflictContractError,
 	resourceNotFoundContractError,
 } from "@gentlemans-stack/contract-kit/errors";
-import { todoIdSchema, todoSchema } from "@gentlemans-stack/todo-model";
+import {
+	TODO_LIST_DEFAULT_LIMIT,
+	TODO_LIST_MAX_LIMIT,
+	TODO_TITLE_MAX_LENGTH,
+	todoCursorSchema,
+	todoIdSchema,
+	todoPageSchema,
+	todoSchema,
+} from "@gentlemans-stack/todo-model";
 import type { WorkspaceIntent } from "@gentlemans-stack/workspace-model";
 import { workspaceIdSchema } from "@gentlemans-stack/workspace-model";
 import { oc } from "@orpc/contract";
@@ -33,15 +41,17 @@ const withRateLimit = base.errors(rateLimitContractError);
 
 const workspaceScopeSchema = z.object({ workspaceId: workspaceIdSchema });
 
+const titleSchema = z.string().min(1).max(TODO_TITLE_MAX_LENGTH);
+
 export const createTodoInputSchema = z
-	.object({ title: z.string().min(1), workspaceId: workspaceIdSchema })
+	.object({ title: titleSchema, workspaceId: workspaceIdSchema })
 	.meta({ id: "CreateTodoInput" });
 
 export const updateTodoInputSchema = z
 	.object({
 		done: z.boolean().optional(),
 		id: todoIdSchema,
-		title: z.string().min(1).optional(),
+		title: titleSchema.optional(),
 		version: todoSchema.shape.version,
 		workspaceId: workspaceIdSchema,
 	})
@@ -55,16 +65,24 @@ export const deleteTodoInputSchema = z
 
 export const deleteTodoResultSchema = z.object({ id: todoIdSchema }).meta({ id: "DeleteTodoResult" });
 
+/** `limit` is coerced because the REST form of this GET arrives as a query string. */
+export const listTodosInputSchema = workspaceScopeSchema
+	.extend({
+		cursor: todoCursorSchema.optional(),
+		limit: z.coerce.number().int().min(1).max(TODO_LIST_MAX_LIMIT).default(TODO_LIST_DEFAULT_LIMIT),
+	})
+	.meta({ id: "ListTodosInput" });
+
 const list = base
 	.route({
-		description: "List the todos of a workspace.",
+		description: "A page of a workspace's todos, newest first.",
 		method: "GET",
 		path: "/",
 		summary: "List todos",
 	})
 	.meta({ cache: ["todo"], intent: "todo:read" })
-	.input(workspaceScopeSchema)
-	.output(z.array(todoSchema));
+	.input(listTodosInputSchema)
+	.output(todoPageSchema);
 
 const create = withRateLimit
 	.errors(resourceConflictContractError)
