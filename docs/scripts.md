@@ -52,6 +52,11 @@ copied, so an update never overwrites a skill file the project edited, and never
 |  | [`build-release.mjs`](#scriptsflutterbuild-releasemjs) | Build, install and launch a release build of a Flutter app on every connected device. |
 |  | [`bundle-fonts.mjs`](#scriptsflutterbundle-fontsmjs) | Replace the `google_fonts` package with fonts bundled in a Flutter app. |
 |  | [`codegen.mjs`](#scriptsfluttercodegenmjs) | Regenerate a Flutter app's Dart code once, without a backend. |
+|  | [`e2e-sync.mjs`](#scriptsfluttere2e-syncmjs) | Run todo-mobile's sync engine against the real services. Starts its own MongoDB and Redis containers and Auth emulator
+on free ports, builds iam-service (Firebase sign-in) and todo-service, runs `test_live/sync_live_test.dart`, sends a
+create from another origin in headless Chrome, and stops everything. It reads no `.env` and leaves `pnpm infra:up` and
+services you have running alone, but it rewrites both services' `dist` folders: stop a watching `serve` first.
+Needs Docker, Java, Flutter and Google Chrome (or `CHROME_BIN`). |
 |  | [`e2e-web.mjs`](#scriptsfluttere2e-webmjs) | Run a Flutter app's browser test with everything it talks to: builds and starts iam-service and todo-service, starts
 chromedriver, runs the app's `e2e-web` target and stops them. MongoDB, Redis and the Auth emulator must be up, and the
 repository root needs a `.env`. |
@@ -538,6 +543,20 @@ node scripts/flutter/codegen.mjs [app] [--check] [--dry-run]
 ```
 
 **Used by:** the opt-in `codegen` target (the `--codegen` flag of the `mobile-app` generator) and `codegen-check`.
+
+### `scripts/flutter/e2e-sync.mjs`
+
+Run todo-mobile's sync engine against the real services. Starts its own MongoDB and Redis containers and Auth emulator
+on free ports, builds iam-service (Firebase sign-in) and todo-service, runs `test_live/sync_live_test.dart`, sends a
+create from another origin in headless Chrome, and stops everything. It reads no `.env` and leaves `pnpm infra:up` and
+services you have running alone, but it rewrites both services' `dist` folders: stop a watching `serve` first.
+Needs Docker, Java, Flutter and Google Chrome (or `CHROME_BIN`).
+
+```bash
+node scripts/flutter/e2e-sync.mjs
+```
+
+**Used by:** you, by hand, after a change to the sync engine or the write protocol.
 
 ### `scripts/flutter/e2e-web.mjs`
 

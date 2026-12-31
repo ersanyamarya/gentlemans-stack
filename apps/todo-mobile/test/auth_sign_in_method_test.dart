@@ -15,16 +15,18 @@ void main() {
   late MemoryTokenStore store;
   late FakeSignInMethod method;
   late AuthController auth;
+  late FakeHttpAdapter http;
 
   setUp(() {
     store = MemoryTokenStore();
     method = FakeSignInMethod()..store = store;
+    http = FakeHttpAdapter();
     final clients = ApiClients(
       config: const ApiConfig(
         iamBaseUrl: 'http://iam.test/api',
         todoBaseUrl: 'http://todo.test/api',
       ),
-      httpClientAdapter: FakeHttpAdapter(),
+      httpClientAdapter: http,
       store: store,
     );
     auth = createAuth(iam: clients.iam, store: store, method: method);
@@ -160,7 +162,8 @@ void main() {
     method.result = FakeSignInMethod.session;
     await auth.signIn(email: 'ada@example.com', password: 'x');
 
-    await auth.expire();
+    http.on('GET', '/auth/get-session', const FakeReply(200, null));
+    await auth.checkSession();
     expect(method.calls, contains('signOut'));
     expect(auth.status, AuthStatus.signedOut);
 

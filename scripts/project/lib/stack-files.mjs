@@ -1,10 +1,13 @@
-/** Files and folders that are the stack's own: its checks, and its public skill with what loads and tests it. */
+/** Files and folders that are the stack's own: its checks, its sync engine run, and its public skill with what loads
+ * and tests it. */
 export const STACK_FILES = [
 	".claude/evals/triggers/gentlemans-stack",
 	".claude/public-skills",
 	".github/workflows/identity.yml",
+	"apps/todo-mobile/test_live",
 	"scripts/checks/check-identity.mjs",
 	"scripts/checks/public-skill.test.mjs",
+	"scripts/flutter/e2e-sync.mjs",
 	"scripts/project/identity.test.mjs",
 	"skills",
 ];

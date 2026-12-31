@@ -8,6 +8,7 @@ the release version.
 
 ### Changed
 
+- Browsers on an allowed origin can send `idempotency-key` to mounted routes and read `Retry-After` from every route.
 - Every service refuses a request body over 1 MiB with status 413. Set `maxBodyBytes` to change the limit.
 
 ## 1.4.0 (2026-12-29)

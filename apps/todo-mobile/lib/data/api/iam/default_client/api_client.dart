@@ -5,14 +5,34 @@ import 'dart:convert' as convert;
 import 'package:dio/dio.dart'
     show Dio, Options, ResponseType, CancelToken, RequestOptions;
 import 'package:retrofit/retrofit.dart'
-    show RestApi, Extras, CancelRequest, POST, ParseErrorLogger, Body, Headers;
+    show
+        RestApi,
+        Extras,
+        CancelRequest,
+        POST,
+        GET,
+        PATCH,
+        ParseErrorLogger,
+        Body,
+        Headers,
+        Path;
 
 import 'models/workspaces_create_request.dart' show WorkspacesCreateRequest;
 import 'models/workspaces_create_response200.dart'
     show WorkspacesCreateResponse200;
+import 'models/workspaces_delete_request.dart'
+    as models
+    show WorkspacesDeleteRequest;
+import 'models/workspaces_delete_response200.dart'
+    as models
+    show WorkspacesDeleteResponse200;
+import 'models/workspaces_get_response200.dart' show WorkspacesGetResponse200;
 import 'models/workspaces_list_mine_response200_item.dart'
     as models
     show WorkspacesListMineResponse200Item;
+import 'models/workspaces_update_request.dart' show WorkspacesUpdateRequest;
+import 'models/workspaces_update_response200.dart'
+    show WorkspacesUpdateResponse200;
 
 part 'api_client.g.dart';
 
@@ -106,6 +126,140 @@ abstract class ApiClient {
     Options? options,
     @Body() required WorkspacesCreateRequest body,
   });
+  Future<WorkspacesGetResponse200> _workspacesGetWithOptions({
+    Map<String, Object?> extra = const {
+      "openapi.servers": [
+        {"url": "/api"},
+      ],
+    },
+    CancelToken? cancelToken,
+    Options? options,
+    required String workspaceId,
+  }) async {
+    final _options = (options ?? Options()).copyWith(
+      method: "GET",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      headers: {...?options?.headers, 'Accept': "application/json"},
+    );
+    final response = await _transport.request<dynamic>(
+      "/workspaces/" + workspaceId.toString(),
+      options: _options,
+      cancelToken: cancelToken,
+    );
+    return WorkspacesGetResponse200.fromJson(
+      response.data as Map<String, Object?>,
+    );
+  }
+
+  /// Get workspace
+  ///
+  /// Get a workspace the caller belongs to.
+  @GET('/workspaces/{workspaceId}')
+  Future<WorkspacesGetResponse200> workspacesGet({
+    @Extras()
+    Map<String, Object?> extra = const {
+      "openapi.servers": [
+        {"url": "/api"},
+      ],
+    },
+    @CancelRequest() CancelToken? cancelToken,
+    Options? options,
+    @Path('workspaceId') required String workspaceId,
+  });
+
+  /// Delete workspace
+  ///
+  /// Delete a workspace.
+  Future<models.WorkspacesDeleteResponse200> workspacesDelete({
+    Map<String, Object?> extra = const {
+      "openapi.servers": [
+        {"url": "/api"},
+      ],
+    },
+    CancelToken? cancelToken,
+    Options? options,
+    required String workspaceId,
+    models.WorkspacesDeleteRequest? body,
+  }) async {
+    if (const {'', '.', '..'}.contains(Uri.encodeComponent(workspaceId))) {
+      throw ArgumentError('Invalid path segment.');
+    }
+    final _options = (options ?? Options()).copyWith(
+      method: "DELETE",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      contentType: "application/json",
+      headers: {
+        for (final entry
+            in (options?.headers ?? const <String, Object?>{}).entries)
+          if (entry.key.toLowerCase() != 'content-type') entry.key: entry.value,
+        'Accept': "application/json",
+      },
+      validateStatus: (status) => status != null && (status == 200),
+    );
+    final response = await _transport.request<dynamic>(
+      "/workspaces/" + Uri.encodeComponent(workspaceId),
+      options: _options,
+      data: body == null ? null : convert.jsonEncode(body),
+      cancelToken: cancelToken,
+    );
+    return models.WorkspacesDeleteResponse200.fromJson(
+      response.data as Map<String, Object?>,
+    );
+  }
+
+  Future<WorkspacesUpdateResponse200> _workspacesUpdateWithOptions({
+    Map<String, Object?> extra = const {
+      "openapi.servers": [
+        {"url": "/api"},
+      ],
+    },
+    CancelToken? cancelToken,
+    Options? options,
+    required String workspaceId,
+    required WorkspacesUpdateRequest body,
+  }) async {
+    final _options = (options ?? Options()).copyWith(
+      method: "PATCH",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      contentType: "application/json",
+      headers: {
+        for (final entry
+            in (options?.headers ?? const <String, Object?>{}).entries)
+          if (entry.key.toLowerCase() != 'content-type') entry.key: entry.value,
+        'Accept': "application/json",
+      },
+    );
+    final response = await _transport.request<dynamic>(
+      "/workspaces/" + workspaceId.toString(),
+      options: _options,
+      data: convert.jsonEncode(body),
+      cancelToken: cancelToken,
+    );
+    return WorkspacesUpdateResponse200.fromJson(
+      response.data as Map<String, Object?>,
+    );
+  }
+
+  /// Update workspace
+  ///
+  /// Rename a workspace. Send the version that was read; an old one is refused.
+  @PATCH('/workspaces/{workspaceId}')
+  @Headers({'Content-Type': 'application/json'})
+  Future<WorkspacesUpdateResponse200> workspacesUpdate({
+    @Extras()
+    Map<String, Object?> extra = const {
+      "openapi.servers": [
+        {"url": "/api"},
+      ],
+    },
+    @CancelRequest() CancelToken? cancelToken,
+    Options? options,
+    @Path('workspaceId') required String workspaceId,
+    @Body() required WorkspacesUpdateRequest body,
+  });
 }
 
 class _ApiClientWithOptions extends _ApiClient {
@@ -133,6 +287,61 @@ class _ApiClientWithOptions extends _ApiClient {
             extra: extra,
             cancelToken: cancelToken,
             options: options,
+            body: body,
+          );
+  }
+
+  @override
+  Future<WorkspacesGetResponse200> workspacesGet({
+    Map<String, Object?> extra = const {
+      "openapi.servers": [
+        {"url": "/api"},
+      ],
+    },
+    CancelToken? cancelToken,
+    Options? options,
+    required String workspaceId,
+  }) {
+    return options == null
+        ? super.workspacesGet(
+            extra: extra,
+            cancelToken: cancelToken,
+            options: options,
+            workspaceId: workspaceId,
+          )
+        : _workspacesGetWithOptions(
+            extra: extra,
+            cancelToken: cancelToken,
+            options: options,
+            workspaceId: workspaceId,
+          );
+  }
+
+  @override
+  Future<WorkspacesUpdateResponse200> workspacesUpdate({
+    Map<String, Object?> extra = const {
+      "openapi.servers": [
+        {"url": "/api"},
+      ],
+    },
+    CancelToken? cancelToken,
+    Options? options,
+    required String workspaceId,
+    required WorkspacesUpdateRequest body,
+  }) {
+    return options == null
+        ? super.workspacesUpdate(
+            extra: extra,
+            cancelToken: cancelToken,
+            options: options,
+            workspaceId: workspaceId,
+            body: body,
+          )
+        : _workspacesUpdateWithOptions(
+            extra: extra,
+            cancelToken: cancelToken,
+            options: options,
+            workspaceId: workspaceId,
             body: body,
           );
   }

@@ -161,6 +161,7 @@ void main() {
     final app = TestApp.signedIn();
     app.http.on('GET', '/', const FakeReply(401, {'code': 'UNAUTHORIZED'}));
     await app.launch(tester);
+    app.http.on('GET', '/auth/get-session', const FakeReply(200, null));
 
     await tester.tap(find.text('Acme'));
     await settle(tester);

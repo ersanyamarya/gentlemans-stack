@@ -13,7 +13,10 @@ import 'package:todo_mobile/core/config/api_config.dart';
 import 'package:todo_mobile/core/localization/app_localization.dart';
 import 'package:todo_mobile/core/logging/app_logger.dart';
 import 'package:todo_mobile/core/providers.dart';
+import 'package:todo_mobile/core/sync/start_sync.dart';
 import 'package:todo_mobile/features/auth/setup_required_app.dart';
+import 'package:todo_mobile/features/todos/todo_record.dart';
+import 'package:todo_mobile/features/workspaces/workspace_record.dart';
 
 Future<void> main() => start(createSignInMethod);
 
@@ -66,6 +69,19 @@ Future<void> start(
     appLog.severe('The sign-in method cannot start');
     runApp(AppLocalization(child: SetupRequiredApp(message: error.message)));
     return;
+  }
+
+  // Without its store the app still works: the screens call the services.
+  try {
+    await startSync(
+      container,
+      types: [
+        workspaceRecordType(container.read(iamProvider)),
+        todoRecordType(container.read(todoApiProvider)),
+      ],
+    );
+  } on Object catch (error) {
+    appLog.severe('The sync engine cannot start (${error.runtimeType})');
   }
 
   // The router shows the splash until restore() settles the session.

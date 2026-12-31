@@ -5,6 +5,7 @@ import 'package:todo_mobile/core/auth/sign_in/active.dart';
 import 'package:todo_mobile/core/auth/sign_in/sign_in_method.dart';
 import 'package:todo_mobile/core/auth/token_store.dart';
 import 'package:todo_mobile/core/config/api_config.dart';
+import 'package:todo_mobile/core/sync/sync_controller.dart';
 import 'package:todo_mobile/data/api/iam/iam_api.dart';
 import 'package:todo_mobile/data/api/todo/todo_api.dart';
 
@@ -27,6 +28,14 @@ class UnauthorizedHandler {
 }
 
 final unauthorizedProvider = Provider((ref) => UnauthorizedHandler());
+
+/// The sync engine, once `main` has started it. The widgets cannot wait for
+/// its store to open, so it registers itself here.
+class SyncHolder {
+  SyncController? controller;
+}
+
+final syncHolderProvider = Provider((ref) => SyncHolder());
 
 final apiClientsProvider = Provider<ApiClients>((ref) {
   final unauthorized = ref.watch(unauthorizedProvider);

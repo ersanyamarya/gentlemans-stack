@@ -96,7 +96,7 @@ const applyContextHeaders = (response: Response, context: RequestContext): Respo
 
 // `traceparent` and `tracestate` let the browser continue its trace into the service (W3C Trace Context); without them
 // the preflight fails and every call from the UI breaks. oRPC's own routes echo the requested headers instead.
-const MOUNT_ALLOW_HEADERS = ["content-type", "authorization", "traceparent", "tracestate"];
+const MOUNT_ALLOW_HEADERS = ["content-type", "authorization", "idempotency-key", "traceparent", "tracestate"];
 
 export const serviceServerApp = <T extends { [k: string]: ContractRouter<Record<string, unknown>> }>(
 	router: Router<T, RequestContext>,
@@ -134,7 +134,12 @@ export const serviceServerApp = <T extends { [k: string]: ContractRouter<Record<
 			app.all(route, async (c) => {
 				const response = await handler(c.req.raw);
 				// A copy with mutable headers, since middleware (compress's Vary) may set headers on a handler's immutable response.
-				return new Response(response.body, response);
+				const copy = new Response(response.body, response);
+				// Appended here, because `cors()`'s `exposeHeaders` would replace the handler's own list (Better Auth's `set-auth-token`).
+				if (mountOrigins?.length) {
+					copy.headers.append("access-control-expose-headers", "retry-after");
+				}
+				return copy;
 			});
 		}
 	}

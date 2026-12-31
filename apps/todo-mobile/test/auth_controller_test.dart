@@ -103,15 +103,75 @@ void main() {
     expect(store.token, isNull);
   });
 
-  test('expire signs a signed-in person out', () async {
-    store.token = secretToken;
-    http.on('GET', '/auth/get-session', sessionReply());
-    await auth.restore();
+  group('without an answer from IAM', () {
+    for (final (name, reply) in const [
+      ('no network', FakeReply.offline()),
+      ('a server error', FakeReply(503, null)),
+      ('a body that is no session', FakeReply(200, {'page': 'sign in'})),
+    ]) {
+      test('starts with the saved user after $name', () async {
+        store.token = secretToken;
+        http.on('GET', '/auth/get-session', sessionReply());
+        await auth.restore();
+        http.on('GET', '/auth/get-session', reply);
 
-    await auth.expire();
+        await auth.restore();
 
-    expect(auth.status, AuthStatus.signedOut);
-    expect(store.token, isNull);
+        expect(auth.status, AuthStatus.signedIn);
+        expect(auth.user?.email, 'person@example.com');
+        expect(store.token, secretToken);
+      });
+    }
+  });
+
+  group('after a 401', () {
+    setUp(() async {
+      store.token = secretToken;
+      http.on('GET', '/auth/get-session', sessionReply());
+      await auth.restore();
+    });
+
+    test('signs out when IAM has no session', () async {
+      http.on('GET', '/auth/get-session', const FakeReply(200, null));
+
+      await auth.checkSession();
+
+      expect(auth.status, AuthStatus.signedOut);
+      expect(store.token, isNull);
+      expect(store.user, isNull);
+    });
+
+    test('signs out when IAM refuses the token', () async {
+      http.on('GET', '/auth/get-session', const FakeReply(401, null));
+
+      await auth.checkSession();
+
+      expect(auth.status, AuthStatus.signedOut);
+      expect(store.token, isNull);
+    });
+
+    for (final (name, reply) in [
+      ('has the session', sessionReply()),
+      ('cannot be reached', const FakeReply.offline()),
+      ('fails', const FakeReply(500, null)),
+    ]) {
+      test('stays signed in when IAM $name', () async {
+        http.on('GET', '/auth/get-session', reply);
+
+        await auth.checkSession();
+
+        expect(auth.status, AuthStatus.signedIn);
+        expect(store.token, secretToken);
+      });
+    }
+
+    test('asks IAM once for several 401s at the same time', () async {
+      final before = http.requests.length;
+
+      await Future.wait([auth.checkSession(), auth.checkSession()]);
+
+      expect(http.requests.length, before + 1);
+    });
   });
 }
 

@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:dio/dio.dart';
+import 'package:todo_mobile/core/auth/auth_user.dart';
 import 'package:todo_mobile/core/auth/token_store.dart';
 
 /// A session token that must never reach a log line.
@@ -11,15 +12,28 @@ class MemoryTokenStore implements TokenStore {
   MemoryTokenStore([this.token]);
 
   String? token;
+  AuthUser? user;
 
   @override
   Future<String?> read() async => token;
 
   @override
-  Future<void> write(String token) async => this.token = token;
+  Future<void> write(String token) async {
+    user = null;
+    this.token = token;
+  }
 
   @override
-  Future<void> clear() async => token = null;
+  Future<AuthUser?> readUser() async => user;
+
+  @override
+  Future<void> writeUser(AuthUser user) async => this.user = user;
+
+  @override
+  Future<void> clear() async {
+    token = null;
+    user = null;
+  }
 }
 
 /// One canned answer: a status, a JSON body and optional headers.

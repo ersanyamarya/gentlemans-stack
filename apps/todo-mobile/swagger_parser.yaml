@@ -21,6 +21,7 @@ swagger_parser:
             - /auth/sign-out
             - /auth/get-session
             - /workspaces
+            - /workspaces/{workspaceId}
     todo:
       schema_path: schemes/todo.json
       generation:

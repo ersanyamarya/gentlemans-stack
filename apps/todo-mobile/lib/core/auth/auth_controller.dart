@@ -81,13 +81,14 @@ class AuthController extends Notifier<AuthState> {
   late IamApi _iam;
   late TokenStore _store;
   late SignInMethod _method;
+  Future<void>? _checking;
 
   @override
   AuthState build() {
     _iam = ref.watch(iamProvider);
     _store = ref.watch(tokenStoreProvider);
     _method = ref.watch(signInMethodProvider);
-    ref.watch(unauthorizedProvider).handle = expire;
+    ref.watch(unauthorizedProvider).handle = checkSession;
     return const AuthState();
   }
 
@@ -109,8 +110,8 @@ class AuthController extends Notifier<AuthState> {
 
   /// Reads the stored token and asks IAM for its session. Without a token, or
   /// when the session has expired, the sign-in method may finish a sign-in
-  /// without a password. An unreachable server keeps the token for the next
-  /// try.
+  /// without a password. Without an answer from IAM the person is signed in as
+  /// the user saved with the token, or else the token is kept for the next try.
   Future<void> restore() async {
     final String? token;
     try {
@@ -137,11 +138,14 @@ class AuthController extends Notifier<AuthState> {
         return;
       }
       final user = session.user;
-      authLog.info('Session restored');
-      _set(
-        AuthStatus.signedIn,
-        user: AuthUser(email: user.email, id: user.id, name: user.name),
+      final restored = AuthUser(
+        email: user.email,
+        id: user.id,
+        name: user.name,
       );
+      await _remember(restored);
+      authLog.info('Session restored');
+      _set(AuthStatus.signedIn, user: restored);
     } on DioException catch (error) {
       if (error.response?.statusCode == 401) {
         await _store.clear();
@@ -149,11 +153,34 @@ class AuthController extends Notifier<AuthState> {
         return;
       }
       authLog.warning('Session restore failed: ${_describe(error)}');
-      _set(
-        AuthStatus.signedOut,
-        error: _messageFor(error),
-        canRetryRestore: true,
-      );
+      await _restoreSaved(_messageFor(error));
+    } on Object catch (error) {
+      // Such as a proxy's page where the session should be.
+      authLog.warning('Session restore failed (${error.runtimeType})');
+      await _restoreSaved(genericMessage);
+    }
+  }
+
+  Future<void> _restoreSaved(UserMessage failure) async {
+    AuthUser? saved;
+    try {
+      saved = await _store.readUser();
+    } on Object catch (error) {
+      authLog.warning('Reading the saved user failed (${error.runtimeType})');
+    }
+    if (saved == null) {
+      _set(AuthStatus.signedOut, error: failure, canRetryRestore: true);
+    } else {
+      _set(AuthStatus.signedIn, user: saved);
+    }
+  }
+
+  /// Saves the user for a start without a network. A failure only costs that.
+  Future<void> _remember(AuthUser user) async {
+    try {
+      await _store.writeUser(user);
+    } on Object catch (error) {
+      authLog.warning('Saving the user failed (${error.runtimeType})');
     }
   }
 
@@ -242,10 +269,34 @@ class AuthController extends Notifier<AuthState> {
     }
   }
 
-  /// Called when IAM or todo-service rejects the token: the session expired
-  /// or was revoked elsewhere. The method signs out too, so a Firebase user
-  /// does not come back on the next start with a new session.
-  Future<void> expire() async {
+  /// Called when a request is answered with 401. A service also answers that
+  /// when it cannot reach IAM, so only IAM saying there is no session signs the
+  /// person out. Several 401s at once share one check.
+  Future<void> checkSession() =>
+      _checking ??= _checkSession().whenComplete(() => _checking = null);
+
+  Future<void> _checkSession() async {
+    try {
+      final token = await _store.read();
+      var ended = token == null;
+      if (!ended) {
+        try {
+          ended = await _iam.default2.getSession() == null;
+        } on DioException catch (error) {
+          ended = error.response?.statusCode == 401;
+        }
+        // A sign-in or sign-out ran meanwhile: the answer is about the past.
+        if (await _store.read() != token) return;
+      }
+      if (ended) await _expire();
+    } on Object catch (error) {
+      authLog.warning('Session check failed (${error.runtimeType})');
+    }
+  }
+
+  /// The session expired or was revoked elsewhere. The method signs out too, so
+  /// a Firebase user does not come back on the next start with a new session.
+  Future<void> _expire() async {
     await _store.clear();
     await _signOutOfMethod();
     if (state.status == AuthStatus.signedIn) {
@@ -257,7 +308,9 @@ class AuthController extends Notifier<AuthState> {
   /// Settles the status from a method's answer without a password.
   Future<void> _continueSignIn() async {
     try {
-      _settle(await _method.continueSignIn());
+      final result = await _method.continueSignIn();
+      if (result case SignedInResult(:final user)) await _remember(user);
+      _settle(result);
     } on AuthFailure catch (error) {
       authLog.info('Restoring the sign-in was refused');
       _set(AuthStatus.signedOut, error: error.message);
@@ -321,6 +374,7 @@ class AuthController extends Notifier<AuthState> {
             _set(AuthStatus.signedOut, error: genericMessage, busy: false);
             return;
           }
+          await _remember(user);
           authLog.info('$action succeeded');
           _set(AuthStatus.signedIn, user: user, busy: false);
       }
