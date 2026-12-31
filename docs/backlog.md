@@ -187,13 +187,56 @@ Left over from [apps/todo-mobile](../apps/todo-mobile/README.md), most important
 - Two-factor sign-in, password reset and email verification.
 - GitHub and Discord sign-in, which need a browser round trip and a deep link back into the app.
 - Production base URLs, flavors and release signing.
+- Before release, return from a browser sign-in through a verified `https` app link instead of the app's own scheme, which another
+  app can claim.
+- Crash reports for both sign-in methods, with no personal data. Crashlytics needs Firebase and does not cover web; `sentry_flutter`
+  was proposed. `scripts/flutter/build-bundles.mjs` only knows the Crashlytics symbol upload.
+
+## Social sign-in for the Flutter app, parked on 2026-12-31 (not started)
+
+Parked because setting up the providers takes real work. The design and task table are Phase 9 of
+[starter-plan.md](starter-plan.md).
+
+- **Done:** iam-service signs in Google and Apple from an ID token and hands a browser sign-in back to an app, both off until set up.
+  Specs use a stand-in provider. The console steps are in the [iam-service README](../services/iam-service/README.md).
+- **Never tried:** a real Google, Apple or GitHub account, or a phone.
+- **Next:** the proof on an iPhone and an Android phone, signing in with Apple twice. The throwaway proof app was built in a temporary
+  folder, so expect to build it again.
+- **Not started:** the app's buttons, Firebase sign-in on macOS, device and browser tests, and the setup docs for the app.
+- **macOS target, unfinished:** kept in a local git stash, "parked: todo-mobile macOS target", on the maintainer's machine only.
+  `flutter build macos` needs a signing team, which registers an App ID. It also changes the web icons to the desktop tile.
 
 ## Production-readiness gaps
 
 Found in a review of what a production SaaS needs beyond what the stack has. Most important first.
 
+### Personal and health data (not started)
+
+The starter is not ready for real health data. This is what is missing, for health data and mostly for any personal data:
+
+- **Purge.** Deleting an account removes the user, sessions and linked accounts. Passkey and two-factor rows, memberships,
+  todos, invitations, queued mail and audit entries stay. Add a purge that every domain takes part in, and say what backups keep.
+- **Export** of everything stored about one person, in a file they can download.
+- **Consent records**: who agreed to which version of which text, when, and when they withdrew it. The consent banner keeps the
+  answer in the browser only. Sign-up needs the same for terms, and a terms page template and an age question for products that need them.
+- **Health-data safeguards**: a log of who read a record, encryption of chosen fields, and a test that health fields never reach a log.
+- **Retention.** Both services create the audit repository without `retentionDays`, so names, email and IP addresses stay for ever.
+- **Required two-factor sign-in for admins**, who can impersonate users and set passwords. Today it is optional.
+- **A breach plan**: a page with the steps and contacts, and a `security.txt`.
+
 ### Backend (not started)
 
+- **Backups on a hosted database**, and a restore done once as a test. There is a page on backups, and nobody has restored one yet.
+- **Alerts and probes.** The health route answers 200 when MongoDB is down, the deploy sets no startup, liveness or readiness
+  probe, no alert covers latency, and Cloud Run settings do not set `OTEL_EXPORTER_OTLP_ENDPOINT`, so production telemetry goes nowhere.
+- **Duplicate mail on a job retry.** A mail job that runs again after a lost SMTP answer sends a second mail. Give each mail a
+  job ID and record that it was sent.
+- **Members and invitations.** Their lists have no pages, because members are embedded in the workspace document, and
+  `members.list` and `invitations.listMine` look up each user or workspace in its own query. Fetch them in one query, and cap
+  the members of a workspace.
+- **Audit feed order.** `audit.repository.ts` sorts by `_id` first while its cursor compares `at` first, so entries saved out
+  of order may be skipped between pages. Use one order for both.
+- **API reference script.** Every service's `/docs` page loads Scalar from a public CDN, with no fixed version. Serve it from the service.
 - **Billing** (optional add-on). Plans, subscriptions, usage limits and a Stripe webhook receiver.
 
 ### Background jobs follow-ups (not started)
@@ -203,6 +246,11 @@ and queue wiring in the generators.
 
 ### Frontend (not started)
 
+- **Loading and error states.** Lists load behind one line of text and settings render nothing. A failed request looks like an
+  empty list in members, invites and workspaces, and a failed "complete" shows nothing.
+- **Layout shift** when the pending invitations banner arrives above the page.
+- **Compression**: the web server sends JavaScript, CSS and HTML uncompressed.
+- **Reduced motion**: dialogs and accordions animate for people who asked their system for less motion.
 - **Notifications and file upload** with a storage connector, for products that need them.
 
 ### Later (not started)

@@ -32,3 +32,38 @@ describe("the iam-service address of the session check", () => {
 		expect(await askedWith(env)).toBe(`${origin}/api/auth/get-session`);
 	});
 });
+
+describe("the answer of the session check", () => {
+	afterEach(() => {
+		vi.unstubAllGlobals();
+	});
+
+	const answeredWith = async (response: Response | Error) => {
+		vi.resetModules();
+		vi.stubGlobal(
+			"fetch",
+			vi.fn(() => (response instanceof Error ? Promise.reject(response) : Promise.resolve(response)))
+		);
+		const { getSession } = await import("./session");
+		return (getSession as unknown as () => Promise<unknown>)();
+	};
+
+	it("is the signed-in person", async () => {
+		const user = { email: "ada@example.com", id: "1", name: "Ada" };
+
+		expect(await answeredWith(Response.json({ user }))).toEqual({ user: { ...user, role: "user" } });
+	});
+
+	it.each([
+		["a refusal", new Response(null, { status: 401 })],
+		["no session", Response.json(null)],
+		["a body that is not JSON", new Response("oops")],
+		["an unreachable service", new Error("down")],
+	])("is signed out after %s", async (_, response) => {
+		expect(await answeredWith(response)).toBeNull();
+	});
+
+	it("is an error, not signed out, when iam-service refuses for too many requests", async () => {
+		await expect(answeredWith(new Response(null, { status: 429 }))).rejects.toThrow("Too many session checks");
+	});
+});

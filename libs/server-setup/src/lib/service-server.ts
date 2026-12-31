@@ -6,6 +6,7 @@ import type { ContractRouter, Router } from "@orpc/server";
 import type { EvlogVariables } from "evlog/hono";
 import { evlog as honoEvlog } from "evlog/hono";
 import { Hono } from "hono";
+import { bodyLimit } from "hono/body-limit";
 import { compress } from "hono/compress";
 import { cors } from "hono/cors";
 import { secureHeaders } from "hono/secure-headers";
@@ -38,11 +39,14 @@ export type ServiceServerOptions = Omit<OrpcServerOptions, "apiUrl"> & {
 	healthRoute?: string;
 	/** Route globs the request logger skips, for paths that carry credentials, such as `/api/auth/reset-password/**`. */
 	logExclude?: string[];
+	/** Largest request body in bytes, for every route and mount; a larger one is refused with 413. Defaults to 1 MiB. */
+	maxBodyBytes?: number;
 	mounts?: readonly ServiceMount[];
 	rateLimiter: RateLimiter;
 };
 
 const API_PREFIX = "/api";
+const DEFAULT_MAX_BODY_BYTES = 1_048_576;
 const TRAILING_SLASHES_PATTERN = /\/+$/u;
 
 const resolveMountPath = ({ openApi, path }: ServiceMount): string => {
@@ -107,6 +111,7 @@ export const serviceServerApp = <T extends { [k: string]: ContractRouter<Record<
 		healthRoute = "/",
 		includeBearerAuth,
 		logExclude,
+		maxBodyBytes = DEFAULT_MAX_BODY_BYTES,
 		mounts = [],
 		openApiNormalizer,
 		rateLimiter,
@@ -119,6 +124,7 @@ export const serviceServerApp = <T extends { [k: string]: ContractRouter<Record<
 	app.use(compress());
 	// Browsers call these APIs cross-origin with CORS, so the resource and embedder policies stay off; the rest keep Hono's defaults.
 	app.use(secureHeaders({ crossOriginEmbedderPolicy: false, crossOriginResourcePolicy: false }));
+	app.use(bodyLimit({ maxSize: maxBodyBytes, onError: (c) => c.text("Request body too large", 413) }));
 	// Registered before `/api/*` (Hono runs the first matching handler), so `/api/auth/...` never reaches oRPC's 404.
 	for (const { corsOrigins: mountOrigins, handler, path } of resolvedMounts) {
 		for (const route of [path, `${path}/*`]) {

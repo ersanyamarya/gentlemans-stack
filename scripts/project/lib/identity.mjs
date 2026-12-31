@@ -48,9 +48,13 @@ const BETTER_AUTH_SPECS = [
 	"better-auth-compatibility",
 	"better-auth-app",
 	"better-auth-config",
+	"browser-handoff",
 	"mails",
+	"social-sign-in",
 	"start-sign-in",
 ].map((name) => `${IAM}/__tests__/${name}.spec.ts`);
+/** What only those specs use. */
+const SOCIAL_SPEC_SUPPORT = ["social-app", "stand-in-provider"].map((name) => `${IAM}/__tests__/support/${name}.ts`);
 
 const FIREBASE_SPECS = ["app", "compatibility", "config", "method", "sign-in", "token-gate"].map(
 	(name) => `${IAM}/__tests__/firebase-${name}.spec.ts`
@@ -154,7 +158,7 @@ const firebase = {
 		{ file: `${IAM}/cloud-run.config.sh`, from: /^# Better Auth's own sign-in[\s\S]*/mu, to: FIREBASE_DEPLOY },
 		{
 			file: ".github/workflows/deploy-cloud-run.yml",
-			from: /^ +(?:IAM_SERVICE_(?:COOKIE|EMAIL|PASSKEY|SMTP|WEB)_[A-Z_]+|WEB_APP_[A-Z_]+|VITE_[A-Z_]+): .*\n/gmu,
+			from: /^ +(?:IAM_SERVICE_(?:APPLE|APP|COOKIE|DISCORD|EMAIL|GITHUB|GOOGLE|PASSKEY|SMTP|WEB)_[A-Z_]+|WEB_APP_[A-Z_]+|VITE_[A-Z_]+): .*\n/gmu,
 			to: "",
 		},
 		{
@@ -183,7 +187,7 @@ const firebase = {
 		},
 		{
 			file: "docs/stack-backend.md",
-			from: /two-factor \(TOTP\), passkeys, account linking[\s\S]*?for the account page\./u,
+			from: /two-factor \(TOTP\), passkeys, sign-in and account linking[\s\S]*?for the account page\./u,
 			to: "and Firebase sign-in (below) in place of its own.",
 		},
 		{ file: "docs/stack-backend.md", from: "(with `@better-auth/passkey`) ", to: "" },
@@ -200,6 +204,7 @@ const firebase = {
 	paths: [
 		`${IAM}/src/lib/sign-in/better-auth`,
 		...BETTER_AUTH_SPECS,
+		...SOCIAL_SPEC_SUPPORT,
 		`${APP}/lib/core/auth/sign_in/better_auth.dart`,
 		`${APP}/test/better_auth_test.dart`,
 		"apps/todo-ui",

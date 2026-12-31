@@ -31,8 +31,10 @@ export const startApp = async ({ baseURL, signIn, trustedOrigins }: StartAppPara
 	const connection = await createConnection(mongod.getUri(), { dbName: "gentlemans-stack-test" }).asPromise();
 	const logger = { info: () => undefined } as never;
 	const db = client.db("gentlemans-stack-test");
+	const audit = createAuditDomainRepository(connection, logger);
 	const auth = createIamAuth({
 		appName: "test-app",
+		auditRepository: audit,
 		baseURL,
 		client,
 		cookieCacheSeconds: 60,
@@ -48,7 +50,7 @@ export const startApp = async ({ baseURL, signIn, trustedOrigins }: StartAppPara
 		cache: createCacheStore(createMemoryCacheProvider()),
 		corsOrigins: trustedOrigins,
 		domains: {
-			audit: createAuditDomainRepository(connection, logger),
+			audit,
 			invitation: createInvitationDomainRepository(connection, logger),
 			workspace: createWorkspaceDomainRepository(connection, logger),
 		},

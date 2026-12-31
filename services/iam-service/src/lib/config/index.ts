@@ -2,12 +2,7 @@ import { env } from "node:process";
 import { getPackageJsonContent, loadConfigFromEnv, numberTransformSchema } from "@gentlemans-stack/configuration";
 import { z } from "zod";
 import { loadSignInConfig } from "../sign-in";
-
-const splitList = (value: string) =>
-	value
-		.split(",")
-		.map((item) => item.trim())
-		.filter(Boolean);
+import { splitList } from "./split-list";
 
 const listSchema = z.string().transform(splitList);
 

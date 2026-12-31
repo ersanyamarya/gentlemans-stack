@@ -2,8 +2,9 @@
 
 ## Reporting a vulnerability
 
-Do not open a public issue. Email the maintainers privately with the affected package, the steps to reproduce and the impact.
-Replace this line with your security contact when you start a product from the stack.
+Do not open a public issue. Report it privately through GitHub: open the
+[Security tab](https://github.com/ersanyamarya/gentlemans-stack/security) of this repository and choose "Report a vulnerability".
+Name the affected package, the steps to reproduce and the impact. Only the maintainers see the report.
 
 ## What the stack already does
 

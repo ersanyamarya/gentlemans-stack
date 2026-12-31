@@ -4,7 +4,7 @@ Mongoose persistence boundary for todo.
 
 ## API
 
-- `createTodoDomainRepository`: the todo repository: `list()`, `create({ session?, title })`, `complete({ id })`,
+- `createTodoDomainRepository`: the todo repository: `list({ cursor?, limit })`, `create({ session?, title })`, `complete({ id })`,
   `update({ done?, id, session?, title?, version })` and `delete({ id, version? })`. A missing todo is
   `AppError("RESOURCE_NOT_FOUND", { resource: "todo" })`, and a changed one `RESOURCE_CONFLICT` with cause `version_outdated`.
 - `getTodoModel`: the Mongoose model for todos.

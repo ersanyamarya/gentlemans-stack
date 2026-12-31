@@ -114,6 +114,8 @@ Type: `mounts?: readonly { handler: (request: Request) => Response | Promise<Res
 
 ## CORS
 
+`maxBodyBytes?: number` (on `serviceServerApp`, default 1 MiB) is the largest request body. A larger one gets status 413 before a handler runs.
+
 `corsOrigins?: readonly string[]` (on `createOrpcServer` and `serviceServerApp`) lists the browser origins allowed to call `/rpc` and `/api` with credentials, for a UI on another origin that sends cookies.
 
 ```ts

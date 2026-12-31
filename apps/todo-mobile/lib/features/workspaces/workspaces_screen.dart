@@ -40,7 +40,8 @@ class WorkspacesScreen extends StatelessWidget {
                     'one.'
               : 'You are not in a workspace yet. Create one on the web, then '
                     'pull to refresh.',
-          load: iam.api.workspacesListMine,
+          load: ({cursor}) async =>
+              (items: await iam.api.workspacesListMine(), nextCursor: null),
           itemBuilder: (context, workspace) {
             final role = workspace.members
                 .where((member) => member.userId.value == userId)

@@ -42,7 +42,15 @@ vi.mock("../lib/orpc", () => ({
 		complete: { mutationOptions: () => ({}) },
 		create: { mutationOptions: () => ({}) },
 		delete: { mutationOptions: () => ({}) },
-		list: { key: () => ["todo", "list"], queryOptions: () => ({ queryFn: async () => [], queryKey: ["todo", "list"] }) },
+		list: {
+			infiniteOptions: () => ({
+				getNextPageParam: () => undefined,
+				initialPageParam: undefined,
+				queryFn: async () => ({ items: [] }),
+				queryKey: ["todo", "list"],
+			}),
+			key: () => ["todo", "list"],
+		},
 	},
 }));
 
@@ -194,6 +202,14 @@ describe("public pages", () => {
 		await renderAt("/design");
 
 		await waitFor(() => expect(screen.getByText("Sidebar")).toBeTruthy());
+	});
+
+	it("render the privacy template signed out, marked as a template, linked from the login page", async () => {
+		await renderAt("/login");
+		fireEvent.click(await screen.findByRole("link", { name: "Privacy" }));
+
+		expect((await screen.findByRole("note")).textContent).toContain("This is a template, not a privacy policy.");
+		expect(screen.getByRole("heading", { name: "Who else receives it" })).toBeTruthy();
 	});
 });
 

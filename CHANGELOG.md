@@ -5,7 +5,7 @@ format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/). Every p
 `CHANGELOG.md`, and every one is published at the release version, with or
 without an entry there (see [docs/ci-cd.md](docs/ci-cd.md#releasing)).
 
-## 1.5.0 (2026-12-30)
+## 1.5.0 (2026-12-31)
 
 One command now makes a web product on the published packages: sign-in, workspaces and an admin area, ready to deploy. A short prompt and a public skill let a coding agent do the same. The app product is coming.
 
@@ -16,6 +16,10 @@ One command now makes a web product on the published packages: sign-in, workspac
 - Idempotency keys for todos moved from Redis to MongoDB, so old keys are forgotten. Calls with a key need a replica set.
 - `iam-service` refuses settings that weaken sign-in in production, and treats an unset `NODE_ENV` as production.
 - Invitation links carry the token after `#`. Links made before this release no longer work.
+- `todos.list` returns a page, `{ items, nextCursor? }`, newest first, instead of every todo as an array, oldest first. It takes `cursor` and `limit` (50, at most 100). The Flutter client is generated again.
+- New limits refuse long input: a todo title takes 500 characters, a name 100, a picture address 2048 (`TEXT_TOO_LONG`) and a request body 1 MiB (status 413; `maxBodyBytes` changes it).
+- A rate-limited session check is an error now, not a signed-out visitor. IAM allows 300 checks per minute for each session.
+- MongoDB calls stop waiting: 5 seconds for a server or a free connection, 30 for an answer. Raise them in the connector's options for slow queries.
 
 ### Added
 
@@ -25,12 +29,21 @@ One command now makes a web product on the published packages: sign-in, workspac
 - Database migrations as their own deploy step, a backup guide and separate database users.
 - Workspace invitations by mail, sent only from a verified address.
 - Cloud Run settings for `iam-service` and the web app. Cloud Run is optional and was checked by dry run only.
+- `iam-service`: sign-in with Google and Apple, and a browser sign-in that hands an app its session. Both are off until set up, and neither has been tried with a real provider.
+- A privacy page template in the web app, linked from sign-in and sign-up. Fill it in before launch.
+- `ConsentBanner` and `openConsentSettings` in the design system: ask for consent, remember it and let people change it.
 - A public agent skill (`skills/gentlemans-stack`), a homepage prompt and pages on choosing, using and upgrading.
 
 ### Fixed
 
 - Generated code passes the project's checks, and the deploy workflow works outside the stack.
+- The audit feed records sign-ins through a provider. They ended in a redirect, which was taken for a failure.
 - The web app checks the session against the iam-service port set in `.env`.
+- Rate limits behind a proxy count the visitor's address instead of the proxy's.
+- The account page says what deleting an account really removes.
+- Long todo titles wrap on phones.
+- `ws` is 8.23.4, which fixes two denial-of-service advisories (GHSA-8862-65x6-997w, GHSA-25qv-j4h4-x525).
+- The docs site asks before Microsoft Clarity may set cookies, and has a privacy page.
 
 ### Copied files
 

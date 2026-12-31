@@ -9,6 +9,7 @@ export {
 	invitationSchema,
 	isRoleAllowed,
 	ROLE_INTENTS,
+	USER_NAME_MAX_LENGTH,
 	WORKSPACE_NAME_MAX_LENGTH,
 	WORKSPACE_ROLES,
 	type Workspace,

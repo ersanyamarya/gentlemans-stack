@@ -30,9 +30,6 @@ const todoSchema = new Schema<TodoPersistence, TodoMongooseModel>(todoSchemaDefi
 	timestamps: true,
 });
 
-// Listed oldest first.
-todoSchema.index({ createdAt: 1 });
-
 export const getTodoModel = (mongooseConnection: mongoose.Connection): TodoMongooseModel =>
 	(mongooseConnection.models.Todo as TodoMongooseModel) ||
 	mongooseConnection.model<TodoPersistence, TodoMongooseModel>("Todo", todoSchema);

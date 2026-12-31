@@ -32,8 +32,8 @@ const todoSchema = new Schema<TodoPersistence, TodoMongooseModel>(todoSchemaDefi
 	timestamps: true,
 });
 
-// Every query is scoped to one workspace and listed oldest first. Key order is the index order, so it is not sorted alphabetically.
-todoSchema.index({ workspaceId: 1, createdAt: 1 });
+// Every query is scoped to one workspace and listed newest first by id, which starts with the creation time. Key order is the index order, so it is not sorted alphabetically.
+todoSchema.index({ workspaceId: 1, _id: -1 });
 
 export const getTodoModel = (mongooseConnection: mongoose.Connection): TodoMongooseModel =>
 	(mongooseConnection.models.Todo as TodoMongooseModel) ||

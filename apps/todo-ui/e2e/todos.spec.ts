@@ -101,3 +101,11 @@ test("a todo stays in its own workspace", async ({ page }) => {
 	await page.getByRole("menuitemradio", { name: firstWorkspace }).click();
 	await expect(rowOf({ page, title })).toBeVisible();
 });
+
+test("a long title wraps on a phone instead of scrolling the page sideways", async ({ page }) => {
+	await openTodos({ page });
+	await page.setViewportSize({ height: 740, width: 360 });
+	await addTodo({ page, title: "W".repeat(500) });
+
+	expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
+});

@@ -32,8 +32,13 @@ pnpm nx run docs:build             # prerender the site into apps/docs/dist/clie
 pnpm nx run docs:serve-pages       # build, then serve dist/client at http://localhost:4410/ the way GitHub Pages does (folder URLs, 404.html for unknown paths), with no Node server behind the pages
 ```
 
-Microsoft Clarity is optional. Set `VITE_CLARITY_ID` to the project ID (letters and digits) before `docs:build`, and the
-build adds the Clarity tag to every page. Unset, no tag is rendered.
+Microsoft Clarity is optional. Set `VITE_CLARITY_ID` to the project ID (letters and digits) before `docs:build`. Every page then
+loads the tag (`src/lib/clarity.ts`) and asks for consent with the design system's `ConsentBanner`. Clarity is told to use no
+cookies until the visitor accepts, and again after they reject under "Cookie settings". Unset, there is no tag and no banner.
+
+Turn cookies off in the Clarity project too: **Settings**, **Setup**, cookies **OFF**. Clarity reads that setting before it hears
+from the page, so with it on, visitors outside the EEA, the UK and Switzerland get cookies for a moment on each page before they
+are removed. When what the site collects changes, change `src/routes/privacy.tsx` with it.
 
 The root script `pnpm docs:check-links` builds, runs `scripts/checks/check-built-links.mjs` over `dist/client` and fails on any internal link or asset that would answer 404 on Pages: a missing file or folder index, a path outside `/`, or a
 `#hash` with no matching id on the target page. External links are not checked.

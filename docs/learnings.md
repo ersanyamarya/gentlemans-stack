@@ -616,7 +616,8 @@ Checked against better-auth 1.7.28.
 
 - **The rate limiter keys on a spoofable header.** By default it uses the first `x-forwarded-for` entry, which any client
   can set. Requests with no or a multi-hop header all share one `no-trusted-ip` bucket per path, so five bad sign-ins from
-  anyone lock everyone out. A server-to-server `get-session` call without the client's IP puts every user in one bucket.
+  anyone lock everyone out. A server-to-server `get-session` call puts every user in one bucket, so iam-service limits it per
+  session (`session-check-limit.ts`), and `IAM_SERVICE_TRUSTED_PROXIES` makes a multi-hop header readable.
   Behind your own hosting, count hops from the right and check the real hop count before treating per-IP limits as hard.
 - **`get-session` answers from the signed cookie for `IAM_SERVICE_SESSION_COOKIE_CACHE_SECONDS`** (300), so a ban or revoke
   reached services late. `createIamSessionAuthProvider` sends `disableCookieCache=true`; browsers' own calls still use the cache.

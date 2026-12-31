@@ -71,12 +71,15 @@ const NAV_TITLE = (
 	</span>
 );
 
-const STORYBOOK_LINKS = [{ external: true, text: "Storybook", url: STORYBOOK_URL }];
+const SITE_LINKS = [
+	{ external: true, text: "Storybook", url: STORYBOOK_URL },
+	{ text: "Privacy", url: "/privacy" },
+];
 
 const DocsRoutePage = () => {
 	const { pageTree, ...info } = useFumadocsLoader(Route.useLoaderData());
 	return (
-		<DocsLayout links={STORYBOOK_LINKS} nav={{ title: NAV_TITLE }} tree={pageTree}>
+		<DocsLayout links={SITE_LINKS} nav={{ title: NAV_TITLE }} tree={pageTree}>
 			<PageContent {...info} />
 		</DocsLayout>
 	);

@@ -16,7 +16,7 @@ const createApp = () => {
 	todo.complete.mockResolvedValue({ ...TODO, done: true });
 	todo.create.mockResolvedValue(TODO);
 	todo.delete.mockResolvedValue(TODO);
-	todo.list.mockResolvedValue([TODO]);
+	todo.list.mockResolvedValue({ items: [TODO] });
 	todo.update.mockResolvedValue({ ...TODO, version: 1 });
 	const app = createTodoServiceApp({
 		cache: createCacheStore(createMemoryCacheProvider(), { defaultTtlMs: 1000 }),
@@ -47,9 +47,18 @@ describe("todo service", () => {
 	it("lists and creates todos", async () => {
 		const { app, todo } = createApp();
 
-		expect(await (await app.fetch(call("/api/"))).json()).toEqual([TODO]);
+		expect(await (await app.fetch(call("/api/"))).json()).toEqual({ items: [TODO] });
+		expect(todo.list).toHaveBeenCalledWith({ limit: 50 });
 		expect(await (await app.fetch(call("/api/", "POST", { title: "Write plan" }))).json()).toEqual(TODO);
 		expect(todo.create).toHaveBeenCalledWith({ session: undefined, title: "Write plan" });
+	});
+
+	it("passes the page asked for, of at most 100 todos", async () => {
+		const { app, todo } = createApp();
+
+		expect((await app.fetch(call(`/api/?cursor=${TODO.id}&limit=100`))).status).toBe(200);
+		expect((await app.fetch(call("/api/?limit=101"))).status).toBe(400);
+		expect(todo.list.mock.calls).toEqual([[{ cursor: TODO.id, limit: 100 }]]);
 	});
 
 	it("completes and deletes a todo", async () => {
@@ -61,9 +70,9 @@ describe("todo service", () => {
 		expect(todo.delete).toHaveBeenCalledWith({ id: TODO.id, version: undefined });
 	});
 
-	it("refuses an empty title", async () => {
+	it.each(["", "x".repeat(501)])("refuses an empty or overlong title", async (title) => {
 		const { app, todo } = createApp();
-		expect((await app.fetch(call("/api/", "POST", { title: "" }))).status).toBe(400);
+		expect((await app.fetch(call("/api/", "POST", { title }))).status).toBe(400);
 		expect(todo.create).not.toHaveBeenCalled();
 	});
 

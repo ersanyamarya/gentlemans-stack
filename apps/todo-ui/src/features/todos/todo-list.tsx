@@ -1,6 +1,7 @@
 import { ActionButton, Badge, Button, EmptyState } from "@gentlemans-stack/design-system";
-import { skipToken, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useCallback, useRef, useState } from "react";
+import { TODO_TITLE_MAX_LENGTH } from "@gentlemans-stack/todo-model";
+import { skipToken, useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useCallback, useMemo, useRef, useState } from "react";
 import { authClient } from "../../lib/auth-client";
 import { iamOrpc } from "../../lib/iam-orpc";
 import { orpc, todoClient } from "../../lib/orpc";
@@ -14,7 +15,16 @@ export const TodoList = () => {
 	const { active, isLoading: workspaceLoading } = useActiveWorkspace();
 	const workspaceId = active?.id;
 
-	const todosQuery = useQuery(orpc.list.queryOptions({ input: workspaceId ? { workspaceId } : skipToken }));
+	const todosQuery = useInfiniteQuery(
+		orpc.list.infiniteOptions({
+			getNextPageParam: (page) => page.nextCursor,
+			initialPageParam: undefined as string | undefined,
+			input: workspaceId ? (cursor: string | undefined) => ({ cursor, workspaceId }) : skipToken,
+		})
+	);
+	// biome-ignore lint/suspicious/noUnnecessaryConditions: Biome cannot resolve this TanStack Query result type; tsc types `data` as possibly undefined, which it is until the first page loads
+	const todos = useMemo(() => todosQuery.data?.pages.flatMap((page) => page.items) ?? [], [todosQuery.data]);
+	const handleMore = useCallback(() => todosQuery.fetchNextPage(), [todosQuery]);
 	const membersQuery = useQuery(iamOrpc.members.list.queryOptions({ input: workspaceId ? { workspaceId } : skipToken }));
 	const { data: session } = authClient.useSession();
 	// A todo keeps its owner's id; the name comes from the workspace members, and a removed member has none.
@@ -86,7 +96,8 @@ export const TodoList = () => {
 			<form className="flex gap-2" onSubmit={handleSubmit}>
 				<input
 					aria-label={m.todo_placeholder()}
-					className="flex-1 rounded-lg border px-4 py-2 text-sm"
+					className="min-w-0 flex-1 rounded-lg border px-4 py-2 text-sm"
+					maxLength={TODO_TITLE_MAX_LENGTH}
 					onChange={handleTitleChange}
 					placeholder={m.todo_placeholder()}
 					value={title}
@@ -99,19 +110,23 @@ export const TodoList = () => {
 			{/* biome-ignore lint/suspicious/noUnnecessaryConditions: Biome cannot resolve this TanStack Query result type; tsc types `isLoading` as boolean */}
 			{todosQuery.isLoading ? <p className="text-muted-foreground text-sm">{m.todo_loading()}</p> : null}
 			{todosQuery.isError ? <p className="text-destructive text-sm">{m.todo_service_error()}</p> : null}
-			{todosQuery.data?.length === 0 ? <EmptyState title={m.todo_empty()} /> : null}
+			{todosQuery.isSuccess && todos.length === 0 ? <EmptyState title={m.todo_empty()} /> : null}
 
-			{todosQuery.data?.length ? (
+			{todos.length > 0 ? (
 				<ul className="flex flex-col divide-y rounded-lg border">
-					{todosQuery.data.map((todo) => {
+					{todos.map((todo) => {
 						const id = todo.id.toString();
 						return (
-							<li className="flex items-center justify-between gap-4 px-4 py-3" key={id}>
-								<div className="flex items-center gap-3">
+							<li className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 px-4 py-3" key={id}>
+								<div className="flex min-w-0 grow basis-48 items-center gap-3">
 									<Badge variant={todo.done ? "secondary" : "default"}>{todo.done ? m.todo_done() : m.todo_open()}</Badge>
 									<div className="flex min-w-0 flex-col">
-										<span className={todo.done ? "text-muted-foreground line-through" : undefined}>{todo.title}</span>
-										<span className="text-muted-foreground text-xs">{m.todo_owner({ name: ownerName(todo.ownerId) })}</span>
+										<span className={todo.done ? "text-muted-foreground wrap-anywhere line-through" : "wrap-anywhere"}>
+											{todo.title}
+										</span>
+										<span className="text-muted-foreground text-xs wrap-anywhere">
+											{m.todo_owner({ name: ownerName(todo.ownerId) })}
+										</span>
 									</div>
 								</div>
 								<div className="flex gap-2">
@@ -134,6 +149,13 @@ export const TodoList = () => {
 						);
 					})}
 				</ul>
+			) : null}
+			{todosQuery.hasNextPage ? (
+				<div className="flex justify-center">
+					<Button disabled={todosQuery.isFetchingNextPage} onClick={handleMore} variant="outline">
+						{m.todo_more()}
+					</Button>
+				</div>
 			) : null}
 		</div>
 	);

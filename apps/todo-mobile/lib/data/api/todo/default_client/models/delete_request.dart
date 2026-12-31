@@ -2,11 +2,13 @@
 
 class DeleteRequest {
   const DeleteRequest({
+    this.version,
     required this.workspaceId,
     this.additionalProperties = const {},
   });
 
   factory DeleteRequest.fromJson(Map<String, Object?> json) => DeleteRequest(
+    version: json.containsKey("version") ? json["version"] as int : null,
     workspaceId: json["workspaceId"] as String,
     additionalProperties: {
       for (final entry in json.entries)
@@ -14,15 +16,18 @@ class DeleteRequest {
     },
   );
 
+  final int? version;
+
   final String workspaceId;
 
-  static const _knownKeys = <String>{"workspaceId"};
+  static const _knownKeys = <String>{"version", "workspaceId"};
 
   final Map<String, Object?> additionalProperties;
 
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
+    if (this.version != null) "version": this.version,
     "workspaceId": this.workspaceId,
   };
 }

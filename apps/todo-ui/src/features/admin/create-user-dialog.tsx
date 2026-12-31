@@ -1,5 +1,6 @@
 import { Button, toast } from "@gentlemans-stack/design-system";
 import { defineLayout, SchemaFields, ui, useAppForm } from "@gentlemans-stack/design-system/form";
+import { USER_NAME_MAX_LENGTH } from "@gentlemans-stack/workspace-model";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useCallback, useState } from "react";
 import { z } from "zod";
@@ -11,11 +12,9 @@ import { useFormDialog } from "../../lib/use-form-dialog";
 import { m } from "../../paraglide/messages.js";
 import { USERS_KEY } from "./use-admin-action";
 
-const NAME_MAX_LENGTH = 100;
-
 const createUserSchema = z.object({
 	email: ui.text(email(), { label: () => m.admin_users_email() }),
-	name: ui.text(requiredText({ max: NAME_MAX_LENGTH }), { label: () => m.admin_users_name() }),
+	name: ui.text(requiredText({ max: USER_NAME_MAX_LENGTH }), { label: () => m.admin_users_name() }),
 	password: ui.password(password(), { autoComplete: "new-password", label: () => m.admin_create_password() }),
 	role: ui.select(z.enum(["admin", "user"]).default("user"), {
 		label: () => m.admin_users_role(),

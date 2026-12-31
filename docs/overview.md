@@ -35,6 +35,13 @@ admin portal and workspaces, with written rules that AI assistants follow. Setup
   [choosing a product](choosing-a-product.md).
 - A checked cloud deploy. The Cloud Run deploy was checked by dry run only, never on a real project. Cloud Run is optional: the
   services and the web app ship as Dockerfiles, and another host needs its own deploy settings.
+- Safeguards for health data and other sensitive personal data. **The starter is not ready for real health data.** Missing are:
+  a record of consent, a full export and purge of a person's data, a log of who read a record, encryption of chosen fields,
+  retention periods, required two-factor sign-in for admins, and a backup that was restored once as a test. You also need
+  contracts with your providers and legal advice, which no code replaces. See the
+  [backlog](backlog.md#personal-and-health-data-not-started).
+- A privacy policy. The web app has a page at `/privacy`, linked from sign-in and sign-up, that says on top that it is a
+  template. Its texts are the `privacy_*` messages in `apps/todo-ui/messages`; fill in every text in brackets before launch.
 
 ## The worked example
 

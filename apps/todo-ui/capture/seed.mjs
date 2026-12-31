@@ -42,20 +42,20 @@ const wanted = titles.map((title, index) => ({ done: index < 2, title }));
  */
 const reset = async () => {
 	const workspaceId = workspace.id;
-	const found = await todos.list({ workspaceId });
+	const { items: found } = await todos.list({ workspaceId });
 	const same =
 		found.length === wanted.length &&
 		wanted.every((todo) => found.some((other) => other.title === todo.title && other.done === todo.done));
 	if (same) {
 		return;
 	}
-	// One at a time: the list keeps the order the todos were made in.
+	// One at a time, last title first: the list shows the newest on top.
 	for (const { id } of found) {
 		// biome-ignore lint/performance/noAwaitInLoops: the service limits how fast todos change
 		await todos.delete({ id, workspaceId });
 	}
-	for (const { done, title } of wanted) {
-		// biome-ignore lint/performance/noAwaitInLoops: the list keeps the order the todos are made in
+	for (const { done, title } of wanted.toReversed()) {
+		// biome-ignore lint/performance/noAwaitInLoops: the list is ordered by when each todo was made
 		const todo = await todos.create({ title, workspaceId });
 		if (done) {
 			await todos.complete({ id: todo.id, workspaceId });

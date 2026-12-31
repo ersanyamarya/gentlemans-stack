@@ -1,4 +1,5 @@
 import { Button, Card, Input, LogoMark } from "@gentlemans-stack/design-system";
+import { USER_NAME_MAX_LENGTH } from "@gentlemans-stack/workspace-model";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useCallback, useEffect, useState } from "react";
 import { authClient } from "../lib/auth-client";
@@ -105,7 +106,15 @@ const LoginPage = () => {
 					</form>
 				) : (
 					<form className="flex flex-col gap-4" method="post" onSubmit={handleSubmit}>
-						{isSignUp ? <Input aria-label={m.login_name()} name="name" placeholder={m.login_name()} required /> : null}
+						{isSignUp ? (
+							<Input
+								aria-label={m.login_name()}
+								maxLength={USER_NAME_MAX_LENGTH}
+								name="name"
+								placeholder={m.login_name()}
+								required
+							/>
+						) : null}
 						<Input aria-label={m.login_email()} name="email" placeholder={m.login_email()} required type="email" />
 						<Input
 							aria-label={m.login_password()}
@@ -143,6 +152,9 @@ const LoginPage = () => {
 				to="/login"
 			>
 				{isSignUp ? m.login_switch_to_sign_in() : m.login_switch_to_sign_up()}
+			</Link>
+			<Link className="text-muted-foreground text-sm underline" to="/privacy">
+				{m.login_privacy()}
 			</Link>
 		</main>
 	);

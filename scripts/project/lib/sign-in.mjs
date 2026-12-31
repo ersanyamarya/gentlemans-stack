@@ -84,6 +84,7 @@ const TODO_MESSAGES = [
 	"todo_empty",
 	"todo_intro",
 	"todo_loading",
+	"todo_more",
 	"todo_open",
 	"todo_placeholder",
 	"todo_service_error",
@@ -195,6 +196,8 @@ const REMOVED = [
 	ui("src/routes/dashboard/workspace.tsx"),
 	ui("src/routes/forgot-password.tsx"),
 	ui("src/routes/login.tsx"),
+	// The template speaks of accounts, and only the sign-in page links to it.
+	ui("src/routes/privacy.tsx"),
 	ui("src/routes/reset-password.tsx"),
 	ui("src/routes/verify-email.tsx"),
 ];
@@ -399,11 +402,16 @@ const bareEdits = [
 	text(`${SERVICE}/vitest.config.mts`, '"src/migrate.ts", ', ""),
 	lines(`${SERVICE}/cloud-run.config.sh`, /^\t"(?:TODO_SERVICE_IAM_URL|TODO_SERVICE_REDIS_URI|MONGO_URI)=.*\n/gmu),
 	...EXAMPLE_REFERENCES,
-	...["@gentlemans-stack/todo-contracts", "@orpc/client", "@orpc/contract", "@orpc/tanstack-query"].map((name) =>
-		dependency(ui("package.json"), name)
-	),
+	...[
+		"@gentlemans-stack/todo-contracts",
+		"@gentlemans-stack/todo-model",
+		"@orpc/client",
+		"@orpc/contract",
+		"@orpc/tanstack-query",
+	].map((name) => dependency(ui("package.json"), name)),
 	text(ui("package.json"), /\n\s*\{\n\s*"env": "VITE_TODO_SERVICE_URL"\n\s*\},/u, ""),
 	reference(ui("tsconfig.app.json"), "todo-contracts"),
+	reference(ui("tsconfig.app.json"), "todo-model"),
 	text(ui("src/routes/__root.tsx"), /^.*VITE_TODO_SERVICE_URL.*\n/mu, ""),
 	text(ui("src/lib/observability.ts"), /^const TODO_SERVICE_URL = .*\n/mu, ""),
 	text(ui("src/lib/observability.ts"), "apiOrigins: [TODO_SERVICE_URL]", "apiOrigins: []"),

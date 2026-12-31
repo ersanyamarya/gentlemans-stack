@@ -10,6 +10,8 @@ import 'models/delete_request.dart' as models show DeleteRequest;
 import 'models/delete_todo_result.dart' as models show DeleteTodoResult;
 import 'models/todo.dart' as models show Todo;
 import 'models/todo_id.dart' as models show TodoId;
+import 'models/todo_page.dart' as models show TodoPage;
+import 'models/update_request.dart' as models show UpdateRequest;
 
 class ApiClient {
   ApiClient(this._transport);
@@ -74,8 +76,8 @@ class ApiClient {
 
   /// List todos
   ///
-  /// List the todos of a workspace.
-  Future<List<models.Todo>> list({
+  /// A page of a workspace's todos, newest first.
+  Future<models.TodoPage> list({
     Map<String, Object?> extra = const {
       "openapi.servers": [
         {"url": "/api"},
@@ -84,6 +86,8 @@ class ApiClient {
     CancelToken? cancelToken,
     Options? options,
     required String workspaceId,
+    String? cursor,
+    int? limit,
   }) async {
     final _options = (options ?? Options()).copyWith(
       method: "GET",
@@ -94,6 +98,12 @@ class ApiClient {
     );
     final _rawQuery = <String>[
       ...["workspaceId=" + _reserved(workspaceId.toString(), ":/?@!\$'()*,;")],
+      if (cursor != null) ...[
+        "cursor=" + _reserved(cursor.toString(), ":/?@!\$'()*,;"),
+      ],
+      if (limit != null) ...[
+        "limit=" + _reserved(limit.toString(), ":/?@!\$'()*,;"),
+      ],
     ].join('&');
     if (_rawQuery.contains('#'))
       throw ArgumentError('Encode the query fragment marker.');
@@ -102,9 +112,7 @@ class ApiClient {
       options: _options,
       cancelToken: cancelToken,
     );
-    return (response.data as List<Object?>)
-        .map((item) => models.Todo.fromJson(item as Map<String, Object?>))
-        .toList();
+    return models.TodoPage.fromJson(response.data as Map<String, Object?>);
   }
 
   /// Create todo
@@ -185,5 +193,48 @@ class ApiClient {
     return models.DeleteTodoResult.fromJson(
       response.data as Map<String, Object?>,
     );
+  }
+
+  /// Update todo
+  ///
+  /// Change the title or done state of a todo. Send the version that was read; an old one is refused.
+  Future<models.Todo> update({
+    Map<String, Object?> extra = const {
+      "openapi.servers": [
+        {"url": "/api"},
+      ],
+    },
+    CancelToken? cancelToken,
+    Options? options,
+    required models.TodoId id,
+    required models.UpdateRequest body,
+  }) async {
+    if (const {
+      '',
+      '.',
+      '..',
+    }.contains(Uri.encodeComponent((id.toJson()).toString()))) {
+      throw ArgumentError('Invalid path segment.');
+    }
+    final _options = (options ?? Options()).copyWith(
+      method: "PATCH",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      contentType: "application/json",
+      headers: {
+        for (final entry
+            in (options?.headers ?? const <String, Object?>{}).entries)
+          if (entry.key.toLowerCase() != 'content-type') entry.key: entry.value,
+        'Accept': "application/json",
+      },
+      validateStatus: (status) => status != null && (status == 200),
+    );
+    final response = await _transport.request<dynamic>(
+      "/" + Uri.encodeComponent((id.toJson()).toString()),
+      options: _options,
+      data: convert.jsonEncode(body),
+      cancelToken: cancelToken,
+    );
+    return models.Todo.fromJson(response.data as Map<String, Object?>);
   }
 }

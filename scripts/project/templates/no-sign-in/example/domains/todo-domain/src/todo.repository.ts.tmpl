@@ -1,6 +1,6 @@
 import { AppError } from "@gentlemans-stack/app-errors";
 import { matchVersion } from "@gentlemans-stack/mongodb-connector/record-version";
-import type { Todo } from "@gentlemans-stack/todo-model";
+import type { Todo, TodoPage } from "@gentlemans-stack/todo-model";
 import { todoSchema } from "@gentlemans-stack/todo-model";
 import type { Log } from "evlog";
 import type { ClientSession, Connection } from "mongoose";
@@ -55,9 +55,13 @@ export const createTodoDomainRepository = (mongooseConnection: Connection, logge
 			}
 			return toTodo(document);
 		},
-		list: async (): Promise<Todo[]> => {
-			const documents = await TodoModel.find().sort({ createdAt: 1 });
-			return documents.map(toTodo);
+		/** Newest first. `cursor` is the last id of the page before, so a new todo never moves the pages after it. */
+		list: async ({ cursor, limit }: { cursor?: string; limit: number }): Promise<TodoPage> => {
+			const documents = await TodoModel.find(cursor ? { _id: { $lt: cursor } } : {})
+				.sort({ _id: -1 })
+				.limit(limit + 1);
+			const items = documents.slice(0, limit).map(toTodo);
+			return { items, ...(documents.length > limit ? { nextCursor: items.at(-1)?.id } : {}) };
 		},
 		/** Changes the todo if it is still at `version`, and raises the version in the same write. */
 		update: async ({

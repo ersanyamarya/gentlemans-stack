@@ -1,3 +1,4 @@
+import { generateKeyPairSync } from "node:crypto";
 import { createQueueConnector } from "@gentlemans-stack/queue-connector";
 import { createSMTPEmailConnector } from "@gentlemans-stack/smtp-email-connector";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -154,5 +155,44 @@ describe("startSignIn settings", () => {
 
 		expect(half.options.socialProviders).toEqual({});
 		expect(whole.options.socialProviders).toEqual({ [provider]: { clientId: "id", clientSecret: "secret" } });
+	});
+
+	it("turns on Google only with client ids and a secret", async () => {
+		const google = { googleClientIds: ["web", "ios"], googleClientSecret: "secret" };
+
+		expect((await start({ ...google, googleClientSecret: undefined })).options.socialProviders).toEqual({});
+		expect((await start({ ...google, googleClientIds: [] })).options.socialProviders).toEqual({});
+		expect((await start(google)).options.socialProviders).toEqual({
+			google: { clientId: ["web", "ios"], clientSecret: "secret" },
+		});
+	});
+
+	it("turns on Apple only with client ids, a team, a key id and the key", async () => {
+		const { privateKey } = generateKeyPairSync("ec", { namedCurve: "P-256" });
+		const apple = {
+			appleClientIds: ["web", "app"],
+			appleKeyId: "key",
+			applePrivateKey: privateKey.export({ format: "pem", type: "pkcs8" }).toString(),
+			appleTeamId: "team",
+		};
+
+		for (const missing of Object.keys(apple)) {
+			// biome-ignore lint/performance/noAwaitInLoops: each start reads the mocks the one before it left
+			expect((await start({ ...apple, [missing]: undefined })).options.socialProviders).toEqual({});
+		}
+		expect((await start({ ...apple, appleClientIds: [] })).options.socialProviders).toEqual({});
+		const { options } = await start(apple);
+		expect(options.socialProviders.apple).toMatchObject({ clientId: ["web", "app"], clientSecret: expect.any(String) });
+		const [header = "", claims = ""] = (options.socialProviders.apple?.clientSecret ?? "").split(".");
+		expect(JSON.parse(Buffer.from(header, "base64url").toString())).toMatchObject({ kid: "key" });
+		expect(JSON.parse(Buffer.from(claims, "base64url").toString())).toMatchObject({ iss: "team", sub: "web" });
+	});
+
+	it("turns on the browser handoff only with a return address", async () => {
+		const ids = async (returnAddresses?: string[]) => (await start({ returnAddresses })).plugins.map(({ id }) => id);
+
+		expect(await ids()).not.toContain("browser-handoff");
+		expect(await ids([])).not.toContain("browser-handoff");
+		expect(await ids(["com.example.app:/sign-in"])).toContain("browser-handoff");
 	});
 });

@@ -4,7 +4,15 @@ import {
 	resourceConflictContractError,
 	resourceNotFoundContractError,
 } from "@gentlemans-stack/contract-kit/errors";
-import { todoIdSchema, todoSchema } from "@gentlemans-stack/todo-model";
+import {
+	TODO_LIST_DEFAULT_LIMIT,
+	TODO_LIST_MAX_LIMIT,
+	TODO_TITLE_MAX_LENGTH,
+	todoCursorSchema,
+	todoIdSchema,
+	todoPageSchema,
+	todoSchema,
+} from "@gentlemans-stack/todo-model";
 import { oc } from "@orpc/contract";
 import { z } from "zod";
 
@@ -26,13 +34,15 @@ const withRateLimit = base.errors(rateLimitContractError);
 
 const todoRefSchema = z.object({ id: todoIdSchema });
 
-export const createTodoInputSchema = z.object({ title: z.string().min(1) }).meta({ id: "CreateTodoInput" });
+const titleSchema = z.string().min(1).max(TODO_TITLE_MAX_LENGTH);
+
+export const createTodoInputSchema = z.object({ title: titleSchema }).meta({ id: "CreateTodoInput" });
 
 export const updateTodoInputSchema = z
 	.object({
 		done: z.boolean().optional(),
 		id: todoIdSchema,
-		title: z.string().min(1).optional(),
+		title: titleSchema.optional(),
 		version: todoSchema.shape.version,
 	})
 	.refine(({ done, title }) => done !== undefined || title !== undefined, "Send `title`, `done` or both")
@@ -43,15 +53,24 @@ export const deleteTodoInputSchema = todoRefSchema.extend({ version: todoSchema.
 
 export const deleteTodoResultSchema = z.object({ id: todoIdSchema }).meta({ id: "DeleteTodoResult" });
 
+/** `limit` is coerced because the REST form of this GET arrives as a query string. */
+export const listTodosInputSchema = z
+	.object({
+		cursor: todoCursorSchema.optional(),
+		limit: z.coerce.number().int().min(1).max(TODO_LIST_MAX_LIMIT).default(TODO_LIST_DEFAULT_LIMIT),
+	})
+	.meta({ id: "ListTodosInput" });
+
 const list = base
 	.route({
-		description: "List the todos.",
+		description: "A page of the todos, newest first.",
 		method: "GET",
 		path: "/",
 		summary: "List todos",
 	})
 	.meta({ cache: ["todo"] })
-	.output(z.array(todoSchema));
+	.input(listTodosInputSchema)
+	.output(todoPageSchema);
 
 const create = withRateLimit
 	.errors(resourceConflictContractError)

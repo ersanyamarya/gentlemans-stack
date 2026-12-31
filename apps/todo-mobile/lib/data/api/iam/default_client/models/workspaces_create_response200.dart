@@ -8,6 +8,7 @@ class WorkspacesCreateResponse200 {
     required this.id,
     required this.members,
     required this.name,
+    required this.version,
     this.additionalProperties = const {},
   });
 
@@ -23,6 +24,7 @@ class WorkspacesCreateResponse200 {
             )
             .toList(),
         name: json["name"] as String,
+        version: json["version"] as int,
         additionalProperties: {
           for (final entry in json.entries)
             if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
@@ -37,7 +39,15 @@ class WorkspacesCreateResponse200 {
 
   final String name;
 
-  static const _knownKeys = <String>{"createdAt", "id", "members", "name"};
+  final int version;
+
+  static const _knownKeys = <String>{
+    "createdAt",
+    "id",
+    "members",
+    "name",
+    "version",
+  };
 
   final Map<String, Object?> additionalProperties;
 
@@ -48,5 +58,6 @@ class WorkspacesCreateResponse200 {
     "id": this.id,
     "members": this.members.map((item) => item.toJson()).toList(),
     "name": this.name,
+    "version": this.version,
   };
 }

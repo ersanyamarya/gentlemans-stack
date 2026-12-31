@@ -73,6 +73,7 @@ export const startSignIn = async ({
 	logger,
 	rateLimiter,
 }: StartSignInParams<ReturnType<typeof loadSignInConfig>>) => {
+	const { appleClientIds, appleKeyId, applePrivateKey, appleTeamId, googleClientIds, googleClientSecret } = config;
 	const { discordClientId, discordClientSecret, githubClientId, githubClientSecret, redisUri } = config;
 	const mail = redisUri
 		? await startAuthMail({ email: config.email, logger, rateLimiter, redisUri })
@@ -83,11 +84,18 @@ export const startSignIn = async ({
 		deleteUserRateLimit: config.deleteUserRateLimit,
 		mailer: mail.mailer,
 		passkeyRpId: config.passkeyRpId,
+		returnAddresses: config.returnAddresses,
 		signUpRateLimit: config.signUpRateLimit,
 		socialProviders: {
+			apple:
+				appleClientIds?.length && appleKeyId && applePrivateKey && appleTeamId
+					? { clientIds: appleClientIds, keyId: appleKeyId, privateKey: applePrivateKey, teamId: appleTeamId }
+					: undefined,
 			discord:
 				discordClientId && discordClientSecret ? { clientId: discordClientId, clientSecret: discordClientSecret } : undefined,
 			github: githubClientId && githubClientSecret ? { clientId: githubClientId, clientSecret: githubClientSecret } : undefined,
+			google:
+				googleClientIds?.length && googleClientSecret ? { clientId: googleClientIds, clientSecret: googleClientSecret } : undefined,
 		},
 	});
 	// Absent with mail off, so an invitation is never reported as mailed.

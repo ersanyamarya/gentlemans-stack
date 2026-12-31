@@ -107,8 +107,10 @@ export const examplePlan = {
 		lines(ui("cloud-run.config.sh"), /^.*(?:todo-service|TODO_SERVICE).*\n/gmu),
 		// The React app.
 		line(ui("package.json"), '    "@gentlemans-stack/todo-contracts":'),
+		line(ui("package.json"), '    "@gentlemans-stack/todo-model":'),
 		text(ui("package.json"), /\n\s*\{\n\s*"env": "VITE_TODO_SERVICE_URL"\n\s*\},/u, ""),
 		text(ui("tsconfig.app.json"), /\n\s*\{\n\s*"path": "\.\.\/\.\.\/contracts\/todo-contracts\/tsconfig\.lib\.json"\n\s*\},/u, ""),
+		text(ui("tsconfig.app.json"), /\n\s*\{\n\s*"path": "\.\.\/\.\.\/models\/todo-model\/tsconfig\.lib\.json"\n\s*\},/u, ""),
 		...messages("de", {
 			create: "Ein Arbeitsbereich enthält deine Daten und Mitglieder. Du wirst sein Eigentümer.",
 			intro: "Hier beginnt dein Produkt. Neue Seiten liegen unter src/routes/dashboard.",
@@ -184,7 +186,8 @@ export const examplePlan = {
 			"as that account: its todos, then the workspaces it\n// owns",
 			"as that account: the workspaces it\n// owns"
 		),
-		line(ui("e2e/cleanup.ts"), "type Todo = "),
+		line(ui("e2e/cleanup.ts"), "type TodoPage = "),
+		text(ui("e2e/cleanup.ts"), /^\/\*\* Deletes page after page[\s\S]*?^\};\n\n/mu, ""),
 		text(
 			ui("e2e/cleanup.ts"),
 			/owned\.map\(async \(workspace\) => \{\n[\s\S]*?\n\t\t\}\)\n\t\);/u,

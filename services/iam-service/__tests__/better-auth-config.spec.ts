@@ -1,3 +1,4 @@
+import { generateKeyPairSync } from "node:crypto";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { loadIamServiceConfig } from "../src/lib/config";
 import { loadSignInConfig } from "../src/lib/sign-in/better-auth";
@@ -108,5 +109,78 @@ describe("Better Auth sign-in settings", () => {
 
 	it.each(["IAM_SERVICE_SIGN_UP_RATE_LIMIT", "IAM_SERVICE_DELETE_USER_RATE_LIMIT"])("refuses %s=0", (name) => {
 		expect(() => load({ [name]: "0" })).toThrow();
+	});
+
+	const applePrivateKey = generateKeyPairSync("ec", { namedCurve: "P-256" })
+		.privateKey.export({ format: "pem", type: "pkcs8" })
+		.toString()
+		.trim();
+	const apple = {
+		IAM_SERVICE_APPLE_CLIENT_IDS: "com.example.web, com.example.app",
+		IAM_SERVICE_APPLE_KEY_ID: "KEY1234567",
+		IAM_SERVICE_APPLE_PRIVATE_KEY: applePrivateKey,
+		IAM_SERVICE_APPLE_TEAM_ID: "TEAM123456",
+	};
+	const google = { IAM_SERVICE_GOOGLE_CLIENT_IDS: "web,ios,android", IAM_SERVICE_GOOGLE_CLIENT_SECRET: "secret" };
+
+	it("reads a list of client ids for Google and Apple", () => {
+		expect(load({ ...apple, ...google }).signIn).toMatchObject({
+			appleClientIds: ["com.example.web", "com.example.app"],
+			appleKeyId: "KEY1234567",
+			applePrivateKey,
+			appleTeamId: "TEAM123456",
+			googleClientIds: ["web", "ios", "android"],
+			googleClientSecret: "secret",
+		});
+	});
+
+	it.each([...Object.keys(apple), ...Object.keys(google)])("refuses a provider without %s", (name) => {
+		const settings = name in apple ? apple : google;
+
+		expect(() => load({ ...settings, [name]: "" })).toThrow(`${Object.keys(settings).join(", ")} must be set together`);
+	});
+
+	it("takes empty settings as a provider that is off", () => {
+		const empty = Object.fromEntries(Object.keys({ ...apple, ...google }).map((name) => [name, ""]));
+
+		expect(() => load({ ...empty, IAM_SERVICE_APP_RETURN_ADDRESSES: "" })).not.toThrow();
+	});
+
+	it("takes Apple's key on one line", () => {
+		const oneLine = applePrivateKey.replaceAll("\n", "\\n");
+
+		expect(load({ ...apple, IAM_SERVICE_APPLE_PRIVATE_KEY: oneLine }).signIn.applePrivateKey).toBe(applePrivateKey);
+	});
+
+	it.each([
+		["text that is no key", "not-a-key"],
+		[
+			"a key of another kind",
+			generateKeyPairSync("ec", { namedCurve: "P-384" }).privateKey.export({ format: "pem", type: "pkcs8" }).toString(),
+		],
+	])("refuses %s as Apple's key without repeating it", (_name, key) => {
+		const attempt = () => load({ ...apple, IAM_SERVICE_APPLE_PRIVATE_KEY: key });
+
+		expect(attempt).toThrow("It must be the whole text of Apple's .p8 key file");
+		expect(attempt).not.toThrow(key.trim());
+	});
+
+	it("reads the exact addresses a browser may return to", () => {
+		const addresses = "com.example.app:/sign-in, https://app.example.com/";
+
+		expect(load().signIn.returnAddresses).toBeUndefined();
+		expect(load({ IAM_SERVICE_APP_RETURN_ADDRESSES: addresses }).signIn.returnAddresses).toEqual([
+			"com.example.app:/sign-in",
+			"https://app.example.com/",
+		]);
+		expect(() => load({ IAM_SERVICE_APP_RETURN_ADDRESSES: `${addresses},javascript:alert(1)` })).toThrow("full address");
+	});
+
+	it("refuses an http return address in production only", () => {
+		const settings = { IAM_SERVICE_APP_RETURN_ADDRESSES: "https://app.example.com/,http://localhost:8080/" };
+
+		expect(() => load(settings)).not.toThrow();
+		expect(() => load({ ...production, ...settings })).toThrow("must not hold an http address in production");
+		expect(() => load({ ...production, IAM_SERVICE_APP_RETURN_ADDRESSES: "https://app.example.com/" })).not.toThrow();
 	});
 });

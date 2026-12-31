@@ -63,4 +63,12 @@ describe("Better Auth sign-in as 1.4.0 had it", () => {
 
 		expect(response.status).not.toBe(404);
 	});
+
+	it.each(["start", "exchange"])("has no browser handoff (%s) without a return address", async (step) => {
+		const response = await app.fetch(
+			new Request(`${BASE_URL}/api/auth/browser-handoff/${step}`, { method: step === "start" ? "GET" : "POST" })
+		);
+
+		expect(response.status).toBe(404);
+	});
 });

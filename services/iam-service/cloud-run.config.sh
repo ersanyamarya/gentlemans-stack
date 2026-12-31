@@ -40,5 +40,22 @@ SERVICE_SECRET_REFS+=(
 	"IAM_SERVICE_SMTP_PASSWORD=IAM_SERVICE_SMTP_PASSWORD:latest"
 	"IAM_SERVICE_SMTP_USER=IAM_SERVICE_SMTP_USER:latest"
 )
+# Sign-in with a provider, and browser sign-in for an app: each is on when its variables are set where the deploy runs.
+for name in IAM_SERVICE_APP_RETURN_ADDRESSES IAM_SERVICE_APPLE_CLIENT_IDS IAM_SERVICE_APPLE_KEY_ID IAM_SERVICE_APPLE_TEAM_ID \
+	IAM_SERVICE_DISCORD_CLIENT_ID IAM_SERVICE_GITHUB_CLIENT_ID IAM_SERVICE_GOOGLE_CLIENT_IDS; do
+	if [[ -n "${!name:-}" ]]; then SERVICE_ENV_VARS+=("${name}=${!name}"); fi
+done
+if [[ -n "${IAM_SERVICE_APPLE_CLIENT_IDS:-}" ]]; then
+	SERVICE_SECRET_REFS+=("IAM_SERVICE_APPLE_PRIVATE_KEY=IAM_SERVICE_APPLE_PRIVATE_KEY:latest")
+fi
+if [[ -n "${IAM_SERVICE_DISCORD_CLIENT_ID:-}" ]]; then
+	SERVICE_SECRET_REFS+=("IAM_SERVICE_DISCORD_CLIENT_SECRET=IAM_SERVICE_DISCORD_CLIENT_SECRET:latest")
+fi
+if [[ -n "${IAM_SERVICE_GITHUB_CLIENT_ID:-}" ]]; then
+	SERVICE_SECRET_REFS+=("IAM_SERVICE_GITHUB_CLIENT_SECRET=IAM_SERVICE_GITHUB_CLIENT_SECRET:latest")
+fi
+if [[ -n "${IAM_SERVICE_GOOGLE_CLIENT_IDS:-}" ]]; then
+	SERVICE_SECRET_REFS+=("IAM_SERVICE_GOOGLE_CLIENT_SECRET=IAM_SERVICE_GOOGLE_CLIENT_SECRET:latest")
+fi
 # Mail is queued and sent by a worker in this process, after the response: it needs CPU between requests and one instance.
 SERVICE_DEPLOY_FLAGS=("--no-cpu-throttling" "--min-instances=1")

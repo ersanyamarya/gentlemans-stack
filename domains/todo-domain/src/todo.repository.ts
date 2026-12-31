@@ -1,12 +1,13 @@
 import { AppError } from "@gentlemans-stack/app-errors";
 import { matchVersion } from "@gentlemans-stack/mongodb-connector/record-version";
-import type { Todo } from "@gentlemans-stack/todo-model";
+import type { Todo, TodoPage } from "@gentlemans-stack/todo-model";
 import { todoSchema } from "@gentlemans-stack/todo-model";
 import type { Log } from "evlog";
 import type { ClientSession, Connection } from "mongoose";
 import type { TodoDocument } from "./todo.schema";
 import { getTodoModel } from "./todo.schema";
 
+type TodoListQuery = { cursor?: string; limit: number; workspaceId: string };
 type TodoRef = { id: string; workspaceId: string };
 
 const toTodo = (document: TodoDocument): Todo =>
@@ -74,9 +75,13 @@ export const createTodoDomainRepository = (mongooseConnection: Connection, logge
 			const document = await TodoModel.findOne({ _id: id, workspaceId });
 			return document ? toTodo(document) : undefined;
 		},
-		list: async (workspaceId: string): Promise<Todo[]> => {
-			const documents = await TodoModel.find({ workspaceId }).sort({ createdAt: 1 });
-			return documents.map(toTodo);
+		/** Newest first. `cursor` is the last id of the page before, so a new todo never moves the pages after it. */
+		list: async ({ cursor, limit, workspaceId }: TodoListQuery): Promise<TodoPage> => {
+			const documents = await TodoModel.find({ workspaceId, ...(cursor ? { _id: { $lt: cursor } } : {}) })
+				.sort({ _id: -1 })
+				.limit(limit + 1);
+			const items = documents.slice(0, limit).map(toTodo);
+			return { items, ...(documents.length > limit ? { nextCursor: items.at(-1)?.id } : {}) };
 		},
 		/** Changes the todo if it is still at `version`, and raises the version in the same write. */
 		update: async ({

@@ -138,7 +138,7 @@ export const createTodoServiceApp = ({
 				await domains.todo.delete({ id, version, workspaceId });
 				return { id };
 			}),
-			list: guarded.list.handler(({ input }) => domains.todo.list(input.workspaceId)),
+			list: guarded.list.handler(({ input }) => domains.todo.list(input)),
 			update: guarded.update.handler(({ context, input }) =>
 				domains.todo.update({
 					done: input.done,
