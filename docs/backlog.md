@@ -226,15 +226,15 @@ The starter is not ready for real health data. This is what is missing, for heal
 
 ### Backend (not started)
 
-- **Backups on a hosted database**, and a restore done once as a test. The backup guide is there; no restore was tried.
+- **Backups on a hosted database**, and a restore done once as a test. There is a page on backups, and nobody has restored one yet.
 - **Alerts and probes.** The health route answers 200 when MongoDB is down, the deploy sets no startup, liveness or readiness
   probe, no alert covers latency, and Cloud Run settings do not set `OTEL_EXPORTER_OTLP_ENDPOINT`, so production telemetry goes nowhere.
 - **Duplicate mail on a job retry.** A mail job that runs again after a lost SMTP answer sends a second mail. Give each mail a
   job ID and record that it was sent.
 - **Members and invitations.** Their lists have no pages, because members are embedded in the workspace document, and
-  `members.list` and `invitations.listMine` look up each user or workspace in its own query. Read them in one query, and cap
+  `members.list` and `invitations.listMine` look up each user or workspace in its own query. Fetch them in one query, and cap
   the members of a workspace.
-- **Audit feed order.** `audit.repository.ts` sorts by `_id` first while its cursor compares `at` first, so entries written out
+- **Audit feed order.** `audit.repository.ts` sorts by `_id` first while its cursor compares `at` first, so entries saved out
   of order may be skipped between pages. Use one order for both.
 - **API reference script.** Every service's `/docs` page loads Scalar from a public CDN, with no fixed version. Serve it from the service.
 - **Billing** (optional add-on). Plans, subscriptions, usage limits and a Stripe webhook receiver.

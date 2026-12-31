@@ -36,7 +36,7 @@ with either method:
 
 ### Better Auth sign-in
 
-- People sign in to Better Auth with email and password. It also has two-factor, passkeys, and sign-in and linking with
+- People sign in with email and password. It also has two-factor, passkeys, and sign-in and linking with
   Google, Apple, GitHub and Discord, each off until its settings are set. `todo-ui` has
   buttons only for linking GitHub and Discord. Passwords are hashed in the `account` collection.
 - `apps/todo-ui` is the web app, with the account page and the admin portal.

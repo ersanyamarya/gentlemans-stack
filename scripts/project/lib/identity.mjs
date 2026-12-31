@@ -54,7 +54,7 @@ const BETTER_AUTH_SPECS = [
 	"start-sign-in",
 ].map((name) => `${IAM}/__tests__/${name}.spec.ts`);
 /** What only those specs use. */
-const BETTER_AUTH_SPEC_SUPPORT = ["social-app", "stand-in-provider"].map((name) => `${IAM}/__tests__/support/${name}.ts`);
+const SOCIAL_SPEC_SUPPORT = ["social-app", "stand-in-provider"].map((name) => `${IAM}/__tests__/support/${name}.ts`);
 
 const FIREBASE_SPECS = ["app", "compatibility", "config", "method", "sign-in", "token-gate"].map(
 	(name) => `${IAM}/__tests__/firebase-${name}.spec.ts`
@@ -204,7 +204,7 @@ const firebase = {
 	paths: [
 		`${IAM}/src/lib/sign-in/better-auth`,
 		...BETTER_AUTH_SPECS,
-		...BETTER_AUTH_SPEC_SUPPORT,
+		...SOCIAL_SPEC_SUPPORT,
 		`${APP}/lib/core/auth/sign_in/better_auth.dart`,
 		`${APP}/test/better_auth_test.dart`,
 		"apps/todo-ui",
