@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import 'package:todo_mobile/core/auth/auth_controller.dart';
 import 'package:todo_mobile/core/router/app_routes.dart';
 import 'package:todo_mobile/features/auth/auth_form.dart';
+import 'package:todo_mobile/features/auth/guest_entry.dart';
 import 'package:todo_mobile/features/auth/sign_in_options.dart';
 
 class LoginScreen extends ConsumerStatefulWidget {
@@ -57,7 +58,10 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
         ref.read(authProvider.notifier).clearError();
         context.go(AppRoutes.signUp);
       },
-      secondary: [SignInOptions(onForgotPassword: _forgotPassword)],
+      secondary: [
+        SignInOptions(onForgotPassword: _forgotPassword),
+        const GuestEntry(),
+      ],
       fields: [
         TextFormField(
           controller: _email,

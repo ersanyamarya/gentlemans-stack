@@ -6,17 +6,22 @@
 		"loading": "Loading",
 		"working": "Working",
 		"tryAgain": "Try again",
-		"loadMore": "Load more",
 		"signOut": "Sign out",
 		"name": "Name",
 		"email": "Email",
-		"password": "Password"
+		"password": "Password",
+		"cancel": "Cancel",
+		"create": "Create",
+		"delete": "Delete",
+		"save": "Save"
 	},
 	"auth": {
 		"login": {
 			"title": "Sign in",
 			"submit": "Sign in",
-			"link": "No account? Create one"
+			"link": "No account? Create one",
+			"guest": "Continue without an account",
+			"guestWeb": "In a browser, what you make without an account is lost when you reload the page."
 		},
 		"signUp": {
 			"title": "Create account",
@@ -65,17 +70,37 @@
 	},
 	"workspaces": {
 		"title": "Workspaces",
-		"emptyWeb": "You are not in a workspace yet. Reload the page after you join one.",
-		"emptyApp": "You are not in a workspace yet. Create one on the web, then pull to refresh."
+		"empty": "You are not in a workspace yet. Create one to get started.",
+		"create": "New workspace",
+		"rename": "Rename workspace",
+		"gone": "This workspace is no longer available.",
+		"delete": "Delete workspace",
+		"deleteQuestion": "Delete this workspace?",
+		"deleteMessage": "“{name}” and its todos are deleted for every member.",
+		"deleteUnsentOne": "1 unsent change is lost.",
+		"deleteUnsentMany": "{count} unsent changes are lost."
 	},
 	"settings": {
-		"title": "Settings"
+		"title": "Settings",
+		"signIn": "Sign in",
+		"unsentTitle": "Changes not sent",
+		"unsentOne": "1 change has not reached the server. Signing out deletes it from this device.",
+		"unsentMany": "{count} changes have not reached the server. Signing out deletes them from this device.",
+		"send": "Send now",
+		"signOutAndLose": "Sign out and lose them"
 	},
 	"todos": {
 		"title": "Todos",
 		"empty": "No todos in this workspace yet.",
 		"done": "Done",
-		"notDone": "Not done"
+		"notDone": "Not done",
+		"create": "New todo",
+		"edit": "Edit todo",
+		"delete": "Delete todo",
+		"deleteQuestion": "Delete this todo?",
+		"titleLabel": "Title",
+		"markDone": "Mark as done",
+		"markNotDone": "Mark as not done"
 	},
 	"lists": {
 		"offline": "Can't reach the server. Check your connection.",
@@ -97,5 +122,99 @@
 		"heading": "Heading · semibold",
 		"body": "Body · medium",
 		"motion": "Motion"
+	},
+	"sync": {
+		"waiting": "Waiting for the server",
+		"refused": "Refused by the server",
+		"unavailable": "Your saved data can't be opened.",
+		"otherAccountOne": "This device holds 1 unsent change of another account.",
+		"otherAccountMany": "This device holds {count} unsent changes of another account.",
+		"guestData": "Your account already has workspaces. Add what you made without signing in, or delete it?",
+		"addToAccount": "Add to the account",
+		"deleteSaved": "Delete from this device",
+		"stillUnavailable": "It still can't be opened.",
+		"deleteUnreadableQuestion": "Delete the saved data?",
+		"deleteUnreadableMessage": "Changes that have not reached the server are lost.",
+		"attentionOne": "1 needs attention",
+		"attentionMany": "{count} need attention",
+		"offline": "Offline",
+		"offlineWaiting": "Offline, {count} waiting",
+		"sending": "Sending",
+		"waitingCount": "{count} waiting",
+		"notSynced": "Not synced",
+		"upToDate": "Up to date {time}"
+	},
+	"team": {
+		"title": "Members",
+		"invite": "Invite",
+		"email": "Email address",
+		"role": "Role",
+		"changeRole": "Change role",
+		"remove": "Remove member",
+		"removeQuestion": "{name} will lose access to this workspace.",
+		"removeConfirm": "Remove",
+		"you": "You",
+		"pending": "Pending invitations",
+		"noPending": "No pending invitations.",
+		"revoke": "Revoke invitation",
+		"revokeQuestion": "The invitation for {email} will stop working.",
+		"revokeConfirm": "Revoke",
+		"offline": "Changes to members need a connection. You see the saved list.",
+		"outdated": "Couldn't update the list. You see the saved one.",
+		"notSent": "This workspace is not on the server yet. Invite people once it is sent.",
+		"send": "Invite",
+		"invited": "Invitation created.",
+		"shareText": "You are invited to “{workspace}” as {role}. Sign in with {email} to accept.",
+		"shareFailed": "Invitation created, but sharing failed. Ask them to sign in with {email}.",
+		"waitingTitle": "Invitation to {workspace}",
+		"waitingBody": "You are invited as {role}.",
+		"accept": "Accept",
+		"errors": {
+			"lastOwner": "A workspace needs at least one owner.",
+			"notAllowed": "Your role does not allow this.",
+			"alreadyMember": "You are already a member.",
+			"unverified": "Verify your email address first.",
+			"gone": "This is no longer available.",
+			"offline": "Can't reach the server. Check your connection and try again.",
+			"tooMany": "Too many attempts. Wait a minute and try again.",
+			"generic": "Something went wrong. Try again."
+		},
+		"signIn": "Sign in to invite people and manage members."
+	},
+	"roles": {
+		"admin": "Admin",
+		"member": "Member",
+		"owner": "Owner",
+		"viewer": "Viewer"
+	},
+	"changes": {
+		"title": "Changes",
+		"syncNow": "Sync now",
+		"empty": "No changes are waiting.",
+		"yours": "Yours: {value}",
+		"server": "On the server: {value}",
+		"notOnServer": "No longer there",
+		"discard": "Discard",
+		"editAgain": "Edit again",
+		"sendAsNew": "Send as new",
+		"discardQuestion": "Discard this workspace?",
+		"discardChildOne": "1 unsent todo change in it is lost.",
+		"discardChildMany": "{count} unsent todo changes in it are lost.",
+		"kinds": {
+			"createTodo": "New todo: {name}",
+			"updateTodo": "Edited todo: {name}",
+			"deleteTodo": "Deleted todo: {name}",
+			"createWorkspace": "New workspace: {name}",
+			"updateWorkspace": "Renamed workspace: {name}",
+			"deleteWorkspace": "Deleted workspace: {name}"
+		},
+		"reasons": {
+			"outdated": "Someone changed it before your change arrived.",
+			"expired": "It was sent too long ago, so it may already be on the server. Check the list before you send it as new.",
+			"notAMember": "You are no longer a member of this workspace.",
+			"notAllowed": "Your role does not allow this.",
+			"gone": "It no longer exists on the server.",
+			"unknown": "The server did not accept this change."
+		}
 	}
 }

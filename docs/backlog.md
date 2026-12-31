@@ -184,7 +184,8 @@ A new project picks its sign-in method ([identity.md](identity.md)). What is lef
 Left over from [apps/todo-mobile](../apps/todo-mobile/README.md), most important first:
 
 - Check on an Android emulator or device (only the debug APK build was checked), and run the `capture` target once.
-- Create, complete and delete todos, and create a workspace.
+- A web store that keeps unsent changes across a reload. Today the web store is in memory, so a reload loses them
+  ([README](../apps/todo-mobile/README.md#offline-use-and-guests)).
 - Two-factor sign-in, password reset and email verification.
 - GitHub and Discord sign-in, which need a browser round trip and a deep link back into the app.
 - Production base URLs, flavors and release signing.

@@ -14,9 +14,22 @@ Widgets read colors from `Theme.of(context)` or `AppTokens`, never from literals
 ## Sign-in and the services
 
 The app signs in with email and password against iam-service, then lists the person's workspaces (from IAM) and a
-workspace's todos (from todo-service), read-only. It is a bearer client: IAM returns the session token in the
+workspace's todos (from todo-service). A person creates, edits, completes and deletes todos and creates and renames
+workspaces, also without a network: the changes are sent later (see [the sync engine](../../docs/starter-plan.md)). It is a bearer client: IAM returns the session token in the
 `set-auth-token` header, the app keeps it in `flutter_secure_storage` and sends `Authorization: Bearer` to both services
 (see [identity](../../docs/identity.md)). Two-factor accounts get a "not supported on mobile yet" message.
+
+**Without an account:** with `allowGuests` in `lib/core/config/guest_config.dart`, the sign-in page offers "Continue without an
+account". A guest's workspaces and todos stay on the device and are sent only after signing in; in a browser a reload loses them.
+
+The page's title bar shows the sync status. Tapping it lists the waiting and refused changes, where a refused one is discarded,
+edited again or sent as new. If the saved data cannot be opened, the app offers to try again or, after a yes, to delete it.
+
+**Members and invitations** (the people button on a workspace) need a connection; offline they show the last saved list, which
+is deleted with the rest of the account's data. An owner or admin invites by email and hands the invitation to the system share
+sheet. Set `WEB_APP_URL` (a `--dart-define` or `env/.env`, the same address as iam-service's `IAM_SERVICE_WEB_APP_URL`) to
+put the web invitation link in it. Invitations for the signed-in address also appear on the workspace list, with an Accept
+button; iam-service lists them only when that address is verified.
 
 **Services must be healthy.** todo-service needs Redis for its cache and rate limits. When Redis is unavailable, read operations
 may return 500 errors instead of data. The app shows "Can't reach the server. Check your connection" for these
@@ -237,6 +250,25 @@ itself. **A character none of the bundled fonts has, such as Hindi, Arabic or Ch
 browser.** To support a language, bundle a font for it. The app still loads the Firebase SDK from `www.gstatic.com` and
 Google's sign-in script from `accounts.google.com`. Phones use their own fonts for what the app's lack.
 
+## Offline use and guests
+
+Todos and workspaces work without a connection. Each change is saved on the device first and sent when the server is back,
+in the order it was made.
+
+- Works offline: create, edit, complete and delete todos; create, rename and switch workspaces; delete a workspace (owners
+  only). The question names how many unsent changes it loses.
+- A change that is waiting shows on its item and in the Changes screen (`/changes`). A refused change shows the server's
+  reason, and you can discard it or edit it again.
+- Members, roles and invitations need a connection. Offline you see the saved list, and changes are refused with a message.
+  Invitations use the system share sheet.
+- Saved data that cannot be read is not deleted without a yes: the app offers to retry or to delete it.
+- On the web the store lives in memory only, so unsent changes are lost when the page reloads.
+
+Use without signing in: the sign-in page has "Continue without an account", and settings has "Sign in" to leave it. A guest
+can open every page except the members of a workspace. The button is controlled by `allowGuests` in
+`lib/core/config/guest_config.dart`: `true` shows it, `false` hides it. When a guest signs in to an account that already has
+workspaces, the app asks whether to add what the guest made or to delete it.
+
 ## Structure
 
 - `lib/main.dart` calls `initLogging()` first, installs the framework error handler, loads `env/.env` if it exists,
@@ -257,9 +289,11 @@ Google's sign-in script from `accounts.google.com`. Phones use their own fonts f
 - `lib/core/router/`: `app_routes.dart` holds path constants and `app_router.dart` the `go_router` route table, with
   the redirect that sends a signed-out person to the login page.
 - `lib/data/api/`: generated clients (see above).
-- `lib/features/<feature>/`: screens (`auth`, `design_tokens`, `settings`, `todos`, `workspaces`). Add one with the
+- `lib/core/sync/`: the offline engine (local store, sync controller, retry policy). Screens write through
+  `sync.repository`.
+- `lib/features/<feature>/`: screens (`auth`, `design_tokens`, `settings`, `sync`, `todos`, `workspaces`). Add one with the
   `add-flutter-page` skill.
-- `lib/widgets/`: widgets shared by two features or more, such as `AsyncListView`.
+- `lib/widgets/`: widgets shared by two features or more, such as `SyncedList`.
 - `lib/core/theme/`: generated tokens plus the theme builders.
 - `test/support/`: an in-memory token store, a fake HTTP adapter and `TestApp`, the app wired as `main.dart` wires it.
   Widget tests that reach Dio go through `settle()`, because Dio needs real time (see `docs/learnings.md`).

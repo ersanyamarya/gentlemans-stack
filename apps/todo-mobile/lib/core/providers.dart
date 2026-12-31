@@ -33,9 +33,23 @@ final unauthorizedProvider = Provider((ref) => UnauthorizedHandler());
 /// its store to open, so it registers itself here.
 class SyncHolder {
   SyncController? controller;
+
+  /// Set when saved data could not be read, as opposed to another failure.
+  bool unreadable = false;
+
+  /// Starts the engine again. True once it runs.
+  Future<bool> Function()? retry;
+
+  /// Deletes the saved data and starts again. Only after the person agreed.
+  Future<bool> Function()? deleteAndRetry;
 }
 
 final syncHolderProvider = Provider((ref) => SyncHolder());
+
+/// Null when the store could not be opened.
+final syncProvider = Provider<SyncController?>(
+  (ref) => ref.watch(syncHolderProvider).controller,
+);
 
 final apiClientsProvider = Provider<ApiClients>((ref) {
   final unauthorized = ref.watch(unauthorizedProvider);

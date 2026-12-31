@@ -356,6 +356,33 @@ void main() {
     });
   });
 
+  group('what screens may read', () {
+    test("never another account's rows, also before the store is wiped", () {
+      return leftBy('u2').then((_) async {
+        final signingIn = controller.setUser('u1');
+        expect(controller.showsData, isFalse);
+        await signingIn;
+        expect(controller.showsData, isTrue);
+        await controller.setUser(null);
+        expect(controller.showsData, isFalse);
+      });
+    });
+
+    test(
+      'a workspace made here has its todos loaded once it is sent',
+      () async {
+        await ready();
+        final home = await repository.create(_workspaces, {'name': 'Home'});
+        expect(repository.isLoaded(_todos, parentId: home), isTrue);
+
+        await done();
+
+        expect(repository.store.row(_workspaces, home)!.serverId, isNotNull);
+        expect(repository.isLoaded(_todos, parentId: home), isTrue);
+      },
+    );
+  });
+
   group('signing out by hand', () {
     test('wipes the store', () async {
       await ready();
@@ -397,6 +424,24 @@ void main() {
       expect(timer(), isNull);
     });
   });
+
+  test(
+    'a saved copy asked for by one account is not kept for the next',
+    () async {
+      await signIn();
+      await done();
+      final answer = Completer<Object?>();
+      final asked = controller.refreshSaved('members:w1', () => answer.future);
+
+      await controller.signOut();
+      await signIn('u2');
+      answer.complete(['of u1']);
+      await asked;
+
+      expect(store.owner, 'u2');
+      expect(controller.saved('members:w1'), isNull);
+    },
+  );
 
   group('runs', () {
     test('a change is sent, and the send comes before the load', () async {

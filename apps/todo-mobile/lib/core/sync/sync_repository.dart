@@ -229,6 +229,14 @@ class SyncRepository {
     ];
   }
 
+  /// Whether an empty list means there are no records (P4). The server has no
+  /// children of a parent it does not have yet.
+  bool isLoaded(String type, {String? parentId}) {
+    final parent = _parentRow(type, parentId);
+    return (parent != null && parent.serverId == null) ||
+        store.loaded(type, parentId);
+  }
+
   Iterable<SyncRow> get _allRows => [
     for (final type in _types.keys) ...store.rows(type),
   ];
@@ -237,6 +245,21 @@ class SyncRepository {
   int get unsent => _allRows
       .where((row) => row.waiting != null || row.attempt != null)
       .length;
+
+  /// Every waiting and refused change in the order it was made (P3). The
+  /// todos of a workspace whose delete is waiting are held back with it (O3).
+  List<({String? parentId, SyncRow row, String type})> changes() {
+    final found = <({String? parentId, SyncRow row, String type})>[
+      for (final type in _types.values)
+        for (final row in store.rows(type.name))
+          if ((row.waiting != null || row.refusal != null) &&
+              _parentRow(type.name, row.parentId)?.state !=
+                  SyncState.waitingDelete)
+            (parentId: row.parentId, row: row, type: type.name),
+    ];
+    int order(SyncRow row) => row.waiting?.change ?? 0;
+    return found..sort((a, b) => order(a.row).compareTo(order(b.row)));
+  }
 
   /// Whether a record made here may still be unknown to the server.
   bool get hasUnsentCreates => _allRows.any(
@@ -275,12 +298,12 @@ class SyncRepository {
     return [for (final entry in entries) (id: entry.id, type: entry.type)];
   }
 
-  /// The lists a run loads besides the open one, because a change in them was
-  /// refused for its version (L1, K8).
+  /// The lists a run loads besides the open one, because the person decides
+  /// about a refused change only after seeing what the server has (L1, K7, K8).
   Set<({String? parentId, String type})> staleLists() => {
     for (final type in _types.keys)
       for (final row in store.rows(type))
-        if (row.refusal?.cause == 'version_outdated')
+        if (row.refusal?.cause case 'version_outdated' || 'create_expired')
           (parentId: row.parentId, type: type),
   };
 
@@ -378,6 +401,13 @@ class SyncRepository {
     row = store.row(type, id);
     if (row?.attempt?.sent.key != sent.key) {
       return const SyncResult(SyncStatus.dropped);
+    }
+    // A record made here has no children on the server yet, so their lists
+    // count as loaded. Noted first: the row's new server id ends that reading.
+    if (sent.kind == ChangeKind.create) {
+      for (final child in _types.values) {
+        if (child.parent == type) await store.setLoaded(child.name, id);
+      }
     }
     await store.update(
       type,
@@ -599,6 +629,8 @@ class SyncRepository {
       if (isStale?.call() ?? false) return const SyncResult(SyncStatus.dropped);
       if (!loaded.contains(serverId)) await _missing(type, id);
     }
+    if (isStale?.call() ?? false) return const SyncResult(SyncStatus.dropped);
+    await store.setLoaded(type, parentId);
     return const SyncResult(SyncStatus.done);
   }
 
@@ -622,6 +654,8 @@ class SyncRepository {
   Future<void> _missing(String type, String id) async {
     final row = store.row(type, id);
     if (row == null) return;
+    final serverId = row.serverId;
+    if (serverId != null) await store.forgetSaved(serverId);
     if (row.state == SyncState.waitingDelete) return await _remove(type, row);
 
     // Todos of a lost workspace: the synced ones go, the others stay (L5).
@@ -657,6 +691,8 @@ class SyncRepository {
 
   /// Removes a row and its children, and a lost parent left without any.
   Future<void> _remove(String type, SyncRow row) async {
+    final serverId = row.serverId;
+    if (serverId != null) await store.forgetSaved(serverId);
     for (final (childType, child) in _children(type, row.id)) {
       await store.update(childType, child.id, (_) => null);
     }

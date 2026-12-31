@@ -24,7 +24,8 @@ const _failureLimit = 3;
 /// Why nothing is sent or stored until the person answers (A2).
 enum AccountQuestion {
   /// The store holds another account's unsent changes: delete them
-  /// ([SyncController.deleteSavedData]), or sign out again.
+  /// ([SyncController.deleteSavedData]), or sign out again. A guest meets it
+  /// too, after a session ended with changes unsent.
   otherAccount,
 
   /// Data made without signing in meets an account that has data: add it
@@ -91,6 +92,7 @@ class SyncController extends ChangeNotifier {
   /// dropped (A4).
   var _session = 0;
   String? _userId;
+  var _guest = false;
   Future<void> _account = Future.value();
   AccountQuestion? _question;
 
@@ -109,8 +111,20 @@ class SyncController extends ChangeNotifier {
   LocalStore get _store => repository.store;
 
   AccountQuestion? get question => _question;
+
+  /// Whether the app is used without an account. Nothing is sent or loaded.
+  bool get guest => _guest;
   bool get running => _running != null;
   bool get online => _online;
+
+  /// Whether the last run did not get through, so another try is due.
+  bool get failing => _attempts > 0;
+
+  /// Whether screens may show the stored rows: they belong to the signed-in
+  /// person, or were made without an account. Never another account's (S4).
+  bool get showsData => _userId == null
+      ? _guest && _store.owner == LocalStore.guestOwner
+      : _store.owner == _userId || _store.owner == LocalStore.guestOwner;
 
   /// When a run last got everything through, in this session.
   DateTime? get lastSynced => _lastSynced;
@@ -121,19 +135,50 @@ class SyncController extends ChangeNotifier {
   /// Completes when no run is going on.
   Future<void> get idle => _running ?? _account;
 
+  // Copies of what needs a connection (members, invitations).
+
+  /// The copy under [key], only while the store is the signed-in person's.
+  Object? saved(String key) => _ownsStore ? _store.saved(key) : null;
+
+  /// Asks the server and saves its answer. An answer that arrives after the
+  /// account changed is not stored (A4).
+  Future<void> refreshSaved(
+    String key,
+    Future<Object?> Function() fetch,
+  ) async {
+    final session = _session;
+    await _account;
+    final value = await fetch();
+    if (session != _session || !_ownsStore) return;
+    await _store.save(key, value);
+    notifyListeners();
+  }
+
+  bool get _ownsStore => _userId != null && _store.owner == _userId;
+
+  /// Forgets the copies of a record the server says is not the person's.
+  Future<void> forgetSaved(String id) async {
+    await _store.forgetSaved(id);
+    notifyListeners();
+  }
+
   // Who is signed in.
 
   /// The signed-in person's iam-service id, or null for no one. No one signed
-  /// in leaves the stored rows as they are, and does not wait for a run.
-  Future<void> setUser(String? userId) {
-    if (userId == _userId) return idle;
+  /// in leaves the stored rows as they are, and does not wait for a run. With
+  /// [guest], the app is used without an account.
+  Future<void> setUser(String? userId, {bool guest = false}) {
+    final asGuest = userId == null && guest;
+    if (userId == _userId && asGuest == _guest) return idle;
     _newSession();
     _userId = userId;
+    _guest = asGuest;
+    final session = _session;
     if (userId == null) {
       notifyListeners();
-      return Future.value();
+      if (!asGuest) return Future.value();
+      return _account = _account.then((_) => _applyGuest(session));
     }
-    final session = _session;
     _account = _account.then((_) => _applyAccount(session));
     return _request(skipWait: true);
   }
@@ -146,6 +191,7 @@ class SyncController extends ChangeNotifier {
     if (own && !discardUnsent && unsent > 0) return unsent;
     _newSession();
     _userId = null;
+    _guest = false;
     if (own) {
       await _account;
       await _store.wipe();
@@ -168,13 +214,13 @@ class SyncController extends ChangeNotifier {
 
   /// Answers either question by deleting what is stored (A1, A2).
   Future<void> deleteSavedData() async {
-    final userId = _userId;
-    if (userId == null || _question == null) return;
+    final owner = _userId ?? (_guest ? LocalStore.guestOwner : null);
+    if (owner == null || _question == null) return;
     _newSession();
     final session = _session;
     await _store.wipe();
     if (session != _session) return;
-    await _store.setOwner(userId);
+    await _store.setOwner(owner);
     notifyListeners();
     await _request(skipWait: true);
   }
@@ -207,6 +253,26 @@ class SyncController extends ChangeNotifier {
       return;
     }
     await _store.setOwner(userId);
+    notifyListeners();
+  }
+
+  /// The store is the guest's from the first row on. Another account's synced
+  /// copy goes; its unsent changes wait for an answer.
+  Future<void> _applyGuest(int session) async {
+    if (session != _session) return;
+    final owner = _store.owner;
+    if (owner == LocalStore.guestOwner) return;
+    if (owner != null) {
+      if (unsent > 0) {
+        _question = AccountQuestion.otherAccount;
+        notifyListeners();
+        return;
+      }
+      await _store.wipe();
+      if (session != _session) return;
+    }
+    await _store.setOwner(LocalStore.guestOwner);
+    notifyListeners();
   }
 
   // When to run.

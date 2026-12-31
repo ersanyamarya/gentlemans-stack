@@ -699,12 +699,13 @@ Invitations use the share sheet.
 
 | Done | Task | Model |
 |---|---|---|
-| [ ] | Refresh the API specs with the services running, and add todo create, edit, complete and delete through the engine. | claude-agent/sonnet |
-| [ ] | Add workspaces through the engine: create, edit and switch. A todo made in a workspace that is still waiting is sent after it. | claude-agent/sonnet |
-| [ ] | Add members, roles and invitations: list, change, remove, invite with the system share sheet, and accept an invitation waiting for the signed-in address. Take the approach of mqtizer's `lib/features/workspace`; hide what the role does not allow. | claude-agent/sonnet |
-| [ ] | Add use without signing in, on in this app behind one setting: "Continue without an account" on the sign-in page, "Sign in" in the settings, the router's rule for guests, and the question when a guest signs in to an account that has workspaces. Follow "Use without signing in" in Phase 11, and test with the setting on and off. | claude-agent/sonnet |
-| [ ] | Add the list of waiting and refused changes, a small status in the page frame, and a clear message with the server's version when an edit is refused. When saved data cannot be read, offer to retry or to delete it, and delete only after a yes (S6). | claude-agent/sonnet |
-| [ ] | Add the English and German texts, and update the app's README and the roadmap. | claude-agent/haiku |
+| [x] | Refresh the API specs with the services running, and add todo create, edit, complete and delete through the engine. | claude-agent/sonnet |
+| [x] | Add workspaces through the engine: create, edit and switch. A todo made in a workspace that is still waiting is sent after it. | claude-agent/sonnet |
+| [x] | Add members, roles and invitations: list, change, remove, invite with the system share sheet, and accept an invitation waiting for the signed-in address. Take the approach of mqtizer's `lib/features/workspace`; hide what the role does not allow. | claude-agent/sonnet |
+| [x] | Add delete a workspace, through the engine so it also works offline (O1, O3): owners only, with a question that names the number of unsent changes; a refusal brings the workspace and its todos back. | claude-agent/sonnet |
+| [x] | Add use without signing in, on in this app behind one setting: "Continue without an account" on the sign-in page, "Sign in" in the settings, the router's rule for guests, and the question when a guest signs in to an account that has workspaces. Follow "Use without signing in" in Phase 11, and test with the setting on and off. | claude-agent/sonnet |
+| [x] | Add the list of waiting and refused changes, a small status in the page frame, and a clear message with the server's version when an edit is refused. When saved data cannot be read, offer to retry or to delete it, and delete only after a yes (S6). | claude-agent/sonnet |
+| [x] | Add the English and German texts, and update the app's README and the roadmap. | claude-agent/haiku |
 
 ## Phase 13: New apps get the engine too
 
@@ -745,6 +746,7 @@ server code with Better Auth.
 | Done | Task | Model |
 |---|---|---|
 | [ ] | Build deletion, restore and purge in `services/iam-service`. Take the approach of SquadCred's `account-deletion.ts`. Block first, purge later; every step can run again after a crash; revoke Apple's token through Firebase and record a failure so it is tried again; keep audit entries without the name; clear stored idempotency answers. What differs per method stays in its `sign-in/` folder. | claude-agent/opus |
+| [ ] | Purge the todos that a deleted workspace leaves in todo-service's database, including workspaces deleted before this task, with a dry run. A second run changes nothing. | claude-agent/sonnet |
 | [ ] | Add a `purge-accounts` target with a dry run that a scheduler calls, since the stack has no scheduled jobs. Describe how to run it daily on Cloud Run. | claude-agent/sonnet |
 | [ ] | Add profile and settings to the app: name, picture or initials, language, theme, sign out, and app version. | claude-agent/sonnet |
 | [ ] | Add the delete and restore screens. Ask for a fresh sign-in with the method the person uses, name what is lost and when, and wipe local data. | claude-agent/sonnet |
@@ -960,3 +962,4 @@ first. The free pool is not allowed here.
 | 2026-12-31 | Phase 11, found in the code: browsers may not send `idempotency-key`, todo-service answers 401 when iam-service is down, the app signs out when it starts offline, and a deleted workspace leaves its todos in the database. The first three got rows in Phase 11; the last belongs to the purge in Phase 14. |
 | 2026-12-31 | Decided by the user: the app installs `hive_ce`, `hive_ce_flutter` and `connectivity_plus`. |
 | 2026-12-31 | Decided by the user: the web build does not keep unsent changes after a reload (S7). |
+| 2026-12-31 | Phase 12: the app deletes a workspace through the sync engine, so it works offline. Only the owner sees it, as the server allows. The server keeps the deleted workspace's todos; Phase 14 has a row to purge them. |

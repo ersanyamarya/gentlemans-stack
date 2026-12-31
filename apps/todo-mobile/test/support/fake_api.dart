@@ -156,13 +156,20 @@ Map<String, Object?> workspaceJson({
   'version': 0,
 };
 
-Map<String, Object?> todoJson({required String title, bool done = false}) => {
-  'createdAt': '2026-12-02T06:00:00.000Z',
+Map<String, Object?> todoJson({
+  required String title,
+  String createdAt = '2026-12-02T06:00:00.000Z',
+  bool done = false,
+  String? id,
+  String ownerId = fixtureUserId,
+  int version = 0,
+}) => {
+  'createdAt': createdAt,
   'done': done,
-  'id': '6b0fb267a28ae3a41944ed2${title.length % 10}',
-  'ownerId': fixtureUserId,
+  'id': id ?? '6b0fb267a28ae3a41944ed2${title.length % 10}',
+  'ownerId': ownerId,
   'title': title,
-  'version': 0,
+  'version': version,
   'workspaceId': fixtureWorkspaceId,
 };
 

@@ -212,13 +212,19 @@ void main() {
     await repository.edit(_todos, old, {'title': 'Old, edited'});
     await repository.edit(_todos, milk, {'done': true});
     await repository.delete(_todos, gone);
+    await repository.edit(_workspaces, home, {'name': 'Home, renamed'});
     await settle();
     expect(await onServer(), ['Gone', 'Old']);
+
+    Future<String> nameOnServer() async =>
+        (await other.iam.api.workspacesListMine())
+            .singleWhere((workspace) => workspace.id == workspaceId)
+            .name;
 
     // Closed while offline.
     await close();
     await start();
-    expect(controller.unsent, 4);
+    expect(controller.unsent, 5);
 
     // The network returns, and the answer to the first create is lost.
     network.offline = false;
@@ -241,6 +247,7 @@ void main() {
     expect(controller.unsent, 0);
     expect(await onServer(), ['Eggs', 'Milk (done)', 'Old, edited']);
     expect(sentKeys[1], sentKeys[0], reason: 'the retry has the same key');
+    expect(await nameOnServer(), 'Home, renamed');
 
     // An edit made on an old version.
     network.offline = true;
@@ -269,6 +276,42 @@ void main() {
       'Eggs, from elsewhere',
       'Milk (done)',
       'Old, edited',
+    ]);
+
+    // Edited again, on top of the server's version.
+    await repository.edit(_todos, eggs, {
+      'title': 'Eggs, agreed',
+    }, baseVersion: refused.saved!['version']! as int);
+    await settle();
+    expect(store.row(_todos, eggs)!.state, SyncState.synced);
+    expect(await onServer(), ['Eggs, agreed', 'Milk (done)', 'Old, edited']);
+
+    // A refused change that is discarded.
+    network.offline = true;
+    await repository.edit(_todos, old, {'title': 'Old, from the phone'});
+    await settle();
+    final before = store.row(_todos, old)!;
+    await other.todo.api.update(
+      body: UpdateRequest(
+        title: 'Old, from elsewhere',
+        version: before.saved!['version']! as int,
+        workspaceId: workspaceId,
+      ),
+      id: TodoId.fromJson(before.serverId),
+      options: Options(headers: {'Idempotency-Key': newLocalId()}),
+    );
+    network.offline = false;
+    await controller.syncNow();
+    await settle();
+    expect(store.row(_todos, old)!.state, SyncState.refused);
+    await repository.discard(_todos, old);
+    await settle();
+    expect(controller.unsent, 0);
+    expect(store.row(_todos, old)!.shown!['title'], 'Old, from elsewhere');
+    expect(await onServer(), [
+      'Eggs, agreed',
+      'Milk (done)',
+      'Old, from elsewhere',
     ]);
   }, timeout: const Timeout(Duration(minutes: 2)));
 }

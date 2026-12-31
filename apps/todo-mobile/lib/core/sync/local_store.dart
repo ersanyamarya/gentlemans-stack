@@ -1,5 +1,6 @@
 /// The phone's copy of the records: one Hive box per record type with one JSON
-/// text per row, and a box `meta` with the owner.
+/// text per row, a box `meta` with the owner, and a box `saved` with copies of
+/// what the server said about things the engine does not sync.
 ///
 /// The rules (S1 to S8, A1) are in docs/starter-plan.md, "The sync engine".
 /// Boxes are not encrypted (S8). An app with sensitive records must encrypt
@@ -16,8 +17,13 @@ import 'package:todo_mobile/core/sync/sync_state.dart';
 final _log = Logger('app.sync');
 
 const _metaBox = 'sync_meta';
+const _savedBox = 'sync_saved';
 const _ownerKey = 'owner';
 const _wipingKey = 'wiping';
+const _loadedPrefix = 'loaded:';
+
+String _loadedKey(String type, String? parentId) =>
+    '$_loadedPrefix$type:${parentId ?? ''}';
 
 String _boxName(String type) => 'sync_$type';
 
@@ -33,7 +39,7 @@ class StoreUnreadable implements Exception {
 }
 
 class LocalStore {
-  LocalStore._(this._meta, this._boxes);
+  LocalStore._(this._meta, this._boxes, this._saved);
 
   /// The owner of data made without signing in.
   static const guestOwner = 'guest';
@@ -74,25 +80,34 @@ class LocalStore {
     final meta = await openBox(_metaBox);
     final store = LocalStore._(meta, {
       for (final type in types) type: await openBox(_boxName(type)),
-    });
+    }, await openBox(_savedBox));
     if (meta.containsKey(_wipingKey)) await store.wipe();
     return store;
   }
 
   /// Deletes every box from the disk, after the person agreed to it (S6).
   static Future<void> deleteSavedData(List<String> types) async {
-    for (final name in [...types.map(_boxName), _metaBox]) {
+    for (final name in [...types.map(_boxName), _savedBox, _metaBox]) {
       await Hive.deleteBoxFromDisk(name);
     }
   }
 
   final Box<String> _meta;
   final Map<String, Box<String>> _boxes;
+  final Box<String> _saved;
 
   /// The iam-service user's id, [guestOwner], or null when unknown.
   String? get owner => _meta.get(_ownerKey);
 
   Future<void> setOwner(String owner) => _meta.put(_ownerKey, owner);
+
+  /// Whether every page of this list was stored once, so that no rows means
+  /// there are none (P4).
+  bool loaded(String type, String? parentId) =>
+      _meta.containsKey(_loadedKey(type, parentId));
+
+  Future<void> setLoaded(String type, String? parentId) =>
+      _meta.put(_loadedKey(type, parentId), 'true');
 
   /// The row, or null when there is none or it cannot be read.
   SyncRow? row(String type, String id) => _read(type, id);
@@ -128,19 +143,49 @@ class LocalStore {
     return await box.put(id, jsonEncode(next.toJson()));
   }
 
-  /// Removes every row, waiting deletes included, then the owner (A1).
+  /// The copy saved under [key], or null when there is none or it cannot be
+  /// read.
+  Object? saved(String key) {
+    final text = _saved.get(key);
+    if (text == null) return null;
+    try {
+      return jsonDecode(text) as Object?;
+    } on FormatException {
+      _log.warning('Skipped an unreadable saved copy');
+      return null;
+    }
+  }
+
+  /// [value] must be JSON.
+  Future<void> save(String key, Object? value) {
+    if (owner == null) throw StateError('Set the owner before saving a copy');
+    return _saved.put(key, jsonEncode(value));
+  }
+
+  /// Forgets the copies of one record, saved under `<name>:<id>`.
+  Future<void> forgetSaved(String id) => _saved.deleteAll([
+    for (final key in _saved.keys.cast<String>())
+      if (key.endsWith(':$id')) key,
+  ]);
+
+  /// Removes every row and saved copy, waiting deletes included, then the
+  /// owner (A1).
   Future<void> wipe() async {
     await _meta.put(_wipingKey, 'true');
     await _meta.flush();
-    for (final box in _boxes.values) {
+    for (final box in [..._boxes.values, _saved]) {
       await box.clear();
     }
+    await _meta.deleteAll([
+      for (final key in _meta.keys.cast<String>())
+        if (key.startsWith(_loadedPrefix)) key,
+    ]);
     await _meta.delete(_ownerKey);
     await _meta.delete(_wipingKey);
   }
 
   Future<void> close() async {
-    for (final box in [..._boxes.values, _meta]) {
+    for (final box in [..._boxes.values, _saved, _meta]) {
       await box.close();
     }
   }

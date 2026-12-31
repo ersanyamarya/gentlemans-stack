@@ -71,18 +71,14 @@ Future<void> start(
     return;
   }
 
-  // Without its store the app still works: the screens call the services.
-  try {
-    await startSync(
-      container,
-      types: [
-        workspaceRecordType(container.read(iamProvider)),
-        todoRecordType(container.read(todoApiProvider)),
-      ],
-    );
-  } on Object catch (error) {
-    appLog.severe('The sync engine cannot start (${error.runtimeType})');
-  }
+  // Without its store the lists offer to try again or to delete it.
+  await startSyncOrOffer(
+    container,
+    types: [
+      workspaceRecordType(container.read(iamProvider)),
+      todoRecordType(container.read(todoApiProvider)),
+    ],
+  );
 
   // The router shows the splash until restore() settles the session.
   unawaited(auth.restore());

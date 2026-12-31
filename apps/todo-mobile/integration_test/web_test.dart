@@ -95,8 +95,8 @@ void main() {
         find.textContaining('You are not in a workspace yet'),
       );
 
-      // The app only reads, so the workspace and its todo are made through the
-      // API with the session the app just stored.
+      // The workspace and its todo are made through the API with the session the
+      // app just stored, so this does not depend on the screens' forms.
       final clients = ApiClients(
         config: ApiConfig.fromEnvironment(),
         onUnauthorized: () => fail('The session was refused'),

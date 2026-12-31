@@ -6,17 +6,22 @@
 		"loading": "Wird geladen",
 		"working": "Wird verarbeitet",
 		"tryAgain": "Erneut versuchen",
-		"loadMore": "Mehr laden",
 		"signOut": "Abmelden",
 		"name": "Name",
 		"email": "E-Mail",
-		"password": "Passwort"
+		"password": "Passwort",
+		"cancel": "Abbrechen",
+		"create": "Anlegen",
+		"delete": "Löschen",
+		"save": "Speichern"
 	},
 	"auth": {
 		"login": {
 			"title": "Anmelden",
 			"submit": "Anmelden",
-			"link": "Noch kein Konto? Jetzt anlegen"
+			"link": "Noch kein Konto? Jetzt anlegen",
+			"guest": "Ohne Konto fortfahren",
+			"guestWeb": "Im Browser geht alles verloren, was du ohne Konto anlegst, wenn du die Seite neu lädst."
 		},
 		"signUp": {
 			"title": "Konto erstellen",
@@ -49,7 +54,7 @@
 			"notConfirmed": "Deine E-Mail-Adresse ist noch nicht bestätigt. Öffne den Link in deiner Mail und versuch es dann erneut.",
 			"emailInUse": "Für diese E-Mail-Adresse gibt es schon ein Konto. Melde dich stattdessen an.",
 			"otherMethod": "Diese Adresse meldet sich schon auf andere Weise an. Nutze die Methode, mit der du dich zuerst registriert hast.",
-			"weakPassword": "Wähl ein stärkeres Passwort.",
+			"weakPassword": "Wähle ein stärkeres Passwort.",
 			"disabled": "Dieses Konto ist deaktiviert.",
 			"tooMany": "Zu viele Versuche. Warte ein paar Minuten und versuch es erneut.",
 			"refused": "Deine Anmeldung konnte nicht bestätigt werden. Versuch es erneut.",
@@ -65,17 +70,37 @@
 	},
 	"workspaces": {
 		"title": "Arbeitsbereiche",
-		"emptyWeb": "Du bist noch in keinem Arbeitsbereich. Lade die Seite neu, nachdem du einem beigetreten bist.",
-		"emptyApp": "Du bist noch in keinem Arbeitsbereich. Lege einen im Web an und zieh dann zum Aktualisieren nach unten."
+		"empty": "Du bist noch in keinem Arbeitsbereich. Lege einen an, um loszulegen.",
+		"create": "Neuer Arbeitsbereich",
+		"rename": "Arbeitsbereich umbenennen",
+		"gone": "Dieser Arbeitsbereich ist nicht mehr verfügbar.",
+		"delete": "Arbeitsbereich löschen",
+		"deleteQuestion": "Diesen Arbeitsbereich löschen?",
+		"deleteMessage": "„{name}“ und seine Aufgaben werden für alle Mitglieder gelöscht.",
+		"deleteUnsentOne": "1 nicht gesendete Änderung geht verloren.",
+		"deleteUnsentMany": "{count} nicht gesendete Änderungen gehen verloren."
 	},
 	"settings": {
-		"title": "Einstellungen"
+		"title": "Einstellungen",
+		"signIn": "Anmelden",
+		"unsentTitle": "Nicht gesendete Änderungen",
+		"unsentOne": "1 Änderung ist noch nicht beim Server angekommen. Wenn du dich abmeldest, wird sie von diesem Gerät gelöscht.",
+		"unsentMany": "{count} Änderungen sind noch nicht beim Server angekommen. Wenn du dich abmeldest, werden sie von diesem Gerät gelöscht.",
+		"send": "Jetzt senden",
+		"signOutAndLose": "Abmelden und verlieren"
 	},
 	"todos": {
 		"title": "Todos",
 		"empty": "In diesem Arbeitsbereich gibt es noch keine Todos.",
 		"done": "Erledigt",
-		"notDone": "Offen"
+		"notDone": "Offen",
+		"create": "Neues Todo",
+		"edit": "Todo bearbeiten",
+		"delete": "Todo löschen",
+		"deleteQuestion": "Dieses Todo löschen?",
+		"titleLabel": "Titel",
+		"markDone": "Als erledigt markieren",
+		"markNotDone": "Als offen markieren"
 	},
 	"lists": {
 		"offline": "Der Server ist nicht erreichbar. Prüfe deine Verbindung.",
@@ -97,5 +122,99 @@
 		"heading": "Überschrift · halbfett",
 		"body": "Fließtext · mittel",
 		"motion": "Bewegung"
+	},
+	"sync": {
+		"waiting": "Wartet auf den Server",
+		"refused": "Vom Server abgelehnt",
+		"unavailable": "Deine gespeicherten Daten lassen sich nicht öffnen.",
+		"otherAccountOne": "Auf diesem Gerät liegt 1 nicht gesendete Änderung eines anderen Kontos.",
+		"otherAccountMany": "Auf diesem Gerät liegen {count} nicht gesendete Änderungen eines anderen Kontos.",
+		"guestData": "Dein Konto hat schon Arbeitsbereiche. Möchtest du hinzufügen, was du ohne Anmeldung angelegt hast, oder es löschen?",
+		"addToAccount": "Zum Konto hinzufügen",
+		"deleteSaved": "Von diesem Gerät löschen",
+		"stillUnavailable": "Sie lassen sich immer noch nicht öffnen.",
+		"deleteUnreadableQuestion": "Gespeicherte Daten löschen?",
+		"deleteUnreadableMessage": "Änderungen, die den Server nicht erreicht haben, gehen verloren.",
+		"attentionOne": "1 zu prüfen",
+		"attentionMany": "{count} zu prüfen",
+		"offline": "Offline",
+		"offlineWaiting": "Offline, {count} ausstehend",
+		"sending": "Wird gesendet",
+		"waitingCount": "{count} ausstehend",
+		"notSynced": "Nicht synchron",
+		"upToDate": "Aktuell {time}"
+	},
+	"team": {
+		"title": "Mitglieder",
+		"invite": "Einladen",
+		"email": "E-Mail-Adresse",
+		"role": "Rolle",
+		"changeRole": "Rolle ändern",
+		"remove": "Mitglied entfernen",
+		"removeQuestion": "{name} verliert den Zugriff auf diesen Arbeitsbereich.",
+		"removeConfirm": "Entfernen",
+		"you": "Du",
+		"pending": "Offene Einladungen",
+		"noPending": "Keine offenen Einladungen.",
+		"revoke": "Einladung zurückziehen",
+		"revokeQuestion": "Die Einladung für {email} wird ungültig.",
+		"revokeConfirm": "Zurückziehen",
+		"offline": "Änderungen an Mitgliedern brauchen eine Verbindung. Du siehst die gespeicherte Liste.",
+		"outdated": "Die Liste konnte nicht aktualisiert werden. Du siehst die gespeicherte.",
+		"notSent": "Dieser Arbeitsbereich ist noch nicht auf dem Server. Lade ein, sobald er gesendet ist.",
+		"send": "Einladen",
+		"invited": "Einladung erstellt.",
+		"shareText": "Du bist als {role} zu „{workspace}“ eingeladen. Melde dich mit {email} an, um anzunehmen.",
+		"shareFailed": "Die Einladung ist erstellt, aber das Teilen ist fehlgeschlagen. Sag der Person, dass sie sich mit {email} anmelden soll.",
+		"waitingTitle": "Einladung zu {workspace}",
+		"waitingBody": "Du bist als {role} eingeladen.",
+		"accept": "Annehmen",
+		"errors": {
+			"lastOwner": "Ein Arbeitsbereich braucht mindestens einen Eigentümer.",
+			"notAllowed": "Deine Rolle erlaubt das nicht.",
+			"alreadyMember": "Du bist schon Mitglied.",
+			"unverified": "Bestätige zuerst deine E-Mail-Adresse.",
+			"gone": "Das ist nicht mehr verfügbar.",
+			"offline": "Der Server ist nicht erreichbar. Prüfe deine Verbindung und versuch es erneut.",
+			"tooMany": "Zu viele Versuche. Warte eine Minute und versuch es erneut.",
+			"generic": "Etwas ist schiefgelaufen. Versuch es erneut."
+		},
+		"signIn": "Melde dich an, um Leute einzuladen und Mitglieder zu verwalten."
+	},
+	"roles": {
+		"admin": "Admin",
+		"member": "Mitglied",
+		"owner": "Eigentümer",
+		"viewer": "Betrachter"
+	},
+	"changes": {
+		"title": "Änderungen",
+		"syncNow": "Jetzt synchronisieren",
+		"empty": "Keine Änderung steht aus.",
+		"yours": "Deine Fassung: {value}",
+		"server": "Auf dem Server: {value}",
+		"notOnServer": "Dort nicht mehr vorhanden",
+		"discard": "Verwerfen",
+		"editAgain": "Erneut bearbeiten",
+		"sendAsNew": "Als neu senden",
+		"discardQuestion": "Diesen Arbeitsbereich verwerfen?",
+		"discardChildOne": "1 nicht gesendete Todo-Änderung darin geht verloren.",
+		"discardChildMany": "{count} nicht gesendete Todo-Änderungen darin gehen verloren.",
+		"kinds": {
+			"createTodo": "Neues Todo: {name}",
+			"updateTodo": "Bearbeitetes Todo: {name}",
+			"deleteTodo": "Gelöschtes Todo: {name}",
+			"createWorkspace": "Neuer Arbeitsbereich: {name}",
+			"updateWorkspace": "Umbenannter Arbeitsbereich: {name}",
+			"deleteWorkspace": "Gelöschter Arbeitsbereich: {name}"
+		},
+		"reasons": {
+			"outdated": "Jemand hat es geändert, bevor deine Änderung ankam.",
+			"expired": "Es wurde vor zu langer Zeit gesendet und ist vielleicht schon auf dem Server. Sieh in der Liste nach, bevor du es als neu sendest.",
+			"notAMember": "Du bist kein Mitglied dieses Arbeitsbereichs mehr.",
+			"notAllowed": "Deine Rolle erlaubt das nicht.",
+			"gone": "Es existiert auf dem Server nicht mehr.",
+			"unknown": "Der Server hat diese Änderung nicht angenommen."
+		}
 	}
 }
