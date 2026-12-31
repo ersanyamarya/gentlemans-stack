@@ -65,6 +65,7 @@ class _Harness {
   String? _theme;
   String? _jobId;
   int? _step;
+
   /// A journey is being filmed: scrolling and typing take the time a person would.
   bool _filming = false;
   bool _failed = false;
@@ -97,11 +98,17 @@ class _Harness {
     }
     _run = plan['run'] as String;
     if (plan['protocol'] != _protocol) {
-      _fail('bad-plan', 'protocol ${plan['protocol']} is not supported; this harness speaks $_protocol');
+      _fail(
+        'bad-plan',
+        'protocol ${plan['protocol']} is not supported; this harness speaks $_protocol',
+      );
       return;
     }
     if (!_demoBuild) {
-      _fail('not-demo', 'the build does not have DEMO on; build with --dart-define=DEMO=true');
+      _fail(
+        'not-demo',
+        'the build does not have DEMO on; build with --dart-define=DEMO=true',
+      );
       return;
     }
 
@@ -116,7 +123,11 @@ class _Harness {
     _emit({'jobs': jobs.length, 'type': 'done'});
   }
 
-  Future<void> _runJob(Map<String, dynamic> job, Map<String, dynamic> plan, Map<String, dynamic> timeouts) async {
+  Future<void> _runJob(
+    Map<String, dynamic> job,
+    Map<String, dynamic> plan,
+    Map<String, dynamic> timeouts,
+  ) async {
     _check();
     _jobId = job['id'] as String;
     _step = null;
@@ -157,7 +168,8 @@ class _Harness {
       _filming = false;
       _emit({'job': _jobId, 'type': 'journey-end'});
       await _wait(film['tailMs'] as int);
-      binding.framePolicy = LiveTestWidgetsFlutterBindingFramePolicy.fadePointers;
+      binding.framePolicy =
+          LiveTestWidgetsFlutterBindingFramePolicy.fadePointers;
       _jobId = null;
       return;
     }
@@ -185,7 +197,11 @@ class _Harness {
             throw _StepError('unknown-open', 'cannot open "$value"');
           }
         case 'tap':
-          final finder = await _find(_Target.from(value as Map<String, dynamic>), stepTimeoutMs, tappable: true);
+          final finder = await _find(
+            _Target.from(value as Map<String, dynamic>),
+            stepTimeoutMs,
+            tappable: true,
+          );
           if (_filming) {
             await _tapUnmarked(finder);
           } else {
@@ -201,11 +217,18 @@ class _Harness {
           await _wait(value as int);
         case 'waitFor':
           final raw = value as Map<String, dynamic>;
-          await _find(_Target.from(raw), (raw['timeoutMs'] as int?) ?? stepTimeoutMs, tappable: false);
+          await _find(
+            _Target.from(raw),
+            (raw['timeoutMs'] as int?) ?? stepTimeoutMs,
+            tappable: false,
+          );
         case 'do':
           await _do(value as String);
         default:
-          throw _StepError('unsupported-step', 'driver "flutter" cannot do "$word"');
+          throw _StepError(
+            'unsupported-step',
+            'driver "flutter" cannot do "$word"',
+          );
       }
     } on _StepError {
       rethrow;
@@ -216,7 +239,11 @@ class _Harness {
   }
 
   /// Waits until the target is on screen, then returns its finder: one element, or the one picked by nth (SPEC 4).
-  Future<Finder> _find(_Target target, int timeoutMs, {required bool tappable}) async {
+  Future<Finder> _find(
+    _Target target,
+    int timeoutMs, {
+    required bool tappable,
+  }) async {
     final clock = Stopwatch()..start();
     while (true) {
       final base = _finderOf(target, tappable: tappable);
@@ -233,12 +260,18 @@ class _Harness {
           return base.at(nth);
         }
         if (count > 1) {
-          throw _StepError('target-ambiguous', '$count elements have ${target.kind} "${target.value}"; add nth');
+          throw _StepError(
+            'target-ambiguous',
+            '$count elements have ${target.kind} "${target.value}"; add nth',
+          );
         }
         return base.at(0);
       }
       if (clock.elapsedMilliseconds >= timeoutMs) {
-        throw _StepError('target-not-found', 'no element with ${target.kind} "${target.value}" within $timeoutMs ms');
+        throw _StepError(
+          'target-not-found',
+          'no element with ${target.kind} "${target.value}" within $timeoutMs ms',
+        );
       }
       await tester.pump(const Duration(milliseconds: 100));
     }
@@ -386,9 +419,14 @@ class _Harness {
   Future<void> _press(String chord) async {
     final parts = chord.split('-');
     final key = _named[parts.last];
-    final modifiers = parts.sublist(0, parts.length - 1).map((name) => _modifiers[name]);
+    final modifiers = parts
+        .sublist(0, parts.length - 1)
+        .map((name) => _modifiers[name]);
     if (key == null || modifiers.any((modifier) => modifier == null)) {
-      throw _StepError('unsupported-step', 'driver "flutter" cannot press "$chord"');
+      throw _StepError(
+        'unsupported-step',
+        'driver "flutter" cannot press "$chord"',
+      );
     }
     final keys = modifiers.cast<LogicalKeyboardKey>().toList();
     for (final modifier in keys) {
@@ -412,7 +450,11 @@ class _Harness {
       final item = await _find(_Target.from(to), timeoutMs, tappable: false);
       // In a video the list glides to the target, in the time a scroll step takes.
       if (_filming) {
-        await Scrollable.ensureVisible(tester.element(item), duration: const Duration(milliseconds: 500), alignment: 0.5);
+        await Scrollable.ensureVisible(
+          tester.element(item),
+          duration: const Duration(milliseconds: 500),
+          alignment: 0.5,
+        );
         await _wait(500);
       } else {
         await tester.scrollUntilVisible(item, -100, scrollable: scrollable);
@@ -422,8 +464,17 @@ class _Harness {
     final by = (value['by'] as int).toDouble();
     if (_filming) {
       // The list's own animation, not a drag: a test's finger is painted into the video.
-      final end = (before + by).clamp(position.minScrollExtent, position.maxScrollExtent);
-      position.animateTo(end, duration: const Duration(milliseconds: 500), curve: Curves.easeInOut).ignore();
+      final end = (before + by).clamp(
+        position.minScrollExtent,
+        position.maxScrollExtent,
+      );
+      position
+          .animateTo(
+            end,
+            duration: const Duration(milliseconds: 500),
+            curve: Curves.easeInOut,
+          )
+          .ignore();
       await _wait(600);
     } else {
       await tester.drag(scrollable, Offset(0, -by));
@@ -438,7 +489,8 @@ class _Harness {
     final scrollables = find.byType(Scrollable);
     for (var index = 0; index < scrollables.evaluate().length; index++) {
       final widget = tester.widget<Scrollable>(scrollables.at(index));
-      if (widget.axisDirection == AxisDirection.down || widget.axisDirection == AxisDirection.up) {
+      if (widget.axisDirection == AxisDirection.down ||
+          widget.axisDirection == AxisDirection.up) {
         return scrollables.at(index);
       }
     }
@@ -448,7 +500,10 @@ class _Harness {
   Future<void> _do(String name) async {
     final action = captureActions[name];
     if (action == null) {
-      throw _StepError('unknown-action', 'no function "$name" in the harness; it has ${captureActions.keys.join(', ')}');
+      throw _StepError(
+        'unknown-action',
+        'no function "$name" in the harness; it has ${captureActions.keys.join(', ')}',
+      );
     }
     await action(tester);
   }
@@ -465,7 +520,10 @@ class _Harness {
     final clock = Stopwatch()..start();
     while (!isReady(tester)) {
       if (clock.elapsedMilliseconds >= readyMs) {
-        throw _StepError('not-ready', 'the app was not ready within $readyMs ms');
+        throw _StepError(
+          'not-ready',
+          'the app was not ready within $readyMs ms',
+        );
       }
       await tester.pump(const Duration(milliseconds: 100));
     }
@@ -509,7 +567,9 @@ class _Harness {
     _emit({
       'code': code,
       if (_jobId != null) 'job': _jobId,
-      'message': message.length > _maxMessage ? message.substring(0, _maxMessage) : message,
+      'message': message.length > _maxMessage
+          ? message.substring(0, _maxMessage)
+          : message,
       if (_step != null) 'step': _step,
       'type': 'error',
     });

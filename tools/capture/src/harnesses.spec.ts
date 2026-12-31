@@ -8,6 +8,33 @@ const read = (file: string): string => fs.readFileSync(file, "utf8");
 /** Everything but the imports and the app's class name, which the generator fills in. */
 const body = (text: string): string => text.slice(text.indexOf("/// The theme")).replace("<%= className %>", "MyApp");
 
+/** What the generated app's part adds to the published one, which stays free of the stack's libraries. */
+const stackWiring: [published: string, generated: string][] = [
+	[
+		`  await tester.pumpWidget(
+    ValueListenableBuilder<ThemeMode>(
+      valueListenable: _themeMode,
+      builder: (context, mode, child) => MyApp(themeMode: mode),
+    ),
+  );`,
+		`  await tester.runAsync(EasyLocalization.ensureInitialized);
+  await tester.pumpWidget(
+    AppLocalization(
+      child: UncontrolledProviderScope(
+        container: _container,
+        child: ValueListenableBuilder<ThemeMode>(
+          valueListenable: _themeMode,
+          builder: (context, mode, child) => MyApp(themeMode: mode),
+        ),
+      ),
+    ),
+  );`,
+	],
+	["appRouter.go(route);", "_container.read(routerProvider).go(route);"],
+];
+const withStackWiring = (text: string): string =>
+	stackWiring.reduce((result, [published, generated]) => result.replace(published, generated), text);
+
 describe("published Dart harness", () => {
 	it("is the shared harness the generator writes", () => {
 		expect(read(path.join(root, "harnesses/dart/capture_harness_test.dart"))).toBe(
@@ -16,8 +43,10 @@ describe("published Dart harness", () => {
 	});
 
 	it("has the app part the generator writes", () => {
-		expect(body(read(path.join(root, "harnesses/dart/capture_app.dart")))).toBe(
-			body(read(path.join(templates, "capture_app.dart.template")))
-		);
+		const published = body(read(path.join(root, "harnesses/dart/capture_app.dart")));
+		for (const [replaced] of stackWiring) {
+			expect(published).toContain(replaced);
+		}
+		expect(withStackWiring(published)).toBe(body(read(path.join(templates, "capture_app.dart.template"))));
 	});
 });
