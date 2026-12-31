@@ -115,11 +115,12 @@ describe("createTodoDomainRepository", () => {
 		const repository = createTodoDomainRepository(connection, initializationLogger);
 		const created = await repository.create(params("Write plan"));
 
-		const complete = repository.complete({ id: created.id, workspaceId: WORKSPACE_B });
-		const remove = repository.delete({ id: created.id, workspaceId: WORKSPACE_B });
+		const notFound = (error: unknown) => isAppError(error) && error.code === "RESOURCE_NOT_FOUND";
 
-		await expect(complete).rejects.toSatisfy((error: unknown) => isAppError(error) && error.code === "RESOURCE_NOT_FOUND");
-		await expect(remove).rejects.toSatisfy((error: unknown) => isAppError(error) && error.code === "RESOURCE_NOT_FOUND");
+		await Promise.all([
+			expect(repository.complete({ id: created.id, workspaceId: WORKSPACE_B })).rejects.toSatisfy(notFound),
+			expect(repository.delete({ id: created.id, workspaceId: WORKSPACE_B })).rejects.toSatisfy(notFound),
+		]);
 		expect(await listOf(WORKSPACE_A)).toEqual([created]);
 	});
 
