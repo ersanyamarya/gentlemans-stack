@@ -43,6 +43,15 @@
   ],
   "npmType": "commonjs",
   "nx": {
-    "name": "nx-plugin"
+    "name": "nx-plugin",
+    "targets": {
+      "test": {
+        "inputs": [
+          "default",
+          "^production",
+          "{workspaceRoot}/apps/todo-mobile/**/*"
+        ]
+      }
+    }
   }
 }

@@ -1,16 +1,18 @@
 import 'dart:async';
 
+import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:todo_mobile/app.dart';
 import 'package:todo_mobile/core/auth/api_clients.dart';
 import 'package:todo_mobile/core/auth/auth_controller.dart';
 import 'package:todo_mobile/core/auth/sign_in/active.dart';
 import 'package:todo_mobile/core/auth/sign_in/sign_in_method.dart';
-import 'package:todo_mobile/core/auth/token_store.dart';
 import 'package:todo_mobile/core/config/api_config.dart';
+import 'package:todo_mobile/core/localization/app_localization.dart';
 import 'package:todo_mobile/core/logging/app_logger.dart';
-import 'package:todo_mobile/core/router/app_router.dart';
+import 'package:todo_mobile/core/providers.dart';
 import 'package:todo_mobile/features/auth/setup_required_app.dart';
 
 Future<void> main() => start(createSignInMethod);
@@ -35,28 +37,26 @@ Future<void> start(
     FlutterError.presentError(details);
   };
 
-  // Secure storage is a platform channel, so the binding must exist first.
+  // Secure storage and the saved language are platform channels, so the binding
+  // must exist first.
   WidgetsFlutterBinding.ensureInitialized();
+  await EasyLocalization.ensureInitialized();
 
   // This machine's base URLs, if env/.env exists. Optional: without it the
   // app calls the local services (see ApiConfig).
   await dotenv.load(fileName: ApiConfig.envFile, isOptional: true);
 
-  final config = ApiConfig.fromEnvironment();
-  final store = SecureTokenStore();
-  // The clients report a rejected token to the controller, which needs the
-  // clients: bind it late.
-  late final AuthController auth;
-  final clients = ApiClients(
-    config: config,
-    onUnauthorized: () => auth.expire(),
-    store: store,
+  final container = ProviderContainer(
+    overrides: [
+      signInMethodProvider.overrideWith(
+        (ref) => createMethod(
+          clients: ref.watch(apiClientsProvider),
+          config: ref.watch(apiConfigProvider),
+        ),
+      ),
+    ],
   );
-  auth = AuthController(
-    iam: clients.iam,
-    method: createMethod(clients: clients, config: config),
-    store: store,
-  );
+  final auth = container.read(authProvider.notifier);
 
   // The sign-in method starts before anything reads the session. When it
   // cannot run in this build, the app says why instead of failing later.
@@ -64,15 +64,18 @@ Future<void> start(
     await auth.initialize();
   } on AuthFailure catch (error) {
     appLog.severe('The sign-in method cannot start');
-    runApp(SetupRequiredApp(message: error.message));
+    runApp(AppLocalization(child: SetupRequiredApp(message: error.message)));
     return;
   }
 
   // The router shows the splash until restore() settles the session.
   unawaited(auth.restore());
   runApp(
-    TodoMobileApp(
-      router: createAppRouter(auth: auth, clients: clients),
+    AppLocalization(
+      child: UncontrolledProviderScope(
+        container: container,
+        child: const TodoMobileApp(),
+      ),
     ),
   );
 }

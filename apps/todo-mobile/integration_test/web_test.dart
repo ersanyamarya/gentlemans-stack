@@ -56,8 +56,10 @@ void main() {
         expect(find.widgetWithText(AppBar, _workspace), findsOneWidget);
 
         await tester.pageBack();
-        await _waitFor(tester, find.byTooltip('Sign out'));
-        await tester.tap(find.byTooltip('Sign out'));
+        await _waitFor(tester, find.byIcon(Icons.settings_outlined));
+        await tester.tap(find.byIcon(Icons.settings_outlined));
+        await _waitFor(tester, find.text('Sign out'));
+        await tester.tap(find.text('Sign out'));
         await _waitFor(tester, find.widgetWithText(FilledButton, 'Sign in'));
         expect(await store.read(), isNull);
         return;

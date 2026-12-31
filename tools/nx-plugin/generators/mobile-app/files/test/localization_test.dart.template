@@ -1,0 +1,16 @@
+<%- sortImports("import 'package:flutter/material.dart';", "import 'package:flutter_test/flutter_test.dart';") %>
+
+import 'support/test_app.dart';
+
+void main() {
+  testWidgets('the language can be changed', (tester) async {
+    await launchApp(tester);
+    await tester.tap(find.byIcon(Icons.settings_outlined));
+    await settle(tester);
+
+    await tester.tap(find.text('Deutsch'));
+    await settle(tester);
+
+    expect(find.widgetWithText(AppBar, 'Einstellungen'), findsOneWidget);
+  });
+}

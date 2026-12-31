@@ -1,12 +1,12 @@
 const assert = require("node:assert/strict");
-const { mkdtempSync, rmSync, writeFileSync } = require("node:fs");
+const { mkdtempSync, readFileSync, rmSync, writeFileSync } = require("node:fs");
 const { tmpdir } = require("node:os");
 const { delimiter, join } = require("node:path");
 const PACKAGE_IMPORT = /^import '(?<uri>package:[^']+)'/gmu;
 const FIXED_THEME = /themeMode:\s*ThemeMode\.(?<theme>light|dark)\b/u;
 const { describe, it } = require("node:test");
 const { createTreeWithEmptyWorkspace } = require("@nx/devkit/testing");
-const { mobileAppGenerator } = require("./generator");
+const { addPlistLocales, mobileAppGenerator } = require("./generator");
 const { seedStackWorkspace } = require("../shared/stack-workspace.test-helper");
 
 const LOWERCASE_ERROR = /lowercase/u;
@@ -38,10 +38,10 @@ describe("mobileAppGenerator", () => {
 		assert.ok(pubspec.startsWith("name: todo_mobile\n"));
 		assert.ok(pubspec.includes("assets/fonts/Inter-Bold.ttf"));
 
-		assert.ok(tree.read("apps/todo-mobile/lib/main.dart", "utf8").includes("runApp(const TodoMobileApp())"));
+		assert.ok(tree.read("apps/todo-mobile/lib/main.dart", "utf8").includes("ProviderScope(child: TodoMobileApp())"));
 		assert.ok(tree.exists("apps/todo-mobile/lib/core/theme/app_theme.dart"));
 		assert.ok(tree.exists("apps/todo-mobile/lib/features/design_tokens/design_tokens_screen.dart"));
-		assert.ok(tree.read("apps/todo-mobile/lib/app.dart", "utf8").includes("routerConfig: appRouter"));
+		assert.ok(tree.read("apps/todo-mobile/lib/app.dart", "utf8").includes("routerConfig: ref.watch(routerProvider)"));
 		assert.ok(tree.read("apps/todo-mobile/lib/core/router/app_router.dart", "utf8").includes("path: AppRoutes.designTokens"));
 		assert.ok(
 			tree.read("apps/todo-mobile/lib/core/logging/app_logger.dart", "utf8").includes("final Logger appLog = Logger('app');")
@@ -50,7 +50,7 @@ describe("mobileAppGenerator", () => {
 		assert.ok(
 			tree.read("apps/todo-mobile/test/logging_test.dart", "utf8").includes("package:todo_mobile/core/logging/app_logger.dart")
 		);
-		assert.ok(tree.read("apps/todo-mobile/test/widget_test.dart", "utf8").includes("package:todo_mobile/app.dart"));
+		assert.ok(tree.read("apps/todo-mobile/test/support/test_app.dart", "utf8").includes("package:todo_mobile/app.dart"));
 		assert.equal(callback, undefined);
 	});
 
@@ -90,7 +90,6 @@ describe("mobileAppGenerator", () => {
 		const tree = createStackTree();
 		tree.write(".fallowrc.json", '{"ignorePatterns":[]}\n');
 		await mobileAppGenerator(tree, {
-			codegen: true,
 			name: "demo",
 			platforms: "android,web",
 			skipFlutter: true,
@@ -107,7 +106,6 @@ describe("mobileAppGenerator", () => {
 		assert.equal(targets["build-apk"].command, "flutter build apk");
 		assert.equal(targets["build-web"].command, "flutter build web");
 		assert.equal(targets["sync-api"].command, "node scripts/flutter/sync-api-schema.mjs {projectName} {args}");
-		assert.equal(targets.codegen.command, "node scripts/flutter/codegen.mjs {projectName} {args}");
 	});
 
 	it("adds the asset targets, the capture harness and the icon and splash YAML to every app", async () => {
@@ -167,7 +165,19 @@ describe("mobileAppGenerator", () => {
 			["build-apk", "build-ios"]
 		);
 		assert.equal(targets["sync-api"], undefined);
-		assert.equal(targets.codegen, undefined);
+		assert.equal(targets.codegen.command, "node scripts/flutter/codegen.mjs {projectName} {args}");
+		assert.equal(targets["codegen-check"].command, "node scripts/flutter/codegen.mjs {projectName} --check");
+	});
+
+	it("lists the app's languages in an Info.plist flutter create wrote", () => {
+		const folder = mkdtempSync(join(tmpdir(), "plist-"));
+		const plist = join(folder, "Info.plist");
+		writeFileSync(plist, '<plist version="1.0">\n<dict>\n</dict>\n</plist>\n');
+		addPlistLocales(plist);
+		addPlistLocales(join(folder, "missing.plist"));
+
+		assert.ok(readFileSync(plist, "utf8").includes("<dict>\n\t<key>CFBundleLocalizations</key>"));
+		rmSync(folder, { force: true, recursive: true });
 	});
 
 	it("rejects an unknown platform", async () => {

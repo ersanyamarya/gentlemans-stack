@@ -1,0 +1,101 @@
+{
+	"language": {
+		"title": "Language"
+	},
+	"common": {
+		"loading": "Loading",
+		"working": "Working",
+		"tryAgain": "Try again",
+		"loadMore": "Load more",
+		"signOut": "Sign out",
+		"name": "Name",
+		"email": "Email",
+		"password": "Password"
+	},
+	"auth": {
+		"login": {
+			"title": "Sign in",
+			"submit": "Sign in",
+			"link": "No account? Create one"
+		},
+		"signUp": {
+			"title": "Create account",
+			"submit": "Create account",
+			"link": "Have an account? Sign in"
+		},
+		"google": "Continue with Google",
+		"apple": "Continue with Apple",
+		"forgotPassword": "Forgot password?",
+		"validation": {
+			"emailRequired": "Enter your email.",
+			"emailInvalid": "Enter a valid email.",
+			"passwordRequired": "Enter your password.",
+			"passwordShort": "Use at least {min} characters.",
+			"nameRequired": "Enter your name."
+		},
+		"verify": {
+			"title": "Verify your email",
+			"body": "We sent a confirmation link to {address}. Open it, then come back here.",
+			"unknownAddress": "your address",
+			"checked": "I have verified",
+			"resend": "Send the link again",
+			"useAnother": "Use another account"
+		},
+		"errors": {
+			"twoFactor": "Two-factor sign-in is not supported on mobile yet. Sign in on the web.",
+			"wrongCredentials": "Wrong email or password.",
+			"offline": "Can't reach the server. Check your connection and try again.",
+			"generic": "Something went wrong. Try again.",
+			"notConfirmed": "Your email is not confirmed yet. Open the link in your mail, then try again.",
+			"emailInUse": "An account with this email already exists. Sign in instead.",
+			"otherMethod": "This address already signs in another way. Use the method you first signed up with.",
+			"weakPassword": "Choose a stronger password.",
+			"disabled": "This account is disabled.",
+			"tooMany": "Too many attempts. Wait a few minutes and try again.",
+			"refused": "Could not confirm your sign-in. Try again.",
+			"popupBlocked": "Your browser blocked the sign-in window. Allow popups for this site, then try again.",
+			"linkedElsewhere": "This sign-in is linked to a different email address. Ask the app's owner for help.",
+			"unavailable": "Sign-in is unavailable right now. Try again in a moment.",
+			"firebaseNotSetUp": "Firebase is not set up for this app yet. Run its `firebase-setup` target, then start the app again."
+		},
+		"notices": {
+			"resetSent": "If this address has an account, we sent a link to reset its password.",
+			"verificationSent": "We sent the confirmation link again."
+		}
+	},
+	"workspaces": {
+		"title": "Workspaces",
+		"emptyWeb": "You are not in a workspace yet. Reload the page after you join one.",
+		"emptyApp": "You are not in a workspace yet. Create one on the web, then pull to refresh."
+	},
+	"settings": {
+		"title": "Settings"
+	},
+	"todos": {
+		"title": "Todos",
+		"empty": "No todos in this workspace yet.",
+		"done": "Done",
+		"notDone": "Not done"
+	},
+	"lists": {
+		"offline": "Can't reach the server. Check your connection.",
+		"failed": "Couldn't load this list."
+	},
+	"designTokens": {
+		"title": "Design tokens",
+		"colors": "Colors",
+		"status": "Status",
+		"danger": "Danger",
+		"info": "Info",
+		"success": "Success",
+		"warning": "Warning",
+		"shape": "Shape",
+		"control": "control",
+		"card": "card",
+		"type": "Type",
+		"display": "Display · bold",
+		"heading": "Heading · semibold",
+		"body": "Body · medium",
+		"motion": "Motion"
+	}
+}

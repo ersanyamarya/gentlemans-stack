@@ -2,20 +2,25 @@
 
 import 'dart:convert' as convert;
 
-import 'package:dio/dio.dart' show Dio, Options, ResponseType, CancelToken;
+import 'package:dio/dio.dart'
+    show Dio, Options, ResponseType, CancelToken, RequestOptions;
+import 'package:retrofit/retrofit.dart'
+    show RestApi, Extras, CancelRequest, POST, ParseErrorLogger, Body, Headers;
 
-import 'models/workspaces_create_request.dart'
-    as models
-    show WorkspacesCreateRequest;
+import 'models/workspaces_create_request.dart' show WorkspacesCreateRequest;
 import 'models/workspaces_create_response200.dart'
-    as models
     show WorkspacesCreateResponse200;
 import 'models/workspaces_list_mine_response200_item.dart'
     as models
     show WorkspacesListMineResponse200Item;
 
-class ApiClient {
-  ApiClient(this._transport);
+part 'api_client.g.dart';
+
+@RestApi(headers: {'Accept': 'application/json'})
+abstract class ApiClient {
+  ApiClient._(this._transport);
+
+  factory ApiClient(Dio dio) => _ApiClientWithOptions(dio);
 
   final Dio _transport;
 
@@ -52,10 +57,7 @@ class ApiClient {
         .toList();
   }
 
-  /// Create workspace
-  ///
-  /// Create a workspace. The caller becomes its only owner. Send an Idempotency-Key header to make retries safe.
-  Future<models.WorkspacesCreateResponse200> workspacesCreate({
+  Future<WorkspacesCreateResponse200> _workspacesCreateWithOptions({
     Map<String, Object?> extra = const {
       "openapi.servers": [
         {"url": "/api"},
@@ -63,7 +65,7 @@ class ApiClient {
     },
     CancelToken? cancelToken,
     Options? options,
-    required models.WorkspacesCreateRequest body,
+    required WorkspacesCreateRequest body,
   }) async {
     final _options = (options ?? Options()).copyWith(
       method: "POST",
@@ -76,7 +78,6 @@ class ApiClient {
           if (entry.key.toLowerCase() != 'content-type') entry.key: entry.value,
         'Accept': "application/json",
       },
-      validateStatus: (status) => status != null && (status == 200),
     );
     final response = await _transport.request<dynamic>(
       "/workspaces",
@@ -84,8 +85,55 @@ class ApiClient {
       data: convert.jsonEncode(body),
       cancelToken: cancelToken,
     );
-    return models.WorkspacesCreateResponse200.fromJson(
+    return WorkspacesCreateResponse200.fromJson(
       response.data as Map<String, Object?>,
     );
+  }
+
+  /// Create workspace
+  ///
+  /// Create a workspace. The caller becomes its only owner. Send an Idempotency-Key header to make retries safe.
+  @POST('/workspaces')
+  @Headers({'Content-Type': 'application/json'})
+  Future<WorkspacesCreateResponse200> workspacesCreate({
+    @Extras()
+    Map<String, Object?> extra = const {
+      "openapi.servers": [
+        {"url": "/api"},
+      ],
+    },
+    @CancelRequest() CancelToken? cancelToken,
+    Options? options,
+    @Body() required WorkspacesCreateRequest body,
+  });
+}
+
+class _ApiClientWithOptions extends _ApiClient {
+  _ApiClientWithOptions(Dio dio) : super._(dio, dio);
+
+  @override
+  Future<WorkspacesCreateResponse200> workspacesCreate({
+    Map<String, Object?> extra = const {
+      "openapi.servers": [
+        {"url": "/api"},
+      ],
+    },
+    CancelToken? cancelToken,
+    Options? options,
+    required WorkspacesCreateRequest body,
+  }) {
+    return options == null
+        ? super.workspacesCreate(
+            extra: extra,
+            cancelToken: cancelToken,
+            options: options,
+            body: body,
+          )
+        : _workspacesCreateWithOptions(
+            extra: extra,
+            cancelToken: cancelToken,
+            options: options,
+            body: body,
+          );
   }
 }

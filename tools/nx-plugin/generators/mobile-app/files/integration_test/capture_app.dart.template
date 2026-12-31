@@ -2,17 +2,25 @@
 // are the whole interface: start the app on made-up data, say when it is ready, open a route, set a theme, and run the
 // named steps (`do`) that capture.yaml can call. Keep demo data behind the DEMO define and never in this file's
 // defaults, and keep nothing here that a normal build would not show.
-<%- sortImports("import 'package:flutter/material.dart';", "import 'package:flutter_test/flutter_test.dart';", `import 'package:${packageName}/app.dart';`, `import 'package:${packageName}/core/router/app_router.dart';`) %>
+<%- sortImports("import 'package:easy_localization/easy_localization.dart';", "import 'package:flutter/material.dart';", "import 'package:flutter_riverpod/flutter_riverpod.dart';", "import 'package:flutter_test/flutter_test.dart';", `import 'package:${packageName}/app.dart';`, `import 'package:${packageName}/core/localization/app_localization.dart';`, `import 'package:${packageName}/core/router/app_router.dart';`) %>
+
+final ProviderContainer _container = ProviderContainer();
 
 /// The theme the app shows; `setTheme` changes it. Starts on light.
 final ValueNotifier<ThemeMode> _themeMode = ValueNotifier(ThemeMode.light);
 
 /// Starts the app the way a user sees it. Called once, before the first job.
 Future<void> startApp(WidgetTester tester) async {
+  await tester.runAsync(EasyLocalization.ensureInitialized);
   await tester.pumpWidget(
-    ValueListenableBuilder<ThemeMode>(
-      valueListenable: _themeMode,
-      builder: (context, mode, child) => <%= className %>(themeMode: mode),
+    AppLocalization(
+      child: UncontrolledProviderScope(
+        container: _container,
+        child: ValueListenableBuilder<ThemeMode>(
+          valueListenable: _themeMode,
+          builder: (context, mode, child) => <%= className %>(themeMode: mode),
+        ),
+      ),
     ),
   );
 }
@@ -23,7 +31,7 @@ bool isReady(WidgetTester tester) => find.byType(Scaffold).evaluate().isNotEmpty
 
 /// Opens a route from `open`, such as `/`. Returns false when the app has no such route.
 Future<bool> openRoute(WidgetTester tester, String route) async {
-  appRouter.go(route);
+  _container.read(routerProvider).go(route);
   return true;
 }
 

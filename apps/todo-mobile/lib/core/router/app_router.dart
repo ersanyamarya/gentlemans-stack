@@ -1,69 +1,103 @@
+import 'package:easy_localization/easy_localization.dart';
+import 'package:flutter/foundation.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:todo_mobile/core/auth/api_clients.dart';
 import 'package:todo_mobile/core/auth/auth_controller.dart';
+import 'package:todo_mobile/core/layouts/app_shell.dart';
 import 'package:todo_mobile/core/router/app_routes.dart';
 import 'package:todo_mobile/features/auth/login_screen.dart';
 import 'package:todo_mobile/features/auth/sign_up_screen.dart';
 import 'package:todo_mobile/features/auth/splash_screen.dart';
 import 'package:todo_mobile/features/auth/verify_email_screen.dart';
 import 'package:todo_mobile/features/design_tokens/design_tokens_screen.dart';
+import 'package:todo_mobile/features/settings/settings_screen.dart';
 import 'package:todo_mobile/features/todos/todos_screen.dart';
 import 'package:todo_mobile/features/workspaces/workspaces_screen.dart';
 
 const _signedOutRoutes = {AppRoutes.login, AppRoutes.signUp};
 
-/// The route table, guarded by [auth]: it re-runs the redirect whenever the
-/// session changes. Screens get the generated [clients] they call. Add a
-/// [GoRoute] here for each new screen; the add-flutter-page skill describes
-/// the steps.
-GoRouter createAppRouter({
-  required AuthController auth,
-  required ApiClients clients,
-}) => GoRouter(
-  initialLocation: AppRoutes.home,
-  refreshListenable: auth,
-  redirect: (context, state) =>
-      authRedirect(auth.status, state.matchedLocation, uri: state.uri),
-  routes: [
-    // The pages under home are its children, so a reload or a typed address
-    // still has home behind it for the back button.
-    GoRoute(
-      path: AppRoutes.home,
-      builder: (context, state) =>
-          WorkspacesScreen(auth: auth, iam: clients.iam),
-      routes: [
-        GoRoute(
-          path: AppRoutes.todos.substring(1),
-          builder: (context, state) => TodosScreen(
-            todo: clients.todo,
-            workspaceId: state.pathParameters['id']!,
-            workspaceName: state.uri.queryParameters['name'] ?? 'Todos',
+/// The route table, guarded by the session ([authProvider]): it re-runs the
+/// redirect whenever the session changes. Add a [GoRoute] here for each new
+/// screen; the add-flutter-page skill describes the steps.
+final routerProvider = Provider<GoRouter>((ref) {
+  final session = ValueNotifier(ref.read(authProvider));
+  ref.listen(authProvider, (_, next) => session.value = next);
+  final router = GoRouter(
+    initialLocation: AppRoutes.home,
+    refreshListenable: session,
+    redirect: (context, state) => authRedirect(
+      ref.read(authProvider).status,
+      state.matchedLocation,
+      uri: state.uri,
+    ),
+    routes: [
+      // The signed-in pages, one branch for each destination and in the order
+      // of `appDestinations`.
+      StatefulShellRoute.indexedStack(
+        builder: (context, state, navigationShell) =>
+            AppShell(navigationShell: navigationShell),
+        branches: [
+          StatefulShellBranch(
+            routes: [
+              // The pages under home are its children, so a reload or a typed
+              // address still has home behind it for the back button.
+              GoRoute(
+                path: AppRoutes.home,
+                builder: (context, state) => const WorkspacesScreen(),
+                routes: [
+                  GoRoute(
+                    path: AppRoutes.todos.substring(1),
+                    builder: (context, state) => TodosScreen(
+                      workspaceId: state.pathParameters['id']!,
+                      workspaceName:
+                          state.uri.queryParameters['name'] ??
+                          context.tr('todos.title'),
+                    ),
+                  ),
+                ],
+              ),
+            ],
           ),
-        ),
-        GoRoute(
-          path: AppRoutes.designTokens.substring(1),
-          builder: (context, state) => const DesignTokensScreen(),
-        ),
-      ],
-    ),
-    GoRoute(
-      path: AppRoutes.splash,
-      builder: (context, state) => const SplashScreen(),
-    ),
-    GoRoute(
-      path: AppRoutes.login,
-      builder: (context, state) => LoginScreen(auth: auth),
-    ),
-    GoRoute(
-      path: AppRoutes.signUp,
-      builder: (context, state) => SignUpScreen(auth: auth),
-    ),
-    GoRoute(
-      path: AppRoutes.verifyEmail,
-      builder: (context, state) => VerifyEmailScreen(auth: auth),
-    ),
-  ],
-);
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: AppRoutes.designTokens,
+                builder: (context, state) => const DesignTokensScreen(),
+              ),
+            ],
+          ),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: AppRoutes.settings,
+                builder: (context, state) => const SettingsScreen(),
+              ),
+            ],
+          ),
+        ],
+      ),
+      GoRoute(
+        path: AppRoutes.splash,
+        builder: (context, state) => const SplashScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.login,
+        builder: (context, state) => const LoginScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.signUp,
+        builder: (context, state) => const SignUpScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.verifyEmail,
+        builder: (context, state) => const VerifyEmailScreen(),
+      ),
+    ],
+  );
+  ref.onDispose(router.dispose);
+  ref.onDispose(session.dispose);
+  return router;
+});
 
 /// Where a [location] goes for a session [status]: the splash while the stored
 /// session is checked (so a signed-in person never sees the login page flash),

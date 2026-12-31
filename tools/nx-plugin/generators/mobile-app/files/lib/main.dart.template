@@ -1,15 +1,19 @@
-<%- sortImports("import 'package:flutter/material.dart';", `import 'package:${packageName}/app.dart';`, `import 'package:${packageName}/core/logging/app_logger.dart';`) %>
+<%- sortImports("import 'package:easy_localization/easy_localization.dart';", "import 'package:flutter/material.dart';", "import 'package:flutter_riverpod/flutter_riverpod.dart';", `import 'package:${packageName}/app.dart';`, `import 'package:${packageName}/core/localization/app_localization.dart';`, `import 'package:${packageName}/core/logging/app_logger.dart';`) %>
 
-void main() {
+Future<void> main() async {
   // First, so every bootstrap step below can log.
   initLogging();
 
-  // Synchronous framework errors otherwise reach only the console. Log them,
-  // then hand back to the default presenter so the debug red screen remains.
+  // Synchronous framework errors otherwise reach only the console. Log them, then hand back to the default presenter so
+  // the debug red screen remains.
   FlutterError.onError = (details) {
     appLog.severe('Uncaught framework error', details.exception, details.stack);
     FlutterError.presentError(details);
   };
 
-  runApp(const <%= className %>());
+  // The saved language is a platform channel, so the binding must exist first.
+  WidgetsFlutterBinding.ensureInitialized();
+  await EasyLocalization.ensureInitialized();
+
+  runApp(const AppLocalization(child: ProviderScope(child: <%= className %>())));
 }

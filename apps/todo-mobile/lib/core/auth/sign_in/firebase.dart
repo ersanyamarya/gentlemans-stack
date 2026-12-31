@@ -6,6 +6,7 @@ import 'package:todo_mobile/core/auth/auth_user.dart';
 import 'package:todo_mobile/core/auth/sign_in/firebase_access.dart';
 import 'package:todo_mobile/core/auth/sign_in/sign_in_method.dart';
 import 'package:todo_mobile/core/config/api_config.dart';
+import 'package:todo_mobile/core/localization/user_message.dart';
 
 /// The method for a Firebase project. Firebase checks the person (email and
 /// password, Google or Apple); IAM keeps the user, the session and the roles.
@@ -25,28 +26,26 @@ base class FirebaseSignIn
   static const emailPath = '/auth/firebase-auth/sign-in-with-email';
   static const googlePath = '/auth/firebase-auth/sign-in-with-google';
 
-  static const wrongCredentialsMessage = 'Wrong email or password.';
-  static const emailInUseMessage =
-      'An account with this email already exists. Sign in instead.';
-  static const otherMethodMessage =
-      'This address already signs in another way. '
-      'Use the method you first signed up with.';
-  static const weakPasswordMessage = 'Choose a stronger password.';
-  static const disabledMessage = 'This account is disabled.';
-  static const tooManyMessage =
-      'Too many attempts. Wait a few minutes and try again.';
-  static const offlineMessage =
-      "Can't reach the server. Check your connection and try again.";
-  static const genericMessage = 'Something went wrong. Try again.';
-  static const refusedMessage = 'Could not confirm your sign-in. Try again.';
-  static const popupBlockedMessage =
-      'Your browser blocked the sign-in window. '
-      'Allow popups for this site, then try again.';
-  static const linkedElsewhereMessage =
-      'This sign-in is linked to a different email address. '
-      "Ask the app's owner for help.";
-  static const unavailableMessage =
-      'Sign-in is unavailable right now. Try again in a moment.';
+  static const wrongCredentialsMessage = UserMessage.key(
+    'auth.errors.wrongCredentials',
+  );
+  static const emailInUseMessage = UserMessage.key('auth.errors.emailInUse');
+  static const otherMethodMessage = UserMessage.key('auth.errors.otherMethod');
+  static const weakPasswordMessage = UserMessage.key(
+    'auth.errors.weakPassword',
+  );
+  static const disabledMessage = UserMessage.key('auth.errors.disabled');
+  static const tooManyMessage = UserMessage.key('auth.errors.tooMany');
+  static const offlineMessage = UserMessage.key('auth.errors.offline');
+  static const genericMessage = UserMessage.key('auth.errors.generic');
+  static const refusedMessage = UserMessage.key('auth.errors.refused');
+  static const popupBlockedMessage = UserMessage.key(
+    'auth.errors.popupBlocked',
+  );
+  static const linkedElsewhereMessage = UserMessage.key(
+    'auth.errors.linkedElsewhere',
+  );
+  static const unavailableMessage = UserMessage.key('auth.errors.unavailable');
 
   final FirebaseAccess _access;
   final Dio _iam;
@@ -153,7 +152,7 @@ base class FirebaseSignIn
     }
   }
 
-  static String _firebaseMessage(String code) => switch (code) {
+  static UserMessage _firebaseMessage(String code) => switch (code) {
     'invalid-credential' ||
     'wrong-password' ||
     'user-not-found' ||

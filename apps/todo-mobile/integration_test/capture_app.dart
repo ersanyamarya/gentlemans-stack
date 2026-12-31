@@ -1,8 +1,8 @@
 // Todo's part of the capture harness. The shared protocol is capture_harness_test.dart; this file starts the app on the
 // in-memory fake servers, so the pictures show made-up data and need no running services.
+import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:todo_mobile/app.dart';
 import 'package:todo_mobile/features/auth/splash_screen.dart';
 
 import '../test/support/test_app.dart';
@@ -14,6 +14,7 @@ final ValueNotifier<ThemeMode> _themeMode = ValueNotifier(ThemeMode.light);
 
 /// Signed in against the in-memory fake server, so screenshots never show a real account.
 Future<void> startApp(WidgetTester tester) async {
+  await tester.runAsync(EasyLocalization.ensureInitialized);
   final app = TestApp.signedIn();
   // Dio waits on real timers, which only run outside the tester's fake clock (see TestApp.launch).
   await tester.runAsync(app.auth.restore);
@@ -21,8 +22,7 @@ Future<void> startApp(WidgetTester tester) async {
   await tester.pumpWidget(
     ValueListenableBuilder<ThemeMode>(
       valueListenable: _themeMode,
-      builder: (context, mode, child) =>
-          TodoMobileApp(router: app.router, themeMode: mode),
+      builder: (context, mode, child) => app.widget(themeMode: mode),
     ),
   );
 }

@@ -3,6 +3,7 @@ import 'package:todo_mobile/core/auth/api_clients.dart';
 import 'package:todo_mobile/core/auth/auth_controller.dart';
 import 'package:todo_mobile/core/config/api_config.dart';
 
+import 'support/auth.dart';
 import 'support/fake_api.dart';
 import 'support/plain_sign_in.dart';
 
@@ -24,7 +25,7 @@ void main() {
       httpClientAdapter: http,
       store: store,
     );
-    auth = AuthController(
+    auth = createAuth(
       iam: clients.iam,
       store: store,
       method: PlainSignInMethod(store),
@@ -60,7 +61,7 @@ void main() {
     });
 
     test('is signed out when secure storage fails', () async {
-      final failing = AuthController(
+      final failing = createAuth(
         iam: ApiClients(
           config: _config,
           httpClientAdapter: http,

@@ -1,0 +1,30 @@
+{
+  "designTokens": {
+    "title": "Designtokens",
+    "colors": "Farben",
+    "status": "Status",
+    "danger": "Gefahr",
+    "info": "Info",
+    "success": "Erfolg",
+    "warning": "Warnung",
+    "shape": "Form",
+    "control": "Steuerelement",
+    "card": "Karte",
+    "type": "Schrift",
+    "display": "Anzeige · fett",
+    "heading": "Überschrift · halbfett",
+    "body": "Fließtext · mittel",
+    "motion": "Bewegung"
+  },
+  "home": {
+    "hint": "Design, Farben, Radien und Schriften kommen aus ui-libs/design-tokens.",
+    "ready": "Bereit zum Loslegen",
+    "title": "Start"
+  },
+  "language": {
+    "title": "Sprache"
+  },
+  "settings": {
+    "title": "Einstellungen"
+  }
+}

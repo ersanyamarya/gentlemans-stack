@@ -258,6 +258,7 @@ if (initialised) {
 		cpSync(join(project, ".env.example"), join(project, ".env"));
 		// A throwaway secret for this run: the example value is refused nowhere but in production.
 		run("build-web", "pnpm", ["nx", "run", `${mobile}:build-web`]);
+		run("generated code", "pnpm", ["nx", "run", `${mobile}:codegen-check`]);
 		if (!startsInfra || run("infra up", "docker", [...infra, "up", "-d", "--wait", "mongodb", "redis"])) {
 			withEmulator("browser test", `pnpm exec stack-scripts flutter-e2e-web ${mobile}`);
 		}

@@ -5,6 +5,7 @@ import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/foundation.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 import 'package:todo_mobile/core/auth/sign_in/sign_in_method.dart';
+import 'package:todo_mobile/core/localization/user_message.dart';
 import 'package:todo_mobile/firebase_options.dart';
 
 /// The Firebase Auth port the Firebase sign-in method uses. Specs replace it
@@ -52,12 +53,11 @@ class FirebaseAccount {
 
 /// Why Firebase cannot run in this build, or null when it can. The demo
 /// project id is a placeholder: it works only against the emulator.
-String? firebaseSetupProblem({
+UserMessage? firebaseSetupProblem({
   required String projectId,
   required bool emulator,
 }) => projectId.startsWith('demo-') && !emulator
-    ? 'Firebase is not set up for this app yet. '
-          'Run its `firebase-setup` target, then start the app again.'
+    ? const UserMessage.key('auth.errors.firebaseNotSetUp')
     : null;
 
 /// Whether a Firebase error [code] means the person closed the sheet. The

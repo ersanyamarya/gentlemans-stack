@@ -1,4 +1,5 @@
 import 'package:todo_mobile/core/auth/auth_user.dart';
+import 'package:todo_mobile/core/localization/user_message.dart';
 
 /// A sign-in the person can act on, such as a wrong password or an address
 /// that signs in another way. The [message] is for the person. It never holds
@@ -6,7 +7,7 @@ import 'package:todo_mobile/core/auth/auth_user.dart';
 class AuthFailure implements Exception {
   const AuthFailure(this.message);
 
-  final String message;
+  final UserMessage message;
 
   @override
   String toString() => 'AuthFailure';

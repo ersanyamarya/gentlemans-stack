@@ -1,0 +1,30 @@
+{
+  "designTokens": {
+    "title": "Design tokens",
+    "colors": "Colors",
+    "status": "Status",
+    "danger": "Danger",
+    "info": "Info",
+    "success": "Success",
+    "warning": "Warning",
+    "shape": "Shape",
+    "control": "control",
+    "card": "card",
+    "type": "Type",
+    "display": "Display · bold",
+    "heading": "Heading · semibold",
+    "body": "Body · medium",
+    "motion": "Motion"
+  },
+  "home": {
+    "hint": "Theme, colors, radii and fonts come from ui-libs/design-tokens.",
+    "ready": "Ready to build",
+    "title": "Home"
+  },
+  "language": {
+    "title": "Language"
+  },
+  "settings": {
+    "title": "Settings"
+  }
+}

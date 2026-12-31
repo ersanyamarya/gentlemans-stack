@@ -40,6 +40,10 @@ class FakeHttpAdapter implements HttpClientAdapter {
   final Map<String, FakeReply> routes = {};
   final List<RequestOptions> requests = [];
 
+  /// A route listed here answers only once its future completes, with the reply
+  /// it had when the request came in.
+  final Map<String, Future<void>> holds = {};
+
   void on(String method, String path, FakeReply reply) =>
       routes['$method $path'] = reply;
 
@@ -50,9 +54,10 @@ class FakeHttpAdapter implements HttpClientAdapter {
     Future<void>? cancelFuture,
   ) async {
     requests.add(options);
+    final route = '${options.method} ${options.path.split('?').first}';
     final reply =
-        routes['${options.method} ${options.path.split('?').first}'] ??
-        const FakeReply(404, {'message': 'Not found'});
+        routes[route] ?? const FakeReply(404, {'message': 'Not found'});
+    await holds[route];
     if (reply.status == 0) {
       throw DioException.connectionError(
         reason: 'offline',
@@ -98,17 +103,18 @@ FakeReply signedUpReply() => const FakeReply(
   headers: {'set-auth-token': secretToken},
 );
 
-FakeReply sessionReply() => const FakeReply(200, {
-  'session': {
-    'createdAt': '2026-12-02T05:53:43.154Z',
-    'expiresAt': '2026-12-09T05:53:43.154Z',
-    'id': '6b0fb267a28ae3a41944ed0e',
-    'token': 'unsigned',
-    'updatedAt': '2026-12-02T05:53:43.154Z',
-    'userId': '6b0fb267a28ae3a41944ed0c',
-  },
-  'user': _user,
-});
+FakeReply sessionReply({String userId = '6b0fb267a28ae3a41944ed0c'}) =>
+    FakeReply(200, {
+      'session': {
+        'createdAt': '2026-12-02T05:53:43.154Z',
+        'expiresAt': '2026-12-09T05:53:43.154Z',
+        'id': '6b0fb267a28ae3a41944ed0e',
+        'token': 'unsigned',
+        'updatedAt': '2026-12-02T05:53:43.154Z',
+        'userId': userId,
+      },
+      'user': {..._user, 'id': userId},
+    });
 
 /// A two-factor account: IAM still sends a set-auth-token, for a session it
 /// has already deleted.

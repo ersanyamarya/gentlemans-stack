@@ -1,18 +1,19 @@
 # Generates the IAM and todo-service REST clients from schemes/<id>.json into lib/data/api/<id>.
-# Re-run `pnpm nx run todo-mobile:sync-api` (scripts/flutter/sync-api-schema.mjs) after a service's OpenAPI spec
-# changes: it re-fetches each schema and regenerates. Plain Dio methods and plain codecs need no build_runner step.
+# `pnpm nx run todo-mobile:codegen` regenerates from the checked-in schemes (CI fails on stale output);
+# `pnpm nx run todo-mobile:sync-api` (scripts/flutter/sync-api-schema.mjs) re-fetches both schemas first.
 swagger_parser:
   output_directory: lib/data/api
   generation:
-    http_client: dio
-    serializer: plain
+    http_client: retrofit
+    serializer: json_serializable
     prune_unused_models: true
   inputs:
     iam:
       schema_path: schemes/iam.json
       generation:
         root_api_class_name: IamApi
-        # Only what the app calls: email sign-up/in, sign-out, the session and the caller's workspaces.
+        # Only what the app calls: sign-out, the session, the caller's workspaces, and email sign-up/in with Better Auth.
+        # init-project keeps both paths for Firebase too, so the committed clients match this file.
         operation_filters:
           include_paths:
             - /auth/sign-up/email

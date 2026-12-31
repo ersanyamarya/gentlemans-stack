@@ -1,20 +1,20 @@
+import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:todo_mobile/core/auth/auth_controller.dart';
 import 'package:todo_mobile/core/router/app_routes.dart';
 import 'package:todo_mobile/features/auth/auth_form.dart';
 import 'package:todo_mobile/features/auth/sign_in_options.dart';
 
-class LoginScreen extends StatefulWidget {
-  const LoginScreen({required this.auth, super.key});
-
-  final AuthController auth;
+class LoginScreen extends ConsumerStatefulWidget {
+  const LoginScreen({super.key});
 
   @override
-  State<LoginScreen> createState() => _LoginScreenState();
+  ConsumerState<LoginScreen> createState() => _LoginScreenState();
 }
 
-class _LoginScreenState extends State<LoginScreen> {
+class _LoginScreenState extends ConsumerState<LoginScreen> {
   final _formKey = GlobalKey<FormState>();
   final _email = TextEditingController();
   final _password = TextEditingController();
@@ -28,7 +28,9 @@ class _LoginScreenState extends State<LoginScreen> {
 
   void _submit() {
     if (!(_formKey.currentState?.validate() ?? false)) return;
-    widget.auth.signIn(email: _email.text.trim(), password: _password.text);
+    ref
+        .read(authProvider.notifier)
+        .signIn(email: _email.text.trim(), password: _password.text);
   }
 
   /// Sends the reset link to the address typed in the email field. An empty
@@ -38,30 +40,29 @@ class _LoginScreenState extends State<LoginScreen> {
       _formKey.currentState?.validate();
       return;
     }
-    widget.auth.sendPasswordReset(email: _email.text.trim());
+    ref
+        .read(authProvider.notifier)
+        .sendPasswordReset(email: _email.text.trim());
   }
 
   @override
   Widget build(BuildContext context) {
     return AuthForm(
-      auth: widget.auth,
       formKey: _formKey,
-      title: 'Sign in',
-      submitLabel: 'Sign in',
+      title: context.tr('auth.login.title'),
+      submitLabel: context.tr('auth.login.submit'),
       onSubmit: _submit,
-      linkLabel: 'No account? Create one',
+      linkLabel: context.tr('auth.login.link'),
       onLink: () {
-        widget.auth.clearError();
+        ref.read(authProvider.notifier).clearError();
         context.go(AppRoutes.signUp);
       },
-      secondary: [
-        SignInOptions(auth: widget.auth, onForgotPassword: _forgotPassword),
-      ],
+      secondary: [SignInOptions(onForgotPassword: _forgotPassword)],
       fields: [
         TextFormField(
           controller: _email,
           autofillHints: const [AutofillHints.username, AutofillHints.email],
-          decoration: const InputDecoration(labelText: 'Email'),
+          decoration: InputDecoration(labelText: context.tr('common.email')),
           keyboardType: TextInputType.emailAddress,
           textInputAction: TextInputAction.next,
           validator: validateEmail,
@@ -69,7 +70,7 @@ class _LoginScreenState extends State<LoginScreen> {
         TextFormField(
           controller: _password,
           autofillHints: const [AutofillHints.password],
-          decoration: const InputDecoration(labelText: 'Password'),
+          decoration: InputDecoration(labelText: context.tr('common.password')),
           obscureText: true,
           onFieldSubmitted: (_) => _submit(),
           textInputAction: TextInputAction.done,

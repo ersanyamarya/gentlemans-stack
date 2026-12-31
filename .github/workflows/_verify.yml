@@ -23,6 +23,7 @@ on:
         default: |
           flutter:
             - 'apps/todo-mobile/**'
+            - 'scripts/flutter/**'
             - 'ui-libs/design-tokens/**'
             - 'ui-libs/*/src/styles/*.css'
             - 'docs/design-tokens.md'
@@ -270,6 +271,8 @@ jobs:
       - run: pnpm nx run-many -t format-check,analyze,test --projects=tag:${{ inputs.flutter-tag }}
       # Stale or hand-edited token outputs. It runs here because the generator formats Dart and needs the SDK.
       - run: pnpm nx run-many -t generate-check
+      # Stale or hand-edited API clients and other generated Dart, regenerated from the checked-in schemes.
+      - run: pnpm nx run-many -t codegen-check --projects=tag:${{ inputs.flutter-tag }}
       - uses: ./.github/actions/save-caches
         with:
           nx-key: ${{ steps.setup.outputs.nx-key }}

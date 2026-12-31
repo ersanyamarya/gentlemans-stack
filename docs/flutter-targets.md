@@ -20,6 +20,8 @@ target stays a one-line call.
 | `test`          | `flutter test`                                              |                                                                |
 | `run`           | `flutter run`                                               | Continuous; needs a device or simulator                        |
 | `refresh`       | `flutter clean && flutter pub get`                          | Use after native or plugin changes                             |
+| `codegen`       | `scripts/flutter/codegen.mjs`                               | swagger_parser from `schemes/` (once it exists), then build_runner, then format |
+| `codegen-check` | `scripts/flutter/codegen.mjs --check`                       | Fails when the committed generated code is stale. Do not run it with `test`: it cleans build_runner output first |
 | `build-check`   | `scripts/flutter/build-check.mjs`                           | Debug build of every platform the app has                      |
 | `run-all`       | `scripts/flutter/run-all.mjs`                               | Debug build on every connected phone and this Mac              |
 | `build-release` | `scripts/flutter/build-release.mjs`                         | Release build on every connected device and this Mac           |
@@ -47,13 +49,14 @@ Chosen with `--platforms` (default `ios,android`). A target exists only when its
 
 | Target     | Flag           | Runs                                    | Needs                                              |
 | ---------- | -------------- | --------------------------------------- | -------------------------------------------------- |
-| `sync-api` | `--syncApi`    | `scripts/flutter/sync-api-schema.mjs`   | A running backend; `swagger_parser` in the app (add it yourself) |
-| `codegen`  | `--codegen`    | `scripts/flutter/codegen.mjs`           | `build_runner` in the app                          |
+| `sync-api` | `--syncApi`    | `scripts/flutter/sync-api-schema.mjs`   | A running backend. Every app already has `swagger_parser`. It writes `schemes/` and then runs `codegen` |
+
+`--codegen` does nothing: `codegen` and `codegen-check` are in every app. The flag is still accepted so older commands run.
 
 ## Generator flags
 
 ```bash
-pnpm nx g @gentlemans-stack/nx-plugin:mobile-app <name> --platforms=ios,android,web,macos --syncApi --codegen
+pnpm nx g @gentlemans-stack/nx-plugin:mobile-app <name> --platforms=ios,android,web,macos --syncApi
 ```
 
 `--platforms` also passes to `flutter create`, so the platform folders match the targets.

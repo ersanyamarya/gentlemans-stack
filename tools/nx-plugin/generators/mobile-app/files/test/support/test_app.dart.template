@@ -1,0 +1,15 @@
+<%- sortImports("import 'package:flutter/services.dart';", "import 'package:flutter_riverpod/flutter_riverpod.dart';", "import 'package:flutter_test/flutter_test.dart';", `import 'package:${packageName}/app.dart';`, `import 'package:${packageName}/core/localization/app_localization.dart';`) %>
+
+/// The whole app, wired as `main.dart` wires it.
+Future<void> launchApp(WidgetTester tester) async {
+  // The bundle caches the translations' load from the previous test, which never completes in this one.
+  rootBundle.clear();
+  await tester.pumpWidget(const AppLocalization(child: ProviderScope(child: <%= className %>())));
+  await settle(tester);
+}
+
+/// The translations load outside the tester's fake clock.
+Future<void> settle(WidgetTester tester) async {
+  await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 20)));
+  await tester.pumpAndSettle();
+}

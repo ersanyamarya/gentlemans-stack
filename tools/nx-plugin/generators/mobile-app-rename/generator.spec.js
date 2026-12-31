@@ -51,7 +51,7 @@ describe("mobileAppRenameGenerator", () => {
 		assert.ok(tree.read(`${root}/pubspec.yaml`, "utf8").startsWith("name: task_board\n"));
 		assert.ok(tree.read(`${root}/lib/main.dart`, "utf8").includes("TaskBoardApp"));
 		assert.ok(tree.read(`${root}/lib/app.dart`, "utf8").includes("title: 'Task Board'"));
-		assert.ok(tree.read(`${root}/test/widget_test.dart`, "utf8").includes("package:task_board/app.dart"));
+		assert.ok(tree.read(`${root}/test/support/test_app.dart`, "utf8").includes("package:task_board/app.dart"));
 		assert.ok(tree.read(`${root}/README.md`, "utf8").includes("nx run task-board:analyze"));
 		assert.ok(tree.read(`${root}/CLAUDE.md`, "utf8").includes("package `task_board`"));
 		assert.ok(tree.read(`${root}/android/app/build.gradle.kts`, "utf8").includes('applicationId = "com.acme.task_board"'));

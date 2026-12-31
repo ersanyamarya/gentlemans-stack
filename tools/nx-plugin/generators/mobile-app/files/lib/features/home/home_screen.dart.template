@@ -1,4 +1,4 @@
-<%- sortImports("import 'package:flutter/material.dart';", "import 'package:go_router/go_router.dart';", `import 'package:${packageName}/core/router/app_routes.dart';`) %>
+<%- sortImports("import 'package:easy_localization/easy_localization.dart';", "import 'package:flutter/material.dart';", `import 'package:${packageName}/core/layouts/page_frame.dart';`) %>
 
 class HomeScreen extends StatelessWidget {
   const HomeScreen({super.key});
@@ -6,9 +6,9 @@ class HomeScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
-    return Scaffold(
-      appBar: AppBar(title: const Text('<%= title %>')),
-      body: ListView(
+    return PageFrame(
+      title: context.tr('home.title'),
+      child: ListView(
         padding: const EdgeInsets.all(16),
         children: [
           Card(
@@ -17,17 +17,9 @@ class HomeScreen extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text('Ready to build', style: text.headlineSmall),
+                  Text(context.tr('home.ready'), style: text.headlineSmall),
                   const SizedBox(height: 8),
-                  Text(
-                    'Theme, colors, radii and fonts come from ui-libs/design-tokens.',
-                    style: text.bodyMedium,
-                  ),
-                  const SizedBox(height: 16),
-                  FilledButton(
-                    onPressed: () => context.push(AppRoutes.designTokens),
-                    child: const Text('Design tokens'),
-                  ),
+                  Text(context.tr('home.hint'), style: text.bodyMedium),
                 ],
               ),
             ),

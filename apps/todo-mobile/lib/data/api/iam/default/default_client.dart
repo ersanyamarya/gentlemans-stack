@@ -2,7 +2,19 @@
 
 import 'dart:convert' as convert;
 
-import 'package:dio/dio.dart' show Dio, Options, ResponseType, CancelToken;
+import 'package:dio/dio.dart'
+    show Dio, Options, ResponseType, CancelToken, RequestOptions;
+import 'package:retrofit/retrofit.dart'
+    show
+        RestApi,
+        Extras,
+        CancelRequest,
+        GET,
+        POST,
+        ParseErrorLogger,
+        Body,
+        Headers,
+        Query;
 
 import 'models/get_session_post_request.dart'
     as models
@@ -11,11 +23,9 @@ import 'models/get_session_post_response200_response.dart'
     as models
     show GetSessionPostResponse200$Response;
 import 'models/get_session_response200_response.dart'
-    as models
     show GetSessionResponse200$Response;
-import 'models/sign_in_email_request.dart' as models show SignInEmailRequest;
+import 'models/sign_in_email_request.dart' show SignInEmailRequest;
 import 'models/sign_in_email_response200_response.dart'
-    as models
     show SignInEmailResponse200$Response;
 import 'models/sign_out_request.dart' as models show SignOutRequest;
 import 'models/sign_out_response200.dart' as models show SignOutResponse200;
@@ -26,13 +36,17 @@ import 'models/sign_up_with_email_and_password_response200.dart'
     as models
     show SignUpWithEmailAndPasswordResponse200;
 
-class DefaultClient {
-  DefaultClient(this._transport);
+part 'default_client.g.dart';
+
+@RestApi(headers: {'Accept': 'application/json'})
+abstract class DefaultClient {
+  DefaultClient._(this._transport);
+
+  factory DefaultClient(Dio dio) => _DefaultClientWithOptions(dio);
 
   final Dio _transport;
 
-  /// Get the current session
-  Future<models.GetSessionResponse200$Response?> getSession({
+  Future<GetSessionResponse200$Response?> _getSessionWithOptions({
     Map<String, Object?> extra = const {
       "openapi.servers": [
         {"url": "/api"},
@@ -58,7 +72,6 @@ class DefaultClient {
       responseType: ResponseType.json,
       extra: {...?options?.extra, ...extra},
       headers: {...?options?.headers, 'Accept': "application/json"},
-      validateStatus: (status) => status != null && (status == 200),
     );
     final response = await _transport.request<dynamic>(
       "/auth/get-session",
@@ -72,10 +85,35 @@ class DefaultClient {
     );
     return response.data == null
         ? null
-        : models.GetSessionResponse200$Response.fromJson(
+        : GetSessionResponse200$Response.fromJson(
             response.data as Map<String, Object?>,
           );
   }
+
+  /// Get the current session
+  @GET('/auth/get-session')
+  Future<GetSessionResponse200$Response?> getSession({
+    @Extras()
+    Map<String, Object?> extra = const {
+      "openapi.servers": [
+        {"url": "/api"},
+      ],
+      "openapi.security": [
+        {"AuthBearerAuth": []},
+      ],
+      "openapi.securitySchemes": {
+        "AuthBearerAuth": {
+          "type": "http",
+          "scheme": "bearer",
+          "description": "Bearer token authentication",
+        },
+      },
+    },
+    @CancelRequest() CancelToken? cancelToken,
+    Options? options,
+    @Query('disableCookieCache') bool? disableCookieCache,
+    @Query('disableRefresh') bool? disableRefresh,
+  });
 
   /// Get the current session
   Future<models.GetSessionPostResponse200$Response?> getSessionPost({
@@ -222,8 +260,7 @@ class DefaultClient {
     );
   }
 
-  /// Sign in with email and password
-  Future<models.SignInEmailResponse200$Response> signInEmail({
+  Future<SignInEmailResponse200$Response> _signInEmailWithOptions({
     Map<String, Object?> extra = const {
       "openapi.servers": [
         {"url": "/api"},
@@ -241,7 +278,7 @@ class DefaultClient {
     },
     CancelToken? cancelToken,
     Options? options,
-    required models.SignInEmailRequest body,
+    required SignInEmailRequest body,
   }) async {
     final _options = (options ?? Options()).copyWith(
       method: "POST",
@@ -254,7 +291,6 @@ class DefaultClient {
           if (entry.key.toLowerCase() != 'content-type') entry.key: entry.value,
         'Accept': "application/json",
       },
-      validateStatus: (status) => status != null && (status == 200),
     );
     final response = await _transport.request<dynamic>(
       "/auth/sign-in/email",
@@ -262,8 +298,112 @@ class DefaultClient {
       data: convert.jsonEncode(body),
       cancelToken: cancelToken,
     );
-    return models.SignInEmailResponse200$Response.fromJson(
+    return SignInEmailResponse200$Response.fromJson(
       response.data as Map<String, Object?>,
     );
+  }
+
+  /// Sign in with email and password
+  @POST('/auth/sign-in/email')
+  @Headers({'Content-Type': 'application/json'})
+  Future<SignInEmailResponse200$Response> signInEmail({
+    @Extras()
+    Map<String, Object?> extra = const {
+      "openapi.servers": [
+        {"url": "/api"},
+      ],
+      "openapi.security": [
+        {"AuthBearerAuth": []},
+      ],
+      "openapi.securitySchemes": {
+        "AuthBearerAuth": {
+          "type": "http",
+          "scheme": "bearer",
+          "description": "Bearer token authentication",
+        },
+      },
+    },
+    @CancelRequest() CancelToken? cancelToken,
+    Options? options,
+    @Body() required SignInEmailRequest body,
+  });
+}
+
+class _DefaultClientWithOptions extends _DefaultClient {
+  _DefaultClientWithOptions(Dio dio) : super._(dio, dio);
+
+  @override
+  Future<GetSessionResponse200$Response?> getSession({
+    Map<String, Object?> extra = const {
+      "openapi.servers": [
+        {"url": "/api"},
+      ],
+      "openapi.security": [
+        {"AuthBearerAuth": []},
+      ],
+      "openapi.securitySchemes": {
+        "AuthBearerAuth": {
+          "type": "http",
+          "scheme": "bearer",
+          "description": "Bearer token authentication",
+        },
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+    bool? disableCookieCache,
+    bool? disableRefresh,
+  }) {
+    return options == null
+        ? super.getSession(
+            extra: extra,
+            cancelToken: cancelToken,
+            options: options,
+            disableCookieCache: disableCookieCache,
+            disableRefresh: disableRefresh,
+          )
+        : _getSessionWithOptions(
+            extra: extra,
+            cancelToken: cancelToken,
+            options: options,
+            disableCookieCache: disableCookieCache,
+            disableRefresh: disableRefresh,
+          );
+  }
+
+  @override
+  Future<SignInEmailResponse200$Response> signInEmail({
+    Map<String, Object?> extra = const {
+      "openapi.servers": [
+        {"url": "/api"},
+      ],
+      "openapi.security": [
+        {"AuthBearerAuth": []},
+      ],
+      "openapi.securitySchemes": {
+        "AuthBearerAuth": {
+          "type": "http",
+          "scheme": "bearer",
+          "description": "Bearer token authentication",
+        },
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+    required SignInEmailRequest body,
+  }) {
+    return options == null
+        ? super.signInEmail(
+            extra: extra,
+            cancelToken: cancelToken,
+            options: options,
+            body: body,
+          )
+        : _signInEmailWithOptions(
+            extra: extra,
+            cancelToken: cancelToken,
+            options: options,
+            body: body,
+          );
   }
 }

@@ -2,19 +2,27 @@
 
 import 'dart:convert' as convert;
 
-import 'package:dio/dio.dart' show Dio, Options, ResponseType, CancelToken;
+import 'package:dio/dio.dart'
+    show Dio, Options, ResponseType, CancelToken, RequestOptions;
+import 'package:retrofit/retrofit.dart'
+    show RestApi, Extras, CancelRequest, POST, ParseErrorLogger, Body, Headers;
 
 import 'models/complete_request.dart' as models show CompleteRequest;
-import 'models/create_todo_input.dart' as models show CreateTodoInput;
+import 'models/create_todo_input.dart' show CreateTodoInput;
 import 'models/delete_request.dart' as models show DeleteRequest;
 import 'models/delete_todo_result.dart' as models show DeleteTodoResult;
-import 'models/todo.dart' as models show Todo;
+import 'models/todo.dart' show Todo;
 import 'models/todo_id.dart' as models show TodoId;
 import 'models/todo_page.dart' as models show TodoPage;
 import 'models/update_request.dart' as models show UpdateRequest;
 
-class ApiClient {
-  ApiClient(this._transport);
+part 'api_client.g.dart';
+
+@RestApi(headers: {'Accept': 'application/json'})
+abstract class ApiClient {
+  ApiClient._(this._transport);
+
+  factory ApiClient(Dio dio) => _ApiClientWithOptions(dio);
 
   final Dio _transport;
 
@@ -34,7 +42,7 @@ class ApiClient {
   /// Complete todo
   ///
   /// Mark a todo as done.
-  Future<models.Todo> complete({
+  Future<Todo> complete({
     Map<String, Object?> extra = const {
       "openapi.servers": [
         {"url": "/api"},
@@ -71,7 +79,7 @@ class ApiClient {
       data: convert.jsonEncode(body),
       cancelToken: cancelToken,
     );
-    return models.Todo.fromJson(response.data as Map<String, Object?>);
+    return Todo.fromJson(response.data as Map<String, Object?>);
   }
 
   /// List todos
@@ -115,10 +123,7 @@ class ApiClient {
     return models.TodoPage.fromJson(response.data as Map<String, Object?>);
   }
 
-  /// Create todo
-  ///
-  /// Create a todo. Send an Idempotency-Key header to make retries safe.
-  Future<models.Todo> create({
+  Future<Todo> _createWithOptions({
     Map<String, Object?> extra = const {
       "openapi.servers": [
         {"url": "/api"},
@@ -126,7 +131,7 @@ class ApiClient {
     },
     CancelToken? cancelToken,
     Options? options,
-    required models.CreateTodoInput body,
+    required CreateTodoInput body,
   }) async {
     final _options = (options ?? Options()).copyWith(
       method: "POST",
@@ -139,7 +144,6 @@ class ApiClient {
           if (entry.key.toLowerCase() != 'content-type') entry.key: entry.value,
         'Accept': "application/json",
       },
-      validateStatus: (status) => status != null && (status == 200),
     );
     final response = await _transport.request<dynamic>(
       "/",
@@ -147,8 +151,25 @@ class ApiClient {
       data: convert.jsonEncode(body),
       cancelToken: cancelToken,
     );
-    return models.Todo.fromJson(response.data as Map<String, Object?>);
+    return Todo.fromJson(response.data as Map<String, Object?>);
   }
+
+  /// Create todo
+  ///
+  /// Create a todo. Send an Idempotency-Key header to make retries safe.
+  @POST('/')
+  @Headers({'Content-Type': 'application/json'})
+  Future<Todo> create({
+    @Extras()
+    Map<String, Object?> extra = const {
+      "openapi.servers": [
+        {"url": "/api"},
+      ],
+    },
+    @CancelRequest() CancelToken? cancelToken,
+    Options? options,
+    @Body() required CreateTodoInput body,
+  });
 
   /// Delete todo
   ///
@@ -198,7 +219,7 @@ class ApiClient {
   /// Update todo
   ///
   /// Change the title or done state of a todo. Send the version that was read; an old one is refused.
-  Future<models.Todo> update({
+  Future<Todo> update({
     Map<String, Object?> extra = const {
       "openapi.servers": [
         {"url": "/api"},
@@ -235,6 +256,36 @@ class ApiClient {
       data: convert.jsonEncode(body),
       cancelToken: cancelToken,
     );
-    return models.Todo.fromJson(response.data as Map<String, Object?>);
+    return Todo.fromJson(response.data as Map<String, Object?>);
+  }
+}
+
+class _ApiClientWithOptions extends _ApiClient {
+  _ApiClientWithOptions(Dio dio) : super._(dio, dio);
+
+  @override
+  Future<Todo> create({
+    Map<String, Object?> extra = const {
+      "openapi.servers": [
+        {"url": "/api"},
+      ],
+    },
+    CancelToken? cancelToken,
+    Options? options,
+    required CreateTodoInput body,
+  }) {
+    return options == null
+        ? super.create(
+            extra: extra,
+            cancelToken: cancelToken,
+            options: options,
+            body: body,
+          )
+        : _createWithOptions(
+            extra: extra,
+            cancelToken: cancelToken,
+            options: options,
+            body: body,
+          );
   }
 }

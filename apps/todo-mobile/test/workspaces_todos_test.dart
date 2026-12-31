@@ -1,6 +1,9 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:todo_mobile/app.dart';
+import 'package:todo_mobile/features/todos/todos_provider.dart';
+import 'package:todo_mobile/features/workspaces/workspaces_provider.dart';
 
 import 'support/fake_api.dart';
 import 'support/test_app.dart';
@@ -12,7 +15,7 @@ void main() {
     final app = TestApp.signedIn();
     await tester.runAsync(app.auth.restore);
 
-    await tester.pumpWidget(TodoMobileApp(router: app.router));
+    await tester.pumpWidget(app.widget());
     await tester.pump();
 
     expect(find.byType(CircularProgressIndicator), findsOneWidget);
@@ -42,6 +45,13 @@ void main() {
     app.http.on('GET', '/workspaces', const FakeReply(500, {}));
     await app.launch(tester);
     expect(find.text("Couldn't load this list."), findsOneWidget);
+    // Riverpod retries on its own unless told not to.
+    await tester.pump(const Duration(seconds: 10));
+    await settle(tester);
+    expect(
+      app.http.requests.where((r) => r.path.endsWith('/workspaces')),
+      hasLength(1),
+    );
 
     app.http.on('GET', '/workspaces', FakeReply(200, [workspaceJson()]));
     await tester.tap(find.widgetWithText(FilledButton, 'Try again'));
@@ -157,5 +167,67 @@ void main() {
 
     expect(find.widgetWithText(FilledButton, 'Sign in'), findsOneWidget);
     expect(app.store.token, isNull);
+  });
+
+  testWidgets('a refresh while "Load more" runs keeps the newer list', (
+    tester,
+  ) async {
+    final app = TestApp.signedIn();
+    app.http.on(
+      'GET',
+      '/',
+      FakeReply(
+        200,
+        todoPageJson([todoJson(title: 'Newest')], nextCursor: 'cursor-1'),
+      ),
+    );
+    await app.launch(tester);
+    await tester.tap(find.text('Acme'));
+    await settle(tester);
+
+    final older = Completer<void>();
+    app.http.holds['GET /'] = older.future;
+    app.http.on(
+      'GET',
+      '/',
+      FakeReply(200, todoPageJson([todoJson(title: 'Oldest')])),
+    );
+    await tester.tap(find.text('Load more'));
+    await tester.pump();
+    app.http.holds.clear();
+    app.http.on(
+      'GET',
+      '/',
+      FakeReply(200, todoPageJson([todoJson(title: 'Refreshed')])),
+    );
+    final reloaded = app.container
+        .read(todosProvider(fixtureWorkspaceId).notifier)
+        .reload();
+    await settle(tester);
+    older.complete();
+    await settle(tester);
+    await reloaded;
+
+    expect(find.text('Refreshed'), findsOneWidget);
+    expect(find.text('Oldest'), findsNothing);
+    expect(find.text('Newest'), findsNothing);
+  });
+
+  testWidgets("another account does not get the last one's workspaces", (
+    tester,
+  ) async {
+    final app = TestApp.signedIn();
+    await app.launch(tester);
+    final list = app.container.listen(workspacesProvider, (_, _) {});
+    expect(list.read().value?.items, hasLength(1));
+
+    app.http
+      ..on('GET', '/auth/get-session', sessionReply(userId: 'someone-else'))
+      ..on('GET', '/workspaces', const FakeReply(200, <Object?>[]));
+    await tester.runAsync(app.auth.restore);
+    await settle(tester);
+
+    expect(list.read().value?.items, isEmpty);
+    expect(find.text('Acme'), findsNothing);
   });
 }

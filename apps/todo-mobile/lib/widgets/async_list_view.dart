@@ -1,149 +1,107 @@
 import 'package:dio/dio.dart';
-import 'package:flutter/foundation.dart';
+import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
-
-/// One page of a list. `nextCursor` is there while more items follow.
-typedef ListPage<T> = ({List<T> items, String? nextCursor});
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:todo_mobile/widgets/paged_list_controller.dart';
 
 /// A list loaded from a service, with its loading, empty, error and loaded
 /// states. Pull to refresh, or tap "Try again" after an error, loads again.
 /// While a page has a next cursor, "Load more" at the end adds the next page.
-class AsyncListView<T> extends StatefulWidget {
+class AsyncListView<T> extends ConsumerWidget {
   const AsyncListView({
     required this.emptyMessage,
     required this.itemBuilder,
-    required this.load,
+    required this.provider,
     super.key,
   });
 
   final String emptyMessage;
   final Widget Function(BuildContext context, T item) itemBuilder;
+  final AsyncNotifierProvider<PagedListController<T>, PagedList<T>> provider;
 
-  /// Loads the first page, or the page after `cursor`. A list the service sends
-  /// whole has no next cursor.
-  final Future<ListPage<T>> Function({String? cursor}) load;
-
-  @override
-  State<AsyncListView<T>> createState() => _AsyncListViewState<T>();
-}
-
-class _AsyncListViewState<T> extends State<AsyncListView<T>> {
-  late Future<ListPage<T>> _page = widget.load();
-  bool _loadingMore = false;
-
-  Future<void> _reload() {
-    final next = widget.load();
-    setState(() {
-      _page = next;
-      _loadingMore = false;
-    });
-    return next.then((_) {}, onError: (_) {});
-  }
-
-  Future<void> _loadMore(ListPage<T> shown) async {
-    final from = _page;
-    setState(() {
-      _loadingMore = true;
-    });
-    ListPage<T>? merged;
-    try {
-      final next = await widget.load(cursor: shown.nextCursor);
-      merged = (
-        items: [...shown.items, ...next.items],
-        nextCursor: next.nextCursor,
-      );
-    } on Exception catch (error) {
-      if (mounted && identical(from, _page)) {
-        ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text(_messageFor(error))));
-      }
+  Future<void> _loadMore(BuildContext context, WidgetRef ref) async {
+    final failure = await ref.read(provider.notifier).loadMore();
+    if (failure != null && context.mounted) {
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(_messageFor(context, failure))));
     }
-    // A refresh while this page loaded shows a newer list; keep that one.
-    if (!mounted || !identical(from, _page)) {
-      return;
-    }
-    setState(() {
-      _loadingMore = false;
-      if (merged != null) {
-        _page = SynchronousFuture(merged);
-      }
-    });
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
-    return FutureBuilder<ListPage<T>>(
-      future: _page,
-      builder: (context, snapshot) {
-        if (snapshot.connectionState != ConnectionState.done) {
-          return const Center(
-            child: CircularProgressIndicator(semanticsLabel: 'Loading'),
-          );
-        }
-        final error = snapshot.error;
-        if (error != null) {
-          return Center(
-            child: Padding(
-              padding: const EdgeInsets.all(24),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(
-                    _messageFor(error),
-                    style: theme.textTheme.bodyLarge,
-                    textAlign: TextAlign.center,
-                  ),
-                  const SizedBox(height: 12),
-                  FilledButton(
-                    onPressed: _reload,
-                    child: const Text('Try again'),
-                  ),
-                ],
+    final list = ref.watch(provider);
+    Future<void> reload() => ref.read(provider.notifier).reload();
+
+    // A reload shows the spinner, not the list it replaces.
+    if (list.isLoading) {
+      return Center(
+        child: CircularProgressIndicator(
+          semanticsLabel: context.tr('common.loading'),
+        ),
+      );
+    }
+    final error = list.error;
+    if (error != null) {
+      return Center(
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                _messageFor(context, error),
+                style: theme.textTheme.bodyLarge,
+                textAlign: TextAlign.center,
               ),
-            ),
-          );
-        }
-        final page = snapshot.requireData;
-        final items = page.items;
-        final hasMore = page.nextCursor != null;
-        return RefreshIndicator(
-          onRefresh: _reload,
-          child: items.isEmpty
-              ? ListView(
-                  padding: const EdgeInsets.all(24),
-                  children: [
-                    Text(
-                      widget.emptyMessage,
-                      style: theme.textTheme.bodyLarge,
-                      textAlign: TextAlign.center,
-                    ),
-                  ],
-                )
-              : ListView.separated(
-                  itemBuilder: (context, index) => index < items.length
-                      ? widget.itemBuilder(context, items[index])
-                      : Center(
-                          child: Padding(
-                            padding: const EdgeInsets.all(12),
-                            child: OutlinedButton(
-                              onPressed: _loadingMore
-                                  ? null
-                                  : () => _loadMore(page),
-                              child: const Text('Load more'),
-                            ),
-                          ),
-                        ),
-                  itemCount: items.length + (hasMore ? 1 : 0),
-                  separatorBuilder: (_, _) => const Divider(height: 1),
+              const SizedBox(height: 12),
+              FilledButton(
+                onPressed: reload,
+                child: Text(context.tr('common.tryAgain')),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+    final page = list.requireValue;
+    final items = page.items;
+    final hasMore = page.nextCursor != null;
+    return RefreshIndicator(
+      onRefresh: reload,
+      child: items.isEmpty
+          ? ListView(
+              padding: const EdgeInsets.all(24),
+              children: [
+                Text(
+                  emptyMessage,
+                  style: theme.textTheme.bodyLarge,
+                  textAlign: TextAlign.center,
                 ),
-        );
-      },
+              ],
+            )
+          : ListView.separated(
+              itemBuilder: (context, index) => index < items.length
+                  ? itemBuilder(context, items[index])
+                  : Center(
+                      child: Padding(
+                        padding: const EdgeInsets.all(12),
+                        child: OutlinedButton(
+                          onPressed: page.loadingMore
+                              ? null
+                              : () => _loadMore(context, ref),
+                          child: Text(context.tr('common.loadMore')),
+                        ),
+                      ),
+                    ),
+              itemCount: items.length + (hasMore ? 1 : 0),
+              separatorBuilder: (_, _) => const Divider(height: 1),
+            ),
     );
   }
 
-  static String _messageFor(Object error) =>
+  static String _messageFor(BuildContext context, Object error) =>
       error is DioException && error.response == null
-      ? "Can't reach the server. Check your connection."
-      : "Couldn't load this list.";
+      ? context.tr('lists.offline')
+      : context.tr('lists.failed');
 }

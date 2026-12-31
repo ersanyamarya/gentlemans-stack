@@ -1,85 +1,106 @@
 import 'package:dio/dio.dart';
-import 'package:flutter/foundation.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:logging/logging.dart';
 import 'package:todo_mobile/core/auth/auth_interceptor.dart';
 import 'package:todo_mobile/core/auth/auth_user.dart';
 import 'package:todo_mobile/core/auth/sign_in/sign_in_method.dart';
 import 'package:todo_mobile/core/auth/token_store.dart';
-import 'package:todo_mobile/core/logging/app_logger.dart';
+import 'package:todo_mobile/core/localization/user_message.dart';
+import 'package:todo_mobile/core/providers.dart';
 import 'package:todo_mobile/data/api/iam/iam_api.dart';
 
 export 'package:todo_mobile/core/auth/auth_user.dart';
 
+/// Sign-in, sign-up, sign-out and session restore. Never log the session
+/// token, a password, or an exception that carries request headers: log the
+/// status code or the error type instead.
+final Logger authLog = Logger('app.auth');
+
 enum AuthStatus { unknown, signedOut, signedIn, awaitingVerification }
 
-/// The app's session state. The router listens to it ([ChangeNotifier]) to
+/// Where the app's session stands.
+class AuthState {
+  const AuthState({
+    this.status = AuthStatus.unknown,
+    this.user,
+    this.pendingEmail,
+    this.error,
+    this.notice,
+    this.busy = false,
+    this.canRetryRestore = false,
+  });
+
+  final AuthStatus status;
+  final AuthUser? user;
+
+  /// The address waiting for confirmation, while [status] is
+  /// [AuthStatus.awaitingVerification].
+  final String? pendingEmail;
+
+  /// A message for the person after a failed sign-in, sign-up or restore. Shown
+  /// in the current language.
+  final UserMessage? error;
+
+  /// A message for the person that is not an error, such as "we sent the link
+  /// again".
+  final UserMessage? notice;
+
+  /// True while a sign-in, sign-up, verification check or sign-out runs.
+  final bool busy;
+
+  /// True when the last restore could not reach IAM or the sign-in method and
+  /// kept what it had, so trying it again may sign the person straight back in.
+  final bool canRetryRestore;
+}
+
+final authProvider = NotifierProvider<AuthController, AuthState>(
+  AuthController.new,
+);
+
+/// Changes the app's session state ([authProvider]). The router watches it to
 /// send a signed-out person to the login page, and a person whose address is
 /// not confirmed yet to the verification page.
 ///
 /// The session (the IAM token, restore and sign-out) is the same for every
 /// sign-in method. How a person proves who they are is the [SignInMethod].
-class AuthController extends ChangeNotifier {
-  AuthController({
-    required this._iam,
-    required this._store,
-    required this._method,
-  });
+class AuthController extends Notifier<AuthState> {
+  static const twoFactorMessage = UserMessage.key('auth.errors.twoFactor');
+  static const wrongCredentialsMessage = UserMessage.key(
+    'auth.errors.wrongCredentials',
+  );
+  static const offlineMessage = UserMessage.key('auth.errors.offline');
+  static const genericMessage = UserMessage.key('auth.errors.generic');
+  static const notConfirmedMessage = UserMessage.key(
+    'auth.errors.notConfirmed',
+  );
+  static const resetSentMessage = UserMessage.key('auth.notices.resetSent');
+  static const verificationSentMessage = UserMessage.key(
+    'auth.notices.verificationSent',
+  );
 
-  static const twoFactorMessage =
-      'Two-factor sign-in is not supported on mobile yet. Sign in on the web.';
-  static const wrongCredentialsMessage = 'Wrong email or password.';
-  static const offlineMessage =
-      "Can't reach the server. Check your connection and try again.";
-  static const genericMessage = 'Something went wrong. Try again.';
-  static const notConfirmedMessage =
-      'Your email is not confirmed yet. Open the link in your mail, then try again.';
-  static const resetSentMessage =
-      'If this address has an account, we sent a link to reset its password.';
-  static const verificationSentMessage = 'We sent the confirmation link again.';
+  late IamApi _iam;
+  late TokenStore _store;
+  late SignInMethod _method;
 
-  final IamApi _iam;
-  final TokenStore _store;
-  final SignInMethod _method;
-
-  AuthStatus _status = AuthStatus.unknown;
-  AuthUser? _user;
-  String? _pendingEmail;
-  String? _error;
-  String? _notice;
-  bool _busy = false;
-  bool _restoreFailed = false;
-
-  AuthStatus get status => _status;
-  AuthUser? get user => _user;
-
-  /// The address waiting for confirmation, while [status] is
-  /// [AuthStatus.awaitingVerification].
-  String? get pendingEmail => _pendingEmail;
-
-  /// The sign-in method in use, so screens can show the buttons it offers.
-  SignInMethod get method => _method;
-
-  /// A message for the person after a failed sign-in, sign-up or restore.
-  String? get error => _error;
-
-  /// A message for the person that is not an error, such as "we sent the link
-  /// again".
-  String? get notice => _notice;
-
-  /// True while a sign-in, sign-up, verification check or sign-out runs.
-  bool get busy => _busy;
-
-  /// True when the last [restore] could not reach IAM or the sign-in method and
-  /// kept what it had, so trying [restore] again may sign the person straight
-  /// back in.
-  bool get canRetryRestore => _restoreFailed;
+  @override
+  AuthState build() {
+    _iam = ref.watch(iamProvider);
+    _store = ref.watch(tokenStoreProvider);
+    _method = ref.watch(signInMethodProvider);
+    ref.watch(unauthorizedProvider).handle = expire;
+    return const AuthState();
+  }
 
   /// Forgets the last error, for example when the person moves between the
   /// sign-in and sign-up pages.
   void clearError() {
-    if (_error == null && _notice == null) return;
-    _error = null;
-    _notice = null;
-    notifyListeners();
+    if (state.error == null && state.notice == null) return;
+    _set(
+      state.status,
+      user: state.user,
+      pendingEmail: state.pendingEmail,
+      canRetryRestore: state.canRetryRestore,
+    );
   }
 
   /// Runs the sign-in method's start-up step. Throws [AuthFailure] when the
@@ -128,8 +149,11 @@ class AuthController extends ChangeNotifier {
         return;
       }
       authLog.warning('Session restore failed: ${_describe(error)}');
-      _set(AuthStatus.signedOut, error: _messageFor(error));
-      _restoreFailed = true;
+      _set(
+        AuthStatus.signedOut,
+        error: _messageFor(error),
+        canRetryRestore: true,
+      );
     }
   }
 
@@ -198,8 +222,14 @@ class AuthController extends ChangeNotifier {
   /// Signs out on the server when it can, signs the method out, and always
   /// forgets the token here.
   Future<void> signOut() async {
-    _busy = true;
-    notifyListeners();
+    _set(
+      state.status,
+      user: state.user,
+      pendingEmail: state.pendingEmail,
+      error: state.error,
+      notice: state.notice,
+      busy: true,
+    );
     try {
       await _iam.default2.signOut(body: const SignOutRequest());
     } on DioException catch (error) {
@@ -207,9 +237,8 @@ class AuthController extends ChangeNotifier {
     } finally {
       await _store.clear();
       await _signOutOfMethod();
-      _busy = false;
       authLog.info('Signed out');
-      _set(AuthStatus.signedOut);
+      _set(AuthStatus.signedOut, busy: false);
     }
   }
 
@@ -219,7 +248,7 @@ class AuthController extends ChangeNotifier {
   Future<void> expire() async {
     await _store.clear();
     await _signOutOfMethod();
-    if (_status == AuthStatus.signedIn) {
+    if (state.status == AuthStatus.signedIn) {
       authLog.info('Session expired; signing out');
       _set(AuthStatus.signedOut);
     }
@@ -234,12 +263,14 @@ class AuthController extends ChangeNotifier {
       _set(AuthStatus.signedOut, error: error.message);
     } on DioException catch (error) {
       authLog.warning('Session restore failed: ${_describe(error)}');
-      _set(AuthStatus.signedOut, error: _messageFor(error));
-      _restoreFailed = true;
+      _set(
+        AuthStatus.signedOut,
+        error: _messageFor(error),
+        canRetryRestore: true,
+      );
     } on Object catch (error) {
       authLog.warning('Session restore failed (${error.runtimeType})');
-      _set(AuthStatus.signedOut, error: genericMessage);
-      _restoreFailed = true;
+      _set(AuthStatus.signedOut, error: genericMessage, canRetryRestore: true);
     }
   }
 
@@ -257,12 +288,9 @@ class AuthController extends ChangeNotifier {
   Future<void> _authenticate(
     String action,
     Future<SignInResult?> Function() call, {
-    String? pendingError,
+    UserMessage? pendingError,
   }) async {
-    _busy = true;
-    _error = null;
-    _notice = null;
-    notifyListeners();
+    _start();
     // A stale token would ride along on the request and make the check below
     // pass without a new session.
     final cleared = _store.clear();
@@ -273,39 +301,37 @@ class AuthController extends ChangeNotifier {
     await cleared;
     try {
       final result = await attempt;
-      _busy = false;
       switch (result) {
         case null:
           // The person cancelled a Google or Apple sheet: no error to show.
           authLog.info('$action was cancelled');
-          _set(AuthStatus.signedOut);
+          _set(AuthStatus.signedOut, busy: false);
         case VerificationPendingResult(:final email):
           authLog.info('$action waits for the address to be confirmed');
           _set(
             AuthStatus.awaitingVerification,
             pendingEmail: email,
             error: pendingError,
+            busy: false,
           );
         case SignedInResult(:final user):
           if (await _store.read() == null) {
             // IAM answered without a set-auth-token, so there is no session.
             authLog.warning('$action returned no session token');
-            _set(AuthStatus.signedOut, error: genericMessage);
+            _set(AuthStatus.signedOut, error: genericMessage, busy: false);
             return;
           }
           authLog.info('$action succeeded');
-          _set(AuthStatus.signedIn, user: user);
+          _set(AuthStatus.signedIn, user: user, busy: false);
       }
     } on AuthFailure catch (error) {
       authLog.info('$action was refused');
       await _store.clear();
-      _busy = false;
-      _set(AuthStatus.signedOut, error: error.message);
+      _set(AuthStatus.signedOut, error: error.message, busy: false);
     } on DioException catch (error) {
       authLog.info('$action failed: ${_describe(error)}');
       await _store.clear();
-      _busy = false;
-      _set(AuthStatus.signedOut, error: _messageFor(error));
+      _set(AuthStatus.signedOut, error: _messageFor(error), busy: false);
     } on Object catch (error) {
       // A body the generated codec cannot decode throws a FormatException or a
       // TypeError. Log only the type: the error text can quote the body.
@@ -313,36 +339,46 @@ class AuthController extends ChangeNotifier {
         '$action returned an unexpected body (${error.runtimeType})',
       );
       await _store.clear();
-      _busy = false;
-      _set(AuthStatus.signedOut, error: genericMessage);
+      _set(AuthStatus.signedOut, error: genericMessage, busy: false);
     }
   }
 
-  Future<void> _runNotice(Future<void> Function() call, String message) async {
-    _busy = true;
-    _error = null;
-    _notice = null;
-    notifyListeners();
+  Future<void> _runNotice(
+    Future<void> Function() call,
+    UserMessage message,
+  ) async {
+    _start();
     // The status stays as it is; only the message changes, so the address
     // still waiting on the verification page is kept.
-    final status = _status;
-    final pending = _pendingEmail;
+    final AuthState(:status, :user, :pendingEmail) = state;
+    UserMessage? failure;
     try {
       await call();
-      _busy = false;
-      _set(status, pendingEmail: pending, notice: message);
     } on AuthFailure catch (error) {
-      _busy = false;
-      _set(status, pendingEmail: pending, error: error.message);
+      failure = error.message;
     } on DioException catch (error) {
-      _busy = false;
-      _set(status, pendingEmail: pending, error: _messageFor(error));
+      failure = _messageFor(error);
     } on Object catch (error) {
       authLog.warning('Sending a mail failed (${error.runtimeType})');
-      _busy = false;
-      _set(status, pendingEmail: pending, error: genericMessage);
+      failure = genericMessage;
     }
+    _set(
+      status,
+      user: user,
+      pendingEmail: pendingEmail,
+      error: failure,
+      notice: failure == null ? message : null,
+      busy: false,
+    );
   }
+
+  /// Marks a step as running and drops the messages of the one before.
+  void _start() => _set(
+    state.status,
+    user: state.user,
+    pendingEmail: state.pendingEmail,
+    busy: true,
+  );
 
   Future<void> _signOutOfMethod() async {
     try {
@@ -358,18 +394,22 @@ class AuthController extends ChangeNotifier {
     AuthStatus status, {
     AuthUser? user,
     String? pendingEmail,
-    String? error,
-    String? notice,
+    UserMessage? error,
+    UserMessage? notice,
+    bool? busy,
+    bool canRetryRestore = false,
   }) {
-    _restoreFailed = false;
-    _status = status;
-    _user = status == AuthStatus.signedIn ? user : null;
-    _pendingEmail = status == AuthStatus.awaitingVerification
-        ? pendingEmail
-        : null;
-    _error = error;
-    _notice = notice;
-    notifyListeners();
+    state = AuthState(
+      status: status,
+      user: status == AuthStatus.signedIn ? user : null,
+      pendingEmail: status == AuthStatus.awaitingVerification
+          ? pendingEmail
+          : null,
+      error: error,
+      notice: notice,
+      busy: busy ?? state.busy,
+      canRetryRestore: canRetryRestore,
+    );
   }
 
   /// The status code or error type, never the exception itself: its request
@@ -380,14 +420,15 @@ class AuthController extends ChangeNotifier {
     return status == null ? error.type.name : 'HTTP $status';
   }
 
-  static String _messageFor(DioException error) {
+  static UserMessage _messageFor(DioException error) {
     if (error.error is TwoFactorRequiredException) return twoFactorMessage;
     final status = error.response?.statusCode;
     if (status == 401) return wrongCredentialsMessage;
     if (status == null) return offlineMessage;
     final body = error.response?.data;
     if (body is Map && body['message'] is String && status < 500) {
-      return body['message'] as String;
+      // IAM's own words: the server does not translate them.
+      return UserMessage.text(body['message'] as String);
     }
     return genericMessage;
   }

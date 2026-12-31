@@ -6,6 +6,7 @@ import 'package:todo_mobile/core/auth/auth_controller.dart';
 import 'package:todo_mobile/core/auth/sign_in/better_auth.dart';
 import 'package:todo_mobile/core/config/api_config.dart';
 
+import 'support/auth.dart';
 import 'support/fake_api.dart';
 import 'support/test_app.dart';
 
@@ -50,7 +51,7 @@ void main() {
 
       await _signIn(tester);
 
-      expect(find.text('Workspaces'), findsOneWidget);
+      expect(find.widgetWithText(AppBar, 'Workspaces'), findsOneWidget);
       expect(app.store.token, secretToken);
     });
 
@@ -63,7 +64,12 @@ void main() {
 
       await _signIn(tester);
 
-      expect(find.text(AuthController.twoFactorMessage), findsOneWidget);
+      expect(
+        find.text(
+          'Two-factor sign-in is not supported on mobile yet. Sign in on the web.',
+        ),
+        findsOneWidget,
+      );
       expect(find.widgetWithText(FilledButton, 'Sign in'), findsOneWidget);
     });
 
@@ -72,12 +78,12 @@ void main() {
       app.http.on('POST', '/auth/sign-in/email', const FakeReply(401, {}));
       await app.launch(tester);
       await _signIn(tester);
-      expect(find.text(AuthController.wrongCredentialsMessage), findsOneWidget);
+      expect(find.text('Wrong email or password.'), findsOneWidget);
 
       await tester.tap(find.text('No account? Create one'));
       await tester.pumpAndSettle();
 
-      expect(find.text(AuthController.wrongCredentialsMessage), findsNothing);
+      expect(find.text('Wrong email or password.'), findsNothing);
     });
   });
 
@@ -97,7 +103,7 @@ void main() {
         httpClientAdapter: http,
         store: store,
       );
-      auth = AuthController(
+      auth = createAuth(
         iam: clients.iam,
         store: store,
         method: BetterAuthSignIn(iam: clients.iam),
@@ -147,7 +153,7 @@ void main() {
 
       await auth.signUp(email: 'p@example.com', name: 'P', password: 'pw');
 
-      expect(auth.error, 'User already exists');
+      expect(auth.error?.text, 'User already exists');
     });
 
     test('a two-factor account is told mobile does not support it', () async {

@@ -1,5 +1,5 @@
 const { execFileSync } = require("node:child_process");
-const { existsSync, rmSync } = require("node:fs");
+const { existsSync, readFileSync, rmSync, writeFileSync } = require("node:fs");
 const path = require("node:path");
 const {
 	formatFiles,
@@ -34,6 +34,9 @@ const PLATFORM_BUILDS = {
 	web: { build: "web", target: "build-web" },
 };
 const DEFAULT_PLATFORMS = "ios,android";
+/** The languages of assets/translations, which iOS and macOS only offer when Info.plist lists them. */
+const PLIST_LOCALES =
+	"\t<key>CFBundleLocalizations</key>\n\t<array>\n\t\t<string>de</string>\n\t\t<string>en</string>\n\t</array>\n";
 const FLUTTER_TARGET_DEPENDS_ON = ["pub-get", "design-tokens:generate"];
 
 /** A Flutter script of the workspace, or the same one from `@gentlemans-stack/scripts`. */
@@ -68,9 +71,9 @@ const run = (command, args, cwd) => execFileSync(command, args, { cwd, stdio: "i
 
 /**
  * Adds the opt-in targets to the template's project.json (see docs/flutter-targets.md): one build per platform, plus
- * `sync-api` and `codegen` when asked for. `generate-assets`, `capture` and `store-assets` are in every app.
+ * `sync-api` when asked for. `codegen`, `generate-assets`, `capture` and `store-assets` are in every app.
  */
-const addOptionalTargets = (tree, projectRoot, { codegen, platforms, syncApi }) => {
+const addOptionalTargets = (tree, projectRoot, { platforms, syncApi }) => {
 	updateJson(tree, joinPathFragments(projectRoot, "project.json"), (project) => {
 		const targets = { ...project.targets };
 		for (const platform of platforms) {
@@ -87,15 +90,15 @@ const addOptionalTargets = (tree, projectRoot, { codegen, platforms, syncApi }) 
 				options: { cwd: "{workspaceRoot}" },
 			};
 		}
-		if (codegen) {
-			targets.codegen = {
-				command: `${flutterScript(tree, "codegen")} {projectName} {args}`,
-				dependsOn: ["pub-get"],
-				options: { cwd: "{workspaceRoot}" },
-			};
-		}
 		return { ...project, targets };
 	});
+};
+
+/** Lists the app's languages in the `Info.plist` that `flutter create` wrote for an Apple platform. */
+const addPlistLocales = (plist) => {
+	if (existsSync(plist)) {
+		writeFileSync(plist, readFileSync(plist, "utf8").replace("<dict>\n", `<dict>\n${PLIST_LOCALES}`));
+	}
 };
 
 /**
@@ -120,8 +123,13 @@ const setUpFlutter = async ({ orgId, packageName, platforms, projectRoot, tree }
 	if (existsSync(imlFile)) {
 		rmSync(imlFile);
 	}
+	for (const platform of ["ios", "macos"]) {
+		addPlistLocales(path.join(cwd, platform, "Runner/Info.plist"));
+	}
 	runTokenGenerator(workspaceRoot);
 	run("flutter", ["pub", "get"], cwd);
+	// Where a line wraps depends on the app's name, and `format-check` fails on a difference.
+	run("dart", ["format", "lib", "test", "integration_test"], cwd);
 };
 
 /** Biome leaves a Flutter app alone: what it would lint there is written by Flutter and its plugins. */
@@ -191,7 +199,6 @@ async function mobileAppGenerator(tree, options) {
 	ignoreInBiome(tree, projectRoot);
 
 	addOptionalTargets(tree, projectRoot, {
-		codegen: options.codegen ?? false,
 		platforms,
 		syncApi: options.syncApi ?? false,
 	});
@@ -208,4 +215,4 @@ async function mobileAppGenerator(tree, options) {
 	return () => setUpFlutter({ orgId, packageName, platforms, projectRoot, tree });
 }
 
-module.exports = { mobileAppGenerator };
+module.exports = { addPlistLocales, mobileAppGenerator };

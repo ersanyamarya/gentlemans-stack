@@ -18,7 +18,7 @@ Run `flutter` and `pnpm nx run <app>:...` commands from the repo root. Paths bel
 
 ## Steps
 
-1. **Create the screen** as a `StatelessWidget` with `const X({super.key})`. Copy the `Scaffold` and `AppBar` shape from `lib/features/home/home_screen.dart`. Read colors and text styles from `Theme.of(context)`, never from literals.
+1. **Create the screen** as a `StatelessWidget` with `const X({super.key})`, or a `ConsumerWidget` when it reads a provider with `ref.watch`. Copy the `Scaffold` and `AppBar` shape from `lib/features/home/home_screen.dart`. Read colors and text styles from `Theme.of(context)`, never from literals.
 
 2. **Add the path** to `AppRoutes` in `lib/core/router/app_routes.dart`:
 
@@ -43,7 +43,7 @@ Run `flutter` and `pnpm nx run <app>:...` commands from the repo root. Paths bel
    onPressed: () => context.push(AppRoutes.settings),
    ```
 
-5. **Strings** are plain English literals. The skeleton has no localization; add it when the app needs it.
+5. **Texts** go in `assets/translations/en.json` and `de.json`, with the same keys in both, and show with `context.tr('key')` in `build`. Do not write literals.
 
 6. **Test** with a widget test in `test/`. Pump the app's root widget, tap the control that navigates, and expect the new screen's text. See `test/widget_test.dart`.
 
@@ -59,4 +59,4 @@ Run `flutter` and `pnpm nx run <app>:...` commands from the repo root. Paths bel
 
 ## Keep the template in sync
 
-`tools/nx-plugin/generators/mobile-app/files/` renders every new app. If you change the shared skeleton (router, logging, app shell), mirror the change there and update `generator.spec.js`. A page you add only to one app does not belong in the template.
+`tools/nx-plugin/generators/mobile-app/files/` renders every new app. If you change the shared skeleton (router, logging, app shell), mirror the change there. `drift.spec.js` in that folder fails until each shared file matches `apps/todo-mobile` and each new template file is listed as shared or as the generator's own. A page you add only to one app does not belong in the template.

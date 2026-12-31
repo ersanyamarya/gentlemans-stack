@@ -1,3 +1,6 @@
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:todo_mobile/app.dart';
@@ -5,6 +8,8 @@ import 'package:todo_mobile/core/auth/api_clients.dart';
 import 'package:todo_mobile/core/auth/auth_controller.dart';
 import 'package:todo_mobile/core/auth/sign_in/sign_in_method.dart';
 import 'package:todo_mobile/core/config/api_config.dart';
+import 'package:todo_mobile/core/localization/app_localization.dart';
+import 'package:todo_mobile/core/providers.dart';
 import 'package:todo_mobile/core/router/app_router.dart';
 
 import 'fake_api.dart';
@@ -20,23 +25,24 @@ class TestApp {
     SignInMethod? method,
     SignInMethod Function(ApiClients clients)? build,
   }) : store = MemoryTokenStore(token) {
-    late final AuthController controller;
-    clients = ApiClients(
-      config: const ApiConfig(
-        iamBaseUrl: 'http://iam.test/api',
-        todoBaseUrl: 'http://todo.test/api',
-      ),
-      httpClientAdapter: http,
-      onUnauthorized: () => controller.expire(),
-      store: store,
+    container = ProviderContainer.test(
+      overrides: [
+        apiConfigProvider.overrideWithValue(
+          const ApiConfig(
+            iamBaseUrl: 'http://iam.test/api',
+            todoBaseUrl: 'http://todo.test/api',
+          ),
+        ),
+        httpClientAdapterProvider.overrideWithValue(http),
+        signInMethodProvider.overrideWith(
+          (ref) =>
+              method ??
+              build?.call(ref.watch(apiClientsProvider)) ??
+              PlainSignInMethod(store),
+        ),
+        tokenStoreProvider.overrideWithValue(store),
+      ],
     );
-    controller = AuthController(
-      iam: clients.iam,
-      store: store,
-      method: method ?? build?.call(clients) ?? PlainSignInMethod(store),
-    );
-    auth = controller;
-    router = createAppRouter(auth: auth, clients: clients);
   }
 
   /// A signed-in launch: a stored token that IAM's get-session accepts, and
@@ -52,14 +58,28 @@ class TestApp {
 
   final FakeHttpAdapter http = FakeHttpAdapter();
   final MemoryTokenStore store;
-  late final ApiClients clients;
-  late final AuthController auth;
-  late final GoRouter router;
+  late final ProviderContainer container;
+
+  ApiClients get clients => container.read(apiClientsProvider);
+  AuthController get auth => container.read(authProvider.notifier);
+  GoRouter get router => container.read(routerProvider);
+
+  Widget widget({ThemeMode themeMode = ThemeMode.system}) => AppLocalization(
+    child: UncontrolledProviderScope(
+      // A test that launches a second app replaces the first one's scope.
+      key: ObjectKey(container),
+      container: container,
+      child: TodoMobileApp(themeMode: themeMode),
+    ),
+  );
 
   /// Restores the session as `main()` does, pumps the app and settles.
   Future<void> launch(WidgetTester tester) async {
     await tester.runAsync(auth.restore);
-    await tester.pumpWidget(TodoMobileApp(router: router));
+    // The bundle caches the translations' load from the previous test, which
+    // never completes in this one.
+    rootBundle.clear();
+    await tester.pumpWidget(widget());
     await settle(tester);
   }
 }

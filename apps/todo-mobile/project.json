@@ -31,6 +31,20 @@
       "command": "node scripts/flutter/sync-api-schema.mjs todo-mobile",
       "dependsOn": ["pub-get"]
     },
+    "codegen": {
+      "command": "node scripts/flutter/codegen.mjs todo-mobile {args}",
+      "dependsOn": ["pub-get"],
+      "options": {
+        "cwd": "{workspaceRoot}"
+      }
+    },
+    "codegen-check": {
+      "command": "node scripts/flutter/codegen.mjs todo-mobile --check",
+      "dependsOn": ["pub-get"],
+      "options": {
+        "cwd": "{workspaceRoot}"
+      }
+    },
     "analyze": {
       "command": "flutter analyze",
       "options": {

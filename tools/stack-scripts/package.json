@@ -44,6 +44,7 @@
         "scripts/flutter/generate-assets.mjs",
         "scripts/flutter/lib/api-specs.mjs",
         "scripts/flutter/lib/app.mjs",
+        "scripts/flutter/lib/dart-codegen.mjs",
         "scripts/flutter/lib/devices.mjs",
         "scripts/flutter/lib/firebase.mjs",
         "scripts/flutter/rename-app.mjs",

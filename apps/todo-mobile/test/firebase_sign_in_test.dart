@@ -401,8 +401,8 @@ void main() {
         firebaseSetupProblem(
           projectId: 'demo-gentlemans-stack',
           emulator: false,
-        ),
-        contains('firebase-setup'),
+        )?.key,
+        'auth.errors.firebaseNotSetUp',
       );
     });
 

@@ -1,0 +1,101 @@
+{
+	"language": {
+		"title": "Sprache"
+	},
+	"common": {
+		"loading": "Wird geladen",
+		"working": "Wird verarbeitet",
+		"tryAgain": "Erneut versuchen",
+		"loadMore": "Mehr laden",
+		"signOut": "Abmelden",
+		"name": "Name",
+		"email": "E-Mail",
+		"password": "Passwort"
+	},
+	"auth": {
+		"login": {
+			"title": "Anmelden",
+			"submit": "Anmelden",
+			"link": "Noch kein Konto? Jetzt anlegen"
+		},
+		"signUp": {
+			"title": "Konto erstellen",
+			"submit": "Konto erstellen",
+			"link": "Schon ein Konto? Anmelden"
+		},
+		"google": "Mit Google fortfahren",
+		"apple": "Mit Apple fortfahren",
+		"forgotPassword": "Passwort vergessen?",
+		"validation": {
+			"emailRequired": "Gib deine E-Mail-Adresse ein.",
+			"emailInvalid": "Gib eine gültige E-Mail-Adresse ein.",
+			"passwordRequired": "Gib dein Passwort ein.",
+			"passwordShort": "Verwende mindestens {min} Zeichen.",
+			"nameRequired": "Gib deinen Namen ein."
+		},
+		"verify": {
+			"title": "E-Mail bestätigen",
+			"body": "Wir haben einen Bestätigungslink an {address} geschickt. Öffne ihn und komm dann hierher zurück.",
+			"unknownAddress": "deine Adresse",
+			"checked": "Ich habe bestätigt",
+			"resend": "Link erneut senden",
+			"useAnother": "Anderes Konto verwenden"
+		},
+		"errors": {
+			"twoFactor": "Die Zwei-Faktor-Anmeldung wird auf dem Handy noch nicht unterstützt. Melde dich im Web an.",
+			"wrongCredentials": "E-Mail-Adresse oder Passwort sind falsch.",
+			"offline": "Der Server ist nicht erreichbar. Prüfe deine Verbindung und versuch es erneut.",
+			"generic": "Etwas ist schiefgelaufen. Versuch es erneut.",
+			"notConfirmed": "Deine E-Mail-Adresse ist noch nicht bestätigt. Öffne den Link in deiner Mail und versuch es dann erneut.",
+			"emailInUse": "Für diese E-Mail-Adresse gibt es schon ein Konto. Melde dich stattdessen an.",
+			"otherMethod": "Diese Adresse meldet sich schon auf andere Weise an. Nutze die Methode, mit der du dich zuerst registriert hast.",
+			"weakPassword": "Wähl ein stärkeres Passwort.",
+			"disabled": "Dieses Konto ist deaktiviert.",
+			"tooMany": "Zu viele Versuche. Warte ein paar Minuten und versuch es erneut.",
+			"refused": "Deine Anmeldung konnte nicht bestätigt werden. Versuch es erneut.",
+			"popupBlocked": "Dein Browser hat das Anmeldefenster blockiert. Erlaube Pop-ups für diese Seite und versuch es erneut.",
+			"linkedElsewhere": "Diese Anmeldung ist mit einer anderen E-Mail-Adresse verknüpft. Wende dich an den Betreiber der App.",
+			"unavailable": "Die Anmeldung ist gerade nicht verfügbar. Versuch es in einem Moment erneut.",
+			"firebaseNotSetUp": "Firebase ist für diese App noch nicht eingerichtet. Führe das Ziel `firebase-setup` aus und starte die App dann neu."
+		},
+		"notices": {
+			"resetSent": "Falls zu dieser Adresse ein Konto existiert, haben wir dir einen Link zum Zurücksetzen des Passworts geschickt.",
+			"verificationSent": "Wir haben dir den Bestätigungslink noch einmal geschickt."
+		}
+	},
+	"workspaces": {
+		"title": "Arbeitsbereiche",
+		"emptyWeb": "Du bist noch in keinem Arbeitsbereich. Lade die Seite neu, nachdem du einem beigetreten bist.",
+		"emptyApp": "Du bist noch in keinem Arbeitsbereich. Lege einen im Web an und zieh dann zum Aktualisieren nach unten."
+	},
+	"settings": {
+		"title": "Einstellungen"
+	},
+	"todos": {
+		"title": "Todos",
+		"empty": "In diesem Arbeitsbereich gibt es noch keine Todos.",
+		"done": "Erledigt",
+		"notDone": "Offen"
+	},
+	"lists": {
+		"offline": "Der Server ist nicht erreichbar. Prüfe deine Verbindung.",
+		"failed": "Diese Liste konnte nicht geladen werden."
+	},
+	"designTokens": {
+		"title": "Designtokens",
+		"colors": "Farben",
+		"status": "Status",
+		"danger": "Gefahr",
+		"info": "Info",
+		"success": "Erfolg",
+		"warning": "Warnung",
+		"shape": "Form",
+		"control": "Steuerelement",
+		"card": "Karte",
+		"type": "Schrift",
+		"display": "Anzeige · fett",
+		"heading": "Überschrift · halbfett",
+		"body": "Fließtext · mittel",
+		"motion": "Bewegung"
+	}
+}

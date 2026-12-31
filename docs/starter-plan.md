@@ -414,13 +414,13 @@ and which generated code each one needs.
 
 | Done | Task | Model |
 |---|---|---|
-| [ ] | Move state to `flutter_riverpod`: the sign-in controller, router refresh, workspaces and todos. The sign-in method files stay swappable by one line (`better_auth.dart` only has to keep compiling), and the sign-in page shows the buttons the method offers. | claude-agent/sonnet |
-| [ ] | Generate the API clients with `retrofit` through `swagger_parser`, add a `codegen` target, and fail CI on stale generated code. | claude-agent/sonnet |
-| [ ] | Add `easy_localization` with English and German, a language setting, and a test that both files have the same keys. | claude-agent/sonnet |
-| [ ] | Move the existing screens' texts into the English and German files. | claude-agent/haiku |
-| [ ] | Build the layout shell: sidebar on wide windows, bottom bar on narrow ones, one page frame. Take the approach of mqtizer's `lib/core/layouts`, themed from the design tokens. | claude-agent/sonnet |
-| [ ] | Make the `mobile-app` generator write the same base. Add a spec that renders each shared template and compares it with the file in `apps/todo-mobile`, so the two cannot drift. | claude-agent/sonnet |
-| [ ] | Update `docs/adding-a-mobile-app.md`, `docs/flutter-targets.md`, `docs/stack-frontend.md` and the app's README and `CLAUDE.md`. | claude-agent/haiku |
+| [x] | Move state to `flutter_riverpod`: the sign-in controller, router refresh, workspaces and todos. The sign-in method files stay swappable by one line (`better_auth.dart` only has to keep compiling), and the sign-in page shows the buttons the method offers. | claude-agent/sonnet |
+| [x] | Generate the API clients with `retrofit` through `swagger_parser`, add a `codegen` target, and fail CI on stale generated code. | claude-agent/sonnet |
+| [x] | Add `easy_localization` with English and German, a language setting, and a test that both files have the same keys. | claude-agent/sonnet |
+| [x] | Move the existing screens' texts into the English and German files. | claude-agent/haiku |
+| [x] | Build the layout shell: sidebar on wide windows, bottom bar on narrow ones, one page frame. Take the approach of mqtizer's `lib/core/layouts`, themed from the design tokens. | claude-agent/sonnet |
+| [x] | Make the `mobile-app` generator write the same base. Add a spec that renders each shared template and compares it with the file in `apps/todo-mobile`, so the two cannot drift. | claude-agent/sonnet |
+| [x] | Update `docs/adding-a-mobile-app.md`, `docs/flutter-targets.md`, `docs/stack-frontend.md` and the app's README and `CLAUDE.md`. | claude-agent/haiku |
 
 ## Phase 11: The sync engine
 
