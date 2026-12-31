@@ -192,6 +192,20 @@ Left over from [apps/todo-mobile](../apps/todo-mobile/README.md), most important
 - Crash reports for both sign-in methods, with no personal data. Crashlytics needs Firebase and does not cover web; `sentry_flutter`
   was proposed. `scripts/flutter/build-bundles.mjs` only knows the Crashlytics symbol upload.
 
+## Social sign-in for the Flutter app, parked on 2026-12-31 (not started)
+
+Parked because setting up the providers takes real work. The design and task table are Phase 9 of
+[starter-plan.md](starter-plan.md).
+
+- **Done:** iam-service signs in Google and Apple from an ID token and hands a browser sign-in back to an app, both off until set up.
+  Specs use a stand-in provider. The console steps are in the [iam-service README](../services/iam-service/README.md).
+- **Never tried:** a real Google, Apple or GitHub account, or a phone.
+- **Next:** the proof on an iPhone and an Android phone, signing in with Apple twice. The throwaway proof app was built in a temporary
+  folder, so expect to build it again.
+- **Not started:** the app's buttons, Firebase sign-in on macOS, device and browser tests, and the setup docs for the app.
+- **macOS target, unfinished:** kept in a local git stash, "parked: todo-mobile macOS target", on the maintainer's machine only.
+  `flutter build macos` needs a signing team, which registers an App ID. It also changes the web icons to the desktop tile.
+
 ## Production-readiness gaps
 
 Found in a review of what a production SaaS needs beyond what the stack has. Most important first.

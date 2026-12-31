@@ -5,7 +5,7 @@ format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/). Every p
 `CHANGELOG.md`, and every one is published at the release version, with or
 without an entry there (see [docs/ci-cd.md](docs/ci-cd.md#releasing)).
 
-## 1.5.0 (2026-12-30)
+## 1.5.0 (2026-12-31)
 
 One command now makes a web product on the published packages: sign-in, workspaces and an admin area, ready to deploy. A short prompt and a public skill let a coding agent do the same. The app product is coming.
 
@@ -25,7 +25,7 @@ One command now makes a web product on the published packages: sign-in, workspac
 - Database migrations as their own deploy step, a backup guide and separate database users.
 - Workspace invitations by mail, sent only from a verified address.
 - Cloud Run settings for `iam-service` and the web app. Cloud Run is optional and was checked by dry run only.
-- `iam-service`: sign-in with Google and Apple, and a browser sign-in that hands an app its session. Both are off until set up.
+- `iam-service`: sign-in with Google and Apple, and a browser sign-in that hands an app its session. Both are off until set up, and neither has been tried with a real provider.
 - A public agent skill (`skills/gentlemans-stack`), a homepage prompt and pages on choosing, using and upgrading.
 
 ### Fixed

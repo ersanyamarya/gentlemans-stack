@@ -378,6 +378,8 @@ Do the publish steps in one sitting, and revert the homepage change if the relea
 
 ## Phase 9: Prove sign-in on every platform we promise
 
+**Parked on 2026-12-31:** the two iam-service tasks are done, nothing is proven with a real provider. See [backlog.md](backlog.md).
+
 **Value:** We know which sign-in works on Android, iOS, macOS and web, with Firebase and with Better Auth, before building on them.
 **Done when:** The starter app has a macOS target. A table in `apps/todo-mobile/README.md` has a row per method and provider (Firebase:
 email, Google, Apple; Better Auth: email, Google, Apple, GitHub, Discord) and a column for a Mac, a real Android phone, an iPhone, and
@@ -747,3 +749,4 @@ first. The free pool is not allowed here.
 | 2026-12-31 | Phase 9: Apple's docs say the ID token carries the address on every sign-in; Better Auth's say only on the first. Not settled until the test on a phone. |
 | 2026-12-31 | Phase 9: the console steps for Google, Apple and GitHub are in the iam-service README, beside Firebase's, so a project with the other sign-in drops them with the section. |
 | 2026-12-31 | Decided by the user: the proof returns to the app through its own scheme, and an `https` app link replaces it before release. A provider sign-in asking no second factor is accepted and documented. |
+| 2026-12-31 | Phase 9 parked by the user: setting up the providers is too much for now. 1.5.0 is released first, with the server side in it. |
