@@ -28,6 +28,7 @@ export const SCRIPT_COMMANDS = {
 	"scripts/flutter/codegen.mjs": "flutter-codegen",
 	"scripts/flutter/e2e-web.mjs": "flutter-e2e-web",
 	"scripts/flutter/filter-app-spec.mjs": "flutter-filter-app-spec",
+	"scripts/flutter/firebase-setup.mjs": "flutter-firebase-setup",
 	"scripts/flutter/generate-assets.mjs": "flutter-generate-assets",
 	"scripts/flutter/rename-app.mjs": "flutter-rename-app",
 	"scripts/flutter/run-all.mjs": "flutter-run-all",

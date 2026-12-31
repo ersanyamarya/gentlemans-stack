@@ -25,6 +25,7 @@ const COMMANDS = {
 	"flutter-codegen": "flutter/codegen.mjs",
 	"flutter-e2e-web": "flutter/e2e-web.mjs",
 	"flutter-filter-app-spec": "flutter/filter-app-spec.mjs",
+	"flutter-firebase-setup": "flutter/firebase-setup.mjs",
 	"flutter-generate-assets": "flutter/generate-assets.mjs",
 	"flutter-rename-app": "flutter/rename-app.mjs",
 	"flutter-run-all": "flutter/run-all.mjs",

@@ -34,6 +34,11 @@ const dropTarget = (name) => ({
 const README_ROW = /^\| Identity \| One IAM service .*\n/mu;
 const OVERVIEW_CHOICE = /^- Sign-in\. .*\n(?: {2}.*\n)*/mu;
 
+/** Only the stack hides a real project's Firebase files. A project decides for itself, and most commit them. */
+const FIREBASE_IGNORES = { file: `${APP}/.gitignore`, from: /\n# A real Firebase project's values\..*\n(?:\/.*\n)+/u, to: "" };
+
+const GOOGLE_KEYCHAIN_GROUP = /^.*com\.google\.GIDSignIn.*\n/mu;
+
 const FIREBASE_DEPLOY = `# Firebase sign-in. Credentials come from the runtime service account.
 SERVICE_ENV_VARS+=(
 	"IAM_SERVICE_FIREBASE_PROJECT_ID=\${IAM_SERVICE_FIREBASE_PROJECT_ID:?Set IAM_SERVICE_FIREBASE_PROJECT_ID to your Firebase project}"
@@ -74,6 +79,14 @@ const betterAuth = {
 		dropTarget("build-web"),
 		dropTarget("run-web"),
 		dropTarget("e2e-web"),
+		dropTarget("firebase-setup"),
+		FIREBASE_IGNORES,
+		// Google sign-in's keychain group.
+		...["DebugProfile", "Release"].map((name) => ({
+			file: `${APP}/macos/Runner/${name}.entitlements`,
+			from: GOOGLE_KEYCHAIN_GROUP,
+			to: "",
+		})),
 		{ file: `${APP}/brand.targets.json`, from: /,\n\s*"web": true/u, to: "" },
 		{ file: `${APP}/flutter_launcher_icons.yaml`, from: /\n {2}web:\n(?: {4}.*\n)+/u, to: "" },
 		{ file: `${APP}/README.md`, from: "## Firebase sign-in", to: dropSection("## Firebase sign-in") },
@@ -102,6 +115,10 @@ const betterAuth = {
 		`${APP}/web`,
 		`${APP}/ios/Runner/Runner.entitlements`,
 		"scripts/flutter/e2e-web.mjs",
+		"scripts/flutter/firebase-config.test.mjs",
+		"scripts/flutter/firebase-setup.mjs",
+		"scripts/flutter/lib/firebase.mjs",
+		"scripts/flutter/lib/firebase.test.mjs",
 	],
 };
 
@@ -109,6 +126,7 @@ const betterAuth = {
 const firebase = {
 	candidates: ["@better-auth/passkey", "qrcode.react"],
 	edits: [
+		FIREBASE_IGNORES,
 		{ file: `${IAM}/src/lib/sign-in/index.ts`, from: '"./better-auth"', to: '"./firebase"' },
 		{ file: `${APP}/lib/core/auth/sign_in/active.dart`, from: "export 'better_auth.dart';", to: "export 'firebase.dart';" },
 		...dropKeys(`${IAM}/package.json`, [

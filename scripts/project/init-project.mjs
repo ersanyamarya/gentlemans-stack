@@ -18,7 +18,7 @@
  * Used by: you, once.
  */
 import { execFileSync, spawnSync } from "node:child_process";
-import { existsSync, lstatSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, lstatSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { basename, dirname, join, resolve } from "node:path";
 import { createInterface } from "node:readline/promises";
 import { fileURLToPath } from "node:url";
@@ -93,6 +93,7 @@ const PRODUCTS = ["web", "app"];
 const KEBAB = /^[a-z][a-z0-9-]*$/u;
 const ORG_ID = /^[a-z][a-z0-9]*(?:\.[a-z][a-z0-9]*)+$/u;
 const REPO = /^[\w.-]+\/[\w.-]+$/u;
+const APPLE_TEAM = /^\s*DEVELOPMENT_TEAM = .*\n/gmu;
 const REGEX_CHARS = /[.*+?^${}()|[\]\\]/gu;
 const LEFTOVER = /gentleman'?s?[-_ ]?stack|sanyamarya|ersanyamarya/iu;
 const DOCS_REF = /apps\/docs|docs:(?:build|dev|deploy|check-links)|fumadocs/iu;
@@ -333,6 +334,7 @@ const detectRepo = () => {
 };
 const oldRepo = detectRepo();
 const rules = new Map();
+const oldOrgId = JSON.parse(readFileSync(join(root, "gentlemans-stack.config.json"), "utf8")).orgId;
 // Read now, while they still carry the publish tag. Their names stay as they are: the project installs them from npm.
 const published = publishedPackages(root).filter(({ dir }) => !plan.paths.includes(dir));
 const publishedNames = new Set(published.map((pkg) => pkg.name));
@@ -348,9 +350,9 @@ if (oldRepo) {
 	}
 }
 rules.set(`@${oldScope}`, `@${scope}`);
-if (renameMobile || !hasMobile || dropExample) {
-	rules.set(`com.${oldScope.replaceAll("-", "")}`, orgId);
-}
+// The example app's id is the stack owner's organisation ID and this word. No project may keep either.
+rules.set(oldOrgId, orgId);
+rules.set(oldScope.replaceAll("-", ""), slug.replaceAll("-", ""));
 rules.set(oldScope.replaceAll("-", "_"), slug.replaceAll("-", "_"));
 rules.set(oldScope, slug);
 // The installed @gentlemans-stack/scripts reads the config by this name, so it keeps it.
@@ -636,7 +638,7 @@ const step = (message) => console.log(`\n==> ${message}`);
 const warnings = [];
 if (skipInstall && hasMobile && !dropExample) {
 	warnings.push(
-		`apps/todo-mobile keeps its name and bundle id. Later: pnpm nx g @${oldScope}/nx-plugin:mobile-app-rename todo-mobile --newName=${mobileName} --orgId=${orgId}`
+		`apps/todo-mobile keeps its name. Later: pnpm nx g @${oldScope}/nx-plugin:mobile-app-rename todo-mobile --newName=${mobileName} --orgId=${orgId}`
 	);
 }
 
@@ -698,9 +700,13 @@ if (git === "init" || git === "reset") {
 } else if (!filesOnly && existsSync(join(root, ".git"))) {
 	warnings.push("Kept the existing .git. Pass --reset-git to delete it and start fresh.");
 }
-// Also when the example app keeps the stack's bundle ID: new apps get the user's.
+// `mobile-app` reads it for every new app.
 if (editText("gentlemans-stack.config.json", (text) => `${JSON.stringify({ ...JSON.parse(text), orgId }, null, 2)}\n`)) {
 	step(`New mobile apps use the organisation ID ${orgId}`);
+}
+// Signing with someone else's Apple team fails, so Xcode asks for the user's own.
+for (const platform of ["ios", "macos"]) {
+	editText(`apps/todo-mobile/${platform}/Runner.xcodeproj/project.pbxproj`, (text) => text.replace(APPLE_TEAM, ""));
 }
 step("Removing the stack's own docs site");
 const docsSite = removeDocsSite();
@@ -780,6 +786,16 @@ step("Rewriting names");
 const { changed, docsRefs, exampleRefs, leftovers } = scan();
 for (const { after, file } of changed) {
 	writeFileSync(join(root, file), after);
+}
+// The generator that renames the app also moves this folder; without it the package line alone would change.
+const kotlin = "apps/todo-mobile/android/app/src/main/kotlin";
+const oldKotlin = join(root, kotlin, ...oldOrgId.split("."));
+if (existsSync(oldKotlin) && oldOrgId !== orgId) {
+	const moved = join(root, "apps/todo-mobile/.kotlin-move");
+	renameSync(oldKotlin, moved);
+	rmSync(join(root, kotlin), { force: true, recursive: true });
+	mkdirSync(join(root, kotlin, ...orgId.split(".").slice(0, -1)), { recursive: true });
+	renameSync(moved, join(root, kotlin, ...orgId.split(".")));
 }
 const renamed = [];
 renamePaths("", renamed);
@@ -868,7 +884,7 @@ const FIREBASE_APP = dropExample
 	: `
   pnpm nx run ${app}:run-web -- --dart-define=AUTH_EMULATOR=true
 Before real users, connect your Firebase project:
-  cd apps/${app} && flutterfire configure --project=<your-project-id> --platforms=android,ios,web`;
+  pnpm nx run ${app}:firebase-setup -- --project <your-project-id> --support-email <address>`;
 const NEXT = {
 	"better-auth": `
   cp .env.example .env     # set IAM_SERVICE_AUTH_SECRET to a random string of at least 32 characters

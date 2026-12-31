@@ -56,6 +56,8 @@ copied, so an update never overwrites a skill file the project edited, and never
 chromedriver, runs the app's `e2e-web` target and stops them. MongoDB, Redis and the Auth emulator must be up, and the
 repository root needs a `.env`. |
 |  | [`filter-app-spec.mjs`](#scriptsflutterfilter-app-specmjs) | Write an OpenAPI document without the website-only parts. |
+|  | [`firebase-setup.mjs`](#scriptsflutterfirebase-setupmjs) | Connect a Flutter app to your Firebase project: register its platforms, add the Android debug SHA-1 and turn on email and
+Google sign-in. Safe to run again: it finds what is already registered. |
 |  | [`generate-assets.mjs`](#scriptsfluttergenerate-assetsmjs) | Regenerate a Flutter app's launcher icons and native splash screens from its artwork. |
 |  | [`rename-app.mjs`](#scriptsflutterrename-appmjs) | Set a Flutter app's display name on every platform folder it has. |
 |  | [`run-all.mjs`](#scriptsflutterrun-allmjs) | Build, install and launch a debug build of a Flutter app on every connected device. |
@@ -561,6 +563,22 @@ node scripts/flutter/filter-app-spec.mjs <input.json> <output.json>
 ```
 
 **Used by:** `sync-api-schema.mjs`.
+
+### `scripts/flutter/firebase-setup.mjs`
+
+Connect a Flutter app to your Firebase project: register its platforms, add the Android debug SHA-1 and turn on email and
+Google sign-in. Safe to run again: it finds what is already registered.
+
+With `--support-email` it deploys the sign-in providers from a temporary file outside the project, so the address is never
+written into it. When the app's `.gitignore` lists `android/app/google-services.json`, the real values go only into
+`lib/firebase_options.local.dart` and `lib/main.local.dart`, which it must list too, and no other file changes. It prints the steps
+that stay manual. Needs `firebase login`, the `flutterfire` CLI and, for Android, `keytool`.
+
+```bash
+node scripts/flutter/firebase-setup.mjs [app] --project <id> [--support-email <email>] [--dry-run]
+```
+
+**Used by:** the `firebase-setup` target of a Flutter app with Firebase sign-in.
 
 ### `scripts/flutter/generate-assets.mjs`
 

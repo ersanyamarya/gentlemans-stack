@@ -99,6 +99,13 @@
       },
       "dependsOn": ["pub-get", "design-tokens:generate"]
     },
+    "build-macos": {
+      "command": "flutter build macos",
+      "options": {
+        "cwd": "{projectRoot}"
+      },
+      "dependsOn": ["pub-get", "design-tokens:generate"]
+    },
     "build-web": {
       "command": "flutter build web --no-web-resources-cdn",
       "options": {
@@ -158,6 +165,12 @@
     },
     "store-assets": {
       "command": "pnpm nx run brand-assets:store -- --app={projectName} {args}",
+      "options": {
+        "cwd": "{workspaceRoot}"
+      }
+    },
+    "firebase-setup": {
+      "command": "node scripts/flutter/firebase-setup.mjs {projectName} {args}",
       "options": {
         "cwd": "{workspaceRoot}"
       }

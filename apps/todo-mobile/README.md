@@ -78,27 +78,35 @@ setup below is needed only for the Firebase one.
 
 ### Setup
 
-Pin the CLI, then log in and configure the app. Run this from `apps/todo-mobile`, with the project id of your Firebase
-project:
+You need a Firebase project, the `firebase` CLI and `flutterfire`. Log in once, look at what the command would do, then run it
+without `--dry-run`:
 
 ```bash
 dart pub global activate flutterfire_cli 1.5.0
 firebase login
-flutterfire configure --project=<your-project-id> --platforms=android,ios,web
+pnpm nx run todo-mobile:firebase-setup -- --project <your-project-id> --support-email <address> --dry-run
 ```
 
-`flutterfire configure` overwrites `lib/firebase_options.dart` (the stack commits a demo one, for the emulator) and writes
-the Android and iOS config files it needs, `android/app/google-services.json` and `ios/Runner/GoogleService-Info.plist`.
-Do not run it in CI: it needs a login, and outside CI it may ask to update itself first.
+It registers the Android, iOS, macOS and web apps, adds the SHA-1 of your Android debug key, and turns on email and Google sign-in.
+Google shows the support address on its consent screen; it is never written into the project. Without `--support-email` sign-in
+stays as it is. You can run it again at any time. Do not run it in CI: it needs your login.
 
-The command does not do these, so do them in the Firebase console and in the project:
+**Where the real values go** depends on `.gitignore` in this folder:
 
-- Enable Email/password, Google and Apple as sign-in providers.
-- iOS: add the Google URL scheme (`REVERSED_CLIENT_ID` from `GoogleService-Info.plist`) under URL types in `Info.plist`.
-- Android: add the debug and release SHA-1 keys to the app in the console, for Google sign-in.
-- Apple: configure Sign in with Apple in the Apple developer account and in the Firebase console. The "Sign in with Apple"
-  capability is already in `ios/Runner/Runner.entitlements`.
-- Android Google sign-in needs the web client id: pass `--dart-define=GOOGLE_SERVER_CLIENT_ID=<web client id>`.
+- It lists `android/app/google-services.json`, as in the stack, whose repository is public: the values go only into
+  `lib/firebase_options.local.dart` and `lib/main.local.dart`, both ignored. To run against your project, use
+  `pnpm nx run todo-mobile:run -- -t lib/main.local.dart`. The committed `lib/firebase_options.dart` keeps its demo values. Do not use
+  plain `flutterfire configure` there: it overwrites that file.
+- It does not, as in a project made from the stack: `flutterfire` replaces `lib/firebase_options.dart` and writes
+  `google-services.json` and `GoogleService-Info.plist`. Commit them, or add them to `.gitignore`.
+
+These steps stay manual, and the command prints them with your project's addresses:
+
+- Turn on the Apple provider in the Firebase console. The "Sign in with Apple" capability is already in
+  `ios/Runner/Runner.entitlements`; the macOS app does not have it yet.
+- Apple on Android and the web: a Services ID and a key (see "Set up Firebase for the web").
+- Google on iOS and macOS: add the reversed `iosClientId` as a URL scheme under URL types in `Info.plist`.
+- Google on Android: pass `--dart-define=GOOGLE_SERVER_CLIENT_ID=<web client id>`, and add the SHA-1 of your release key.
 
 An Apple private relay address matches an invite only when the invite was sent to that address.
 
@@ -116,7 +124,7 @@ pnpm nx run todo-mobile:run -- --dart-define=AUTH_EMULATOR=true
 
 `AUTH_EMULATOR=true` points Firebase Auth at the emulator on the IAM host (`localhost`, or `10.0.2.2` on the Android
 emulator) and is ignored in release builds. Without it, the demo project id in `lib/firebase_options.dart` stops the app
-at start-up with a message to run `flutterfire configure`.
+at start-up with a message to run `firebase-setup`.
 
 A 401 from a sign-in request means IAM refused the Firebase token. The app shows a message and signs nothing out, so the
 person can try again. A 401 from any other request ends the session in IAM and in Firebase.
@@ -236,4 +244,10 @@ pnpm nx run todo-mobile:run         # flutter run on a connected device or simul
 pnpm nx run todo-mobile:sync-api    # re-fetch both OpenAPI specs and regenerate lib/data/api (services running)
 pnpm nx run todo-mobile:build-apk   # build the Android APK
 pnpm nx run todo-mobile:build-ios   # build the iOS app
+pnpm nx run todo-mobile:build-macos # build the macOS app; needs a signing profile (below)
+pnpm nx run todo-mobile:firebase-setup -- --project <id>   # connect a Firebase project
 ```
+
+The macOS app must be signed with a development certificate, because Google sign-in and the token store use keychain sharing.
+Before the first build on a Mac, open `macos/Runner.xcworkspace` in Xcode and pick your team under Signing & Capabilities; Xcode
+then makes the profile. Sign-in itself is not yet proven on macOS.

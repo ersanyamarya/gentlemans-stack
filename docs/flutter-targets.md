@@ -24,6 +24,7 @@ target stays a one-line call.
 | `run-all`       | `scripts/flutter/run-all.mjs`                               | Debug build on every connected phone and this Mac              |
 | `build-release` | `scripts/flutter/build-release.mjs`                         | Release build on every connected device and this Mac           |
 | `bundle`        | `scripts/flutter/build-bundles.mjs`                         | Store artifacts: `.aab`, `.ipa`, Mac `.pkg`                    |
+| `firebase-setup` | `scripts/flutter/firebase-setup.mjs --project <id>`        | Only `todo-mobile` has it: connects the app to a Firebase project |
 | `rename-app`    | `scripts/flutter/rename-app.mjs --name "<Name>"`            | Display name on every platform folder the app has              |
 
 App fonts come from the design tokens (`ui-libs/design-tokens/fonts/`), which the token generator copies into each app. To move

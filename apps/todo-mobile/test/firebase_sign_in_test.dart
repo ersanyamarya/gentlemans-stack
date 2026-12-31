@@ -374,7 +374,7 @@ void main() {
           projectId: 'demo-gentlemans-stack',
           emulator: false,
         ),
-        contains('flutterfire configure'),
+        contains('firebase-setup'),
       );
     });
 

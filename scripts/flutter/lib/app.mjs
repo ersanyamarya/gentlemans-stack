@@ -21,6 +21,8 @@ const BUNDLE_ID = /PRODUCT_BUNDLE_IDENTIFIER = "?(?<id>[^";\n]+)"?;/gu;
 const TEST_BUNDLE_ID = /tests?$/iu;
 const DEVELOPMENT_TEAM = /DEVELOPMENT_TEAM = "?(?<team>[A-Z0-9]+)"?;/u;
 const MACOS_PRODUCT_NAME = /^PRODUCT_NAME\s*=\s*(?<name>.+?)\s*$/mu;
+const MACOS_BUNDLE_ID = /^PRODUCT_BUNDLE_IDENTIFIER\s*=\s*(?<id>\S+)/mu;
+const DISPLAY_NAME = /<key>CFBundleDisplayName<\/key>\s*<string>(?<name>[^<]+)<\/string>/u;
 const PUBSPEC_VERSION = /^version:\s*(?<version>[^\s+]+)/mu;
 const SWAGGER_PARSER = /^\s+swagger_parser:/mu;
 const BUILD_RUNNER = /^\s+build_runner:/mu;
@@ -104,8 +106,9 @@ export const resolveApp = (given) => {
 	const bundleId = bundleIds.find((id) => !TEST_BUNDLE_ID.test(id));
 	const ios = bundleId ? { bundleId, developmentTeam: firstMatch(pbxproj, DEVELOPMENT_TEAM), root } : null;
 
-	const macosName = firstMatch(readText(join(root, "macos/Runner/Configs/AppInfo.xcconfig")), MACOS_PRODUCT_NAME);
-	const macos = macosName ? { appName: macosName, root } : null;
+	const appInfo = readText(join(root, "macos/Runner/Configs/AppInfo.xcconfig"));
+	const macosName = firstMatch(appInfo, MACOS_PRODUCT_NAME);
+	const macos = macosName ? { appName: macosName, bundleId: firstMatch(appInfo, MACOS_BUNDLE_ID), root } : null;
 	const web = existsSync(join(root, "web/index.html")) ? { root } : null;
 
 	const envText = readText(join(root, ".env"));
@@ -115,6 +118,7 @@ export const resolveApp = (given) => {
 		buildName: firstMatch(pubspec, PUBSPEC_VERSION),
 		buildRunner: BUILD_RUNNER.test(pubspec),
 		crashlytics: dependsOnCrashlytics(pubspec),
+		displayName: firstMatch(readText(join(root, "ios/Runner/Info.plist")), DISPLAY_NAME),
 		env: envText === undefined ? undefined : parseEnv(envText),
 		firebase: existsSync(join(root, "android/app/google-services.json"))
 			? join(root, "android/app/google-services.json")

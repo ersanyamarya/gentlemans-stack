@@ -55,7 +55,7 @@ String? firebaseSetupProblem({
   required bool emulator,
 }) => projectId.startsWith('demo-') && !emulator
     ? 'Firebase is not set up for this app yet. '
-          'Run `flutterfire configure`, then start the app again.'
+          'Run its `firebase-setup` target, then start the app again.'
     : null;
 
 /// Whether a Firebase error [code] means the person closed the sheet. The
@@ -68,6 +68,11 @@ bool isCancelledSignIn(String code) => const {
   'user-cancelled',
   'web-context-canceled',
 }.contains(code);
+
+/// The Firebase project to use instead of `lib/firebase_options.dart`. An entry
+/// point sets it before the app starts, so a real project's values can stay in
+/// a file git ignores (`firebase-setup` writes both).
+FirebaseOptions? firebaseOptionsOverride;
 
 /// Set with `--dart-define=AUTH_EMULATOR=true`. Ignored in release builds.
 const _emulatorRequested = bool.fromEnvironment('AUTH_EMULATOR');
@@ -110,7 +115,8 @@ final class FirebaseAuthAccess implements FirebaseAccess {
 
   @override
   Future<void> start() async {
-    final options = DefaultFirebaseOptions.currentPlatform;
+    final options =
+        firebaseOptionsOverride ?? DefaultFirebaseOptions.currentPlatform;
     final problem = firebaseSetupProblem(
       projectId: options.projectId,
       emulator: emulator,
@@ -161,6 +167,8 @@ final class FirebaseAuthAccess implements FirebaseAccess {
     if (web) return await _signInWithPopup(GoogleAuthProvider());
     if (!_googleReady) {
       await GoogleSignIn.instance.initialize(
+        // Null on Android. iOS and macOS otherwise need it in Info.plist.
+        clientId: firebaseOptionsOverride?.iosClientId,
         serverClientId: _googleServerClientId.isEmpty
             ? null
             : _googleServerClientId,

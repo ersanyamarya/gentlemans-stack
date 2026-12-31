@@ -7,6 +7,7 @@ const { ORG_ID_PATTERN, PROJECT_NAME_PATTERN, toTitle, updateFallowIgnore } = re
 const textFilePattern =
 	/\.(?:dart|yaml|json|md|kt|kts|xml|plist|pbxproj|gradle|swift|xcconfig|properties|storyboard|xcscheme|entitlements)$/u;
 const applicationIdPattern = /applicationId = "(?<name>[^"]+)"/u;
+const namespacePattern = /namespace = "(?<name>[^"]+)"/u;
 const pubspecNamePattern = /^name: (?<id>\S+)/mu;
 
 const escapeRegExp = (value) => value.replace(/[.*+?^${}()|[\]\\]/gu, "\\$&");
@@ -18,10 +19,13 @@ const readApp = (tree, projectRoot) => {
 	const gradle = tree.read(joinPathFragments(projectRoot, "android/app/build.gradle.kts"), "utf8");
 	const packageName = pubspec?.match(pubspecNamePattern)?.[1];
 	const applicationId = gradle?.match(applicationIdPattern)?.[1];
-	if (!(packageName && applicationId?.endsWith(`.${packageName}`))) {
+	// The namespace always ends in the package name. The applicationId may be one the owner chose for the stores.
+	const namespace = gradle?.match(namespacePattern)?.[1] ?? applicationId;
+	if (!(packageName && applicationId && namespace.endsWith(`.${packageName}`))) {
 		throw new Error(`${projectRoot} is not a mobile app made by mobile-app (pubspec name or android applicationId not found).`);
 	}
-	return { orgId: applicationId.slice(0, -packageName.length - 1), packageName };
+	const orgId = namespace.slice(0, -packageName.length - 1);
+	return { chosenId: applicationId === namespace ? undefined : applicationId, orgId, packageName };
 };
 
 const moveDirectory = (tree, from, to) => {
@@ -34,6 +38,16 @@ const moveDirectory = (tree, from, to) => {
 /** Ordered rewrites: the organization first, then everything that depends on the package or app name. */
 const createRewrites = (before, after) => {
 	const rewrites = [];
+	if (before.chosenId && before.packageName !== after.packageName) {
+		// A new app gets the ids `mobile-app` gives: the package name on Android, camelCase on iOS and macOS.
+		rewrites.push(
+			[
+				new RegExp(`(applicationId = ")${escapeRegExp(before.chosenId)}(?=")`, "gu"),
+				(_, start) => `${start}${after.orgId}.${after.packageName}`,
+			],
+			[standalone(before.chosenId), `${after.orgId}.${names(after.packageName).propertyName}`]
+		);
+	}
 	if (before.orgId !== after.orgId) {
 		rewrites.push([standalone(before.orgId), after.orgId]);
 	}
@@ -146,14 +160,17 @@ async function mobileAppRenameGenerator(tree, options) {
 		assertDesignTokens(tree);
 	}
 	const current = readApp(tree, oldRoot);
-	const before = describeNames({ ...current, fileName: oldFileName, title: toTitle(oldFileName) });
+	const before = {
+		...describeNames({ ...current, fileName: oldFileName, title: toTitle(oldFileName) }),
+		chosenId: current.chosenId,
+	};
 	const after = describeNames({
 		fileName: newFileName,
 		orgId: options.orgId ?? before.orgId,
 		packageName: newFileName.replace(/-/gu, "_"),
 		title: options.appName ?? (newFileName === oldFileName ? before.title : toTitle(newFileName)),
 	});
-	if (JSON.stringify(before) === JSON.stringify(after)) {
+	if (JSON.stringify({ ...before, chosenId: undefined }) === JSON.stringify(after)) {
 		throw new Error("Nothing to rename: pass newName, orgId or appName.");
 	}
 

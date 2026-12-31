@@ -194,17 +194,20 @@ Left over from [apps/todo-mobile](../apps/todo-mobile/README.md), most important
 
 ## Social sign-in for the Flutter app, parked on 2026-12-31 (not started)
 
-Parked because setting up the providers takes real work. The design and task table are Phase 9 of
-[starter-plan.md](starter-plan.md).
+The app product ships with Firebase sign-in only. Better Auth with social login in the app comes later.
 
 - **Done:** iam-service signs in Google and Apple from an ID token and hands a browser sign-in back to an app, both off until set up.
-  Specs use a stand-in provider. The console steps are in the [iam-service README](../services/iam-service/README.md).
+  Released in 1.5.0. Specs use a stand-in provider. The console steps are in the [iam-service README](../services/iam-service/README.md).
 - **Never tried:** a real Google, Apple or GitHub account, or a phone.
-- **Next:** the proof on an iPhone and an Android phone, signing in with Apple twice. The throwaway proof app was built in a temporary
-  folder, so expect to build it again.
-- **Not started:** the app's buttons, Firebase sign-in on macOS, device and browser tests, and the setup docs for the app.
-- **macOS target, unfinished:** kept in a local git stash, "parked: todo-mobile macOS target", on the maintainer's machine only.
-  `flutter build macos` needs a signing team, which registers an App ID. It also changes the web icons to the desktop tile.
+- **First:** a proof in a throwaway app: Google and Apple by ID token on an iPhone (sign in with Apple twice), then GitHub through the
+  browser on an iPhone and an Android phone.
+- **Then, in the app:** Google, Apple, GitHub and Discord in `sign_in/better_auth.dart` (ID token where the platform has it, else the
+  browser handoff; email and password stay), tests on each platform, and the setup docs.
+- **Then, around it:** linked providers in settings; revoking Apple's token without Firebase; website pages for account deletion,
+  restore and the verification and reset mails; a sign-in choice for app products in `init-project`, the homepage and the skill.
+- **Needs from the user:** client ids per platform, an Apple Services ID and key, GitHub and Discord OAuth apps, an https address for
+  iam-service, a mail server and Redis.
+- **Full design:** Phase 9 of `docs/starter-plan.md` at commit `bc589e1`.
 
 ## Production-readiness gaps
 
