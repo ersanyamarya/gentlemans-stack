@@ -8,6 +8,9 @@ const PROJECT_ID = /^[a-z][a-z0-9-]{4,28}[a-z0-9]$/u;
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/u;
 const SHA1_LINE = /^\s*SHA1:\s*(?<hash>[0-9A-F:]{59})\s*$/mu;
 const COLONS = /:/gu;
+const IOS_CLIENT_ID = /iosClientId:\s*['"](?<id>[^'"]+)\.apps\.googleusercontent\.com['"]/u;
+/** `client_type` of a web client in google-services.json. */
+const WEB_CLIENT = 3;
 const VALUE_FLAGS = ["--project", "--support-email"];
 const SWITCHES = ["--dry-run"];
 
@@ -103,40 +106,94 @@ export const authConfig = ({ displayName, supportEmail }) => ({
 	},
 });
 
-/** The entry point that starts the app with the local options instead of the committed demo ones. */
-export const localEntry = (packageName) => {
+/** Where Xcode reads the Google URL scheme from, for each Apple platform the app has. */
+export const googleSchemeFiles = (app) =>
+	["ios", "macos"].filter((platform) => app[platform]).map((platform) => `${platform}/Flutter/Firebase.xcconfig`);
+
+/** The build setting `Info.plist` uses as its URL scheme, or nothing while Google sign-in is off in the project. */
+export const googleScheme = (dartOptions) => {
+	const id = dartOptions.match(IOS_CLIENT_ID)?.groups.id;
+	return id && `// Written by firebase-setup.\nGOOGLE_REVERSED_CLIENT_ID = com.googleusercontent.apps.${id}\n`;
+};
+
+/** The web client id in the text of `google-services.json`, which Android needs for Google sign-in. */
+export const webClientId = (googleServices) =>
+	JSON.parse(googleServices)
+		.client.flatMap((client) => client.oauth_client ?? [])
+		.find((client) => client.client_type === WEB_CLIENT)?.client_id;
+
+/** The entry point that starts the app with Firebase sign-in and the local options instead of the committed ones. */
+export const localEntry = ({ packageName, serverClientId }) => {
 	// Built from paths: the package build reads a line that starts with `import` as an import of this file.
-	const imports = ["core/auth/sign_in/firebase_access.dart';", "firebase_options.local.dart';", "main.dart' as app;"];
+	const imports = [
+		"core/auth/sign_in/firebase.dart';",
+		"core/auth/sign_in/firebase_access.dart';",
+		"firebase_options.local.dart';",
+		"main.dart' as app;",
+	];
 	return [
 		"// Written by firebase-setup and ignored by git: it starts the app on your own Firebase project.",
 		...imports.map((path) => `import 'package:${packageName}/${path}`),
 		"",
 		"Future<void> main() {",
 		"  firebaseOptionsOverride = DefaultFirebaseOptions.currentPlatform;",
-		"  return app.main();",
+		...(serverClientId ? [`  googleServerClientIdOverride =\n      '${serverClientId}';`] : []),
+		"  return app.start(createSignInMethod);",
 		"}",
 		"",
 	].join("\n");
 };
 
+/**
+ * Lets Google and Apple popups open from `localhost`, which a new Firebase project refuses. Returns `added`, `present`, or why it
+ * could not. The token goes only into the request header.
+ */
+export const authorizeLocalhost = async ({ project, request = fetch, token }) => {
+	const url = `https://identitytoolkit.googleapis.com/admin/v2/projects/${project}/config`;
+	const headers = {
+		Authorization: `Bearer ${token}`,
+		"Content-Type": "application/json",
+		// A person's own login needs a project to count the call against.
+		"x-goog-user-project": project,
+	};
+	const read = await request(url, { headers });
+	if (!read.ok) {
+		return `Google answered ${read.status}`;
+	}
+	const { authorizedDomains } = await read.json();
+	// The write replaces the whole list, so an answer without one must not lead to a write.
+	if (!Array.isArray(authorizedDomains)) {
+		return "Google sent no list of domains";
+	}
+	if (authorizedDomains.includes("localhost")) {
+		return "present";
+	}
+	const write = await request(`${url}?updateMask=authorizedDomains`, {
+		body: JSON.stringify({ authorizedDomains: [...authorizedDomains, "localhost"] }),
+		headers,
+		method: "PATCH",
+	});
+	return write.ok ? "added" : `Google answered ${write.status}`;
+};
+
 /** What no command can do, as lines to print. */
-export const manualSteps = ({ app, authDeployed, project }) => {
+export const manualSteps = ({ app, authDeployed, localhostAuthorized, project }) => {
 	const providers = `https://console.firebase.google.com/project/${project}/authentication/providers`;
 	return [
 		...(authDeployed
 			? []
 			: [`Email and Google sign-in: run this again with --support-email <address>, or turn them on at ${providers}`]),
-		`Apple: turn on the Apple provider at ${providers}`,
-		...(app.web || app.android
+		...(app.web && !localhostAuthorized
 			? [
-					`Apple on web and Android: in the Apple developer account make a Services ID with the return URL https://${project}.firebaseapp.com/__/auth/handler and a Sign in with Apple key, then enter both in the Apple provider`,
+					`Popups from localhost: add localhost under Authorized domains at https://console.firebase.google.com/project/${project}/authentication/settings`,
 				]
 			: []),
-		...(app.ios || app.macos
-			? ["Google on iOS and macOS: add the reversed iosClientId of the Firebase options as a URL scheme in Info.plist"]
+		`Apple: turn on the Apple provider at ${providers}`,
+		...(app.web
+			? [
+					`Apple on the web: in the Apple developer account make a Services ID with the return URL https://${project}.firebaseapp.com/__/auth/handler and a Sign in with Apple key, then enter both in the Apple provider`,
+				]
 			: []),
-		...(app.android
-			? ["Google on Android: pass --dart-define=GOOGLE_SERVER_CLIENT_ID=<web client id>, and add the SHA-1 of your release key"]
-			: []),
+		...(app.android ? ["Google on Android, release builds: add the SHA-1 of your release key to the Android app"] : []),
 	];
 };

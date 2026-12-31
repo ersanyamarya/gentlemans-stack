@@ -137,8 +137,9 @@ The tool is in [capture](capture.md). The phases still open are in [capture-tool
 
 A new project picks its sign-in method ([identity.md](identity.md)). What is left:
 
-- **Finish trying Firebase for real.** Email, Google and Apple sign-in work on an iPhone against a real project. Check an
-  Android phone, Apple's name on the first sign-in, and the web build against a real project, also in Safari and Firefox.
+- **Finish trying Firebase for real.** Google and Apple sign-in work on an iPhone and in Chrome against a real project. Check
+  email on devices, Google on an Android phone (the Android app has no Apple sign-in), Apple's name on the first sign-in, and
+  Safari and Firefox.
 - **Delete an account in the app**: the Firebase user, the IAM user, memberships and the Apple token. The App Store
   requires this for apps that create accounts, so a Firebase project needs it before release.
 - **Admin screens** for a Firebase project, in the Flutter app.

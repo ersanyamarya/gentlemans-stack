@@ -2,6 +2,12 @@
   "name": "@gentlemans-stack/iam-service",
   "version": "1.5.0",
   "private": true,
+  "imports": {
+    "#sign-in": {
+      "firebase-sign-in": "./src/lib/sign-in/firebase/index.ts",
+      "default": "./src/lib/sign-in/index.ts"
+    }
+  },
   "dependencies": {
     "@better-auth/passkey": "catalog:",
     "@gentlemans-stack/app-errors": "workspace:*",
@@ -64,6 +70,17 @@
       "build": {
         "configurations": {
           "development": {},
+          "firebase": {
+            "esbuildOptions": {
+              "conditions": [
+                "firebase-sign-in"
+              ],
+              "outExtension": {
+                ".js": ".js"
+              },
+              "sourcemap": true
+            }
+          },
           "production": {
             "esbuildOptions": {
               "outExtension": {
@@ -162,6 +179,9 @@
         "configurations": {
           "development": {
             "buildTarget": "iam-service:build:development"
+          },
+          "firebase": {
+            "buildTarget": "iam-service:build:firebase"
           },
           "production": {
             "buildTarget": "iam-service:build:production"

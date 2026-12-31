@@ -10,9 +10,11 @@ const APP = "apps/todo-mobile";
 const REAL_FILES = [
 	"android/app/google-services.json",
 	"firebase.json",
+	"ios/Flutter/Firebase.xcconfig",
 	"ios/Runner/GoogleService-Info.plist",
 	"lib/firebase_options.local.dart",
 	"lib/main.local.dart",
+	"macos/Flutter/Firebase.xcconfig",
 	"macos/Runner/GoogleService-Info.plist",
 ];
 const PROJECT_IDS = /projectId: '(?<id>[^']*)'/gu;
@@ -49,5 +51,6 @@ test("the dry run runs nothing, keeps the values local and hides the address beh
 	assert.ok(stdout.includes("<copy of the app> && flutterfire configure --yes --project=acme-1234"));
 	assert.ok(stdout.includes("firebase apps:android:sha:create"));
 	assert.ok(stdout.includes("firebase deploy --only auth --project acme-1234 --config <temporary firebase.json>"));
+	assert.ok(stdout.includes("[dry-run] add localhost to the authorized domains of acme-1234"));
 	assert.ok(!stdout.includes("a@b.co"));
 });

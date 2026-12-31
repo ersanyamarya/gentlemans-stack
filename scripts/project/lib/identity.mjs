@@ -39,6 +39,16 @@ const FIREBASE_IGNORES = { file: `${APP}/.gitignore`, from: /\n# A real Firebase
 
 const GOOGLE_KEYCHAIN_GROUP = /^.*com\.google\.GIDSignIn.*\n/mu;
 
+/** `serve iam-service --configuration=firebase` is for the stack, which holds both methods. */
+const FIREBASE_SERVE = [
+	{ file: `${IAM}/package.json`, from: /^ *"firebase-sign-in": .*\n/mu, to: "" },
+	{ file: `${IAM}/package.json`, from: /^ {10}"firebase": \{\n(?: {12}.*\n)+ {10}\},\n/gmu, to: "" },
+];
+const APPLE_CAPABILITY = /^\s*<key>com\.apple\.developer\.applesignin<\/key>\n\s*<array>\n.*\n\s*<\/array>\n/mu;
+const GOOGLE_URL_TYPE = /^\s*<key>CFBundleURLTypes<\/key>\n[\s\S]*?<\/dict>\n\s*<\/array>\n/mu;
+const GOOGLE_SCHEME = /\n\/\/ The URL scheme Google sign-in returns to\.[\s\S]*Firebase\.xcconfig"\n/u;
+const XCCONFIGS = ["ios/Flutter/Debug", "ios/Flutter/Release", "macos/Flutter/Flutter-Debug", "macos/Flutter/Flutter-Release"];
+
 const FIREBASE_DEPLOY = `# Firebase sign-in. Credentials come from the runtime service account.
 SERVICE_ENV_VARS+=(
 	"IAM_SERVICE_FIREBASE_PROJECT_ID=\${IAM_SERVICE_FIREBASE_PROJECT_ID:?Set IAM_SERVICE_FIREBASE_PROJECT_ID to your Firebase project}"
@@ -74,13 +84,27 @@ const betterAuth = {
 		{ file: "tsconfig.json", from: /\s*\{\s*"path":\s*"\.\/platforms\/gcp\/auth-firebase"\s*\},?/u, to: "" },
 		{ file: "package.json", from: /^ *"infra:firebase":.*\n/mu, to: "" },
 		dropBlock(".env.example", "# Firebase sign-in (optional)", "# FIREBASE_AUTH_EMULATOR_HOST="),
-		...dropKeys(`${APP}/pubspec.yaml`, ["firebase_auth", "firebase_core", "google_sign_in", "google_sign_in_platform_interface"]),
+		...dropKeys(`${APP}/pubspec.yaml`, [
+			"firebase_auth",
+			"firebase_auth_platform_interface",
+			"firebase_core",
+			"google_sign_in",
+			"google_sign_in_platform_interface",
+		]),
 		{ file: `${APP}/ios/Runner.xcodeproj/project.pbxproj`, from: /^\s*CODE_SIGN_ENTITLEMENTS = .*\n/gmu, to: "" },
 		dropTarget("build-web"),
 		dropTarget("run-web"),
 		dropTarget("e2e-web"),
 		dropTarget("firebase-setup"),
 		FIREBASE_IGNORES,
+		...FIREBASE_SERVE,
+		...["DebugProfile", "Release"].map((name) => ({
+			file: `${APP}/macos/Runner/${name}.entitlements`,
+			from: APPLE_CAPABILITY,
+			to: "",
+		})),
+		...["ios", "macos"].map((platform) => ({ file: `${APP}/${platform}/Runner/Info.plist`, from: GOOGLE_URL_TYPE, to: "" })),
+		...XCCONFIGS.map((name) => ({ file: `${APP}/${name}.xcconfig`, from: GOOGLE_SCHEME, to: "" })),
 		// Google sign-in's keychain group.
 		...["DebugProfile", "Release"].map((name) => ({
 			file: `${APP}/macos/Runner/${name}.entitlements`,
@@ -127,6 +151,7 @@ const firebase = {
 	candidates: ["@better-auth/passkey", "qrcode.react"],
 	edits: [
 		FIREBASE_IGNORES,
+		...FIREBASE_SERVE,
 		{ file: `${IAM}/src/lib/sign-in/index.ts`, from: '"./better-auth"', to: '"./firebase"' },
 		{ file: `${APP}/lib/core/auth/sign_in/active.dart`, from: "export 'better_auth.dart';", to: "export 'firebase.dart';" },
 		...dropKeys(`${IAM}/package.json`, [

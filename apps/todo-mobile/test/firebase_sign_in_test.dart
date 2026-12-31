@@ -1,5 +1,6 @@
 import 'package:dio/dio.dart';
 import 'package:firebase_auth/firebase_auth.dart' show FirebaseAuthException;
+import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:todo_mobile/core/auth/auth_interceptor.dart';
 import 'package:todo_mobile/core/auth/sign_in/firebase.dart';
@@ -97,7 +98,7 @@ void main() {
   late FakeFirebaseAccess access;
   late FakeHttpAdapter http;
   late MemoryTokenStore store;
-  late FirebaseSignIn method;
+  late FirebaseSignInWithApple method;
 
   setUp(() {
     access = FakeFirebaseAccess();
@@ -108,7 +109,7 @@ void main() {
     final iam = Dio(BaseOptions(baseUrl: 'http://iam.test/api'))
       ..httpClientAdapter = http
       ..interceptors.add(AuthInterceptor(store: store));
-    method = FirebaseSignIn(access: access, iam: iam);
+    method = FirebaseSignInWithApple(access: access, iam: iam);
   });
 
   group('email sign-up', () {
@@ -359,6 +360,33 @@ void main() {
       'sendVerificationEmail',
       'signOut',
     ]);
+  });
+
+  group('Apple sign-in per platform', () {
+    SignInMethod on(TargetPlatform platform, {bool web = false}) =>
+        firebaseSignInFor(
+          access: FakeFirebaseAccess(),
+          iam: Dio(),
+          platform: platform,
+          web: web,
+        );
+
+    test('the Android app does not offer it, but keeps Google', () {
+      expect(on(TargetPlatform.android), isNot(isA<SignInWithApple>()));
+      expect(on(TargetPlatform.android), isA<SignInWithGoogle>());
+    });
+
+    for (final platform in [TargetPlatform.iOS, TargetPlatform.macOS]) {
+      test('the ${platform.name} app offers it', () {
+        expect(on(platform), isA<SignInWithApple>());
+      });
+    }
+
+    for (final platform in [TargetPlatform.android, TargetPlatform.iOS]) {
+      test('a browser on ${platform.name} offers it', () {
+        expect(on(platform, web: true), isA<SignInWithApple>());
+      });
+    }
   });
 
   test('a closed Apple sheet counts as a cancel on every platform', () {

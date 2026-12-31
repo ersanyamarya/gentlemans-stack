@@ -3,13 +3,17 @@ import { test } from "node:test";
 import {
 	androidAppId,
 	authConfig,
+	authorizeLocalhost,
 	debugSha1,
 	flutterfireArgs,
+	googleScheme,
+	googleSchemeFiles,
 	hasSha,
 	isDemoOptions,
 	localEntry,
 	manualSteps,
 	parseFirebaseArgs,
+	webClientId,
 } from "./firebase.mjs";
 
 const NEEDS_PROJECT = /--project needs/u;
@@ -20,6 +24,7 @@ const NO_PLATFORM = /no platform/u;
 const NO_SHA1 = /no SHA1 line/u;
 const NO_ANDROID_APP = /no Android app com\.acme\.app/u;
 const APPLE_WEB = /Services ID/u;
+const LOCALHOST_STEP = /add localhost under Authorized domains/u;
 const SUPPORT_EMAIL = /--support-email/u;
 
 const SHA1 = "0123456789abcdef0123456789abcdef01234567";
@@ -93,9 +98,73 @@ test("the deploy turns on email and Google and nothing else", () => {
 });
 
 test("the local entry point sets the real options before the app starts", () => {
-	const entry = localEntry("acme_mobile");
+	const entry = localEntry({ packageName: "acme_mobile", serverClientId: "web-id" });
 	assert.ok(entry.includes("import 'package:acme_mobile/firebase_options.local.dart';"));
-	assert.ok(entry.indexOf("firebaseOptionsOverride = ") < entry.indexOf("return app.main()"));
+	assert.ok(entry.indexOf("firebaseOptionsOverride = ") < entry.indexOf("return app.start(createSignInMethod)"));
+	assert.ok(entry.includes("'web-id'"));
+	assert.ok(!localEntry({ packageName: "acme_mobile" }).includes("googleServerClientIdOverride"));
+});
+
+test("the Google URL scheme is the reversed iOS client id, for each Apple platform", () => {
+	const scheme = googleScheme("iosClientId:\n        '12-ab.apps.googleusercontent.com',");
+	assert.ok(scheme.endsWith("\nGOOGLE_REVERSED_CLIENT_ID = com.googleusercontent.apps.12-ab\n"));
+	assert.equal(googleScheme("androidClientId: '12-ab.apps.googleusercontent.com',"), undefined);
+	assert.deepEqual(googleSchemeFiles(APP), ["ios/Flutter/Firebase.xcconfig", "macos/Flutter/Firebase.xcconfig"]);
+	assert.deepEqual(googleSchemeFiles({ macos: {} }), ["macos/Flutter/Firebase.xcconfig"]);
+});
+
+test("the web client id comes from the web entry of google-services.json", () => {
+	const services = (clients) => JSON.stringify({ client: [{}, { oauth_client: clients }] });
+	const android = { client_id: "android", client_type: 1 };
+	assert.equal(webClientId(services([android, { client_id: "web", client_type: 3 }])), "web");
+	assert.equal(webClientId(services([android])), undefined);
+});
+
+/** Google's side of the settings call: the domains it holds, and the requests it got. */
+const settings = ({ domains, readStatus = 200, writeStatus = 200 }) => {
+	const calls = [];
+	const request = (url, options) => {
+		calls.push({ url, ...options });
+		const status = options.method === "PATCH" ? writeStatus : readStatus;
+		return Promise.resolve({ json: () => Promise.resolve({ authorizedDomains: domains }), ok: status === 200, status });
+	};
+	return { calls, run: () => authorizeLocalhost({ project: "acme-1234", request, token: "t" }) };
+};
+
+test("localhost joins the authorized domains and the others stay", async () => {
+	const google = settings({ domains: ["acme.example", "acme-1234.web.app"] });
+
+	assert.equal(await google.run(), "added");
+
+	const [read, write] = google.calls;
+	assert.equal(read.method, undefined);
+	assert.equal(read.headers["x-goog-user-project"], "acme-1234");
+	assert.equal(write.method, "PATCH");
+	assert.ok(write.url.endsWith("/projects/acme-1234/config?updateMask=authorizedDomains"));
+	assert.deepEqual(JSON.parse(write.body), { authorizedDomains: ["acme.example", "acme-1234.web.app", "localhost"] });
+});
+
+test("nothing is written when localhost is there, or when the list could not be read", async () => {
+	const cases = [
+		[{ domains: ["localhost"] }, "present"],
+		[{ domains: undefined }, "Google sent no list of domains"],
+		[{ domains: [], readStatus: 403 }, "Google answered 403"],
+	];
+	for (const [state, answer] of cases) {
+		const google = settings(state);
+		// biome-ignore lint/performance/noAwaitInLoops: each case checks its own calls
+		assert.equal(await google.run(), answer);
+		assert.equal(google.calls.length, 1);
+	}
+	assert.equal(await settings({ domains: [], writeStatus: 403 }).run(), "Google answered 403");
+});
+
+test("the localhost step is printed only for a web app that still needs it", () => {
+	const lines = (app, localhostAuthorized) =>
+		manualSteps({ app, authDeployed: true, localhostAuthorized, project: "acme-1234" }).join("\n");
+	assert.match(lines(APP, false), LOCALHOST_STEP);
+	assert.doesNotMatch(lines(APP, true), LOCALHOST_STEP);
+	assert.doesNotMatch(lines({ ios: APP.ios }, false), LOCALHOST_STEP);
 });
 
 test("the manual steps follow the platforms and say when sign-in was not deployed", () => {
@@ -105,4 +174,6 @@ test("the manual steps follow the platforms and say when sign-in was not deploye
 	const iosOnly = manualSteps({ app: { ios: APP.ios }, authDeployed: true, project: "acme-1234" }).join("\n");
 	assert.doesNotMatch(iosOnly, SUPPORT_EMAIL);
 	assert.doesNotMatch(iosOnly, APPLE_WEB);
+	const androidOnly = manualSteps({ app: { android: APP.android }, authDeployed: true, project: "acme-1234" }).join("\n");
+	assert.doesNotMatch(androidOnly, APPLE_WEB);
 });

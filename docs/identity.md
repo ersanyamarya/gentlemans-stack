@@ -64,7 +64,7 @@ retries, and it can be sent twice if the worker dies while sending.
 
 ### Firebase sign-in
 
-- People sign in to Firebase with email, Google or Apple. The app sends the Firebase ID token to iam-service, which turns
+- People sign in to Firebase with email, Google or Apple; the Android app leaves Apple out. The app sends the Firebase ID token to iam-service, which turns
   it into a Better Auth session. Only a verified email from one of those three providers gets one.
 - `apps/todo-mobile` is the app on iOS, Android and the web. In a browser it sends an `Origin`, so both services' trusted
   origins must list it, and it keeps the token in the browser's storage. There is no React web app or admin portal.
@@ -86,7 +86,7 @@ Flutter app, which `init-project` does not yet offer as a product. A project can
 | Subject | Better Auth | Firebase |
 | --- | --- | --- |
 | Web app | `todo-ui` (React) | the Flutter app |
-| Sign-in | email; iam-service also takes Google, Apple, GitHub and Discord | email, Google, Apple |
+| Sign-in | email; iam-service also takes Google, Apple, GitHub and Discord | email, Google, Apple (not in the Android app) |
 | Two-factor and passkeys | yes, on the web | no |
 | Mails | sent by iam-service over SMTP | sent by Firebase |
 | Audit feed | sign-ins, password, two-factor and passkey changes | sign-ins; password changes happen in Firebase and are not listed |

@@ -1,4 +1,6 @@
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:firebase_auth_platform_interface/firebase_auth_platform_interface.dart'
+    show FirebaseAuthPlatform;
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/foundation.dart';
 import 'package:google_sign_in/google_sign_in.dart';
@@ -74,6 +76,10 @@ bool isCancelledSignIn(String code) => const {
 /// a file git ignores (`firebase-setup` writes both).
 FirebaseOptions? firebaseOptionsOverride;
 
+/// The web client id that goes with [firebaseOptionsOverride]. Android needs
+/// it, because the app is built without `google-services.json` then.
+String? googleServerClientIdOverride;
+
 /// Set with `--dart-define=AUTH_EMULATOR=true`. Ignored in release builds.
 const _emulatorRequested = bool.fromEnvironment('AUTH_EMULATOR');
 
@@ -122,6 +128,10 @@ final class FirebaseAuthAccess implements FirebaseAccess {
       emulator: emulator,
     );
     if (problem != null) throw AuthFailure(problem);
+    // In a debug web build the plugin remembers the emulator in the browser's
+    // storage and connects to it again while Firebase starts. Off, it also
+    // ignores an address stored by an earlier emulator run.
+    FirebaseAuthPlatform.persistWebEmulatorOrigin = emulator;
     await Firebase.initializeApp(options: options);
     if (emulator) {
       await _auth.useAuthEmulator(emulatorHost, _authEmulatorPort);
@@ -170,7 +180,7 @@ final class FirebaseAuthAccess implements FirebaseAccess {
         // Null on Android. iOS and macOS otherwise need it in Info.plist.
         clientId: firebaseOptionsOverride?.iosClientId,
         serverClientId: _googleServerClientId.isEmpty
-            ? null
+            ? googleServerClientIdOverride
             : _googleServerClientId,
       );
       _googleReady = true;

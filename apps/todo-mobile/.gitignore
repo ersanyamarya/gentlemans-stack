@@ -50,7 +50,9 @@ app.*.map.json
 # A real Firebase project's values. The stack is public and commits only the demo lib/firebase_options.dart.
 /android/app/google-services.json
 /firebase.json
+/ios/Flutter/Firebase.xcconfig
 /ios/Runner/GoogleService-Info.plist
 /lib/firebase_options.local.dart
 /lib/main.local.dart
+/macos/Flutter/Firebase.xcconfig
 /macos/Runner/GoogleService-Info.plist

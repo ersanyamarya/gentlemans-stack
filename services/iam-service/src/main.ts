@@ -15,10 +15,10 @@ import { gracefulShutdown } from "@gentlemans-stack/server-setup/graceful-shutdo
 import { createInvitationDomainRepository, createWorkspaceDomainRepository } from "@gentlemans-stack/workspace-domain";
 import { serve } from "@hono/node-server";
 import { initLogger, log as topLogger } from "evlog";
+import { startSignIn } from "#sign-in";
 import { createIamAuth } from "./lib/auth";
 import { loadIamServiceConfig } from "./lib/config";
 import { createIamServiceApp } from "./lib/create-app";
-import { startSignIn } from "./lib/sign-in";
 
 const startIamService = async () => {
 	let config: ReturnType<typeof loadIamServiceConfig>;

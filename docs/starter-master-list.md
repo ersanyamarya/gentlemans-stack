@@ -69,7 +69,7 @@ them, so the starter app moves to these first.
 | Onboarding | both |
 | Demo mode for screenshots | both |
 | macOS target, and Firebase sign-in tested on it | not tried in the stack |
-| Sign-in on a real Android phone, and on the web in Safari and Firefox | open in the backlog |
+| Email and Google sign-in on a real Android phone (no Apple there), and on the web in Safari and Firefox | open in the backlog |
 | Release signing, separate development and production settings, a deploy target for the web build | open in the backlog |
 
 Only the foundation moves. Product code (MQTT, workouts, scores) does not.

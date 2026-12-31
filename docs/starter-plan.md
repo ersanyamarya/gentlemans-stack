@@ -381,7 +381,7 @@ Do the publish steps in one sitting, and revert the homepage change if the relea
 **Value:** We know which Firebase sign-in works on Android, iOS, macOS and web, before building on it.
 **Done when:** The starter app has a macOS target. A table in `apps/todo-mobile/README.md` has a row per provider (email, Google, Apple)
 and a column for a Mac, a real Android phone, an iPhone, and the web build in Chrome, Safari and Firefox. Each cell says works, fails
-with the reason, or not offered. If macOS or a provider fails, the user decides whether to drop it before Phase 10.
+with the reason, or not offered. Apple on Android is "not offered". If macOS or a provider fails, the user decides whether to drop it before Phase 10.
 
 This is the only Flutter work before the sync engine, because a failure here changes what the app product can promise.
 
@@ -390,8 +390,8 @@ server side, released in 1.5.0 and never tried with a real provider.
 
 **Re-check at the start:** Flutter and plugin versions, and what `firebase_auth`, `google_sign_in` and `sign_in_with_apple` support on
 macOS (Context7). Apple's rule on which other sign-ins an iOS app may offer.
-**Ask first:** The user needs: a Firebase project with email, Google and Apple enabled; an Apple developer team with a Services ID and
-a key; an Android phone and an iPhone; and a hosted domain for the browser test.
+**Ask first:** The user needs: a Firebase project with email, Google and Apple enabled; an Apple developer team, with a Services ID
+and a key for Apple on the web; an Android phone and an iPhone; and a hosted domain for the browser test.
 
 | Done | Task | Model |
 |---|---|---|
@@ -399,8 +399,9 @@ a key; an Android phone and an iPhone; and a hosted domain for the browser test.
 | [x] | Add Google and Apple to the same folder: a list of client ids each, Apple's client secret made from its key at run time (Apple accepts one for six months at most), and a spec per linking rule. A provider without settings stays off. | claude-agent/sonnet |
 | [x] | Add the macOS target to `apps/todo-mobile` with the network and keychain permissions sign-in needs, the brand icons and a `build-macos` target. Compare with what the generator writes for `--platforms=macos`. | claude-agent/sonnet |
 | [x] | Add a `firebase-setup` script: it registers the apps, adds the Android debug SHA-1, turns on email and Google sign-in, and prints what stays manual. Real Firebase files stay out of this public repository; projects made from the stack can commit theirs. The app id is `com.sanyamarya.gentlemansstack`, and no new project inherits it. | claude-agent/opus |
+| [x] | Get the starter app ready for a real Firebase project on iPhone, Mac and Android: the Google URL scheme, the Apple capability, and a local Firebase run of the app and iam-service while Better Auth stays the committed default. The Android app has no Apple button. Confirmed by the user on 2026-12-31: Google and Apple work on a real iPhone and on the web in Chrome. | claude-agent/opus |
 | [ ] | Make Firebase email, Google and Apple sign-in work on macOS, first with the Auth emulator, then with the real project. Hide a method where it cannot work. | claude-agent/sonnet |
-| [ ] | Prepare a short test script for the user: Android phone, Apple's name on first sign-in, Safari and Firefox. Record the results in the README table and fix what fails. Firebase popups open before anything is awaited, as an earlier learning says. | claude-agent/sonnet |
+| [ ] | Prepare a short test script for the user: Android phone (email and Google), Apple's name on first sign-in, Safari and Firefox. Record the results in the README table and fix what fails. Firebase popups open before anything is awaited, as an earlier learning says. | claude-agent/sonnet |
 
 ## Phase 10: The starter app gets its new base
 
@@ -706,3 +707,4 @@ first. The free pool is not allowed here.
 | 2026-12-31 | Decided by the user: the proof returns to the app through its own scheme, and an `https` app link replaces it before release. A provider sign-in asking no second factor is accepted and documented. |
 | 2026-12-31 | Phase 9 parked by the user: setting up the providers is too much for now. 1.5.0 is released first, with the server side in it. |
 | 2026-12-31 | Decided by the user: the app product ships with Firebase sign-in only. Better Auth with social login in the Flutter app comes later, from the roadmap. This replaces the choice of sign-in for app products above, and unparks Phase 9 for Firebase. |
+| 2026-12-31 | Decided by the user: the Android app has no Sign in with Apple. The web build keeps it in every browser, also on Android, so a Services ID and key are needed for the web only. |

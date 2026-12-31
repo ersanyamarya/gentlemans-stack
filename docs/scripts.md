@@ -571,8 +571,9 @@ Google sign-in. Safe to run again: it finds what is already registered.
 
 With `--support-email` it deploys the sign-in providers from a temporary file outside the project, so the address is never
 written into it. When the app's `.gitignore` lists `android/app/google-services.json`, the real values go only into
-`lib/firebase_options.local.dart` and `lib/main.local.dart`, which it must list too, and no other file changes. It prints the steps
-that stay manual. Needs `firebase login`, the `flutterfire` CLI and, for Android, `keytool`.
+`lib/firebase_options.local.dart`, `lib/main.local.dart` and each `Flutter/Firebase.xcconfig` (the Google URL scheme). It must
+list those too, and no other file changes. It lets
+`localhost` open sign-in popups when `gcloud` is logged in. It prints the steps that stay manual. Needs `firebase login`, the `flutterfire` CLI and, for Android, `keytool`.
 
 ```bash
 node scripts/flutter/firebase-setup.mjs [app] --project <id> [--support-email <email>] [--dry-run]

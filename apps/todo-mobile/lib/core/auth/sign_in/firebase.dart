@@ -1,5 +1,6 @@
 import 'package:dio/dio.dart';
 import 'package:firebase_auth/firebase_auth.dart' show FirebaseAuthException;
+import 'package:flutter/foundation.dart';
 import 'package:todo_mobile/core/auth/api_clients.dart';
 import 'package:todo_mobile/core/auth/auth_user.dart';
 import 'package:todo_mobile/core/auth/sign_in/firebase_access.dart';
@@ -13,11 +14,10 @@ import 'package:todo_mobile/core/config/api_config.dart';
 ///
 /// Only a confirmed address gets a session. An unconfirmed one waits on the
 /// verification page, and its token is never sent to IAM.
-final class FirebaseSignIn
+base class FirebaseSignIn
     implements
         SignInMethod,
         SignInWithGoogle,
-        SignInWithApple,
         ResetsPassword,
         SendsVerification {
   FirebaseSignIn({required this._access, required this._iam});
@@ -92,13 +92,6 @@ final class FirebaseSignIn
   @override
   Future<SignInResult?> signInWithGoogle() async {
     final signedIn = await _firebase(_access.signInWithGoogle);
-    if (!signedIn) return null;
-    return await _afterFirebaseSignIn(googlePath);
-  }
-
-  @override
-  Future<SignInResult?> signInWithApple() async {
-    final signedIn = await _firebase(_access.signInWithApple);
     if (!signedIn) return null;
     return await _afterFirebaseSignIn(googlePath);
   }
@@ -184,12 +177,38 @@ final class FirebaseSignIn
       };
 }
 
+/// Firebase sign-in with an Apple button.
+final class FirebaseSignInWithApple extends FirebaseSignIn
+    implements SignInWithApple {
+  FirebaseSignInWithApple({required super.access, required super.iam});
+
+  @override
+  Future<SignInResult?> signInWithApple() async {
+    final signedIn = await FirebaseSignIn._firebase(_access.signInWithApple);
+    if (!signedIn) return null;
+    return await _afterFirebaseSignIn(FirebaseSignIn.googlePath);
+  }
+}
+
+/// Firebase sign-in for a platform. The Android app has no Apple sign-in; a web
+/// build has it in every browser, also on an Android phone.
+FirebaseSignIn firebaseSignInFor({
+  required FirebaseAccess access,
+  required Dio iam,
+  required TargetPlatform platform,
+  required bool web,
+}) => platform == TargetPlatform.android && !web
+    ? FirebaseSignIn(access: access, iam: iam)
+    : FirebaseSignInWithApple(access: access, iam: iam);
+
 /// The sign-in method this build uses when Firebase is active. The app
 /// imports it through `sign_in/active.dart`.
 SignInMethod createSignInMethod({
   required ApiClients clients,
   required ApiConfig config,
-}) => FirebaseSignIn(
+}) => firebaseSignInFor(
   access: FirebaseAuthAccess(emulatorHost: Uri.parse(config.iamBaseUrl).host),
   iam: clients.iamDio,
+  platform: defaultTargetPlatform,
+  web: kIsWeb,
 );

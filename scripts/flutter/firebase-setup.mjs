@@ -4,8 +4,9 @@
  *
  * With `--support-email` it deploys the sign-in providers from a temporary file outside the project, so the address is never
  * written into it. When the app's `.gitignore` lists `android/app/google-services.json`, the real values go only into
- * `lib/firebase_options.local.dart` and `lib/main.local.dart`, which it must list too, and no other file changes. It prints the steps
- * that stay manual. Needs `firebase login`, the `flutterfire` CLI and, for Android, `keytool`.
+ * `lib/firebase_options.local.dart`, `lib/main.local.dart` and each `Flutter/Firebase.xcconfig` (the Google URL scheme). It must
+ * list those too, and no other file changes. It lets
+ * `localhost` open sign-in popups when `gcloud` is logged in. It prints the steps that stay manual. Needs `firebase login`, the `flutterfire` CLI and, for Android, `keytool`.
  *
  * Used by: the `firebase-setup` target of a Flutter app with Firebase sign-in.
  */
@@ -19,14 +20,18 @@ import { DRY_RUN, run, step } from "./lib/devices.mjs";
 import {
 	androidAppId,
 	authConfig,
+	authorizeLocalhost,
 	debugSha1,
 	flutterfireArgs,
+	googleScheme,
+	googleSchemeFiles,
 	hasSha,
 	isDemoOptions,
 	LOCAL_FILES,
 	localEntry,
 	manualSteps,
 	parseFirebaseArgs,
+	webClientId,
 } from "./lib/firebase.mjs";
 
 const HELP = {
@@ -95,7 +100,7 @@ const configure = flutterfireArgs({ app, project });
 
 /** `flutterfire` edits the native projects too, so it runs on a copy and only the Dart options come back. */
 const configureLocally = () => {
-	for (const file of Object.values(LOCAL_FILES)) {
+	for (const file of [...Object.values(LOCAL_FILES), ...googleSchemeFiles(app)]) {
 		if (!ignored(file)) {
 			throw new Error(`.gitignore lists google-services.json but not ${file}. Add it, or git would pick up the real values.`);
 		}
@@ -105,7 +110,7 @@ const configureLocally = () => {
 		run("flutterfire", configure, "<copy of the app>");
 		return;
 	}
-	withTemporaryFolder((folder) => {
+	const serverClientId = withTemporaryFolder((folder) => {
 		const files = execFileSync("git", ["ls-files", "-z", "--cached", "--others", "--exclude-standard"], {
 			cwd: app.root,
 			encoding: "utf8",
@@ -118,9 +123,20 @@ const configureLocally = () => {
 		}
 		flutterfire(folder, configure);
 		copyFileSync(join(folder, "lib/firebase_options.dart"), join(app.root, LOCAL_FILES.options));
+		return app.android && webClientId(readFileSync(join(folder, "android/app/google-services.json"), "utf8"));
 	});
-	writeFileSync(join(app.root, LOCAL_FILES.entry), localEntry(packageName));
+	writeFileSync(join(app.root, LOCAL_FILES.entry), localEntry({ packageName, serverClientId }));
 	run("dart", ["format", ...Object.values(LOCAL_FILES)], app.root);
+};
+
+/** Google sign-in on iOS and macOS returns to the app through a URL scheme that holds the project's client id. */
+const writeGoogleScheme = (optionsFile) => {
+	const scheme = DRY_RUN ? undefined : googleScheme(readFileSync(join(app.root, optionsFile), "utf8"));
+	if (scheme) {
+		for (const file of googleSchemeFiles(app)) {
+			writeFileSync(join(app.root, file), scheme);
+		}
+	}
 };
 
 const addDebugSha = () => {
@@ -166,6 +182,29 @@ const deployAuth = () => {
 	});
 };
 
+/**
+ * Whether `localhost` may open sign-in popups. The Firebase CLI has no command for it, so this asks Google with the `gcloud` login.
+ * Without one it changes nothing, and the console step is printed.
+ */
+const allowLocalhost = async () => {
+	step("Allowing sign-in popups from localhost (with your gcloud login)...");
+	if (DRY_RUN) {
+		console.log(`[dry-run] add localhost to the authorized domains of ${project}`);
+		return false;
+	}
+	const login = spawnSync("gcloud", ["auth", "print-access-token"], { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] });
+	const token = login.status === 0 ? login.stdout.trim() : "";
+	const answer = token
+		? await authorizeLocalhost({ project, token }).catch(() => "Google could not be reached")
+		: "there is no gcloud login";
+	if (answer === "added" || answer === "present") {
+		step(answer === "added" ? "Added localhost." : "Firebase already allows it.");
+		return true;
+	}
+	step(`Not changed: ${answer}. The console step is below.`);
+	return false;
+};
+
 const local = ignored("android/app/google-services.json");
 const register = () => {
 	if (local) {
@@ -174,6 +213,7 @@ const register = () => {
 		step(`Registering ${app.name} in ${project}...`);
 		flutterfire(app.root, configure);
 	}
+	writeGoogleScheme(local ? LOCAL_FILES.options : "lib/firebase_options.dart");
 };
 register();
 if (app.android) {
@@ -184,9 +224,10 @@ if (supportEmail) {
 	// Firebase makes Google's client ids only when Google sign-in is turned on, so the options are read again.
 	register();
 }
+const localhostAuthorized = app.web ? await allowLocalhost() : false;
 
 console.log("\nStill to do by hand:");
-for (const line of manualSteps({ app, authDeployed: Boolean(supportEmail), project })) {
+for (const line of manualSteps({ app, authDeployed: Boolean(supportEmail), localhostAuthorized, project })) {
 	console.log(`  - ${line}`);
 }
 if (local) {

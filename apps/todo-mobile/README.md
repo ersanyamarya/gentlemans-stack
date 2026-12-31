@@ -68,7 +68,7 @@ real phone cannot reach it.
 
 ## Firebase sign-in
 
-The other sign-in method is Firebase: email and password, Google and Apple. Firebase checks the person and IAM keeps the
+The other sign-in method is Firebase: email and password, Google and Apple (not in the Android app). Firebase checks the person and IAM keeps the
 user, the session and the roles (see [identity](../../docs/identity.md)). Only a confirmed address gets a session. An
 unconfirmed person waits on "Verify your email", and that screen has resend and "I have verified".
 
@@ -89,29 +89,43 @@ pnpm nx run todo-mobile:firebase-setup -- --project <your-project-id> --support-
 
 It registers the Android, iOS, macOS and web apps, adds the SHA-1 of your Android debug key, and turns on email and Google sign-in.
 Google shows the support address on its consent screen; it is never written into the project. Without `--support-email` sign-in
-stays as it is. You can run it again at any time. Do not run it in CI: it needs your login.
+stays as it is. If `gcloud` is logged in, it also allows sign-in popups from `localhost`; if not, it prints the console step. You can run it again at any time. Do not run it in CI: it needs your login.
 
 **Where the real values go** depends on `.gitignore` in this folder:
 
-- It lists `android/app/google-services.json`, as in the stack, whose repository is public: the values go only into
-  `lib/firebase_options.local.dart` and `lib/main.local.dart`, both ignored. To run against your project, use
-  `pnpm nx run todo-mobile:run -- -t lib/main.local.dart`. The committed `lib/firebase_options.dart` keeps its demo values. Do not use
-  plain `flutterfire configure` there: it overwrites that file.
+- It lists `android/app/google-services.json`, as in the stack, whose repository is public: the values go only into ignored files,
+  `lib/firebase_options.local.dart`, `lib/main.local.dart` and `Flutter/Firebase.xcconfig` for iOS and macOS. The committed
+  `lib/firebase_options.dart` keeps its demo values. Plain `flutterfire configure` overwrites that file, so use the target.
 - It does not, as in a project made from the stack: `flutterfire` replaces `lib/firebase_options.dart` and writes
-  `google-services.json` and `GoogleService-Info.plist`. Commit them, or add them to `.gitignore`.
+  `google-services.json` and `GoogleService-Info.plist`, and the target writes `Flutter/Firebase.xcconfig`. Commit them, or add them to `.gitignore`.
 
 These steps stay manual, and the command prints them with your project's addresses:
 
-- Turn on the Apple provider in the Firebase console. The "Sign in with Apple" capability is already in
-  `ios/Runner/Runner.entitlements`; the macOS app does not have it yet.
-- Apple on Android and the web: a Services ID and a key (see "Set up Firebase for the web").
-- Google on iOS and macOS: add the reversed `iosClientId` as a URL scheme under URL types in `Info.plist`.
-- Google on Android: pass `--dart-define=GOOGLE_SERVER_CLIENT_ID=<web client id>`, and add the SHA-1 of your release key.
+- Turn on the Apple provider in the Firebase console. The iOS and macOS apps already have the "Sign in
+  with Apple" capability.
+- Apple on the web: a Services ID and a key (see "Set up Firebase for the web").
+- Google on Android, release builds: add the SHA-1 of your release key.
 
 An Apple private relay address matches an invite only when the invite was sent to that address.
 
 Firebase sends the verification and reset mails for the project. A reset ends the person's sessions from before it only at
 their next sign-in, as the [iam-service README](../../services/iam-service/README.md) explains.
+
+### Running on your own Firebase project
+
+The stack's committed sign-in method is Better Auth. `lib/main.local.dart` starts the app with Firebase instead, and iam-service has
+a build for it. The service checks tokens with your Google login, so run `gcloud auth application-default login` once:
+
+```bash
+IAM_SERVICE_FIREBASE_PROJECT_ID=<your-project-id> pnpm nx serve iam-service --configuration=firebase
+pnpm nx serve todo-service
+flutter run -t lib/main.local.dart     # in apps/todo-mobile; add the URLs for your device, as above
+```
+
+A project made with Firebase sign-in needs neither the configuration nor the entry point: its defaults are Firebase.
+
+An Android phone on a cable reaches your computer as `localhost` after `adb reverse tcp:33001 tcp:33001` and
+`adb reverse tcp:33002 tcp:33002`.
 
 ### Running on the emulator
 
@@ -129,10 +143,21 @@ at start-up with a message to run `firebase-setup`.
 A 401 from a sign-in request means IAM refused the Firebase token. The app shows a message and signs nothing out, so the
 person can try again. A 401 from any other request ends the session in IAM and in Firebase.
 
+### What works where
+
+| Provider | Mac | Android phone | iPhone | Chrome | Safari | Firefox |
+|---|---|---|---|---|---|---|
+| Email | not tried | not tried | not confirmed | not tried | not tried | not tried |
+| Google | works | not tried | works | works | not tried | not tried |
+| Apple | works | not offered | works | works | not tried | not tried |
+
+Google and Apple were confirmed on 2026-12-31 with a real project, on a Mac, a real iPhone and in Chrome. Email is confirmed only by
+automated HTTP requests, from sign-in to the todo list, not on a device. The Android app has no Apple button, so a person who
+signed up with Apple uses the web app on an Android phone. A browser on Android does have the button.
+
 ### Still needs a check with a real Firebase project
 
-- Google and Apple sign-in on an Android device. Both work on an iPhone. They need the console setup above and cannot be
-  checked on the emulator.
+- Google sign-in on an Android device. It needs the console setup above and cannot be checked on the emulator.
 - Google and Apple popups in a browser, on the hosted domain: authorized domains, Apple's Service ID and return URL, and
   the Content-Security-Policy. Check Safari and Firefox too: they block popups more strictly than Chrome, which is the only
   browser checked.
@@ -173,7 +198,7 @@ address there before the second reload, and the test hands it to the app.
 ### Set up Firebase for the web
 
 - Authentication > Settings > Authorized domains: add the domain that serves the app. Add `localhost` to sign in from a
-  local run against the real project: projects created after April 28, 2025 no longer list it.
+  local run against the real project: projects created after April 28, 2025 no longer list it. `firebase-setup` adds `localhost` for you.
 - Apple: create a Service ID with the return URL `https://<project-id>.firebaseapp.com/__/auth/handler`, and a Sign in
   with Apple private key. Enter the Service ID, team ID, key ID and key in the Firebase console.
 - Apple: register `noreply@<project-id>.firebaseapp.com` with Apple's private email relay, or verification and reset mails

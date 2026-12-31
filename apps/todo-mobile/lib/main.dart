@@ -13,7 +13,18 @@ import 'package:todo_mobile/core/logging/app_logger.dart';
 import 'package:todo_mobile/core/router/app_router.dart';
 import 'package:todo_mobile/features/auth/setup_required_app.dart';
 
-Future<void> main() async {
+Future<void> main() => start(createSignInMethod);
+
+/// Starts the app with the sign-in method [createMethod] makes. `main` passes
+/// the committed one (`sign_in/active.dart`); an entry point git ignores can
+/// pass another.
+Future<void> start(
+  SignInMethod Function({
+    required ApiClients clients,
+    required ApiConfig config,
+  })
+  createMethod,
+) async {
   // First, so every bootstrap step below can log.
   initLogging();
 
@@ -43,7 +54,7 @@ Future<void> main() async {
   );
   auth = AuthController(
     iam: clients.iam,
-    method: createSignInMethod(clients: clients, config: config),
+    method: createMethod(clients: clients, config: config),
     store: store,
   );
 
