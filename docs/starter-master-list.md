@@ -9,7 +9,7 @@ a list, not a task plan: each part gets its own plan before work starts.
 | --- | --- | --- |
 | Main app | One web app: landing page and dashboard on the same address | One Flutter app: Android, iOS, macOS and web |
 | Website | Part of the same app | A separate web app, marketing only |
-| Sign-in | Better Auth | Firebase, exchanged for a Better Auth session in `iam-service` |
+| Sign-in | Better Auth | Chosen at creation: Firebase, exchanged for a Better Auth session in `iam-service`, or Better Auth with Google, Apple, GitHub and Discord |
 | Admin | In the dashboard | None until the backoffice web app exists |
 | Launch | First, as a beta | Second; the homepage says "coming" until then |
 
@@ -23,6 +23,8 @@ Decided on 2026-12-29:
 - The design system and the email templates are copied into each project, not installed. The plan is in
   [starter-plan.md](starter-plan.md).
 
+Decided on 2026-12-31: the app product offers both sign-in methods. A project has one and cannot switch.
+
 ## 1. Packages
 
 - [ ] Let a project name workspaces (team, space), or leave sign-in and workspaces out.
@@ -31,10 +33,11 @@ Decided on 2026-12-29:
 
 ## 2. The init tool
 
-- [ ] `init-project` asks web or app product, and sets the sign-in from the answer.
+- [ ] `init-project` asks web or app product. Web sets Better Auth; app asks which sign-in.
 - [ ] Shared packages are installed from npm, not left in the new project as source.
 - [ ] Web product: remove the Flutter app and its scripts, targets and CI jobs. `--skip-mobile` only skips renaming it today.
-- [ ] App product: keep a marketing-only web app. Choosing Firebase removes the web app today.
+- [ ] App product: keep a marketing-only web app. Choosing Firebase removes the web app today, and choosing Better Auth removes
+  parts the Flutter app needs.
 - [ ] Keep the todo example optional in both.
 - [ ] CI creates each kind of project from scratch, then installs, type-checks, tests and builds it.
 - [ ] A command brings later changes to copied config and workflows. The design system, email templates and `iam-service` are
@@ -65,9 +68,10 @@ them, so the starter app moves to these first.
 | English and German | both |
 | Phone and desktop layouts | mqtizer `lib/core/layouts` |
 | Onboarding | both |
-| Crash reports | mqtizer |
 | Demo mode for screenshots | both |
-| macOS target, and Firebase sign-in tested on it | not tried in the stack |
+| macOS target, and both sign-in methods tested on it | not tried in the stack |
+| Better Auth sign-in in the app: Google, Apple, GitHub and Discord, also in the web build | not tried in the stack |
+| Linking providers, and revoking Apple's token without Firebase | not tried in the stack |
 | Sign-in on a real Android phone, and on the web in Safari and Firefox | open in the backlog |
 | Release signing, separate development and production settings, a deploy target for the web build | open in the backlog |
 

@@ -29,6 +29,7 @@ the end maps every item to a phase.
   - *Phase 5, the write protocol:* phones in the field keep speaking it, and the server, generators, web app and sync engine all
     build on it.
   - *Phase 6, the migration runner:* it changes production data, and a half-finished or repeated run is hard to undo.
+  - *Phase 9, the browser sign-in handoff:* it passes a session through a link that another app or the browser history can see.
   - *Phase 11, the sync engine specification:* an error loses people's offline changes without a message, and every generated app
     copies it.
   - *Phase 14, account deletion and purge:* it erases people's data for good and touches sign-in.
@@ -54,7 +55,8 @@ the end maps every item to a phase.
   Test each result; on failure restore the copies and retry with the error output. After 4 attempts or about 5 minutes in total,
   run the row on `claude-agent/haiku`.
 - **"Ask first"** lines hold questions for the user. Ask them when the phase starts. Each has a proposed answer.
-- **Later phases:** Phases 9 to 20 are written from what the code looks like on 2026-12-29. Each has a "Re-check at the start" line.
+- **Later phases:** Phases 9 to 20 are written from what the code looks like on 2026-12-29, sign-in on
+  2026-12-31. Each has a "Re-check at the start" line.
 - Phase 19 can run any time after Phase 8, beside the others.
 - Ask before going beyond a phase's tasks. Log decisions and surprises in "Decisions log".
 
@@ -376,21 +378,68 @@ Do the publish steps in one sitting, and revert the homepage change if the relea
 
 ## Phase 9: Prove sign-in on every platform we promise
 
-**Value:** We know which of Android, iOS, macOS and web work with Firebase sign-in before building on them.
-**Done when:** The starter app has a macOS target. A table in `apps/todo-mobile/README.md` shows email, Google and Apple sign-in on a
-Mac, a real Android phone, an iPhone, and the web build in Chrome, Safari and Firefox, each as works, fails with the reason, or not
-offered. If macOS fails, the user decides whether to drop it before Phase 10.
+**Value:** We know which sign-in works on Android, iOS, macOS and web, with Firebase and with Better Auth, before building on them.
+**Done when:** The starter app has a macOS target. A table in `apps/todo-mobile/README.md` has a row per method and provider (Firebase:
+email, Google, Apple; Better Auth: email, Google, Apple, GitHub, Discord) and a column for a Mac, a real Android phone, an iPhone, and
+the web build in Chrome, Safari and Firefox. Each cell says works, fails with the reason, or not offered. Specs show that a handoff code
+works once, expires, and is useless without the app's secret. If macOS or a provider fails, the user decides whether to drop it before
+Phase 10.
 
-This is the only Flutter work before the sync engine, because a failure here changes what the app product can promise.
+This is the only Flutter work before the sync engine, because a failure here changes what the app product can promise. The Better Auth
+proof comes first: Firebase sign-in already works on an iPhone, while this has never run.
 
-**Re-check at the start:** Flutter and plugin versions, and what `firebase_auth` and `google_sign_in` support on macOS (Context7).
-**Ask first:** The user needs a Firebase project, an Android phone and an Apple developer team for signing.
+### How Better Auth signs in from the app
+
+| | Android | iOS and macOS | Web build |
+|---|---|---|---|
+| Google | ID token (`google_sign_in`) | ID token (`google_sign_in`) | browser handoff |
+| Apple | browser handoff | ID token (`sign_in_with_apple`) | browser handoff |
+| GitHub, Discord | browser handoff | browser handoff | browser handoff |
+
+- **ID token:** the app posts it to `sign-in/social` with a nonce where the plugin allows one, and keeps the returned session token in
+  `TokenStore`, like today's email sign-in. iam-service accepts only the client ids it lists: Google's per platform, and Apple's bundle
+  id and Services ID.
+- **Browser handoff:** Better Auth checks a cookie when the provider returns, so the flow must start in the browser, not in the app's
+  HTTP client.
+  1. The app makes a random secret and opens an iam-service address with the secret's hash, the provider and its return address.
+  2. Better Auth runs its normal flow in that browser and ends on a page of iam-service.
+  3. That page sends the browser back with a code that works once and lives a minute or two. The session token is never in an address.
+  4. The app sends the code and the secret, and gets the session token.
+- **Return addresses** come from an exact list in iam-service: the app's own scheme, and the web build's origin.
+- **Web build:** the same handoff as a full-page redirect, with the secret in `sessionStorage`. Not Better Auth's `oauth-popup` plugin:
+  it is marked experimental, and our services' `Cross-Origin-Opener-Policy: same-origin` header would block it. Not Google's own web
+  button: it cannot be styled and covers one provider.
+- **Account linking:** a sign-in joins an existing account only when the address is the same and verified on both sides (Better Auth's
+  default). No provider is trusted without that. Apple's private relay address therefore makes a separate account. A signed-in person
+  can link another provider in settings, also with a different address (Phase 14). Two existing accounts are never merged.
+
+**Not proven until this phase runs:**
+
+- `google_sign_in` on macOS, which needs the keychain sharing entitlement and so a signed build.
+- Apple's second sign-in. Better Auth's docs say Apple sends the address only the first time, and its ID token route refuses a token
+  without one. If that happens, look the person up by Apple's id.
+- The return to the app on real Android phones, and the redirect in Safari and Firefox.
+
+**Re-check at the start:** Flutter and plugin versions, what `firebase_auth`, `google_sign_in`, `sign_in_with_apple` and
+`flutter_web_auth_2` support on macOS, and Better Auth's `sign-in/social` (Context7). Apple's rule on which other sign-ins an iOS app may
+offer.
+**Ask first:**
+
+- The user needs: a Firebase project; a Google Cloud project with a client id per platform; an Apple developer team with a Services ID
+  and a key; a GitHub and a Discord OAuth app; an Android phone; and an https address for iam-service, because Apple refuses `localhost`.
+- Decided on 2026-12-31: a Better Auth app keeps email and password beside the social buttons, because store reviewers need an account
+  they can use. It needs a mail server and Redis, and two pages on the website for the links in the mails (Phase 16).
 
 | Done | Task | Model |
 |---|---|---|
+| [ ] | Prove Better Auth in a throwaway copy of the app and iam-service: Google and Apple by ID token on an iPhone, then GitHub through the browser on an iPhone and an Android phone. Sign in with Apple twice. Stop and tell the user if one fails. Log the results. | claude-agent/sonnet |
+| [ ] | Build the browser handoff in `services/iam-service/src/lib/sign-in/better-auth/`, as described above, off unless return addresses are set, so the web product does not change. Rate-limit it, keep codes out of logs, and test with a local stand-in provider: used twice, expired, wrong secret, unlisted return address, cancelled. | claude-agent/opus |
+| [ ] | Add Google and Apple to the same folder: a list of client ids each, Apple's client secret made from its key at run time (Apple accepts one for six months at most), and a spec per linking rule. A provider without settings stays off. | claude-agent/sonnet |
 | [ ] | Add the macOS target to `apps/todo-mobile` with the network and keychain permissions sign-in needs, the brand icons and a `build-macos` target. Compare with what the generator writes for `--platforms=macos`. | claude-agent/sonnet |
-| [ ] | Make email, Google and Apple sign-in work on macOS, first with the Auth emulator, then with the real project. Hide a method where it cannot work. | claude-agent/sonnet |
-| [ ] | Prepare a short test script for the user: Android phone, Apple's name on first sign-in, Safari and Firefox. Record the results in the README table and fix what fails. Popups open before anything is awaited, as an earlier learning says. | claude-agent/sonnet |
+| [ ] | Add the four providers to `sign_in/better_auth.dart`, with an interface for GitHub and Discord beside `SignInWithGoogle` and `SignInWithApple`. Show only the buttons whose provider is set up. Take addresses from `ApiConfig` and keep `lib/` free of `dart:io`. | claude-agent/sonnet |
+| [ ] | Make Firebase email, Google and Apple sign-in work on macOS, first with the Auth emulator, then with the real project. Hide a method where it cannot work. | claude-agent/sonnet |
+| [ ] | Prepare a short test script for the user, for both methods: Android phone, Apple's name on first sign-in, Safari and Firefox. Record the results in the README table and fix what fails. Firebase popups open before anything is awaited, as an earlier learning says. | claude-agent/sonnet |
+| [ ] | Describe the Better Auth setup (consoles, client ids, return addresses) in the app's and iam-service's READMEs, `docs/identity.md` and `.env.example`. | claude-agent/haiku |
 
 ## Phase 10: The starter app gets its new base
 
@@ -403,7 +452,7 @@ and which generated code each one needs.
 
 | Done | Task | Model |
 |---|---|---|
-| [ ] | Move state to `flutter_riverpod`: the sign-in controller, router refresh, workspaces and todos. The sign-in method files stay swappable by one line. | claude-agent/sonnet |
+| [ ] | Move state to `flutter_riverpod`: the sign-in controller, router refresh, workspaces and todos. The sign-in method files stay swappable by one line, and the sign-in page shows the buttons the method offers. | claude-agent/sonnet |
 | [ ] | Generate the API clients with `retrofit` through `swagger_parser`, add a `codegen` target, and fail CI on stale generated code. | claude-agent/sonnet |
 | [ ] | Add `easy_localization` with English and German, a language setting, and a test that both files have the same keys. | claude-agent/sonnet |
 | [ ] | Move the existing screens' texts into the English and German files. | claude-agent/haiku |
@@ -439,6 +488,8 @@ tested, and the starter leaves guest use off behind one setting.
 web app shows the same data. Waiting and refused changes are listed, and a refused one can be discarded or edited again.
 
 **Proposed:** members, roles and invitations need a connection, because permissions must be checked live. They show saved data offline.
+Invitations use the share sheet with both sign-in methods; a Better Auth project with mail set up also mails them, as the web product
+does.
 
 | Done | Task | Model |
 |---|---|---|
@@ -469,11 +520,17 @@ equal the starter's. An agent using the new skill adds a second synced record wh
 ## Phase 14: Profile, settings and account deletion
 
 **Value:** The app has the account screens a store review expects, and a person can delete their account and change their mind.
-**Done when:** With the Auth emulator, a deleted account is signed out everywhere and cannot sign in. Restoring within the period brings
-everything back. A purge after it removes the person's data and Firebase user, a second run changes nothing, and other members keep
-their workspace.
+**Done when:** With both sign-in methods (Firebase on the Auth emulator), a deleted account is signed out everywhere and cannot use the
+app. Restoring within the period brings everything back. A purge after it removes the person's data and, with Firebase, the Firebase
+user. A second run changes nothing, and other members keep their workspace. Apple's token is revoked in a run against real Apple.
 
-**Re-check at the start:** Apple's and Google's current rules for account deletion, and Apple's token revocation.
+**Apple's token without Firebase:** Better Auth's ID token sign-in keeps nothing that Apple can revoke. So the fresh sign-in before a
+deletion supplies it: an iPhone or Mac sends Apple's one-time authorization code, which iam-service exchanges, and the browser handoff
+leaves a refresh token on the account. iam-service then calls Apple's revoke address with the client id that got the token: the bundle id
+or the Services ID. Proposed: revoke when the person asks for deletion, not at the purge. Not proven: that signing in with Apple again to
+restore finds the same account.
+
+**Re-check at the start:** Apple's and Google's current rules for account deletion, and Apple's token revocation with each method.
 **Ask first:**
 
 - How long can an account be restored? Proposed: 30 days.
@@ -483,27 +540,23 @@ their workspace.
 
 | Done | Task | Model |
 |---|---|---|
-| [ ] | Build deletion, restore and purge in `services/iam-service`. Take the approach of SquadCred's `account-deletion.ts`. Block first, purge later; every step can run again after a crash; revoke Apple's token; keep audit entries without the name; clear stored idempotency answers. | claude-agent/opus |
+| [ ] | Build deletion, restore and purge in `services/iam-service`. Take the approach of SquadCred's `account-deletion.ts`. Block first, purge later; every step can run again after a crash; revoke Apple's token, through Firebase or directly as described above, and record a failure so it is tried again; keep audit entries without the name; clear stored idempotency answers. What differs per method stays in its `sign-in/` folder. | claude-agent/opus |
 | [ ] | Add a `purge-accounts` target with a dry run that a scheduler calls, since the stack has no scheduled jobs. Describe how to run it daily on Cloud Run. | claude-agent/sonnet |
-| [ ] | Add profile and settings to the app: name, picture or initials, language, theme, sign out, and app version. | claude-agent/sonnet |
-| [ ] | Add the delete and restore screens. Ask for a fresh sign-in, name what is lost and when, and wipe local data. | claude-agent/sonnet |
+| [ ] | Add profile and settings to the app: name, picture or initials, language, theme, sign out, and app version. With Better Auth also the linked providers: link after a fresh sign-in, unlink all but the last. Allowing a different address is a setting that stays off in the web product. | claude-agent/sonnet |
+| [ ] | Add the delete and restore screens. Ask for a fresh sign-in with the method the person uses, name what is lost and when, and wipe local data. | claude-agent/sonnet |
 | [ ] | Update the iam and app READMEs and `docs/identity.md`. | claude-agent/haiku |
 
 ## Phase 15: Ready for the stores
 
-**Value:** The starter app can be built, signed and released, tells its owner when it crashes, and takes its own store pictures.
+**Value:** The starter app can be built, signed and released, and takes its own store pictures.
 **Done when:** A signed Android bundle and a macOS build come from documented commands. The development and production apps install side
-by side. A test crash appears in the crash service. `capture` makes all pictures on made-up data with no network.
-
-**Re-check at the start:** which platforms Firebase Crashlytics supports; the web build may need another way.
-**Ask first:** Which crash service? Proposed: Crashlytics, as in mqtizer, only for Firebase projects and off in development.
+by side. `capture` makes all pictures on made-up data with no network.
 
 | Done | Task | Model |
 |---|---|---|
 | [ ] | Add onboarding: a few skippable pages, shown once, themed from the tokens. | claude-agent/sonnet |
-| [ ] | Add crash reports behind one interface, with no personal data, and a setting to turn them off. | claude-agent/sonnet |
 | [ ] | Add demo mode for screenshots: made-up data, no network, and impossible in a release build. Point `capture.yaml` at it. | claude-agent/sonnet |
-| [ ] | Separate development and production: address, app name, id and Firebase project. A production build with a local address fails. | claude-agent/sonnet |
+| [ ] | Separate development and production: address, app name, id, and the Firebase project or the Better Auth client ids and return addresses. A production build with a local address fails. | claude-agent/sonnet |
 | [ ] | Set up release signing for Android and Apple with keys outside the repo. Check whether the `android-signing-backup` skill already covers the Android part. | claude-agent/sonnet |
 | [ ] | Add a deploy target for the web build on Cloud Run or static hosting, with the headers the app needs. Log the choice. | claude-agent/sonnet |
 | [ ] | Bring the generator templates and the parity spec up to date with Phases 14 and 15. | claude-agent/sonnet |
@@ -521,40 +574,43 @@ restore an account on it without the app. The store pictures come from `brand-as
 |---|---|---|
 | [ ] | Generate `apps/todo-site` with the `deployable-web-app` generator. Make it static, with a landing page, store links, store pictures and no dashboard. English and German. | claude-agent/sonnet |
 | [ ] | Add privacy policy and terms pages as starting texts with clear gaps to fill in. State on the page source and in the README that they are not legal advice. | claude-agent/haiku |
-| [ ] | Add account deletion and restore pages with Firebase sign-in, calling the endpoints from Phase 14 from an allowed origin. Test against the emulator. | claude-agent/sonnet |
+| [ ] | Add account deletion and restore pages for both sign-in methods, swappable by one line as in the app, calling the endpoints from Phase 14 from an allowed origin. Firebase: test against the emulator. Better Auth: its normal web sign-in with all providers. | claude-agent/sonnet |
+| [ ] | Add the pages that the verification and password reset mails link to, taken from `todo-ui`, point `IAM_SERVICE_WEB_APP_URL` at the site, and add "Forgot password" to the app. | claude-agent/sonnet |
 | [ ] | Take the site's pictures from the app's `capture` and `store-assets` targets, and add the site to `pnpm brand`. | claude-agent/sonnet |
 | [ ] | Add its deploy setup, budgets, CI jobs and README. | claude-agent/haiku |
 
 ## Phase 17: The app product in the init tool, homepage and skill
 
-**Value:** A person can choose the app product and get a Flutter app, its website and the services behind them.
-**Done when:** CI creates four kinds of project (web and app, each with and without the example), and each installs, verifies, tests and
-builds. The app without the example still has sign-in, workspaces, settings and the engine. The local homepage offers both products.
+**Value:** A person can choose the app product and its sign-in, and get a Flutter app, its website and the services behind them.
+**Done when:** CI creates six kinds of project (web, app with Firebase and app with Better Auth, each with and without the example), and
+each installs, verifies, tests and builds. An app project holds nothing of the method it did not choose. The app without the example still has sign-in, workspaces, settings and the engine. The local homepage offers both products.
 
 | Done | Task | Model |
 |---|---|---|
-| [ ] | Make `--product app` work: Firebase sign-in, the Flutter app and the marketing site stay, `todo-ui` goes, ids come from `--org-id`. Remove `--identity`. | claude-agent/sonnet |
+| [ ] | Make `--product app` work: the Flutter app and the marketing site stay, `todo-ui` goes, ids come from `--org-id`. It needs `--identity firebase` or `--identity better-auth`, asked at a terminal with one line on what each needs. The web product refuses the flag. | claude-agent/sonnet |
+| [ ] | Untie product from sign-in in `init-project.mjs`, `lib/identity.mjs` and `lib/product.mjs`: today Better Auth means the web product and removes `google_sign_in`, the iOS entitlements and the Flutter web targets, which a Better Auth app needs. | claude-agent/sonnet |
 | [ ] | Make `--drop-example` keep the Flutter app and the site. Only the todo feature, service and packages go. | claude-agent/sonnet |
-| [ ] | Extend the product check and its workflow to the app product: the Flutter tests, the web build and its browser test with the emulator. Keep the run inside the job's time limit by splitting it. | claude-agent/sonnet |
+| [ ] | Extend the product check and its workflow to the app product: the Flutter tests, the web build and its browser test, with the Auth emulator or with the stand-in provider from Phase 9. Keep the run inside the job's time limit by splitting it. | claude-agent/sonnet |
 | [ ] | Cover the app product in the command that updates copied files, including the engine files. Test it with an edited engine file. | claude-agent/sonnet |
-| [ ] | Offer the app product on the homepage and in the quick start, with its next steps and its missing admin screens. | claude-agent/sonnet |
-| [ ] | Update the public skill and the prompt for the app product, with trigger cases. Run the evals with a yes. | claude-agent/sonnet |
+| [ ] | Offer the app product on the homepage and in the quick start, with the choice of sign-in, what each needs, that it cannot be switched later, its next steps and its missing admin screens. | claude-agent/sonnet |
+| [ ] | Update the public skill and the prompt for the app product, with trigger cases. The agent asks which sign-in and never picks one. Run the evals with a yes. | claude-agent/sonnet |
 | [ ] | Update the README, `docs/choosing-a-product.md`, `docs/overview.md`, `docs/identity.md` and `docs/generators.md`. | claude-agent/haiku |
 
 ## Phase 18: Release the app product
 
 **Value:** Anyone can start an app product from the public website and npm.
-**Done when:** The homepage's app command makes a project from public npm that verifies and runs on a phone, a Mac and the web. The trial
+**Done when:** The homepage's app command, with each sign-in method, makes a project from public npm that verifies and runs on a phone, a Mac
+and the web. The trial
 web product from Phase 8 upgrades to this version with the documented steps.
 
 **Cannot be undone:** the npm publishes.
 
 | Done | Task | Model |
 |---|---|---|
-| [ ] | Rehearse the release against the local registry. Create an app product from it and run it on real devices. | claude-agent/sonnet |
+| [ ] | Rehearse the release against the local registry. Create an app product with each sign-in method from it and run both on real devices. | claude-agent/sonnet |
 | [ ] | Upgrade the trial web product with `docs/upgrading.md`: packages, copied files and migrations. Fix the command or the page where it falls short. | claude-agent/sonnet |
 | [ ] | Bump, write changelogs with the "Copied files" section, and run the release plan. With a yes for each: push, pull request, merge, then a first publish if any package is new, tag. | claude-agent/sonnet |
-| [ ] | Check from public npm with the homepage's exact commands for both products, then recreate `feat/starter` from `main` if Phases 19 and 20 are open. | claude-agent/sonnet |
+| [ ] | Check from public npm with the homepage's exact commands for the web product and both kinds of app, then recreate `feat/starter` from `main` if Phases 19 and 20 are open. | claude-agent/sonnet |
 
 ## Phase 19: Move the existing projects to the packages
 
@@ -596,7 +652,7 @@ first. The free pool is not allowed here.
 | 1. Packages | 1 (every package each release). Workspace and audit packages, `iam-service` (2), design system and email templates: decided, copied source |
 | 2. The init tool | 3 (web), 17 (app), 4 (later changes to copied files) |
 | 3. Web product, to beta | 5 (old versions, idempotency), 6 (migrations, backups, deploy, IAM items, invitation mails), 8 (trial product) |
-| 4. Flutter foundation | 9 (macOS, phones, browsers), 10 (base, languages, layouts), 11 (engine), 12 (todos, workspaces), 13 (generator, skill), 14 (profile, deletion), 15 (onboarding, crashes, demo, signing, settings, web deploy) |
+| 4. Flutter foundation | 9 (macOS, phones, browsers, Better Auth sign-in), 10 (base, languages, layouts), 11 (engine), 12 (todos, workspaces), 13 (generator, skill), 14 (profile, deletion), 15 (onboarding, demo, signing, settings, web deploy) |
 | 5. App product's website | 16. The blog is left out unless the user wants it |
 | 6. Homepage and docs | 7, 13 (sync engine page), 17 (app product) |
 | 7. Agent skills and prompt | 7, 13, 17 |
@@ -609,7 +665,8 @@ first. The free pool is not allowed here.
   They are copied source.
 - A Dart package for the sync engine, and an outbox in the starter app, which has no actions whose order matters.
 - Merging two versions of a record field by field. The server refuses the older edit.
-- Switching a project between products or sign-in methods after it was made.
+- Switching a project between products or sign-in methods after it was made, and both methods in one project.
+- Passkeys and two-factor sign-in in the Flutter app.
 - A `gentlemans-stack` command-line tool, other clouds, and links that open the app from an invitation.
 - Moving mqtizer's accounts to iam-service, and any product code from SquadCred or mqtizer.
 
@@ -678,3 +735,7 @@ first. The free pool is not allowed here.
 | 2026-12-30 | Phase 7 trials, one run each. Claude Code asked for the missing answers and installed nothing. OpenCode (`build` agent, model `auto`) answered its own questions, downloaded v1.4.0, installed and wrote code until stopped. The skill then gained "Only the user's reply is a yes", which is not tried. |
 | 2026-12-30 | Phase 8 trial (`bookmarks`, `--drop-example`, local registry, built twice): fixed the init preview without a terminal, the deploy workflow calling `platforms/`, the deploy taking a service folder as the project root, `TODO_UI_OTEL_COLLECTOR_URL` (now `WEB_APP_OTEL_COLLECTOR_URL`), and the generators (code that failed `pnpm check`, no web app origin or IAM address for an `--auth=iam` service, `.env.example` not updated, a README saying no handlers were written). |
 | 2026-12-30 | Phase 8 trial, not fixed: every generated service gets port 33003; `deploy-cloud-run.sh --help` names `platforms/`; `vitest.config.ts` prints a Vite `configLoader` warning on each generator run. |
+| 2026-12-31 | The user decided: whoever creates an app product chooses its sign-in, Firebase or Better Auth with Google, Apple, GitHub and Discord and no Firebase. A project has one and cannot switch. This replaces "Firebase sign-in" as the only choice in the first row of this log. The web product does not change. |
+| 2026-12-31 | Proposed: Better Auth uses ID tokens for Google on phones and Mac and for Apple on Apple devices, and one browser handoff of our own for everything else, also on web. Read in Better Auth 1.7.32: the provider's return needs a cookie set in the same browser, and `oauth-popup` sends the token to the opener, is experimental and conflicts with our opener header. |
+| 2026-12-31 | Proposed: accounts join by themselves only on an address verified on both sides, crash reports use one service for both sign-in methods, and Apple's token is revoked at the deletion request. Open for the user: email and password in Better Auth apps (Phase 9) and the crash service (Phase 15). |
+| 2026-12-31 | Better Auth apps keep email and password beside social login. Crash reporting leaves this plan and goes to the roadmap. |
