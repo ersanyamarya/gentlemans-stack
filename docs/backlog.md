@@ -65,7 +65,7 @@ Nx generators scaffold models, contracts, domains, services, web apps and mobile
 
 ### Login in todo-mobile (built)
 
-Email and password sign-in against IAM with a bearer token, then workspaces and read-only todos through clients generated from the services' OpenAPI specs: [apps/todo-mobile](../apps/todo-mobile/README.md).
+Sign-in, workspaces and todos against the services through clients generated from their OpenAPI specs. Todos work offline and sync later. It also has onboarding, guest use, profile and theme settings, account deletion and restore, development and production flavors, release signing and a web build: [apps/todo-mobile](../apps/todo-mobile/README.md).
 
 ### Security headers on APIs (built)
 
@@ -137,8 +137,9 @@ The tool is in [capture](capture.md). The phases still open are in [capture-tool
 
 A new project picks its sign-in method ([identity.md](identity.md)). What is left:
 
-- **Finish trying Firebase for real.** Email, Google and Apple sign-in work on an iPhone against a real project. Check an
-  Android phone, Apple's name on the first sign-in, and the web build against a real project, also in Safari and Firefox.
+- **Finish trying Firebase for real.** Google and Apple sign-in work on an iPhone and in Chrome against a real project. Check
+  email on devices, Google on an Android phone (the Android app has no Apple sign-in), Apple's name on the first sign-in, and
+  Safari and Firefox.
 - **Delete an account in the app**: the Firebase user, the IAM user, memberships and the Apple token. The App Store
   requires this for apps that create accounts, so a Firebase project needs it before release.
 - **Admin screens** for a Firebase project, in the Flutter app.
@@ -183,10 +184,10 @@ A new project picks its sign-in method ([identity.md](identity.md)). What is lef
 Left over from [apps/todo-mobile](../apps/todo-mobile/README.md), most important first:
 
 - Check on an Android emulator or device (only the debug APK build was checked), and run the `capture` target once.
-- Create, complete and delete todos, and create a workspace.
+- A web store that keeps unsent changes across a reload. Today the web store is in memory, so a reload loses them
+  ([README](../apps/todo-mobile/README.md#offline-use-and-guests)).
 - Two-factor sign-in, password reset and email verification.
 - GitHub and Discord sign-in, which need a browser round trip and a deep link back into the app.
-- Production base URLs, flavors and release signing.
 - Before release, return from a browser sign-in through a verified `https` app link instead of the app's own scheme, which another
   app can claim.
 - Crash reports for both sign-in methods, with no personal data. Crashlytics needs Firebase and does not cover web; `sentry_flutter`
@@ -194,17 +195,20 @@ Left over from [apps/todo-mobile](../apps/todo-mobile/README.md), most important
 
 ## Social sign-in for the Flutter app, parked on 2026-12-31 (not started)
 
-Parked because setting up the providers takes real work. The design and task table are Phase 9 of
-[starter-plan.md](starter-plan.md).
+The app product ships with Firebase sign-in only. Better Auth with social login in the app comes later.
 
 - **Done:** iam-service signs in Google and Apple from an ID token and hands a browser sign-in back to an app, both off until set up.
-  Specs use a stand-in provider. The console steps are in the [iam-service README](../services/iam-service/README.md).
+  Released in 1.5.0. Specs use a stand-in provider. The console steps are in the [iam-service README](../services/iam-service/README.md).
 - **Never tried:** a real Google, Apple or GitHub account, or a phone.
-- **Next:** the proof on an iPhone and an Android phone, signing in with Apple twice. The throwaway proof app was built in a temporary
-  folder, so expect to build it again.
-- **Not started:** the app's buttons, Firebase sign-in on macOS, device and browser tests, and the setup docs for the app.
-- **macOS target, unfinished:** kept in a local git stash, "parked: todo-mobile macOS target", on the maintainer's machine only.
-  `flutter build macos` needs a signing team, which registers an App ID. It also changes the web icons to the desktop tile.
+- **First:** a proof in a throwaway app: Google and Apple by ID token on an iPhone (sign in with Apple twice), then GitHub through the
+  browser on an iPhone and an Android phone.
+- **Then, in the app:** Google, Apple, GitHub and Discord in `sign_in/better_auth.dart` (ID token where the platform has it, else the
+  browser handoff; email and password stay), tests on each platform, and the setup docs.
+- **Then, around it:** linked providers in settings; revoking Apple's token without Firebase; website pages for account deletion,
+  restore and the verification and reset mails; a sign-in choice for app products in `init-project`, the homepage and the skill.
+- **Needs from the user:** client ids per platform, an Apple Services ID and key, GitHub and Discord OAuth apps, an https address for
+  iam-service, a mail server and Redis.
+- **Full design:** Phase 9 of `docs/starter-plan.md` at commit `bc589e1`.
 
 ## Production-readiness gaps
 

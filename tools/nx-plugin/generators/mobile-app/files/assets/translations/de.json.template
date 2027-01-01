@@ -1,0 +1,51 @@
+{
+  "designTokens": {
+    "title": "Designtokens",
+    "colors": "Farben",
+    "status": "Status",
+    "danger": "Gefahr",
+    "info": "Info",
+    "success": "Erfolg",
+    "warning": "Warnung",
+    "shape": "Form",
+    "control": "Steuerelement",
+    "card": "Karte",
+    "type": "Schrift",
+    "display": "Anzeige · fett",
+    "heading": "Überschrift · halbfett",
+    "body": "Fließtext · mittel",
+    "motion": "Bewegung"
+  },
+  "home": {
+    "hint": "Design, Farben, Radien und Schriften kommen aus ui-libs/design-tokens.",
+    "ready": "Bereit zum Loslegen",
+    "title": "Start"
+  },
+  "language": {
+    "title": "Sprache"
+  },
+  "onboarding": {
+    "skip": "Überspringen",
+    "next": "Weiter",
+    "start": "Los geht’s",
+    "welcome": {
+      "text": "Das ist eine neue App. Ändere diese Seiten im Onboarding-Bildschirm.",
+      "title": "Willkommen"
+    },
+    "settings": {
+      "text": "Wähle Sprache und Design in den Einstellungen.",
+      "title": "Passe sie an"
+    }
+  },
+  "settings": {
+    "title": "Einstellungen",
+    "theme": "Design",
+    "themeSystem": "System",
+    "themeLight": "Hell",
+    "themeDark": "Dunkel",
+    "version": "Version {version}"
+  },
+  "setup": {
+    "localAddress": "Diese Produktionsversion hat keine öffentliche Serveradresse. Baue sie mit den echten Adressen neu."
+  }
+}

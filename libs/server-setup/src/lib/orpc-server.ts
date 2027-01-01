@@ -121,7 +121,12 @@ export const createOrpcServer = <T extends { [k: string]: ContractRouter<Record<
 	];
 
 	// Request headers are echoed on a preflight (oRPC's default), and only the listed origins get `access-control-allow-origin`.
-	const createCorsPlugin = () => new CORSPlugin(corsOrigins ? { credentials: true, origin: [...corsOrigins] } : undefined);
+	const createCorsPlugin = () =>
+		new CORSPlugin({
+			// A cross-origin page reads only the headers named here; clients need this one to wait out a 429.
+			exposeHeaders: ["retry-after"],
+			...(corsOrigins ? { credentials: true, origin: [...corsOrigins] } : {}),
+		});
 
 	const openAPIHandler = new OpenAPIHandler(router, {
 		clientInterceptors: createClientInterceptors(),

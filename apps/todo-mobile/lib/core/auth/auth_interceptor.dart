@@ -22,6 +22,8 @@ class TwoFactorRequiredException implements Exception {
 class AuthInterceptor extends Interceptor {
   AuthInterceptor({required this._store, this.onUnauthorized});
 
+  /// The call that checks a session. Its own 401 must not start another check.
+  static const _sessionPath = '/auth/get-session';
   static const _tokenHeader = 'set-auth-token';
   static const _signInPaths = {
     '/auth/sign-in/email',
@@ -33,8 +35,8 @@ class AuthInterceptor extends Interceptor {
 
   final TokenStore _store;
 
-  /// Called when a request that carried the token gets a 401: the session
-  /// expired or was revoked.
+  /// Called when a request that carried the token gets a 401. The session may
+  /// have ended, or the service could not ask IAM about it.
   final Future<void> Function()? onUnauthorized;
 
   @override
@@ -82,7 +84,9 @@ class AuthInterceptor extends Interceptor {
     final carriedToken = err.requestOptions.headers.containsKey(
       'Authorization',
     );
-    if (err.response?.statusCode == 401 && carriedToken) {
+    if (err.response?.statusCode == 401 &&
+        carriedToken &&
+        err.requestOptions.path != _sessionPath) {
       await onUnauthorized?.call();
     }
     handler.next(err);

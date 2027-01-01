@@ -1,24 +1,20 @@
-import { createAuditDomainRepository } from "@gentlemans-stack/audit-domain";
 import { createCacheStore } from "@gentlemans-stack/cache/cache-store";
 import { createMemoryCacheProvider } from "@gentlemans-stack/cache/memory-cache-provider";
-import { createMongoIdempotencyStore } from "@gentlemans-stack/idempotency/mongo-idempotency-store";
 import { createMongoDBConnector } from "@gentlemans-stack/mongodb-connector";
 import {
 	createMongoRateLimitProvider,
 	ensureRateLimitIndexes,
 } from "@gentlemans-stack/mongodb-connector/mongo-rate-limit-provider";
-import { createRunInTransaction } from "@gentlemans-stack/mongodb-connector/transaction";
 import { createObservabilityLogPlugin } from "@gentlemans-stack/observability/log-drain";
 import { createRateLimiter } from "@gentlemans-stack/rate-limit/rate-limiter";
 import { exceptions } from "@gentlemans-stack/server-setup/exceptions";
 import { gracefulShutdown } from "@gentlemans-stack/server-setup/graceful-shutdown";
-import { createInvitationDomainRepository, createWorkspaceDomainRepository } from "@gentlemans-stack/workspace-domain";
 import { serve } from "@hono/node-server";
 import { initLogger, log as topLogger } from "evlog";
-import { createIamAuth } from "./lib/auth";
+import { startSignIn } from "#sign-in";
 import { loadIamServiceConfig } from "./lib/config";
 import { createIamServiceApp } from "./lib/create-app";
-import { startSignIn } from "./lib/sign-in";
+import { createIam } from "./lib/create-iam";
 
 const startIamService = async () => {
 	let config: ReturnType<typeof loadIamServiceConfig>;
@@ -61,43 +57,28 @@ const startIamService = async () => {
 	// Per-instance memory cache; switch to createRedisCacheProvider when instances must share it.
 	const cache = createCacheStore(createMemoryCacheProvider());
 
-	const connection = mongodbConnector.getConnection();
-	const client = connection.getClient();
-	const auditRepository = createAuditDomainRepository(connection, topLogger);
-	const auth = createIamAuth({
-		appName: config.auth.appName,
-		auditRepository,
-		baseURL: config.auth.baseUrl,
-		client,
-		clientIpHeader: config.auth.clientIpHeader,
-		cookieCacheSeconds: config.auth.cookieCacheSeconds,
-		cookieDomain: config.auth.cookieDomain,
-		db: client.db(config.auth.authDatabaseName ?? connection.name),
+	const { accountDeletion, auth, domains, idempotencyStore, runInTransaction } = createIam({
+		config,
+		connection: mongodbConnector.getConnection(),
 		logger: topLogger,
-		secret: config.auth.secret,
-		sessionExpiresDays: config.auth.sessionExpiresDays,
 		signIn,
-		trustedOrigins: config.auth.trustedOrigins,
-		trustedProxies: config.auth.trustedProxies,
 	});
 
 	const { fetch: appFetch, mainRoutes } = createIamServiceApp({
+		accountDeletion,
 		auth,
 		cache,
 		corsOrigins: config.auth.trustedOrigins,
-		domains: {
-			audit: auditRepository,
-			invitation: createInvitationDomainRepository(connection, topLogger),
-			workspace: createWorkspaceDomainRepository(connection, topLogger),
-		},
+		domains,
 		getHealthData: async () => ({ [mongoDbName]: healthCheck(), ...(await signIn.getHealthData()) }),
 		// In MongoDB, so a saved answer commits with the write it answers for.
 		idempotency: {
-			runInTransaction: createRunInTransaction(connection),
-			store: createMongoIdempotencyStore(connection),
+			runInTransaction,
+			store: idempotencyStore,
 			ttlMs: config.idempotencyTtlMs,
 		},
 		rateLimiter,
+		secret: config.auth.secret,
 		sendInvitation: signIn.sendInvitation,
 		serviceName: config.service.name,
 		serviceVersion: config.service.version,

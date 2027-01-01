@@ -13,7 +13,7 @@ beforeAll(async () => {
 	signIn = await startSignIn({
 		appName: "test-app",
 		baseURL: BASE_URL,
-		config: { projectId: "demo-unit", usesEmulator: true },
+		config: { accountRestoreDays: 30, emulatorHost: undefined, projectId: "demo-unit", usesEmulator: true },
 		logger: logger as never,
 		rateLimiter: { check: () => Promise.resolve({ allowed: true }) } as never,
 	});

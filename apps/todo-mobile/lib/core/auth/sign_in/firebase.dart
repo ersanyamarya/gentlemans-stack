@@ -1,10 +1,12 @@
 import 'package:dio/dio.dart';
 import 'package:firebase_auth/firebase_auth.dart' show FirebaseAuthException;
+import 'package:flutter/foundation.dart';
 import 'package:todo_mobile/core/auth/api_clients.dart';
 import 'package:todo_mobile/core/auth/auth_user.dart';
 import 'package:todo_mobile/core/auth/sign_in/firebase_access.dart';
 import 'package:todo_mobile/core/auth/sign_in/sign_in_method.dart';
 import 'package:todo_mobile/core/config/api_config.dart';
+import 'package:todo_mobile/core/localization/user_message.dart';
 
 /// The method for a Firebase project. Firebase checks the person (email and
 /// password, Google or Apple); IAM keeps the user, the session and the roles.
@@ -13,40 +15,42 @@ import 'package:todo_mobile/core/config/api_config.dart';
 ///
 /// Only a confirmed address gets a session. An unconfirmed one waits on the
 /// verification page, and its token is never sent to IAM.
-final class FirebaseSignIn
+base class FirebaseSignIn
     implements
         SignInMethod,
+        ConfirmsIdentity,
         SignInWithGoogle,
-        SignInWithApple,
         ResetsPassword,
-        SendsVerification {
+        SendsVerification,
+        StoresName {
   FirebaseSignIn({required this._access, required this._iam});
 
   static const emailPath = '/auth/firebase-auth/sign-in-with-email';
   static const googlePath = '/auth/firebase-auth/sign-in-with-google';
 
-  static const wrongCredentialsMessage = 'Wrong email or password.';
-  static const emailInUseMessage =
-      'An account with this email already exists. Sign in instead.';
-  static const otherMethodMessage =
-      'This address already signs in another way. '
-      'Use the method you first signed up with.';
-  static const weakPasswordMessage = 'Choose a stronger password.';
-  static const disabledMessage = 'This account is disabled.';
-  static const tooManyMessage =
-      'Too many attempts. Wait a few minutes and try again.';
-  static const offlineMessage =
-      "Can't reach the server. Check your connection and try again.";
-  static const genericMessage = 'Something went wrong. Try again.';
-  static const refusedMessage = 'Could not confirm your sign-in. Try again.';
-  static const popupBlockedMessage =
-      'Your browser blocked the sign-in window. '
-      'Allow popups for this site, then try again.';
-  static const linkedElsewhereMessage =
-      'This sign-in is linked to a different email address. '
-      "Ask the app's owner for help.";
-  static const unavailableMessage =
-      'Sign-in is unavailable right now. Try again in a moment.';
+  static const wrongCredentialsMessage = UserMessage.key(
+    'auth.errors.wrongCredentials',
+  );
+  static const emailInUseMessage = UserMessage.key('auth.errors.emailInUse');
+  static const otherMethodMessage = UserMessage.key('auth.errors.otherMethod');
+  static const weakPasswordMessage = UserMessage.key(
+    'auth.errors.weakPassword',
+  );
+  static const disabledMessage = UserMessage.key('auth.errors.disabled');
+  static const tooManyMessage = UserMessage.key('auth.errors.tooMany');
+  static const offlineMessage = UserMessage.key('auth.errors.offline');
+  static const genericMessage = UserMessage.key('auth.errors.generic');
+  static const refusedMessage = UserMessage.key('auth.errors.refused');
+  static const popupBlockedMessage = UserMessage.key(
+    'auth.errors.popupBlocked',
+  );
+  static const linkedElsewhereMessage = UserMessage.key(
+    'auth.errors.linkedElsewhere',
+  );
+  static const unavailableMessage = UserMessage.key('auth.errors.unavailable');
+  static const userMismatchMessage = UserMessage.key(
+    'auth.errors.userMismatch',
+  );
 
   final FirebaseAccess _access;
   final Dio _iam;
@@ -97,13 +101,6 @@ final class FirebaseSignIn
   }
 
   @override
-  Future<SignInResult?> signInWithApple() async {
-    final signedIn = await _firebase(_access.signInWithApple);
-    if (!signedIn) return null;
-    return await _afterFirebaseSignIn(googlePath);
-  }
-
-  @override
   Future<void> sendPasswordReset({required String email}) =>
       _firebase(() => _access.sendPasswordReset(email));
 
@@ -113,6 +110,50 @@ final class FirebaseSignIn
 
   @override
   Future<void> signOut() => _firebase(_access.signOut);
+
+  /// The sign-in plugin copies the ID token's name to IAM's user on every
+  /// sign-in, so a name changed only in IAM would be undone by the next one.
+  @override
+  Future<void> storeName(String name) => _firebase(() => _access.setName(name));
+
+  /// Apple first where this device has it: only a new Apple sign-in can revoke
+  /// Apple's access, because Firebase keeps no token for it.
+  @override
+  List<Proof> get proofs {
+    final linked = _access.providerIds;
+    if (this is SignInWithApple && linked.contains('apple.com')) {
+      return const [Proof.apple];
+    }
+    return [
+      if (linked.contains('password')) Proof.password,
+      if (linked.contains('google.com')) Proof.google,
+    ];
+  }
+
+  /// Apple also works with no Firebase user, which signs one in: that is how a
+  /// deleted account gets its Apple access revoked.
+  @override
+  Future<FreshProof?> confirm(
+    Proof proof, {
+    required String email,
+    String? password,
+  }) async {
+    AppleToken? appleToken;
+    switch (proof) {
+      case Proof.password:
+        await _firebase(() => _access.signInAgainWithPassword(password ?? ''));
+      case Proof.google:
+        if (!await _firebase(_access.signInAgainWithGoogle)) return null;
+      case Proof.apple:
+        final apple = await _firebase(_access.signInAgainWithApple);
+        if (apple == null) return null;
+        appleToken = apple.token;
+    }
+    return FreshProof(
+      appleToken: appleToken,
+      idToken: await _firebase(_access.idToken),
+    );
+  }
 
   /// Called once Firebase has just signed the person in: the session is made
   /// only when the address is confirmed.
@@ -146,6 +187,7 @@ final class FirebaseSignIn
     return AuthUser(
       email: user['email'] as String,
       id: user['id'] as String,
+      image: user['image'] is String ? user['image'] as String : null,
       name: (user['name'] as String?) ?? '',
     );
   }
@@ -160,7 +202,7 @@ final class FirebaseSignIn
     }
   }
 
-  static String _firebaseMessage(String code) => switch (code) {
+  static UserMessage _firebaseMessage(String code) => switch (code) {
     'invalid-credential' ||
     'wrong-password' ||
     'user-not-found' ||
@@ -172,6 +214,7 @@ final class FirebaseSignIn
     'too-many-requests' => tooManyMessage,
     'network-request-failed' => offlineMessage,
     'popup-blocked' => popupBlockedMessage,
+    'user-mismatch' => userMismatchMessage,
     _ => genericMessage,
   };
 
@@ -184,12 +227,38 @@ final class FirebaseSignIn
       };
 }
 
+/// Firebase sign-in with an Apple button.
+final class FirebaseSignInWithApple extends FirebaseSignIn
+    implements SignInWithApple {
+  FirebaseSignInWithApple({required super.access, required super.iam});
+
+  @override
+  Future<SignInResult?> signInWithApple() async {
+    final signedIn = await FirebaseSignIn._firebase(_access.signInWithApple);
+    if (!signedIn) return null;
+    return await _afterFirebaseSignIn(FirebaseSignIn.googlePath);
+  }
+}
+
+/// Firebase sign-in for a platform. The Android app has no Apple sign-in; a web
+/// build has it in every browser, also on an Android phone.
+FirebaseSignIn firebaseSignInFor({
+  required FirebaseAccess access,
+  required Dio iam,
+  required TargetPlatform platform,
+  required bool web,
+}) => platform == TargetPlatform.android && !web
+    ? FirebaseSignIn(access: access, iam: iam)
+    : FirebaseSignInWithApple(access: access, iam: iam);
+
 /// The sign-in method this build uses when Firebase is active. The app
 /// imports it through `sign_in/active.dart`.
 SignInMethod createSignInMethod({
   required ApiClients clients,
   required ApiConfig config,
-}) => FirebaseSignIn(
+}) => firebaseSignInFor(
   access: FirebaseAuthAccess(emulatorHost: Uri.parse(config.iamBaseUrl).host),
   iam: clients.iamDio,
+  platform: defaultTargetPlatform,
+  web: kIsWeb,
 );

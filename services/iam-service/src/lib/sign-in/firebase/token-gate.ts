@@ -6,7 +6,7 @@ import { firebaseErrorCode } from "./errors";
 const ALLOWED_PROVIDERS: ReadonlySet<string> = new Set(["apple.com", "google.com", "password"]);
 
 /** Codes that mean the token or its user is bad. Any other code means this service could not check it, which needs an operator. */
-const TOKEN_ERROR_CODES: ReadonlySet<string> = new Set([
+export const TOKEN_ERROR_CODES: ReadonlySet<string> = new Set([
 	"auth/argument-error",
 	"auth/id-token-expired",
 	"auth/id-token-revoked",

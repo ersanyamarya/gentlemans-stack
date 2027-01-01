@@ -144,8 +144,8 @@ describe("createAuditDomainRepository", () => {
 	});
 
 	describe("append-only", () => {
-		it("exposes only record and list", () => {
-			expect(Object.keys(createRepository()).sort()).toEqual(["list", "record"]);
+		it("exposes record and list, and one way to take a person out", () => {
+			expect(Object.keys(createRepository()).sort()).toEqual(["anonymizeUser", "list", "record"]);
 		});
 
 		it("creates the three list indexes", async () => {
@@ -153,6 +153,50 @@ describe("createAuditDomainRepository", () => {
 			const keys = indexes.map(({ key }) => Object.keys(key).join(","));
 
 			expect(keys).toEqual(expect.arrayContaining(["workspaceId,at", "workspaceId,action,at", "actor.id,at"]));
+		});
+	});
+
+	describe("anonymizeUser", () => {
+		const rows = async () =>
+			(await getAuditEventModel(connection).find().sort({ _id: 1 }).lean()).map(({ actor, changes, context, target }) => ({
+				actor,
+				changes,
+				context,
+				target,
+			}));
+
+		it("takes out the person's details and keeps the rows, and those of everyone else", async () => {
+			const repository = createAuditDomainRepository(connection, initializationLogger);
+			const context = { ip: "10.0.0.1", requestId: "req-1", service: "iam-service", userAgent: "A Browser" };
+			const grace = { email: "grace@example.com", id: "user-2", name: "Grace", type: "user" } as const;
+			await repository.record(event({ context }));
+			await repository.record(event({ actor: grace, context, target: { id: "i", label: "ADA@example.com", type: "invitation" } }));
+			await repository.record(event({ actor: grace, context, workspaceId: OTHER_WORKSPACE_ID }));
+			const plain = { requestId: "req-1", service: "iam-service" };
+			const changes = { after: { role: "admin" }, before: { role: "member" } };
+			const user = { id: "user-1", email: "ada@example.com" };
+			const anonymize = () => repository.anonymizeUser({ email: user.email, userId: user.id, workspaceIds: [OTHER_WORKSPACE_ID] });
+
+			await anonymize();
+
+			const expected = [
+				{ actor: { id: "user-1", type: "user" }, changes, context: plain, target: { id: "user-2", label: "Grace", type: "user" } },
+				{ actor: grace, changes, context, target: { id: "i", type: "invitation" } },
+				{ actor: grace, changes: undefined, context, target: { id: "user-2", type: "user" } },
+			];
+			expect(await rows()).toEqual(expected);
+			await anonymize();
+			expect(await rows()).toEqual(expected);
+			expect((await repository.list({ workspaceId: WORKSPACE_ID })).items).toHaveLength(2);
+		});
+
+		it("touches no label when the address is unknown", async () => {
+			const repository = createAuditDomainRepository(connection, initializationLogger);
+			await repository.record(event({ target: { id: "user-2", type: "user" } }));
+			await repository.record(event());
+			await repository.anonymizeUser({ email: undefined, userId: "nobody", workspaceIds: [] });
+
+			expect((await rows()).map(({ target }) => target?.label)).toEqual([undefined, "Grace"]);
 		});
 	});
 });

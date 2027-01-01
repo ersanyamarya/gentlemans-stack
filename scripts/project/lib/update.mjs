@@ -36,8 +36,10 @@ export const PARTS = [
 ];
 
 const CONFIG_FILE = "gentlemans-stack.config.json";
-// The lockfile follows from the manifests, skills have their own command, and the config is updated key by key.
-const NOT_MERGED = /^(?:pnpm-lock\.yaml|\.claude\/skills\/.*|gentlemans-stack\.config\.json)$/u;
+// Lockfiles follow from the manifests, skills have their own command, and the config is updated key by key.
+const NOT_MERGED = /^(?:pnpm-lock\.yaml|(?:.*\/)?pubspec\.lock|\.claude\/skills\/.*|gentlemans-stack\.config\.json)$/u;
+// The sign-in each product is made with.
+const IDENTITY_OF = { app: "firebase", web: "better-auth" };
 // One folder per app, service or package.
 const PACKAGE_DIR = /^(?:apps|connectors|contracts|domains|libs|models|platforms|services|tools|ui-libs)\/[^/]+(?=\/)/u;
 const VERSION = /^(?<major>\d+)\.(?<minor>\d+)\.(?<patch>\d+)(?<pre>-[\w.]+)?$/u;
@@ -104,15 +106,20 @@ export const readConfig = (root) => {
 			`${CONFIG_FILE} records no stackVersion, product and answers, so the files cannot be made again. Only projects made by init-project can be updated.`
 		);
 	}
-	if (config.answers.identity !== "better-auth") {
-		throw new Error(`Only projects with Better Auth can be updated, not "${config.answers.identity}".`);
+	if (config.answers.identity !== IDENTITY_OF[config.product]) {
+		throw new Error(
+			`Only a web product with Better Auth or an app product with Firebase can be updated, not "${config.product}" with "${config.answers.identity}".`
+		);
 	}
 	return config;
 };
 
-/** The recorded answers as `init-project` flags. */
-export const initArgs = ({ answers, product }) => [
-	"--files-only",
+/**
+ * The recorded answers as `init-project` flags. `full` is a normal run instead of one that only writes files: only that renames
+ * the Flutter app.
+ */
+export const initArgs = ({ answers, product }, { full = false } = {}) => [
+	...(full ? ["--yes", "--keep-git"] : ["--files-only"]),
 	"--product",
 	product,
 	"--slug",
@@ -126,13 +133,15 @@ export const initArgs = ({ answers, product }) => [
 	"--repo",
 	answers.repo,
 	...(answers.dropExample ? ["--drop-example"] : []),
+	...(answers.allowGuests ? ["--allow-guests"] : []),
 	// Without sign-in there are no workspaces to name, and init-project refuses the flag.
 	...(answers.signIn ? ["--workspace-name", answers.workspaceName] : ["--no-sign-in"]),
 ];
 
 const childEnv = () => {
 	const { STACK_SCRIPTS_COMMAND, ...env } = process.env;
-	return { ...env, NX_DAEMON: "false" };
+	// A copy's git hooks and its packages' install scripts have nothing to do here.
+	return { ...env, LEFTHOOK: "0", NX_DAEMON: "false", pnpm_config_ignore_scripts: "true" };
 };
 
 const run = ({ args, command, cwd, label }) => {
@@ -193,7 +202,7 @@ const keepOwnVersion = ({ copies, here }) => {
  * The files of one version of the stack as this project would have been made from it, formatted and synced like a normal run.
  * Returns the folder and the paths in it that are merged.
  */
-const makeCopy = ({ config, folder, log, source, version }) => {
+const makeCopy = ({ config, folder, full, log, source, version }) => {
 	const tag = `v${version}`;
 	log(`Making the project from ${tag}...`);
 	try {
@@ -222,17 +231,20 @@ const makeCopy = ({ config, folder, log, source, version }) => {
 	const notes = existsSync(changelog) ? readFileSync(changelog, "utf8") : "";
 	// A download has no history, and init-project lists files through git when there is one.
 	rmSync(join(folder, ".git"), { force: true, recursive: true });
-	run({ args: [script, ...initArgs(config)], command: process.execPath, cwd: folder, label: `init-project of ${tag}` });
-	run({
-		args: ["install", "--no-frozen-lockfile", "--ignore-scripts"],
-		command: "pnpm",
-		cwd: folder,
-		label: `pnpm install for ${tag}`,
-	});
-	run({ args: ["nx", "sync"], command: "pnpm", cwd: folder, label: `pnpm nx sync for ${tag}` });
-	// Lint findings that remain also exit non-zero; init-project goes on in the same case.
-	if (spawnSync("pnpm", ["fix"], { cwd: folder, env: childEnv(), stdio: "ignore" }).status !== 0) {
-		log(`  pnpm fix reported findings in the copy of ${tag}.`);
+	run({ args: [script, ...initArgs(config, { full })], command: process.execPath, cwd: folder, label: `init-project of ${tag}` });
+	// A full run has installed, synced and formatted already.
+	if (!full) {
+		run({
+			args: ["install", "--no-frozen-lockfile", "--ignore-scripts"],
+			command: "pnpm",
+			cwd: folder,
+			label: `pnpm install for ${tag}`,
+		});
+		run({ args: ["nx", "sync"], command: "pnpm", cwd: folder, label: `pnpm nx sync for ${tag}` });
+		// Lint findings that remain also exit non-zero; init-project goes on in the same case.
+		if (spawnSync("pnpm", ["fix"], { cwd: folder, env: childEnv(), stdio: "ignore" }).status !== 0) {
+			log(`  pnpm fix reported findings in the copy of ${tag}.`);
+		}
 	}
 	git(folder, ["init", "--quiet"]);
 	const paths = git(folder, ["-c", "core.excludesFile=/dev/null", "ls-files", "-z", "--others", "--exclude-standard"])
@@ -423,6 +435,12 @@ export const securityNotes = ({ from, notes, to }) => {
 	return found;
 };
 
+/** iam-service implements the contracts, so leaving it behind a change to them can stop the project from compiling. */
+export const contractsWarning = ({ changes, part }) =>
+	part.name === "iam-service" && changes.some(({ path }) => path.startsWith("contracts/"))
+		? "  This update also changes contracts/, which it implements: without it, pnpm verify can fail."
+		: undefined;
+
 /**
  * Three answers from a person: take this part, apply what was shown, and the part's name. Anything else leaves it. `ask` is only
  * given when there is a terminal; without it no part is ever chosen.
@@ -484,6 +502,10 @@ const report = ({ changes, from, kept, notes, parts, source, target, versionOf, 
 				? `  Security fixes in the copied files (leaving this part out keeps its fixes away):\n${security.map((line) => `    ${line}`).join("\n")}`
 				: "  The changelog marks no security fix. Leaving the part out keeps any fix in it away."
 		);
+		const warning = contractsWarning({ changes, part });
+		if (warning) {
+			log(warning);
+		}
 	}
 };
 
@@ -517,11 +539,11 @@ const partsLeftBehind = ({ chosen, parts, present, target, versionOf }) =>
 	);
 
 /** The changes outside the owned parts, and each owned part's own, from the version that part was last updated to. */
-const planAll = ({ behind, config, from, log, root, source, target, versionOf, work }) => {
+const planAll = ({ behind, config, from, full, log, root, source, target, versionOf, work }) => {
 	const copies = new Map();
 	const copy = (version) => {
 		if (!copies.has(version)) {
-			copies.set(version, makeCopy({ config, folder: join(work, version), log, source, version }));
+			copies.set(version, makeCopy({ config, folder: join(work, version), full, log, source, version }));
 		}
 		return copies.get(version);
 	};
@@ -569,10 +591,16 @@ export const updateProject = async ({ ask, confirmMain, dryRun, log, root, sourc
 		log(`Up to date at ${from}.`);
 		return { conflicts: 0 };
 	}
+	// The project's Flutter app was renamed and formatted with Flutter, so the copies are too. A project made with
+	// --skip-install still has apps/todo-mobile.
+	const full = config.product === "app" && !existsSync(join(root, "apps/todo-mobile"));
+	if (full && spawnSync("flutter", ["--version"], { stdio: "ignore" }).status !== 0) {
+		throw new Error("Updating an app product needs Flutter on your PATH, to make its app the way yours was made.");
+	}
 
 	const work = mkdtempSync(join(tmpdir(), "stack-update-"));
 	try {
-		const { changes, kept, next, parts } = planAll({ behind, config, from, log, root, source, target, versionOf, work });
+		const { changes, kept, next, parts } = planAll({ behind, config, from, full, log, root, source, target, versionOf, work });
 		report({ changes, from, kept, log, notes: next.notes, parts, source, target, versionOf });
 		if (dryRun) {
 			for (const { changes: partChanges, kept: partKept, part } of parts) {

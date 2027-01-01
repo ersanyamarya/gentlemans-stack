@@ -376,7 +376,12 @@ done
 
 log_info "Building and publishing linux/amd64 image for Cloud Run"
 run gcloud auth configure-docker "${REGION}-docker.pkg.dev" --quiet
-VERSION="$(node -p "require('${REPO_ROOT}/${SERVICE_ROOT}/package.json').version")"
+if [[ -f "$REPO_ROOT/$SERVICE_ROOT/package.json" ]]; then
+   VERSION="$(node -p "require('${REPO_ROOT}/${SERVICE_ROOT}/package.json').version")"
+else
+   # A Flutter app: its version is in pubspec.yaml, without the build number after the plus.
+   VERSION="$(sed -n 's/^version:[[:space:]]*\([^+[:space:]]*\).*/\1/p' "$REPO_ROOT/$SERVICE_ROOT/pubspec.yaml")"
+fi
 EXTRA_TAG=""
 [[ "$IMAGE_TAG" != "latest" ]] && EXTRA_TAG="$IMAGE_TAG"
 run env DOCKER_IMAGE_NAME="$IMAGE" DOCKER_EXTRA_TAG="$EXTRA_TAG" DOCKER_PLATFORMS=linux/amd64 DOCKER_PUSH=true pnpm nx docker:build "$SERVICE" --tui=false

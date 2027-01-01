@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:todo_mobile/core/auth/auth_controller.dart';
 import 'package:todo_mobile/core/auth/sign_in/sign_in_method.dart';
 
+import 'support/auth.dart';
 import 'support/fake_sign_in.dart';
 import 'support/test_app.dart';
 
@@ -28,7 +29,12 @@ void main() {
       await settle(tester);
 
       expect(method.calls, contains('sendPasswordReset:ada@example.com'));
-      expect(find.text(AuthController.resetSentMessage), findsOneWidget);
+      expect(
+        find.text(
+          'If this address has an account, we sent a link to reset its password.',
+        ),
+        findsOneWidget,
+      );
     },
   );
 
@@ -78,7 +84,12 @@ void main() {
     await tester.tap(find.text('I have verified'));
     await settle(tester);
 
-    expect(find.text(AuthController.notConfirmedMessage), findsOneWidget);
+    expect(
+      find.text(
+        'Your email is not confirmed yet. Open the link in your mail, then try again.',
+      ),
+      findsOneWidget,
+    );
     expect(find.text('Verify your email'), findsWidgets);
   });
 

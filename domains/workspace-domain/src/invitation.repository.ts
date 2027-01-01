@@ -2,7 +2,7 @@ import { createRunInTransaction } from "@gentlemans-stack/mongodb-connector/tran
 import type { InvitableRole, Invitation } from "@gentlemans-stack/workspace-model";
 import { invitationSchema } from "@gentlemans-stack/workspace-model";
 import type { Log } from "evlog";
-import type { Connection } from "mongoose";
+import type { ClientSession, Connection } from "mongoose";
 import type { MemberAuditHook } from "./audit-hook";
 import type { InvitationDocument } from "./invitation.schema";
 import { getInvitationModel } from "./invitation.schema";
@@ -149,9 +149,23 @@ export const createInvitationDomainRepository = (mongooseConnection: Connection,
 				await InvitationModel.create({ email: normalizeEmail(email), expiresAt, invitedBy, role, tokenHash, workspaceId })
 			),
 
+		/** Removes what a person's erased account leaves: invites sent to their address, and the ones they used. */
+		deleteForUser: async ({
+			email,
+			session,
+			userId,
+		}: {
+			email: string | undefined;
+			session: ClientSession;
+			userId: string;
+		}): Promise<void> => {
+			const ofUser = [{ usedBy: userId }, ...(email === undefined ? [] : [{ email: normalizeEmail(email) }])];
+			await InvitationModel.deleteMany({ $or: ofUser }, { session });
+		},
+
 		/** Removes every invite of a deleted workspace, used or not, and returns how many there were. */
-		deleteForWorkspace: async (workspaceId: string): Promise<number> => {
-			const { deletedCount } = await InvitationModel.deleteMany({ workspaceId });
+		deleteForWorkspace: async (workspaceId: string, { session }: { session?: ClientSession } = {}): Promise<number> => {
+			const { deletedCount } = await InvitationModel.deleteMany({ workspaceId }, { session });
 			return deletedCount;
 		},
 
@@ -180,6 +194,23 @@ export const createInvitationDomainRepository = (mongooseConnection: Connection,
 			return documents.map(toInvitation);
 		},
 
+		/** Undoes `suspendForWorkspaces` for the invites it revoked at exactly `at`. */
+		resumeForWorkspaces: async ({
+			at,
+			session,
+			workspaceIds,
+		}: {
+			at: Date;
+			session: ClientSession;
+			workspaceIds: string[];
+		}): Promise<void> => {
+			await InvitationModel.updateMany(
+				{ revokedAt: at, workspaceId: { $in: workspaceIds } },
+				{ $set: { revokedAt: null } },
+				{ session }
+			);
+		},
+
 		/**
 		 * Revokes an unused, unrevoked invite of that workspace. `undefined` when there is none: an unknown id, one from
 		 * another workspace, or one already used or revoked.
@@ -191,6 +222,23 @@ export const createInvitationDomainRepository = (mongooseConnection: Connection,
 				{ returnDocument: "after" }
 			);
 			return document ? toInvitation(document) : undefined;
+		},
+
+		/** Revokes every open invite of these workspaces, so nobody joins one whose only member deleted their account. */
+		suspendForWorkspaces: async ({
+			at,
+			session,
+			workspaceIds,
+		}: {
+			at: Date;
+			session: ClientSession;
+			workspaceIds: string[];
+		}): Promise<void> => {
+			await InvitationModel.updateMany(
+				{ revokedAt: null, usedAt: null, workspaceId: { $in: workspaceIds } },
+				{ $set: { revokedAt: at } },
+				{ session }
+			);
 		},
 	};
 };

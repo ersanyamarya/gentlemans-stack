@@ -1,0 +1,295 @@
+{
+	"language": {
+		"title": "Language"
+	},
+	"common": {
+		"edit": "Edit",
+		"loading": "Loading",
+		"working": "Working",
+		"tryAgain": "Try again",
+		"signOut": "Sign out",
+		"name": "Name",
+		"email": "Email",
+		"password": "Password",
+		"cancel": "Cancel",
+		"create": "Create",
+		"delete": "Delete",
+		"save": "Save"
+	},
+	"setup": {
+		"localAddress": "This production build has no public server address. Build it again with the real addresses."
+	},
+	"auth": {
+		"login": {
+			"title": "Sign in",
+			"submit": "Sign in",
+			"link": "No account? Create one",
+			"guest": "Continue without an account",
+			"guestWeb": "In a browser, what you make without an account is lost when you reload the page."
+		},
+		"signUp": {
+			"title": "Create account",
+			"submit": "Create account",
+			"link": "Have an account? Sign in"
+		},
+		"google": "Continue with Google",
+		"apple": "Continue with Apple",
+		"forgotPassword": "Forgot password?",
+		"validation": {
+			"emailRequired": "Enter your email.",
+			"emailInvalid": "Enter a valid email.",
+			"passwordRequired": "Enter your password.",
+			"passwordShort": "Use at least {min} characters.",
+			"nameRequired": "Enter your name."
+		},
+		"verify": {
+			"title": "Verify your email",
+			"body": "We sent a confirmation link to {address}. Open it, then come back here.",
+			"unknownAddress": "your address",
+			"checked": "I have verified",
+			"resend": "Send the link again",
+			"useAnother": "Use another account"
+		},
+		"errors": {
+			"twoFactor": "Two-factor sign-in is not supported on mobile yet. Sign in on the web.",
+			"wrongCredentials": "Wrong email or password.",
+			"offline": "Can't reach the server. Check your connection and try again.",
+			"generic": "Something went wrong. Try again.",
+			"notConfirmed": "Your email is not confirmed yet. Open the link in your mail, then try again.",
+			"emailInUse": "An account with this email already exists. Sign in instead.",
+			"otherMethod": "This address already signs in another way. Use the method you first signed up with.",
+			"weakPassword": "Choose a stronger password.",
+			"disabled": "This account is disabled.",
+			"tooMany": "Too many attempts. Wait a few minutes and try again.",
+			"refused": "Could not confirm your sign-in. Try again.",
+			"popupBlocked": "Your browser blocked the sign-in window. Allow popups for this site, then try again.",
+			"linkedElsewhere": "This sign-in is linked to a different email address. Ask the app's owner for help.",
+			"unavailable": "Sign-in is unavailable right now. Try again in a moment.",
+			"firebaseNotSetUp": "Firebase is not set up for this app yet. Run its `firebase-setup` target, then start the app again.",
+			"userMismatch": "That is a different account. Sign in with the one you use here."
+		},
+		"notices": {
+			"resetSent": "If this address has an account, we sent a link to reset its password.",
+			"verificationSent": "We sent the confirmation link again."
+		}
+	},
+	"workspaces": {
+		"title": "Workspaces",
+		"empty": "You are not in a workspace yet. Create one to get started.",
+		"create": "New workspace",
+		"rename": "Rename workspace",
+		"gone": "This workspace is no longer available.",
+		"delete": "Delete workspace",
+		"deleteQuestion": "Delete this workspace?",
+		"deleteMessage": "“{name}” and its todos are deleted for every member.",
+		"deleteUnsentOne": "1 unsent change is lost.",
+		"deleteUnsentMany": "{count} unsent changes are lost."
+	},
+	"settings": {
+		"title": "Settings",
+		"signIn": "Sign in",
+		"unsentTitle": "Changes not sent",
+		"unsentOne": "1 change has not reached the server. Signing out deletes it from this device.",
+		"unsentMany": "{count} changes have not reached the server. Signing out deletes them from this device.",
+		"send": "Send now",
+		"signOutAndLose": "Sign out and lose them",
+		"notSignedIn": "Not signed in",
+		"theme": "Theme",
+		"themeSystem": "System",
+		"themeLight": "Light",
+		"themeDark": "Dark",
+		"version": "Version {version}"
+	},
+	"todos": {
+		"title": "Todos",
+		"empty": "No todos in this workspace yet.",
+		"done": "Done",
+		"notDone": "Not done",
+		"create": "New todo",
+		"edit": "Edit todo",
+		"delete": "Delete todo",
+		"deleteQuestion": "Delete this todo?",
+		"titleLabel": "Title",
+		"markDone": "Mark as done",
+		"markNotDone": "Mark as not done"
+	},
+	"lists": {
+		"offline": "Can't reach the server. Check your connection.",
+		"failed": "Couldn't load this list."
+	},
+	"designTokens": {
+		"title": "Design tokens",
+		"colors": "Colors",
+		"status": "Status",
+		"danger": "Danger",
+		"info": "Info",
+		"success": "Success",
+		"warning": "Warning",
+		"shape": "Shape",
+		"control": "control",
+		"card": "card",
+		"type": "Type",
+		"display": "Display · bold",
+		"heading": "Heading · semibold",
+		"body": "Body · medium",
+		"motion": "Motion"
+	},
+	"sync": {
+		"waiting": "Waiting for the server",
+		"refused": "Refused by the server",
+		"unavailable": "Your saved data can't be opened.",
+		"otherAccountOne": "This device holds 1 unsent change of another account.",
+		"otherAccountMany": "This device holds {count} unsent changes of another account.",
+		"guestData": "Your account already has workspaces. Add what you made without signing in, or delete it?",
+		"addToAccount": "Add to the account",
+		"deleteSaved": "Delete from this device",
+		"stillUnavailable": "It still can't be opened.",
+		"deleteUnreadableQuestion": "Delete the saved data?",
+		"deleteUnreadableMessage": "Changes that have not reached the server are lost.",
+		"attentionOne": "1 needs attention",
+		"attentionMany": "{count} need attention",
+		"offline": "Offline",
+		"offlineWaiting": "Offline, {count} waiting",
+		"sending": "Sending",
+		"waitingCount": "{count} waiting",
+		"notSynced": "Not synced",
+		"upToDate": "Up to date {time}"
+	},
+	"team": {
+		"title": "Members",
+		"invite": "Invite",
+		"email": "Email address",
+		"role": "Role",
+		"changeRole": "Change role",
+		"remove": "Remove member",
+		"removeQuestion": "{name} will lose access to this workspace.",
+		"removeConfirm": "Remove",
+		"you": "You",
+		"pending": "Pending invitations",
+		"noPending": "No pending invitations.",
+		"revoke": "Revoke invitation",
+		"revokeQuestion": "The invitation for {email} will stop working.",
+		"revokeConfirm": "Revoke",
+		"offline": "Changes to members need a connection. You see the saved list.",
+		"outdated": "Couldn't update the list. You see the saved one.",
+		"notSent": "This workspace is not on the server yet. Invite people once it is sent.",
+		"send": "Invite",
+		"invited": "Invitation created.",
+		"shareText": "You are invited to “{workspace}” as {role}. Sign in with {email} to accept.",
+		"shareFailed": "Invitation created, but sharing failed. Ask them to sign in with {email}.",
+		"waitingTitle": "Invitation to {workspace}",
+		"waitingBody": "You are invited as {role}.",
+		"accept": "Accept",
+		"errors": {
+			"lastOwner": "A workspace needs at least one owner.",
+			"notAllowed": "Your role does not allow this.",
+			"alreadyMember": "You are already a member.",
+			"unverified": "Verify your email address first.",
+			"gone": "This is no longer available.",
+			"offline": "Can't reach the server. Check your connection and try again.",
+			"tooMany": "Too many attempts. Wait a minute and try again.",
+			"generic": "Something went wrong. Try again."
+		},
+		"signIn": "Sign in to invite people and manage members.",
+		"makeOwner": "Make owner",
+		"makeOwnerQuestion": "{name} becomes the owner of this workspace. You stay in it, but no longer as its owner."
+	},
+	"roles": {
+		"admin": "Admin",
+		"member": "Member",
+		"owner": "Owner",
+		"viewer": "Viewer"
+	},
+	"changes": {
+		"title": "Changes",
+		"syncNow": "Sync now",
+		"empty": "No changes are waiting.",
+		"yours": "Yours: {value}",
+		"server": "On the server: {value}",
+		"notOnServer": "No longer there",
+		"discard": "Discard",
+		"editAgain": "Edit again",
+		"sendAsNew": "Send as new",
+		"discardQuestion": "Discard this workspace?",
+		"discardChildOne": "1 unsent todo change in it is lost.",
+		"discardChildMany": "{count} unsent todo changes in it are lost.",
+		"kinds": {
+			"createTodo": "New todo: {name}",
+			"updateTodo": "Edited todo: {name}",
+			"deleteTodo": "Deleted todo: {name}",
+			"createWorkspace": "New workspace: {name}",
+			"updateWorkspace": "Renamed workspace: {name}",
+			"deleteWorkspace": "Deleted workspace: {name}",
+			"createRecord": "New record: {name}",
+			"updateRecord": "Edited record: {name}",
+			"deleteRecord": "Deleted record: {name}"
+		},
+		"reasons": {
+			"outdated": "Someone changed it before your change arrived.",
+			"expired": "It was sent too long ago, so it may already be on the server. Check the list before you send it as new.",
+			"notAMember": "You are no longer a member of this workspace.",
+			"notAllowed": "Your role does not allow this.",
+			"gone": "It no longer exists on the server.",
+			"unknown": "The server did not accept this change."
+		}
+	},
+	"account": {
+		"editName": "Change name",
+		"delete": "Delete account",
+		"now": "Right away you are signed out on every device and leave the workspaces you share.",
+		"later": "You can restore the account for {days} days by signing in again. After {date} it is erased for good, with your workspaces that nobody else is in and their todos.",
+		"atOnce": "Your account is erased at once and for good, with your workspaces that nobody else is in and their todos. It cannot be restored.",
+		"outcome": {
+			"deleted": "Deleted with its todos",
+			"left": "You leave it. The others keep it.",
+			"newOwnerRequired": "Make someone else the owner first"
+		},
+		"chooseOwner": "Choose owner",
+		"unsentOne": "1 change has not reached the server. It is lost.",
+		"unsentMany": "{count} changes have not reached the server. They are lost.",
+		"elsewhere": "This device can't sign you in again. Delete the account on your iPhone or on the website.",
+		"confirmTitle": "Delete your account?",
+		"confirmBody": "Sign in again to confirm. This device's saved data is deleted too.",
+		"confirm": {
+			"password": "Delete account",
+			"google": "Continue with Google",
+			"apple": "Continue with Apple"
+		},
+		"deletedTitle": "Account deleted",
+		"erasedOn": "It is erased for good after {date}. Until then you can restore it.",
+		"gone": "It can no longer be restored.",
+		"applePending": "Sign in with Apple is not revoked yet. You can also remove this app in your Apple Account settings.",
+		"revokeApple": "Revoke Apple access",
+		"restore": "Restore account",
+		"restoredTitle": "Account restored",
+		"restored": "Your account is back. Sign in again.",
+		"missing": "These workspaces were deleted in the meantime: {names}",
+		"toSignIn": "Go to sign in",
+		"errors": {
+			"offline": "You are offline. Deleting and restoring need a connection.",
+			"freshSignIn": "Your sign-in is too old. Sign in again to confirm.",
+			"impersonating": "Only the person can delete their account.",
+			"newOwner": "Make someone else the owner of the workspaces below first.",
+			"notRestorable": "This account can no longer be restored.",
+			"linkExpired": "This took too long. Sign in again to restore the account.",
+			"appleFailed": "Apple access could not be revoked. Try again later."
+		}
+	},
+	"onboarding": {
+		"skip": "Skip",
+		"next": "Next",
+		"start": "Get started",
+		"lists": {
+			"title": "Lists for everything",
+			"text": "Make a workspace, add todos and tick them off."
+		},
+		"team": {
+			"title": "Work together",
+			"text": "Invite people to a workspace and choose what each may do."
+		},
+		"offline": {
+			"title": "Works offline",
+			"text": "Keep going without a connection. Your changes are sent when you are back."
+		}
+	}
+}

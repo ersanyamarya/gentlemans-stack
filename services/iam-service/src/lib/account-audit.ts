@@ -76,6 +76,20 @@ const resolveParties = <User>(action: AuditAction | undefined, sessionUser: User
 	return { target: undefined, user: newUser ?? sessionUser };
 };
 
+/** Who and where, for the row. Not for a deleted account: it may be erased already, and nothing would take them out again. */
+const personalDetails = (
+	action: AuditAction,
+	{ email, name }: { email: string; name: string },
+	headers: Record<string, string | undefined>
+) => {
+	if (action === "account_deleted") {
+		return { actor: {}, context: {} };
+	}
+	const ip = resolveAuditClientIp(headers);
+	const userAgent = headers["user-agent"]?.slice(0, MAX_USER_AGENT_LENGTH);
+	return { actor: { email, name }, context: { ...(ip ? { ip } : {}), ...(userAgent ? { userAgent } : {}) } };
+};
+
 /** Better Auth throws its redirects too, and a sign-in through a provider ends in one. */
 const isFailure = (returned: unknown) => returned instanceof Error && !(isAPIError(returned) && returned.statusCode < 400);
 
@@ -105,18 +119,16 @@ export const createAccountAuditHook = ({ auditRepository, logger, signInPaths }:
 			return;
 		}
 		const headers = Object.fromEntries(ctx.request?.headers.entries() ?? []);
-		const ip = resolveAuditClientIp(headers);
-		const userAgent = headers["user-agent"]?.slice(0, MAX_USER_AGENT_LENGTH);
+		const details = personalDetails(action, user, headers);
 		try {
 			await auditRepository.record({
 				action,
-				actor: { email: user.email, id: user.id, name: user.name, type: "user" },
+				actor: { id: user.id, ...details.actor, type: "user" },
 				context: {
-					...(ip ? { ip } : {}),
+					...details.context,
 					requestId: headers["x-request-id"] ?? randomUUID(),
 					service: SERVICE,
 					...(getTraceContext() ?? {}),
-					...(userAgent ? { userAgent } : {}),
 				},
 				outcome: "success",
 				...(target ? { target: { id: target.id, type: "user" } } : {}),

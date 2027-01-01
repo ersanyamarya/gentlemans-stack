@@ -3,10 +3,12 @@
   "targets": {
     "flutterIcons": {
       "androidAdaptiveInset": 16,
+      "desktopTile": true,
       "dir": "assets/icon",
       "platforms": {
         "android": true,
         "ios": true,
+        "macos": true,
         "web": true
       },
       "splash": {

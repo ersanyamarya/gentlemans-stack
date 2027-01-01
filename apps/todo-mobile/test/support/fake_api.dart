@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:dio/dio.dart';
+import 'package:todo_mobile/core/auth/auth_user.dart';
 import 'package:todo_mobile/core/auth/token_store.dart';
 
 /// A session token that must never reach a log line.
@@ -11,15 +12,28 @@ class MemoryTokenStore implements TokenStore {
   MemoryTokenStore([this.token]);
 
   String? token;
+  AuthUser? user;
 
   @override
   Future<String?> read() async => token;
 
   @override
-  Future<void> write(String token) async => this.token = token;
+  Future<void> write(String token) async {
+    user = null;
+    this.token = token;
+  }
 
   @override
-  Future<void> clear() async => token = null;
+  Future<AuthUser?> readUser() async => user;
+
+  @override
+  Future<void> writeUser(AuthUser user) async => this.user = user;
+
+  @override
+  Future<void> clear() async {
+    token = null;
+    user = null;
+  }
 }
 
 /// One canned answer: a status, a JSON body and optional headers.
@@ -40,6 +54,10 @@ class FakeHttpAdapter implements HttpClientAdapter {
   final Map<String, FakeReply> routes = {};
   final List<RequestOptions> requests = [];
 
+  /// A route listed here answers only once its future completes, with the reply
+  /// it had when the request came in.
+  final Map<String, Future<void>> holds = {};
+
   void on(String method, String path, FakeReply reply) =>
       routes['$method $path'] = reply;
 
@@ -50,9 +68,10 @@ class FakeHttpAdapter implements HttpClientAdapter {
     Future<void>? cancelFuture,
   ) async {
     requests.add(options);
+    final route = '${options.method} ${options.path.split('?').first}';
     final reply =
-        routes['${options.method} ${options.path.split('?').first}'] ??
-        const FakeReply(404, {'message': 'Not found'});
+        routes[route] ?? const FakeReply(404, {'message': 'Not found'});
+    await holds[route];
     if (reply.status == 0) {
       throw DioException.connectionError(
         reason: 'offline',
@@ -98,17 +117,18 @@ FakeReply signedUpReply() => const FakeReply(
   headers: {'set-auth-token': secretToken},
 );
 
-FakeReply sessionReply() => const FakeReply(200, {
-  'session': {
-    'createdAt': '2026-12-02T05:53:43.154Z',
-    'expiresAt': '2026-12-09T05:53:43.154Z',
-    'id': '6b0fb267a28ae3a41944ed0e',
-    'token': 'unsigned',
-    'updatedAt': '2026-12-02T05:53:43.154Z',
-    'userId': '6b0fb267a28ae3a41944ed0c',
-  },
-  'user': _user,
-});
+FakeReply sessionReply({String userId = '6b0fb267a28ae3a41944ed0c'}) =>
+    FakeReply(200, {
+      'session': {
+        'createdAt': '2026-12-02T05:53:43.154Z',
+        'expiresAt': '2026-12-09T05:53:43.154Z',
+        'id': '6b0fb267a28ae3a41944ed0e',
+        'token': 'unsigned',
+        'updatedAt': '2026-12-02T05:53:43.154Z',
+        'userId': userId,
+      },
+      'user': {..._user, 'id': userId},
+    });
 
 /// A two-factor account: IAM still sends a set-auth-token, for a session it
 /// has already deleted.
@@ -136,13 +156,20 @@ Map<String, Object?> workspaceJson({
   'version': 0,
 };
 
-Map<String, Object?> todoJson({required String title, bool done = false}) => {
-  'createdAt': '2026-12-02T06:00:00.000Z',
+Map<String, Object?> todoJson({
+  required String title,
+  String createdAt = '2026-12-02T06:00:00.000Z',
+  bool done = false,
+  String? id,
+  String ownerId = fixtureUserId,
+  int version = 0,
+}) => {
+  'createdAt': createdAt,
   'done': done,
-  'id': '6b0fb267a28ae3a41944ed2${title.length % 10}',
-  'ownerId': fixtureUserId,
+  'id': id ?? '6b0fb267a28ae3a41944ed2${title.length % 10}',
+  'ownerId': ownerId,
   'title': title,
-  'version': 0,
+  'version': version,
   'workspaceId': fixtureWorkspaceId,
 };
 

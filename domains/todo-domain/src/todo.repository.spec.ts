@@ -244,4 +244,21 @@ describe("createTodoDomainRepository", () => {
 
 		expect(await listOf(WORKSPACE_A)).toEqual([]);
 	});
+
+	it("counts each workspace's todos and deletes one workspace's only", async () => {
+		const repository = createTodoDomainRepository(connection, initializationLogger);
+		await repository.create(params("One"));
+		await repository.create(params("Two"));
+		const kept = await repository.create(params("In B", WORKSPACE_B));
+
+		expect(await repository.countByWorkspace()).toEqual(
+			[
+				{ count: 2, workspaceId: WORKSPACE_A },
+				{ count: 1, workspaceId: WORKSPACE_B },
+			].sort((a, b) => a.workspaceId.localeCompare(b.workspaceId))
+		);
+		expect(await repository.deleteForWorkspace(WORKSPACE_A)).toBe(2);
+		expect(await repository.deleteForWorkspace(WORKSPACE_A)).toBe(0);
+		expect(await listOf(WORKSPACE_B)).toEqual([kept]);
+	});
 });

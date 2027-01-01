@@ -1,0 +1,5 @@
+#include "Debug.xcconfig"
+
+// The production app's Google URL scheme. The development one comes from Firebase.xcconfig.
+GOOGLE_REVERSED_CLIENT_ID = $(PRODUCT_BUNDLE_IDENTIFIER)
+#include? "Firebase.production.xcconfig"

@@ -8,6 +8,10 @@ on:
         description: Nx project name of the web app. It needs apps/<app>/budget.json and apps/<app>/lighthouserc.json.
         type: string
         required: true
+      e2e:
+        description: Also run the app's `e2e` target, for an app whose browser tests need no services.
+        type: boolean
+        default: false
       pnpm-version:
         type: string
         default: "12.30.1"
@@ -29,6 +33,7 @@ jobs:
         uses: ./.github/actions/setup
         with:
           scope: budgets
+          playwright: ${{ inputs.e2e }}
           node-version: ${{ inputs.node-version }}
           pnpm-version: ${{ inputs.pnpm-version }}
       - run: pnpm nx build ${{ inputs.app }}
@@ -51,6 +56,10 @@ jobs:
           configPath: apps/${{ inputs.app }}/lighthouserc.json
           temporaryPublicStorage: false
           uploadArtifacts: true
+          artifactName: lighthouse-${{ inputs.app }}
+      - if: inputs.e2e
+        run: pnpm nx run ${{ inputs.app }}:e2e
       - uses: ./.github/actions/save-caches
         with:
           nx-key: ${{ steps.setup.outputs.nx-key }}
+          playwright-key: ${{ steps.setup.outputs.playwright-key }}

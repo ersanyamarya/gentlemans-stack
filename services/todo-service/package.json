@@ -1,6 +1,6 @@
 {
   "name": "@gentlemans-stack/todo-service",
-  "version": "1.5.0",
+  "version": "2.0.0",
   "private": true,
   "dependencies": {
     "@gentlemans-stack/app-errors": "workspace:*",
@@ -46,6 +46,7 @@
   },
   "devDependencies": {
     "@gentlemans-stack/test-support": "workspace:*",
+    "mongodb-memory-server": "catalog:",
     "vitest": "catalog:"
   },
   "nx": {
@@ -68,7 +69,8 @@
         "options": {
           "additionalEntryPoints": [
             "services/todo-service/src/instrument.ts",
-            "services/todo-service/src/migrate.ts"
+            "services/todo-service/src/migrate.ts",
+            "services/todo-service/src/purge-todos.ts"
           ],
           "assets": [
             "services/todo-service/pnpm-workspace.yaml"
@@ -123,6 +125,12 @@
       },
       "migrate": {
         "command": "node services/todo-service/dist/migrate.js",
+        "dependsOn": [
+          "build"
+        ]
+      },
+      "purge-todos": {
+        "command": "node services/todo-service/dist/purge-todos.js",
         "dependsOn": [
           "build"
         ]

@@ -58,6 +58,16 @@
       "command": "flutter clean && flutter pub get",
       "options": { "cwd": "{projectRoot}" }
     },
+    "codegen": {
+      "command": "<%- script("codegen") %> {projectName} {args}",
+      "options": { "cwd": "{workspaceRoot}" },
+      "dependsOn": ["pub-get"]
+    },
+    "codegen-check": {
+      "command": "<%- script("codegen") %> {projectName} --check",
+      "options": { "cwd": "{workspaceRoot}" },
+      "dependsOn": ["pub-get"]
+    },
     "build-check": {
       "command": "<%- script("build-check") %> {projectName} {args}",
       "options": { "cwd": "{workspaceRoot}" },

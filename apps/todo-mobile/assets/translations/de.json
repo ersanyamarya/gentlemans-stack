@@ -1,0 +1,295 @@
+{
+	"language": {
+		"title": "Sprache"
+	},
+	"common": {
+		"edit": "Bearbeiten",
+		"loading": "Wird geladen",
+		"working": "Wird verarbeitet",
+		"tryAgain": "Erneut versuchen",
+		"signOut": "Abmelden",
+		"name": "Name",
+		"email": "E-Mail",
+		"password": "Passwort",
+		"cancel": "Abbrechen",
+		"create": "Anlegen",
+		"delete": "Löschen",
+		"save": "Speichern"
+	},
+	"setup": {
+		"localAddress": "Diese Produktionsversion hat keine öffentliche Serveradresse. Baue sie mit den echten Adressen neu."
+	},
+	"auth": {
+		"login": {
+			"title": "Anmelden",
+			"submit": "Anmelden",
+			"link": "Noch kein Konto? Jetzt anlegen",
+			"guest": "Ohne Konto fortfahren",
+			"guestWeb": "Im Browser geht alles verloren, was du ohne Konto anlegst, wenn du die Seite neu lädst."
+		},
+		"signUp": {
+			"title": "Konto erstellen",
+			"submit": "Konto erstellen",
+			"link": "Schon ein Konto? Anmelden"
+		},
+		"google": "Mit Google fortfahren",
+		"apple": "Mit Apple fortfahren",
+		"forgotPassword": "Passwort vergessen?",
+		"validation": {
+			"emailRequired": "Gib deine E-Mail-Adresse ein.",
+			"emailInvalid": "Gib eine gültige E-Mail-Adresse ein.",
+			"passwordRequired": "Gib dein Passwort ein.",
+			"passwordShort": "Verwende mindestens {min} Zeichen.",
+			"nameRequired": "Gib deinen Namen ein."
+		},
+		"verify": {
+			"title": "E-Mail bestätigen",
+			"body": "Wir haben einen Bestätigungslink an {address} geschickt. Öffne ihn und komm dann hierher zurück.",
+			"unknownAddress": "deine Adresse",
+			"checked": "Ich habe bestätigt",
+			"resend": "Link erneut senden",
+			"useAnother": "Anderes Konto verwenden"
+		},
+		"errors": {
+			"twoFactor": "Die Zwei-Faktor-Anmeldung wird auf dem Handy noch nicht unterstützt. Melde dich im Web an.",
+			"wrongCredentials": "E-Mail-Adresse oder Passwort sind falsch.",
+			"offline": "Der Server ist nicht erreichbar. Prüfe deine Verbindung und versuch es erneut.",
+			"generic": "Etwas ist schiefgelaufen. Versuch es erneut.",
+			"notConfirmed": "Deine E-Mail-Adresse ist noch nicht bestätigt. Öffne den Link in deiner Mail und versuch es dann erneut.",
+			"emailInUse": "Für diese E-Mail-Adresse gibt es schon ein Konto. Melde dich stattdessen an.",
+			"otherMethod": "Diese Adresse meldet sich schon auf andere Weise an. Nutze die Methode, mit der du dich zuerst registriert hast.",
+			"weakPassword": "Wähle ein stärkeres Passwort.",
+			"disabled": "Dieses Konto ist deaktiviert.",
+			"tooMany": "Zu viele Versuche. Warte ein paar Minuten und versuch es erneut.",
+			"refused": "Deine Anmeldung konnte nicht bestätigt werden. Versuch es erneut.",
+			"popupBlocked": "Dein Browser hat das Anmeldefenster blockiert. Erlaube Pop-ups für diese Seite und versuch es erneut.",
+			"linkedElsewhere": "Diese Anmeldung ist mit einer anderen E-Mail-Adresse verknüpft. Wende dich an den Betreiber der App.",
+			"unavailable": "Die Anmeldung ist gerade nicht verfügbar. Versuch es in einem Moment erneut.",
+			"firebaseNotSetUp": "Firebase ist für diese App noch nicht eingerichtet. Führe das Ziel `firebase-setup` aus und starte die App dann neu.",
+			"userMismatch": "Das ist ein anderes Konto. Melde dich mit dem an, das du hier nutzt."
+		},
+		"notices": {
+			"resetSent": "Falls zu dieser Adresse ein Konto existiert, haben wir dir einen Link zum Zurücksetzen des Passworts geschickt.",
+			"verificationSent": "Wir haben dir den Bestätigungslink noch einmal geschickt."
+		}
+	},
+	"workspaces": {
+		"title": "Arbeitsbereiche",
+		"empty": "Du bist noch in keinem Arbeitsbereich. Lege einen an, um loszulegen.",
+		"create": "Neuer Arbeitsbereich",
+		"rename": "Arbeitsbereich umbenennen",
+		"gone": "Dieser Arbeitsbereich ist nicht mehr verfügbar.",
+		"delete": "Arbeitsbereich löschen",
+		"deleteQuestion": "Diesen Arbeitsbereich löschen?",
+		"deleteMessage": "„{name}“ und seine Aufgaben werden für alle Mitglieder gelöscht.",
+		"deleteUnsentOne": "1 nicht gesendete Änderung geht verloren.",
+		"deleteUnsentMany": "{count} nicht gesendete Änderungen gehen verloren."
+	},
+	"settings": {
+		"title": "Einstellungen",
+		"signIn": "Anmelden",
+		"unsentTitle": "Nicht gesendete Änderungen",
+		"unsentOne": "1 Änderung ist noch nicht beim Server angekommen. Wenn du dich abmeldest, wird sie von diesem Gerät gelöscht.",
+		"unsentMany": "{count} Änderungen sind noch nicht beim Server angekommen. Wenn du dich abmeldest, werden sie von diesem Gerät gelöscht.",
+		"send": "Jetzt senden",
+		"signOutAndLose": "Abmelden und verlieren",
+		"notSignedIn": "Nicht angemeldet",
+		"theme": "Design",
+		"themeSystem": "System",
+		"themeLight": "Hell",
+		"themeDark": "Dunkel",
+		"version": "Version {version}"
+	},
+	"todos": {
+		"title": "Todos",
+		"empty": "In diesem Arbeitsbereich gibt es noch keine Todos.",
+		"done": "Erledigt",
+		"notDone": "Offen",
+		"create": "Neues Todo",
+		"edit": "Todo bearbeiten",
+		"delete": "Todo löschen",
+		"deleteQuestion": "Dieses Todo löschen?",
+		"titleLabel": "Titel",
+		"markDone": "Als erledigt markieren",
+		"markNotDone": "Als offen markieren"
+	},
+	"lists": {
+		"offline": "Der Server ist nicht erreichbar. Prüfe deine Verbindung.",
+		"failed": "Diese Liste konnte nicht geladen werden."
+	},
+	"designTokens": {
+		"title": "Designtokens",
+		"colors": "Farben",
+		"status": "Status",
+		"danger": "Gefahr",
+		"info": "Info",
+		"success": "Erfolg",
+		"warning": "Warnung",
+		"shape": "Form",
+		"control": "Steuerelement",
+		"card": "Karte",
+		"type": "Schrift",
+		"display": "Anzeige · fett",
+		"heading": "Überschrift · halbfett",
+		"body": "Fließtext · mittel",
+		"motion": "Bewegung"
+	},
+	"sync": {
+		"waiting": "Wartet auf den Server",
+		"refused": "Vom Server abgelehnt",
+		"unavailable": "Deine gespeicherten Daten lassen sich nicht öffnen.",
+		"otherAccountOne": "Auf diesem Gerät liegt 1 nicht gesendete Änderung eines anderen Kontos.",
+		"otherAccountMany": "Auf diesem Gerät liegen {count} nicht gesendete Änderungen eines anderen Kontos.",
+		"guestData": "Dein Konto hat schon Arbeitsbereiche. Möchtest du hinzufügen, was du ohne Anmeldung angelegt hast, oder es löschen?",
+		"addToAccount": "Zum Konto hinzufügen",
+		"deleteSaved": "Von diesem Gerät löschen",
+		"stillUnavailable": "Sie lassen sich immer noch nicht öffnen.",
+		"deleteUnreadableQuestion": "Gespeicherte Daten löschen?",
+		"deleteUnreadableMessage": "Änderungen, die den Server nicht erreicht haben, gehen verloren.",
+		"attentionOne": "1 zu prüfen",
+		"attentionMany": "{count} zu prüfen",
+		"offline": "Offline",
+		"offlineWaiting": "Offline, {count} ausstehend",
+		"sending": "Wird gesendet",
+		"waitingCount": "{count} ausstehend",
+		"notSynced": "Nicht synchron",
+		"upToDate": "Aktuell {time}"
+	},
+	"team": {
+		"title": "Mitglieder",
+		"invite": "Einladen",
+		"email": "E-Mail-Adresse",
+		"role": "Rolle",
+		"changeRole": "Rolle ändern",
+		"remove": "Mitglied entfernen",
+		"removeQuestion": "{name} verliert den Zugriff auf diesen Arbeitsbereich.",
+		"removeConfirm": "Entfernen",
+		"you": "Du",
+		"pending": "Offene Einladungen",
+		"noPending": "Keine offenen Einladungen.",
+		"revoke": "Einladung zurückziehen",
+		"revokeQuestion": "Die Einladung für {email} wird ungültig.",
+		"revokeConfirm": "Zurückziehen",
+		"offline": "Änderungen an Mitgliedern brauchen eine Verbindung. Du siehst die gespeicherte Liste.",
+		"outdated": "Die Liste konnte nicht aktualisiert werden. Du siehst die gespeicherte.",
+		"notSent": "Dieser Arbeitsbereich ist noch nicht auf dem Server. Lade ein, sobald er gesendet ist.",
+		"send": "Einladen",
+		"invited": "Einladung erstellt.",
+		"shareText": "Du bist als {role} zu „{workspace}“ eingeladen. Melde dich mit {email} an, um anzunehmen.",
+		"shareFailed": "Die Einladung ist erstellt, aber das Teilen ist fehlgeschlagen. Sag der Person, dass sie sich mit {email} anmelden soll.",
+		"waitingTitle": "Einladung zu {workspace}",
+		"waitingBody": "Du bist als {role} eingeladen.",
+		"accept": "Annehmen",
+		"errors": {
+			"lastOwner": "Ein Arbeitsbereich braucht mindestens einen Eigentümer.",
+			"notAllowed": "Deine Rolle erlaubt das nicht.",
+			"alreadyMember": "Du bist schon Mitglied.",
+			"unverified": "Bestätige zuerst deine E-Mail-Adresse.",
+			"gone": "Das ist nicht mehr verfügbar.",
+			"offline": "Der Server ist nicht erreichbar. Prüfe deine Verbindung und versuch es erneut.",
+			"tooMany": "Zu viele Versuche. Warte eine Minute und versuch es erneut.",
+			"generic": "Etwas ist schiefgelaufen. Versuch es erneut."
+		},
+		"signIn": "Melde dich an, um Leute einzuladen und Mitglieder zu verwalten.",
+		"makeOwner": "Zum Eigentümer machen",
+		"makeOwnerQuestion": "{name} wird Eigentümer dieses Arbeitsbereichs. Du bleibst darin, aber nicht mehr als Eigentümer."
+	},
+	"roles": {
+		"admin": "Admin",
+		"member": "Mitglied",
+		"owner": "Eigentümer",
+		"viewer": "Betrachter"
+	},
+	"changes": {
+		"title": "Änderungen",
+		"syncNow": "Jetzt synchronisieren",
+		"empty": "Keine Änderung steht aus.",
+		"yours": "Deine Fassung: {value}",
+		"server": "Auf dem Server: {value}",
+		"notOnServer": "Dort nicht mehr vorhanden",
+		"discard": "Verwerfen",
+		"editAgain": "Erneut bearbeiten",
+		"sendAsNew": "Als neu senden",
+		"discardQuestion": "Diesen Arbeitsbereich verwerfen?",
+		"discardChildOne": "1 nicht gesendete Todo-Änderung darin geht verloren.",
+		"discardChildMany": "{count} nicht gesendete Todo-Änderungen darin gehen verloren.",
+		"kinds": {
+			"createTodo": "Neues Todo: {name}",
+			"updateTodo": "Bearbeitetes Todo: {name}",
+			"deleteTodo": "Gelöschtes Todo: {name}",
+			"createWorkspace": "Neuer Arbeitsbereich: {name}",
+			"updateWorkspace": "Umbenannter Arbeitsbereich: {name}",
+			"deleteWorkspace": "Gelöschter Arbeitsbereich: {name}",
+			"createRecord": "Neuer Eintrag: {name}",
+			"updateRecord": "Bearbeiteter Eintrag: {name}",
+			"deleteRecord": "Gelöschter Eintrag: {name}"
+		},
+		"reasons": {
+			"outdated": "Jemand hat es geändert, bevor deine Änderung ankam.",
+			"expired": "Es wurde vor zu langer Zeit gesendet und ist vielleicht schon auf dem Server. Sieh in der Liste nach, bevor du es als neu sendest.",
+			"notAMember": "Du bist kein Mitglied dieses Arbeitsbereichs mehr.",
+			"notAllowed": "Deine Rolle erlaubt das nicht.",
+			"gone": "Es existiert auf dem Server nicht mehr.",
+			"unknown": "Der Server hat diese Änderung nicht angenommen."
+		}
+	},
+	"account": {
+		"editName": "Namen ändern",
+		"delete": "Konto löschen",
+		"now": "Du wirst sofort auf allen Geräten abgemeldet und verlässt die Arbeitsbereiche, die du mit anderen teilst.",
+		"later": "Du kannst das Konto {days} Tage lang wiederherstellen, indem du dich erneut anmeldest. Nach dem {date} wird es endgültig gelöscht, zusammen mit deinen Arbeitsbereichen ohne weitere Mitglieder und ihren Todos.",
+		"atOnce": "Dein Konto wird sofort und endgültig gelöscht, zusammen mit deinen Arbeitsbereichen ohne weitere Mitglieder und ihren Todos. Du kannst es nicht wiederherstellen.",
+		"outcome": {
+			"deleted": "Wird mit seinen Todos gelöscht",
+			"left": "Du verlässt ihn. Die anderen behalten ihn.",
+			"newOwnerRequired": "Mach zuerst jemand anderen zum Eigentümer"
+		},
+		"chooseOwner": "Eigentümer wählen",
+		"unsentOne": "1 Änderung hat den Server nicht erreicht. Sie geht verloren.",
+		"unsentMany": "{count} Änderungen haben den Server nicht erreicht. Sie gehen verloren.",
+		"elsewhere": "Auf diesem Gerät kannst du dich nicht erneut anmelden. Lösche das Konto auf deinem iPhone oder auf der Website.",
+		"confirmTitle": "Konto löschen?",
+		"confirmBody": "Melde dich zur Bestätigung erneut an. Die auf diesem Gerät gespeicherten Daten werden auch gelöscht.",
+		"confirm": {
+			"password": "Konto löschen",
+			"google": "Weiter mit Google",
+			"apple": "Weiter mit Apple"
+		},
+		"deletedTitle": "Konto gelöscht",
+		"erasedOn": "Nach dem {date} wird es endgültig gelöscht. Bis dahin kannst du es wiederherstellen.",
+		"gone": "Es kann nicht mehr wiederhergestellt werden.",
+		"applePending": "„Mit Apple anmelden“ ist noch nicht widerrufen. Du kannst diese App auch in den Einstellungen deines Apple Accounts entfernen.",
+		"revokeApple": "Apple-Zugriff widerrufen",
+		"restore": "Konto wiederherstellen",
+		"restoredTitle": "Konto wiederhergestellt",
+		"restored": "Dein Konto ist wieder da. Melde dich erneut an.",
+		"missing": "Diese Arbeitsbereiche wurden inzwischen gelöscht: {names}",
+		"toSignIn": "Zur Anmeldung",
+		"errors": {
+			"offline": "Du bist offline. Zum Löschen und Wiederherstellen brauchst du eine Verbindung.",
+			"freshSignIn": "Deine Anmeldung ist zu alt. Melde dich zur Bestätigung erneut an.",
+			"impersonating": "Nur die Person selbst kann ihr Konto löschen.",
+			"newOwner": "Mach zuerst jemand anderen zum Eigentümer der Arbeitsbereiche unten.",
+			"notRestorable": "Dieses Konto kann nicht mehr wiederhergestellt werden.",
+			"linkExpired": "Das hat zu lange gedauert. Melde dich erneut an, um das Konto wiederherzustellen.",
+			"appleFailed": "Der Apple-Zugriff konnte nicht widerrufen werden. Versuch es später noch einmal."
+		}
+	},
+	"onboarding": {
+		"skip": "Überspringen",
+		"next": "Weiter",
+		"start": "Los geht’s",
+		"lists": {
+			"title": "Listen für alles",
+			"text": "Lege einen Arbeitsbereich an, füge Aufgaben hinzu und hake sie ab."
+		},
+		"team": {
+			"title": "Gemeinsam arbeiten",
+			"text": "Lade Leute in einen Arbeitsbereich ein und bestimme, was jede Person darf."
+		},
+		"offline": {
+			"title": "Funktioniert offline",
+			"text": "Mach ohne Verbindung weiter. Deine Änderungen werden gesendet, sobald du wieder online bist."
+		}
+	}
+}

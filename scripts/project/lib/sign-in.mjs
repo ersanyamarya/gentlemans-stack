@@ -350,6 +350,22 @@ const skillEdits = [
 	),
 ];
 
+/** The purge of deleted workspaces' todos: without workspaces there are none. */
+const PURGE_FILES = ["__tests__/purge-orphaned-todos.spec.ts", "src/lib/purge-orphaned-todos.ts", "src/purge-todos.ts"].map(
+	(file) => `${SERVICE}/${file}`
+);
+
+const withoutPurge = (content) => {
+	const manifest = JSON.parse(content);
+	const { "mongodb-memory-server": _mongo, ...devDependencies } = manifest.devDependencies;
+	const { "purge-todos": _purge, ...targets } = manifest.nx.targets;
+	manifest.devDependencies = devDependencies;
+	manifest.nx.targets = targets;
+	const { options } = manifest.nx.targets.build;
+	options.additionalEntryPoints = options.additionalEntryPoints.filter((entry) => !entry.endsWith("/purge-todos.ts"));
+	return `${JSON.stringify(manifest, null, 2)}\n`;
+};
+
 /** `todo-service` without callers to identify. */
 const serviceEdits = [
 	...[
@@ -370,6 +386,11 @@ const serviceEdits = [
 
 const exampleEdits = [
 	...serviceEdits,
+	text(`${SERVICE}/package.json`, '"purge-todos"', withoutPurge),
+	line(`${SERVICE}/Dockerfile`, "COPY --from=dependencies --chown=node:node /app/purge-todos.js"),
+	line(`${SERVICE}/vitest.config.mts`, '\t\t\t\t"src/purge-todos.ts",'),
+	text(`${SERVICE}/README.md`, /## Purging the todos of deleted workspaces\n[\s\S]*?(?=\n## )\n/u, ""),
+	line(`${SERVICE}/README.md`, "pnpm nx run todo-service:purge-todos "),
 	line(".env.example", "TODO_SERVICE_IAM_URL="),
 	dependency("models/todo-model/package.json", "@gentlemans-stack/workspace-model"),
 	reference("models/todo-model/tsconfig.lib.json", "workspace-model"),
@@ -382,7 +403,7 @@ const exampleEdits = [
 /** Without the example the dashboard has an empty first page, as after `--drop-example` with sign-in. */
 /** `package.json` of the service without the example: what an empty service needs, and no test helpers. */
 const apiManifest = (content) => {
-	const manifest = JSON.parse(content);
+	const manifest = JSON.parse(withoutPurge(content));
 	const { "@gentlemans-stack/test-support": _helpers, ...devDependencies } = manifest.devDependencies;
 	manifest.devDependencies = devDependencies;
 	manifest.dependencies = Object.fromEntries(
@@ -399,7 +420,9 @@ const bareEdits = [
 	text(`${SERVICE}/package.json`, '"@gentlemans-stack/todo-domain"', apiManifest),
 	text(`${SERVICE}/Dockerfile`, "evlog and better-auth list web frameworks", "evlog lists web frameworks"),
 	line(`${SERVICE}/Dockerfile`, "COPY --from=dependencies --chown=node:node /app/migrate.js"),
-	text(`${SERVICE}/vitest.config.mts`, '"src/migrate.ts", ', ""),
+	line(`${SERVICE}/Dockerfile`, "COPY --from=dependencies --chown=node:node /app/purge-todos.js"),
+	line(`${SERVICE}/vitest.config.mts`, '\t\t\t\t"src/migrate.ts",'),
+	line(`${SERVICE}/vitest.config.mts`, '\t\t\t\t"src/purge-todos.ts",'),
 	lines(`${SERVICE}/cloud-run.config.sh`, /^\t"(?:TODO_SERVICE_IAM_URL|TODO_SERVICE_REDIS_URI|MONGO_URI)=.*\n/gmu),
 	...EXAMPLE_REFERENCES,
 	...[
@@ -529,6 +552,7 @@ export const signInPlan = ({ dropExample, root }) => {
 			...(dropExample
 				? [...EXAMPLE_REMOVED, ui("src/features/todos"), ui("src/lib/orpc.ts"), ui("src/routes/dashboard/todos.tsx"), ...NOT_IN_API]
 				: []),
+			...PURGE_FILES,
 			...replaced,
 		],
 	};

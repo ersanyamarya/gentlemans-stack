@@ -48,6 +48,14 @@ export const createTodoDomainRepository = (mongooseConnection: Connection, logge
 			}
 			return toTodo(document);
 		},
+		/** How many todos each workspace has, for maintenance jobs. The only read that is not scoped to one workspace. */
+		countByWorkspace: async (): Promise<{ count: number; workspaceId: string }[]> => {
+			const groups = await TodoModel.aggregate<{ _id: string; count: number }>([
+				{ $group: { _id: "$workspaceId", count: { $sum: 1 } } },
+				{ $sort: { _id: 1 } },
+			]);
+			return groups.map(({ _id, count }) => ({ count, workspaceId: _id }));
+		},
 		create: async ({
 			ownerId,
 			session,
@@ -70,6 +78,11 @@ export const createTodoDomainRepository = (mongooseConnection: Connection, logge
 				throw await versionMiss({ id, workspaceId });
 			}
 			return toTodo(document);
+		},
+		/** Removes every todo of one workspace for good, and returns how many there were. */
+		deleteForWorkspace: async (workspaceId: string): Promise<number> => {
+			const { deletedCount } = await TodoModel.deleteMany({ workspaceId });
+			return deletedCount;
 		},
 		findById: async ({ id, workspaceId }: TodoRef): Promise<Todo | undefined> => {
 			const document = await TodoModel.findOne({ _id: id, workspaceId });

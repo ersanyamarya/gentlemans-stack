@@ -3,9 +3,11 @@ import 'package:todo_mobile/core/auth/api_clients.dart';
 import 'package:todo_mobile/core/auth/auth_controller.dart';
 import 'package:todo_mobile/core/auth/sign_in/sign_in_method.dart';
 import 'package:todo_mobile/core/config/api_config.dart';
+import 'package:todo_mobile/core/localization/user_message.dart';
 import 'package:todo_mobile/core/router/app_router.dart';
 import 'package:todo_mobile/core/router/app_routes.dart';
 
+import 'support/auth.dart';
 import 'support/fake_api.dart';
 import 'support/fake_sign_in.dart';
 
@@ -13,19 +15,21 @@ void main() {
   late MemoryTokenStore store;
   late FakeSignInMethod method;
   late AuthController auth;
+  late FakeHttpAdapter http;
 
   setUp(() {
     store = MemoryTokenStore();
     method = FakeSignInMethod()..store = store;
+    http = FakeHttpAdapter();
     final clients = ApiClients(
       config: const ApiConfig(
         iamBaseUrl: 'http://iam.test/api',
         todoBaseUrl: 'http://todo.test/api',
       ),
-      httpClientAdapter: FakeHttpAdapter(),
+      httpClientAdapter: http,
       store: store,
     );
-    auth = AuthController(iam: clients.iam, store: store, method: method);
+    auth = createAuth(iam: clients.iam, store: store, method: method);
   });
 
   group('a sign-up or sign-in that waits for the address', () {
@@ -103,13 +107,13 @@ void main() {
 
   test('a refusal shows the method message and keeps no token', () async {
     method.failure = const AuthFailure(
-      'This address already signs in another way.',
+      UserMessage.key('auth.errors.otherMethod'),
     );
 
     await auth.signIn(email: 'ada@example.com', password: 'x');
 
     expect(auth.status, AuthStatus.signedOut);
-    expect(auth.error, 'This address already signs in another way.');
+    expect(auth.error, const UserMessage.key('auth.errors.otherMethod'));
     expect(await store.read(), isNull);
   });
 
@@ -143,13 +147,13 @@ void main() {
 
     test('a refusal from the method is shown and offers no retry', () async {
       method.failure = const AuthFailure(
-        'Could not confirm your sign-in. Try again.',
+        UserMessage.key('auth.errors.refused'),
       );
 
       await auth.restore();
 
       expect(auth.status, AuthStatus.signedOut);
-      expect(auth.error, 'Could not confirm your sign-in. Try again.');
+      expect(auth.error, const UserMessage.key('auth.errors.refused'));
       expect(auth.canRetryRestore, isFalse);
     });
   });
@@ -158,7 +162,8 @@ void main() {
     method.result = FakeSignInMethod.session;
     await auth.signIn(email: 'ada@example.com', password: 'x');
 
-    await auth.expire();
+    http.on('GET', '/auth/get-session', const FakeReply(200, null));
+    await auth.checkSession();
     expect(method.calls, contains('signOut'));
     expect(auth.status, AuthStatus.signedOut);
 

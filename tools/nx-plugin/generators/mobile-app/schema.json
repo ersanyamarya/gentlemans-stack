@@ -6,7 +6,7 @@
   "properties": {
     "codegen": {
       "default": false,
-      "description": "Add the codegen target (build_runner). Only useful when the app has build_runner in pubspec.yaml.",
+      "description": "Does nothing: every app now has the codegen and codegen-check targets. Kept so that older commands still run.",
       "type": "boolean"
     },
     "name": {

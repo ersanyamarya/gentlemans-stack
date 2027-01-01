@@ -5,6 +5,8 @@ import { mongodbAdapter } from "better-auth/adapters/mongodb";
 import { APIError, createAuthMiddleware } from "better-auth/api";
 import { admin, bearer, openAPI } from "better-auth/plugins";
 import { createAccountAuditHook } from "./account-audit";
+import type { AccountGateDeps } from "./account-gate";
+import { createAccountGate, DELETE_USER_PATH } from "./account-gate";
 import type { SignInMethod } from "./sign-in/types";
 
 type AdapterOptions = NonNullable<Parameters<typeof mongodbAdapter>[1]>;
@@ -16,6 +18,8 @@ export type AuthLogger = {
 };
 
 export type CreateIamAuthParams = {
+	/** Keeps deleted accounts out. Only a test that deletes none leaves it away. */
+	accountGate?: AccountGateDeps;
 	/** Where account events (sign-in, password, two-factor, passkey, sessions, deletion) are recorded. Off when omitted. */
 	auditRepository?: { record: (event: AuditEventInput) => Promise<unknown> };
 	/** Cookie name prefix, so this app's cookies never clash with another app on the same domain. */
@@ -44,6 +48,9 @@ export type CreateIamAuthParams = {
 	trustedOrigins: string[];
 };
 
+/** Spelled out, because the instance's own type depends on the hooks that read this. */
+type CurrentSession = { session: { impersonatedBy?: string | null }; user: { id: string } };
+
 const SECONDS_PER_DAY = 86_400;
 /** Better Auth limits neither, on sign-up, profile and admin calls alike. */
 const PROFILE_MAX_LENGTHS = { image: 2048, name: USER_NAME_MAX_LENGTH };
@@ -53,6 +60,7 @@ const PROFILE_MAX_LENGTHS = { image: 2048, name: USER_NAME_MAX_LENGTH };
  * transactions. That needs a replica set: the local infra runs a single-node one (`rs0`), and production must too.
  */
 export const createIamAuth = ({
+	accountGate,
 	appName,
 	auditRepository,
 	baseURL,
@@ -69,10 +77,11 @@ export const createIamAuth = ({
 	trustedProxies,
 }: CreateIamAuthParams) => {
 	// Late-bound so the hook can resolve a bearer token too: user hooks run before the bearer plugin rewrites it to a cookie.
-	const sessionUserId = async (headers: Headers | undefined): Promise<string | undefined> =>
-		headers ? (await auth.api.getSession({ headers }))?.user.id : undefined;
+	const currentSession = async (headers: Headers | undefined): Promise<CurrentSession | null> =>
+		headers ? await auth.api.getSession({ headers }) : null;
 	const auth = betterAuth({
 		...signIn.options,
+		disabledPaths: [...(signIn.options.disabledPaths ?? []), ...(accountGate?.restorable ? [DELETE_USER_PATH] : [])],
 		advanced: {
 			cookiePrefix: appName,
 			ipAddress: {
@@ -108,7 +117,7 @@ export const createIamAuth = ({
 				if (!changesRole) {
 					return;
 				}
-				const userId = await sessionUserId(ctx.headers);
+				const userId = (await currentSession(ctx.headers))?.user.id;
 				if (userId && userId === ctx.body?.userId) {
 					throw new APIError("BAD_REQUEST", { code: "CANNOT_CHANGE_OWN_ROLE", message: "You cannot change your own role" });
 				}
@@ -125,6 +134,14 @@ export const createIamAuth = ({
 			bearer(),
 			openAPI({ disableDefaultReference: true }),
 			...signIn.plugins,
+			...(accountGate
+				? [
+						createAccountGate({
+							...accountGate,
+							isImpersonating: async (headers) => Boolean((await currentSession(headers))?.session.impersonatedBy),
+						}),
+					]
+				: []),
 		],
 		rateLimit: {
 			customRules: {

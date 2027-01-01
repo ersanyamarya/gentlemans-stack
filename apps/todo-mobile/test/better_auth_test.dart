@@ -4,8 +4,10 @@ import 'package:logging/logging.dart';
 import 'package:todo_mobile/core/auth/api_clients.dart';
 import 'package:todo_mobile/core/auth/auth_controller.dart';
 import 'package:todo_mobile/core/auth/sign_in/better_auth.dart';
+import 'package:todo_mobile/core/auth/sign_in/sign_in_method.dart';
 import 'package:todo_mobile/core/config/api_config.dart';
 
+import 'support/auth.dart';
 import 'support/fake_api.dart';
 import 'support/test_app.dart';
 
@@ -41,6 +43,27 @@ void main() {
       },
     );
 
+    testWidgets('a new name goes to IAM only', (tester) async {
+      final app = _app();
+      app.http
+        ..on('POST', '/auth/sign-in/email', signedInReply())
+        ..on(
+          'POST',
+          '/auth/update-user',
+          const FakeReply(200, {'status': true}),
+        )
+        ..on('GET', '/workspaces', const FakeReply(200, <Object?>[]));
+      await app.launch(tester);
+      await _signIn(tester);
+
+      final auth = app.container.read(authProvider.notifier);
+      expect(await tester.runAsync(() => auth.rename('Grace')), isNull);
+
+      expect(app.http.requests.last.path, '/auth/update-user');
+      expect(app.http.requests.last.data, '{"name":"Grace"}');
+      expect(auth.user?.name, 'Grace');
+    });
+
     testWidgets('signing in asks IAM and opens home', (tester) async {
       final app = _app();
       app.http
@@ -50,7 +73,7 @@ void main() {
 
       await _signIn(tester);
 
-      expect(find.text('Workspaces'), findsOneWidget);
+      expect(find.widgetWithText(AppBar, 'Workspaces'), findsOneWidget);
       expect(app.store.token, secretToken);
     });
 
@@ -63,7 +86,12 @@ void main() {
 
       await _signIn(tester);
 
-      expect(find.text(AuthController.twoFactorMessage), findsOneWidget);
+      expect(
+        find.text(
+          'Two-factor sign-in is not supported on mobile yet. Sign in on the web.',
+        ),
+        findsOneWidget,
+      );
       expect(find.widgetWithText(FilledButton, 'Sign in'), findsOneWidget);
     });
 
@@ -72,12 +100,12 @@ void main() {
       app.http.on('POST', '/auth/sign-in/email', const FakeReply(401, {}));
       await app.launch(tester);
       await _signIn(tester);
-      expect(find.text(AuthController.wrongCredentialsMessage), findsOneWidget);
+      expect(find.text('Wrong email or password.'), findsOneWidget);
 
       await tester.tap(find.text('No account? Create one'));
       await tester.pumpAndSettle();
 
-      expect(find.text(AuthController.wrongCredentialsMessage), findsNothing);
+      expect(find.text('Wrong email or password.'), findsNothing);
     });
   });
 
@@ -97,7 +125,7 @@ void main() {
         httpClientAdapter: http,
         store: store,
       );
-      auth = AuthController(
+      auth = createAuth(
         iam: clients.iam,
         store: store,
         method: BetterAuthSignIn(iam: clients.iam),
@@ -147,7 +175,7 @@ void main() {
 
       await auth.signUp(email: 'p@example.com', name: 'P', password: 'pw');
 
-      expect(auth.error, 'User already exists');
+      expect(auth.error?.text, 'User already exists');
     });
 
     test('a two-factor account is told mobile does not support it', () async {
@@ -206,5 +234,32 @@ void main() {
         expect(text, isNot(contains('Bearer')), reason: record.message);
       }
     });
+  });
+
+  test('signing in again makes a new session with the password', () async {
+    final http = FakeHttpAdapter()
+      ..on('POST', '/auth/sign-in/email', signedInReply());
+    final store = MemoryTokenStore('old-token');
+    final method = BetterAuthSignIn(
+      iam: ApiClients(
+        config: const ApiConfig(
+          iamBaseUrl: 'http://iam.test/api',
+          todoBaseUrl: 'http://todo.test/api',
+        ),
+        httpClientAdapter: http,
+        onUnauthorized: () async {},
+        store: store,
+      ).iam,
+    );
+
+    expect(method.proofs, [Proof.password]);
+    final fresh = await method.confirm(
+      Proof.password,
+      email: 'person@example.com',
+      password: 'a-password',
+    );
+
+    expect(fresh?.idToken, isNull);
+    expect(store.token, secretToken);
   });
 }

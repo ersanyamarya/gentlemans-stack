@@ -41,3 +41,13 @@ test("paths are sorted, whatever the order of the lists", () => {
 
 	assert.deepEqual(sortCopiedFiles({ newFiles: files, oldFiles: [], projectFiles: [] }).add, ["a", "b"]);
 });
+
+// A later release may stop copying a file, as with the stack's CHANGELOG.md: it must not come back.
+test("a file the new copy no longer has is not added to a project without it", () => {
+	const oldFiles = list("a").map((file) => ({ ...file, path: "CHANGELOG.md" }));
+
+	const sorted = sortCopiedFiles({ newFiles: [], oldFiles, projectFiles: [] });
+
+	assert.deepEqual(sorted.add, []);
+	assert.deepEqual(sorted.unchanged, ["CHANGELOG.md"]);
+});

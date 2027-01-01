@@ -1,25 +1,28 @@
 version: 1
 app: todo-mobile
 driver: flutter
+# Demo mode is the capture test itself (integration_test/demo_data.dart): made-up data, no network, and not part of a
+# build of lib/main.dart.
 demo:
   method: fakes
   wipesAppData: false
 devices:
   iphone:
     kind: ios-simulator
+themes: [light, dark]
 screens:
-  - name: home
-    open: /
-  - name: design-tokens
-    open: /design-tokens
+  - { name: home, open: /, waitMs: 1500 }
+  - { name: todos, open: '/workspaces/6b0fb267a28ae3a41944ed10/todos?name=Family', waitMs: 1500 }
+  - { name: members, open: /workspaces/6b0fb267a28ae3a41944ed10/members, waitMs: 1500 }
+  - { name: settings, open: /settings, waitMs: 1000 }
 journeys:
   - name: tour
     steps:
       - open: /
       - wait: 1500
-      - open: /design-tokens
-      - wait: 1500
-      - scroll: { by: 400 }
+      - tap: { text: Family }
+      - wait: 2000
+      - open: /settings
       - wait: 1500
     outputs:
       - { profile: web-clip, device: iphone, theme: light }

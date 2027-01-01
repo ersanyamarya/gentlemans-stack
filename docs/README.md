@@ -21,6 +21,7 @@ this way, and Project.
 | How are colours and fonts shared? | [tokens.md](tokens.md); the values are in the generated [design-tokens.md](design-tokens.md) |
 | How do I build a form? | [forms.md](forms.md) |
 | Where does cloud-specific code go? | [platforms.md](platforms.md) |
+| How does the phone app keep working offline? | [sync-engine.md](sync-engine.md) |
 | How do I add an endpoint? | [adding-an-endpoint.md](adding-an-endpoint.md) |
 | How do I add a Flutter app? | [adding-a-mobile-app.md](adding-a-mobile-app.md), then [flutter-targets.md](flutter-targets.md) |
 | Which generator creates what, with which flags? | [generators.md](generators.md) |

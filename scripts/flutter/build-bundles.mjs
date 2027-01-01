@@ -4,6 +4,10 @@
  * Builds an Android App Bundle (`.aab`), an iOS IPA and/or a Mac App Store package (`.pkg`), all obfuscated with split debug
  * info. The artifacts are copied to `dist/<app>/release` and the symbols go to `dist/<app>/symbols`.
  *
+ * An app with flavors is built as `production`: the services' addresses come from the environment variables `IAM_BASE_URL`,
+ * `TODO_BASE_URL` and `WEB_APP_URL` (or the app's `env/.env`), and `lib/main.production.local.dart` is the entry point when it
+ * exists. The app's own build check fails a local address.
+ *
  * Used by: the `bundle` target of every generated Flutter app.
  */
 import { execFileSync } from "node:child_process";
@@ -76,6 +80,20 @@ const checkApiBaseUrl = () => {
 	step(`Release builds will call ${url}`);
 };
 
+const flavored = Boolean(app.flavor);
+const PRODUCTION_ENTRY = "lib/main.production.local.dart";
+const productionArgs = flavored
+	? [
+			"--flavor",
+			"production",
+			...(existsSync(join(app.root, PRODUCTION_ENTRY)) ? [`--target=${PRODUCTION_ENTRY}`] : []),
+			...["IAM_BASE_URL", "TODO_BASE_URL", "WEB_APP_URL"]
+				.filter((name) => process.env[name])
+				.map((name) => `--dart-define=${name}=${process.env[name]}`),
+		]
+	: [];
+const releaseArgs = (symbols) => ["--release", ...productionArgs, "--obfuscate", `--split-debug-info=${symbols}`];
+
 /** The first file or directory under `dir` (searched recursively) whose name ends with `suffix`. */
 const findNamed = (dir, suffix) => {
 	if (!existsSync(dir)) {
@@ -123,6 +141,10 @@ const zipDsyms = (sourceDir, target) => {
 };
 
 const warnUnsignedAndroid = () => {
+	// A flavored app's own Gradle check stops a production release without a key.
+	if (flavored) {
+		return;
+	}
 	const props = join(app.root, "android/key.properties");
 	if (!existsSync(props)) {
 		console.warn("  No android/key.properties: the release build falls back to a debug signing config.");
@@ -160,15 +182,15 @@ const uploadCrashlyticsSymbols = (symbols) => {
 const buildAppBundle = (release, symbols) => {
 	step("Building Android App Bundle (.aab)...");
 	warnUnsignedAndroid();
-	run("flutter", ["build", "appbundle", "--release", "--obfuscate", `--split-debug-info=${symbols}`], app.root);
-	copyArtifact(join(app.root, "build/app/outputs/bundle/release"), ".aab", release);
+	run("flutter", ["build", "appbundle", ...releaseArgs(symbols)], app.root);
+	copyArtifact(join(app.root, "build/app/outputs/bundle", flavored ? "productionRelease" : "release"), ".aab", release);
 	step(`Android App Bundle copied to ${release}`);
 	uploadCrashlyticsSymbols(symbols);
 };
 
 const buildIpa = (release, symbols) => {
 	step("Building iOS IPA (.ipa)...");
-	run("flutter", ["build", "ipa", "--release", "--obfuscate", `--split-debug-info=${symbols}`], app.root);
+	run("flutter", ["build", "ipa", ...releaseArgs(symbols)], app.root);
 	copyArtifact(join(app.root, "build/ios/ipa"), ".ipa", release);
 	step(`iOS IPA copied to ${release}`);
 	const archive = findNamed(join(app.root, "build/ios/archive"), ".xcarchive");
@@ -183,7 +205,7 @@ const buildMacos = (release, symbols) => {
 	if (!team) {
 		throw new Error("No DEVELOPMENT_TEAM in ios/Runner.xcodeproj; the macOS export needs it.");
 	}
-	run("flutter", ["build", "macos", "--release", "--obfuscate", `--split-debug-info=${symbols}`], app.root);
+	run("flutter", ["build", "macos", ...releaseArgs(symbols)], app.root);
 
 	const macosDir = join(app.root, "macos");
 	const archivePath = join(app.root, "build/macos", `${app.macos.appName}.xcarchive`);
@@ -211,9 +233,9 @@ const buildMacos = (release, symbols) => {
 			"-workspace",
 			"Runner.xcworkspace",
 			"-scheme",
-			"Runner",
+			flavored ? "Production" : "Runner",
 			"-configuration",
-			"Release",
+			flavored ? "Release-production" : "Release",
 			"-archivePath",
 			archivePath,
 			"-allowProvisioningUpdates",

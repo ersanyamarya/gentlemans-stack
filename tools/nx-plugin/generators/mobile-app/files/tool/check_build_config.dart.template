@@ -1,0 +1,47 @@
+// Fails a production build with a local or plain http service address. Run by the Android build
+// (android/app/build.gradle.kts), by Xcode (the "Check production config" build phase) and by the web deploy build:
+//
+//   dart tool/check_build_config.dart [--production] [--dart-defines <base64,base64,...>] [--xcode]
+//
+// The addresses are the ones lib/core/config/build_config.dart names. Values come from the defines, or, without them,
+// from environment variables.
+import 'dart:convert';
+import 'dart:io';
+
+// A plain script, run by path during a native build.
+// ignore: avoid_relative_lib_imports
+import '../lib/core/config/build_config.dart';
+
+void main(List<String> args) {
+  String? option(String name) {
+    final index = args.indexOf(name);
+    return index < 0 || index + 1 >= args.length ? null : args[index + 1];
+  }
+
+  final env = Platform.environment;
+  final xcode = args.contains('--xcode');
+  final encoded = xcode ? env['DART_DEFINES'] : option('--dart-defines');
+  final defines = <String, String>{};
+  for (final item in (encoded ?? '').split(',')) {
+    if (item.isEmpty) continue;
+    final pair = utf8.decode(base64.decode(item));
+    final at = pair.indexOf('=');
+    if (at > 0) defines[pair.substring(0, at)] = pair.substring(at + 1);
+  }
+
+  final production =
+      args.contains('--production') ||
+      defines['APP_ENV'] == 'production' ||
+      (xcode && (env['CONFIGURATION'] ?? '').endsWith('-production'));
+  if (!production) return;
+
+  final problems = productionProblems({
+    for (final name in addresses.keys) name: defines[name] ?? (encoded == null ? env[name] : null) ?? '',
+  });
+  if (problems.isEmpty) return;
+  // "error:" makes Xcode show the line as a build error.
+  for (final problem in problems) {
+    stderr.writeln('error: production build: $problem');
+  }
+  exit(1);
+}

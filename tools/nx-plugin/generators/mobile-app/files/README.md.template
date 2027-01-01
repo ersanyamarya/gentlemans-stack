@@ -9,8 +9,91 @@ pnpm nx run <%= projectName %>:analyze       # flutter analyze (must be clean)
 pnpm nx run <%= projectName %>:test          # flutter test
 pnpm nx run <%= projectName %>:format        # dart format lib test
 pnpm nx run <%= projectName %>:run           # flutter run on a connected device or simulator
-pnpm nx run <%= projectName %>:build-apk     # / build-ios
+pnpm nx run <%= projectName %>:build-apk     # / build-ios, build-macos, build-web: one per platform
 ```
+
+## Settings and first start
+
+Settings holds the language, the theme (system, light or dark) and the app version, from `version:` in `pubspec.yaml`. The
+onboarding pages (`lib/features/onboarding/`) show once, on the first start; replace their texts with your own.
+
+<% if (flavored) { -%>
+## Development and production
+
+A plain `flutter run` or `flutter build` makes the development app<% if (hasAndroid || hasIos || hasMacos) { %>, named "<%= title %> Dev", with `.dev` after its ID,
+so it installs beside the production one<% } %>. Store builds pass `--flavor production`:
+
+```bash
+<% if (hasAndroid) { -%>
+pnpm nx run <%= projectName %>:build-apk -- --flavor production
+<% } -%>
+<% if (hasIos) { -%>
+pnpm nx run <%= projectName %>:build-ios -- --flavor production
+<% } -%>
+<% if (hasMacos) { -%>
+pnpm nx run <%= projectName %>:build-macos -- --flavor production
+<% } -%>
+```
+
+A production build fails on a local or plain http address. The app calls no service yet; when it does, list each address in
+`lib/core/config/build_config.dart`, which is what the check reads.
+
+## Release signing
+
+Keys stay outside the repository.
+<% if (hasAndroid) { -%>
+
+### Android
+
+Make the upload key once, then point `android/key.properties` (ignored by git) at it:
+
+```bash
+mkdir -p ~/keys
+keytool -genkeypair -v -keystore ~/keys/<%= orgId %>.<%= packageName %>.jks -storetype PKCS12 -keyalg RSA -keysize 4096 \
+  -validity 10000 -alias upload
+```
+
+```properties
+# apps/<%= projectName %>/android/key.properties. storeFile is a full path: ~ is not expanded.
+storeFile=/Users/<you>/keys/<%= orgId %>.<%= packageName %>.jks
+storePassword=<password>
+keyAlias=upload
+keyPassword=<password>
+```
+
+Back up both files somewhere other than this computer (the `android-signing-backup` agent skill does all of this). A
+production release build without `key.properties` fails; development and debug builds use the debug key.
+<% } -%>
+<% if (hasIos || hasMacos) { -%>
+
+### Apple
+
+Certificates and their private keys stay in your login keychain, and Xcode signs automatically. Once per Mac: add your Apple
+ID in Xcode (Settings > Accounts), open the workspace under <% if (hasIos) { %>`ios/`<% } %><% if (hasIos && hasMacos) { %> and <% } %><% if (hasMacos) { %>`macos/`<% } %>, and check Signing &
+Capabilities for the `Development` and `Production` schemes. Store uploads also need a distribution certificate.
+<% } -%>
+
+<% } else if (hasAndroid || hasIos || hasMacos) { -%>
+## Development and production
+
+The app was generated with `--skipFlutter`, so it has no platform folders, flavors or release signing. The generator sets
+those up only when it runs `flutter create` itself.
+
+<% } -%>
+<% if (hasWeb) { -%>
+## Web deploy
+
+`pnpm nx run <%= projectName %>:docker:build` builds the web release, writes its security headers to
+`build/deploy/nginx.conf` and packs both into an nginx image (`Dockerfile`). `cloud-run.config.sh` has the settings for
+`deploy-cloud-run`. The build is a production one unless `APP_ENV=development`. Each address that
+`lib/core/config/build_config.dart` lists is read from the environment variable of the same name and allowed in the headers.
+
+<% } -%>
+## Screenshots
+
+`pnpm nx run <%= projectName %>:capture` takes the pictures and videos `capture.yaml` names. It runs the capture test in a
+debug or profile build, never a release one. Give the app made-up data in `integration_test/demo_data.dart`, so no picture
+shows a real account.
 
 ## Theme
 
@@ -28,3 +111,26 @@ Widgets read colors from `Theme.of(context)` or `AppTokens`, never from literals
 - `lib/core/router/`: `app_routes.dart` holds path constants and `app_router.dart` the `go_router` route table.
 - `lib/features/<feature>/`: screens. Add one with the `add-flutter-page` skill.
 - `lib/core/theme/`: generated tokens plus the theme builders.
+- `lib/core/sync/`: the offline sync engine (below).
+
+## Synced records
+
+`lib/core/sync/` keeps records on the device and sends changes made offline once there is a network. No record is registered yet,
+and there is no sign-in, so the engine runs as for use without an account: records stay on the device and nothing is sent. To add one:
+
+1. The server side follows the write protocol: a `version` on every record, an `Idempotency-Key` on creates and updates, and
+   errors with `code` and `data.cause`.
+2. Write `lib/features/<name>/<name>_record.dart`: a function that returns a `RecordType` (`lib/core/sync/record_type.dart`),
+   with the calls that create, update, delete and list it. `test/sync/test_records.dart` has two complete examples.
+3. In `lib/main.dart`, replace `types: const []` with your types, a parent before its children.
+4. In a screen, read `ref.watch(syncProvider)`, which is null when the store could not be opened. Change records with
+   `sync.repository.create`, `edit` and `delete`, read them with `sync.repository.visible(type, parentId: ...)`, and rebuild with a
+   `ListenableBuilder` on `sync`. For records under a parent, call `sync.open(parentId)`.
+5. Add tests like the ones in `test/sync/`.
+
+To send changes, add sign-in and change `lib/core/auth/sync_session.dart`: call `controller.setUser` with the person's id on every
+change, and answer the engine's `checkSession` and `signOut`. When `sync.question` is not null, ask the person and call
+`addToAccount` or `deleteSavedData`. A generated app has no screen for waiting or refused changes: `sync.repository.changes()`
+lists them.
+
+On the web the store is in memory, so a reload loses unsent changes.

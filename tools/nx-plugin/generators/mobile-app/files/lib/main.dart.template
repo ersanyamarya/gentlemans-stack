@@ -1,15 +1,47 @@
-<%- sortImports("import 'package:flutter/material.dart';", `import 'package:${packageName}/app.dart';`, `import 'package:${packageName}/core/logging/app_logger.dart';`) %>
+<%- sortImports("import 'package:easy_localization/easy_localization.dart';", "import 'package:flutter/foundation.dart';", "import 'package:flutter/material.dart';", "import 'package:flutter_riverpod/flutter_riverpod.dart';", `import 'package:${packageName}/app.dart';`, `import 'package:${packageName}/core/auth/sync_session.dart';`, `import 'package:${packageName}/core/config/build_config.dart';`, `import 'package:${packageName}/core/onboarding/onboarding_setting.dart';`, `import 'package:${packageName}/core/theme/theme_mode_setting.dart';`, `import 'package:${packageName}/core/localization/user_message.dart';`, `import 'package:${packageName}/features/setup/setup_required_app.dart';`, `import 'package:${packageName}/core/sync/start_sync.dart';`, `import 'package:${packageName}/core/localization/app_localization.dart';`, `import 'package:${packageName}/core/logging/app_logger.dart';`) %>
 
-void main() {
+Future<void> main() async {
   // First, so every bootstrap step below can log.
   initLogging();
 
-  // Synchronous framework errors otherwise reach only the console. Log them,
-  // then hand back to the default presenter so the debug red screen remains.
+  // Synchronous framework errors otherwise reach only the console. Log them, then hand back to the default presenter so
+  // the debug red screen remains.
   FlutterError.onError = (details) {
     appLog.severe('Uncaught framework error', details.exception, details.stack);
     FlutterError.presentError(details);
   };
 
-  runApp(const <%= className %>());
+  // The saved language is a platform channel, so the binding must exist first.
+  WidgetsFlutterBinding.ensureInitialized();
+  await EasyLocalization.ensureInitialized();
+
+  // The build already failed for this (tool/check_build_config.dart), except for a web build made by hand.
+  if (isProductionBuild(isWeb: kIsWeb)) {
+    final problems = productionProblems(addresses);
+    if (problems.isNotEmpty) {
+      appLog.severe('Unsafe production build: ${problems.join('; ')}');
+      runApp(const AppLocalization(child: SetupRequiredApp(message: UserMessage.key('setup.localAddress'))));
+      return;
+    }
+  }
+
+  final container = ProviderContainer();
+  await container.read(themeModeProvider.notifier).load();
+  await container.read(onboardingProvider.notifier).load();
+  // When the store cannot be opened the app still starts, and the error is logged.
+  await startSyncOrOffer(
+    container,
+    session: appSyncSession(),
+    // One entry per synced record, parents first (README, "Synced records").
+    types: const [],
+  );
+
+  runApp(
+    AppLocalization(
+      child: UncontrolledProviderScope(
+        container: container,
+        child: const <%= className %>(),
+      ),
+    ),
+  );
 }

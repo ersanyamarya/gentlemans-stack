@@ -30,7 +30,7 @@ site. A Cloud Run deploy is a manual workflow that waits for a reviewer.
 | `ci.yml` | pull request, push to `main` | Calls `_verify.yml` and `_budgets.yml`. |
 | `security.yml` | pull request, push to `main`, Mondays | Calls `_security.yml`. |
 | `docs.yml` | pull request and push to `main`, when docs or design-system files change | Builds the docs and Storybook, checks the docs links, and on `main` deploys both to GitHub Pages (Storybook at `/storybook/`). |
-| `identity.yml` | pull request and push to `main`, when sign-in code or `scripts/project` change | The stack only: generates a project for each sign-in method, with and without the todo example, and checks it (`scripts/checks/check-identity.mjs`). |
+| `identity.yml` | pull request and push to `main`, when a file a generated project is made from changes | The stack only: generates a web product and an app product, each with and without the todo example, and checks them (`scripts/checks/check-identity.mjs`). An app project has two jobs: the checks, and its browser test. |
 | `release.yml` | push of a tag `v<version>`; manual (rehearsal) | The `publish` job plans the release with `scripts/release/release-plan.mjs`, then typechecks, tests, builds and publishes every publishable package, with npm trusted publishing (no token). The `github-release` job then creates the release page from the root `CHANGELOG.md`. See [Releasing](#releasing). |
 | `deploy-cloud-run.yml` | manual (`workflow_dispatch`) | Deploys one service to Cloud Run after approval. |
 | `.github/dependabot.yml` | weekly | Grouped updates for the pnpm workspace (catalog included) and for GitHub Actions, composite actions included. Named groups first, then a catch-all for minor and patch bumps and one group for security updates, so a week's updates arrive as a few pull requests, not one per package. |
@@ -121,8 +121,13 @@ rest from npmjs.
    `first-publish` counts it as new and stops, because it has its own build.
 4. `node scripts/release/first-publish.mjs --version <v> --publish`, where `<v>` is a candidate of the next version such as
    `1.5.0-rc.0`, then run it again: the second run publishes nothing.
-5. Install from the registry in an empty folder outside the repo, and generate a project with the installed
-   `@gentlemans-stack/nx-plugin`.
+5. Install from the registry in an empty folder outside the repo, and make a project from a copy of the candidate's files.
+   Point only our scope at the registry first, because it cuts off large tarballs it proxies from npmjs and the install fails:
+
+   ```bash
+   unset npm_config_registry pnpm_config_registry
+   echo "@gentlemans-stack:registry=http://localhost:4873/" >> "$REHEARSAL/npmrc"
+   ```
 6. Stop the registry, then delete `$REHEARSAL` and `tmp/local-registry/`.
 
 Never run `first-publish --trust` in a rehearsal: trusted publishing exists only on npmjs.com.
@@ -135,10 +140,10 @@ Never run `first-publish --trust` in a rehearsal: trusted publishing exists only
 | `test` | `pnpm nx affected -t test --exclude=tag:platform:flutter` | Domain specs start `MongoMemoryReplSet`, so the mongod binary is cached. Each package has a coverage minimum. On a pull request the job then runs `pnpm check:mutations`: see [Checking the tests](#checking-the-tests). |
 | `e2e` | `pnpm nx e2e todo-ui`, then the CSP spec against the production build | MongoDB, Redis and Mailpit come from `LOCAL_INFRA/docker-compose.yml` (the `e2e-services` input); Playwright starts iam-service, todo-service and todo-ui. The run writes a throwaway `.env` and a random `E2E_PASSWORD`; a repository secret of that name overrides it. |
 | `e2e-web` | `scripts/flutter/e2e-web.mjs <app>` inside the Firebase Auth emulator | Only where `e2e-web-project` is set, which `init-project --identity=firebase` does in place of `e2e` and `budgets`. |
-| `changes` and `flutter` | `format-check`, `analyze` and `test` on `tag:platform:flutter` projects, then `generate-check` | Runs only when `apps/todo-mobile`, the design tokens or their generated files, the lockfile, the setup action or `_verify.yml` change. `generate-check` fails on a stale or hand-edited token output; it needs the Dart SDK. |
+| `changes` and `flutter` | `format-check`, `analyze` and `test` on `tag:platform:flutter` projects, then `generate-check` and `codegen-check` | Runs only when `apps/todo-mobile`, `scripts/flutter`, the design tokens or their generated files, the lockfile, the setup action or `_verify.yml` change. `generate-check` fails on a stale or hand-edited token output. `codegen-check` regenerates the API clients from the checked-in `schemes/` and every `build_runner` output, and fails if a Dart file under `lib/` changed. Both need the Dart SDK. |
 | `trail` | `trail check --base origin/main` | Pull requests only. |
 | `stack-sync` | `node scripts/project/sync-from-stack.mjs --check` | Does nothing in the stack itself: only a project synced from the stack has `stack-sync.json`. |
-| `budgets` | `scripts/checks/check-bundle-size.mjs` (sizes, and no chunks that import each other), then Lighthouse CI | Budgets are in `apps/todo-ui/budget.json` and `lighthouserc.json`; the report is uploaded as an artifact, and outside pull requests the build's source maps are too. |
+| `budgets` | `scripts/checks/check-bundle-size.mjs` (sizes, and no chunks that import each other), then Lighthouse CI | Budgets are in each app's `budget.json` and `lighthouserc.json`: `budgets` for `todo-ui`, and `site` for `todo-site`, which also runs `pnpm nx run todo-site:e2e` (axe and the security policy on the built pages). The report is uploaded as an artifact, and outside pull requests the build's source maps are too. |
 | `gitleaks` | gitleaks over the new commits; the Monday run scans the whole history | `.gitleaks.toml` allow-lists one known false positive by path. `GITLEAKS_VERSION` pins 8.30.1, because the action's default ignores that list. |
 | `audit` | `pnpm audit --prod --audit-level=high` | Fails on a high or critical advisory in production dependencies (`audit-blocking: true`). |
 | `dependency-review` | `actions/dependency-review-action` | Pull requests only; fails on a new high advisory. |
@@ -266,6 +271,29 @@ add them to `stack-sync.json` `paths`, then write your own `ci.yml`, `security.y
 stack's as a starting point), and keep `dependabot.yml` project-owned. The reusable pieces take the Nx project as an input
 (`e2e-project`, `app`), and `init-project.mjs` renames `todo-ui` in every workflow when it renames the app. The e2e job
 assumes the Nx project name equals its folder under `apps/`. `docs.yml` is removed with the docs site.
+
+## Run the pipelines on your machine
+
+[act](https://github.com/nektos/act) runs these workflows in Docker on your machine, so a broken job shows up before you push.
+Install it with `brew install act` (other systems: see its README) and keep Docker running. `.actrc` picks the runner image. On an
+Apple silicon Mac, add `--container-architecture linux/arm64`.
+
+```bash
+act -l pull_request                                                # the jobs a pull request runs
+act pull_request -W .github/workflows/docs.yml -j build            # one job: here the docs site build
+act pull_request -W .github/workflows/ci.yml -j site               # the website's budgets and browser checks
+```
+
+If `act` finds no Docker (OrbStack, Colima), point it there first:
+`export DOCKER_HOST=$(docker context inspect -f '{{.Endpoints.docker.Host}}')`.
+
+- **Your own containers are at risk.** `act` uses your Docker, and the jobs that start `LOCAL_INFRA` (end to end tests, which `-j verify` includes) use the same
+  Compose project as `pnpm infra:up`: they take over your database and `down` your containers at the end. Stop your services and
+  expect to run `pnpm infra:up` again, or skip those jobs.
+- Run one `act` at a time: a second one removes the first one's container.
+- The first run downloads the runner image and installs every dependency, which needs several GB of free disk.
+- macOS and Windows jobs, OIDC (publishing and cloud deploys) and GitHub's caches do not work locally. A green `act` run is not
+  a green pipeline.
 
 ## Why it's this way
 

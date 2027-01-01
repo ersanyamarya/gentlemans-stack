@@ -31,6 +31,20 @@
       "command": "node scripts/flutter/sync-api-schema.mjs todo-mobile",
       "dependsOn": ["pub-get"]
     },
+    "codegen": {
+      "command": "node scripts/flutter/codegen.mjs todo-mobile {args}",
+      "dependsOn": ["pub-get"],
+      "options": {
+        "cwd": "{workspaceRoot}"
+      }
+    },
+    "codegen-check": {
+      "command": "node scripts/flutter/codegen.mjs todo-mobile --check",
+      "dependsOn": ["pub-get"],
+      "options": {
+        "cwd": "{workspaceRoot}"
+      }
+    },
     "analyze": {
       "command": "flutter analyze",
       "options": {
@@ -99,8 +113,22 @@
       },
       "dependsOn": ["pub-get", "design-tokens:generate"]
     },
+    "build-macos": {
+      "command": "flutter build macos",
+      "options": {
+        "cwd": "{projectRoot}"
+      },
+      "dependsOn": ["pub-get", "design-tokens:generate"]
+    },
     "build-web": {
       "command": "flutter build web --no-web-resources-cdn",
+      "options": {
+        "cwd": "{projectRoot}"
+      },
+      "dependsOn": ["pub-get", "design-tokens:generate"]
+    },
+    "docker:build": {
+      "command": "node ../../scripts/flutter/prepare-web-deploy.mjs {projectName} && node ../../scripts/docker/build-docker-image.mjs {projectName}",
       "options": {
         "cwd": "{projectRoot}"
       },
@@ -158,6 +186,12 @@
     },
     "store-assets": {
       "command": "pnpm nx run brand-assets:store -- --app={projectName} {args}",
+      "options": {
+        "cwd": "{workspaceRoot}"
+      }
+    },
+    "firebase-setup": {
+      "command": "node scripts/flutter/firebase-setup.mjs {projectName} {args}",
       "options": {
         "cwd": "{workspaceRoot}"
       }

@@ -14,7 +14,11 @@ import 'package:flutter_dotenv/flutter_dotenv.dart';
 ///    emulator, `localhost` everywhere else.
 @immutable
 class ApiConfig {
-  const ApiConfig({required this.iamBaseUrl, required this.todoBaseUrl});
+  const ApiConfig({
+    required this.iamBaseUrl,
+    required this.todoBaseUrl,
+    this.webAppUrl = '',
+  });
 
   /// Reads the defines, then [env] (the loaded `env/.env` by default; tests
   /// pass a map), falling back per [platform] (the current one by default).
@@ -33,6 +37,10 @@ class ApiConfig {
       ),
       isWeb: kIsWeb,
       platform: platform ?? defaultTargetPlatform,
+      webAppUrl: pick(
+        const String.fromEnvironment('WEB_APP_URL'),
+        'WEB_APP_URL',
+      ),
       todoOverride: pick(
         const String.fromEnvironment('TODO_BASE_URL'),
         'TODO_BASE_URL',
@@ -48,6 +56,7 @@ class ApiConfig {
     required bool isWeb,
     required TargetPlatform platform,
     required String todoOverride,
+    String webAppUrl = '',
   }) {
     final host = !isWeb && platform == TargetPlatform.android
         ? '10.0.2.2'
@@ -59,6 +68,7 @@ class ApiConfig {
       todoBaseUrl: todoOverride.isNotEmpty
           ? todoOverride
           : 'http://$host:$todoPort/api',
+      webAppUrl: webAppUrl,
     );
   }
 
@@ -71,4 +81,8 @@ class ApiConfig {
 
   final String iamBaseUrl;
   final String todoBaseUrl;
+
+  /// The web app's address, for the link in a shared invitation. Empty when not
+  /// set: a guessed local address would be no use to the person invited.
+  final String webAppUrl;
 }

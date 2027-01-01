@@ -1,6 +1,6 @@
 name: Identity
 
-# Generates a project for each sign-in method and one without sign-in, with the published packages installed from a registry on the runner, and checks it (scripts/checks/check-identity.mjs). It belongs to the stack:
+# Generates a web product and an app product, each with and without the example (and the variants without sign-in or with guests), with the published packages installed from a registry on the runner, and checks it (scripts/checks/check-identity.mjs). It belongs to the stack:
 # init-project removes it.
 on:
   pull_request:
@@ -8,6 +8,7 @@ on:
       - ".github/actions/setup/**"
       - ".github/workflows/identity.yml"
       - "apps/todo-mobile/**"
+      - "apps/todo-site/**"
       # `--no-sign-in` writes its own versions of these, so a change there can break it.
       - ".claude/**"
       - ".env.example"
@@ -24,11 +25,13 @@ on:
       - "platforms/**"
       - "pnpm-lock.yaml"
       - "scripts/checks/check-identity.mjs"
-      - "scripts/flutter/e2e-web.mjs"
+      - "scripts/flutter/**"
       - "scripts/lib/**"
       - "scripts/project/**"
+      - "scripts/web/**"
       - "services/iam-service/**"
       - "tools/**"
+      - "ui-libs/**"
   push:
     branches: [main]
     paths: *paths
@@ -41,34 +44,54 @@ permissions:
   contents: read
 
 jobs:
-  identity:
-    name: ${{ matrix.identity }} ${{ matrix.example }} ${{ matrix.sign-in }}
+  web:
+    name: web ${{ matrix.example }} ${{ matrix.sign-in }}
     runs-on: ubuntu-latest
     timeout-minutes: 45
     strategy:
       fail-fast: false
       matrix:
-        identity: [better-auth, firebase]
         example: ["", --drop-example]
-        sign-in: [""]
-        include:
-          - identity: better-auth
-            example: ""
-            sign-in: --no-sign-in
-          - identity: better-auth
-            example: --drop-example
-            sign-in: --no-sign-in
+        sign-in: ["", --no-sign-in]
     steps:
       - uses: actions/checkout@v7
       - uses: ./.github/actions/setup
         with:
           scope: identity
-          flutter: true
       - env:
           EXAMPLE: ${{ matrix.example }}
-          IDENTITY: ${{ matrix.identity }}
           SIGN_IN: ${{ matrix.sign-in }}
         # An array, so an empty EXAMPLE or SIGN_IN adds no argument.
         run: |
           read -ra options <<< "$EXAMPLE $SIGN_IN"
-          node scripts/checks/check-identity.mjs --identity "$IDENTITY" "${options[@]}"
+          node scripts/checks/check-identity.mjs --identity better-auth "${options[@]}"
+
+  # Two jobs for each app project, to stay inside the time limit: the checks, and the browser test with MongoDB, Redis, the
+  # Auth emulator and the runner's chromedriver.
+  app:
+    name: app ${{ matrix.part }} ${{ matrix.example }} ${{ matrix.guests }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [--no-browser, --browser-only]
+        example: ["", --drop-example]
+        guests: [""]
+        include:
+          - part: --no-browser
+            example: ""
+            guests: --allow-guests
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/setup
+        with:
+          scope: identity-app
+          flutter: true
+      - env:
+          EXAMPLE: ${{ matrix.example }}
+          GUESTS: ${{ matrix.guests }}
+          PART: ${{ matrix.part }}
+        run: |
+          read -ra options <<< "$PART $EXAMPLE $GUESTS"
+          node scripts/checks/check-identity.mjs --identity firebase "${options[@]}"

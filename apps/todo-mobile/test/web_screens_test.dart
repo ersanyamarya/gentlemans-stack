@@ -7,6 +7,7 @@ import 'package:todo_mobile/core/router/app_router.dart';
 import 'package:todo_mobile/core/router/app_routes.dart';
 import 'package:todo_mobile/widgets/centered_content.dart';
 
+import 'support/auth.dart';
 import 'support/fake_api.dart';
 import 'support/fake_sign_in.dart';
 import 'support/test_app.dart';
@@ -88,7 +89,7 @@ void main() {
     await tester.testTextInput.receiveAction(TextInputAction.done);
     await settle(tester);
 
-    expect(find.text('Workspaces'), findsOneWidget);
+    expect(find.widgetWithText(AppBar, 'Workspaces'), findsOneWidget);
   });
 
   testWidgets('a wide window keeps the form and the list narrow', (
@@ -106,7 +107,7 @@ void main() {
 
     await TestApp.signedIn().launch(tester);
     expect(
-      tester.getSize(find.byType(ListTile)).width,
+      tester.getSize(find.widgetWithText(ListTile, 'Acme')).width,
       lessThanOrEqualTo(CenteredContent.listWidth),
     );
   });
@@ -114,7 +115,7 @@ void main() {
   test('sign-in starts before storage answers', () async {
     final store = _SlowStore();
     final method = FakeSignInMethod(result: FakeSignInMethod.session);
-    final controller = AuthController(
+    final controller = createAuth(
       iam: TestApp().clients.iam,
       method: method,
       store: store,

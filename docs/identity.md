@@ -31,6 +31,10 @@ with either method:
 - Two kinds of role. Workspace roles are per workspace. Better Auth's `admin` plugin adds one application-wide `admin`
   role for administration, and sign-up never grants it.
 - Invites. Accepting one requires a verified email address (`email_unverified`).
+- Deleting an account. The account is blocked at once: every session ends, sign-in is refused, and the person leaves shared
+  workspaces. A daily job erases it when the restore period (`IAM_SERVICE_ACCOUNT_RESTORE_DAYS`) is over; until then the person can
+  restore it. The only owner of a workspace with other members names a new owner first. A workspace with nobody else in it
+  goes with the account. The steps and the job are in the [service README](../services/iam-service/README.md#account-deletion).
 
 ![How a browser or an app call is checked: todo-service asks iam-service with the cookie cache off and caches the answer for the TTL](diagrams/auth-session-flow.svg)
 
@@ -49,6 +53,7 @@ with either method:
 - A provider joins an existing account only when both sides have verified the same address.
 - Verification is not required to sign in, so the verification mail is what makes invites work. A reset ends every session.
 - IAM queues the reset and verification mails without making the request wait, so no answer shows that an account exists.
+- A deleted account is erased at once by default; the restore period is off.
 - The code is in `services/iam-service/src/lib/sign-in/better-auth/`; `connectors/queue-connector` wraps BullMQ.
 
 ![Better Auth queues a mail in Redis and answers at once; a worker in iam-service sends it over SMTP, and a failed send goes back to the queue](diagrams/account-mail-queue.svg)
@@ -64,7 +69,7 @@ retries, and it can be sent twice if the worker dies while sending.
 
 ### Firebase sign-in
 
-- People sign in to Firebase with email, Google or Apple. The app sends the Firebase ID token to iam-service, which turns
+- People sign in to Firebase with email, Google or Apple; the Android app leaves Apple out. The app sends the Firebase ID token to iam-service, which turns
   it into a Better Auth session. Only a verified email from one of those three providers gets one.
 - `apps/todo-mobile` is the app on iOS, Android and the web. In a browser it sends an `Origin`, so both services' trusted
   origins must list it, and it keeps the token in the browser's storage. There is no React web app or admin portal.
@@ -75,18 +80,21 @@ retries, and it can be sent twice if the worker dies while sending.
   `FIREBASE_AUTH_EMULATOR_HOST`, and it accepts any project ID. It always refuses on Cloud Run (`K_SERVICE` set). A deployed service must never run with these settings.
   `iam-service` keeps its own emulator setup.
 - Block a person with a Better Auth ban. Disabling them in Firebase leaves their open sessions working.
+- A deleted account can be restored for 30 days by default. Deleting needs a new Firebase sign-in, and for an Apple user a new
+  Apple code, because Firebase keeps no Apple token to revoke.
 - The code is in `services/iam-service/src/lib/sign-in/firebase/`. Setup, the emulator and the operator steps are in the
   [service README](../services/iam-service/README.md#firebase-sign-in).
 
 ### Which to choose
 
-A web project from `init-project` has sign-in by default, and `--no-sign-in` leaves it out. Firebase is used by the
-Flutter app, which `init-project` does not yet offer as a product. A project cannot switch later.
+`init-project` decides it with the product. The web product uses Better Auth, and `--no-sign-in` leaves sign-in out. The
+app product (`--product app`) uses Firebase, and refuses `--identity better-auth`. By default people must sign in to the
+app; `--allow-guests` lets them use it without. A project cannot switch later.
 
 | Subject | Better Auth | Firebase |
 | --- | --- | --- |
 | Web app | `todo-ui` (React) | the Flutter app |
-| Sign-in | email; iam-service also takes Google, Apple, GitHub and Discord | email, Google, Apple |
+| Sign-in | email; iam-service also takes Google, Apple, GitHub and Discord | email, Google, Apple (not in the Android app) |
 | Two-factor and passkeys | yes, on the web | no |
 | Mails | sent by iam-service over SMTP | sent by Firebase |
 | Audit feed | sign-ins, password, two-factor and passkey changes | sign-ins; password changes happen in Firebase and are not listed |
@@ -100,6 +108,7 @@ Flutter app, which `init-project` does not yet offer as a product. A project can
   Set it lower, down to 1, to shorten this; each browser session check then reads the database more often. Services are not
   affected by the cookie: they ask with it off, and todo-service keeps the answer for
   `TODO_SERVICE_IAM_SESSION_CACHE_TTL_MS` (60 seconds).
+- Deleting an account does not erase data in other services. Each service with such data needs its own purge.
 - Other services can be kept out of the sign-in data only with [separate database users](database-users.md).
 
 ## Why it's this way
@@ -109,6 +118,8 @@ Flutter app, which `init-project` does not yet offer as a product. A project can
 - Workspaces and roles belong to the stack with either method, so a handler's role checks are written once.
 - The collections can hold password hashes. Keeping them in one service keeps that data behind one boundary that a
   script can check.
+- Deletion blocks first and erases later, so a mistake or a stolen phone can be undone, and a crash halfway leaves a blocked
+  account instead of a half-working one.
 - Roles list their intents in full, so reading one list tells you everything a role may do.
 - The trade-offs against other auth libraries are in [the stack page](stack-backend.md#better-auth).
 
@@ -128,6 +139,7 @@ Flutter app, which `init-project` does not yet offer as a product. A project can
 
 - Only iam-service reads `user`, `session`, `account`, `verification`, `twoFactor` and `passkey`.
 - An admin acting as another user (impersonation) is recorded at the start and the end, with the admin as the actor.
+- Deploy iam-service with `purge-accounts --apply` scheduled once a day. Without it, deleted accounts are never erased.
 - A new procedure declares its `intent` in the contract meta; the intent guard does the check.
 - A new service gets IAM sign-in from the generator flag `--auth=iam` (see [generators](generators.md)).
 - MongoDB must run as a replica set everywhere, because Better Auth writes in transactions.

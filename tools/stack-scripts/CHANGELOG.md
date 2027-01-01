@@ -6,6 +6,22 @@ the release version.
 
 ## Unreleased
 
+## 2.0.0 (2027-01-01)
+
+### Added
+
+- `flutter-firebase-setup`, `flutter-prepare-web-deploy` and `prepare-static-deploy`.
+- `update` works on app products made with Firebase sign-in, and warns when `iam-service` is needed for new contracts.
+
+### Changed
+
+- `skills` writes each skill with the project's own names, and copies the Flutter skills only to a project with a Flutter app.
+- `update` runs the copies without git hooks or install scripts.
+
+### Fixed
+
+- `docker-build` reads a Flutter app's version from `pubspec.yaml`.
+
 ## 1.5.0 (2026-12-30)
 
 ### Added

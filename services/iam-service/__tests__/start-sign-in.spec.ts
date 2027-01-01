@@ -14,6 +14,7 @@ const sendEmail = vi.fn();
 const logger = { error: vi.fn(), info: vi.fn(), warn: vi.fn() };
 
 const config = {
+	accountRestoreDays: 0,
 	deleteUserRateLimit: 3,
 	email: {
 		enabled: true,

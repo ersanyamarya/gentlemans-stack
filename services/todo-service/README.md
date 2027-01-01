@@ -56,6 +56,21 @@ of its own, before a version that needs them takes traffic; the service never do
 - Run `pnpm nx run todo-service:migrate`, first with `--dry-run`, which only lists what would run. `pnpm nx migrate` is Nx's own command.
 - In the image, start Node with `migrate.js` instead of `main.js`.
 
+## Purging the todos of deleted workspaces
+
+Deleting a workspace in `iam-service` removes its document but leaves its todos here. `src/purge-todos.ts` deletes the todos whose
+workspace is no longer in the `workspaces` collection, including ones left by earlier deletions. A workspace that is still stored keeps
+its todos.
+
+```bash
+pnpm nx run todo-service:purge-todos                  # dry run: lists the workspaces and how many todos each has
+pnpm nx run todo-service:purge-todos --args=--apply   # deletes them for good
+```
+
+- In the image, start Node with `purge-todos.js` (and `--apply`) instead of `main.js`. It needs `MONGO_URI` and `MONGO_DB_NAME`.
+- It deletes nothing if a workspace cannot be read, if a todo has a malformed workspace id, or if the database has no workspace at all.
+- A second run finds nothing to delete.
+
 ## Commands
 
 ```bash
@@ -66,6 +81,7 @@ pnpm nx run todo-service:build              # create the deployable bundle
 pnpm nx run todo-service:prune              # create the deployment manifest and workspace modules
 pnpm nx run todo-service:sync-deploy-deps   # check the bundle dependencies against the deploy manifest
 pnpm nx run todo-service:migrate            # change stored records before a deploy (--dry-run: only list)
+pnpm nx run todo-service:purge-todos        # list the todos of deleted workspaces (--args=--apply: delete)
 pnpm nx run todo-service:docker:build       # build the container image
 pnpm nx run todo-service:docker:run         # run the container image
 ```

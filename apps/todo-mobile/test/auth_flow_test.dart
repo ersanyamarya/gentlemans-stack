@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:todo_mobile/core/auth/auth_controller.dart';
 import 'package:todo_mobile/core/auth/sign_in/sign_in_method.dart';
+import 'package:todo_mobile/core/localization/user_message.dart';
 import 'package:todo_mobile/core/router/app_router.dart';
 import 'package:todo_mobile/core/router/app_routes.dart';
 
@@ -45,9 +46,11 @@ void main() {
     await app.launch(tester);
 
     await _signIn(tester);
-    expect(find.text('Workspaces'), findsOneWidget);
+    expect(find.widgetWithText(AppBar, 'Workspaces'), findsOneWidget);
 
-    await tester.tap(find.byTooltip('Sign out'));
+    await tester.tap(find.byIcon(Icons.settings_outlined));
+    await settle(tester);
+    await tester.tap(find.text('Sign out'));
     await settle(tester);
     expect(find.widgetWithText(FilledButton, 'Sign in'), findsOneWidget);
     expect(app.store.token, isNull);
@@ -93,7 +96,7 @@ void main() {
     );
     await tester.tap(find.widgetWithText(FilledButton, 'Create account'));
     await settle(tester);
-    expect(find.text('Workspaces'), findsOneWidget);
+    expect(find.widgetWithText(AppBar, 'Workspaces'), findsOneWidget);
   });
 
   testWidgets('an error does not follow the person to the other page', (
@@ -101,7 +104,7 @@ void main() {
   ) async {
     final app = TestApp(
       method: FakeSignInMethod()
-        ..failure = const AuthFailure('That did not work.'),
+        ..failure = const AuthFailure(UserMessage.text('That did not work.')),
     );
     await app.launch(tester);
     await _signIn(tester);

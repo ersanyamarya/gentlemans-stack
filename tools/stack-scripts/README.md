@@ -19,8 +19,8 @@ Commands:
 
 - Docker: `docker-build`, `docker-run`, `docker-sync-deps`
 - Flutter: `flutter-build-bundles`, `flutter-build-check`, `flutter-build-release`, `flutter-bundle-fonts`, `flutter-codegen`,
-  `flutter-e2e-web`, `flutter-filter-app-spec`, `flutter-generate-assets`, `flutter-rename-app`, `flutter-run-all`,
-  `flutter-sync-api-schema`, `flutter-stop-hook` (the agent stop hook)
+  `flutter-e2e-web`, `flutter-filter-app-spec`, `flutter-firebase-setup`, `flutter-generate-assets`, `flutter-prepare-web-deploy`,
+  `flutter-rename-app`, `flutter-run-all`, `flutter-sync-api-schema`, `flutter-stop-hook` (the agent stop hook)
 - Checks: `check-built-links`, `check-bundle-size`, `check-iam-boundary`, `check-mutations` (needs Stryker and
   `stryker.config.mjs` at the root), `docs-lint`, `review-focus`, `serve-static`
 - Worktrees: `worktree-env`

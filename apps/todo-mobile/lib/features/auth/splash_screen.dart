@@ -1,3 +1,4 @@
+import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 
 /// Shown while the stored session is checked at start-up.
@@ -6,8 +7,12 @@ class SplashScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return const Scaffold(
-      body: Center(child: CircularProgressIndicator(semanticsLabel: 'Loading')),
+    return Scaffold(
+      body: Center(
+        child: CircularProgressIndicator(
+          semanticsLabel: context.tr('common.loading'),
+        ),
+      ),
     );
   }
 }

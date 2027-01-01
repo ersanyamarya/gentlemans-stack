@@ -7,13 +7,14 @@
  *
  * Used by: the opt-in `sync-api` target (the `--syncApi` flag of the `mobile-app` generator).
  */
-import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { isHelpRequested, printHelp } from "../lib/help.mjs";
 import { filterAppSpec } from "./filter-app-spec.mjs";
 import { resolveSpecUrls, specNames } from "./lib/api-specs.mjs";
 import { APP_ARGUMENT, resolveApp } from "./lib/app.mjs";
-import { DRY_RUN, run, step } from "./lib/devices.mjs";
+import { generateDart, readSwaggerParserYaml } from "./lib/dart-codegen.mjs";
+import { DRY_RUN, step } from "./lib/devices.mjs";
 
 const HELP = {
 	description:
@@ -50,8 +51,7 @@ for (let i = 0; i < args.length; i += 1) {
 	}
 }
 const app = resolveApp(positional[0]);
-const swaggerParserYaml = join(app.root, "swagger_parser.yaml");
-const specs = resolveSpecUrls(specNames(existsSync(swaggerParserYaml) ? readFileSync(swaggerParserYaml, "utf8") : ""), urlArgs);
+const specs = resolveSpecUrls(specNames(readSwaggerParserYaml(app)), urlArgs);
 
 for (const { name, url } of specs) {
 	step(`Fetching the ${name} schema from ${url}...`);
@@ -70,33 +70,7 @@ for (const { name, url } of specs) {
 }
 
 if (app.swaggerParser) {
-	// swagger_parser only writes; it never deletes a file whose schema vanished. Clear the generated tree first
-	// (README.md and hand-written files stay), so a removed schema cannot leave an orphan client or model behind.
-	// With several specs, each generates into lib/data/api/<name>, which is cleared whole.
-	const apiDir = join(app.root, "lib/data/api");
-	const generatedDirs = new Set(specs.length > 1 ? specs.map(({ name }) => name) : []);
-	if (existsSync(apiDir) && !DRY_RUN) {
-		for (const entry of readdirSync(apiDir)) {
-			const generated =
-				generatedDirs.has(entry) ||
-				entry === "clients" ||
-				entry === "models" ||
-				entry === "export.dart" ||
-				/_client\.dart$/u.test(entry);
-			if (generated) {
-				rmSync(join(apiDir, entry), { force: true, recursive: true });
-			}
-		}
-	}
-	step("Running swagger_parser...");
-	run("dart", ["run", "swagger_parser"], app.root);
-	// Plain Dio clients with plain codecs have no build step; Retrofit or json_serializable output needs build_runner.
-	if (app.buildRunner) {
-		run("dart", ["run", "build_runner", "build", "-d"], app.root);
-	}
-	if (existsSync(apiDir)) {
-		run("dart", ["format", apiDir], app.root);
-	}
+	generateDart(app);
 	step("Done. Run `flutter analyze` and update any handwritten mappings.");
 } else {
 	step(`apps/${app.name} does not use swagger_parser: no Dart client to generate.`);

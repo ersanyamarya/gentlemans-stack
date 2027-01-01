@@ -1,11 +1,15 @@
 import 'package:dio/dio.dart';
 import 'package:firebase_auth/firebase_auth.dart' show FirebaseAuthException;
+import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:todo_mobile/core/auth/auth_controller.dart';
 import 'package:todo_mobile/core/auth/auth_interceptor.dart';
 import 'package:todo_mobile/core/auth/sign_in/firebase.dart';
 import 'package:todo_mobile/core/auth/sign_in/firebase_access.dart';
 import 'package:todo_mobile/core/auth/sign_in/sign_in_method.dart';
+import 'package:todo_mobile/data/api/iam/iam_api.dart';
 
+import 'support/auth.dart';
 import 'support/fake_api.dart';
 
 /// Firebase's side, by hand: the account it knows, and whether each sign-in
@@ -16,6 +20,29 @@ class FakeFirebaseAccess implements FirebaseAccess {
   bool appleCancelled = false;
   FirebaseAuthException? signInError;
   final List<String> calls = [];
+  AppleToken? appleToken;
+
+  @override
+  List<String> providerIds = const ['password'];
+
+  @override
+  Future<void> signInAgainWithPassword(String password) async {
+    calls.add('signInAgainWithPassword');
+    final error = signInError;
+    if (error != null) throw error;
+  }
+
+  @override
+  Future<bool> signInAgainWithGoogle() async {
+    calls.add('signInAgainWithGoogle');
+    return !googleCancelled;
+  }
+
+  @override
+  Future<({AppleToken? token})?> signInAgainWithApple() async {
+    calls.add('signInAgainWithApple');
+    return appleCancelled ? null : (token: appleToken);
+  }
 
   @override
   Future<void> start() async => calls.add('start');
@@ -35,8 +62,14 @@ class FakeFirebaseAccess implements FirebaseAccess {
     account = FirebaseAccount(email: email, emailVerified: false);
   }
 
+  FirebaseAuthException? nameError;
+
   @override
-  Future<void> setName(String name) async => calls.add('setName:$name');
+  Future<void> setName(String name) async {
+    calls.add('setName:$name');
+    final error = nameError;
+    if (error != null) throw error;
+  }
 
   @override
   Future<void> signInWithPassword({
@@ -97,7 +130,7 @@ void main() {
   late FakeFirebaseAccess access;
   late FakeHttpAdapter http;
   late MemoryTokenStore store;
-  late FirebaseSignIn method;
+  late FirebaseSignInWithApple method;
 
   setUp(() {
     access = FakeFirebaseAccess();
@@ -108,7 +141,59 @@ void main() {
     final iam = Dio(BaseOptions(baseUrl: 'http://iam.test/api'))
       ..httpClientAdapter = http
       ..interceptors.add(AuthInterceptor(store: store));
-    method = FirebaseSignIn(access: access, iam: iam);
+    method = FirebaseSignInWithApple(access: access, iam: iam);
+  });
+
+  group('changing the name', () {
+    Future<AuthController> signedIn() async {
+      access.account = const FirebaseAccount(
+        email: 'ada@example.com',
+        emailVerified: true,
+      );
+      http
+        ..on('POST', _emailPath, _sessionReply())
+        ..on(
+          'POST',
+          '/auth/update-user',
+          const FakeReply(200, {'status': true}),
+        );
+      final client = Dio(BaseOptions(baseUrl: 'http://iam.test/api'))
+        ..httpClientAdapter = http
+        ..interceptors.add(AuthInterceptor(store: store));
+      final auth = createAuth(
+        iam: IamApi(client),
+        method: method,
+        store: store,
+      );
+      await auth.signIn(email: 'ada@example.com', password: 'a-password');
+      access.calls.clear();
+      return auth;
+    }
+
+    Iterable<String> updates() => http.requests
+        .where((request) => request.path == '/auth/update-user')
+        .map((request) => '${request.data}');
+
+    test('stores it in Firebase and in IAM', () async {
+      final auth = await signedIn();
+
+      expect(await auth.rename('Grace'), isNull);
+
+      expect(access.calls, ['setName:Grace']);
+      expect(updates(), ['{"name":"Grace"}']);
+      expect(auth.user?.name, 'Grace');
+    });
+
+    // The next sign-in would put Firebase's old name back over IAM's new one.
+    test('leaves IAM alone when Firebase refuses', () async {
+      final auth = await signedIn();
+      access.nameError = FirebaseAuthException(code: 'network-request-failed');
+
+      expect(await auth.rename('Grace'), FirebaseSignIn.offlineMessage);
+
+      expect(updates(), isEmpty);
+      expect(auth.user?.name, 'Ada');
+    });
   });
 
   group('email sign-up', () {
@@ -361,6 +446,33 @@ void main() {
     ]);
   });
 
+  group('Apple sign-in per platform', () {
+    SignInMethod on(TargetPlatform platform, {bool web = false}) =>
+        firebaseSignInFor(
+          access: FakeFirebaseAccess(),
+          iam: Dio(),
+          platform: platform,
+          web: web,
+        );
+
+    test('the Android app does not offer it, but keeps Google', () {
+      expect(on(TargetPlatform.android), isNot(isA<SignInWithApple>()));
+      expect(on(TargetPlatform.android), isA<SignInWithGoogle>());
+    });
+
+    for (final platform in [TargetPlatform.iOS, TargetPlatform.macOS]) {
+      test('the ${platform.name} app offers it', () {
+        expect(on(platform), isA<SignInWithApple>());
+      });
+    }
+
+    for (final platform in [TargetPlatform.android, TargetPlatform.iOS]) {
+      test('a browser on ${platform.name} offers it', () {
+        expect(on(platform, web: true), isA<SignInWithApple>());
+      });
+    }
+  });
+
   test('a closed Apple sheet counts as a cancel on every platform', () {
     expect(isCancelledSignIn('canceled'), isTrue);
     expect(isCancelledSignIn('web-context-canceled'), isTrue);
@@ -373,8 +485,8 @@ void main() {
         firebaseSetupProblem(
           projectId: 'demo-gentlemans-stack',
           emulator: false,
-        ),
-        contains('flutterfire configure'),
+        )?.key,
+        'auth.errors.firebaseNotSetUp',
       );
     });
 
@@ -393,6 +505,65 @@ void main() {
         firebaseSetupProblem(projectId: 'gentlemans-prod', emulator: false),
         isNull,
       );
+    });
+  });
+
+  group('signing in again, to delete the account', () {
+    test('offers the ways the account has, Apple alone when it is one', () {
+      access.providerIds = ['password', 'google.com'];
+      expect(method.proofs, [Proof.password, Proof.google]);
+
+      access.providerIds = ['password', 'apple.com'];
+      expect(method.proofs, [Proof.apple]);
+    });
+
+    test('without an Apple button, Apple is not offered', () {
+      final android = FirebaseSignIn(access: access, iam: Dio());
+
+      access.providerIds = ['apple.com'];
+      expect(android.proofs, isEmpty);
+      access.providerIds = ['apple.com', 'password'];
+      expect(android.proofs, [Proof.password]);
+    });
+
+    test('Apple gives a fresh ID token and the Apple token', () async {
+      access.appleToken = const AppleToken.authorizationCode('code');
+
+      final fresh = await method.confirm(Proof.apple, email: '');
+
+      expect(fresh?.idToken, 'fresh-id-token');
+      expect(fresh?.appleToken?.value, 'code');
+      expect(fresh?.appleToken?.isCode, isTrue);
+      expect(access.calls, ['signInAgainWithApple', 'idToken']);
+    });
+
+    test('a cancelled sheet gives nothing', () async {
+      access.appleCancelled = true;
+      access.googleCancelled = true;
+
+      expect(await method.confirm(Proof.apple, email: ''), isNull);
+      expect(await method.confirm(Proof.google, email: ''), isNull);
+      expect(access.calls, ['signInAgainWithApple', 'signInAgainWithGoogle']);
+    });
+
+    test('a wrong password and another account are said as such', () async {
+      for (final (code, message) in [
+        ('invalid-credential', FirebaseSignIn.wrongCredentialsMessage),
+        ('user-mismatch', FirebaseSignIn.userMismatchMessage),
+      ]) {
+        access.signInError = FirebaseAuthException(code: code);
+
+        await expectLater(
+          method.confirm(
+            Proof.password,
+            email: 'ada@example.com',
+            password: 'wrong',
+          ),
+          throwsA(
+            isA<AuthFailure>().having((e) => e.message, 'message', message),
+          ),
+        );
+      }
     });
   });
 }

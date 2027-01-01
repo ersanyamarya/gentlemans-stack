@@ -26,6 +26,7 @@ const WORKSPACE_ACTIONS = [
 const actionLabel = (action: AuditAction): string => {
 	const labels: Record<AuditAction, () => string> = {
 		account_deleted: m.audit_action_account_deleted,
+		account_restored: m.audit_action_account_restored,
 		impersonation_started: m.audit_action_impersonation_started,
 		impersonation_stopped: m.audit_action_impersonation_stopped,
 		"invite.accepted": m.audit_action_invite_accepted,

@@ -49,7 +49,7 @@ const AREAS = [
 	},
 	{
 		detail:
-			"Flutter apps themed from the same design tokens as the web app. A new web product leaves them out; a generator adds one.",
+			"Flutter apps themed from the same design tokens as the web app. The app product has one; the web product leaves it out, and a generator adds one.",
 		key: "mobile",
 		page: "adding-a-mobile-app",
 	},
@@ -81,9 +81,9 @@ const PRINCIPLES = [
 ] as const;
 
 const STATUS = [
-	["products", "web: beta", "The app product (a Flutter app and a marketing website) is coming."],
+	["products", "web (beta) and app", "A web app, or a Flutter app with a marketing website."],
 	["package", "shared code on npm", "Your project installs the @gentlemans-stack packages and owns everything else."],
-	["missing", "not included", "Billing, notifications and file upload. The app product will have no admin screens."],
+	["missing", "not included", "Billing, notifications and file upload. The app product has no admin screens."],
 	["cloud", "none required", "Google Cloud Run is optional. Its deploy was checked by dry run only, never on a real project."],
 ] as const;
 
@@ -168,9 +168,9 @@ const HomePage = () => {
 								))}
 							</h1>
 							<p className="text-muted-foreground mt-6 max-w-xl text-lg text-pretty md:text-xl" data-reveal>
-								A production-grade SaaS foundation: sign-in, an admin portal and workspaces, with web and APIs in one Nx monorepo;
-								mobile is coming. Written rules, repo skills and build checks keep each change in the right place, whether a person
-								or an assistant made it. Name your project and one command makes it yours.
+								A production-grade SaaS foundation: sign-in, an admin portal and workspaces, as a web app or a mobile app with its
+								APIs, in one Nx monorepo. Written rules, repo skills and build checks keep each change in the right place, whether a
+								person or an assistant made it. Name your project and one command makes it yours.
 							</p>
 						</div>
 						<div className="relative">

@@ -11,7 +11,8 @@ class FakeSignInMethod
         SignInWithGoogle,
         SignInWithApple,
         ResetsPassword,
-        SendsVerification {
+        SendsVerification,
+        ConfirmsIdentity {
   FakeSignInMethod({this.result, this.continuation, this.failure});
 
   /// What sign-in, sign-up, Google and Apple answer. Null means a cancelled
@@ -28,6 +29,12 @@ class FakeSignInMethod
   TokenStore? store;
 
   final List<String> calls = [];
+
+  @override
+  List<Proof> proofs = const [Proof.password];
+
+  /// What signing in again gives. Null means the person cancelled.
+  FreshProof? fresh = const FreshProof();
 
   static const session = SignedInResult(
     AuthUser(email: 'ada@example.com', id: 'user-1', name: 'Ada'),
@@ -94,6 +101,17 @@ class FakeSignInMethod
 
   @override
   Future<void> signOut() async => calls.add('signOut');
+
+  @override
+  Future<FreshProof?> confirm(
+    Proof proof, {
+    required String email,
+    String? password,
+  }) async {
+    calls.add('confirm:${proof.name}');
+    _throwFailure();
+    return fresh;
+  }
 
   Future<SignInResult> _answer() async {
     _throwFailure();

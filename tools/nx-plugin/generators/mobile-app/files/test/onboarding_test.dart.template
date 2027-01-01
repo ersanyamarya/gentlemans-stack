@@ -1,0 +1,26 @@
+<%- sortImports("import 'package:flutter/material.dart';", "import 'package:flutter_test/flutter_test.dart';", "import 'package:shared_preferences/shared_preferences.dart';", `import 'package:${packageName}/core/onboarding/onboarding_setting.dart';`) %>
+
+import 'support/test_app.dart';
+
+void main() {
+  testWidgets('the first start shows the pages once, and they can be skipped', (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    await launchApp(tester, loadSettings: true);
+    expect(find.text('Welcome'), findsOneWidget);
+
+    await tester.tap(find.text('Skip'));
+    await settle(tester);
+    expect(find.text('Ready to build'), findsOneWidget);
+    expect(await PreferencesOnboardingStore().seen(), isTrue);
+  });
+
+  testWidgets('the last page starts the app', (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    await launchApp(tester, loadSettings: true);
+    await tester.tap(find.byType(FilledButton));
+    await settle(tester);
+    await tester.tap(find.text('Get started'));
+    await settle(tester);
+    expect(find.text('Ready to build'), findsOneWidget);
+  });
+}

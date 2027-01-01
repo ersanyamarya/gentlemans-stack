@@ -5,10 +5,10 @@
  * which also enables pushing), `DOCKER_PUSH` (`true` to push), `DOCKER_PLATFORMS` (default `linux/amd64`) and `DOCKER_EXTRA_TAG`
  * (one more tag, such as a commit SHA).
  *
- * Used by: the `docker:build` target of `todo-service`, `iam-service` and `todo-ui`.
+ * Used by: the `docker:build` target of `todo-service`, `iam-service`, `todo-ui` and `todo-mobile`.
  */
 import { execFileSync } from "node:child_process";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { isHelpRequested, printHelp } from "../lib/help.mjs";
 import { findProjectRoot, requireSetting } from "../lib/project.mjs";
 
@@ -49,10 +49,13 @@ if (shouldPush && !process.env.DOCKER_IMAGE_NAME) {
 	throw new Error("Registry pushes require DOCKER_IMAGE_NAME to be set to a registry image.");
 }
 
-const { version } = JSON.parse(readFileSync("package.json", "utf8"));
+// A Flutter app has no package.json. Its build number (`+6`) is left out: a Docker tag cannot hold a plus sign.
+const version = existsSync("package.json")
+	? JSON.parse(readFileSync("package.json", "utf8")).version
+	: readFileSync("pubspec.yaml", "utf8").match(/^version:\s*(?<version>[^\s+]+)/mu)?.groups.version;
 
 if (typeof version !== "string" || version.length === 0) {
-	throw new Error("The service package.json must define a version.");
+	throw new Error("The package.json or pubspec.yaml must define a version.");
 }
 
 let multiPlatformBuilder;

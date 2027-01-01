@@ -3,12 +3,15 @@
 version: 1
 app: <%= projectName %>
 driver: flutter
+# Demo mode is the capture test itself (integration_test/demo_data.dart): made-up data, no network, and not part of a
+# build of lib/main.dart.
 demo:
   method: fakes
   wipesAppData: false
 devices:
   iphone:
     kind: ios-simulator
+themes: [light, dark]
 screens:
-  - name: home
-    open: /
+  - { name: home, open: /, waitMs: 1000 }
+  - { name: settings, open: /settings, waitMs: 1000 }

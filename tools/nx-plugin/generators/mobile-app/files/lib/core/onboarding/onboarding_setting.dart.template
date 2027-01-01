@@ -1,0 +1,61 @@
+<%- sortImports("import 'package:flutter_riverpod/flutter_riverpod.dart';", `import 'package:${packageName}/core/logging/app_logger.dart';`, "import 'package:shared_preferences/shared_preferences.dart';") %>
+
+/// Keeps whether the onboarding pages were seen. It belongs to the device, so
+/// signing out leaves it.
+abstract interface class OnboardingStore {
+  Future<bool> seen();
+  Future<void> markSeen();
+}
+
+/// The [OnboardingStore] the app uses.
+class PreferencesOnboardingStore implements OnboardingStore {
+  static const _key = 'onboarding_seen';
+
+  @override
+  Future<bool> seen() async =>
+      (await SharedPreferences.getInstance()).getBool(_key) ?? false;
+
+  @override
+  Future<void> markSeen() async {
+    await (await SharedPreferences.getInstance()).setBool(_key, true);
+  }
+}
+
+final onboardingStoreProvider = Provider<OnboardingStore>(
+  (ref) => PreferencesOnboardingStore(),
+);
+
+/// Whether the onboarding pages still have to be shown.
+final onboardingProvider = NotifierProvider<OnboardingSetting, bool>(
+  OnboardingSetting.new,
+);
+
+class OnboardingSetting extends Notifier<bool> {
+  /// Nothing to show until [load] has read that they were not seen, so an app
+  /// that cannot read its storage never repeats them.
+  @override
+  bool build() => false;
+
+  /// `main` waits for it, so the first frame has it.
+  Future<void> load() async {
+    try {
+      state = !await ref.read(onboardingStoreProvider).seen();
+    } on Object catch (error) {
+      appLog.warning(
+        'Reading the onboarding flag failed (${error.runtimeType})',
+      );
+    }
+  }
+
+  /// Leaves the pages at once. A failure to save only shows them once more.
+  Future<void> finish() async {
+    state = false;
+    try {
+      await ref.read(onboardingStoreProvider).markSeen();
+    } on Object catch (error) {
+      appLog.warning(
+        'Saving the onboarding flag failed (${error.runtimeType})',
+      );
+    }
+  }
+}

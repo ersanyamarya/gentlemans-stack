@@ -1,0 +1,2 @@
+# Used by act (https://github.com/nektos/act) to run the workflows on your machine: docs/ci-cd.md.
+-P ubuntu-latest=catthehacker/ubuntu:act-latest

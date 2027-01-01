@@ -1,13 +1,14 @@
 /**
- * What `--drop-example` takes out of a project that keeps the React app: the todo service and its packages, and in the app
- * the todo route, feature folder, messages, navigation entry and tests. The dashboard gets a neutral first page. The sign-in,
- * workspace, account and admin pages stay. The Firebase path has no React app; `init-project.mjs` deletes its folders alone.
+ * What `--drop-example` takes out of a project: the todo service and its packages (`sharedExamplePlan`) and, in a project that
+ * keeps the React app, the todo route, feature folder, messages, navigation entry and tests (`examplePlan`). The dashboard gets
+ * a neutral first page; the sign-in, workspace, account and admin pages stay. The app product has no React app; lib/app.mjs
+ * takes the todos out of its Flutter app and site.
  *
  * A listed path or text that is missing fails the run, so the list cannot go stale.
  *
  * Used by: `init-project.mjs`.
  */
-import { line, lines, text } from "./plan.mjs";
+import { line, lines, mergePlans, text } from "./plan.mjs";
 
 const UI = "apps/todo-ui";
 const TODOS_PATH = /\/dashboard\/todos/gu;
@@ -90,7 +91,8 @@ const messages = (locale, { create, intro, invite, remove, title }) => {
 	];
 };
 
-export const examplePlan = {
+/** The todo service and packages, in every project without the example. */
+export const sharedExamplePlan = {
 	candidates: [],
 	edits: [
 		text("models/audit-model/src/audit-model.ts", '\t"todo.deleted",\n', ""),
@@ -104,8 +106,20 @@ export const examplePlan = {
 		text("LOCAL_INFRA/docker-compose.yml", "redis/acl.d/10-todo-service.acl", "redis/acl.d/20-iam-service.acl"),
 		text("LOCAL_INFRA/README.md", /10-todo-service\.acl/gu, "20-iam-service.acl"),
 		lines(".github/workflows/deploy-cloud-run.yml", /^ +(?:VITE_)?TODO_SERVICE_[A-Z_]+: .*\n/gmu),
+	],
+	paths: [
+		"LOCAL_INFRA/redis/acl.d/10-todo-service.acl",
+		"contracts/todo-contracts",
+		"domains/todo-domain",
+		"models/todo-model",
+		"services/todo-service",
+	],
+};
+
+const reactExamplePlan = {
+	candidates: [],
+	edits: [
 		lines(ui("cloud-run.config.sh"), /^.*(?:todo-service|TODO_SERVICE).*\n/gmu),
-		// The React app.
 		line(ui("package.json"), '    "@gentlemans-stack/todo-contracts":'),
 		line(ui("package.json"), '    "@gentlemans-stack/todo-model":'),
 		text(ui("package.json"), /\n\s*\{\n\s*"env": "VITE_TODO_SERVICE_URL"\n\s*\},/u, ""),
@@ -228,15 +242,7 @@ export const examplePlan = {
 		[ui("capture/seed.mjs")]: CAPTURE_SEED,
 		[ui("src/routes/dashboard/home.tsx")]: HOME_ROUTE,
 	},
-	paths: [
-		"LOCAL_INFRA/redis/acl.d/10-todo-service.acl",
-		ui("e2e/todos.spec.ts"),
-		ui("src/features/todos"),
-		ui("src/lib/orpc.ts"),
-		ui("src/routes/dashboard/todos.tsx"),
-		"contracts/todo-contracts",
-		"domains/todo-domain",
-		"models/todo-model",
-		"services/todo-service",
-	],
+	paths: [ui("e2e/todos.spec.ts"), ui("src/features/todos"), ui("src/lib/orpc.ts"), ui("src/routes/dashboard/todos.tsx")],
 };
+
+export const examplePlan = mergePlans(sharedExamplePlan, reactExamplePlan);

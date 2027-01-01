@@ -374,10 +374,38 @@ describe("serviceServerApp corsOrigins", () => {
 		}
 	});
 
+	it("lets a browser send idempotency-key and read Retry-After on oRPC's and mounted routes", async () => {
+		const app = serviceServerApp(router, {
+			...serviceOptions,
+			corsOrigins: [allowed],
+			mounts: [
+				{
+					corsOrigins: [allowed],
+					handler: () => new Response(null, { headers: { "access-control-expose-headers": "set-auth-token" } }),
+					path: "/api/auth",
+				},
+			],
+		});
+		await Promise.all(
+			["/api/ping", "/rpc/ping", "/api/auth/x"].map(async (path) => {
+				const preflight = await call(app, path, allowed, true, "idempotency-key");
+				const answer = await app.fetch(
+					new Request(`http://localhost${path}`, { headers: { origin: allowed }, method: METHODS[path] ?? "GET" })
+				);
+
+				expect(preflight.headers.get("access-control-allow-headers")).toContain("idempotency-key");
+				expect(answer.headers.get("access-control-expose-headers")).toBe(
+					path === "/api/auth/x" ? "set-auth-token, retry-after" : "retry-after"
+				);
+			})
+		);
+	});
+
 	it("keeps oRPC's default CORS when the option is omitted", async () => {
 		const response = await call(createCorsApp(), "/api/ping", "http://other.example", false);
 
 		expect(response.headers.get("access-control-allow-origin")).toBe("http://other.example");
 		expect(response.headers.get("access-control-allow-credentials")).toBeNull();
+		expect(response.headers.get("access-control-expose-headers")).toBe("retry-after");
 	});
 });

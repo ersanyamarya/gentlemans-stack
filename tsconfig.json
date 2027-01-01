@@ -107,6 +107,9 @@
     },
     {
       "path": "./tools/capture"
+    },
+    {
+      "path": "./apps/todo-site"
     }
   ],
   "compilerOptions": {

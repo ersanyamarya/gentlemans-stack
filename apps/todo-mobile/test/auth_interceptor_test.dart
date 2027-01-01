@@ -95,4 +95,16 @@ void main() {
     );
     expect(unauthorizedCalls, 1);
   });
+
+  test('does not report a 401 from the session check itself', () async {
+    store.token = secretToken;
+    http.on('GET', '/auth/get-session', const FakeReply(401, null));
+
+    await expectLater(
+      clients.iam.default2.getSession(),
+      throwsA(isA<DioException>()),
+    );
+
+    expect(unauthorizedCalls, 0);
+  });
 }

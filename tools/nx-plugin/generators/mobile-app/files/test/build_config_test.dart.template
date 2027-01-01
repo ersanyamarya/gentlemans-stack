@@ -1,0 +1,27 @@
+<%- sortImports("import 'package:flutter_test/flutter_test.dart';", `import 'package:${packageName}/core/config/build_config.dart';`) %>
+
+void main() {
+  test('a production flavor is production, except on the web, which says so itself', () {
+    expect(isProductionBuild(isWeb: false, flavor: 'production'), isTrue);
+    expect(isProductionBuild(isWeb: false, flavor: 'development'), isFalse);
+    expect(isProductionBuild(isWeb: true, flavor: 'production'), isFalse);
+    expect(isProductionBuild(isWeb: true, appEnv: 'production'), isTrue);
+  });
+
+  test('a production build takes only public https addresses', () {
+    expect(productionProblems({'A_URL': 'https://api.example.com/api'}), isEmpty);
+    for (final url in [
+      '',
+      'http://api.example.com',
+      'https://localhost:3000',
+      'https://10.0.2.2',
+      'https://192.168.1.4',
+      'https://172.20.0.1',
+      'https://[::1]:3000',
+      'https://my-mac.local',
+      'nonsense',
+    ]) {
+      expect(productionProblems({'A_URL': url}), hasLength(1), reason: url);
+    }
+  });
+}

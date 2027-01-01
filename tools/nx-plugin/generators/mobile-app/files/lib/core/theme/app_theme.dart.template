@@ -51,6 +51,19 @@ ThemeData _build(AppPalette p, Brightness b) {
       surfaceTintColor: Colors.transparent,
       titleTextStyle: text.titleLarge,
     ),
+    navigationBarTheme: NavigationBarThemeData(
+      backgroundColor: p.raised,
+      elevation: 0,
+      indicatorColor: p.surface,
+      indicatorShape: const RoundedRectangleBorder(
+        borderRadius: AppShapes.control,
+      ),
+      surfaceTintColor: Colors.transparent,
+      // A label too long for its place ends in an ellipsis on one line.
+      labelTextStyle: WidgetStatePropertyAll(
+        text.labelMedium?.copyWith(overflow: TextOverflow.ellipsis),
+      ),
+    ),
     cardTheme: CardThemeData(
       color: p.raised,
       elevation: 0,

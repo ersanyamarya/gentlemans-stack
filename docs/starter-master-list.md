@@ -9,7 +9,7 @@ a list, not a task plan: each part gets its own plan before work starts.
 | --- | --- | --- |
 | Main app | One web app: landing page and dashboard on the same address | One Flutter app: Android, iOS, macOS and web |
 | Website | Part of the same app | A separate web app, marketing only |
-| Sign-in | Better Auth | Chosen at creation: Firebase, exchanged for a Better Auth session in `iam-service`, or Better Auth with Google, Apple, GitHub and Discord |
+| Sign-in | Better Auth | Firebase, exchanged for a Better Auth session in `iam-service` |
 | Admin | In the dashboard | None until the backoffice web app exists |
 | Launch | First, as a beta | Second; the homepage says "coming" until then |
 
@@ -23,7 +23,7 @@ Decided on 2026-12-29:
 - The design system and the email templates are copied into each project, not installed. The plan is in
   [starter-plan.md](starter-plan.md).
 
-Decided on 2026-12-31: the app product offers both sign-in methods. A project has one and cannot switch.
+Decided on 2026-12-31: the app product ships with Firebase sign-in only. Better Auth with social login comes later.
 
 ## 1. Packages
 
@@ -33,11 +33,10 @@ Decided on 2026-12-31: the app product offers both sign-in methods. A project ha
 
 ## 2. The init tool
 
-- [ ] `init-project` asks web or app product. Web sets Better Auth; app asks which sign-in.
+- [ ] `init-project` asks web or app product. Web sets Better Auth; app sets Firebase.
 - [ ] Shared packages are installed from npm, not left in the new project as source.
 - [ ] Web product: remove the Flutter app and its scripts, targets and CI jobs. `--skip-mobile` only skips renaming it today.
-- [ ] App product: keep a marketing-only web app. Choosing Firebase removes the web app today, and choosing Better Auth removes
-  parts the Flutter app needs.
+- [ ] App product: keep a marketing-only web app. Choosing Firebase removes the web app today.
 - [ ] Keep the todo example optional in both.
 - [ ] CI creates each kind of project from scratch, then installs, type-checks, tests and builds it.
 - [ ] A command brings later changes to copied config and workflows. The design system, email templates and `iam-service` are
@@ -69,10 +68,8 @@ them, so the starter app moves to these first.
 | Phone and desktop layouts | mqtizer `lib/core/layouts` |
 | Onboarding | both |
 | Demo mode for screenshots | both |
-| macOS target, and both sign-in methods tested on it | not tried in the stack |
-| Better Auth sign-in in the app: Google, Apple, GitHub and Discord, also in the web build | not tried in the stack |
-| Linking providers, and revoking Apple's token without Firebase | not tried in the stack |
-| Sign-in on a real Android phone, and on the web in Safari and Firefox | open in the backlog |
+| macOS target, and Firebase sign-in tested on it | not tried in the stack |
+| Email and Google sign-in on a real Android phone (no Apple there), and on the web in Safari and Firefox | open in the backlog |
 | Release signing, separate development and production settings, a deploy target for the web build | open in the backlog |
 
 Only the foundation moves. Product code (MQTT, workouts, scores) does not.
@@ -98,7 +95,7 @@ outbox only when it has actions whose order matters.
 - [ ] Keep server keys longer than a write can wait offline. The default is 24 hours; a later retry could apply twice.
 - [ ] Send the version of the record that was edited, and refuse the write when it is out of date. This needs the server work in
   part 3.
-- [ ] Work with both sign-in methods, without importing Firebase in the engine.
+- [ ] Work without importing Firebase in the engine.
 - [ ] Tests for the cases the skill lists, run for the starter app and for a generated one.
 - [ ] Update the `flutter-sync-engine` skill to match, so apps outside the stack get the same engine.
 

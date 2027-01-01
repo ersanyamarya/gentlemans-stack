@@ -1,0 +1,12 @@
+# The REST clients the app generates from schemes/openapi.json into lib/data/api/openapi.
+# `pnpm nx run <%= projectName %>:codegen` regenerates them from the checked-in scheme (CI fails on stale output). The
+# `sync-api` target (the generator's --syncApi) fetches the scheme. Until schemes/ exists, codegen only runs build_runner.
+swagger_parser:
+  output_directory: lib/data/api
+  generation:
+    http_client: retrofit
+    serializer: json_serializable
+    prune_unused_models: true
+  inputs:
+    openapi:
+      schema_path: schemes/openapi.json

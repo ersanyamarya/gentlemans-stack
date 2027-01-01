@@ -21,7 +21,7 @@ import { dirname, join, resolve } from "node:path";
 import { after, before, describe, it } from "node:test";
 import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
-import { applyChanges, choosePart, compareVersions, PARTS, securityNotes } from "./lib/update.mjs";
+import { applyChanges, choosePart, compareVersions, contractsWarning, PARTS, securityNotes } from "./lib/update.mjs";
 
 const REPO = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
 const CLI = join(REPO, "scripts/project/update-from-stack.mjs");
@@ -115,6 +115,20 @@ const atTerminal = async (root, args, answers, extra = {}) => {
 const IAM_README = "services/iam-service/README.md";
 const WEB = "apps/acme-web-app";
 const APPLY = ["Apply these changes? [y/N]", "y"];
+const ENGINE = "lib/core/sync/retry_policy.dart";
+// The one thing the `pnpm` stub cannot skip: an app product's rename, run with the generator of this repository.
+const RENAME = `
+const { createRequire } = require("node:module");
+const repo = createRequire(${JSON.stringify(join(REPO, "package.json"))});
+const { flushChanges, FsTree } = repo("nx/src/generators/tree");
+const { mobileAppRenameGenerator } = repo("./tools/nx-plugin/generators/mobile-app-rename/generator.js");
+const [name, ...flags] = process.argv.slice(process.argv.indexOf("todo-mobile"));
+const options = Object.fromEntries(flags.filter((flag) => flag.includes("=")).map((flag) => flag.slice(2).split("=")));
+const tree = new FsTree(process.cwd(), false);
+mobileAppRenameGenerator(tree, { ...options, name, skipFlutter: true }).then(() =>
+	flushChanges(process.cwd(), tree.listChanges())
+);
+`;
 const takeIam = ([first, second, third]) => [
 	APPLY,
 	["Update the design system?", "n"],
@@ -156,6 +170,8 @@ before(async () => {
 		appendFileSync(join(source, IAM_README), "\nFixed in 9.0.1.\n");
 		appendFileSync(join(source, "ui-libs/design-system/README.md"), "\nNew in 9.0.1.\n");
 		appendFileSync(join(source, "apps/email-templates/README.md"), "\nNew in 9.0.1.\n");
+		appendFileSync(join(source, "apps/todo-mobile", ENGINE), "\n// Engine change in 9.0.1.\n");
+		appendFileSync(join(source, "apps/todo-mobile/lib/core/sync/sync_state.dart"), "\n// State change in 9.0.1.\n");
 		edit(
 			source,
 			"CHANGELOG.md",
@@ -166,8 +182,21 @@ before(async () => {
 	release("9.0.2", () => appendFileSync(join(source, IAM_README), "\nAlso new in 9.0.2.\n"));
 
 	const bin = join(temp, "bin");
-	write(temp, "bin/pnpm", "#!/bin/sh\nexit 0\n");
-	chmodSync(join(bin, "pnpm"), 0o755);
+	write(temp, "rename.cjs", RENAME);
+	write(
+		temp,
+		"bin/pnpm",
+		`#!/bin/sh\ncase "$*" in *mobile-app-rename*) exec "${process.execPath}" "${join(temp, "rename.cjs")}" "$@" ;; esac\nexit 0\n`
+	);
+	// Stubs: an app product is made with Flutter, which this test must not need.
+	for (const command of ["dart", "flutter"]) {
+		write(temp, `bin/${command}`, "#!/bin/sh\nexit 0\n");
+	}
+	// A full init-project run first asks npm for the fixture versions, which were never published.
+	write(temp, "bin/npm", `#!/bin/sh\necho "\${2##*@}"\n`);
+	for (const command of ["dart", "flutter", "npm", "pnpm"]) {
+		chmodSync(join(bin, command), 0o755);
+	}
 	env = { ...process.env, PATH: `${bin}:${process.env.PATH}`, STACK_SCRIPTS_COMMAND: "update" };
 	for (const name of ["AGENT", "AI_AGENT", "CI", "CLAUDECODE", "CODEX_SANDBOX", "CURSOR_AGENT", "GEMINI_CLI", "OPENCODE"]) {
 		delete env[name];
@@ -358,6 +387,38 @@ describe("what stops before writing", () => {
 	});
 });
 
+describe("an app product", () => {
+	const MOBILE = "apps/acme-mobile";
+	let root;
+	let result;
+
+	before(async () => {
+		root = join(temp, "app-project");
+		git(temp, "clone", "--quiet", "--no-local", "--branch", "v9.0.0", source, root);
+		rmSync(join(root, ".git"), { force: true, recursive: true });
+		const made = ["--yes", "--keep-git", "--product", "app", "--allow-guests", "--slug", "acme"];
+		await execute(process.execPath, [join(root, "scripts/project/init-project.mjs"), ...made], { env });
+		git(root, "init", "--quiet");
+		write(root, `${MOBILE}/${ENGINE}`, `// The project's own line.\n${read(root, `${MOBILE}/${ENGINE}`)}`);
+		commit(root, "project");
+		result = update(root, ["--to", "9.0.1", "--yes"]);
+	});
+
+	it("merges the stack's change into an edited engine file, in the renamed app", () => {
+		const engine = read(root, `${MOBILE}/${ENGINE}`);
+		assert.match(engine, /^\/\/ The project's own line\.\n/u, result.stdout + result.stderr);
+		assert.match(engine, /\/\/ Engine change in 9\.0\.1\./u);
+		assert.doesNotMatch(engine, /<<<<<<</u);
+		assert.match(result.stdout, new RegExp(`merge +${MOBILE}/${ENGINE}`, "u"));
+	});
+
+	it("takes an engine file the project did not edit, and keeps the guest setting", () => {
+		assert.match(read(root, `${MOBILE}/lib/core/sync/sync_state.dart`), /State change in 9\.0\.1/u);
+		assert.match(read(root, `${MOBILE}/lib/core/config/guest_config.dart`), /const allowGuests = true;/u);
+		assert.equal(existsSync(join(root, "apps/todo-mobile")), false);
+	});
+});
+
 describe("versions and security notes", () => {
 	it("orders versions, a prerelease before its release", () => {
 		assert.deepEqual(["1.10.0", "1.9.0", "1.9.0-rc.1"].sort(compareVersions), ["1.9.0-rc.1", "1.9.0", "1.10.0"]);
@@ -367,5 +428,14 @@ describe("versions and security notes", () => {
 		const notes =
 			"## 3.0.0\n### Copied files\n- Security: c\n## 2.0.0\n### Added\n- Security: not copied\n### Copied files\n- **Security:** b\n- other\n## 1.0.0\n### Copied files\n- Security: a";
 		assert.deepEqual(securityNotes({ from: "1.0.0", notes, to: "2.0.0" }), ["2.0.0: **Security:** b"]);
+	});
+
+	it("warns that iam-service must follow a change to the contracts", () => {
+		const [iam, other] = [PARTS.find(({ name }) => name === "iam-service"), PARTS[0]];
+		const contracts = [{ path: "contracts/workspace-contracts/src/workspace.contract.ts" }];
+
+		assert.match(contractsWarning({ changes: contracts, part: iam }), /pnpm verify can fail/u);
+		assert.equal(contractsWarning({ changes: [{ path: "README.md" }], part: iam }), undefined);
+		assert.equal(contractsWarning({ changes: contracts, part: other }), undefined);
 	});
 });

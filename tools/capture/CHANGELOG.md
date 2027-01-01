@@ -6,6 +6,12 @@ the release version.
 
 ## Unreleased
 
+## 2.0.0 (2027-01-01)
+
+### Fixed
+
+- The published Dart harness matches the one the `mobile-app` generator writes.
+
 ## 1.4.0 (2026-12-29)
 
 First release.

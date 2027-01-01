@@ -1,0 +1,10 @@
+# Cloud Run settings for the web build of <%= projectName %>. Sourced by <% if (inStack) { %>platforms/gcp/cloud-run/deploy-cloud-run.sh<% } else { %>the deploy-cloud-run script<% } %>.
+# It has no secrets. The app calls no service yet: when it does, export each address named in
+# lib/core/config/build_config.dart here, because it is built into the image.
+
+SERVICE_PORT=8080
+SERVICE_ALLOW_UNAUTHENTICATED=true
+# nginx reads none; the deploy script passes --set-env-vars, which needs one.
+SERVICE_ENV_VARS=("APP_RELEASE=${IMAGE_TAG:-latest}")
+SERVICE_SECRET_REFS=()
+SERVICE_ENV_SECRET_VALUES=()

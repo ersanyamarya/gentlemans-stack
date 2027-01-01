@@ -1,0 +1,5 @@
+#include "ephemeral/Flutter-Generated.xcconfig"
+
+// The URL scheme Google sign-in returns to. firebase-setup writes the real one; without it, the app's own id stands in.
+GOOGLE_REVERSED_CLIENT_ID = $(PRODUCT_BUNDLE_IDENTIFIER)
+#include? "Firebase.xcconfig"

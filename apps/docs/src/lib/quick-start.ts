@@ -5,11 +5,16 @@
 
 export type Line = { comment?: boolean; text: string };
 
+export type Product = "app" | "web";
+
 export type Fields = {
+	/** App product only: people can use the app without signing in. */
+	allowGuests: boolean;
 	/** Blank means "use the default derived from the name". */
 	displayName: string;
 	/** Blank means "use the default derived from the name". */
 	orgId: string;
+	product: Product;
 	/** Blank means "none": the stack's URLs are kept. */
 	repo: string;
 	slug: string;
@@ -32,11 +37,18 @@ export const SKILL_URL = `https://raw.githubusercontent.com/ersanyamarya/gentlem
 export const AGENT_PROMPT: readonly Line[] = [
 	{ text: "Set up a new project on Gentleman's Stack. Read its skill, follow it, and install nothing without asking me:" },
 	{ text: SKILL_URL },
-	{ text: "What I want to build: (describe your product here, or ask me)" },
+	{ text: "What I want to build: (a web app or a mobile app? Describe it here, or ask me)" },
 ];
 
 export const DEFAULT_SLUG = "my-app";
-export const EMPTY_FIELDS: Fields = { displayName: "", orgId: "", repo: "", slug: DEFAULT_SLUG };
+export const EMPTY_FIELDS: Fields = {
+	allowGuests: false,
+	displayName: "",
+	orgId: "",
+	product: "web",
+	repo: "",
+	slug: DEFAULT_SLUG,
+};
 
 export const MAX_SLUG = 50;
 const MAX_DISPLAY_NAME = 60;
@@ -98,7 +110,36 @@ export const validate = (fields: Fields): Errors => {
 
 export const hasErrors = (errors: Errors) => Boolean(errors.slug ?? errors.orgId ?? errors.repo);
 
-/** The three blocks for valid fields, or `undefined` when any field is invalid. */
+/** What to run in the new folder. The app product also needs the Auth emulator, the Flutter app and the website. */
+const runBlocks = (slug: string, product: Product): readonly Block[] => {
+	const firstRun: Block = {
+		lines: [
+			{ text: `cd ${slug}` },
+			{ text: "cp .env.example .env" },
+			{ comment: true, text: "# set IAM_SERVICE_AUTH_SECRET in .env to a random string of at least 32 characters" },
+			{ text: "pnpm infra:up" },
+		],
+		title: "2 · first run",
+	};
+	const app = product === "app";
+	const servers = [
+		...(app ? [{ text: "pnpm infra:firebase", title: "Firebase Auth emulator" }] : []),
+		{ text: "pnpm nx serve iam-service", title: "serve" },
+		{ text: "pnpm nx serve todo-service", title: "serve" },
+		...(app
+			? [
+					{ text: `pnpm nx run ${slug}-mobile:run-web -- --dart-define=AUTH_EMULATOR=true`, title: "the app in Chrome" },
+					{ text: `pnpm nx dev ${slug}-site`, title: "the website" },
+				]
+			: [{ text: `pnpm nx dev ${slug}-web-app`, title: "serve" }]),
+	];
+	return [
+		firstRun,
+		...servers.map(({ text, title }, index) => ({ lines: [{ text }], title: `3 · ${title}, terminal ${index + 1}` })),
+	];
+};
+
+/** The command blocks for valid fields, or `undefined` when any field is invalid. */
 export const buildQuickStart = (fields: Fields): QuickStart | undefined => {
 	if (hasErrors(validate(fields))) {
 		return;
@@ -108,8 +149,11 @@ export const buildQuickStart = (fields: Fields): QuickStart | undefined => {
 	const orgId = fields.orgId.trim() || defaultOrgId(slug);
 	const repo = fields.repo.trim();
 
+	const { product } = fields;
+
 	const init = [
-		`node ${slug}/scripts/project/init-project.mjs --yes --product web --slug ${slug} --name ${shellQuote(displayName)} --org-id ${orgId}`,
+		`node ${slug}/scripts/project/init-project.mjs --yes --product ${product} --slug ${slug} --name ${shellQuote(displayName)} --org-id ${orgId}`,
+		product === "app" && fields.allowGuests ? "--allow-guests" : "",
 		repo ? `--repo ${repo}` : "",
 	]
 		.filter(Boolean)
@@ -121,18 +165,7 @@ export const buildQuickStart = (fields: Fields): QuickStart | undefined => {
 				lines: [{ text: `npx tiged "ersanyamarya/gentlemans-stack#${RELEASE_TAG}" ${slug} && ${init}` }],
 				title: "1 · download and set up",
 			},
-			{
-				lines: [
-					{ text: `cd ${slug}` },
-					{ text: "cp .env.example .env" },
-					{ comment: true, text: "# set IAM_SERVICE_AUTH_SECRET in .env to a random string of at least 32 characters" },
-					{ text: "pnpm infra:up" },
-				],
-				title: "2 · first run",
-			},
-			{ lines: [{ text: "pnpm nx serve iam-service" }], title: "3 · serve, terminal 1" },
-			{ lines: [{ text: "pnpm nx serve todo-service" }], title: "3 · serve, terminal 2" },
-			{ lines: [{ text: `pnpm nx dev ${slug}-web-app` }], title: "3 · serve, terminal 3" },
+			...runBlocks(slug, product),
 		],
 		displayName,
 		orgId,

@@ -1,0 +1,12 @@
+<%- sortImports("import 'dart:async';") %>
+
+<%- sortImports(`import 'package:${packageName}/core/sync/start_sync.dart';`) %>
+
+/// Who the sync engine runs for. This app has no sign-in, so it is used without
+/// an account: records are kept on the device and nothing is sent. With
+/// sign-in, call `controller.setUser` with the person's id on every change.
+SyncSession appSyncSession() => (
+  checkSession: () async {},
+  connect: (controller) => unawaited(controller.setUser(null, guest: true)),
+  signOut: () async {},
+);

@@ -6,7 +6,8 @@ import { decodeJwt } from "jose";
 import type { FirebaseSignInLogger } from "./errors";
 import { firebaseErrorCode } from "./errors";
 
-const PROVIDER_ID = "firebase";
+/** `providerId` of the `account` rows that link a user to a Firebase uid. */
+export const PROVIDER_ID = "firebase";
 
 type FirebaseSessionGuardDeps = {
 	firebaseAuth: Pick<Auth, "getUser">;

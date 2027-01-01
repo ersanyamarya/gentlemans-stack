@@ -44,6 +44,15 @@ Causes of `RESOURCE_CONFLICT` for a write that is sent again or comes from an ol
 | `request_in_progress` | The first call with this `Idempotency-Key` still runs | Retries later with the same key |
 | `idempotency_key_reused`, `idempotency_key_invalid` | A key was sent with other input, or is not usable | Stops and reports: a bug in the client |
 
+Causes for deleting and restoring an account:
+
+| Code | Cause | The client |
+| --- | --- | --- |
+| `USER_UNAUTHORIZED` | `fresh_sign_in_required` | Asks the person to sign in again, then repeats the call |
+| `USER_UNAUTHORIZED` | `impersonating` | Stops: only the person can delete their account |
+| `RESOURCE_CONFLICT` | `new_owner_required` | Lets the person name a new owner for each such workspace |
+| `RESOURCE_CONFLICT` | `account_not_restorable` | Says that it is too late, or that the account is not deleted |
+
 After no answer, a 5xx or a 429, a client retries with the same key.
 
 ## Why it's this way

@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-
 import 'package:todo_mobile/core/theme/app_shapes.dart';
 import 'package:todo_mobile/core/theme/app_tokens.g.dart';
 import 'package:todo_mobile/core/theme/app_typography.dart';
@@ -54,6 +53,19 @@ ThemeData _build(AppPalette p, Brightness b) {
       scrolledUnderElevation: 0,
       surfaceTintColor: Colors.transparent,
       titleTextStyle: text.titleLarge,
+    ),
+    navigationBarTheme: NavigationBarThemeData(
+      backgroundColor: p.raised,
+      elevation: 0,
+      indicatorColor: p.surface,
+      indicatorShape: const RoundedRectangleBorder(
+        borderRadius: AppShapes.control,
+      ),
+      surfaceTintColor: Colors.transparent,
+      // A label too long for its place ends in an ellipsis on one line.
+      labelTextStyle: WidgetStatePropertyAll(
+        text.labelMedium?.copyWith(overflow: TextOverflow.ellipsis),
+      ),
     ),
     cardTheme: CardThemeData(
       color: p.raised,

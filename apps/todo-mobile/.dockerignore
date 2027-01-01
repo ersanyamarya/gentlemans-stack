@@ -1,0 +1,5 @@
+*
+!build/deploy/nginx.conf
+!build/web
+# This machine's addresses. The deployed app takes them from --dart-define, and loads without the file.
+build/web/assets/env/.env

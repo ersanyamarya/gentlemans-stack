@@ -1,0 +1,16 @@
+// The made-up data screenshots are taken on. Only the capture test imports this file, so no build of lib/main.dart
+// holds it.
+<%- sortImports("import 'package:flutter/foundation.dart';", "import 'package:flutter_riverpod/flutter_riverpod.dart';") %>
+
+/// Demo mode is for debug and profile builds only.
+void requireDemoBuild({bool release = kReleaseMode}) {
+  if (release) {
+    throw StateError('Demo mode does not run in a release build. Use a debug or profile build.');
+  }
+}
+
+/// The app's providers over made-up data. Override here each provider that reads a server or a real account.
+ProviderContainer demoContainer() {
+  requireDemoBuild();
+  return ProviderContainer();
+}

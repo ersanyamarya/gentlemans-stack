@@ -18,11 +18,13 @@ This page is generated from the comment at the top of each script. Edit that com
 | Checks | [`check-built-links.mjs`](#scriptscheckscheck-built-linksmjs) | Fail when a built docs site has an internal link or asset that would answer 404 on GitHub Pages. |
 |  | [`check-bundle-size.mjs`](#scriptscheckscheck-bundle-sizemjs) | Check an app's built files: the gzip size budget, and no chunks that import each other. |
 |  | [`check-iam-boundary.mjs`](#scriptscheckscheck-iam-boundarymjs) | Fail when code outside `services/iam-service` reads Better Auth's collections. |
-|  | [`check-identity.mjs`](#scriptscheckscheck-identitymjs) | Prove that `init-project --identity=<i>` gives a working project: copy this checkout to a temporary folder, publish its
+|  | [`check-identity.mjs`](#scriptscheckscheck-identitymjs) | Prove that `init-project` gives a working project for each sign-in: `better-auth` makes the web product and `firebase` the app
+product. It copies this checkout to a temporary folder, publishes its
 packages to a registry on this machine, run init-project there, then verify, test, lint the docs and check that nothing of
 the other identity and no source of a published package is left. The web product (Better Auth) must also name no Flutter
-and have current token outputs. With `--no-sign-in` it must also name no sign-in or workspaces. For Firebase
-the tests run with the Auth emulator, and the Flutter web app is built and browser-tested. |
+and have current token outputs. With `--no-sign-in` it must also name no sign-in or workspaces. The app product must keep
+its Flutter app and site with the ids of `--org-id`, pass `flutter analyze` and build its site; its tests run with the Auth
+emulator, and the Flutter web app is built and browser-tested. |
 |  | [`check-mutations.mjs`](#scriptscheckscheck-mutationsmjs) | Check that the tests notice when the code a change touches breaks. |
 |  | [`docs-lint.mjs`](#scriptschecksdocs-lintmjs) | Check that the docs keep the shared shape. |
 |  | [`review-focus.mjs`](#scriptschecksreview-focusmjs) | List what a person should read first in a change: silenced or loosened checks, sign-in and public API code, AI instructions
@@ -39,6 +41,8 @@ and dependencies. |
 | Docker | [`build-docker-image.mjs`](#scriptsdockerbuild-docker-imagemjs) | Build, and optionally push, a service's Docker image. |
 |  | [`run-docker-image.mjs`](#scriptsdockerrun-docker-imagemjs) | Run a service's Docker image locally. |
 |  | [`sync-bundle-dependencies.mjs`](#scriptsdockersync-bundle-dependenciesmjs) | Keep a deployable project's `package.json` dependencies equal to what its build output actually requires. |
+| Websites | [`prepare-static-deploy.mjs`](#scriptswebprepare-static-deploymjs) | Writes `build/deploy/nginx.conf` for a prerendered website: the security policy is made from the built pages and from the
+same VITE_ settings they were built with. Build the app first. Usage: node scripts/web/prepare-static-deploy.mjs <app> |
 | Project setup | [`init-project.mjs`](#scriptsprojectinit-projectmjs) | Turn a fresh download of the stack into your own project. |
 |  | [`sync-from-stack.mjs`](#scriptsprojectsync-from-stackmjs) | Copy the stack's kit paths into a project that follows the stack. |
 |  | [`sync-skills.mjs`](#scriptsprojectsync-skillsmjs) | Copy the stack's agent skills into this project's `.claude/skills`, as `stack-scripts skills`. A lock file records what was
@@ -51,12 +55,20 @@ copied, so an update never overwrites a skill file the project edited, and never
 |  | [`build-check.mjs`](#scriptsflutterbuild-checkmjs) | Debug-build every platform a Flutter app has, to prove it still compiles. |
 |  | [`build-release.mjs`](#scriptsflutterbuild-releasemjs) | Build, install and launch a release build of a Flutter app on every connected device. |
 |  | [`bundle-fonts.mjs`](#scriptsflutterbundle-fontsmjs) | Replace the `google_fonts` package with fonts bundled in a Flutter app. |
-|  | [`codegen.mjs`](#scriptsfluttercodegenmjs) | Regenerate a Flutter app's Dart code once with `build_runner`. |
+|  | [`codegen.mjs`](#scriptsfluttercodegenmjs) | Regenerate a Flutter app's Dart code once, without a backend. |
+|  | [`e2e-sync.mjs`](#scriptsfluttere2e-syncmjs) | Run todo-mobile's sync engine against the real services. Starts its own MongoDB and Redis containers and Auth emulator
+on free ports, builds iam-service (Firebase sign-in) and todo-service, runs `test_live/sync_live_test.dart`, sends a
+create from another origin in headless Chrome, and stops everything. It reads no `.env` and leaves `pnpm infra:up` and
+services you have running alone, but it rewrites both services' `dist` folders: stop a watching `serve` first.
+Needs Docker, Java, Flutter and Google Chrome (or `CHROME_BIN`). |
 |  | [`e2e-web.mjs`](#scriptsfluttere2e-webmjs) | Run a Flutter app's browser test with everything it talks to: builds and starts iam-service and todo-service, starts
 chromedriver, runs the app's `e2e-web` target and stops them. MongoDB, Redis and the Auth emulator must be up, and the
 repository root needs a `.env`. |
 |  | [`filter-app-spec.mjs`](#scriptsflutterfilter-app-specmjs) | Write an OpenAPI document without the website-only parts. |
+|  | [`firebase-setup.mjs`](#scriptsflutterfirebase-setupmjs) | Connect a Flutter app to your Firebase project: register its platforms, add the Android debug SHA-1 and turn on email and
+Google sign-in. Safe to run again: it finds what is already registered. |
 |  | [`generate-assets.mjs`](#scriptsfluttergenerate-assetsmjs) | Regenerate a Flutter app's launcher icons and native splash screens from its artwork. |
+|  | [`prepare-web-deploy.mjs`](#scriptsflutterprepare-web-deploymjs) | Build a Flutter app's web release for deployment, and write the nginx headers that go with it. |
 |  | [`rename-app.mjs`](#scriptsflutterrename-appmjs) | Set a Flutter app's display name on every platform folder it has. |
 |  | [`run-all.mjs`](#scriptsflutterrun-allmjs) | Build, install and launch a debug build of a Flutter app on every connected device. |
 |  | [`sync-api-schema.mjs`](#scriptsfluttersync-api-schemamjs) | Fetch the backend OpenAPI documents a Flutter app reads and write them into the app. |
@@ -107,14 +119,17 @@ node scripts/checks/check-iam-boundary.mjs [root]
 
 ### `scripts/checks/check-identity.mjs`
 
-Prove that `init-project --identity=<i>` gives a working project: copy this checkout to a temporary folder, publish its
+Prove that `init-project` gives a working project for each sign-in: `better-auth` makes the web product and `firebase` the app
+product. It copies this checkout to a temporary folder, publishes its
 packages to a registry on this machine, run init-project there, then verify, test, lint the docs and check that nothing of
 the other identity and no source of a published package is left. The web product (Better Auth) must also name no Flutter
-and have current token outputs. With `--no-sign-in` it must also name no sign-in or workspaces. For Firebase
-the tests run with the Auth emulator, and the Flutter web app is built and browser-tested.
+and have current token outputs. With `--no-sign-in` it must also name no sign-in or workspaces. The app product must keep
+its Flutter app and site with the ids of `--org-id`, pass `flutter analyze` and build its site; its tests run with the Auth
+emulator, and the Flutter web app is built and browser-tested.
 
 Needs pnpm, for Firebase Flutter, and for the Firebase browser test Docker (or `--no-infra` with MongoDB and Redis already up) and
-chromedriver. It belongs to the stack: init-project removes it.
+chromedriver. `--no-browser` and `--browser-only` are the two halves of the app product's run, which CI runs as two jobs to
+stay inside their time limit. It belongs to the stack: init-project removes it.
 
 ```bash
 node scripts/checks/check-identity.mjs --identity <better-auth|firebase> [--drop-example] [--workspace-name <w>] [--no-sign-in]
@@ -328,7 +343,7 @@ which also enables pushing), `DOCKER_PUSH` (`true` to push), `DOCKER_PLATFORMS` 
 node scripts/docker/build-docker-image.mjs <image-name> [--builder <name>]
 ```
 
-**Used by:** the `docker:build` target of `todo-service`, `iam-service` and `todo-ui`.
+**Used by:** the `docker:build` target of `todo-service`, `iam-service`, `todo-ui` and `todo-mobile`.
 
 ### `scripts/docker/run-docker-image.mjs`
 
@@ -355,6 +370,21 @@ pnpm sync:deploy-deps <nx-project-name> [--check] [--skip-build]
 
 **Used by:** `pnpm sync:deploy-deps <project>`, and the `sync-deploy-deps` target of the services, which `pnpm verify` runs.
 
+## Websites
+
+Deploy files for prerendered websites.
+
+### `scripts/web/prepare-static-deploy.mjs`
+
+Writes `build/deploy/nginx.conf` for a prerendered website: the security policy is made from the built pages and from the
+same VITE_ settings they were built with. Build the app first. Usage: node scripts/web/prepare-static-deploy.mjs <app>
+
+```bash
+node scripts/web/prepare-static-deploy.mjs <app>
+```
+
+**Used by:** the app's `prepare-deploy` Nx target, which `docker:build` and `e2e` depend on.
+
 ## Project setup
 
 For a project made from the stack.
@@ -364,11 +394,14 @@ For a project made from the stack.
 Turn a fresh download of the stack into your own project.
 
 The shared packages are installed from npm at the stack's version, under their own names (scripts/project/lib/packages.mjs).
-Makes the web product, which signs in with Better Auth; the app product is not ready yet. The other sign-in method is removed
-(scripts/project/lib/identity.mjs; `--identity firebase` keeps it for the stack's own checks). A web product gets its own
-README, rules and docs from scripts/project/templates/ (`--workspace-name` renames workspaces, scripts/project/lib/workspace-name.mjs;
-`--no-sign-in` leaves out sign-in and workspaces, scripts/project/lib/sign-in.mjs), and records the run in gentlemans-stack.config.json. The copy publishes nothing to npm, so it loses the release workflow and tag check (scripts/project/lib/publishing.mjs). Renames the scope, slug, display name, bundle id and repo URLs, renames the two example apps (or drops them), installs,
-formats and runs `git init`. It prompts for anything not given as a flag; `--files-only` only writes the files, the same
+Makes one of two products. The web product is the React app and signs in with Better Auth. The app product is the Flutter app
+and its website and signs in with Firebase. The other sign-in method is removed (scripts/project/lib/identity.mjs). A web
+product gets its own README, rules and docs from scripts/project/templates/ (`--workspace-name` renames workspaces,
+scripts/project/lib/workspace-name.mjs; `--no-sign-in` leaves out sign-in and workspaces, scripts/project/lib/sign-in.mjs).
+`--allow-guests` lets people use the app product without signing in (scripts/project/lib/app.mjs). The run is recorded in
+gentlemans-stack.config.json. The copy publishes nothing to npm, so it loses the release workflow and tag check
+(scripts/project/lib/publishing.mjs). Renames the scope, slug, display name, bundle id and repo URLs, renames the example
+apps, installs, formats and runs `git init`. It prompts for anything not given as a flag; `--files-only` only writes the files, the same
 ones for the same version and answers. `stack-scripts update` brings the finished project later
 releases.
 
@@ -376,7 +409,7 @@ Run it once, right after the download:
 `npx tiged ersanyamarya/gentlemans-stack my-app && node my-app/scripts/project/init-project.mjs`
 
 ```bash
-node scripts/project/init-project.mjs [--slug <s>] [--scope <s>] [--name <n>] [--org-id <id>] [--repo <o/n>] [--product <web|app>] [--workspace-name <workspace|team|space>] [--no-sign-in] [--yes]
+node scripts/project/init-project.mjs [--slug <s>] [--scope <s>] [--name <n>] [--org-id <id>] [--repo <o/n>] [--product <web|app>] [--allow-guests] [--workspace-name <workspace|team|space>] [--no-sign-in] [--yes]
 ```
 
 **Used by:** you, once.
@@ -403,6 +436,9 @@ node scripts/project/sync-from-stack.mjs [--check | --dry-run] [--force] [--stac
 Copy the stack's agent skills into this project's `.claude/skills`, as `stack-scripts skills`. A lock file records what was
 copied, so an update never overwrites a skill file the project edited, and never touches the project's own skills.
 
+A skill is written as `init-project` would have left it: the project's own packages under its scope, and what it does not
+have a copy of named as the package or the website page. The Flutter skills go only to a project with a Flutter app.
+
 ```bash
 node scripts/project/sync-skills.mjs [--check | --dry-run] [--force | --keep-edited]
 ```
@@ -416,7 +452,8 @@ Take later stack changes to the files a project copied from the stack, keeping t
 It downloads the release tags of the stack, makes the project again from the old and the new version with the answers recorded
 in gentlemans-stack.config.json, and merges the difference (scripts/project/lib/update.mjs). The design system, the email
 templates and iam-service are only changed when a person at a terminal chooses each one and confirms twice. It needs a clean
-git tree and never commits.
+git tree and never commits. For an app product the two versions are made by a full init-project run, which renames the
+Flutter app, so it needs Flutter.
 
 ```bash
 node scripts/project/update-from-stack.mjs [--dry-run] [--to <version>] [--yes] [--source <repo>]
@@ -477,6 +514,10 @@ Build the release store artifacts of a Flutter app.
 Builds an Android App Bundle (`.aab`), an iOS IPA and/or a Mac App Store package (`.pkg`), all obfuscated with split debug
 info. The artifacts are copied to `dist/<app>/release` and the symbols go to `dist/<app>/symbols`.
 
+An app with flavors is built as `production`: the services' addresses come from the environment variables `IAM_BASE_URL`,
+`TODO_BASE_URL` and `WEB_APP_URL` (or the app's `env/.env`), and `lib/main.production.local.dart` is the entry point when it
+exists. The app's own build check fails a local address.
+
 ```bash
 node scripts/flutter/build-bundles.mjs [app] [--appbundle] [--ipa] [--macos] [--all] [--dry-run]
 ```
@@ -500,7 +541,8 @@ node scripts/flutter/build-check.mjs [app] [--dry-run]
 Build, install and launch a release build of a Flutter app on every connected device.
 
 Targets every connected Android phone, iPhone and this Mac. A release build runs standalone, so you can unplug afterwards.
-macOS is installed to `~/Applications`, replacing any earlier copy.
+macOS is installed to `~/Applications`, replacing any earlier copy. An app with flavors gets its development app this way;
+store builds are the `bundle` target.
 
 ```bash
 node scripts/flutter/build-release.mjs [app]
@@ -525,15 +567,31 @@ node scripts/flutter/bundle-fonts.mjs <scan|fetch|verify> [app] [--family <dir> 
 
 ### `scripts/flutter/codegen.mjs`
 
-Regenerate a Flutter app's Dart code once with `build_runner`.
+Regenerate a Flutter app's Dart code once, without a backend.
 
-Covers `json_serializable` and similar generators. Needs `build_runner` in the app's `pubspec.yaml`.
+Runs `swagger_parser` on the checked-in `schemes/` if the app uses it, then `build_runner` if the app has it
+(Retrofit, `json_serializable` and similar), then formats the clients. With `--check` it fails when the committed code
+differs from what it generates.
 
 ```bash
-node scripts/flutter/codegen.mjs [app] [--dry-run]
+node scripts/flutter/codegen.mjs [app] [--check] [--dry-run]
 ```
 
-**Used by:** the opt-in `codegen` target (the `--codegen` flag of the `mobile-app` generator).
+**Used by:** the opt-in `codegen` target (the `--codegen` flag of the `mobile-app` generator) and `codegen-check`.
+
+### `scripts/flutter/e2e-sync.mjs`
+
+Run todo-mobile's sync engine against the real services. Starts its own MongoDB and Redis containers and Auth emulator
+on free ports, builds iam-service (Firebase sign-in) and todo-service, runs `test_live/sync_live_test.dart`, sends a
+create from another origin in headless Chrome, and stops everything. It reads no `.env` and leaves `pnpm infra:up` and
+services you have running alone, but it rewrites both services' `dist` folders: stop a watching `serve` first.
+Needs Docker, Java, Flutter and Google Chrome (or `CHROME_BIN`).
+
+```bash
+node scripts/flutter/e2e-sync.mjs
+```
+
+**Used by:** you, by hand, after a change to the sync engine or the write protocol.
 
 ### `scripts/flutter/e2e-web.mjs`
 
@@ -562,6 +620,27 @@ node scripts/flutter/filter-app-spec.mjs <input.json> <output.json>
 
 **Used by:** `sync-api-schema.mjs`.
 
+### `scripts/flutter/firebase-setup.mjs`
+
+Connect a Flutter app to your Firebase project: register its platforms, add the Android debug SHA-1 and turn on email and
+Google sign-in. Safe to run again: it finds what is already registered.
+
+An app with `development` and `production` flavors takes one project for each: `--environment development` (the default)
+registers the `.dev` ids, and `--environment production` writes `lib/main.production.local.dart`,
+`lib/firebase_options.production.local.dart` and `Flutter/Firebase.production.xcconfig`.
+
+With `--support-email` it deploys the sign-in providers from a temporary file outside the project, so the address is never
+written into it. When the app's `.gitignore` lists `android/app/google-services.json`, the real values go only into
+`lib/firebase_options.local.dart`, `lib/main.local.dart` and each `Flutter/Firebase.xcconfig` (the Google URL scheme). It must
+list those too, and no other file changes. It lets
+`localhost` open sign-in popups when `gcloud` is logged in. It prints the steps that stay manual. Needs `firebase login`, the `flutterfire` CLI and, for Android, `keytool`.
+
+```bash
+node scripts/flutter/firebase-setup.mjs [app] --project <id> [--environment <name>] [--support-email <email>] [--dry-run]
+```
+
+**Used by:** the `firebase-setup` target of a Flutter app with Firebase sign-in.
+
 ### `scripts/flutter/generate-assets.mjs`
 
 Regenerate a Flutter app's launcher icons and native splash screens from its artwork.
@@ -574,6 +653,25 @@ node scripts/flutter/generate-assets.mjs [app] [--dry-run]
 ```
 
 **Used by:** the `generate-assets` target of every generated Flutter app.
+
+### `scripts/flutter/prepare-web-deploy.mjs`
+
+Build a Flutter app's web release for deployment, and write the nginx headers that go with it.
+
+The services' addresses come from the environment variables `IAM_BASE_URL` and `TODO_BASE_URL` (and `WEB_APP_URL`, optional).
+They become `--dart-define`s and the Content-Security-Policy, written to `build/deploy/nginx.conf` for the app's Dockerfile.
+An app without sign-in (no `lib/firebase_options.dart`) instead reads the addresses its `lib/core/config/build_config.dart`
+lists, and its policy allows nothing from Google.
+With `lib/main.local.dart` (written by `firebase-setup`) the build uses your Firebase project, otherwise the demo one.
+
+In an app with flavors the build is for production unless `APP_ENV=development`: it uses `lib/main.production.local.dart`,
+refuses the development entry point alone, and runs the app's `tool/check_build_config.dart`, which fails a local address.
+
+```bash
+node scripts/flutter/prepare-web-deploy.mjs [app] [--dry-run]
+```
+
+**Used by:** the `docker:build` target of a Flutter app with a Dockerfile.
 
 ### `scripts/flutter/rename-app.mjs`
 

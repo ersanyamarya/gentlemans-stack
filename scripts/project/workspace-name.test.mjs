@@ -14,7 +14,7 @@ const MISSING_RULE = /a German string with no rule/u;
 const MONOREPO = /would rename a monorepo term/u;
 const TWICE = /would hold the message "team_name" twice/u;
 const BAD_NAME = /--workspace-name must be workspace, team, space, got "org"/u;
-const FIREBASE = /--workspace-name needs better-auth sign-in/u;
+const APP_PRODUCT = /--workspace-name and --no-sign-in are for the web product/u;
 const DOMAIN_WORD = /workspace/iu;
 const rename = (text, { file = "a.ts", keep, name = "team" } = {}) => renameText({ file, keep, name, text });
 const dryRun = (...args) => spawnSync("node", [script, "--dry-run", "--yes", "--slug", "demo-app", ...args], { encoding: "utf8" });
@@ -104,9 +104,9 @@ test("the default changes nothing", () => {
 	assert.deepEqual(workspaceName, { changed: 0, name: "workspace", renamed: [] });
 });
 
-test("an unknown name, and a sign-in whose app is not renamed, are refused", () => {
+test("an unknown name, and the app product, are refused", () => {
 	assert.match(dryRun("--workspace-name", "org").stderr, BAD_NAME);
-	assert.match(dryRun("--workspace-name", "team", "--identity", "firebase").stderr, FIREBASE);
+	assert.match(dryRun("--workspace-name", "team", "--product", "app").stderr, APP_PRODUCT);
 });
 
 test("this repository still names what the published guard is given", () => {

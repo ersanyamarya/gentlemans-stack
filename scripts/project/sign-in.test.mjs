@@ -17,7 +17,7 @@ import { isStackFile } from "./lib/stack-files.mjs";
 const REPO = resolve(dirname(import.meta.filename), "..", "..");
 const UNKNOWN_BLOCK = /means nothing/u;
 const NO_WORKSPACES = /leaves out workspaces/u;
-const NO_IDENTITY = /goes with no --identity/u;
+const NO_IDENTITY = /The web product signs in with better-auth/u;
 const planFor = (dropExample) =>
 	mergePlans(identityPlan("better-auth"), productPlan, docsPlan(REPO), signInPlan({ dropExample, root: REPO }));
 

@@ -1,4 +1,5 @@
 import 'package:todo_mobile/core/auth/auth_user.dart';
+import 'package:todo_mobile/core/localization/user_message.dart';
 
 /// A sign-in the person can act on, such as a wrong password or an address
 /// that signs in another way. The [message] is for the person. It never holds
@@ -6,7 +7,7 @@ import 'package:todo_mobile/core/auth/auth_user.dart';
 class AuthFailure implements Exception {
   const AuthFailure(this.message);
 
-  final String message;
+  final UserMessage message;
 
   @override
   String toString() => 'AuthFailure';
@@ -79,4 +80,52 @@ abstract interface class ResetsPassword {
 /// A method that can send the confirmation mail again.
 abstract interface class SendsVerification {
   Future<void> sendVerificationEmail();
+}
+
+/// A method whose provider keeps its own copy of the person's name and hands it
+/// to IAM on every sign-in, so a new name must be stored there too.
+abstract interface class StoresName {
+  Future<void> storeName(String name);
+}
+
+/// A way for the signed-in person to show once more who they are.
+enum Proof { password, google, apple }
+
+/// What a new Apple sign-in returned, to revoke the app's access with. Never
+/// logged.
+class AppleToken {
+  const AppleToken.accessToken(this.value) : isCode = false;
+  const AppleToken.authorizationCode(this.value) : isCode = true;
+
+  final String value;
+
+  /// An authorization code (Apple's own sheet), not an access token (web).
+  final bool isCode;
+}
+
+/// What signing in again gave, for the requests that ask for it. Never logged.
+class FreshProof {
+  const FreshProof({this.appleToken, this.idToken});
+
+  final AppleToken? appleToken;
+
+  /// A Firebase ID token. A Better Auth method has none: its new session is
+  /// the proof.
+  final String? idToken;
+}
+
+/// A method that can ask the person to sign in again, which deleting an
+/// account needs.
+abstract interface class ConfirmsIdentity {
+  /// The ways this device has for the signed-in person, the one to use first.
+  /// Empty when it has none.
+  List<Proof> get proofs;
+
+  /// Signs in again with [proof]; null when the person cancels. Opens a popup
+  /// before it awaits anything. [password] belongs to [Proof.password].
+  Future<FreshProof?> confirm(
+    Proof proof, {
+    required String email,
+    String? password,
+  });
 }

@@ -6,6 +6,7 @@ import 'package:integration_test/integration_test.dart';
 import 'package:todo_mobile/core/auth/api_clients.dart';
 import 'package:todo_mobile/core/auth/token_store.dart';
 import 'package:todo_mobile/core/config/api_config.dart';
+import 'package:todo_mobile/core/onboarding/onboarding_setting.dart';
 import 'package:todo_mobile/data/api/iam/default_client/models/workspaces_create_request.dart';
 import 'package:todo_mobile/data/api/todo/default_client/models/create_todo_input.dart';
 import 'package:todo_mobile/main.dart' as app;
@@ -32,82 +33,82 @@ const _workspace = 'Browser Team';
 void main() {
   final opened = Uri.base.fragment;
   final binding = IntegrationTestWidgetsFlutterBinding.ensureInitialized();
-  testWidgets(
-    'signs up, lists workspaces and todos, and keeps both on reload',
-    (tester) async {
-      final store = SecureTokenStore();
-      final signedIn = await store.read() != null;
-      // Read before the app starts, which may move the address.
-      final onTodos = opened.contains('/todos');
+  testWidgets('signs up, lists workspaces and todos, and keeps both on reload', (
+    tester,
+  ) async {
+    final store = SecureTokenStore();
+    final signedIn = await store.read() != null;
+    // Read before the app starts, which may move the address.
+    final onTodos = opened.contains('/todos');
 
-      // `main` installs its own error handler. The test binding needs its own
-      // back, or a failure here is buried under a second one about the handler.
-      // The test binding tells the app it was opened at `/`. A browser gives it
-      // the address, so give it that.
-      if (opened.isNotEmpty) {
-        tester.platformDispatcher.defaultRouteNameTestValue = opened;
-      }
-      final onError = FlutterError.onError;
-      await app.main();
-      FlutterError.onError = onError;
+    // `main` installs its own error handler. The test binding needs its own
+    // back, or a failure here is buried under a second one about the handler.
+    // The test binding tells the app it was opened at `/`. A browser gives it
+    // the address, so give it that.
+    if (opened.isNotEmpty) {
+      tester.platformDispatcher.defaultRouteNameTestValue = opened;
+    }
+    final onError = FlutterError.onError;
+    // The onboarding pages have their own tests.
+    await SecureOnboardingStore().markSeen();
+    await app.main();
+    FlutterError.onError = onError;
 
-      if (onTodos) {
-        await _waitFor(tester, find.text(_todo));
-        expect(find.widgetWithText(AppBar, _workspace), findsOneWidget);
+    if (onTodos) {
+      await _waitFor(tester, find.text(_todo));
+      expect(find.widgetWithText(AppBar, _workspace), findsOneWidget);
 
-        await tester.pageBack();
-        await _waitFor(tester, find.byTooltip('Sign out'));
-        await tester.tap(find.byTooltip('Sign out'));
-        await _waitFor(tester, find.widgetWithText(FilledButton, 'Sign in'));
-        expect(await store.read(), isNull);
-        return;
-      }
-      if (signedIn) {
-        await _waitFor(tester, find.text(_workspace));
-        await tester.tap(find.text(_workspace));
-        await _waitFor(tester, find.text(_todo));
-        final router = GoRouter.of(tester.element(find.text(_todo)));
-        binding.reportData = {
-          'todos': router.routerDelegate.currentConfiguration.uri.toString(),
-        };
-        return;
-      }
+      await tester.pageBack();
+      await _waitFor(tester, find.byIcon(Icons.settings_outlined));
+      await tester.tap(find.byIcon(Icons.settings_outlined));
+      await _waitFor(tester, find.text('Sign out'));
+      await tester.tap(find.text('Sign out'));
+      await _waitFor(tester, find.widgetWithText(FilledButton, 'Sign in'));
+      expect(await store.read(), isNull);
+      return;
+    }
+    if (signedIn) {
+      await _waitFor(tester, find.text(_workspace));
+      await tester.tap(find.text(_workspace));
+      await _waitFor(tester, find.text(_todo));
+      final router = GoRouter.of(tester.element(find.text(_todo)));
+      binding.reportData = {
+        'todos': router.routerDelegate.currentConfiguration.uri.toString(),
+      };
+      return;
+    }
 
-      await _waitFor(tester, find.text('No account? Create one'));
-      await tester.tap(find.text('No account? Create one'));
-      await _waitFor(
-        tester,
-        find.widgetWithText(FilledButton, 'Create account'),
-      );
-      final email = 'web-${DateTime.now().millisecondsSinceEpoch}@example.com';
-      await tester.enterText(find.byType(TextFormField).at(0), 'Ada Test');
-      await tester.enterText(find.byType(TextFormField).at(1), email);
-      await tester.enterText(find.byType(TextFormField).at(2), 'long-enough-1');
-      await tester.tap(find.widgetWithText(FilledButton, 'Create account'));
+    await _waitFor(tester, find.text('No account? Create one'));
+    await tester.tap(find.text('No account? Create one'));
+    await _waitFor(tester, find.widgetWithText(FilledButton, 'Create account'));
+    final email = 'web-${DateTime.now().millisecondsSinceEpoch}@example.com';
+    await tester.enterText(find.byType(TextFormField).at(0), 'Ada Test');
+    await tester.enterText(find.byType(TextFormField).at(1), email);
+    await tester.enterText(find.byType(TextFormField).at(2), 'long-enough-1');
+    await tester.tap(find.widgetWithText(FilledButton, 'Create account'));
 
-      await _waitFor(tester, find.text('Verify your email'));
-      await _confirmEmail(email);
-      await tester.tap(find.widgetWithText(FilledButton, 'I have verified'));
-      await _waitFor(
-        tester,
-        find.textContaining('You are not in a workspace yet'),
-      );
+    await _waitFor(tester, find.text('Verify your email'));
+    await _confirmEmail(email);
+    await tester.tap(find.widgetWithText(FilledButton, 'I have verified'));
+    await _waitFor(
+      tester,
+      find.textContaining('You are not in a workspace yet'),
+    );
 
-      // The app only reads, so the workspace and its todo are made through the
-      // API with the session the app just stored.
-      final clients = ApiClients(
-        config: ApiConfig.fromEnvironment(),
-        onUnauthorized: () => fail('The session was refused'),
-        store: store,
-      );
-      final workspace = await clients.iam.api.workspacesCreate(
-        body: const WorkspacesCreateRequest(name: _workspace),
-      );
-      await clients.todo.api.create(
-        body: CreateTodoInput(title: _todo, workspaceId: workspace.id),
-      );
-    },
-  );
+    // The workspace and its todo are made through the API with the session the
+    // app just stored, so this does not depend on the screens' forms.
+    final clients = ApiClients(
+      config: ApiConfig.fromEnvironment(),
+      onUnauthorized: () => fail('The session was refused'),
+      store: store,
+    );
+    final workspace = await clients.iam.api.workspacesCreate(
+      body: const WorkspacesCreateRequest(name: _workspace),
+    );
+    await clients.todo.api.create(
+      body: CreateTodoInput(title: _todo, workspaceId: workspace.id),
+    );
+  });
 }
 
 /// Pumps the app until [finder] shows, or fails after [timeout]. Real time

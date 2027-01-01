@@ -1,4 +1,7 @@
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:firebase_auth_platform_interface/firebase_auth_platform_interface.dart'
+    show FirebaseAuthPlatform;
+import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_sign_in_platform_interface/google_sign_in_platform_interface.dart';
 import 'package:todo_mobile/core/auth/sign_in/firebase_access.dart';
@@ -34,13 +37,17 @@ class _Credential extends Fake implements UserCredential;
 
 class _Google extends GoogleSignInPlatform {
   final List<String> calls = [];
+  InitParameters? params;
 
   // Sign-in calls only the two members below.
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 
   @override
-  Future<void> init(InitParameters params) async => calls.add('init');
+  Future<void> init(InitParameters params) async {
+    this.params = params;
+    calls.add('init');
+  }
 
   @override
   Future<AuthenticationResults> authenticate(
@@ -127,5 +134,55 @@ void main() {
 
     expect(google.calls, ['init', 'authenticate']);
     expect(auth.calls, ['credential google.com', 'provider apple.com']);
+  });
+
+  test('a local entry point gives Google its own client ids', () async {
+    addTearDown(() {
+      firebaseOptionsOverride = null;
+      googleServerClientIdOverride = null;
+    });
+    firebaseOptionsOverride = const FirebaseOptions(
+      apiKey: 'key',
+      appId: 'app',
+      iosClientId: 'ios-client',
+      messagingSenderId: 'sender',
+      projectId: 'acme-1234',
+    );
+    googleServerClientIdOverride = 'web-client';
+
+    await _access(_Auth(), web: false).signInWithGoogle();
+
+    expect(google.params?.clientId, 'ios-client');
+    expect(google.params?.serverClientId, 'web-client');
+  });
+
+  group('the emulator address a browser remembers', () {
+    setUp(() {
+      firebaseOptionsOverride = const FirebaseOptions(
+        apiKey: 'key',
+        appId: 'app',
+        messagingSenderId: 'sender',
+        projectId: 'acme-1234',
+      );
+    });
+    tearDown(() => firebaseOptionsOverride = null);
+
+    // Firebase itself cannot start in a unit test, so start() always fails
+    // there: the switch must be set before it.
+    for (final emulator in [true, false]) {
+      test('is ${emulator ? 'kept' : 'ignored'} before Firebase starts '
+          'when the emulator is ${emulator ? 'on' : 'off'}', () async {
+        FirebaseAuthPlatform.persistWebEmulatorOrigin = !emulator;
+        final access = FirebaseAuthAccess(
+          emulator: emulator,
+          emulatorHost: 'localhost',
+          web: true,
+        );
+
+        await expectLater(access.start(), throwsA(anything));
+
+        expect(FirebaseAuthPlatform.persistWebEmulatorOrigin, emulator);
+      });
+    }
   });
 }

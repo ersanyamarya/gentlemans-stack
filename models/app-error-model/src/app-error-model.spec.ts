@@ -65,6 +65,7 @@ describe("public error metadata schemas", () => {
 
 	it("names the workspace and invitation conflict causes and rejects unknown ones", () => {
 		expect(resourceConflictReasonSchema.options).toEqual([
+			"account_not_restorable",
 			"already_member",
 			"already_owner",
 			"idempotency_key_invalid",
@@ -72,6 +73,7 @@ describe("public error metadata schemas", () => {
 			"invite_expired",
 			"invite_used",
 			"last_owner",
+			"new_owner_required",
 			"request_in_progress",
 			"version_outdated",
 		]);

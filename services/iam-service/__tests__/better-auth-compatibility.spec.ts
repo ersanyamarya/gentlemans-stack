@@ -14,6 +14,7 @@ beforeAll(async () => {
 		baseURL: BASE_URL,
 		// Mail off, so no mail server or queue is needed.
 		config: {
+			accountRestoreDays: 0,
 			deleteUserRateLimit: 3,
 			email: {
 				enabled: false,

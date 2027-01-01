@@ -12,7 +12,7 @@
     "title": "Plan the day\n*one list at a time.*",
     "screens": [
       "home",
-      "design-tokens"
+      "todos"
     ]
   },
   "store": {
@@ -29,14 +29,14 @@
         "body": "Type a task, tap it when it is done. The list keeps your place.",
         "name": "tasks",
         "title": "Add a task,\n*check it off.*",
-        "screen": "home",
+        "screen": "todos",
         "position": "left"
       },
       {
-        "body": "Colours, type and radius come from one JSON file, shared by the web and Flutter apps.",
-        "name": "design-tokens",
-        "title": "One set of tokens,\n*every platform.*",
-        "screen": "design-tokens",
+        "body": "Invite people to a workspace and work from the same list.",
+        "name": "members",
+        "title": "Share a list,\n*plan together.*",
+        "screen": "members",
         "position": "right"
       },
       {
@@ -54,16 +54,14 @@
     ]
   },
   "website": {
-    "publicDir": "../todo-ui/public",
+    "publicDir": "../todo-site/public",
     "shareCard": {
       "title": "Plan the day, one list at a time."
     },
     "shots": [
-      {
-        "device": "iphone",
-        "width": 640,
-        "screen": "home"
-      }
+      { "device": "iphone", "width": 640, "screen": "todos" },
+      { "device": "iphone", "width": 640, "screen": "home" },
+      { "device": "iphone", "width": 640, "screen": "settings" }
     ]
   }
 }

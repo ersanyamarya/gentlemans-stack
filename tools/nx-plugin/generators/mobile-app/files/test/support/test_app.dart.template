@@ -1,0 +1,21 @@
+<%- sortImports("import 'package:flutter/services.dart';", "import 'package:flutter_riverpod/flutter_riverpod.dart';", "import 'package:flutter_test/flutter_test.dart';", `import 'package:${packageName}/app.dart';`, `import 'package:${packageName}/core/localization/app_localization.dart';`, `import 'package:${packageName}/core/onboarding/onboarding_setting.dart';`, `import 'package:${packageName}/core/theme/theme_mode_setting.dart';`) %>
+
+/// The whole app, wired as `main.dart` wires it. With [loadSettings], the saved theme and onboarding flag are read first.
+Future<void> launchApp(WidgetTester tester, {bool loadSettings = false}) async {
+  // The bundle caches the translations' load from the previous test, which never completes in this one.
+  rootBundle.clear();
+  final container = ProviderContainer();
+  addTearDown(container.dispose);
+  if (loadSettings) {
+    await container.read(themeModeProvider.notifier).load();
+    await container.read(onboardingProvider.notifier).load();
+  }
+  await tester.pumpWidget(AppLocalization(child: UncontrolledProviderScope(container: container, child: const <%= className %>())));
+  await settle(tester);
+}
+
+/// The translations load outside the tester's fake clock.
+Future<void> settle(WidgetTester tester) async {
+  await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 20)));
+  await tester.pumpAndSettle();
+}

@@ -1,0 +1,118 @@
+{
+  "name": "@gentlemans-stack/todo-site",
+  "version": "2.0.0",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@gentlemans-stack/design-system": "workspace:*",
+    "@tanstack/react-router": "catalog:",
+    "@tanstack/react-start": "catalog:",
+    "firebase": "catalog:",
+    "react": "catalog:",
+    "react-dom": "catalog:"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "catalog:",
+    "@inlang/paraglide-js": "catalog:",
+    "@playwright/test": "catalog:",
+    "@tailwindcss/vite": "catalog:",
+    "@testing-library/dom": "catalog:",
+    "@testing-library/react": "catalog:",
+    "@vitejs/plugin-react": "catalog:",
+    "jsdom": "catalog:",
+    "tailwindcss": "catalog:",
+    "typescript": "catalog:",
+    "vite": "catalog:",
+    "vitest": "catalog:"
+  },
+  "nx": {
+    "name": "todo-site",
+    "targets": {
+      "build": {
+        "dependsOn": [
+          "generate-i18n",
+          "^build"
+        ],
+        "options": {
+          "command": "NODE_ENV=production vite build",
+          "cwd": "apps/todo-site"
+        },
+        "outputs": [
+          "{projectRoot}/dist"
+        ]
+      },
+      "docker:build": {
+        "command": "node ../../scripts/docker/build-docker-image.mjs todo-site",
+        "dependsOn": [
+          "prepare-deploy"
+        ],
+        "options": {
+          "cwd": "apps/todo-site"
+        }
+      },
+      "docker:run": {
+        "command": "node ../../scripts/docker/run-docker-image.mjs todo-site",
+        "options": {
+          "cwd": "apps/todo-site"
+        }
+      },
+      "e2e": {
+        "command": "playwright test",
+        "dependsOn": [
+          "prepare-deploy"
+        ],
+        "options": {
+          "cwd": "apps/todo-site"
+        }
+      },
+      "generate-i18n": {
+        "cache": true,
+        "executor": "nx:run-commands",
+        "inputs": [
+          "{projectRoot}/messages/**/*",
+          "{projectRoot}/project.inlang/**/*",
+          {
+            "externalDependencies": [
+              "@inlang/paraglide-js"
+            ]
+          }
+        ],
+        "options": {
+          "command": "paraglide-js compile --project ./project.inlang --outdir ./src/paraglide --strategy url baseLocale --emit-ts-declarations --silent",
+          "cwd": "apps/todo-site"
+        },
+        "outputs": [
+          "{projectRoot}/src/paraglide"
+        ]
+      },
+      "prepare-deploy": {
+        "command": "node ../../scripts/web/prepare-static-deploy.mjs todo-site",
+        "dependsOn": [
+          "build"
+        ],
+        "options": {
+          "cwd": "apps/todo-site"
+        }
+      },
+      "test": {
+        "dependsOn": [
+          "generate-i18n"
+        ],
+        "options": {
+          "command": "vitest run --passWithNoTests",
+          "cwd": "apps/todo-site"
+        }
+      },
+      "typecheck": {
+        "dependsOn": [
+          "generate-i18n",
+          "^typecheck"
+        ],
+        "options": {
+          "command": "tsc --build tsconfig.app.json --emitDeclarationOnly && tsc -p e2e/tsconfig.json",
+          "cwd": "apps/todo-site"
+        }
+      }
+    }
+  }
+}

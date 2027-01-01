@@ -1,17 +1,46 @@
-<%- sortImports("import 'package:go_router/go_router.dart';", `import 'package:${packageName}/features/design_tokens/design_tokens_screen.dart';`, `import 'package:${packageName}/features/home/home_screen.dart';`, `import 'package:${packageName}/core/router/app_routes.dart';`) %>
+<%- sortImports("import 'package:flutter/foundation.dart';", "import 'package:flutter_riverpod/flutter_riverpod.dart';", "import 'package:go_router/go_router.dart';", `import 'package:${packageName}/core/layouts/app_shell.dart';`, `import 'package:${packageName}/core/onboarding/onboarding_setting.dart';`, `import 'package:${packageName}/features/onboarding/onboarding_screen.dart';`, `import 'package:${packageName}/core/router/app_routes.dart';`, `import 'package:${packageName}/features/design_tokens/design_tokens_screen.dart';`, `import 'package:${packageName}/features/home/home_screen.dart';`, `import 'package:${packageName}/features/settings/settings_screen.dart';`) %>
 
-/// The route table. Add a [GoRoute] here for each new screen; the
-/// add-flutter-page skill describes the steps.
-final GoRouter appRouter = GoRouter(
-  initialLocation: AppRoutes.home,
-  routes: [
-    GoRoute(
-      path: AppRoutes.home,
-      builder: (context, state) => const HomeScreen(),
-    ),
-    GoRoute(
-      path: AppRoutes.designTokens,
-      builder: (context, state) => const DesignTokensScreen(),
-    ),
-  ],
-);
+/// The route table. Each shell branch is one destination, in the order of `appDestinations`. Add a [GoRoute] here for each
+/// new screen; the add-flutter-page skill describes the steps.
+final routerProvider = Provider<GoRouter>((ref) {
+  final onboarding = ValueNotifier(0);
+  ref.listen(onboardingProvider, (_, _) => onboarding.value++);
+  // Whoever came by a link is not interrupted by onboarding in this run.
+  var linked = false;
+  final router = GoRouter(
+    initialLocation: AppRoutes.home,
+    refreshListenable: onboarding,
+    redirect: (context, state) {
+      final location = state.matchedLocation;
+      if (location != AppRoutes.home && location != AppRoutes.onboarding) {
+        linked = true;
+      }
+      if (ref.read(onboardingProvider) && !linked) {
+        return location == AppRoutes.onboarding ? null : AppRoutes.onboarding;
+      }
+      return location == AppRoutes.onboarding ? AppRoutes.home : null;
+    },
+    routes: [
+      GoRoute(path: AppRoutes.onboarding, builder: (context, state) => const OnboardingScreen()),
+      StatefulShellRoute.indexedStack(
+        builder: (context, state, navigationShell) => AppShell(navigationShell: navigationShell),
+        branches: [
+          StatefulShellBranch(
+            routes: [GoRoute(path: AppRoutes.home, builder: (context, state) => const HomeScreen())],
+          ),
+          StatefulShellBranch(
+            routes: [GoRoute(path: AppRoutes.designTokens, builder: (context, state) => const DesignTokensScreen())],
+          ),
+          StatefulShellBranch(
+            routes: [GoRoute(path: AppRoutes.settings, builder: (context, state) => const SettingsScreen())],
+          ),
+        ],
+      ),
+    ],
+  );
+  ref.onDispose(() {
+    router.dispose();
+    onboarding.dispose();
+  });
+  return router;
+});

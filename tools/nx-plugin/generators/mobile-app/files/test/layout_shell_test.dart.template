@@ -1,0 +1,18 @@
+<%- sortImports("import 'package:flutter/material.dart';", "import 'package:flutter_test/flutter_test.dart';", `import 'package:${packageName}/core/layouts/sidebar_nav.dart';`) %>
+
+import 'support/test_app.dart';
+
+void main() {
+  for (final (name, size, wide) in [('wide', const Size(1200, 800), true), ('narrow', const Size(390, 844), false)]) {
+    testWidgets('a $name window shows its navigation', (tester) async {
+      tester.view
+        ..devicePixelRatio = 1
+        ..physicalSize = size;
+      addTearDown(tester.view.reset);
+      await launchApp(tester);
+
+      expect(find.byType(SidebarNav), findsNWidgets(wide ? 1 : 0));
+      expect(find.byType(NavigationBar), findsNWidgets(wide ? 0 : 1));
+    });
+  }
+}

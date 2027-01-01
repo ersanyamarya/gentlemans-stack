@@ -1,6 +1,5 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
-
 import 'package:todo_mobile/core/theme/app_tokens.g.dart';
 
 // In a browser Flutter has no system emoji font and would fetch one from Google. Phones use their own.

@@ -36,7 +36,7 @@ The checks run in this order, and the first failure stops the push.
 | --- | --- | --- |
 | `release tag` | Every push | Rejects a `v*` tag whose versions or changelogs are not ready. Ignores other refs |
 | `verify` | A push that changes a file | `pnpm verify`: types, lint, the IAM boundary, the layer rules, the scripts page and every build |
-| `script tests` | When the push touches `scripts/` | `pnpm test:scripts` |
+| `script tests` | When the push touches `scripts/` or an app's `lib/firebase_options.dart` | `pnpm test:scripts` |
 | `affected tests` | A push that changes a file | Tests of the projects your commits affect, compared with `origin/main`. Leaves Flutter to CI |
 
 The end-to-end test, the Flutter checks, the size and Lighthouse budgets and the security scans run only in

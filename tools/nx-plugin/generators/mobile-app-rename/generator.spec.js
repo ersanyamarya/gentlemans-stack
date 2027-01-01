@@ -51,7 +51,7 @@ describe("mobileAppRenameGenerator", () => {
 		assert.ok(tree.read(`${root}/pubspec.yaml`, "utf8").startsWith("name: task_board\n"));
 		assert.ok(tree.read(`${root}/lib/main.dart`, "utf8").includes("TaskBoardApp"));
 		assert.ok(tree.read(`${root}/lib/app.dart`, "utf8").includes("title: 'Task Board'"));
-		assert.ok(tree.read(`${root}/test/widget_test.dart`, "utf8").includes("package:task_board/app.dart"));
+		assert.ok(tree.read(`${root}/test/support/test_app.dart`, "utf8").includes("package:task_board/app.dart"));
 		assert.ok(tree.read(`${root}/README.md`, "utf8").includes("nx run task-board:analyze"));
 		assert.ok(tree.read(`${root}/CLAUDE.md`, "utf8").includes("package `task_board`"));
 		assert.ok(tree.read(`${root}/android/app/build.gradle.kts`, "utf8").includes('applicationId = "com.acme.task_board"'));
@@ -61,6 +61,26 @@ describe("mobileAppRenameGenerator", () => {
 		const activity = `${root}/android/app/src/main/kotlin/com/acme/task_board/MainActivity.kt`;
 		assert.ok(tree.read(activity, "utf8").startsWith("package com.acme.task_board\n"));
 		assert.ok(!tree.exists("apps/task-board/android/app/src/main/kotlin/com/acme/todo_mobile"));
+	});
+
+	it("renames the Mac app's product, which Xcode keeps apart from the bundle id", async () => {
+		const tree = await createApp();
+		const old = "apps/todo-mobile/macos";
+		tree.write(`${old}/Runner/Configs/AppInfo.xcconfig`, "PRODUCT_NAME = todo_mobile\n");
+		tree.write(
+			`${old}/Runner.xcodeproj/project.pbxproj`,
+			'PRODUCT_NAME = todo_mobile_dev;\nTEST_HOST = "$(BUILT_PRODUCTS_DIR)/todo_mobile_dev.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/todo_mobile_dev";\n'
+		);
+		tree.write(`${old}/Runner.xcodeproj/xcshareddata/xcschemes/Runner.xcscheme`, 'BuildableName = "todo_mobile.app"\n');
+		await mobileAppRenameGenerator(tree, { name: "todo-mobile", newName: "task-board", skipFlutter: true });
+
+		const read = (file) => tree.read(`apps/task-board/macos/${file}`, "utf8");
+		assert.equal(read("Runner/Configs/AppInfo.xcconfig"), "PRODUCT_NAME = task_board\n");
+		assert.equal(
+			read("Runner.xcodeproj/project.pbxproj"),
+			'PRODUCT_NAME = task_board_dev;\nTEST_HOST = "$(BUILT_PRODUCTS_DIR)/task_board_dev.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/task_board_dev";\n'
+		);
+		assert.equal(read("Runner.xcodeproj/xcshareddata/xcschemes/Runner.xcscheme"), 'BuildableName = "task_board.app"\n');
 	});
 
 	it("changes only the organization", async () => {
@@ -73,6 +93,32 @@ describe("mobileAppRenameGenerator", () => {
 		assert.ok(tree.read(`${root}/CLAUDE.md`, "utf8").includes("io.newco"));
 		assert.ok(tree.exists(`${root}/android/app/src/main/kotlin/io/newco/todo_mobile/MainActivity.kt`));
 		assert.ok(!tree.exists(`${root}/android/app/src/main/kotlin/com`));
+	});
+
+	it("replaces an app id its owner chose, so a renamed copy never keeps it", async () => {
+		const tree = await createApp();
+		const old = "apps/todo-mobile";
+		tree.write(`${old}/android/app/build.gradle.kts`, 'namespace = "com.acme.todo_mobile"\napplicationId = "com.acme.chosen"\n');
+		tree.write(`${old}/ios/Runner.xcodeproj/project.pbxproj`, "PRODUCT_BUNDLE_IDENTIFIER = com.acme.chosen.RunnerTests;\n");
+		tree.write(`${old}/macos/Runner/Configs/AppInfo.xcconfig`, "PRODUCT_BUNDLE_IDENTIFIER = com.acme.chosen\n");
+		await mobileAppRenameGenerator(tree, { name: "todo-mobile", newName: "task-board", orgId: "io.newco", skipFlutter: true });
+
+		const read = (file) => tree.read(`apps/task-board/${file}`, "utf8");
+		assert.equal(
+			read("android/app/build.gradle.kts"),
+			'namespace = "io.newco.task_board"\napplicationId = "io.newco.task_board"\n'
+		);
+		assert.equal(read("ios/Runner.xcodeproj/project.pbxproj"), "PRODUCT_BUNDLE_IDENTIFIER = io.newco.taskBoard.RunnerTests;\n");
+		assert.equal(read("macos/Runner/Configs/AppInfo.xcconfig"), "PRODUCT_BUNDLE_IDENTIFIER = io.newco.taskBoard\n");
+	});
+
+	it("keeps a chosen app id's last part when only the organization changes", async () => {
+		const tree = await createApp();
+		const gradle = "apps/todo-mobile/android/app/build.gradle.kts";
+		tree.write(gradle, 'namespace = "com.acme.todo_mobile"\napplicationId = "com.acme.chosen"\n');
+		await mobileAppRenameGenerator(tree, { name: "todo-mobile", orgId: "io.newco", skipFlutter: true });
+
+		assert.equal(tree.read(gradle, "utf8"), 'namespace = "io.newco.todo_mobile"\napplicationId = "io.newco.chosen"\n');
 	});
 
 	it("changes only the display name", async () => {

@@ -2,8 +2,8 @@
 //
 // DEMO VALUES. The project id starts with `demo-`, so the app runs only against
 // the Firebase Auth emulator (`--dart-define=AUTH_EMULATOR=true`). Outside that,
-// it stops at start-up. Replace this file with the real one:
-//   flutterfire configure --project=<your-project-id> --platforms=android,ios,web
+// it stops at start-up. Connect your own project with:
+//   pnpm nx run todo-mobile:firebase-setup -- --project <your-project-id>
 // ignore_for_file: type=lint
 import 'package:firebase_core/firebase_core.dart' show FirebaseOptions;
 import 'package:flutter/foundation.dart'
@@ -17,6 +17,7 @@ class DefaultFirebaseOptions {
     return switch (defaultTargetPlatform) {
       TargetPlatform.android => android,
       TargetPlatform.iOS => ios,
+      TargetPlatform.macOS => macos,
       _ => throw UnsupportedError(
         'DefaultFirebaseOptions are not configured for $defaultTargetPlatform.',
       ),
@@ -46,6 +47,16 @@ class DefaultFirebaseOptions {
     messagingSenderId: '731295154836',
     projectId: 'demo-gentlemans-stack',
     storageBucket: 'demo-gentlemans-stack.firebasestorage.app',
-    iosBundleId: 'com.gentlemansstack.todoMobile',
+    iosBundleId: 'com.sanyamarya.gentlemansstack',
+  );
+
+  // Firebase has no macOS platform: a Mac app is the iOS app of its bundle id.
+  static const FirebaseOptions macos = FirebaseOptions(
+    apiKey: 'AIzaSyDemoOnlyNotAKeyForTheEmulator1xyz',
+    appId: '1:731295154836:ios:0123456789abcdef012345',
+    messagingSenderId: '731295154836',
+    projectId: 'demo-gentlemans-stack',
+    storageBucket: 'demo-gentlemans-stack.firebasestorage.app',
+    iosBundleId: 'com.sanyamarya.gentlemansstack',
   );
 }

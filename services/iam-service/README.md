@@ -37,6 +37,10 @@ session is read from the database on each call, so a ban or revocation applies i
 | `invitations.accept` | `POST /invitations/accept` | sign-in only |
 | `invitations.listMine` | `GET /invitations/mine` | sign-in only |
 | `invitations.acceptMine` | `POST /invitations/{invitationId}/accept` | sign-in only |
+| `account.getDeletion` | `GET /account/deletion` | sign-in only; what deleting the account would do to each workspace |
+| `account.requestDeletion` | `POST /account/deletion` | sign-in only, and a fresh one; not while impersonating |
+| `account.restore` | `POST /account/restore` | public; the restore token is the proof |
+| `account.revokeAppleAccess` | `POST /account/deletion/apple-access` | public; the restore token is the proof |
 
 Rules enforced on the server: the creator is the only owner; `setRole` never grants `owner` (use `transferOwner`); an
 admin cannot change or remove an owner; the last owner cannot be demoted or removed (409 `last_owner`, checked in the same
@@ -59,7 +63,7 @@ Every procedure with an `audit` meta is recorded by `createAuditMiddleware` (`au
 before the intent guard so a refused attempt gets a `denied` row and a thrown error a `failed` one. Role changes, removals
 and accepted invites are written inside the change's own transaction (the `audit` hook of `workspace-domain`), so the row
 and the change commit or roll back together. Account events (sign-in, password change, two-factor, passkey, session
-revoke, account delete, and the start and end of impersonation) come from a Better Auth `hooks.after` in `src/lib/account-audit.ts`; they have no workspace and are
+revoke, account delete and restore, and the start and end of impersonation) come from a Better Auth `hooks.after` in `src/lib/account-audit.ts`; they have no workspace and are
 not in the workspace feed. Not audited: `workspace.create`, `transferOwner`, workspace delete and password reset. Rows keep `traceId` and
 `spanId` for operators; `audit.list` does not return them.
 
@@ -93,6 +97,14 @@ Better Auth 1.7.x is mounted at `/api/auth/*` through the `mounts` option of `se
   `cloud-run.config.sh` sets it; see [the Cloud Run guide](../../platforms/gcp/cloud-run/README.md#the-three-services-of-the-stack).
 - Better Auth writes its collections (`user`, `session`, `account` and `verification`) into the shared `gentlemans-stack` database, next to the service's own. Only this service writes them.
 - The adapter receives both `client` and `db` (`mongodbAdapter(db, { client })`), so Better Auth's multi-document writes run in transactions. This requires a replica set in every environment: local infra runs one (see [LOCAL_INFRA](../../LOCAL_INFRA/README.md#replica-set)), and production must be a replica set or Atlas.
+
+### Deleting an account
+
+`POST /api/auth/delete-user`, which `todo-ui` uses, erases the account the way [Account deletion](#account-deletion) describes. It
+answers 409 `NEW_OWNER_REQUIRED`, 403 `IMPERSONATING`, or 503 `ACCOUNT_DELETION_UNFINISHED` when the account is blocked but the daily
+purge has to finish. With a restore period the route is off (404); use `account.requestDeletion`, for which a session counts as
+fresh for 10 minutes. `todo-ui` has no screen for restoring yet. Apple access is revoked with the token Better Auth stored; a
+sign-in with an Apple ID token alone stores none, so `appleAccess` stays `pending`.
 
 ### Sign-in with Google, Apple, GitHub and Discord
 
@@ -197,9 +209,9 @@ risk and fallback are in [stack-backend](../../docs/stack-backend.md#firebase-si
 1. Set `IAM_SERVICE_FIREBASE_PROJECT_ID` to the Firebase project id. It is required only when Firebase is the active method.
 2. Outside Google Cloud, set `GOOGLE_APPLICATION_CREDENTIALS` to the path of a service account key file. `firebase-admin` reads it
    through Google's application default credentials. Keep the key file out of the repository.
-3. Give that service account the `firebaseauth.users.get` permission in the project. Sign-in checks revocation and calls
-   `getUser`, and both call Firebase, so a deployed service needs real credentials. Grant a role that includes the
-   permission.
+3. Give that service account the `firebaseauth.users.get`, `firebaseauth.users.update` and `firebaseauth.users.delete`
+   permissions in the project. Sign-in checks revocation and calls `getUser`; deleting an account ends the person's Firebase
+   sessions and later deletes the Firebase user. Grant a role that includes the permissions.
 
 ### Emulator
 
@@ -241,8 +253,17 @@ todo-service keeps its answer about a session for up to 60 seconds (`TODO_SERVIC
 
 ### Deleting a person
 
-Deleting a Firebase user does not delete the Better Auth user. Delete that user too with `POST /api/auth/admin/remove-user`.
-Otherwise the next person who gets that email address and signs in is linked to the old account.
+People delete their own account in the app; see [Account deletion](#account-deletion). Do not delete the user in the Firebase
+console: the Better Auth user stays, and the next person who gets that email address and signs in is linked to the old account.
+`POST /api/auth/admin/remove-user` removes only the sign-in data, not the workspaces or the name in the audit feed.
+
+- **Fresh sign-in:** the app asks the person to sign in again and sends the new ID token as `idToken`. Its `auth_time` may be at most
+  5 minutes old.
+- **Apple:** Firebase keeps no Apple token, so the app must send one from that new Apple sign-in as
+  `appleToken: { type: "authorization_code" | "access_token", value }`. The service passes it to Firebase's
+  `accounts:revokeToken`. This needs `IAM_SERVICE_FIREBASE_API_KEY`, a key without an app restriction, and the Services ID and OAuth
+  code flow section of the Apple provider filled in in the Firebase console. Without them `appleAccess` stays `pending`.
+  The emulator cannot revoke, and no run against Apple itself has been done yet.
 
 ### What a password reset does
 
@@ -267,6 +288,80 @@ row with `providerId` `firebase` and `accountId` set to the earlier Firebase uid
 If the plugin is abandoned or breaks, replace it with a small Better Auth plugin of our own. Keep the same paths,
 `/firebase-auth/sign-in-with-email` and `/firebase-auth/sign-in-with-google`, and the same `account` rows (`providerId`
 `firebase`, `accountId` the Firebase uid). The app and the data then stay the same.
+
+## Account deletion
+
+The flow is in `src/lib/account-deletion.ts`, the same for both sign-in methods; what a method does itself is in its
+`sign-in/<method>/accounts.ts`. Deleting blocks the account at once and erases it later. Each step can run again after a crash.
+
+1. **Ask.** `account.getDeletion` lists the person's workspaces. A workspace nobody else is in is `deleted`, one with another
+   owner is `left`, and one whose only owner is this person while others are in it is `new_owner_required`. Name that owner with
+   `workspaces.transferOwner` first, or the deletion is refused with 409 `new_owner_required` and changes nothing.
+2. **Block.** `account.requestDeletion` needs a fresh sign-in (403 `fresh_sign_in_required`) and refuses an admin who acts as the
+   person (403 `impersonating`). It takes the person out of shared workspaces, suspends the open invites of their own, revokes
+   Apple access and ends every session. From then on sign-in answers 403 with `code: "ACCOUNT_DELETED"`, `deletedAt`, `purgeAt`,
+   `appleAccess` and, while the account can come back, a `restoreToken` that works for 15 minutes.
+3. **Restore.** `account.restore` takes that token and puts back workspaces, roles and invites. The person then signs in again.
+   Workspaces deleted meanwhile are named in `missingWorkspaces`. Too late is 409 `account_not_restorable`.
+4. **Apple.** `appleAccess` is `not_needed`, `revoked` or `pending`. After `pending` the app can send a new Apple token to
+   `account.revokeAppleAccess`.
+5. **Purge.** `purge-accounts` erases what is due: the sign-in provider's user, the person's own workspaces and their invites,
+   invites to their address, stored idempotency answers and the Better Auth user. Audit rows stay without name, address, IP and user
+   agent. If revoking Apple access throws, the purge waits up to 3 days and then erases anyway.
+
+With Firebase sign-in, [todo-site](../../apps/todo-site/README.md) has web pages for steps 1 to 3; add its origin to
+`IAM_SERVICE_TRUSTED_ORIGINS`.
+
+`IAM_SERVICE_ACCOUNT_RESTORE_DAYS` sets the restore period. With `0` the account is erased within the request.
+
+### The daily purge
+
+**Schedule `purge-accounts` once a day in every deployment**, also with a restore period of 0, where it finishes what a crash left
+behind. Without it, deleted accounts stay stored. Nothing in this repository schedules it.
+
+- In the image, start Node with `purge-accounts.js --apply` instead of `main.js`, with the service's own settings and secrets.
+- Without `--apply` it only logs how many accounts are due. It exits with 1 when an account failed; the next run tries it again.
+- This service erases only its own data. A service with data per workspace or person, such as todo-service, needs its own purge,
+  run after this one.
+
+#### On Cloud Run
+
+A Cloud Run job runs the purge, and Cloud Scheduler starts it. The job gets the same image, settings and secrets as the
+`iam-service-migrate` job that the [deploy script](../../platforms/gcp/cloud-run/README.md) creates. **These commands are
+untested**: this repository has no real deploy.
+
+Run them from the repository root in `bash`, with the variables `cloud-run.config.sh` needs for a deploy, and `PROJECT_ID`,
+`REGION`, `REPOSITORY` and `IMAGE_TAG` (the tag you deployed):
+
+```bash
+source services/iam-service/cloud-run.config.sh
+join_by() { local IFS=; local out="$2" sep="$1"; shift 2; for value in "$@"; do out+="$sep$value"; done; printf '%s' "$out"; }
+gcloud run jobs deploy iam-service-purge-accounts \
+  --project="$PROJECT_ID" --region="$REGION" \
+  --image="$REGION-docker.pkg.dev/$PROJECT_ID/$REPOSITORY/iam-service:$IMAGE_TAG" \
+  --service-account="iam-service-runtime@$PROJECT_ID.iam.gserviceaccount.com" \
+  --command=node --args=purge-accounts.js,--apply \
+  --set-env-vars="^##^$(join_by "##" "${SERVICE_ENV_VARS[@]}")" \
+  --set-secrets="$(join_by , "${SERVICE_SECRET_REFS[@]}")" \
+  --max-retries=0
+```
+
+The job keeps the image it was given, so run this again after each deploy.
+
+Schedule it once. `SCHEDULER_SA` is a service account you create for Cloud Scheduler, and the Cloud Scheduler API must be on:
+
+```bash
+gcloud run jobs add-iam-policy-binding iam-service-purge-accounts \
+  --project="$PROJECT_ID" --region="$REGION" \
+  --member="serviceAccount:$SCHEDULER_SA" --role=roles/run.invoker
+gcloud scheduler jobs create http iam-service-purge-accounts \
+  --project="$PROJECT_ID" --location="$REGION" --schedule="0 3 * * *" --http-method=POST \
+  --uri="https://run.googleapis.com/v2/projects/$PROJECT_ID/locations/$REGION/jobs/iam-service-purge-accounts:run" \
+  --oauth-service-account-email="$SCHEDULER_SA"
+```
+
+Do the same for todo-service: a job `todo-service-purge-todos` with its own image, settings and service account and
+`--args=purge-todos.js,--apply`, scheduled later (for example `0 4 * * *`) so that it runs after this one.
 
 ## Run locally
 
@@ -295,6 +390,7 @@ Add these values to the repository root `.env`.
 | `IAM_SERVICE_AUTH_DATABASE_NAME` | unset (the shared database) | Database that holds Better Auth's collections (`user`, `session`, `account`, `verification`, two-factor, passkey). Set it in production and give the other services a Mongo user with no access to it, so they cannot read password hashes. |
 | `IAM_SERVICE_SESSION_COOKIE_CACHE_SECONDS` | `300` | How long a browser request trusts the signed session cookie before the database is read again. |
 | `IAM_SERVICE_SESSION_EXPIRES_DAYS` | `7` | Session lifetime. |
+| `IAM_SERVICE_ACCOUNT_RESTORE_DAYS` | `30` with Firebase sign-in, `0` with Better Auth | Days in which a deleted account can be restored, 0 to 30. `0` erases at once (see [Account deletion](#account-deletion)). |
 | `IAM_SERVICE_DELETE_USER_RATE_LIMIT` | `3` | Account deletions per client IP per minute. Only the e2e run raises it, so it can delete the users it created (`apps/todo-ui/playwright.config.ts`). |
 | `IAM_SERVICE_SIGN_UP_RATE_LIMIT` | `5` | Sign-ups per client IP per minute. Only the e2e run raises it (`apps/todo-ui/playwright.config.ts`). |
 | `IAM_SERVICE_COOKIE_DOMAIN` | unset | Parent domain (for example `example.com`) that makes sibling subdomains share the session. Unset for a single host. |
@@ -317,6 +413,7 @@ Add these values to the repository root `.env`.
 | `IAM_SERVICE_API_HOST` | `0.0.0.0` | Listener host. |
 | `IAM_SERVICE_API_PORT` | `33001` | Listener port. |
 | `IAM_SERVICE_FIREBASE_PROJECT_ID` | required only with Firebase sign-in | Firebase project id. Read only when Firebase is the active sign-in method (see [Firebase sign-in](#firebase-sign-in)). |
+| `IAM_SERVICE_FIREBASE_API_KEY` | unset | A Firebase API key the server may use, only for revoking Sign in with Apple when an account is deleted. |
 
 `LOG_LEVEL` and `NODE_ENV` are shared logging/runtime configuration. An unset `NODE_ENV` counts as `production`.
 
@@ -343,6 +440,7 @@ pnpm nx run iam-service:build              # create the deployable bundle
 pnpm nx run iam-service:prune              # create the deployment manifest and workspace modules
 pnpm nx run iam-service:sync-deploy-deps   # check the bundle dependencies against the deploy manifest
 pnpm nx run iam-service:migrate            # change stored records before a deploy (--dry-run: only list)
+pnpm nx run iam-service:purge-accounts     # count the deleted accounts that are due (--apply: erase them)
 pnpm nx run iam-service:docker:build       # build the container image
 pnpm nx run iam-service:docker:run         # run the container image
 ```

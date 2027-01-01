@@ -6,7 +6,7 @@
  */
 import { mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, posix } from "node:path";
-import { text } from "./plan.mjs";
+import { section, text } from "./plan.mjs";
 
 /** The public docs site, built from apps/docs. */
 export const SITE_URL = "https://gentlemans-stack.sanyamarya.com";
@@ -38,6 +38,50 @@ const KEPT_DOCS = ["brand", "design-tokens.md", "scripts.md"];
 const STACK_BRAND_PAGES = ["docs/brand/README.md", "docs/brand/voice.md"];
 /** The one sentence of a kept README that sends the reader to the stack's design page. */
 const DESIGN_SENTENCE = /^The visual direction \([^\n]*?\[DESIGN\.md\]\(\.\.\/\.\.\/DESIGN\.md\)\. /mu;
+
+/**
+ * The app product keeps the stack's docs, which describe its code. It loses the stack's history, brand direction, plans and
+ * voice. Nothing a project runs reads them: the design tooling writes its own `PRODUCT.md` and `DESIGN.md`.
+ */
+const APP_STACK_NOTES = [
+	"CHANGELOG.md",
+	"DESIGN.md",
+	"PRODUCT.md",
+	"docs/brand/voice.md",
+	"docs/capture-tool-plan.md",
+	"docs/starter-master-list.md",
+	"docs/starter-plan.md",
+];
+const VOICE_ROW = /^\| `voice\.md` .*\n/mu;
+const DESIGN_POINTER = /; the visual direction is in the root\n\[DESIGN\.md\][\s\S]*?look for them there\./u;
+const DESIGN_BULLET = /^- The visual direction is in the root \[DESIGN\.md\].*\n/mu;
+const PLAN_BULLET = /^- \*\*Full design:\*\* Phase 9 of `docs\/starter-plan\.md`.*\n/mu;
+const BADGE_PICTURES = /^!\[[^\]]*\]\(\.\.\/apps\/docs\/public\/badges\/.*\n\n/gmu;
+/** Roadmap sections about the stack as a thing to publish. */
+const STACK_ROADMAP = ["## Starter for everyone", "## Packaging", "## Capture tool"];
+
+export const appDocsPlan = () => ({
+	candidates: [],
+	edits: [
+		text("ui-libs/design-system/README.md", DESIGN_SENTENCE, ""),
+		text("docs/brand/README.md", VOICE_ROW, ""),
+		text("docs/brand/README.md", DESIGN_POINTER, "."),
+		text("docs/brand.md", VOICE_ROW, ""),
+		text("docs/brand.md", DESIGN_BULLET, ""),
+		text("docs/backlog.md", PLAN_BULLET, ""),
+		// The folder arrives with the project's first note.
+		text("AGENTS.md", ", saved in `.trail/learnings/`", ""),
+		// Links into the React app and the docs site, which this product does not have.
+		text(
+			"docs/capture.md",
+			"[`apps/todo-ui/capture.yaml`](../apps/todo-ui/capture.yaml)",
+			"The stack's `apps/todo-ui/capture.yaml`"
+		),
+		text("docs/using-the-packages.md", BADGE_PICTURES, ""),
+		...STACK_ROADMAP.map((heading) => section("docs/backlog.md", heading)),
+	],
+	paths: APP_STACK_NOTES,
+});
 
 export const docsPlan = (root) => ({
 	candidates: [],
