@@ -1,5 +1,6 @@
 /**
- * What the web product leaves out of the stack: the Flutter app and everything that builds, checks or describes it. It runs
+ * What the web product leaves out of the stack: the Flutter app, the website of the app product (`apps/todo-site`) and
+ * everything that builds, checks or describes them. It runs
  * only with the web product's own sign-in; the Firebase path, kept for the stack's checks, has its web app in Flutter. The
  * installed generators still work, so `mobile-app` can add an app later.
  *
@@ -15,9 +16,10 @@ import { join } from "node:path";
 import { line, text } from "./plan.mjs";
 
 const APP = "apps/todo-mobile";
+const SITE = "apps/todo-site";
 
 export const productPlan = {
-	candidates: [],
+	candidates: ["firebase"],
 	edits: [
 		// Configuration.
 		text(".claude/settings.json", /,\n {4}"Stop": \[\n[\s\S]*?\n {4}\](?=\n {2}\})/u, ""),
@@ -42,6 +44,11 @@ export const productPlan = {
 		),
 		text(".github/workflows/_verify.yml", " --exclude='tag:platform:flutter'", ""),
 		text(".github/workflows/_verify.yml", /^ {2}# The web app of a Firebase project[\s\S]*?(?=^ {2}trail:)/mu, ""),
+		// The app product's website.
+		text(".github/workflows/ci.yml", /\n {2}site:\n(?: {4}.*\n)+/u, ""),
+		text(".gitignore", /^apps\/todo-site\/build\/\napps\/todo-site\/test-results\/\n/mu, ""),
+		text("services/iam-service/README.md", /^With Firebase sign-in, \[todo-site\].*\n.*\n\n/mu, ""),
+		text("tsconfig.json", /,\s*\{\s*"path":\s*"\.\/apps\/todo-site"\s*\}/u, ""),
 		// Source comments and copy.
 		text("apps/todo-ui/src/routes/design.tsx", "the mobile app is generated from", "the email templates are generated from"),
 		text("services/iam-service/__tests__/app.spec.ts", "A native app (todo-mobile) sends", "A native app sends"),
@@ -56,6 +63,7 @@ export const productPlan = {
 	],
 	paths: [
 		APP,
+		SITE,
 		".claude/evals/triggers/add-flutter-page",
 		".claude/evals/triggers/add-synced-record",
 		".claude/skills/add-flutter-page",

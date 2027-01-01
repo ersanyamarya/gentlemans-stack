@@ -195,8 +195,6 @@ const firebase = {
 		},
 		{ file: ".env.example", from: /^# FIREBASE_AUTH_EMULATOR_HOST=/mu, to: "FIREBASE_AUTH_EMULATOR_HOST=" },
 		dropBlock(".env.example", "# todo-ui e2e", "E2E_PASSWORD="),
-		// The store tool writes the website's images into the React app; there is none, so they go to the build folder.
-		{ file: `${APP}/brand-assets.config.json`, from: '"../todo-ui/public"', to: '"build/website"' },
 		{ file: `${IAM}/README.md`, from: "## Better Auth", to: dropSection("## Better Auth") },
 		// No shared cookie, passkeys or mails; the Firebase project takes their place. The React app's settings go with it.
 		{ file: `${IAM}/cloud-run.config.sh`, from: /^# Better Auth's own sign-in[\s\S]*/mu, to: FIREBASE_DEPLOY },

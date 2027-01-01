@@ -88,6 +88,7 @@ catalog:
   # Exact: Mongoose 9.9.5 pins mongodb 7.5.0; keep the two equal so their Db/MongoClient types match.
   mongodb: 7.9.1
   evlog: ^2.41.0
+  firebase: ^13.5.1
   firebase-admin: ^14.7.0
   nodemailer: ^11.1.0
   "@types/nodemailer": ^8.0.2

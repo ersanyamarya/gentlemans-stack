@@ -1,0 +1,32 @@
+#!/usr/bin/env node
+/**
+ * Writes `build/deploy/nginx.conf` for a prerendered website: the security policy is made from the built pages and from the
+ * same VITE_ settings they were built with. Build the app first. Usage: node scripts/web/prepare-static-deploy.mjs <app>
+ *
+ * Used by: the app's `prepare-deploy` Nx target, which `docker:build` and `e2e` depend on.
+ */
+import { globSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { loadEnv } from "vite";
+import { projectRootOf } from "../lib/project.mjs";
+import { connectOrigins, contentSecurityPolicy, nginxConfig } from "./lib/static-deploy.mjs";
+
+const [app] = process.argv.slice(2);
+
+if (!app) {
+	throw new Error("Usage: node scripts/web/prepare-static-deploy.mjs <app>");
+}
+
+const appDir = join(projectRootOf(import.meta.dirname), "apps", app);
+const siteDir = join(appDir, "dist", "client");
+const pages = globSync("**/*.html", { cwd: siteDir }).map((file) => readFileSync(join(siteDir, file), "utf8"));
+
+if (pages.length === 0) {
+	throw new Error(`No pages in ${siteDir}. Build the app first (pnpm nx build ${app}).`);
+}
+
+const env = loadEnv("production", appDir, "VITE_");
+const csp = contentSecurityPolicy({ env, origins: connectOrigins(env), pages });
+mkdirSync(join(appDir, "build", "deploy"), { recursive: true });
+writeFileSync(join(appDir, "build", "deploy", "nginx.conf"), nginxConfig(csp));
+console.log(`Wrote apps/${app}/build/deploy/nginx.conf for ${pages.length} pages.`);

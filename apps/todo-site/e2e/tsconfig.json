@@ -1,0 +1,12 @@
+{
+  "compilerOptions": {
+    "lib": ["es2024", "dom"],
+    "module": "esnext",
+    "moduleResolution": "bundler",
+    "noEmit": true,
+    "tsBuildInfoFile": "../dist/tsconfig.e2e.tsbuildinfo",
+    "types": ["node"]
+  },
+  "extends": "../../../tsconfig.base.json",
+  "include": ["./**/*.ts", "../playwright.config.ts"]
+}

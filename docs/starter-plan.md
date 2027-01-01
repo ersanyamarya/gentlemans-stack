@@ -778,11 +778,11 @@ restore an account on it without the app. The store pictures come from `brand-as
 
 | Done | Task | Model |
 |---|---|---|
-| [ ] | Generate `apps/todo-site` with the `deployable-web-app` generator. Make it static, with a landing page, store links, store pictures and no dashboard. English and German. | claude-agent/sonnet |
-| [ ] | Add privacy policy and terms pages as starting texts with clear gaps to fill in. State on the page source and in the README that they are not legal advice. | claude-agent/haiku |
-| [ ] | Add account deletion and restore pages with Firebase sign-in, calling the endpoints from Phase 14 from an allowed origin. Test against the emulator. | claude-agent/sonnet |
-| [ ] | Take the site's pictures from the app's `capture` (skill `app-capture-setup`) and `store-assets` targets, and add the site to `pnpm brand`. | claude-agent/sonnet |
-| [ ] | Add its deploy setup, budgets, CI jobs and README. | claude-agent/haiku |
+| [x] | Generate `apps/todo-site` with the `deployable-web-app` generator. Make it static, with a landing page, store links, store pictures and no dashboard. English and German. | claude-agent/sonnet |
+| [x] | Add privacy policy and terms pages as starting texts with clear gaps to fill in. State on the page source and in the README that they are not legal advice. | claude-agent/haiku |
+| [x] | Add account deletion and restore pages with Firebase sign-in, calling the endpoints from Phase 14 from an allowed origin. Test against the emulator. | claude-agent/sonnet |
+| [x] | Take the site's pictures from the app's `capture` (skill `app-capture-setup`) and `store-assets` targets, and add the site to `pnpm brand`. | claude-agent/sonnet |
+| [x] | Add its deploy setup, budgets, CI jobs and README. | claude-agent/haiku |
 
 ## Phase 17: The app product in the init tool, homepage and skill
 
@@ -796,6 +796,7 @@ settings and the engine. The local homepage offers both products.
 | [ ] | Make `--product app` work: the Flutter app and the marketing site stay, `todo-ui` goes, ids come from `--org-id`. It uses Firebase sign-in and refuses `--identity better-auth`. The web product refuses `--identity firebase`. | claude-agent/sonnet |
 | [ ] | Ask in `init-project` whether people can use the app without signing in, for the app product only: a question with the default no, the flag `--allow-guests`, and the recorded answer. It writes the setting from Phase 12; without a terminal, sign-in is required. The product check makes one app project with it and one without. | claude-agent/sonnet |
 | [ ] | Make the app product keep the marketing site: today choosing Firebase in `init-project.mjs` and `lib/identity.mjs` removes the web app. | claude-agent/sonnet |
+| [ ] | Ship `scripts/web/prepare-static-deploy.mjs` through `tools/stack-scripts`, so the site's deploy, e2e and CI targets work in an app project. | claude-agent/haiku |
 | [ ] | Make `--drop-example` keep the Flutter app and the site. Only the todo feature, service and packages go. | claude-agent/sonnet |
 | [ ] | Extend the product check and its workflow to the app product: the Flutter tests, the web build and its browser test, with the Auth emulator. Keep the run inside the job's time limit by splitting it. | claude-agent/sonnet |
 | [ ] | Cover the app product in the command that updates copied files, including the engine files. Test it with an edited engine file. | claude-agent/sonnet |
@@ -970,3 +971,5 @@ first. The free pool is not allowed here.
 | 2027-01-01 | Phase 15: the app's web build ships as a Docker image (unprivileged nginx, `pnpm nx docker:build todo-mobile`), so it runs on any Docker host; Cloud Run is the ready option through the existing deploy script. Chosen over Firebase Hosting or a bucket, which would tie the core to one cloud and need the headers written their way. The policy is generated from the build's own addresses. Not deployed: checked by dry run and a local container. |
 | 2027-01-01 | Decided by the user: the production app keeps `com.sanyamarya.gentlemansstack` and development adds `.dev`; production uses its own Firebase project. |
 | 2027-01-01 | Phase 15, not run: signed iOS and macOS builds, a screenshot capture run (no simulator was booted), and generated apps on a device or in a browser. |
+| 2027-01-01 | Decided by the user: no blog on the app's website, and it installs the `firebase` web SDK for Google and Apple sign-in on the account pages. |
+| 2027-01-01 | Phase 16, not run: Lighthouse, a real Firebase project with Google or Apple, and popups in Safari and Firefox. |

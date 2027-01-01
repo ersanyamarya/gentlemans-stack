@@ -39,6 +39,8 @@ and dependencies. |
 | Docker | [`build-docker-image.mjs`](#scriptsdockerbuild-docker-imagemjs) | Build, and optionally push, a service's Docker image. |
 |  | [`run-docker-image.mjs`](#scriptsdockerrun-docker-imagemjs) | Run a service's Docker image locally. |
 |  | [`sync-bundle-dependencies.mjs`](#scriptsdockersync-bundle-dependenciesmjs) | Keep a deployable project's `package.json` dependencies equal to what its build output actually requires. |
+| Websites | [`prepare-static-deploy.mjs`](#scriptswebprepare-static-deploymjs) | Writes `build/deploy/nginx.conf` for a prerendered website: the security policy is made from the built pages and from the
+same VITE_ settings they were built with. Build the app first. Usage: node scripts/web/prepare-static-deploy.mjs <app> |
 | Project setup | [`init-project.mjs`](#scriptsprojectinit-projectmjs) | Turn a fresh download of the stack into your own project. |
 |  | [`sync-from-stack.mjs`](#scriptsprojectsync-from-stackmjs) | Copy the stack's kit paths into a project that follows the stack. |
 |  | [`sync-skills.mjs`](#scriptsprojectsync-skillsmjs) | Copy the stack's agent skills into this project's `.claude/skills`, as `stack-scripts skills`. A lock file records what was
@@ -362,6 +364,17 @@ pnpm sync:deploy-deps <nx-project-name> [--check] [--skip-build]
 ```
 
 **Used by:** `pnpm sync:deploy-deps <project>`, and the `sync-deploy-deps` target of the services, which `pnpm verify` runs.
+
+## Websites
+
+Deploy files for prerendered websites.
+
+### `scripts/web/prepare-static-deploy.mjs`
+
+Writes `build/deploy/nginx.conf` for a prerendered website: the security policy is made from the built pages and from the
+same VITE_ settings they were built with. Build the app first. Usage: node scripts/web/prepare-static-deploy.mjs <app>
+
+**Used by:** the app's `prepare-deploy` Nx target, which `docker:build` and `e2e` depend on.
 
 ## Project setup
 

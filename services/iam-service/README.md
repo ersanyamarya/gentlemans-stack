@@ -309,6 +309,9 @@ The flow is in `src/lib/account-deletion.ts`, the same for both sign-in methods;
    invites to their address, stored idempotency answers and the Better Auth user. Audit rows stay without name, address, IP and user
    agent. If revoking Apple access throws, the purge waits up to 3 days and then erases anyway.
 
+With Firebase sign-in, [todo-site](../../apps/todo-site/README.md) has web pages for steps 1 to 3; add its origin to
+`IAM_SERVICE_TRUSTED_ORIGINS`.
+
 `IAM_SERVICE_ACCOUNT_RESTORE_DAYS` sets the restore period. With `0` the account is erased within the request.
 
 ### The daily purge

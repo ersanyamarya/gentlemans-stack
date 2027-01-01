@@ -142,6 +142,7 @@ const PROJECTS = [
 	["apps/docs", /apps\/docs|docs:dev/u],
 	["apps/todo-ui", /todo-ui|acme-app-web-app/u],
 	["apps/todo-mobile", /todo-mobile|acme-app-mobile/u],
+	["apps/todo-site", /todo-site/u],
 	["services/iam-service", /iam-service/u],
 	["services/todo-service", /todo-service/u],
 ];

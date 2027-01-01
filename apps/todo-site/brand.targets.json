@@ -1,0 +1,8 @@
+{
+  "$schema": "../../tools/brand-assets/schemas/brand-targets.schema.json",
+  "targets": {
+    "favicons": {
+      "dir": "public"
+    }
+  }
+}

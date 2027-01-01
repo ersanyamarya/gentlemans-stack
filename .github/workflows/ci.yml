@@ -28,3 +28,9 @@ jobs:
     uses: ./.github/workflows/_budgets.yml
     with:
       app: todo-ui
+
+  site:
+    uses: ./.github/workflows/_budgets.yml
+    with:
+      app: todo-site
+      e2e: true
