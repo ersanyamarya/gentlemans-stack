@@ -4,6 +4,12 @@ All notable changes to `@gentlemans-stack/cloud-run` are listed here, newest fir
 [Keep a Changelog](https://keepachangelog.com/en/1.0.0/). A release publishes this package only when it has an entry for
 the release version.
 
+## 2.0.0 (2027-01-01)
+
+### Added
+
+- `deploy-cloud-run` deploys a Flutter app's web build, taking the version from `pubspec.yaml`.
+
 ## 1.5.0 (2026-12-30)
 
 ### Added

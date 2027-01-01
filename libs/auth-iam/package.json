@@ -1,6 +1,6 @@
 {
   "name": "@gentlemans-stack/auth-iam",
-  "version": "1.5.0",
+  "version": "2.0.0",
   "private": false,
   "description": "IAM session authentication and intent guards for oRPC services",
   "exports": {

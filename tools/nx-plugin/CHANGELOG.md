@@ -6,6 +6,21 @@ the release version.
 
 ## Unreleased
 
+## 2.0.0 (2027-01-01)
+
+### Added
+
+- New `mobile-app` apps have Riverpod, English and German, a layout for wide and narrow windows, onboarding, a screenshot mode, the offline sync engine with its tests, and `codegen` targets. Apps with native platforms get development and production flavors, and web apps a `docker:build` target. Existing apps are not touched.
+- `project-files` copies an `add-synced-record` skill, and `add-flutter-page` describes the new app layout.
+
+### Changed
+
+- The `codegen` option of `mobile-app` does nothing; every app has the targets.
+
+### Fixed
+
+- `mobile-app-rename` works on an app whose Android `applicationId` differs from its namespace.
+
 ## 1.5.0 (2026-12-30)
 
 ### Added

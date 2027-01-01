@@ -6,6 +6,13 @@ the release version.
 
 ## Unreleased
 
+## 2.0.0 (2027-01-01)
+
+### Added
+
+- The unauthorized causes `fresh_sign_in_required` and `impersonating`.
+- The conflict causes `account_not_restorable` and `new_owner_required`.
+
 ## 1.5.0 (2026-12-30)
 
 ### Added

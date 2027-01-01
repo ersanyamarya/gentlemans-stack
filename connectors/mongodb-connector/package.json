@@ -1,6 +1,6 @@
 {
   "name": "@gentlemans-stack/mongodb-connector",
-  "version": "1.5.0",
+  "version": "2.0.0",
   "private": false,
   "description": "MongoDB connection through Mongoose, with transactions and a rate limit store",
   "type": "module",

@@ -4,11 +4,16 @@ All notable changes to `@gentlemans-stack/server-setup` are listed here, newest 
 [Keep a Changelog](https://keepachangelog.com/en/1.0.0/). A release publishes this package only when it has an entry for
 the release version.
 
+## 2.0.0 (2027-01-01)
+
+### Fixed
+
+- Browsers on an allowed origin can send `idempotency-key` to mounted routes and read `Retry-After` from every route.
+
 ## 1.5.0 (2026-12-31)
 
 ### Changed
 
-- Browsers on an allowed origin can send `idempotency-key` to mounted routes and read `Retry-After` from every route.
 - Every service refuses a request body over 1 MiB with status 413. Set `maxBodyBytes` to change the limit.
 
 ## 1.4.0 (2026-12-29)

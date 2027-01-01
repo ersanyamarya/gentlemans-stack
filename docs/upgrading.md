@@ -43,7 +43,7 @@ A project that only uses some packages raises their versions itself, all to the 
 pnpm up -r "@gentlemans-stack/*" --latest
 ```
 
-### 1.5.0 to 1.6.0
+### 1.5.0 to 2.0.0
 
 `iam-service` is needed: the workspace contracts gained the account routes. No stored records change, so there is no new
 migration.

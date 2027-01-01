@@ -18,7 +18,7 @@
   "account_accounts_description": "Sign in faster by linking a social account to this one.",
   "account_accounts_title": "Linked accounts",
   "account_credential": "Email and password",
-  "account_delete_description": "Permanently deletes your profile, your password, your linked accounts and your sessions, so you can no longer sign in. Everything else stays: workspaces and what you added to them, invitations, passkey and two-factor records, and activity log entries with your name and email. This cannot be undone. Enter your password to confirm.",
+  "account_delete_description": "Permanently deletes your profile, password, linked accounts and sessions, and the workspaces only you are in, with what is in them. You leave shared workspaces, and what you added there stays. Your name and email are removed from the activity history. If you are the only owner of a workspace with other members, make someone else an owner first.",
   "account_delete_done": "Your account was deleted",
   "account_delete_error": "Could not delete the account. Check your password.",
   "account_delete_submit": "Delete my account",

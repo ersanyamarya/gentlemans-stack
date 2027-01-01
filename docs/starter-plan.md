@@ -16,7 +16,7 @@ the end maps every item to a phase.
 - **Each of these needs the user's explicit yes, every time:** a commit, a push, a pull request merge, a tag, an npm publish, a
   deploy of the docs site, any install, and any paid model run such as `pnpm eval:skills`. A yes covers that one action.
 - **Branching:** one branch, `feat/starter`, cut from `main`. It reaches `main` only at the two release points, by pull request:
-  - *Phase 8, web beta* (proposed version 1.5.0) and *Phase 18, app product* (proposed 1.6.0).
+  - *Phase 8, web beta* (proposed version 1.5.0) and *Phase 18, app product* (released as 2.0.0).
   - Why it must: `.github/workflows/release.yml` refuses a tag whose commit is not on `main`.
   - After each merge, recreate `feat/starter` from the updated `main` under the same name, because the merge may be a squash. Check
     first that nothing is uncommitted.
@@ -755,3 +755,4 @@ first. The free pool is not allowed here.
 | 2027-01-01 | Decided by the user: the app product carries no beta label. This replaces the label in the Phase 17 row above; the web product keeps its own. |
 | 2027-01-01 | Decided by the user: a new app project ignores its real Firebase settings in git, and no new project gets the stack's changelog, plans or product notes. |
 | 2027-01-01 | Phase 18: the rehearsal app signed in and worked on the user's iPhone and Mac. Android and the rehearsal website were not run. |
+| 2027-01-01 | Decided by the user: the app product is released as 2.0.0, not 1.6.0. |

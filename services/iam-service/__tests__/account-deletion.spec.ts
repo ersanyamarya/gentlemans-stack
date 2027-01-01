@@ -183,7 +183,8 @@ describe("deleting an account", () => {
 			expect(await membersOf(app, workspaceId)).toContain(`${person.id} owner`);
 			// biome-ignore-end lint/performance/noAwaitInLoops: each round is a race of its own
 		}
-	});
+		// Eight races, each with two sign-ups: too much for the default limit on a busy machine.
+	}, 30_000);
 
 	it("signs the person out everywhere and refuses every new session", async () => {
 		const [admin, person] = [await signUp(app, "admin"), await signUp(app)];

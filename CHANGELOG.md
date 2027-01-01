@@ -5,6 +5,43 @@ format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/). Every p
 `CHANGELOG.md`, and every one is published at the release version, with or
 without an entry there (see [docs/ci-cd.md](docs/ci-cd.md#releasing)).
 
+## 2.0.0 (2027-01-01)
+
+One command now also makes the app product: a Flutter app that keeps working offline, its website and services. People can delete their account and, within a set period, restore it. The web product is in beta.
+
+### Breaking changes and migration
+
+- Deleting an account now erases the person's data, including the workspaces only they are in, and takes their name and email out of the audit feed. With Better Auth it happens at once and cannot be undone. Better Auth's `delete-user` route answers 409 `NEW_OWNER_REQUIRED` for the only owner of a workspace that has other members, and 403 `IMPERSONATING` for an admin who acts as the person.
+- Schedule `purge-accounts` once a day in every deployment, also with a restore period of 0. A project that keeps the todo example schedules `purge-todos` after it. Nothing in the stack schedules either.
+- Upgrading from 1.5.0 needs `iam-service`: the workspace contracts gained the account routes. No stored records change, so there is no new migration. See [docs/upgrading.md](docs/upgrading.md).
+
+### Added
+
+- `init-project --product app`: a Flutter app for iOS, Android, macOS and web that signs in with Firebase, a marketing website in English and German with privacy and terms drafts and pages to delete and restore an account, `iam-service` and `todo-service`. `--allow-guests` lets people use the app without signing in.
+- The app has todos, workspaces, members and invitations, keeps changes made offline and sends them later ([docs/sync-engine.md](docs/sync-engine.md)), and has English and German, onboarding, development and production builds, release signing and a Docker image of its web build.
+- Account deletion, restore and purge in `iam-service`. Accounts can be restored for 30 days with Firebase sign-in and are erased at once with Better Auth, unless `IAM_SERVICE_ACCOUNT_RESTORE_DAYS` says otherwise.
+- A `firebase-setup` target that connects an app to your Firebase project without committing its values.
+- New apps from the `mobile-app` generator have Riverpod, generated API clients, two languages, a layout for wide and narrow windows and the offline sync engine. The `add-synced-record` skill adds a record to it.
+- `stack-scripts update` also updates app products.
+
+### Fixed
+
+- Browsers on an allowed origin can send `idempotency-key` to mounted routes and read `Retry-After`.
+- The published Dart capture harness matches the one the `mobile-app` generator writes.
+- `mobile-app-rename` works on an app whose Android `applicationId` was changed for the stores.
+- `stack-scripts skills` uses the project's own names, so renamed skills no longer count as edited.
+
+### Not tested
+
+- The app product was rehearsed on an iPhone and a Mac. It was not run on an Android device, and the rehearsal's website was not run.
+- Revoking Sign in with Apple when an account is deleted has never run against Apple.
+- The Cloud Run commands that schedule the purge, signed iOS and macOS store builds, and updating a released app product have not been run.
+
+### Copied files
+
+- `iam-service` is required when upgrading from 1.5.0. Run `stack-scripts update` in your own terminal and choose it; with `--yes` or in an agent's shell it stays behind and `pnpm verify` can fail.
+- `iam-service` and `todo-service` gained account deletion and purge jobs, and the workspace and audit packages, workflows and skills changed with them.
+
 ## 1.5.0 (2026-12-31)
 
 One command now makes a web product on the published packages: sign-in, workspaces and an admin area, ready to deploy. A short prompt and a public skill let a coding agent do the same. The app product is coming.
