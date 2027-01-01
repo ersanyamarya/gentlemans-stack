@@ -33,6 +33,7 @@ const COMMANDS = {
 	"flutter-stop-hook": "agent-hooks/flutter-stop.mjs",
 	"flutter-sync-api-schema": "flutter/sync-api-schema.mjs",
 	"keep-source-maps": "observability/keep-source-maps.mjs",
+	"prepare-static-deploy": "web/prepare-static-deploy.mjs",
 	"review-focus": "checks/review-focus.mjs",
 	"serve-static": "checks/serve-static.mjs",
 	skills: "project/sync-skills.mjs",

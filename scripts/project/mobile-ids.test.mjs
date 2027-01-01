@@ -24,7 +24,7 @@ const project = () => {
 		cpSync(join(REPO, file), join(root, file), { recursive: true, verbatimSymlinks: true });
 	}
 	const script = join(root, "scripts/project/init-project.mjs");
-	const args = ["--yes", "--slug", "acme-app", "--org-id", "io.acme", "--identity", "firebase", "--skip-install"];
+	const args = ["--yes", "--slug", "acme-app", "--org-id", "io.acme", "--product", "app", "--skip-install"];
 	execFileSync("node", [script, ...args], { stdio: "pipe" });
 	return root;
 };

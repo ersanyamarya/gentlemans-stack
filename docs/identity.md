@@ -87,8 +87,9 @@ retries, and it can be sent twice if the worker dies while sending.
 
 ### Which to choose
 
-A web project from `init-project` has sign-in by default, and `--no-sign-in` leaves it out. Firebase is used by the
-Flutter app, which `init-project` does not yet offer as a product. A project cannot switch later.
+`init-project` decides it with the product. The web product uses Better Auth, and `--no-sign-in` leaves sign-in out. The
+app product (`--product app`) uses Firebase, and refuses `--identity better-auth`. By default people must sign in to the
+app; `--allow-guests` lets them use it without. A project cannot switch later.
 
 | Subject | Better Auth | Firebase |
 | --- | --- | --- |

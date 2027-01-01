@@ -1,14 +1,17 @@
 #!/usr/bin/env node
 
 /**
- * Prove that `init-project --identity=<i>` gives a working project: copy this checkout to a temporary folder, publish its
+ * Prove that `init-project` gives a working project for each sign-in: `better-auth` makes the web product and `firebase` the app
+ * product. It copies this checkout to a temporary folder, publishes its
  * packages to a registry on this machine, run init-project there, then verify, test, lint the docs and check that nothing of
  * the other identity and no source of a published package is left. The web product (Better Auth) must also name no Flutter
- * and have current token outputs. With `--no-sign-in` it must also name no sign-in or workspaces. For Firebase
- * the tests run with the Auth emulator, and the Flutter web app is built and browser-tested.
+ * and have current token outputs. With `--no-sign-in` it must also name no sign-in or workspaces. The app product must keep
+ * its Flutter app and site with the ids of `--org-id`, pass `flutter analyze` and build its site; its tests run with the Auth
+ * emulator, and the Flutter web app is built and browser-tested.
  *
  * Needs pnpm, for Firebase Flutter, and for the Firebase browser test Docker (or `--no-infra` with MongoDB and Redis already up) and
- * chromedriver. It belongs to the stack: init-project removes it.
+ * chromedriver. `--no-browser` and `--browser-only` are the two halves of the app product's run, which CI runs as two jobs to
+ * stay inside their time limit. It belongs to the stack: init-project removes it.
  *
  * Used by: `.github/workflows/identity.yml`, and you before changing what an identity keeps.
  */
@@ -32,6 +35,9 @@ const HELP = {
 		{ description: "Generate without the todo example.", flag: "--drop-example" },
 		{ description: "Pass the name to init-project, and check that no workspace is left.", flag: "--workspace-name <w>" },
 		{ description: "Generate without sign-in and workspaces, and check that neither is left.", flag: "--no-sign-in" },
+		{ description: "App product: pass --allow-guests to init-project.", flag: "--allow-guests" },
+		{ description: "App product: leave out the browser test, which needs MongoDB, Redis and chromedriver.", flag: "--no-browser" },
+		{ description: "App product: make the project and run only its browser test.", flag: "--browser-only" },
 		{ description: "Do not start MongoDB and Redis; they are already up.", flag: "--no-infra" },
 		{ description: "Keep the temporary folder, for looking into a failure.", flag: "--keep" },
 	],
@@ -49,7 +55,13 @@ if (!(args.includes("--identity") && IDENTITIES.includes(identity))) {
 	process.exit(1);
 }
 const dropExample = args.includes("--drop-example");
+const allowGuests = args.includes("--allow-guests");
 const firebase = identity === "firebase";
+const browserOnly = args.includes("--browser-only");
+if (browserOnly && (!firebase || args.includes("--no-browser"))) {
+	console.error("--browser-only is the app product's browser test: pass --identity firebase and no --no-browser.");
+	process.exit(1);
+}
 const signIn = !args.includes("--no-sign-in");
 const workspaceName = args.includes("--workspace-name") ? args[args.indexOf("--workspace-name") + 1] : WORKSPACE_NAMES[0];
 if (!WORKSPACE_NAMES.includes(workspaceName)) {
@@ -105,7 +117,10 @@ for (const file of files) {
 /** What must not be left, as [where to look, pattern]. */
 const FORBIDDEN = {
 	"better-auth": [["", /firebase-admin|better-auth-firebase-auth|\bfirebase_auth\b/u]],
-	firebase: [["services/iam-service", /@better-auth\/passkey|nodemailer|smtp/iu]],
+	firebase: [
+		["services/iam-service", /@better-auth\/passkey|nodemailer|smtp/iu],
+		["apps/acme-app-mobile", /better_auth|BetterAuthSignIn/u],
+	],
 };
 const SOURCE = /\.(?:dart|json|ts|tsx|yaml)$/u;
 const SKIP = new Set([".git", ".nx", ".dart_tool", ".trail", "build", "coverage", "dist", "node_modules", "out-tsc"]);
@@ -142,11 +157,15 @@ const PROJECTS = [
 	["apps/docs", /apps\/docs|docs:dev/u],
 	["apps/todo-ui", /todo-ui|acme-app-web-app/u],
 	["apps/todo-mobile", /todo-mobile|acme-app-mobile/u],
-	["apps/todo-site", /todo-site/u],
+	["apps/todo-site", /todo-site|acme-app-site/u],
 	["services/iam-service", /iam-service/u],
 	["services/todo-service", /todo-service/u],
 ];
-const RENAMED = { "apps/todo-mobile": "apps/acme-app-mobile", "apps/todo-ui": "apps/acme-app-web-app" };
+const RENAMED = {
+	"apps/todo-mobile": "apps/acme-app-mobile",
+	"apps/todo-site": "apps/acme-app-site",
+	"apps/todo-ui": "apps/acme-app-web-app",
+};
 const deadReferences = () => {
 	const gone = PROJECTS.filter(([dir]) => ![dir, RENAMED[dir] ?? dir].some((path) => existsSync(join(project, path))));
 	const found = RUNNERS.filter((file) => existsSync(join(project, file))).flatMap((file) => {
@@ -218,11 +237,25 @@ const initialised = run("init-project", "node", [
 	"acme-app",
 	"--org-id",
 	"com.acme",
-	"--identity",
-	identity,
+	...(firebase ? ["--product", "app", ...(allowGuests ? ["--allow-guests"] : [])] : ["--identity", identity]),
 	...(dropExample ? ["--drop-example"] : []),
 	...(signIn ? ["--workspace-name", workspaceName] : ["--no-sign-in"]),
 ]);
+/** The app product's two apps, its ids and its guest setting. */
+const appProduct = () => {
+	const read = (file) => (existsSync(join(project, file)) ? readFileSync(join(project, file), "utf8") : "");
+	const app = "apps/acme-app-mobile";
+	const gradle = read(`${app}/android/app/build.gradle.kts`);
+	const checks = [
+		["the site is kept", existsSync(join(project, "apps/acme-app-site"))],
+		["the app id comes from --org-id", gradle.includes('applicationId = "com.acme.acme_app_mobile"')],
+		["the development build adds .dev", gradle.includes('".dev"')],
+		["guests as answered", read(`${app}/lib/core/config/guest_config.dart`).includes(`const allowGuests = ${allowGuests};`)],
+	];
+	for (const [label, passed] of checks) {
+		results.push({ label, passed });
+	}
+};
 const published = () => {
 	const left = publishedPackages(stack).filter(({ dir }) => existsSync(join(project, dir, "package.json")));
 	for (const { dir } of left) {
@@ -230,11 +263,14 @@ const published = () => {
 	}
 	results.push({ label: "published packages come from the registry", passed: left.length === 0 });
 };
-if (initialised) {
+/** Everything but the browser test. */
+const checkProject = () => {
 	published();
 	leftovers();
 	deadReferences();
-	if (!firebase) {
+	if (firebase) {
+		appProduct();
+	} else {
 		noFlutter();
 	}
 	if (workspaceName !== WORKSPACE_NAMES[0]) {
@@ -253,13 +289,23 @@ if (initialised) {
 	}
 	withEmulator("test", "pnpm nx run-many -t test");
 	run("docs-lint", "pnpm", ["exec", "stack-scripts", "docs-lint"]);
-	if (firebase && !dropExample) {
+	if (firebase) {
+		run("flutter analyze", "pnpm", ["nx", "run", `${mobile}:analyze`]);
+		// Through the shared command, as the site's deploy and e2e targets call it.
+		run("site deploy files", "pnpm", ["nx", "run", "acme-app-site:prepare-deploy"]);
+		run("build-web", "pnpm", ["nx", "run", `${mobile}:build-web`]);
+		run("generated code", "pnpm", ["nx", "run", `${mobile}:codegen-check`]);
+	}
+};
+if (initialised) {
+	if (!browserOnly) {
+		checkProject();
+	}
+	if (firebase && !args.includes("--no-browser")) {
 		const infra = ["compose", "-f", "LOCAL_INFRA/docker-compose.yml"];
 		const startsInfra = !args.includes("--no-infra");
 		cpSync(join(project, ".env.example"), join(project, ".env"));
 		// A throwaway secret for this run: the example value is refused nowhere but in production.
-		run("build-web", "pnpm", ["nx", "run", `${mobile}:build-web`]);
-		run("generated code", "pnpm", ["nx", "run", `${mobile}:codegen-check`]);
 		if (!startsInfra || run("infra up", "docker", [...infra, "up", "-d", "--wait", "mongodb", "redis"])) {
 			withEmulator("browser test", `pnpm exec stack-scripts flutter-e2e-web ${mobile}`);
 		}

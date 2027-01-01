@@ -5,7 +5,6 @@ import { describe, expect, it } from "vitest";
 import {
 	AGENT_PROMPT,
 	buildQuickStart,
-	DEFAULT_SLUG,
 	defaultDisplayName,
 	defaultOrgId,
 	EMPTY_FIELDS,
@@ -81,7 +80,7 @@ describe("buildQuickStart", () => {
 	});
 
 	it("follows the name, and adds --repo only when set", () => {
-		const [download, first] = texts({ displayName: "", orgId: "", repo: "acme/shop", slug: "Shop Front" });
+		const [download, first] = texts({ ...EMPTY_FIELDS, repo: "acme/shop", slug: "Shop Front" });
 		expect(download?.[0]).toBe(
 			`npx tiged "ersanyamarya/gentlemans-stack#${RELEASE_TAG}" shop-front && node shop-front/scripts/project/init-project.mjs --yes --product web --slug shop-front --name "Shop Front" --org-id com.shopfront --repo acme/shop`
 		);
@@ -89,7 +88,7 @@ describe("buildQuickStart", () => {
 	});
 
 	it("uses the overrides", () => {
-		const [download] = texts({ displayName: "Acme Shop", orgId: "io.acme", repo: "", slug: DEFAULT_SLUG });
+		const [download] = texts({ ...EMPTY_FIELDS, displayName: "Acme Shop", orgId: "io.acme" });
 		expect(download?.[0]).toContain('--name "Acme Shop" --org-id io.acme');
 	});
 
@@ -108,21 +107,50 @@ describe("buildQuickStart", () => {
 	});
 });
 
+describe("the app product", () => {
+	const app = { ...EMPTY_FIELDS, product: "app" } as const;
+
+	it("adds the emulator, the Flutter app and the website to the run commands", () => {
+		expect(texts(app).slice(2)).toEqual([
+			["pnpm infra:firebase"],
+			["pnpm nx serve iam-service"],
+			["pnpm nx serve todo-service"],
+			["pnpm nx run my-app-mobile:run-web -- --dart-define=AUTH_EMULATOR=true"],
+			["pnpm nx dev my-app-site"],
+		]);
+	});
+
+	it("passes --allow-guests only when asked for, and only for the app product", () => {
+		expect(texts(app)[0]?.[0]).not.toContain("--allow-guests");
+		expect(texts({ ...app, allowGuests: true })[0]?.[0]).toContain("--allow-guests");
+		expect(texts({ ...EMPTY_FIELDS, allowGuests: true })[0]?.[0]).not.toContain("--allow-guests");
+	});
+});
+
+const PRODUCTS = [
+	{ allowGuests: false, product: "web" },
+	{ allowGuests: false, product: "app" },
+	{ allowGuests: true, product: "app" },
+] as const;
+
 describe("the copied command", () => {
 	const root = path.resolve(import.meta.dirname, "../../../..");
 	const script = path.join(root, "scripts/project/init-project.mjs");
-	const command = texts({ displayName: "Bob's $HOME app", orgId: "io.acme", repo: "acme/shop", slug: "shop-front" })[0]?.[0] ?? "";
-	const [download, init] = command.split(" && ");
-	const args = init?.replace("node shop-front/scripts/project/init-project.mjs ", "") ?? "";
+	const parts = (choice: (typeof PRODUCTS)[number]) => {
+		const command =
+			texts({ ...choice, displayName: "Bob's $HOME app", orgId: "io.acme", repo: "acme/shop", slug: "shop-front" })[0]?.[0] ?? "";
+		const [download, init] = command.split(" && ");
+		return { args: init?.replace("node shop-front/scripts/project/init-project.mjs ", "") ?? "", download };
+	};
 
 	it("downloads the release tag of the root version", () => {
 		const { version } = JSON.parse(readFileSync(path.join(root, "package.json"), "utf8"));
-		expect(download).toBe(`npx tiged "ersanyamarya/gentlemans-stack#v${version}" shop-front`);
+		expect(parts(PRODUCTS[0]).download).toBe(`npx tiged "ersanyamarya/gentlemans-stack#v${version}" shop-front`);
 	});
 
-	it("passes only flags that init-project lists in its help", () => {
+	it.each(PRODUCTS)("passes only flags that init-project lists in its help ($product, guests: $allowGuests)", (choice) => {
 		const help = execFileSync("node", [script, "--help"], { encoding: "utf8" });
-		const flags = args.match(/--[a-z-]+/gu) ?? [];
+		const flags = parts(choice).args.match(/--[a-z-]+/gu) ?? [];
 		expect(flags).toContain("--product");
 		for (const flag of flags) {
 			expect(help).toContain(`  ${flag}`);
@@ -130,12 +158,16 @@ describe("the copied command", () => {
 	});
 
 	// The shell reads the arguments, so the quoting is tested too. A dry run writes nothing.
-	it("is accepted by init-project", () => {
-		const run = spawnSync("sh", ["-c", `node "${script}" ${args} --dry-run`], { encoding: "utf8" });
-		expect(run.stderr).toBe("");
-		expect(run.status).toBe(0);
-		expect(JSON.parse(run.stdout).dryRun).toBe(true);
-	}, 60_000);
+	it.each(PRODUCTS)(
+		"is accepted by init-project ($product, guests: $allowGuests)",
+		(choice) => {
+			const run = spawnSync("sh", ["-c", `node "${script}" ${parts(choice).args} --dry-run`], { encoding: "utf8" });
+			expect(run.stderr).toBe("");
+			expect(run.status).toBe(0);
+			expect(JSON.parse(run.stdout).dryRun).toBe(true);
+		},
+		60_000
+	);
 });
 
 describe("the prompt for an agent", () => {

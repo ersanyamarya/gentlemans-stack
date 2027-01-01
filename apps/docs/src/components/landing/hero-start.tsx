@@ -38,12 +38,15 @@ export const HeroStart = () => {
 		<Panel data-reveal title="start here">
 			<form className="grid gap-5 p-5 md:p-6" noValidate onSubmit={submit}>
 				<p className="text-muted-foreground text-sm">
-					Web product: <span className="text-primary font-mono">beta</span>. App product:{" "}
-					<span className="text-primary font-mono">coming</span>.
+					A mobile app, or a web app in <span className="text-primary font-mono">beta</span>. Choose below.
 				</p>
 				<Field
 					error={error}
-					hint={error ? undefined : `Creates ${slug}/ with the web app ${slug}-web-app.`}
+					hint={
+						error
+							? undefined
+							: `Creates ${slug}/ with ${fields.product === "app" ? `the app ${slug}-mobile` : `the web app ${slug}-web-app`}.`
+					}
 					id={id}
 					label="Name your project"
 				>

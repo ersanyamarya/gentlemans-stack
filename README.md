@@ -18,7 +18,7 @@ Gentleman's Stack is made by [Sanyam Arya](https://sanyamarya.com).
 | Area | Included |
 | --- | --- |
 | Backend | Contract-first Hono + oRPC services over MongoDB, a generated OpenAPI spec and `/docs`, Redis cache, per-procedure rate limits, security headers |
-| Identity | One IAM service that keeps sessions with Better Auth. A new web product uses Better Auth (two-factor, passkeys, GitHub and Discord linking, account deletion); Firebase sign-in (email, Google, Apple) is for the app product that is coming |
+| Identity | One IAM service that keeps sessions with Better Auth. A new web product uses Better Auth (two-factor, passkeys, GitHub and Discord linking, account deletion); the app product uses Firebase sign-in (email, Google, Apple) |
 | Admin | An admin portal to create users, change roles, ban, impersonate, set passwords, manage sessions and remove accounts |
 | Workspaces | Soft tenancy: workspaces, members, invitations, intent-based roles, and an audit log with an Activity view, in one shared database. To call them teams or tenants, ask your AI assistant to rename them; `AGENTS.md` and the layer rules show it every place to change |
 | Web | TanStack Start app, shadcn/ui design system, schema-driven forms from one Zod schema, en and de messages |
@@ -31,7 +31,7 @@ Every choice, and why it beat the alternatives, is in [docs/stack.md](docs/stack
 
 ## What it is not
 
-- Not one package: the shared code is on npm as `@gentlemans-stack/*`, and one command makes a project that installs it and owns the rest (see Getting started). The web product is in beta; the app product is coming ([choosing a product](docs/choosing-a-product.md)).
+- Not one package: the shared code is on npm as `@gentlemans-stack/*`, and one command makes a project that installs it and owns the rest (see Getting started). There is a web product, in beta, and an app product ([choosing a product](docs/choosing-a-product.md)).
 - Not tied to a cloud: the core has no provider. Google Cloud Run is an optional add-on under `platforms/gcp`.
 - Not finished for production: the gaps (background jobs, billing and more) are listed in the
   [backlog](docs/backlog.md#production-readiness-gaps).
@@ -49,7 +49,8 @@ Every choice, and why it beat the alternatives, is in [docs/stack.md](docs/stack
 
 Start your own project with one command. It downloads the repo without its history, asks for a name, scope, bundle id
 and GitHub repo, makes a web project, installs the stack's shared packages from npm, leaves out Flutter and the stack's own
-docs site, and starts a fresh git repository:
+docs site, and starts a fresh git repository. `--product app` makes a Flutter app and a marketing website instead, with
+Firebase sign-in and no admin screens ([choosing a product](docs/choosing-a-product.md)):
 
 ```bash
 npx tiged ersanyamarya/gentlemans-stack my-app && node my-app/scripts/project/init-project.mjs
@@ -58,9 +59,10 @@ npx tiged ersanyamarya/gentlemans-stack my-app && node my-app/scripts/project/in
 That downloads `main`, which can be ahead of npm; `init-project` then stops and names the missing packages. Add a version
 (`"ersanyamarya/gentlemans-stack#v<version>"`) to get a published one; the [docs site](https://gentlemans-stack.sanyamarya.com/)
 fills it in. Pass flags to skip the questions (`--slug`, `--scope`, `--name`, `--org-id`, `--repo`, or `--yes` for defaults),
-`--workspace-name team` or `space` when the product does not call them workspaces (code, files, routes, collections and UI
-text are renamed), `--no-sign-in` for a web app with no sign-in or workspaces and one service of its own, `--drop-example`
-to leave out the sample feature (the web app stays), and `--dry-run` to print the plan first
+`--workspace-name team` or `space` when a web product does not call them workspaces (code, files, routes, collections and UI
+text are renamed), `--no-sign-in` for a web app with no sign-in or workspaces and one service of its own, `--allow-guests`
+to let people use the app product without signing in, `--drop-example`
+to leave out the sample feature (the apps stay), and `--dry-run` to print the plan first
 (`node scripts/project/init-project.mjs --help`). The docs site also
 fills in your project name. A `git clone` of the stack loses its history too (the script deletes
 `.git` when `origin` is the stack's repo; `--keep-git` and `--reset-git` override that). The project's own docs site

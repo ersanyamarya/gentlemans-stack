@@ -16,11 +16,31 @@ import { setQuickStartFields, useQuickStartFields } from "./use-quick-start-fiel
 
 const preventSubmit = (event: FormEvent) => event.preventDefault();
 
-/** Only the web product can be made today, so the choice has nothing to keep in state. */
 const PRODUCTS = [
-	{ coming: false, detail: "TanStack Start app, sign-in, workspaces and APIs.", name: "Web", status: "beta", value: "web" },
-	{ coming: true, detail: "Flutter app and marketing website.", name: "App", status: "coming", value: "app" },
+	{ detail: "TanStack Start app, Better Auth sign-in, admin area, workspaces and APIs.", name: "Web", value: "web" },
+	{
+		detail: "Flutter app for iOS, Android, macOS and web, a marketing website, Firebase sign-in, workspaces and APIs.",
+		name: "App",
+		value: "app",
+	},
 ] as const;
+
+/** What the app product asks of you and does not include. */
+const AppNotes = () => (
+	<div className="text-muted-foreground border-border rounded-md border p-3 text-sm text-pretty">
+		<p className="text-foreground font-medium">The app product, before you start</p>
+		<ul className="mt-2 grid list-disc gap-1.5 pl-5">
+			<li>You need the Flutter SDK. Sign-in runs on a local Firebase Auth emulator until you connect a project.</li>
+			<li>
+				Before real users: your own Firebase project, the firebase and flutterfire CLIs, then the app's firebase-setup target.
+				Production uses a second Firebase project.
+			</li>
+			<li>Google and Apple sign-in need steps in the Firebase and Apple consoles. The Android app has no Apple sign-in.</li>
+			<li>The privacy policy and terms on the website are drafts with gaps to fill in, not legal advice.</li>
+			<li>There are no admin screens: no list of users, no banning, in the app or on the website.</li>
+		</ul>
+	</div>
+);
 
 const DEFAULT_COMMANDS = buildQuickStart(EMPTY_FIELDS) as QuickStartData;
 
@@ -101,26 +121,44 @@ export const QuickStart = () => {
 							<div className="mt-1.5 grid gap-2">
 								{PRODUCTS.map((product) => (
 									<label
-										className="border-border has-checked:border-primary has-disabled:text-muted-foreground flex items-start gap-2.5 rounded-md border px-3 py-2"
+										className="border-border has-checked:border-primary flex items-start gap-2.5 rounded-md border px-3 py-2"
 										key={product.value}
 									>
 										<input
+											checked={fields.product === product.value}
 											className="accent-primary mt-1"
-											defaultChecked={!product.coming}
-											disabled={product.coming}
 											name="product"
+											onChange={() => update({ ...fields, product: product.value })}
 											type="radio"
 											value={product.value}
 										/>
 										<span className="text-sm">
-											<span className="font-medium">{product.name}</span>{" "}
-											<span className="text-primary font-mono">{product.status}</span>
+											<span className="font-medium">{product.name}</span>
+											{product.value === "web" ? <span className="text-primary font-mono"> beta</span> : null}
 											<span className="text-muted-foreground block text-pretty">{product.detail}</span>
 										</span>
 									</label>
 								))}
 							</div>
 						</fieldset>
+						{fields.product === "app" && (
+							<>
+								<label className="flex items-start gap-2.5 text-sm">
+									<input
+										checked={fields.allowGuests}
+										className="accent-primary mt-1"
+										name="allow-guests"
+										onChange={(event) => update({ ...fields, allowGuests: event.target.checked })}
+										type="checkbox"
+									/>
+									<span>
+										<span className="font-medium">Let people use the app without signing in</span>
+										<span className="text-muted-foreground block text-pretty">Off by default: sign-in is required.</span>
+									</span>
+								</label>
+								<AppNotes />
+							</>
+						)}
 						<Field
 							error={errors.slug}
 							hint={!stale && typed !== fields.slug ? `Will be used as ${typed}` : "Lowercase letters, digits and dashes."}
@@ -166,7 +204,7 @@ export const QuickStart = () => {
 								</Field>
 								<Field
 									error={errors.orgId}
-									hint="Reverse-domain id for apps you add later. Defaults to com. plus the name."
+									hint={`Reverse-domain id ${fields.product === "app" ? "of your app" : "for apps you add later"}. Defaults to com. plus the name.`}
 									id={ids.orgId}
 									label="Bundle id prefix"
 								>

@@ -18,11 +18,13 @@ This page is generated from the comment at the top of each script. Edit that com
 | Checks | [`check-built-links.mjs`](#scriptscheckscheck-built-linksmjs) | Fail when a built docs site has an internal link or asset that would answer 404 on GitHub Pages. |
 |  | [`check-bundle-size.mjs`](#scriptscheckscheck-bundle-sizemjs) | Check an app's built files: the gzip size budget, and no chunks that import each other. |
 |  | [`check-iam-boundary.mjs`](#scriptscheckscheck-iam-boundarymjs) | Fail when code outside `services/iam-service` reads Better Auth's collections. |
-|  | [`check-identity.mjs`](#scriptscheckscheck-identitymjs) | Prove that `init-project --identity=<i>` gives a working project: copy this checkout to a temporary folder, publish its
+|  | [`check-identity.mjs`](#scriptscheckscheck-identitymjs) | Prove that `init-project` gives a working project for each sign-in: `better-auth` makes the web product and `firebase` the app
+product. It copies this checkout to a temporary folder, publishes its
 packages to a registry on this machine, run init-project there, then verify, test, lint the docs and check that nothing of
 the other identity and no source of a published package is left. The web product (Better Auth) must also name no Flutter
-and have current token outputs. With `--no-sign-in` it must also name no sign-in or workspaces. For Firebase
-the tests run with the Auth emulator, and the Flutter web app is built and browser-tested. |
+and have current token outputs. With `--no-sign-in` it must also name no sign-in or workspaces. The app product must keep
+its Flutter app and site with the ids of `--org-id`, pass `flutter analyze` and build its site; its tests run with the Auth
+emulator, and the Flutter web app is built and browser-tested. |
 |  | [`check-mutations.mjs`](#scriptscheckscheck-mutationsmjs) | Check that the tests notice when the code a change touches breaks. |
 |  | [`docs-lint.mjs`](#scriptschecksdocs-lintmjs) | Check that the docs keep the shared shape. |
 |  | [`review-focus.mjs`](#scriptschecksreview-focusmjs) | List what a person should read first in a change: silenced or loosened checks, sign-in and public API code, AI instructions
@@ -117,14 +119,17 @@ node scripts/checks/check-iam-boundary.mjs [root]
 
 ### `scripts/checks/check-identity.mjs`
 
-Prove that `init-project --identity=<i>` gives a working project: copy this checkout to a temporary folder, publish its
+Prove that `init-project` gives a working project for each sign-in: `better-auth` makes the web product and `firebase` the app
+product. It copies this checkout to a temporary folder, publishes its
 packages to a registry on this machine, run init-project there, then verify, test, lint the docs and check that nothing of
 the other identity and no source of a published package is left. The web product (Better Auth) must also name no Flutter
-and have current token outputs. With `--no-sign-in` it must also name no sign-in or workspaces. For Firebase
-the tests run with the Auth emulator, and the Flutter web app is built and browser-tested.
+and have current token outputs. With `--no-sign-in` it must also name no sign-in or workspaces. The app product must keep
+its Flutter app and site with the ids of `--org-id`, pass `flutter analyze` and build its site; its tests run with the Auth
+emulator, and the Flutter web app is built and browser-tested.
 
 Needs pnpm, for Firebase Flutter, and for the Firebase browser test Docker (or `--no-infra` with MongoDB and Redis already up) and
-chromedriver. It belongs to the stack: init-project removes it.
+chromedriver. `--no-browser` and `--browser-only` are the two halves of the app product's run, which CI runs as two jobs to
+stay inside their time limit. It belongs to the stack: init-project removes it.
 
 ```bash
 node scripts/checks/check-identity.mjs --identity <better-auth|firebase> [--drop-example] [--workspace-name <w>] [--no-sign-in]
@@ -385,11 +390,14 @@ For a project made from the stack.
 Turn a fresh download of the stack into your own project.
 
 The shared packages are installed from npm at the stack's version, under their own names (scripts/project/lib/packages.mjs).
-Makes the web product, which signs in with Better Auth; the app product is not ready yet. The other sign-in method is removed
-(scripts/project/lib/identity.mjs; `--identity firebase` keeps it for the stack's own checks). A web product gets its own
-README, rules and docs from scripts/project/templates/ (`--workspace-name` renames workspaces, scripts/project/lib/workspace-name.mjs;
-`--no-sign-in` leaves out sign-in and workspaces, scripts/project/lib/sign-in.mjs), and records the run in gentlemans-stack.config.json. The copy publishes nothing to npm, so it loses the release workflow and tag check (scripts/project/lib/publishing.mjs). Renames the scope, slug, display name, bundle id and repo URLs, renames the two example apps (or drops them), installs,
-formats and runs `git init`. It prompts for anything not given as a flag; `--files-only` only writes the files, the same
+Makes one of two products. The web product is the React app and signs in with Better Auth. The app product is the Flutter app
+and its website and signs in with Firebase. The other sign-in method is removed (scripts/project/lib/identity.mjs). A web
+product gets its own README, rules and docs from scripts/project/templates/ (`--workspace-name` renames workspaces,
+scripts/project/lib/workspace-name.mjs; `--no-sign-in` leaves out sign-in and workspaces, scripts/project/lib/sign-in.mjs).
+`--allow-guests` lets people use the app product without signing in (scripts/project/lib/app.mjs). The run is recorded in
+gentlemans-stack.config.json. The copy publishes nothing to npm, so it loses the release workflow and tag check
+(scripts/project/lib/publishing.mjs). Renames the scope, slug, display name, bundle id and repo URLs, renames the example
+apps, installs, formats and runs `git init`. It prompts for anything not given as a flag; `--files-only` only writes the files, the same
 ones for the same version and answers. `stack-scripts update` brings the finished project later
 releases.
 
@@ -397,7 +405,7 @@ Run it once, right after the download:
 `npx tiged ersanyamarya/gentlemans-stack my-app && node my-app/scripts/project/init-project.mjs`
 
 ```bash
-node scripts/project/init-project.mjs [--slug <s>] [--scope <s>] [--name <n>] [--org-id <id>] [--repo <o/n>] [--product <web|app>] [--workspace-name <workspace|team|space>] [--no-sign-in] [--yes]
+node scripts/project/init-project.mjs [--slug <s>] [--scope <s>] [--name <n>] [--org-id <id>] [--repo <o/n>] [--product <web|app>] [--allow-guests] [--workspace-name <workspace|team|space>] [--no-sign-in] [--yes]
 ```
 
 **Used by:** you, once.
@@ -437,7 +445,8 @@ Take later stack changes to the files a project copied from the stack, keeping t
 It downloads the release tags of the stack, makes the project again from the old and the new version with the answers recorded
 in gentlemans-stack.config.json, and merges the difference (scripts/project/lib/update.mjs). The design system, the email
 templates and iam-service are only changed when a person at a terminal chooses each one and confirms twice. It needs a clean
-git tree and never commits.
+git tree and never commits. For an app product the two versions are made by a full init-project run, which renames the
+Flutter app, so it needs Flutter.
 
 ```bash
 node scripts/project/update-from-stack.mjs [--dry-run] [--to <version>] [--yes] [--source <repo>]

@@ -44,9 +44,13 @@ if (!app.web) {
 
 const buildConfig = join(app.root, "lib/core/config/build_config.dart");
 const checked = existsSync(buildConfig);
-// An app with sign-in has Firebase options and calls the two services. Another one names what it calls in build_config.dart.
+// An app with sign-in has Firebase options and calls iam-service, and todo-service when build_config.dart names it (a project
+// made without the example has none). Another app names everything it calls there.
 const signsIn = existsSync(join(app.root, "lib/firebase_options.dart"));
-const services = signsIn ? ["IAM_BASE_URL", "TODO_BASE_URL"] : declaredAddresses(checked ? readFileSync(buildConfig, "utf8") : "");
+const config = checked ? readFileSync(buildConfig, "utf8") : "";
+const services = signsIn
+	? ["IAM_BASE_URL", ...(!checked || config.includes("TODO_BASE_URL") ? ["TODO_BASE_URL"] : [])]
+	: declaredAddresses(config);
 const apiOrigins = services.map((name) => serviceOrigin(name, process.env[name]));
 const environment = (app.flavor || checked) && (process.env.APP_ENV || "production");
 if (environment && !["development", "production"].includes(environment)) {

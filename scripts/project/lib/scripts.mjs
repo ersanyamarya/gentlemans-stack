@@ -38,6 +38,7 @@ export const SCRIPT_COMMANDS = {
 	"scripts/observability/decode-stack.mjs": "decode-stack",
 	"scripts/observability/keep-source-maps.mjs": "keep-source-maps",
 	"scripts/release/bump-version.mjs": "bump",
+	"scripts/web/prepare-static-deploy.mjs": "prepare-static-deploy",
 	"ui-libs/design-tokens/scripts/generate.mjs": "design-tokens",
 };
 
@@ -66,6 +67,8 @@ const CALLERS = {
 	"apps/todo-mobile/project.json": BIN,
 	"apps/todo-mobile/README.md": SHELL,
 	"apps/todo-mobile/swagger_parser.yaml": SHELL,
+	"apps/todo-site/package.json": BIN,
+	"apps/todo-site/README.md": SHELL,
 	"apps/todo-ui/package.json": BIN,
 	"apps/todo-ui/README.md": SHELL,
 	"CLAUDE.md": SHELL,
@@ -142,6 +145,8 @@ const EDITS = [
 	brandSchema("apps/todo-mobile/brand-assets.config.json"),
 	brandSchema("apps/todo-mobile/brand.targets.json"),
 	brandSchema("apps/todo-ui/brand.targets.json"),
+	brandSchema("apps/todo-site/brand.targets.json"),
+	{ file: "apps/todo-site/README.md", from: /pnpm nx run brand-assets:(?<name>[a-z]+) --/gu, to: "pnpm exec brand-assets $<name>" },
 	{ file: "apps/todo-ui/README.md", from: "node tools/capture/src/cli.ts", to: "pnpm exec stack-capture" },
 	{
 		file: "apps/todo-ui/package.json",

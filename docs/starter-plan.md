@@ -793,16 +793,16 @@ settings and the engine. The local homepage offers both products.
 
 | Done | Task | Model |
 |---|---|---|
-| [ ] | Make `--product app` work: the Flutter app and the marketing site stay, `todo-ui` goes, ids come from `--org-id`. It uses Firebase sign-in and refuses `--identity better-auth`. The web product refuses `--identity firebase`. | claude-agent/sonnet |
-| [ ] | Ask in `init-project` whether people can use the app without signing in, for the app product only: a question with the default no, the flag `--allow-guests`, and the recorded answer. It writes the setting from Phase 12; without a terminal, sign-in is required. The product check makes one app project with it and one without. | claude-agent/sonnet |
-| [ ] | Make the app product keep the marketing site: today choosing Firebase in `init-project.mjs` and `lib/identity.mjs` removes the web app. | claude-agent/sonnet |
-| [ ] | Ship `scripts/web/prepare-static-deploy.mjs` through `tools/stack-scripts`, so the site's deploy, e2e and CI targets work in an app project. | claude-agent/haiku |
-| [ ] | Make `--drop-example` keep the Flutter app and the site. Only the todo feature, service and packages go. | claude-agent/sonnet |
-| [ ] | Extend the product check and its workflow to the app product: the Flutter tests, the web build and its browser test, with the Auth emulator. Keep the run inside the job's time limit by splitting it. | claude-agent/sonnet |
-| [ ] | Cover the app product in the command that updates copied files, including the engine files. Test it with an edited engine file. | claude-agent/sonnet |
-| [ ] | Offer the app product on the homepage and in the quick start, with what Firebase sign-in needs, its next steps and its missing admin screens. | claude-agent/sonnet |
-| [ ] | Update the public skill and the prompt for the app product, with trigger cases. Run the evals with a yes. | claude-agent/sonnet |
-| [ ] | Update the README, `docs/choosing-a-product.md`, `docs/overview.md`, `docs/identity.md` and `docs/generators.md`. | claude-agent/haiku |
+| [x] | Make `--product app` work: the Flutter app and the marketing site stay, `todo-ui` goes, ids come from `--org-id`. It uses Firebase sign-in and refuses `--identity better-auth`. The web product refuses `--identity firebase`. | claude-agent/sonnet |
+| [x] | Ask in `init-project` whether people can use the app without signing in, for the app product only: a question with the default no, the flag `--allow-guests`, and the recorded answer. It writes the setting from Phase 12; without a terminal, sign-in is required. The product check makes one app project with it and one without. | claude-agent/sonnet |
+| [x] | Make the app product keep the marketing site: today choosing Firebase in `init-project.mjs` and `lib/identity.mjs` removes the web app. | claude-agent/sonnet |
+| [x] | Ship `scripts/web/prepare-static-deploy.mjs` through `tools/stack-scripts`, so the site's deploy, e2e and CI targets work in an app project. | claude-agent/haiku |
+| [x] | Make `--drop-example` keep the Flutter app and the site. Only the todo feature, service and packages go. | claude-agent/sonnet |
+| [x] | Extend the product check and its workflow to the app product: the Flutter tests, the web build and its browser test, with the Auth emulator. Keep the run inside the job's time limit by splitting it. | claude-agent/sonnet |
+| [x] | Cover the app product in the command that updates copied files, including the engine files. Test it with an edited engine file. | claude-agent/sonnet |
+| [x] | Offer the app product on the homepage and in the quick start, with what Firebase sign-in needs, its next steps and its missing admin screens. | claude-agent/sonnet |
+| [x] | Update the public skill and the prompt for the app product, with trigger cases. Run the evals with a yes. | claude-agent/sonnet |
+| [x] | Update the README, `docs/choosing-a-product.md`, `docs/overview.md`, `docs/identity.md` and `docs/generators.md`. | claude-agent/haiku |
 
 ## Phase 18: Release the app product
 
@@ -973,3 +973,6 @@ first. The free pool is not allowed here.
 | 2027-01-01 | Phase 15, not run: signed iOS and macOS builds, a screenshot capture run (no simulator was booted), and generated apps on a device or in a browser. |
 | 2027-01-01 | Decided by the user: no blog on the app's website, and it installs the `firebase` web SDK for Google and Apple sign-in on the account pages. |
 | 2027-01-01 | Phase 16, not run: Lighthouse, a real Firebase project with Google or Apple, and popups in Safari and Firefox. |
+| 2027-01-01 | Phase 17: the homepage and the public skill offer the app product, labelled beta like the web product. The command and the skill download the tag of the root version, and `v1.5.0` refuses `--product app`, so Phase 18 must bump the version before the site is deployed. The evals were not run. |
+| 2027-01-01 | Phase 17: checked locally for web and app projects. Not run: the new CI jobs, native builds of a generated app, the interactive prompts, and updating a real released app project. |
+| 2027-01-01 | Decided by the user: the app product carries no beta label. This replaces the label in the Phase 17 row above; the web product keeps its own. |

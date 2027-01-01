@@ -1,5 +1,5 @@
 /**
- * What `init-project --identity` removes. The stack holds both sign-in methods; a project keeps one. For each identity:
+ * What `init-project` removes for each sign-in method. The stack holds both; a project keeps the one of its product. For each identity:
  * the paths to delete, the edits (the one-line index files among them) and the dependencies that may now be unused.
  *
  * A listed path or text that is missing fails the run, so the list cannot go stale.
@@ -9,6 +9,8 @@
 import { applyPlan, dropSection, escapeRegex } from "./plan.mjs";
 export const IDENTITIES = ["better-auth", "firebase"];
 export const DEFAULT_IDENTITY = "better-auth";
+/** The sign-in each product has. */
+export const PRODUCT_IDENTITY = { app: "firebase", web: DEFAULT_IDENTITY };
 
 const IAM = "services/iam-service";
 const APP = "apps/todo-mobile";
@@ -149,7 +151,7 @@ const betterAuth = {
 	],
 };
 
-/** A project with Firebase sign-in drops Better Auth's own sign-in and the React app that uses it. */
+/** The app product, with Firebase sign-in, drops Better Auth's own sign-in and the React app that uses it. */
 const firebase = {
 	candidates: ["@better-auth/passkey", "qrcode.react"],
 	edits: [
@@ -157,6 +159,12 @@ const firebase = {
 		...FIREBASE_SERVE,
 		{ file: `${IAM}/src/lib/sign-in/index.ts`, from: '"./better-auth"', to: '"./firebase"' },
 		{ file: `${APP}/lib/core/auth/sign_in/active.dart`, from: "export 'better_auth.dart';", to: "export 'firebase.dart';" },
+		// It offers the method this project does not have.
+		{
+			file: `${APP}/lib/core/auth/sign_in/active.dart`,
+			from: /^\/\/ The sign-in method[\s\S]*?(?=^export)/mu,
+			to: "// The sign-in method this app is built with.\n",
+		},
 		...dropKeys(`${IAM}/package.json`, [
 			"@better-auth/passkey",
 			"@gentlemans-stack/email",
@@ -195,6 +203,7 @@ const firebase = {
 		},
 		{ file: ".env.example", from: /^# FIREBASE_AUTH_EMULATOR_HOST=/mu, to: "FIREBASE_AUTH_EMULATOR_HOST=" },
 		dropBlock(".env.example", "# todo-ui e2e", "E2E_PASSWORD="),
+		{ file: ".env.example", from: "set when building todo-ui", to: "set when building a web app" },
 		{ file: `${IAM}/README.md`, from: "## Better Auth", to: dropSection("## Better Auth") },
 		// No shared cookie, passkeys or mails; the Firebase project takes their place. The React app's settings go with it.
 		{ file: `${IAM}/cloud-run.config.sh`, from: /^# Better Auth's own sign-in[\s\S]*/mu, to: FIREBASE_DEPLOY },
@@ -220,7 +229,7 @@ const firebase = {
 		{
 			file: "docs/overview.md",
 			from: /^- Two apps\..*\n(?: {2}.*\n)*/mu,
-			to: "- One app. `apps/todo-mobile` is a Flutter app for iOS, Android and the web, themed from the design tokens. It signs in\n  with Firebase and lists workspaces and todos, read-only.\n",
+			to: "- Two apps. `apps/todo-mobile` is a Flutter app for iOS, Android and the web, themed from the design tokens, that signs in\n  with Firebase and works offline. `apps/todo-site` is its website.\n",
 		},
 		{
 			file: "docs/overview.md",

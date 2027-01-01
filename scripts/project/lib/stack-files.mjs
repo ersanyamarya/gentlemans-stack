@@ -2,6 +2,7 @@
  * and tests it. */
 export const STACK_FILES = [
 	".claude/evals/triggers/gentlemans-stack",
+	".claude/evals/triggers/gentlemans-stack-app",
 	".claude/public-skills",
 	".github/workflows/identity.yml",
 	"apps/todo-mobile/test_live",

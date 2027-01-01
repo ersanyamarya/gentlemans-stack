@@ -1,6 +1,6 @@
 ---
 name: gentlemans-stack
-description: Guide to Gentleman's Stack, a TypeScript web starter with Better Auth sign-in, workspaces and Nx generators, published as @gentlemans-stack/* on npm. Use when the user wants to start a new web app or product on Gentleman's Stack, add its packages or generators to an existing project, upgrade a project made from it, work in a project that depends on @gentlemans-stack packages, or find its documentation.
+description: Guide to Gentleman's Stack, a starter for a web app (TanStack Start, Better Auth) or a mobile app (Flutter, Firebase sign-in) with TypeScript APIs, workspaces and Nx generators, published as @gentlemans-stack/* on npm. Use when the user wants to start a new web app, mobile app or product on Gentleman's Stack, add its packages or generators to an existing project, upgrade a project made from it, work in a project that depends on @gentlemans-stack packages, or find its documentation.
 ---
 
 # Gentleman's Stack
@@ -22,22 +22,33 @@ do not answer it yourself, do not assume consent and do not carry on with defaul
 
 ## Start a project
 
-1. Check what the stack can do. It makes a **web product** (beta): a TanStack Start web app, sign-in with Better Auth, an admin
-   area, workspaces and APIs, on MongoDB and Redis. The app product (Flutter with a marketing site) is coming and cannot be made
-   yet. There is no billing, no notifications and no file upload, and no cloud deploy has been checked on a real project. Tell
-   the user which of their requirements the stack does not cover before you go on.
-2. Check `node` (the generated README names the version), `pnpm` and `git` exist, and Docker for running it locally.
+1. Check what the stack can do. It makes one of two products (the web one is in beta), on MongoDB and Redis. The product cannot be
+   changed later, and there is no billing, no notifications, no file upload, and no cloud deploy checked on a real project.
+   Tell the user which of their requirements the stack does not cover before you go on.
+
+   | Product | `--product` | What it is | Sign-in |
+   | --- | --- | --- | --- |
+   | Web | `web` | A TanStack Start web app with an admin area, workspaces and APIs | Better Auth |
+   | App | `app` | A Flutter app (iOS, Android, macOS, web), a marketing website with account deletion pages and drafts of the legal texts, and APIs. It syncs changes made offline and has separate development and production builds | Firebase only |
+
+   The app product has **no admin screens**: nobody can list or ban users in the app or on the website.
+2. Check `node` (the generated README names the version), `pnpm` and `git` exist, and Docker for running it locally. The app
+   product also needs the Flutter SDK. It starts on a local Firebase Auth emulator; before real users it needs the user's
+   own Firebase project (a second one for production), the `firebase` and `flutterfire` CLIs, and console steps for Google and
+   Apple sign-in. Say so before you download.
 3. Take every answer the user already gave. Ask for the rest in one round, and never invent an organisation id or a repository:
 
    | Answer | Flag | If not given |
    | --- | --- | --- |
+   | Web app or mobile app | `--product` | ask |
    | Project slug, kebab-case (also the folder) | `--slug` | ask |
    | Display name | `--name` | Title Case of the slug |
    | Reverse-domain organisation id, such as `com.acme` | `--org-id` | ask |
    | npm scope without `@` | `--scope` | the slug |
    | GitHub `owner/name`, or `none` | `--repo` | ask; `none` is fine |
-   | What a group of members is called: `workspace`, `team` or `space` | `--workspace-name` | `workspace` |
-   | Nobody signs in (no sign-in, no workspaces) | `--no-sign-in` | sign-in stays |
+   | What a group of members is called: `workspace`, `team` or `space` | `--workspace-name` (web only) | `workspace` |
+   | Nobody signs in (no sign-in, no workspaces; web only) | `--no-sign-in` | sign-in stays |
+   | People can use the app without signing in (app only) | `--allow-guests` | no |
    | Delete the todo example | `--drop-example` | keep it |
 
    `--no-sign-in` takes no `--workspace-name`. The workspace name and sign-in cannot be changed later, so keep their defaults
@@ -52,14 +63,17 @@ do not answer it yourself, do not assume consent and do not carry on with defaul
 5. Preview, and show the user the warnings and what will be removed:
 
    ```bash
-   node <slug>/scripts/project/init-project.mjs --dry-run --product web --slug <slug> --name "<name>" --org-id <id> --repo <repo>
+   node <slug>/scripts/project/init-project.mjs --dry-run --product <web|app> --slug <slug> --name "<name>" --org-id <id> --repo <repo>
    ```
 
 6. Run the same command with `--yes` in place of `--dry-run`. It installs, renames, formats and runs `git init`; it commits
-   nothing. `--help` lists every flag. If it says the npm registry has no such version, stop and tell the user: nothing was
+   nothing. `--help` lists every flag. If it says the app product is coming, the downloaded release cannot make it yet: tell the
+   user and do not fall back to the web product. If it says the npm registry has no such version, stop and tell the user: nothing was
    changed.
 7. In the new folder, read `AGENTS.md` and `README.md`. To run it, follow "Getting started" in `README.md` (ask first: it
-   starts Docker containers).
+   starts Docker containers). For the app product, start the Auth emulator (`pnpm infra:firebase`) too. Follow the Flutter
+   app's `README.md` for the run commands and for `firebase-setup`, which connects the user's Firebase project (ask first), and
+   the website's `README.md` for its account pages.
 8. Build what the user described: [work in the project](#work-in-the-project). Agree a short list of models and endpoints
    before writing code.
 
@@ -121,6 +135,7 @@ Read the page before you answer or write code; do not answer from memory. Every 
 | --- | --- |
 | What the stack is and ships | `overview/` |
 | Web or app product, what is missing | `choosing-a-product/` |
+| Offline sync in the Flutter app | `sync-engine/` |
 | Packages in an existing project | `using-the-packages/` |
 | Upgrading and migrations | `upgrading/` |
 | Where code belongs, layers | `architecture/`, `layers/` |

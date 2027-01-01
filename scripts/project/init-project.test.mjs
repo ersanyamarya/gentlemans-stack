@@ -6,7 +6,10 @@ import { fileURLToPath } from "node:url";
 
 const script = join(dirname(fileURLToPath(import.meta.url)), "init-project.mjs");
 // `--dry-run` so that a case that wrongly passes its checks still writes nothing to this checkout.
-const COMING = /The app product is coming\. Use --product web\./u;
+const APP_IDENTITY = /The app product signs in with firebase, so --identity better-auth is not possible\./u;
+const WEB_IDENTITY = /The web product signs in with better-auth, so --identity firebase is not possible\./u;
+const GUESTS_ON_WEB = /--allow-guests is for the app product\./u;
+const WEB_ONLY = /--workspace-name and --no-sign-in are for the web product\./u;
 const UNKNOWN_PRODUCT = /--product must be web or app, got "desktop"/u;
 const BAD_SLUG = /--slug must be kebab-case/u;
 const NEEDS_SLUG = /--files-only needs --slug/u;
@@ -15,11 +18,28 @@ const PREVIEW_SLUG = /preview-me/u;
 const HIDDEN_FLAGS = /--identity|--skip-mobile/u;
 const run = (...args) => spawnSync("node", [script, "--dry-run", "--yes", ...args], { encoding: "utf8" });
 
-test("the app product stops before anything else is checked", () => {
-	const result = run("--product", "app", "--slug", "Not Kebab");
+const refused = [
+	[["--product", "app", "--identity", "better-auth"], APP_IDENTITY],
+	[["--identity", "firebase"], WEB_IDENTITY],
+	[["--allow-guests"], GUESTS_ON_WEB],
+	[["--product", "app", "--no-sign-in"], WEB_ONLY],
+	[["--product", "app", "--workspace-name", "team"], WEB_ONLY],
+];
+for (const [flags, message] of refused) {
+	test(`refuses ${flags.join(" ")}`, () => {
+		const result = run("--slug", "preview-me", ...flags);
 
-	assert.equal(result.status, 1);
-	assert.match(result.stderr, COMING);
+		assert.equal(result.status, 1);
+		assert.match(result.stderr, message);
+	});
+}
+
+test("the app product signs in with Firebase, and asks for sign-in unless --allow-guests is given", () => {
+	const plan = (...flags) => JSON.parse(run("--product", "app", "--slug", "preview-me", ...flags).stdout);
+
+	assert.equal(plan().identity.name, "firebase");
+	assert.equal(plan().allowGuests, false);
+	assert.equal(plan("--allow-guests").allowGuests, true);
 });
 
 test("an unknown product is refused with the choices", () => {

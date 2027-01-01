@@ -26,7 +26,8 @@ pnpm exec stack-scripts skills             # the copied agent skills
 
 The update downloads release tags from the stack's repository and runs their code. It merges the changes into your files, the
 package versions in `pnpm-workspace.yaml` included, and keeps your edits. The design system, the email templates and
-`iam-service` change only when a person at a terminal chooses each one. [Generators](generators.md#updating-a-project-made-by-init-project)
+`iam-service` change only when a person at a terminal chooses each one. An app product needs Flutter for the update, and
+`flutter pub get` afterwards in its app: `pubspec.lock` is not merged. [Generators](generators.md#updating-a-project-made-by-init-project)
 has the full rules.
 
 A project that only uses some packages raises their versions itself, all to the same one:

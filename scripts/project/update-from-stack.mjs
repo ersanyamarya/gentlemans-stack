@@ -6,7 +6,8 @@
  * It downloads the release tags of the stack, makes the project again from the old and the new version with the answers recorded
  * in gentlemans-stack.config.json, and merges the difference (scripts/project/lib/update.mjs). The design system, the email
  * templates and iam-service are only changed when a person at a terminal chooses each one and confirms twice. It needs a clean
- * git tree and never commits.
+ * git tree and never commits. For an app product the two versions are made by a full init-project run, which renames the
+ * Flutter app, so it needs Flutter.
  *
  * Used by: you, in a project made by init-project, as `stack-scripts update`.
  */
@@ -20,7 +21,7 @@ import { projectRootOf } from "../lib/project.mjs";
 import { DEFAULT_SOURCE, updateProject } from "./lib/update.mjs";
 
 const HELP = {
-	description: `Take later stack changes to your project's copied files, keeping your edits. Downloads release tags from ${DEFAULT_SOURCE} (or --source) and runs their init-project and dependencies on your machine. Needs a clean git tree and never commits. The design system, the email templates and iam-service change only when you choose each one at a terminal and confirm twice.`,
+	description: `Take later stack changes to your project's copied files, keeping your edits. Downloads release tags from ${DEFAULT_SOURCE} (or --source) and runs their init-project and dependencies on your machine. Needs a clean git tree and never commits; an app product needs Flutter too. The design system, the email templates and iam-service change only when you choose each one at a terminal and confirm twice.`,
 	options: [
 		{ description: "Show this help message.", flag: "--help, -h" },
 		{ description: "Show what would change; write nothing.", flag: "--dry-run" },

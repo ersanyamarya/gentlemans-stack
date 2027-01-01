@@ -19,8 +19,7 @@ admin portal and workspaces, with written rules that AI assistants follow. Setup
   and restore ([README](../apps/todo-site/README.md)).
 - Two apps. `apps/todo-ui` is the TanStack Start web app. `apps/todo-mobile` is a Flutter app themed from the same
   tokens; it signs in against iam-service, manages workspaces and todos, and keeps working offline, syncing changes when it reconnects.
-- Sign-in. A new web product uses Better Auth. The stack also has Firebase sign-in, for the app product that is coming.
-  [Identity](identity.md) compares them.
+- Sign-in. The web product uses Better Auth and the app product uses Firebase. [Identity](identity.md) compares them.
 - Error reporting. Web app and service errors go through the OpenTelemetry Collector to one Grafana dashboard with
   alerts, with no vendor SDK. See [errors](observability.md#errors).
 - Local infrastructure. `LOCAL_INFRA` starts MongoDB (a single-node replica set), Redis, Mailpit (a local mail
@@ -33,7 +32,7 @@ admin portal and workspaces, with written rules that AI assistants follow. Setup
 ## What is missing
 
 - Billing, notifications and file upload.
-- The app product (a Flutter app and a marketing website), which is coming. It will have no admin screens. See
+- Admin screens in the app product (a Flutter app and a marketing website). See
   [choosing a product](choosing-a-product.md).
 - A checked cloud deploy. The Cloud Run deploy was checked by dry run only, never on a real project. Cloud Run is optional: the
   services and the web app ship as Dockerfiles, and another host needs its own deploy settings.

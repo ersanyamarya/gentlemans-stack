@@ -4,8 +4,9 @@ import { cpSync, existsSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, rm
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { after, describe, it } from "node:test";
+import { appWithoutExamplePlan, guestPlan } from "./lib/app.mjs";
 import { docsPlan } from "./lib/docs.mjs";
-import { examplePlan } from "./lib/example.mjs";
+import { examplePlan, sharedExamplePlan } from "./lib/example.mjs";
 import { identityPlan } from "./lib/identity.mjs";
 import { publishedPackages } from "./lib/packages.mjs";
 import { applyPlan, mergePlans } from "./lib/plan.mjs";
@@ -15,6 +16,7 @@ import { applyScripts } from "./lib/scripts.mjs";
 import { isStackFile } from "./lib/stack-files.mjs";
 
 const REPO = resolve(dirname(import.meta.filename), "..", "..");
+const GUESTS_OFF = /const allowGuests = false;/u;
 const PLANS = {
 	"the web product": mergePlans(identityPlan("better-auth"), productPlan, docsPlan(REPO)),
 	"the web product without the example": mergePlans(identityPlan("better-auth"), productPlan, docsPlan(REPO), examplePlan),
@@ -38,6 +40,40 @@ const copy = () => {
 	}
 	return root;
 };
+
+const APP_PLANS = {
+	"the app product": mergePlans(identityPlan("firebase"), guestPlan(false)),
+	"the app product without the example": mergePlans(
+		identityPlan("firebase"),
+		guestPlan(true),
+		sharedExamplePlan,
+		appWithoutExamplePlan(REPO)
+	),
+};
+
+describe("the app product's lists", () => {
+	for (const [name, plan] of Object.entries(APP_PLANS)) {
+		it(`finds every path and text of ${name} in this repository, and keeps the app and the site`, () => {
+			const root = copy();
+
+			applyPlan({ plan, root });
+			applyScripts({ removed: plan.paths, root, write: false });
+
+			assert.equal(existsSync(join(root, "apps/todo-mobile/pubspec.yaml")), true);
+			assert.equal(existsSync(join(root, "apps/todo-site/package.json")), true);
+			assert.equal(existsSync(join(root, "apps/todo-ui")), false);
+		});
+	}
+
+	it("writes the guest setting", () => {
+		const root = copy();
+
+		applyPlan({ plan: APP_PLANS["the app product"], root });
+
+		const config = readFileSync(join(root, "apps/todo-mobile/lib/core/config/guest_config.dart"), "utf8");
+		assert.match(config, GUESTS_OFF);
+	});
+});
 
 describe("the web product's lists", () => {
 	for (const [name, plan] of Object.entries(PLANS)) {

@@ -6,8 +6,9 @@
  * Used by: the app's `prepare-deploy` Nx target, which `docker:build` and `e2e` depend on.
  */
 import { globSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
-import { loadEnv } from "vite";
+import { createRequire } from "node:module";
+import { dirname, join } from "node:path";
+import { pathToFileURL } from "node:url";
 import { projectRootOf } from "../lib/project.mjs";
 import { connectOrigins, contentSecurityPolicy, nginxConfig } from "./lib/static-deploy.mjs";
 
@@ -25,6 +26,10 @@ if (pages.length === 0) {
 	throw new Error(`No pages in ${siteDir}. Build the app first (pnpm nx build ${app}).`);
 }
 
+// The app's own Vite: as `stack-scripts`, this file lies in a package that does not depend on it.
+const viteManifest = createRequire(join(appDir, "package.json")).resolve("vite/package.json");
+const vite = JSON.parse(readFileSync(viteManifest, "utf8"));
+const { loadEnv } = await import(pathToFileURL(join(dirname(viteManifest), vite.exports["."])).href);
 const env = loadEnv("production", appDir, "VITE_");
 const csp = contentSecurityPolicy({ env, origins: connectOrigins(env), pages });
 mkdirSync(join(appDir, "build", "deploy"), { recursive: true });

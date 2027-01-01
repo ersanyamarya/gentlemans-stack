@@ -64,6 +64,8 @@
         "scripts/observability/decode-stack.mjs",
         "scripts/observability/keep-source-maps.mjs",
         "scripts/release/bump-version.mjs",
+        "scripts/web/lib/static-deploy.mjs",
+        "scripts/web/prepare-static-deploy.mjs",
         "scripts/project/lib/copied-files.mjs",
         "scripts/project/lib/update.mjs",
         "scripts/project/sync-skills.mjs",
