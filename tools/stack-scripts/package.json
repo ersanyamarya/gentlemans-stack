@@ -47,6 +47,8 @@
         "scripts/flutter/lib/dart-codegen.mjs",
         "scripts/flutter/lib/devices.mjs",
         "scripts/flutter/lib/firebase.mjs",
+        "scripts/flutter/lib/web-deploy.mjs",
+        "scripts/flutter/prepare-web-deploy.mjs",
         "scripts/flutter/rename-app.mjs",
         "scripts/flutter/run-all.mjs",
         "scripts/flutter/sync-api-schema.mjs",

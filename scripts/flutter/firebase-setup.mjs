@@ -2,6 +2,10 @@
  * Connect a Flutter app to your Firebase project: register its platforms, add the Android debug SHA-1 and turn on email and
  * Google sign-in. Safe to run again: it finds what is already registered.
  *
+ * An app with `development` and `production` flavors takes one project for each: `--environment development` (the default)
+ * registers the `.dev` ids, and `--environment production` writes `lib/main.production.local.dart`,
+ * `lib/firebase_options.production.local.dart` and `Flutter/Firebase.production.xcconfig`.
+ *
  * With `--support-email` it deploys the sign-in providers from a temporary file outside the project, so the address is never
  * written into it. When the app's `.gitignore` lists `android/app/google-services.json`, the real values go only into
  * `lib/firebase_options.local.dart`, `lib/main.local.dart` and each `Flutter/Firebase.xcconfig` (the Google URL scheme). It must
@@ -27,10 +31,11 @@ import {
 	googleSchemeFiles,
 	hasSha,
 	isDemoOptions,
-	LOCAL_FILES,
 	localEntry,
+	localFiles,
 	manualSteps,
 	parseFirebaseArgs,
+	platformIds,
 	webClientId,
 } from "./lib/firebase.mjs";
 
@@ -42,12 +47,17 @@ const HELP = {
 		{ description: APP_ARGUMENT, flag: "[app]" },
 		{ description: "The Firebase project, which must exist.", flag: "--project <id>" },
 		{
+			description: "Which flavor's project: development (the default) or production. Only for an app with flavors.",
+			flag: "--environment <name>",
+		},
+		{
 			description: "Turn on email and Google sign-in, with this address on Google's consent screen. Left out: neither changes.",
 			flag: "--support-email <email>",
 		},
 		{ description: "Print the commands without running them.", flag: "--dry-run" },
 	],
-	usage: "node scripts/flutter/firebase-setup.mjs [app] --project <id> [--support-email <email>] [--dry-run]",
+	usage:
+		"node scripts/flutter/firebase-setup.mjs [app] --project <id> [--environment <name>] [--support-email <email>] [--dry-run]",
 };
 
 const args = process.argv.slice(2);
@@ -55,8 +65,14 @@ if (isHelpRequested(args)) {
 	printHelp(HELP);
 	process.exit(0);
 }
-const { app: name, project, supportEmail } = parseFirebaseArgs(args);
+const { app: name, environment: givenEnvironment, project, supportEmail } = parseFirebaseArgs(args);
 const app = resolveApp(name);
+if (givenEnvironment && !app.flavor) {
+	throw new Error(`apps/${app.name} has no flavors, so it takes no --environment.`);
+}
+const environment = givenEnvironment ?? app.flavor;
+const production = environment === "production";
+const files = localFiles(environment);
 const PUBSPEC_NAME = /^name:\s*(?<name>\S+)/mu;
 const packageName = readFileSync(join(app.root, "pubspec.yaml"), "utf8").match(PUBSPEC_NAME).groups.name;
 
@@ -96,11 +112,11 @@ const flutterfire = (folder, configureArgs) => {
 	}
 };
 
-const configure = flutterfireArgs({ app, project });
+const configure = flutterfireArgs({ app, environment, project });
 
 /** `flutterfire` edits the native projects too, so it runs on a copy and only the Dart options come back. */
 const configureLocally = () => {
-	for (const file of [...Object.values(LOCAL_FILES), ...googleSchemeFiles(app)]) {
+	for (const file of [...Object.values(files), ...googleSchemeFiles(app, environment)]) {
 		if (!ignored(file)) {
 			throw new Error(`.gitignore lists google-services.json but not ${file}. Add it, or git would pick up the real values.`);
 		}
@@ -111,29 +127,29 @@ const configureLocally = () => {
 		return;
 	}
 	const serverClientId = withTemporaryFolder((folder) => {
-		const files = execFileSync("git", ["ls-files", "-z", "--cached", "--others", "--exclude-standard"], {
+		const sources = execFileSync("git", ["ls-files", "-z", "--cached", "--others", "--exclude-standard"], {
 			cwd: app.root,
 			encoding: "utf8",
 		})
 			.split("\0")
 			.filter((file) => file && existsSync(join(app.root, file)) && lstatSync(join(app.root, file)).isFile());
-		for (const file of files) {
+		for (const file of sources) {
 			mkdirSync(dirname(join(folder, file)), { recursive: true });
 			cpSync(join(app.root, file), join(folder, file));
 		}
 		flutterfire(folder, configure);
-		copyFileSync(join(folder, "lib/firebase_options.dart"), join(app.root, LOCAL_FILES.options));
+		copyFileSync(join(folder, "lib/firebase_options.dart"), join(app.root, files.options));
 		return app.android && webClientId(readFileSync(join(folder, "android/app/google-services.json"), "utf8"));
 	});
-	writeFileSync(join(app.root, LOCAL_FILES.entry), localEntry({ packageName, serverClientId }));
-	run("dart", ["format", ...Object.values(LOCAL_FILES)], app.root);
+	writeFileSync(join(app.root, files.entry), localEntry({ environment, packageName, serverClientId }));
+	run("dart", ["format", ...Object.values(files)], app.root);
 };
 
 /** Google sign-in on iOS and macOS returns to the app through a URL scheme that holds the project's client id. */
 const writeGoogleScheme = (optionsFile) => {
 	const scheme = DRY_RUN ? undefined : googleScheme(readFileSync(join(app.root, optionsFile), "utf8"));
 	if (scheme) {
-		for (const file of googleSchemeFiles(app)) {
+		for (const file of googleSchemeFiles(app, environment)) {
 			writeFileSync(join(app.root, file), scheme);
 		}
 	}
@@ -158,7 +174,7 @@ const addDebugSha = () => {
 			stdio: ["ignore", "pipe", "ignore"],
 		})
 	);
-	const appId = androidAppId(firebaseJson(["apps:list", "ANDROID"]), app.android.applicationId);
+	const appId = androidAppId(firebaseJson(["apps:list", "ANDROID"]), platformIds({ app, environment }).android);
 	if (hasSha(firebaseJson(["apps:android:sha:list", appId]), sha1)) {
 		step("Firebase already has it.");
 		return;
@@ -206,6 +222,10 @@ const allowLocalhost = async () => {
 };
 
 const local = ignored("android/app/google-services.json");
+// Without ignored files there is one set of options, and production would overwrite development's.
+if (production && !local) {
+	throw new Error("--environment production needs .gitignore to list android/app/google-services.json and the production files.");
+}
 const register = () => {
 	if (local) {
 		configureLocally();
@@ -213,10 +233,11 @@ const register = () => {
 		step(`Registering ${app.name} in ${project}...`);
 		flutterfire(app.root, configure);
 	}
-	writeGoogleScheme(local ? LOCAL_FILES.options : "lib/firebase_options.dart");
+	writeGoogleScheme(local ? files.options : "lib/firebase_options.dart");
 };
 register();
-if (app.android) {
+// Production builds are signed with the release key, whose SHA-1 is added by hand.
+if (app.android && !production) {
 	addDebugSha();
 }
 if (supportEmail) {
@@ -224,12 +245,16 @@ if (supportEmail) {
 	// Firebase makes Google's client ids only when Google sign-in is turned on, so the options are read again.
 	register();
 }
-const localhostAuthorized = app.web ? await allowLocalhost() : false;
+const localhostAuthorized = app.web && !production ? await allowLocalhost() : false;
 
 console.log("\nStill to do by hand:");
-for (const line of manualSteps({ app, authDeployed: Boolean(supportEmail), localhostAuthorized, project })) {
+for (const line of manualSteps({ app, authDeployed: Boolean(supportEmail), environment, localhostAuthorized, project })) {
 	console.log(`  - ${line}`);
 }
 if (local) {
-	console.log(`\nStart the app on ${project}: flutter run -t ${LOCAL_FILES.entry}`);
+	console.log(
+		production
+			? `\nBuild the production app on ${project} with -t ${files.entry} (the bundle target picks it).`
+			: `\nStart the app on ${project}: flutter run -t ${files.entry}`
+	);
 }

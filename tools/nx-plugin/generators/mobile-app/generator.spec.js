@@ -83,11 +83,29 @@ describe("mobileAppGenerator", () => {
 				);
 				assert.ok(!source.includes("import '../"), `${name}: ${file}`);
 			}
-			// The app follows the system theme: the capture harness may set themeMode, but the app never fixes one.
+			// The app follows the saved choice, by default the system: the capture harness may set themeMode, the app never fixes one.
 			const app = tree.read(`apps/${name}/lib/app.dart`, "utf8");
-			assert.ok(app.includes("this.themeMode = ThemeMode.system"));
+			assert.ok(app.includes("themeMode: themeMode ?? ref.watch(themeModeProvider),"));
 			assert.ok(!FIXED_THEME.test(app));
 		}
+	});
+
+	it("deploys only a web app, and sets no default flavor without platform folders", async () => {
+		const tree = createStackTree();
+		tree.write(".fallowrc.json", '{"ignorePatterns":[]}\n');
+		await mobileAppGenerator(tree, { name: "phone", skipFlutter: true });
+		await mobileAppGenerator(tree, { name: "site", platforms: "macos,web", skipFlutter: true });
+
+		for (const file of ["Dockerfile", ".dockerignore", "cloud-run.config.sh", "web/flutter_bootstrap.js"]) {
+			assert.ok(!tree.exists(`apps/phone/${file}`), file);
+			assert.ok(tree.exists(`apps/site/${file}`), file);
+		}
+		assert.equal(readJson(tree, "apps/phone/project.json").targets["docker:build"], undefined);
+		assert.equal(
+			readJson(tree, "apps/site/project.json").targets["docker:build"].command,
+			"node ../../scripts/flutter/prepare-web-deploy.mjs {projectName} && node ../../scripts/docker/build-docker-image.mjs {projectName}"
+		);
+		assert.ok(!tree.read("apps/phone/pubspec.yaml", "utf8").includes("default-flavor"));
 	});
 
 	it("adds a build target per platform and the opt-in targets", async () => {

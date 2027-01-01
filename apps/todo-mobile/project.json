@@ -127,6 +127,13 @@
       },
       "dependsOn": ["pub-get", "design-tokens:generate"]
     },
+    "docker:build": {
+      "command": "node ../../scripts/flutter/prepare-web-deploy.mjs {projectName} && node ../../scripts/docker/build-docker-image.mjs {projectName}",
+      "options": {
+        "cwd": "{projectRoot}"
+      },
+      "dependsOn": ["pub-get", "design-tokens:generate"]
+    },
     "run-web": {
       "command": "flutter run -d chrome --web-hostname=localhost --web-port=${UI_PORT:-4200} --no-web-resources-cdn",
       "options": {

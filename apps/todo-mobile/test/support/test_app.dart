@@ -15,6 +15,7 @@ import 'package:todo_mobile/core/auth/sign_in/sign_in_method.dart';
 import 'package:todo_mobile/core/auth/sync_session.dart';
 import 'package:todo_mobile/core/config/api_config.dart';
 import 'package:todo_mobile/core/localization/app_localization.dart';
+import 'package:todo_mobile/core/onboarding/onboarding_setting.dart';
 import 'package:todo_mobile/core/providers.dart';
 import 'package:todo_mobile/core/router/app_router.dart';
 import 'package:todo_mobile/core/sync/local_store.dart';
@@ -63,6 +64,7 @@ class TestApp {
               build?.call(ref.watch(apiClientsProvider)) ??
               PlainSignInMethod(store),
         ),
+        onboardingStoreProvider.overrideWithValue(onboarding),
         themeModeStoreProvider.overrideWithValue(themes),
         tokenStoreProvider.overrideWithValue(store),
       ],
@@ -88,6 +90,10 @@ class TestApp {
   final FakeHttpAdapter http = FakeHttpAdapter();
   final MemoryTokenStore store;
   final MemoryThemeModeStore themes = MemoryThemeModeStore();
+
+  /// Seen, as on every start but the first. Set [MemoryOnboardingStore.value]
+  /// to false before [launch] for a first start.
+  final MemoryOnboardingStore onboarding = MemoryOnboardingStore();
 
   /// What was handed to the share sheet.
   final List<String> shared = [];
@@ -168,6 +174,7 @@ class TestApp {
   /// Restores the session as `main()` does, pumps the app and settles.
   Future<void> launch(WidgetTester tester) async {
     await startSync(tester);
+    await tester.runAsync(container.read(onboardingProvider.notifier).load);
     await tester.runAsync(auth.restore);
     // The bundle caches the translations' load from the previous test, which
     // never completes in this one.
@@ -211,4 +218,14 @@ class MemoryThemeModeStore implements ThemeModeStore {
 
   @override
   Future<void> write(String name) async => this.name = name;
+}
+
+class MemoryOnboardingStore implements OnboardingStore {
+  bool value = true;
+
+  @override
+  Future<bool> seen() async => value;
+
+  @override
+  Future<void> markSeen() async => value = true;
 }

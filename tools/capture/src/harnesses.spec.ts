@@ -31,6 +31,14 @@ const stackWiring: [published: string, generated: string][] = [
   );`,
 	],
 	["appRouter.go(route);", "_container.read(routerProvider).go(route);"],
+	[
+		"Future<void> startApp(WidgetTester tester) async {\n",
+		`Future<void> startApp(WidgetTester tester) async {
+  _container = demoContainer();
+  // The settings saved on the device are neither read nor changed.
+  SharedPreferences.setMockInitialValues({'locale': 'en'});
+`,
+	],
 ];
 const withStackWiring = (text: string): string =>
 	stackWiring.reduce((result, [published, generated]) => result.replace(published, generated), text);

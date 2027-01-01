@@ -426,12 +426,16 @@ const analyzeMobileApp = (workspace) => {
 	}
 	// Without --skipFlutter, both also run `flutter create` or `pub get` and the token generator.
 	const plugin = "@gentlemans-stack/nx-plugin";
-	run(workspace, "pnpm", ["nx", "g", `${plugin}:mobile-app`, "counter", "--orgId=com.acme", "--platforms=android"]);
+	// The default platforms, then the other two.
+	run(workspace, "pnpm", ["nx", "g", `${plugin}:mobile-app`, "counter", "--orgId=com.acme"]);
 	run(workspace, "pnpm", ["nx", "g", `${plugin}:mobile-app-rename`, "counter", "--newName=wallet"]);
-	run(workspace, "pnpm", ["nx", "run", "wallet:analyze", "--outputStyle=static"]);
-	run(workspace, "pnpm", ["nx", "run", "wallet:test", "--outputStyle=static"]);
+	run(workspace, "pnpm", ["nx", "g", `${plugin}:mobile-app`, "desk", "--orgId=com.acme", "--platforms=macos,web"]);
+	for (const app of ["wallet", "desk"]) {
+		run(workspace, "pnpm", ["nx", "run", `${app}:analyze`, "--outputStyle=static"]);
+		run(workspace, "pnpm", ["nx", "run", `${app}:test`, "--outputStyle=static"]);
+	}
 	run(workspace, "pnpm", ["nx", "run", "design-tokens:generate-check", "--outputStyle=static"]);
-	console.log("ok: the renamed mobile app passes flutter analyze and flutter test");
+	console.log("ok: the renamed mobile app and the desktop and web app pass flutter analyze and flutter test");
 };
 
 export const outsideSmoke = async ({ keep = false } = {}) => {

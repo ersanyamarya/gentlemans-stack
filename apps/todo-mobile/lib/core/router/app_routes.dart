@@ -5,6 +5,7 @@ abstract final class AppRoutes {
   static const designTokens = '/design-tokens';
   static const splash = '/splash';
   static const login = '/login';
+  static const onboarding = '/onboarding';
   static const settings = '/settings';
   static const changes = '/changes';
   static const deleteAccount = '/settings/delete-account';

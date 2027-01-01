@@ -20,6 +20,7 @@ const NEEDS_PROJECT = /--project needs/u;
 const EMULATOR_PROJECT = /emulator project/u;
 const NEEDS_EMAIL = /--support-email needs/u;
 const UNKNOWN_OPTION = /Unknown option --suport-email/u;
+const WRONG_ENVIRONMENT = /--environment is development or production/u;
 const NO_PLATFORM = /no platform/u;
 const NO_SHA1 = /no SHA1 line/u;
 const NO_ANDROID_APP = /no Android app com\.acme\.app/u;
@@ -40,10 +41,16 @@ const APP = {
 test("the project, the app and the address are read from both flag styles", () => {
 	assert.deepEqual(parseFirebaseArgs(["acme", "--project", "acme-1234", "--support-email=a@b.co", "--dry-run"]), {
 		app: "acme",
+		environment: undefined,
 		project: "acme-1234",
 		supportEmail: "a@b.co",
 	});
-	assert.deepEqual(parseFirebaseArgs(["--project=acme-1234"]), { app: undefined, project: "acme-1234", supportEmail: undefined });
+	assert.deepEqual(parseFirebaseArgs(["--project=acme-1234", "--environment=production"]), {
+		app: undefined,
+		environment: "production",
+		project: "acme-1234",
+		supportEmail: undefined,
+	});
 });
 
 test("a missing or wrong value stops before anything runs", () => {
@@ -67,6 +74,34 @@ test("flutterfire gets every platform the app has, each with its own id", () => 
 	]);
 	assert.deepEqual(flutterfireArgs({ app: { name: "acme", web: {} }, project: "acme-1234" }).slice(3), ["--platforms=web"]);
 	assert.throws(() => flutterfireArgs({ app: { name: "acme" }, project: "acme-1234" }), NO_PLATFORM);
+});
+
+test("an app with flavors registers its development ids unless production is asked for", () => {
+	const flavored = {
+		android: { applicationId: "com.acme.app", developmentId: "com.acme.app.dev" },
+		flavor: "development",
+		ios: { bundleId: "com.acme.ios", developmentBundleId: "com.acme.ios.dev" },
+		name: "acme",
+	};
+	assert.deepEqual(flutterfireArgs({ app: flavored, project: "acme-1234" }).slice(4), [
+		"--android-package-name=com.acme.app.dev",
+		"--ios-bundle-id=com.acme.ios.dev",
+	]);
+	assert.deepEqual(flutterfireArgs({ app: flavored, environment: "production", project: "acme-1234" }).slice(4), [
+		"--android-package-name=com.acme.app",
+		"--ios-bundle-id=com.acme.ios",
+	]);
+});
+
+test("production keeps its Firebase values in files of its own", () => {
+	const entry = localEntry({ environment: "production", packageName: "acme_mobile" });
+
+	assert.ok(entry.includes("firebase_options.production.local.dart"));
+	assert.deepEqual(googleSchemeFiles(APP, "production"), [
+		"ios/Flutter/Firebase.production.xcconfig",
+		"macos/Flutter/Firebase.production.xcconfig",
+	]);
+	assert.throws(() => parseFirebaseArgs(["--project=acme-1234", "--environment=staging"]), WRONG_ENVIRONMENT);
 });
 
 test("only the demo options file is replaced as a whole", () => {

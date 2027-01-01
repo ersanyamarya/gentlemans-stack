@@ -5,6 +5,9 @@ package `<%= packageName %>`, Android `applicationId` / iOS bundle id prefix `<%
 
 - Run tasks through Nx: `pnpm nx run <%= projectName %>:analyze|test|format|run`. `analyze` must be clean before work is done.
 - Layout is feature-first: `lib/core/` (theme), `lib/features/<name>/`, shared widgets in `lib/widgets/` once two features need them.
+- **Builds:** a plain run or build is the development app; store builds pass `--flavor production`. A new service address goes in
+  `lib/core/config/build_config.dart`, which the production check reads (README, "Development and production").
+- **Screenshots:** made-up data goes in `integration_test/demo_data.dart`, never in `lib/`.
 - **Offline records:** `lib/core/sync/` is the sync engine; add a record type beside its feature, not inside the engine
   (README, "Synced records").
 - **Theme:** colors, radii, text styles and motion come from `lib/core/theme/`. `app_tokens.g.dart` and `assets/fonts/` are generated from

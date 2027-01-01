@@ -1,12 +1,12 @@
-<%- sortImports("import 'package:easy_localization/easy_localization.dart';", "import 'package:flutter/material.dart';", `import 'package:${packageName}/core/layouts/page_frame.dart';`, `import 'package:${packageName}/features/settings/language_settings.dart';`) %>
+<%- sortImports("import 'package:easy_localization/easy_localization.dart';", "import 'package:flutter/material.dart';", `import 'package:${packageName}/core/layouts/page_frame.dart';`, `import 'package:${packageName}/features/settings/app_version_tile.dart';`, `import 'package:${packageName}/features/settings/language_settings.dart';`, `import 'package:${packageName}/features/settings/theme_settings.dart';`) %>
 
-/// The app's settings. It starts with the language.
+/// Language, theme and app version.
 class SettingsScreen extends StatelessWidget {
   const SettingsScreen({super.key});
 
   @override
   Widget build(BuildContext context) => PageFrame(
     title: context.tr('settings.title'),
-    child: ListView(children: const [LanguageSettings()]),
+    child: ListView(children: const [LanguageSettings(), Divider(), ThemeSettings(), Divider(), AppVersionTile()]),
   );
 }

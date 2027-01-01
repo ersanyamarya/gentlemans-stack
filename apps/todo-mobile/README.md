@@ -81,6 +81,72 @@ pnpm nx run todo-mobile:run -- --dart-define=IAM_BASE_URL=http://10.0.2.2:33001/
 With Firebase sign-in, the app looks for the Auth emulator on the IAM host. The emulator listens on `127.0.0.1` only, so a
 real phone cannot reach it.
 
+## Development and production
+
+Android, iOS and macOS have two flavors. They install side by side and share nothing.
+
+| | `development` (default) | `production` |
+|---|---|---|
+| Id | `com.sanyamarya.gentlemansstack.dev` | `com.sanyamarya.gentlemansstack` |
+| Label | Todo Mobile Dev | Todo Mobile |
+| Firebase project, entry point | yours for development, `lib/main.local.dart` | a separate one, `lib/main.production.local.dart` |
+| Addresses | may be local | public `https` only, or the build fails |
+
+Without `--flavor`, Flutter builds `development` (`default-flavor` in `pubspec.yaml`). `--flavor production` builds the other one.
+The web has no flavors. The Docker image is a production build; `--dart-define=APP_ENV=production`
+makes one without Docker.
+
+A production build stops when `IAM_BASE_URL` or `TODO_BASE_URL` (or an optional `WEB_APP_URL`) is missing, local or
+plain http, or when it starts from `lib/main.local.dart`. `tool/check_build_config.dart` does this for Gradle, Xcode and
+Docker. Other web builds report the problem when the page opens.
+
+```bash
+IAM_BASE_URL=https://iam.example.com/api TODO_BASE_URL=https://todo.example.com/api pnpm nx bundle todo-mobile -- --appbundle
+pnpm nx run todo-mobile:build-macos -- --flavor production \
+  --dart-define=IAM_BASE_URL=https://iam.example.com/api --dart-define=TODO_BASE_URL=https://todo.example.com/api
+```
+
+`bundle` takes the addresses from those environment variables (or `env/.env`), uses `lib/main.production.local.dart` when it
+exists, and copies the result to `dist/todo-mobile/release`. Without that file it builds the committed `lib/main.dart`.
+Add `-t lib/main.production.local.dart` to the `build-macos` command for your production Firebase project.
+
+## Release signing
+
+Keys stay outside the repository.
+
+### Android
+
+Make the upload key once, then point `android/key.properties` (ignored by git) at it:
+
+```bash
+mkdir -p ~/keys
+keytool -genkeypair -v -keystore ~/keys/todo-mobile-upload.jks -storetype PKCS12 -keyalg RSA -keysize 4096 \
+  -validity 10000 -alias upload
+```
+
+```properties
+# apps/todo-mobile/android/key.properties. storeFile is a full path: ~ is not expanded.
+storeFile=/Users/<you>/keys/todo-mobile-upload.jks
+storePassword=<password>
+keyAlias=upload
+keyPassword=<password>
+```
+
+Back up both files somewhere other than this computer. With the `android-signing-backup` agent skill, its `signing.sh`
+does all of this (`create`, `check`, `backup`, `restore`, each with `--project apps/todo-mobile`). A production release build
+without `key.properties` fails; development and debug builds use the debug key.
+
+### iOS and macOS
+
+Certificates and their private keys stay in your login keychain, and Xcode signs automatically with the team you picked in the
+Xcode project. Once per Mac: in Xcode, Settings > Accounts, add your Apple ID; then open the Xcode workspaces in
+`ios/` and `macos/`, pick the `Development` and `Production` schemes and check Signing & Capabilities for each, so that
+Xcode registers both app ids. Store uploads need an Apple Distribution certificate, and macOS also a Mac Installer
+Distribution one (Manage Certificates on the same Accounts page). Then `bundle -- --ipa` or `-- --macos`.
+
+To check that a build compiles on a Mac without signing it, put `FLUTTER_XCODE_CODE_SIGNING_ALLOWED=NO` before the command.
+Such an app cannot keep the session in the keychain.
+
 ## Account and deletion
 
 Settings has "Sign out" and "Delete account" for a signed-in person. The server's rules are in the
@@ -132,7 +198,8 @@ firebase login
 pnpm nx run todo-mobile:firebase-setup -- --project <your-project-id> --support-email <address> --dry-run
 ```
 
-It registers the Android, iOS, macOS and web apps, adds the SHA-1 of your Android debug key, and turns on email and Google sign-in.
+It registers the Android, iOS, macOS and web apps with the development ids, adds the SHA-1 of your Android debug key, and turns on
+email and Google sign-in.
 Google shows the support address on its consent screen; it is never written into the project. Without `--support-email` sign-in
 stays as it is. If `gcloud` is logged in, it also allows sign-in popups from `localhost`; if not, it prints the console step. You can run it again at any time. Do not run it in CI: it needs your login.
 
@@ -149,7 +216,13 @@ These steps stay manual, and the command prints them with your project's address
 - Turn on the Apple provider in the Firebase console. The iOS and macOS apps already have the "Sign in
   with Apple" capability.
 - Apple on the web: a Services ID and a key (see "Set up Firebase for the web").
-- Google on Android, release builds: add the SHA-1 of your release key.
+- Google on Android, release builds: add the SHA-1 of your release key, and after the first upload to Google Play also the one
+  under Play Console > App integrity > App signing.
+
+**Production** needs a second Firebase project. Run the command again with `--environment production`: it registers the ids
+without `.dev` and writes `lib/main.production.local.dart`, `lib/firebase_options.production.local.dart` and
+`Flutter/Firebase.production.xcconfig`, all ignored by git. Deploy iam-service with that project as
+`IAM_SERVICE_FIREBASE_PROJECT_ID`.
 
 An Apple private relay address matches an invite only when the invite was sent to that address.
 
@@ -223,7 +296,7 @@ pnpm nx run todo-mobile:build-web                                     # build/we
 `run-web` serves on port 4200, the origin both services trust by default, or on the worktree's `UI_PORT`. Google and
 Apple sign-in open a popup, so allow popups for the site. The session token goes into `flutter_secure_storage`, which on
 the web needs HTTPS or `localhost` and keeps the token in the browser's local storage, where any script running on the page
-can reach it. The Content-Security-Policy below limits which scripts run.
+can reach it. The Content-Security-Policy under "Host it" limits which scripts run.
 
 ### Browser test
 
@@ -251,28 +324,49 @@ address there before the second reload, and the test hands it to the app.
 
 ### Host it
 
-- Build with the services' URLs: `pnpm nx run todo-mobile:build-web -- --dart-define=IAM_BASE_URL=https://iam.example.com/api
-  --dart-define=TODO_BASE_URL=https://todo.example.com/api`.
-- **Everything in `env/.env` is public.** It is served as a file of the web app. Put no secret in it.
-- Add the app's origin to `IAM_SERVICE_TRUSTED_ORIGINS` and `TODO_SERVICE_TRUSTED_ORIGINS`.
-- Routes live after `#`, so the host needs no rewrite rules.
-- Send `Cross-Origin-Opener-Policy: same-origin-allow-popups`. `same-origin` cuts the popup off from the app.
-- Send a Content-Security-Policy. This one passed a release build against the Auth emulator, with the real-project hosts
-  in place of the emulator's (**not yet checked against a real project**):
+The deploy target is a Docker image: an unprivileged nginx that serves the web build on port 8080 with its headers. It runs
+on any Docker host. Cloud Run is the ready-made option, not a requirement.
 
-  ```text
-  default-src 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'none';
-  script-src 'self' 'wasm-unsafe-eval' <hashes> https://www.gstatic.com https://apis.google.com https://accounts.google.com;
-  style-src 'self' 'unsafe-inline' https://accounts.google.com; img-src 'self' data: blob:; font-src 'self' data:;
-  worker-src 'self' blob:;
-  connect-src 'self' <iam-origin> <todo-origin> https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://www.gstatic.com;
-  frame-src https://<project-id>.firebaseapp.com https://accounts.google.com
-  ```
+```bash
+IAM_BASE_URL=https://iam.example.com/api TODO_BASE_URL=https://todo.example.com/api pnpm nx docker:build todo-mobile
+docker run -p 8080:8080 todo-mobile:latest
+```
 
-  `<hashes>` are the three inline scripts of the splash screen and FlutterFire:
-  `'sha256-LEIgqV9+9hWnNcFZ7vYClnAB0Fj6CI1idm4CgGmnQ5g=' 'sha256-BToENoKT61FWvWUv2IT8qovej60FBkeYKIAGV49Ub8o='
-  'sha256-rXPFHG1JtSNk1lquy3l/ZIzJAX0804MfSyj1M9ik14A='`. They change when Flutter, `flutter_native_splash` or FlutterFire
-  change them. The browser console then names the new hash.
+To try it on this machine, set `APP_ENV=development` and use `http://localhost:<port>/api` addresses; plain http is
+refused for any other host. The image
+is `linux/amd64` unless `DOCKER_PLATFORMS` says otherwise. The build is for production: it uses
+`lib/main.production.local.dart`, or the demo project when no Firebase file exists. To try it with local addresses or your
+development project, set `APP_ENV=development`. `WEB_APP_URL` is optional, for invitation links.
+
+Cloud Run ([platforms/gcp/cloud-run](../../platforms/gcp/cloud-run/README.md), settings in `cloud-run.config.sh`):
+
+```bash
+PROJECT_ID=my-project REGION=us-central1 REPOSITORY=main IAM_BASE_URL=https://iam.example.com/api \
+  TODO_BASE_URL=https://todo.example.com/api platforms/gcp/cloud-run/deploy-cloud-run.sh --dry-run todo-mobile
+```
+
+Then, for either host:
+
+- Serve it over HTTPS.
+- Add the app's origin to `IAM_SERVICE_TRUSTED_ORIGINS` and `TODO_SERVICE_TRUSTED_ORIGINS`, and to Firebase's authorized
+  domains.
+- **Everything in `env/.env` is public** in a plain `build-web`: it is served as a file of the web app. The Docker image
+  leaves it out.
+
+The headers come from `scripts/flutter/lib/web-deploy.mjs`; another static host needs the same ones. Routes live after `#`,
+so no rewrite rules are needed.
+
+- `Content-Security-Policy`: built from the two service addresses, the Firebase `authDomain` and the hashes of the inline
+  scripts. The splash script's hash is computed from the build. The two FlutterFire hashes are fixed in the script; after a
+  FlutterFire upgrade the browser console names the new one.
+- `Cross-Origin-Opener-Policy: same-origin-allow-popups`. `same-origin` cuts the sign-in popup off from the app.
+- `Cache-Control: no-cache` on every file. Flutter's file names carry no content hash, so the browser asks each time and
+  gets `304` when nothing changed. Flutter no longer installs a caching service worker.
+- `Strict-Transport-Security`, `X-Content-Type-Options: nosniff` and `Referrer-Policy: strict-origin-when-cross-origin`.
+
+Checked in a local container with Chromium: the sign-in screen loads with no policy violation, and "Continue with Google"
+opens Google's popup on a real Firebase project. **Not checked:** finishing a Google or Apple sign-in, and signed-in pages
+under this policy against deployed services.
 
 Nothing comes from Google's font server. The app bundles its own fonts, a monochrome emoji font
 (Noto Emoji) among them, and CanvasKit, and `web/flutter_bootstrap.js` points Flutter's fallback-font address at the app
@@ -344,7 +438,7 @@ pnpm nx run todo-mobile:codegen     # regenerate lib/data/api from the checked-i
 pnpm nx run todo-mobile:codegen-check   # fail if the generated code is stale; do not run it with test
 pnpm nx run todo-mobile:build-apk   # build the Android APK
 pnpm nx run todo-mobile:build-ios   # build the iOS app
-pnpm nx run todo-mobile:build-macos # build the macOS app; needs a signing profile (below)
+pnpm nx run todo-mobile:build-macos # build the macOS app (development flavor); needs a signing profile (below)
 pnpm nx run todo-mobile:firebase-setup -- --project <id>   # connect a Firebase project
 ```
 

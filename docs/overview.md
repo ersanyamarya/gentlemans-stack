@@ -16,7 +16,7 @@ admin portal and workspaces, with written rules that AI assistants follow. Setup
 - Two services. `services/iam-service` signs people in and owns workspaces, members, invitations and the audit feed. `services/todo-service` is the worked example of a product API. Each one serves typed RPC under `/rpc`,
   plain HTTP under `/api`, an OpenAPI document and a Scalar reference at `/docs`.
 - Two apps. `apps/todo-ui` is the TanStack Start web app. `apps/todo-mobile` is a Flutter app themed from the same
-  tokens; it signs in against iam-service with a bearer token and lists workspaces and todos, read-only.
+  tokens; it signs in against iam-service, manages workspaces and todos, and keeps working offline, syncing changes when it reconnects.
 - Sign-in. A new web product uses Better Auth. The stack also has Firebase sign-in, for the app product that is coming.
   [Identity](identity.md) compares them.
 - Error reporting. Web app and service errors go through the OpenTelemetry Collector to one Grafana dashboard with

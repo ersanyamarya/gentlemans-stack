@@ -54,5 +54,12 @@ app.*.map.json
 /ios/Runner/GoogleService-Info.plist
 /lib/firebase_options.local.dart
 /lib/main.local.dart
+/lib/firebase_options.production.local.dart
+/lib/main.production.local.dart
 /macos/Flutter/Firebase.xcconfig
+/ios/Flutter/Firebase.production.xcconfig
+/macos/Flutter/Firebase.production.xcconfig
 /macos/Runner/GoogleService-Info.plist
+
+# Release signing (README, "Release signing"). android/.gitignore already lists key.properties and keystores.
+/signing-backup/

@@ -64,6 +64,7 @@ repository root needs a `.env`. |
 |  | [`firebase-setup.mjs`](#scriptsflutterfirebase-setupmjs) | Connect a Flutter app to your Firebase project: register its platforms, add the Android debug SHA-1 and turn on email and
 Google sign-in. Safe to run again: it finds what is already registered. |
 |  | [`generate-assets.mjs`](#scriptsfluttergenerate-assetsmjs) | Regenerate a Flutter app's launcher icons and native splash screens from its artwork. |
+|  | [`prepare-web-deploy.mjs`](#scriptsflutterprepare-web-deploymjs) | Build a Flutter app's web release for deployment, and write the nginx headers that go with it. |
 |  | [`rename-app.mjs`](#scriptsflutterrename-appmjs) | Set a Flutter app's display name on every platform folder it has. |
 |  | [`run-all.mjs`](#scriptsflutterrun-allmjs) | Build, install and launch a debug build of a Flutter app on every connected device. |
 |  | [`sync-api-schema.mjs`](#scriptsfluttersync-api-schemamjs) | Fetch the backend OpenAPI documents a Flutter app reads and write them into the app. |
@@ -335,7 +336,7 @@ which also enables pushing), `DOCKER_PUSH` (`true` to push), `DOCKER_PLATFORMS` 
 node scripts/docker/build-docker-image.mjs <image-name> [--builder <name>]
 ```
 
-**Used by:** the `docker:build` target of `todo-service`, `iam-service` and `todo-ui`.
+**Used by:** the `docker:build` target of `todo-service`, `iam-service`, `todo-ui` and `todo-mobile`.
 
 ### `scripts/docker/run-docker-image.mjs`
 
@@ -484,6 +485,10 @@ Build the release store artifacts of a Flutter app.
 Builds an Android App Bundle (`.aab`), an iOS IPA and/or a Mac App Store package (`.pkg`), all obfuscated with split debug
 info. The artifacts are copied to `dist/<app>/release` and the symbols go to `dist/<app>/symbols`.
 
+An app with flavors is built as `production`: the services' addresses come from the environment variables `IAM_BASE_URL`,
+`TODO_BASE_URL` and `WEB_APP_URL` (or the app's `env/.env`), and `lib/main.production.local.dart` is the entry point when it
+exists. The app's own build check fails a local address.
+
 ```bash
 node scripts/flutter/build-bundles.mjs [app] [--appbundle] [--ipa] [--macos] [--all] [--dry-run]
 ```
@@ -507,7 +512,8 @@ node scripts/flutter/build-check.mjs [app] [--dry-run]
 Build, install and launch a release build of a Flutter app on every connected device.
 
 Targets every connected Android phone, iPhone and this Mac. A release build runs standalone, so you can unplug afterwards.
-macOS is installed to `~/Applications`, replacing any earlier copy.
+macOS is installed to `~/Applications`, replacing any earlier copy. An app with flavors gets its development app this way;
+store builds are the `bundle` target.
 
 ```bash
 node scripts/flutter/build-release.mjs [app]
@@ -590,6 +596,10 @@ node scripts/flutter/filter-app-spec.mjs <input.json> <output.json>
 Connect a Flutter app to your Firebase project: register its platforms, add the Android debug SHA-1 and turn on email and
 Google sign-in. Safe to run again: it finds what is already registered.
 
+An app with `development` and `production` flavors takes one project for each: `--environment development` (the default)
+registers the `.dev` ids, and `--environment production` writes `lib/main.production.local.dart`,
+`lib/firebase_options.production.local.dart` and `Flutter/Firebase.production.xcconfig`.
+
 With `--support-email` it deploys the sign-in providers from a temporary file outside the project, so the address is never
 written into it. When the app's `.gitignore` lists `android/app/google-services.json`, the real values go only into
 `lib/firebase_options.local.dart`, `lib/main.local.dart` and each `Flutter/Firebase.xcconfig` (the Google URL scheme). It must
@@ -597,7 +607,7 @@ list those too, and no other file changes. It lets
 `localhost` open sign-in popups when `gcloud` is logged in. It prints the steps that stay manual. Needs `firebase login`, the `flutterfire` CLI and, for Android, `keytool`.
 
 ```bash
-node scripts/flutter/firebase-setup.mjs [app] --project <id> [--support-email <email>] [--dry-run]
+node scripts/flutter/firebase-setup.mjs [app] --project <id> [--environment <name>] [--support-email <email>] [--dry-run]
 ```
 
 **Used by:** the `firebase-setup` target of a Flutter app with Firebase sign-in.
@@ -614,6 +624,25 @@ node scripts/flutter/generate-assets.mjs [app] [--dry-run]
 ```
 
 **Used by:** the `generate-assets` target of every generated Flutter app.
+
+### `scripts/flutter/prepare-web-deploy.mjs`
+
+Build a Flutter app's web release for deployment, and write the nginx headers that go with it.
+
+The services' addresses come from the environment variables `IAM_BASE_URL` and `TODO_BASE_URL` (and `WEB_APP_URL`, optional).
+They become `--dart-define`s and the Content-Security-Policy, written to `build/deploy/nginx.conf` for the app's Dockerfile.
+An app without sign-in (no `lib/firebase_options.dart`) instead reads the addresses its `lib/core/config/build_config.dart`
+lists, and its policy allows nothing from Google.
+With `lib/main.local.dart` (written by `firebase-setup`) the build uses your Firebase project, otherwise the demo one.
+
+In an app with flavors the build is for production unless `APP_ENV=development`: it uses `lib/main.production.local.dart`,
+refuses the development entry point alone, and runs the app's `tool/check_build_config.dart`, which fails a local address.
+
+```bash
+node scripts/flutter/prepare-web-deploy.mjs [app] [--dry-run]
+```
+
+**Used by:** the `docker:build` target of a Flutter app with a Dockerfile.
 
 ### `scripts/flutter/rename-app.mjs`
 

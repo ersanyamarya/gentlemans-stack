@@ -760,13 +760,13 @@ by side. `capture` makes all pictures on made-up data with no network.
 
 | Done | Task | Model |
 |---|---|---|
-| [ ] | Add onboarding: a few skippable pages, shown once, themed from the tokens. | claude-agent/sonnet |
-| [ ] | Add demo mode for screenshots: made-up data, no network, and impossible in a release build. Point `capture.yaml` at it, with the `app-capture-setup` skill (tool: `tools/capture`). | claude-agent/sonnet |
-| [ ] | Separate development and production: address, app name, id, and the Firebase project. A production build with a local address fails. | claude-agent/sonnet |
-| [ ] | Set up release signing for Android and Apple with keys outside the repo. Check whether the `android-signing-backup` skill already covers the Android part. | claude-agent/sonnet |
-| [ ] | Add a deploy target for the web build on Cloud Run or static hosting, with the headers the app needs. Log the choice. | claude-agent/sonnet |
-| [ ] | Bring the generator templates and the parity spec up to date with Phases 14 and 15. | claude-agent/sonnet |
-| [ ] | Update the docs and close the finished `todo-mobile` items in the roadmap. | claude-agent/haiku |
+| [x] | Add onboarding: a few skippable pages, shown once, themed from the tokens. | claude-agent/sonnet |
+| [x] | Add demo mode for screenshots: made-up data, no network, and impossible in a release build. Point `capture.yaml` at it, with the `app-capture-setup` skill (tool: `tools/capture`). | claude-agent/sonnet |
+| [x] | Separate development and production: address, app name, id, and the Firebase project. A production build with a local address fails. | claude-agent/sonnet |
+| [x] | Set up release signing for Android and Apple with keys outside the repo. Check whether the `android-signing-backup` skill already covers the Android part. | claude-agent/sonnet |
+| [x] | Add a deploy target for the web build on Cloud Run or static hosting, with the headers the app needs. Log the choice. | claude-agent/sonnet |
+| [x] | Bring the generator templates and the parity spec up to date with Phases 14 and 15. | claude-agent/sonnet |
+| [x] | Update the docs and close the finished `todo-mobile` items in the roadmap. | claude-agent/haiku |
 
 ## Phase 16: The app product's website
 
@@ -967,3 +967,6 @@ first. The free pool is not allowed here.
 | 2026-12-31 | Decided by the user for Phase 14: 30 days to restore; a sole owner names a new owner first, and a workspace with no other member is deleted; the web product gets restore as a setting, off by default; no photo upload. |
 | 2027-01-01 | Phase 14: built and tested on the Auth emulator and fakes. Not run: Apple token revocation against real Apple, the app's delete and restore screens against a real service, the Cloud Run scheduler commands, and the Firebase browser test of `check-identity.mjs` (its database ports were taken). |
 | 2027-01-01 | Phase 14, open: with a restore period on, the web app has no request or restore screen, and Better Auth's `delete-user` route is off. It is off by default. |
+| 2027-01-01 | Phase 15: the app's web build ships as a Docker image (unprivileged nginx, `pnpm nx docker:build todo-mobile`), so it runs on any Docker host; Cloud Run is the ready option through the existing deploy script. Chosen over Firebase Hosting or a bucket, which would tie the core to one cloud and need the headers written their way. The policy is generated from the build's own addresses. Not deployed: checked by dry run and a local container. |
+| 2027-01-01 | Decided by the user: the production app keeps `com.sanyamarya.gentlemansstack` and development adds `.dev`; production uses its own Firebase project. |
+| 2027-01-01 | Phase 15, not run: signed iOS and macOS builds, a screenshot capture run (no simulator was booted), and generated apps on a device or in a browser. |

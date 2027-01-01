@@ -25,7 +25,7 @@ const { android: androidDevices, ios: iosDevices, macos } = connectedDevices(app
 if (androidDevices.length > 0) {
 	step("Building debug APK...");
 	run("flutter", ["build", "apk", "--debug"], app.root);
-	const apk = join(app.root, "build/app/outputs/flutter-apk/app-debug.apk");
+	const apk = join(app.root, `build/app/outputs/flutter-apk/${app.flavor ? `app-${app.flavor}-debug.apk` : "app-debug.apk"}`);
 	for (const serial of androidDevices) {
 		step(`Installing on Android device ${serial}...`);
 		installAndroid(serial, apk);
@@ -41,6 +41,7 @@ for (const udid of iosDevices) {
 if (macos) {
 	step("Building debug macOS app...");
 	run("flutter", ["build", "macos", "--debug"], app.root);
-	await quitMacos(app.macos.appName);
-	run("open", [join(app.root, `build/macos/Build/Products/Debug/${app.macos.appName}.app`)]);
+	const name = app.macos.developmentAppName;
+	await quitMacos(name);
+	run("open", [join(app.root, `build/macos/Build/Products/${app.flavor ? `Debug-${app.flavor}` : "Debug"}/${name}.app`)]);
 }

@@ -1,5 +1,7 @@
 /**
  * Resolves a Flutter app under `apps/` (folder, bundle ids, platforms) from its own files, so no script hardcodes an app.
+ * An app with `development` and `production` flavors keeps its production ids in `applicationId` and `bundleId`, and has
+ * `flavor: "development"`, the one a plain `flutter build` makes.
  *
  * Also exports `REPO_ROOT`, `APP_ARGUMENT`, `parseEnv` and `parseApp`.
  *
@@ -15,6 +17,14 @@ export const APP_ARGUMENT = "Flutter app under apps/ (default: defaultApp in gen
 
 const APPLICATION_ID = /applicationId\s*=\s*"(?<id>[^"]+)"/u;
 const DEBUG_ID_SUFFIX = /\bdebug\s*\{[^}]*?applicationIdSuffix\s*=\s*"(?<suffix>[^"]*)"/u;
+const PRODUCTION_FLAVOR = /create\("production"\)/u;
+const DEFAULT_FLAVOR = /^\s+default-flavor:\s*development\b/mu;
+const DEVELOPMENT_ID_SUFFIX = /create\("development"\)\s*\{[^}]*?applicationIdSuffix\s*=\s*"(?<suffix>[^"]*)"/u;
+/** The `PRODUCT_NAME` of a macOS development configuration; other targets set `$(TARGET_NAME)`. */
+const MACOS_DEVELOPMENT_NAME = /PRODUCT_NAME = "?(?<name>[^$";\n][^";\n]*)"?;/u;
+const DEVELOPMENT_BUNDLE_ID = /\.dev$/u;
+/** A build setting inside a display name, such as the suffix a development build adds. */
+const BUILD_SETTING = /\$\([^)]*\)/gu;
 const NAMESPACE = /namespace\s*=\s*"(?<namespace>[^"]+)"/u;
 const ACTIVITY = /<activity\b[^>]*android:name="(?<name>[^"]+)"[^>]*>(?<body>[\s\S]*?)<\/activity>/gu;
 const BUNDLE_ID = /PRODUCT_BUNDLE_IDENTIFIER = "?(?<id>[^";\n]+)"?;/gu;
@@ -57,6 +67,50 @@ export const parseEnv = (text) => {
 	return env;
 };
 
+const readAndroid = (root, flavor) => {
+	const gradle = readText(join(root, "android/app/build.gradle.kts"));
+	const applicationId = firstMatch(gradle, APPLICATION_ID);
+	const activity = launchActivity(readText(join(root, "android/app/src/main/AndroidManifest.xml")));
+	const namespace = firstMatch(gradle, NAMESPACE);
+	// `am start` resolves a leading-dot activity against the applicationId, but the manifest resolves it against the namespace.
+	const fullActivity = activity?.startsWith(".") && namespace ? `${namespace}${activity}` : activity;
+	const developmentId = `${applicationId}${(flavor && firstMatch(gradle, DEVELOPMENT_ID_SUFFIX)) || ""}`;
+	const debugId = `${developmentId}${firstMatch(gradle, DEBUG_ID_SUFFIX) ?? ""}`;
+	return applicationId && activity
+		? {
+				applicationId,
+				debugLaunchComponent: `${debugId}/${fullActivity}`,
+				developmentId,
+				launchComponent: `${developmentId}/${fullActivity}`,
+				root,
+			}
+		: null;
+};
+
+const readIos = (root, flavor) => {
+	const pbxproj = readText(join(root, "ios/Runner.xcodeproj/project.pbxproj")) ?? "";
+	const bundleIds = [...pbxproj.matchAll(BUNDLE_ID)].map((match) => match[1]).filter((id) => !TEST_BUNDLE_ID.test(id));
+	const bundleId = bundleIds.find((id) => !(flavor && DEVELOPMENT_BUNDLE_ID.test(id)));
+	const developmentBundleId = (flavor && bundleIds.find((id) => DEVELOPMENT_BUNDLE_ID.test(id))) || bundleId;
+	return bundleId ? { bundleId, developmentBundleId, developmentTeam: firstMatch(pbxproj, DEVELOPMENT_TEAM), root } : null;
+};
+
+const readMacos = (root, flavor) => {
+	const appInfo = readText(join(root, "macos/Runner/Configs/AppInfo.xcconfig"));
+	const macosName = firstMatch(appInfo, MACOS_PRODUCT_NAME);
+	const macosId = firstMatch(appInfo, MACOS_BUNDLE_ID);
+	const macosProject = readText(join(root, "macos/Runner.xcodeproj/project.pbxproj"));
+	return macosName
+		? {
+				appName: macosName,
+				bundleId: macosId,
+				developmentAppName: (flavor && firstMatch(macosProject, MACOS_DEVELOPMENT_NAME)) || macosName,
+				developmentBundleId: flavor ? `${macosId}.dev` : macosId,
+				root,
+			}
+		: null;
+};
+
 /**
  * Reads a Flutter app's identifiers from its own files, so no script hardcodes an app.
  * Platforms the app does not have come back as `null`.
@@ -85,46 +139,26 @@ export const resolveApp = (given) => {
 		throw new Error(`No Flutter app at apps/${name} (missing pubspec.yaml).`);
 	}
 
-	const applicationId = firstMatch(readText(join(root, "android/app/build.gradle.kts")), APPLICATION_ID);
-	const activity = launchActivity(readText(join(root, "android/app/src/main/AndroidManifest.xml")));
-	const namespace = firstMatch(readText(join(root, "android/app/build.gradle.kts")), NAMESPACE);
-	// `am start` resolves a leading-dot activity against the applicationId, but the manifest resolves it against the namespace.
-	const fullActivity = activity?.startsWith(".") && namespace ? `${namespace}${activity}` : activity;
-	const debugId = `${applicationId}${firstMatch(readText(join(root, "android/app/build.gradle.kts")), DEBUG_ID_SUFFIX) ?? ""}`;
-	const android =
-		applicationId && activity
-			? {
-					applicationId,
-					debugLaunchComponent: `${debugId}/${fullActivity}`,
-					launchComponent: `${applicationId}/${fullActivity}`,
-					root,
-				}
-			: null;
-
-	const pbxproj = readText(join(root, "ios/Runner.xcodeproj/project.pbxproj")) ?? "";
-	const bundleIds = [...pbxproj.matchAll(BUNDLE_ID)].map((match) => match[1]);
-	const bundleId = bundleIds.find((id) => !TEST_BUNDLE_ID.test(id));
-	const ios = bundleId ? { bundleId, developmentTeam: firstMatch(pbxproj, DEVELOPMENT_TEAM), root } : null;
-
-	const appInfo = readText(join(root, "macos/Runner/Configs/AppInfo.xcconfig"));
-	const macosName = firstMatch(appInfo, MACOS_PRODUCT_NAME);
-	const macos = macosName ? { appName: macosName, bundleId: firstMatch(appInfo, MACOS_BUNDLE_ID), root } : null;
+	const gradle = readText(join(root, "android/app/build.gradle.kts"));
+	// An app without Android has no gradle file to say so; the pubspec names the default flavor.
+	const flavor = PRODUCTION_FLAVOR.test(gradle ?? "") || DEFAULT_FLAVOR.test(pubspec) ? "development" : undefined;
 	const web = existsSync(join(root, "web/index.html")) ? { root } : null;
 
 	const envText = readText(join(root, ".env"));
 
 	return {
-		android,
+		android: readAndroid(root, flavor),
 		buildName: firstMatch(pubspec, PUBSPEC_VERSION),
 		buildRunner: BUILD_RUNNER.test(pubspec),
 		crashlytics: dependsOnCrashlytics(pubspec),
-		displayName: firstMatch(readText(join(root, "ios/Runner/Info.plist")), DISPLAY_NAME),
+		displayName: firstMatch(readText(join(root, "ios/Runner/Info.plist")), DISPLAY_NAME)?.replace(BUILD_SETTING, ""),
 		env: envText === undefined ? undefined : parseEnv(envText),
 		firebase: existsSync(join(root, "android/app/google-services.json"))
 			? join(root, "android/app/google-services.json")
 			: undefined,
-		ios,
-		macos,
+		flavor,
+		ios: readIos(root, flavor),
+		macos: readMacos(root, flavor),
 		name,
 		root,
 		swaggerParser: SWAGGER_PARSER.test(pubspec),

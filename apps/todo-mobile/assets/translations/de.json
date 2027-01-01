@@ -16,6 +16,9 @@
 		"delete": "Löschen",
 		"save": "Speichern"
 	},
+	"setup": {
+		"localAddress": "Diese Produktionsversion hat keine öffentliche Serveradresse. Baue sie mit den echten Adressen neu."
+	},
 	"auth": {
 		"login": {
 			"title": "Anmelden",
@@ -270,6 +273,23 @@
 			"notRestorable": "Dieses Konto kann nicht mehr wiederhergestellt werden.",
 			"linkExpired": "Das hat zu lange gedauert. Melde dich erneut an, um das Konto wiederherzustellen.",
 			"appleFailed": "Der Apple-Zugriff konnte nicht widerrufen werden. Versuch es später noch einmal."
+		}
+	},
+	"onboarding": {
+		"skip": "Überspringen",
+		"next": "Weiter",
+		"start": "Los geht’s",
+		"lists": {
+			"title": "Listen für alles",
+			"text": "Lege einen Arbeitsbereich an, füge Aufgaben hinzu und hake sie ab."
+		},
+		"team": {
+			"title": "Gemeinsam arbeiten",
+			"text": "Lade Leute in einen Arbeitsbereich ein und bestimme, was jede Person darf."
+		},
+		"offline": {
+			"title": "Funktioniert offline",
+			"text": "Mach ohne Verbindung weiter. Deine Änderungen werden gesendet, sobald du wieder online bist."
 		}
 	}
 }

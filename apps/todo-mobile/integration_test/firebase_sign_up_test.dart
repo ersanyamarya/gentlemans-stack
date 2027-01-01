@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
+import 'package:todo_mobile/core/onboarding/onboarding_setting.dart';
 import 'package:todo_mobile/main.dart' as app;
 
 /// Signs a new person up with Firebase, confirms the address the way the mail
@@ -35,6 +36,8 @@ void main() {
     // `main` installs its own error handler. The test binding needs its own
     // back, or a failure here is buried under a second one about the handler.
     final onError = FlutterError.onError;
+    // The onboarding pages have their own tests.
+    await SecureOnboardingStore().markSeen();
     await app.main();
     FlutterError.onError = onError;
     await _waitFor(tester, find.text('Sign in'));

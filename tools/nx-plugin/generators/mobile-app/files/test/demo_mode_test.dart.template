@@ -1,0 +1,10 @@
+import 'package:flutter_test/flutter_test.dart';
+
+import '../integration_test/demo_data.dart';
+
+void main() {
+  test('demo mode refuses a release build', () {
+    expect(() => requireDemoBuild(release: true), throwsStateError);
+    expect(requireDemoBuild, returnsNormally);
+  });
+}

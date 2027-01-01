@@ -1,7 +1,8 @@
 # CLAUDE.md: apps/todo-mobile (Flutter app)
 
 Scoped guidance for this app; the repo-wide [CLAUDE.md](../../CLAUDE.md) still applies. Nx project `todo-mobile`,
-package `todo_mobile`, app id `com.sanyamarya.gentlemansstack` on Android, iOS and macOS.
+package `todo_mobile`, app id `com.sanyamarya.gentlemansstack` on Android, iOS and macOS (`.dev` added for the default
+`development` flavor; README, "Development and production").
 
 - Run tasks through Nx: `pnpm nx run todo-mobile:analyze|test|format|run`. `analyze` must be clean before work is done.
 - The app also runs in a browser (`run-web`, `build-web`, `e2e-web`; see the README). Keep `lib/` free of `dart:io`.

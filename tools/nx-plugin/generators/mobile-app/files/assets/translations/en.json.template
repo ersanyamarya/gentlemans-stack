@@ -24,7 +24,28 @@
   "language": {
     "title": "Language"
   },
+  "onboarding": {
+    "skip": "Skip",
+    "next": "Next",
+    "start": "Get started",
+    "welcome": {
+      "text": "This is a new app. Change these pages in the onboarding screen.",
+      "title": "Welcome"
+    },
+    "settings": {
+      "text": "Choose the language and the theme in Settings.",
+      "title": "Make it yours"
+    }
+  },
   "settings": {
-    "title": "Settings"
+    "title": "Settings",
+    "theme": "Theme",
+    "themeSystem": "System",
+    "themeLight": "Light",
+    "themeDark": "Dark",
+    "version": "Version {version}"
+  },
+  "setup": {
+    "localAddress": "This production build has no public server address. Build it again with the real addresses."
   }
 }

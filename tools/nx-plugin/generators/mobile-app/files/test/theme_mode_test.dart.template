@@ -1,0 +1,17 @@
+<%- sortImports("import 'package:flutter/material.dart';", "import 'package:flutter_test/flutter_test.dart';", "import 'package:shared_preferences/shared_preferences.dart';", `import 'package:${packageName}/core/theme/theme_mode_setting.dart';`) %>
+
+import 'support/test_app.dart';
+
+void main() {
+  testWidgets('the chosen theme applies at once and is saved', (tester) async {
+    SharedPreferences.setMockInitialValues({'onboarding_seen': true});
+    await launchApp(tester, loadSettings: true);
+    await tester.tap(find.byIcon(Icons.settings_outlined));
+    await settle(tester);
+    await tester.tap(find.text('Dark'));
+    await settle(tester);
+
+    expect(tester.widget<MaterialApp>(find.byType(MaterialApp)).themeMode, ThemeMode.dark);
+    expect(await PreferencesThemeModeStore().read(), 'dark');
+  });
+}

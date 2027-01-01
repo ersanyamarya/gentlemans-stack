@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:easy_localization/easy_localization.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -11,8 +12,11 @@ import 'package:todo_mobile/core/auth/sign_in/active.dart';
 import 'package:todo_mobile/core/auth/sign_in/sign_in_method.dart';
 import 'package:todo_mobile/core/auth/sync_session.dart';
 import 'package:todo_mobile/core/config/api_config.dart';
+import 'package:todo_mobile/core/config/build_config.dart';
 import 'package:todo_mobile/core/localization/app_localization.dart';
+import 'package:todo_mobile/core/localization/user_message.dart';
 import 'package:todo_mobile/core/logging/app_logger.dart';
+import 'package:todo_mobile/core/onboarding/onboarding_setting.dart';
 import 'package:todo_mobile/core/providers.dart';
 import 'package:todo_mobile/core/sync/start_sync.dart';
 import 'package:todo_mobile/core/theme/theme_mode_setting.dart';
@@ -51,6 +55,28 @@ Future<void> start(
   // app calls the local services (see ApiConfig).
   await dotenv.load(fileName: ApiConfig.envFile, isOptional: true);
 
+  // The build already failed for this (tool/check_build_config.dart), except
+  // for a web build made by hand.
+  if (isProductionBuild(isWeb: kIsWeb)) {
+    final config = ApiConfig.fromEnvironment();
+    final problems = productionProblems(
+      iamBaseUrl: config.iamBaseUrl,
+      todoBaseUrl: config.todoBaseUrl,
+      webAppUrl: config.webAppUrl,
+    );
+    if (problems.isNotEmpty) {
+      appLog.severe('Unsafe production build: ${problems.join('; ')}');
+      runApp(
+        const AppLocalization(
+          child: SetupRequiredApp(
+            message: UserMessage.key('setup.localAddress'),
+          ),
+        ),
+      );
+      return;
+    }
+  }
+
   final container = ProviderContainer(
     overrides: [
       signInMethodProvider.overrideWith(
@@ -63,6 +89,7 @@ Future<void> start(
   );
   final auth = container.read(authProvider.notifier);
   await container.read(themeModeProvider.notifier).load();
+  await container.read(onboardingProvider.notifier).load();
 
   // The sign-in method starts before anything reads the session. When it
   // cannot run in this build, the app says why instead of failing later.

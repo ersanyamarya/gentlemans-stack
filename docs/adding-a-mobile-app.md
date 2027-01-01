@@ -20,18 +20,25 @@ The generator creates `apps/<name>` as a Flutter project wrapped by `project.jso
 - Riverpod (`flutter_riverpod`): `main.dart` wraps the app in a `ProviderScope`.
 - A `go_router` route table (`lib/core/router`) and `package:logging` (`lib/core/logging`).
 - A theme and fonts generated from `ui-libs/design-tokens`, and a Design tokens screen.
-- English and German texts (`assets/translations`) and a language setting.
+- English and German texts (`assets/translations`), and a settings page with the language, the theme and the app version.
+- Onboarding pages shown on the first start (`lib/features/onboarding`).
+- A `development` and a `production` flavor on Android, iOS and macOS that install side by side (the development ID ends in
+  `.dev`), release signing with the key outside the repository, and a check that fails a production build with a local address.
+  A new app calls no service, so list each address in `lib/core/config/build_config.dart` when it does.
+- With the web platform, a `Dockerfile`, `cloud-run.config.sh` and a `docker:build` target.
 - The offline sync engine (`lib/core/sync`) with its tests. No record type is registered and there is no sign-in, so records
   stay on the device until you add one; the app's README, "Synced records", has the steps.
 - A layout shell (`lib/core/layouts`): a sidebar on wide windows, a bottom bar on narrow ones.
 - Dio, Retrofit, `swagger_parser` and `build_runner`, with the `codegen` and `codegen-check` targets.
 
-A generated app has **no sign-in, workspaces or todos**. `apps/todo-mobile` is the worked example, with sign-in,
+The flavors are set up only when the generator runs `flutter create`: with `--skipFlutter` there are none.
+
+A generated app has **no sign-in, workspaces or todos**, so no account screens. `apps/todo-mobile` is the worked example, with sign-in,
 workspaces and todos against the real services. Add screens with the `add-flutter-page` skill.
 
 Every app also gets `capture.yaml` (the screens for store pictures) and the capture harness. Add a screen to
 `capture.yaml` with its route in `open`, then run `pnpm nx run <name>:capture`. The app's part of the harness,
-`integration_test/capture_app.dart`, holds the start-up and theme code. The yaml's rules are in [capture](capture.md) and
+`integration_test/capture_app.dart`, holds the start-up and theme code; `demo_data.dart` beside it is where made-up data goes. The yaml's rules are in [capture](capture.md) and
 the frozen format in [tools/capture/SPEC.md](../tools/capture/SPEC.md).
 
 ## Generated Dart code
@@ -74,7 +81,7 @@ To add a destination:
 
 The generator's templates in `tools/nx-plugin/generators/mobile-app/files/` and `apps/todo-mobile` are one base.
 `drift.spec.js` in that folder fails when a shared file differs from `apps/todo-mobile`, a package version differs, or
-the codegen settings or the shared translations differ. A new template file must be listed there as shared or as the
+the codegen settings, the shared translations or the flavor, signing and address-check setup differ. A new template file must be listed there as shared or as the
 generator's own. It runs with the nx-plugin tests and stays in the stack; `init-project` removes `tools/nx-plugin` from
 a project.
 

@@ -1,4 +1,4 @@
-<%- sortImports("import 'package:easy_localization/easy_localization.dart';", "import 'package:flutter/material.dart';", "import 'package:flutter_riverpod/flutter_riverpod.dart';", `import 'package:${packageName}/app.dart';`, `import 'package:${packageName}/core/auth/sync_session.dart';`, `import 'package:${packageName}/core/sync/start_sync.dart';`, `import 'package:${packageName}/core/localization/app_localization.dart';`, `import 'package:${packageName}/core/logging/app_logger.dart';`) %>
+<%- sortImports("import 'package:easy_localization/easy_localization.dart';", "import 'package:flutter/foundation.dart';", "import 'package:flutter/material.dart';", "import 'package:flutter_riverpod/flutter_riverpod.dart';", `import 'package:${packageName}/app.dart';`, `import 'package:${packageName}/core/auth/sync_session.dart';`, `import 'package:${packageName}/core/config/build_config.dart';`, `import 'package:${packageName}/core/onboarding/onboarding_setting.dart';`, `import 'package:${packageName}/core/theme/theme_mode_setting.dart';`, `import 'package:${packageName}/core/localization/user_message.dart';`, `import 'package:${packageName}/features/setup/setup_required_app.dart';`, `import 'package:${packageName}/core/sync/start_sync.dart';`, `import 'package:${packageName}/core/localization/app_localization.dart';`, `import 'package:${packageName}/core/logging/app_logger.dart';`) %>
 
 Future<void> main() async {
   // First, so every bootstrap step below can log.
@@ -15,7 +15,19 @@ Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await EasyLocalization.ensureInitialized();
 
+  // The build already failed for this (tool/check_build_config.dart), except for a web build made by hand.
+  if (isProductionBuild(isWeb: kIsWeb)) {
+    final problems = productionProblems(addresses);
+    if (problems.isNotEmpty) {
+      appLog.severe('Unsafe production build: ${problems.join('; ')}');
+      runApp(const AppLocalization(child: SetupRequiredApp(message: UserMessage.key('setup.localAddress'))));
+      return;
+    }
+  }
+
   final container = ProviderContainer();
+  await container.read(themeModeProvider.notifier).load();
+  await container.read(onboardingProvider.notifier).load();
   // When the store cannot be opened the app still starts, and the error is logged.
   await startSyncOrOffer(
     container,

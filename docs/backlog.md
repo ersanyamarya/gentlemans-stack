@@ -65,7 +65,7 @@ Nx generators scaffold models, contracts, domains, services, web apps and mobile
 
 ### Login in todo-mobile (built)
 
-Email and password sign-in against IAM with a bearer token, then workspaces and read-only todos through clients generated from the services' OpenAPI specs: [apps/todo-mobile](../apps/todo-mobile/README.md).
+Sign-in, workspaces and todos against the services through clients generated from their OpenAPI specs. Todos work offline and sync later. It also has onboarding, guest use, profile and theme settings, account deletion and restore, development and production flavors, release signing and a web build: [apps/todo-mobile](../apps/todo-mobile/README.md).
 
 ### Security headers on APIs (built)
 
@@ -188,7 +188,6 @@ Left over from [apps/todo-mobile](../apps/todo-mobile/README.md), most important
   ([README](../apps/todo-mobile/README.md#offline-use-and-guests)).
 - Two-factor sign-in, password reset and email verification.
 - GitHub and Discord sign-in, which need a browser round trip and a deep link back into the app.
-- Production base URLs, flavors and release signing.
 - Before release, return from a browser sign-in through a verified `https` app link instead of the app's own scheme, which another
   app can claim.
 - Crash reports for both sign-in methods, with no personal data. Crashlytics needs Firebase and does not cover web; `sentry_flutter`

@@ -21,6 +21,7 @@ const {
 	toTitle,
 	updateFallowIgnore,
 } = require("../shared/generator-utils");
+const { setUpNative } = require("./native-setup");
 
 const CONFIG_FILE = "gentlemans-stack.config.json";
 const BRAND_ASSETS = "tools/brand-assets/package.json";
@@ -38,6 +39,10 @@ const DEFAULT_PLATFORMS = "ios,android";
 const PLIST_LOCALES =
 	"\t<key>CFBundleLocalizations</key>\n\t<array>\n\t\t<string>de</string>\n\t\t<string>en</string>\n\t</array>\n";
 const FLUTTER_TARGET_DEPENDS_ON = ["pub-get", "design-tokens:generate"];
+/** The platforms a `development` and a `production` app can be installed side by side on. */
+const NATIVE_PLATFORMS = ["android", "ios", "macos"];
+/** Only a web build is served, so only an app with the web platform has these. */
+const WEB_DEPLOY_FILES = ["Dockerfile", "cloud-run.config.sh", "web/flutter_bootstrap.js"];
 
 /** A Flutter script of the workspace, or the same one from `@gentlemans-stack/scripts`. */
 const flutterScript = (tree, name) => scriptCommand(tree, { command: `flutter-${name}`, file: `scripts/flutter/${name}.mjs` });
@@ -70,8 +75,8 @@ const detectDartSdk = () => {
 const run = (command, args, cwd) => execFileSync(command, args, { cwd, stdio: "inherit" });
 
 /**
- * Adds the opt-in targets to the template's project.json (see docs/flutter-targets.md): one build per platform, plus
- * `sync-api` when asked for. `codegen`, `generate-assets`, `capture` and `store-assets` are in every app.
+ * Adds the opt-in targets to the template's project.json (see docs/flutter-targets.md): one build per platform,
+ * `docker:build` for the web, plus `sync-api` when asked for. `codegen`, `generate-assets`, `capture` and `store-assets` are in every app.
  */
 const addOptionalTargets = (tree, projectRoot, { platforms, syncApi }) => {
 	updateJson(tree, joinPathFragments(projectRoot, "project.json"), (project) => {
@@ -80,6 +85,24 @@ const addOptionalTargets = (tree, projectRoot, { platforms, syncApi }) => {
 			const { build, target } = PLATFORM_BUILDS[platform];
 			targets[target] = {
 				command: `flutter build ${build}`,
+				dependsOn: FLUTTER_TARGET_DEPENDS_ON,
+				options: { cwd: "{projectRoot}" },
+			};
+		}
+		if (platforms.includes("web")) {
+			const deploy = scriptCommand(tree, {
+				command: "flutter-prepare-web-deploy",
+				file: "scripts/flutter/prepare-web-deploy.mjs",
+				prefix: "../../",
+			});
+			const image = scriptCommand(tree, {
+				command: "docker-build",
+				file: "scripts/docker/build-docker-image.mjs",
+				prefix: "../../",
+			});
+			targets["docker:build"] = {
+				cache: false,
+				command: `${deploy} {projectName} && ${image} {projectName}`,
 				dependsOn: FLUTTER_TARGET_DEPENDS_ON,
 				options: { cwd: "{projectRoot}" },
 			};
@@ -105,7 +128,7 @@ const addPlistLocales = (plist) => {
  * Runs `flutter create --org <orgId> --project-name <packageName> apps/<name>` from the workspace root. The platform folders
  * come from it; it never overwrites the files this generator already wrote.
  */
-const setUpFlutter = async ({ orgId, packageName, platforms, projectRoot, tree }) => {
+const setUpFlutter = async ({ orgId, packageName, platforms, projectRoot, title, tree }) => {
 	// The token generator may have just been added to package.json.
 	await installPackagesTask(tree);
 	try {
@@ -126,10 +149,11 @@ const setUpFlutter = async ({ orgId, packageName, platforms, projectRoot, tree }
 	for (const platform of ["ios", "macos"]) {
 		addPlistLocales(path.join(cwd, platform, "Runner/Info.plist"));
 	}
+	setUpNative(cwd, { packageName, platforms, title });
 	runTokenGenerator(workspaceRoot);
 	run("flutter", ["pub", "get"], cwd);
 	// Where a line wraps depends on the app's name, and `format-check` fails on a difference.
-	run("dart", ["format", "lib", "test", "integration_test"], cwd);
+	run("dart", ["format", "lib", "test", "integration_test", "tool"], cwd);
 };
 
 /** Biome leaves a Flutter app alone: what it would lint there is written by Flutter and its plugins. */
@@ -170,12 +194,15 @@ async function mobileAppGenerator(tree, options) {
 	const { font: fonts } = readDesignTokens(tree);
 
 	const packageName = fileName.replace(/-/gu, "_");
+	const title = toTitle(fileName);
 	// biome-ignore lint/correctness/noGlobalDirnameFilename: this generator is CommonJS, where import.meta is a syntax error
 	generateFiles(tree, path.join(__dirname, "files"), projectRoot, {
 		brandAssets: (command) => brandAssetsCommand(tree, command),
 		className: `${className}App`,
 		dartSdk: detectDartSdk(),
 		fonts,
+		// Without `flutter create` there are no native flavors, and a default flavor would fail every build.
+		flavored: !options.skipFlutter && platforms.some((platform) => NATIVE_PLATFORMS.includes(platform)),
 		// Which platforms the icon and splash YAML templates configure.
 		hasAndroid: platforms.includes("android"),
 		hasIos: platforms.includes("ios"),
@@ -190,11 +217,19 @@ async function mobileAppGenerator(tree, options) {
 		script: (name) => flutterScript(tree, name),
 		// Lint wants imports in alphabetical order, and where the app's own package falls depends on its name.
 		sortImports: (...statements) => statements.sort().join("\n"),
-		title: toTitle(fileName),
+		title,
 	});
 
-	if (!platforms.includes("web")) {
-		tree.delete(joinPathFragments(projectRoot, "web/flutter_bootstrap.js"));
+	if (platforms.includes("web")) {
+		// The image holds only the build and its server configuration. env/.env is this machine's.
+		tree.write(
+			joinPathFragments(projectRoot, ".dockerignore"),
+			"*\n!build/deploy/nginx.conf\n!build/web\nbuild/web/assets/env/.env\n"
+		);
+	} else {
+		for (const file of WEB_DEPLOY_FILES) {
+			tree.delete(joinPathFragments(projectRoot, file));
+		}
 	}
 	ignoreInBiome(tree, projectRoot);
 
@@ -212,7 +247,7 @@ async function mobileAppGenerator(tree, options) {
 	if (options.skipFlutter) {
 		return;
 	}
-	return () => setUpFlutter({ orgId, packageName, platforms, projectRoot, tree });
+	return () => setUpFlutter({ orgId, packageName, platforms, projectRoot, title, tree });
 }
 
 module.exports = { addPlistLocales, mobileAppGenerator };

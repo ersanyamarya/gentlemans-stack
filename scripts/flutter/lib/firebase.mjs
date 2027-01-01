@@ -1,6 +1,7 @@
 /**
  * The decisions of `firebase-setup.mjs`, without running anything: argument checks, the `flutterfire` arguments, the debug SHA-1,
- * the sign-in providers to deploy, and the local entry point of an app that keeps its real Firebase values out of git.
+ * the sign-in providers to deploy, and the local entry points of an app that keeps its real Firebase values out of git. An app
+ * with flavors has one Firebase project for `development` and another for `production`.
  *
  * Used by: `scripts/flutter/firebase-setup.mjs`.
  */
@@ -11,13 +12,17 @@ const COLONS = /:/gu;
 const IOS_CLIENT_ID = /iosClientId:\s*['"](?<id>[^'"]+)\.apps\.googleusercontent\.com['"]/u;
 /** `client_type` of a web client in google-services.json. */
 const WEB_CLIENT = 3;
-const VALUE_FLAGS = ["--project", "--support-email"];
+const VALUE_FLAGS = ["--environment", "--project", "--support-email"];
+const ENVIRONMENTS = ["development", "production"];
 const SWITCHES = ["--dry-run"];
 
 /** The app's files that hold a real project's values. The app's `.gitignore` decides whether they stay out of git. */
 export const LOCAL_FILES = { entry: "lib/main.local.dart", options: "lib/firebase_options.local.dart" };
+const PRODUCTION_FILES = { entry: "lib/main.production.local.dart", options: "lib/firebase_options.production.local.dart" };
 
-/** Reads `[app] --project <id> [--support-email <email>] [--dry-run]`; a flag takes its value after a space or `=`. */
+export const localFiles = (environment) => (environment === "production" ? PRODUCTION_FILES : LOCAL_FILES);
+
+/** Reads `[app] --project <id> [--environment <name>] [--support-email <email>] [--dry-run]`; a flag takes its value after a space or `=`. */
 export const parseFirebaseArgs = (args) => {
 	const values = {};
 	const positional = [];
@@ -49,11 +54,26 @@ export const parseFirebaseArgs = (args) => {
 	if ("--support-email" in values && !EMAIL.test(supportEmail ?? "")) {
 		throw new Error("--support-email needs an email address.");
 	}
-	return { app: positional[0], project, supportEmail };
+	const environment = values["--environment"];
+	if ("--environment" in values && !ENVIRONMENTS.includes(environment)) {
+		throw new Error(`--environment is ${ENVIRONMENTS.join(" or ")}.`);
+	}
+	return { app: positional[0], environment, project, supportEmail };
+};
+
+/** The ids to register: an app with flavors has its own ones for development. */
+export const platformIds = ({ app, environment }) => {
+	const development = app.flavor && environment !== "production";
+	return {
+		android: development ? app.android?.developmentId : app.android?.applicationId,
+		ios: development ? app.ios?.developmentBundleId : app.ios?.bundleId,
+		macos: development ? app.macos?.developmentBundleId : app.macos?.bundleId,
+	};
 };
 
 /** The arguments of `flutterfire configure` for the platforms the app has. The ids are given, so it asks nothing. */
-export const flutterfireArgs = ({ app, project }) => {
+export const flutterfireArgs = ({ app, environment, project }) => {
+	const ids = platformIds({ app, environment });
 	const platforms = ["android", "ios", "macos", "web"].filter((platform) => app[platform]);
 	if (platforms.length === 0) {
 		throw new Error(`apps/${app.name} has no platform to register.`);
@@ -63,9 +83,9 @@ export const flutterfireArgs = ({ app, project }) => {
 		"--yes",
 		`--project=${project}`,
 		`--platforms=${platforms.join(",")}`,
-		...(app.android ? [`--android-package-name=${app.android.applicationId}`] : []),
-		...(app.ios ? [`--ios-bundle-id=${app.ios.bundleId}`] : []),
-		...(app.macos ? [`--macos-bundle-id=${app.macos.bundleId}`] : []),
+		...(app.android ? [`--android-package-name=${ids.android}`] : []),
+		...(app.ios ? [`--ios-bundle-id=${ids.ios}`] : []),
+		...(app.macos ? [`--macos-bundle-id=${ids.macos}`] : []),
 	];
 };
 
@@ -107,8 +127,10 @@ export const authConfig = ({ displayName, supportEmail }) => ({
 });
 
 /** Where Xcode reads the Google URL scheme from, for each Apple platform the app has. */
-export const googleSchemeFiles = (app) =>
-	["ios", "macos"].filter((platform) => app[platform]).map((platform) => `${platform}/Flutter/Firebase.xcconfig`);
+export const googleSchemeFiles = (app, environment) =>
+	["ios", "macos"]
+		.filter((platform) => app[platform])
+		.map((platform) => `${platform}/Flutter/Firebase${environment === "production" ? ".production" : ""}.xcconfig`);
 
 /** The build setting `Info.plist` uses as its URL scheme, or nothing while Google sign-in is off in the project. */
 export const googleScheme = (dartOptions) => {
@@ -123,12 +145,12 @@ export const webClientId = (googleServices) =>
 		.find((client) => client.client_type === WEB_CLIENT)?.client_id;
 
 /** The entry point that starts the app with Firebase sign-in and the local options instead of the committed ones. */
-export const localEntry = ({ packageName, serverClientId }) => {
+export const localEntry = ({ environment, packageName, serverClientId }) => {
 	// Built from paths: the package build reads a line that starts with `import` as an import of this file.
 	const imports = [
 		"core/auth/sign_in/firebase.dart';",
 		"core/auth/sign_in/firebase_access.dart';",
-		"firebase_options.local.dart';",
+		`${localFiles(environment).options.slice("lib/".length)}';`,
 		"main.dart' as app;",
 	];
 	return [
@@ -177,13 +199,13 @@ export const authorizeLocalhost = async ({ project, request = fetch, token }) =>
 };
 
 /** What no command can do, as lines to print. */
-export const manualSteps = ({ app, authDeployed, localhostAuthorized, project }) => {
+export const manualSteps = ({ app, authDeployed, environment, localhostAuthorized, project }) => {
 	const providers = `https://console.firebase.google.com/project/${project}/authentication/providers`;
 	return [
 		...(authDeployed
 			? []
 			: [`Email and Google sign-in: run this again with --support-email <address>, or turn them on at ${providers}`]),
-		...(app.web && !localhostAuthorized
+		...(app.web && environment !== "production" && !localhostAuthorized
 			? [
 					`Popups from localhost: add localhost under Authorized domains at https://console.firebase.google.com/project/${project}/authentication/settings`,
 				]

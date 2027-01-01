@@ -2,7 +2,7 @@
     <!-- The app calls IAM and todo-service. -->
     <uses-permission android:name="android.permission.INTERNET"/>
     <application
-        android:label="todo_mobile"
+        android:label="@string/app_name"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">
         <activity

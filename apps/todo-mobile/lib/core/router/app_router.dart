@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import 'package:todo_mobile/core/auth/auth_controller.dart';
 import 'package:todo_mobile/core/auth/guest.dart';
 import 'package:todo_mobile/core/layouts/app_shell.dart';
+import 'package:todo_mobile/core/onboarding/onboarding_setting.dart';
 import 'package:todo_mobile/core/router/app_routes.dart';
 import 'package:todo_mobile/features/auth/account_deleted_screen.dart';
 import 'package:todo_mobile/features/auth/login_screen.dart';
@@ -12,6 +13,7 @@ import 'package:todo_mobile/features/auth/sign_up_screen.dart';
 import 'package:todo_mobile/features/auth/splash_screen.dart';
 import 'package:todo_mobile/features/auth/verify_email_screen.dart';
 import 'package:todo_mobile/features/design_tokens/design_tokens_screen.dart';
+import 'package:todo_mobile/features/onboarding/onboarding_screen.dart';
 import 'package:todo_mobile/features/settings/delete_account_screen.dart';
 import 'package:todo_mobile/features/settings/settings_screen.dart';
 import 'package:todo_mobile/features/sync/changes_screen.dart';
@@ -21,6 +23,13 @@ import 'package:todo_mobile/features/workspaces/workspaces_screen.dart';
 
 const _signedOutRoutes = {AppRoutes.login, AppRoutes.signUp};
 
+const _plainStart = {
+  AppRoutes.home,
+  AppRoutes.login,
+  AppRoutes.onboarding,
+  AppRoutes.splash,
+};
+
 /// The route table, guarded by the session ([authProvider]): it re-runs the
 /// redirect whenever the session changes. Add a [GoRoute] here for each new
 /// screen; the add-flutter-page skill describes the steps.
@@ -28,19 +37,34 @@ final routerProvider = Provider<GoRouter>((ref) {
   final session = ValueNotifier(0);
   ref.listen(authProvider, (_, _) => session.value++);
   ref.listen(guestProvider, (_, _) => session.value++);
+  ref.listen(onboardingProvider, (_, _) => session.value++);
+  // Whoever came by a link is not interrupted by onboarding in this run.
+  var linked = false;
   final router = GoRouter(
     // An unknown address, such as a shared invitation link opened in this app's
     // web build, leads home, where waiting invitations are listed.
-    onException: (context, state, router) => router.go(AppRoutes.home),
+    onException: (context, state, router) {
+      linked = true;
+      router.go(AppRoutes.home);
+    },
     initialLocation: AppRoutes.home,
     refreshListenable: session,
-    redirect: (context, state) => authRedirect(
-      ref.read(authProvider).status,
-      state.matchedLocation,
-      deleted: ref.read(authProvider).deleted != null,
-      guest: ref.read(guestProvider),
-      uri: state.uri,
-    ),
+    redirect: (context, state) {
+      final status = ref.read(authProvider).status;
+      // The splash and the first pages are where a plain start goes.
+      if (status != AuthStatus.unknown &&
+          !_plainStart.contains(state.matchedLocation)) {
+        linked = true;
+      }
+      return authRedirect(
+        status,
+        state.matchedLocation,
+        deleted: ref.read(authProvider).deleted != null,
+        guest: ref.read(guestProvider),
+        onboarding: !linked && ref.read(onboardingProvider),
+        uri: state.uri,
+      );
+    },
     routes: [
       // The signed-in pages, one branch for each destination and in the order
       // of `appDestinations`.
@@ -111,6 +135,10 @@ final routerProvider = Provider<GoRouter>((ref) {
         builder: (context, state) => const SplashScreen(),
       ),
       GoRoute(
+        path: AppRoutes.onboarding,
+        builder: (context, state) => const OnboardingScreen(),
+      ),
+      GoRoute(
         path: AppRoutes.login,
         builder: (context, state) => const LoginScreen(),
       ),
@@ -129,6 +157,36 @@ final routerProvider = Provider<GoRouter>((ref) {
   return router;
 });
 
+/// Where a [location] goes: to the onboarding pages while [onboarding] is still
+/// to be shown and the person would land on home or the login page, else where
+/// the session sends them ([_sessionRedirect]). A link to another page is never
+/// held up.
+String? authRedirect(
+  AuthStatus status,
+  String location, {
+  bool deleted = false,
+  bool guest = false,
+  bool onboarding = false,
+  Uri? uri,
+}) {
+  final asked = location == AppRoutes.onboarding;
+  if (asked && status != AuthStatus.unknown) {
+    return onboarding ? null : AppRoutes.home;
+  }
+  final session = _sessionRedirect(
+    status,
+    location,
+    deleted: deleted,
+    guest: guest,
+    uri: uri,
+  );
+  if (!onboarding || status == AuthStatus.unknown) return session;
+  final target = session ?? location;
+  return target == AppRoutes.home || target == AppRoutes.login
+      ? AppRoutes.onboarding
+      : session;
+}
+
 /// Where a [location] goes for a session [status]: the splash while the stored
 /// session is checked (so a signed-in person never sees the login page flash),
 /// the login page when signed out, and home instead of the login pages once
@@ -140,7 +198,7 @@ final routerProvider = Provider<GoRouter>((ref) {
 /// A [guest] has every page but the members of a workspace, and may still open
 /// the login pages. A [deleted] account's page comes before anything else a
 /// signed-out person or a guest could see.
-String? authRedirect(
+String? _sessionRedirect(
   AuthStatus status,
   String location, {
   bool deleted = false,

@@ -16,6 +16,9 @@
 		"delete": "Delete",
 		"save": "Save"
 	},
+	"setup": {
+		"localAddress": "This production build has no public server address. Build it again with the real addresses."
+	},
 	"auth": {
 		"login": {
 			"title": "Sign in",
@@ -270,6 +273,23 @@
 			"notRestorable": "This account can no longer be restored.",
 			"linkExpired": "This took too long. Sign in again to restore the account.",
 			"appleFailed": "Apple access could not be revoked. Try again later."
+		}
+	},
+	"onboarding": {
+		"skip": "Skip",
+		"next": "Next",
+		"start": "Get started",
+		"lists": {
+			"title": "Lists for everything",
+			"text": "Make a workspace, add todos and tick them off."
+		},
+		"team": {
+			"title": "Work together",
+			"text": "Invite people to a workspace and choose what each may do."
+		},
+		"offline": {
+			"title": "Works offline",
+			"text": "Keep going without a connection. Your changes are sent when you are back."
 		}
 	}
 }

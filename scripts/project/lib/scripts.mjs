@@ -30,6 +30,7 @@ export const SCRIPT_COMMANDS = {
 	"scripts/flutter/filter-app-spec.mjs": "flutter-filter-app-spec",
 	"scripts/flutter/firebase-setup.mjs": "flutter-firebase-setup",
 	"scripts/flutter/generate-assets.mjs": "flutter-generate-assets",
+	"scripts/flutter/prepare-web-deploy.mjs": "flutter-prepare-web-deploy",
 	"scripts/flutter/rename-app.mjs": "flutter-rename-app",
 	"scripts/flutter/run-all.mjs": "flutter-run-all",
 	"scripts/flutter/sync-api-schema.mjs": "flutter-sync-api-schema",

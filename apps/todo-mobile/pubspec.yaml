@@ -45,6 +45,9 @@ dev_dependencies:
 
 flutter:
   uses-material-design: true
+  # A plain `flutter run`, `build` or `drive` makes the development app. Store
+  # builds pass `--flavor production` (README, "Development and production").
+  default-flavor: development
   # env/.env (gitignored) holds this machine's base URLs; see env/.env.example.
   # A folder, not the file itself, so a clone without env/.env still builds.
   assets:

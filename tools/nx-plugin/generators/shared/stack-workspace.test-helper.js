@@ -19,6 +19,7 @@ const SCRIPTS = [
 	"scripts/checks/docs-lint.mjs",
 	"scripts/checks/serve-static.mjs",
 	"scripts/docker/build-docker-image.mjs",
+	"scripts/flutter/prepare-web-deploy.mjs",
 	"scripts/docker/run-docker-image.mjs",
 	"scripts/flutter/build-check.mjs",
 	"scripts/flutter/build-bundles.mjs",

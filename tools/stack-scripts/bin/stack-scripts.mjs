@@ -27,6 +27,7 @@ const COMMANDS = {
 	"flutter-filter-app-spec": "flutter/filter-app-spec.mjs",
 	"flutter-firebase-setup": "flutter/firebase-setup.mjs",
 	"flutter-generate-assets": "flutter/generate-assets.mjs",
+	"flutter-prepare-web-deploy": "flutter/prepare-web-deploy.mjs",
 	"flutter-rename-app": "flutter/rename-app.mjs",
 	"flutter-run-all": "flutter/run-all.mjs",
 	"flutter-stop-hook": "agent-hooks/flutter-stop.mjs",

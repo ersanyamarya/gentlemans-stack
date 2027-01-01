@@ -1,10 +1,10 @@
-<%- sortImports("import 'package:easy_localization/easy_localization.dart';", "import 'package:flutter/material.dart';", "import 'package:flutter_riverpod/flutter_riverpod.dart';", `import 'package:${packageName}/core/router/app_router.dart';`, `import 'package:${packageName}/core/theme/app_theme.dart';`) %>
+<%- sortImports("import 'package:easy_localization/easy_localization.dart';", "import 'package:flutter/material.dart';", "import 'package:flutter_riverpod/flutter_riverpod.dart';", `import 'package:${packageName}/core/router/app_router.dart';`, `import 'package:${packageName}/core/theme/app_theme.dart';`, `import 'package:${packageName}/core/theme/theme_mode_setting.dart';`) %>
 
 class <%= className %> extends ConsumerWidget {
-  const <%= className %>({this.themeMode = ThemeMode.system, super.key});
+  const <%= className %>({this.themeMode, super.key});
 
-  /// Follows the system brightness unless the capture harness sets one theme for its pictures.
-  final ThemeMode themeMode;
+  /// Set by the capture harness, which picks one theme for its pictures. Otherwise the saved choice applies.
+  final ThemeMode? themeMode;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -13,7 +13,7 @@ class <%= className %> extends ConsumerWidget {
       debugShowCheckedModeBanner: false,
       theme: buildLightTheme(),
       darkTheme: buildDarkTheme(),
-      themeMode: themeMode,
+      themeMode: themeMode ?? ref.watch(themeModeProvider),
       locale: context.locale,
       localizationsDelegates: context.localizationDelegates,
       supportedLocales: context.supportedLocales,
