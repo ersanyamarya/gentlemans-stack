@@ -272,6 +272,29 @@ stack's as a starting point), and keep `dependabot.yml` project-owned. The reusa
 (`e2e-project`, `app`), and `init-project.mjs` renames `todo-ui` in every workflow when it renames the app. The e2e job
 assumes the Nx project name equals its folder under `apps/`. `docs.yml` is removed with the docs site.
 
+## Run the pipelines on your machine
+
+[act](https://github.com/nektos/act) runs these workflows in Docker on your machine, so a broken job shows up before you push.
+Install it with `brew install act` (other systems: see its README) and keep Docker running. `.actrc` picks the runner image. On an
+Apple silicon Mac, add `--container-architecture linux/arm64`.
+
+```bash
+act -l pull_request                                                # the jobs a pull request runs
+act pull_request -W .github/workflows/docs.yml -j build            # one job: here the docs site build
+act pull_request -W .github/workflows/ci.yml -j site               # the website's budgets and browser checks
+```
+
+If `act` finds no Docker (OrbStack, Colima), point it there first:
+`export DOCKER_HOST=$(docker context inspect -f '{{.Endpoints.docker.Host}}')`.
+
+- **Your own containers are at risk.** `act` uses your Docker, and the jobs that start `LOCAL_INFRA` (end to end tests, which `-j verify` includes) use the same
+  Compose project as `pnpm infra:up`: they take over your database and `down` your containers at the end. Stop your services and
+  expect to run `pnpm infra:up` again, or skip those jobs.
+- Run one `act` at a time: a second one removes the first one's container.
+- The first run downloads the runner image and installs every dependency, which needs several GB of free disk.
+- macOS and Windows jobs, OIDC (publishing and cloud deploys) and GitHub's caches do not work locally. A green `act` run is not
+  a green pipeline.
+
 ## Why it's this way
 
 - Restore-only caches on pull requests keep the 10 GB repository quota for the entries that other runs actually read.

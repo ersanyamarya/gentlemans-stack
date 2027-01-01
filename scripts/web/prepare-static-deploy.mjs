@@ -9,10 +9,25 @@ import { globSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { dirname, join } from "node:path";
 import { pathToFileURL } from "node:url";
+import { isHelpRequested, printHelp } from "../lib/help.mjs";
 import { projectRootOf } from "../lib/project.mjs";
 import { connectOrigins, contentSecurityPolicy, nginxConfig } from "./lib/static-deploy.mjs";
 
-const [app] = process.argv.slice(2);
+const args = process.argv.slice(2);
+
+if (isHelpRequested(args)) {
+	printHelp({
+		description: "Write build/deploy/nginx.conf for a prerendered website. Build the app first.",
+		options: [
+			{ description: "Show this help message.", flag: "--help, -h" },
+			{ description: "The app's folder under apps/.", flag: "<app>" },
+		],
+		usage: "node scripts/web/prepare-static-deploy.mjs <app>",
+	});
+	process.exit(0);
+}
+
+const [app] = args;
 
 if (!app) {
 	throw new Error("Usage: node scripts/web/prepare-static-deploy.mjs <app>");

@@ -403,7 +403,7 @@ const exampleEdits = [
 /** Without the example the dashboard has an empty first page, as after `--drop-example` with sign-in. */
 /** `package.json` of the service without the example: what an empty service needs, and no test helpers. */
 const apiManifest = (content) => {
-	const manifest = JSON.parse(content);
+	const manifest = JSON.parse(withoutPurge(content));
 	const { "@gentlemans-stack/test-support": _helpers, ...devDependencies } = manifest.devDependencies;
 	manifest.devDependencies = devDependencies;
 	manifest.dependencies = Object.fromEntries(

@@ -379,6 +379,10 @@ Deploy files for prerendered websites.
 Writes `build/deploy/nginx.conf` for a prerendered website: the security policy is made from the built pages and from the
 same VITE_ settings they were built with. Build the app first. Usage: node scripts/web/prepare-static-deploy.mjs <app>
 
+```bash
+node scripts/web/prepare-static-deploy.mjs <app>
+```
+
 **Used by:** the app's `prepare-deploy` Nx target, which `docker:build` and `e2e` depend on.
 
 ## Project setup

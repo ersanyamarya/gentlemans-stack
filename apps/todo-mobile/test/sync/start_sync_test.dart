@@ -39,19 +39,24 @@ void main() {
     final app = TestApp.signedIn();
     late SyncController sync;
     Future<void> pause() => Future.delayed(const Duration(milliseconds: 20));
+    // A busy machine needs longer than one pause, so wait for the load itself.
+    Future<void> loaded(int count) async {
+      for (var i = 0; i < 250 && loads(app) < count; i++) {
+        await pause();
+      }
+      expect(loads(app), count);
+    }
 
     await tester.runAsync(() async {
       sync = await start(app);
       await app.auth.restore();
-      await pause();
-      expect(loads(app), 1);
+      await loaded(1);
 
       network.add([ConnectivityResult.none]);
       await pause();
       expect(sync.online, isFalse);
       network.add([ConnectivityResult.wifi]);
-      await pause();
-      expect(loads(app), 2);
+      await loaded(2);
     });
 
     await tester.runAsync(() async {
@@ -62,8 +67,7 @@ void main() {
       await sync.syncNow();
       expect(loads(app), 2);
       change(AppLifecycleState.inactive);
-      await pause();
-      expect(loads(app), 3);
+      await loaded(3);
       change(AppLifecycleState.resumed);
     });
   });
