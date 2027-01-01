@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:logging/logging.dart';
 import 'package:todo_mobile/core/auth/auth_interceptor.dart';
 import 'package:todo_mobile/core/auth/auth_user.dart';
+import 'package:todo_mobile/core/auth/deleted_account.dart';
 import 'package:todo_mobile/core/auth/sign_in/sign_in_method.dart';
 import 'package:todo_mobile/core/auth/token_store.dart';
 import 'package:todo_mobile/core/localization/user_message.dart';
@@ -10,6 +11,7 @@ import 'package:todo_mobile/core/providers.dart';
 import 'package:todo_mobile/data/api/iam/iam_api.dart';
 
 export 'package:todo_mobile/core/auth/auth_user.dart';
+export 'package:todo_mobile/core/auth/deleted_account.dart';
 
 /// Sign-in, sign-up, sign-out and session restore. Never log the session
 /// token, a password, or an exception that carries request headers: log the
@@ -28,6 +30,7 @@ class AuthState {
     this.notice,
     this.busy = false,
     this.canRetryRestore = false,
+    this.deleted,
   });
 
   final AuthStatus status;
@@ -51,6 +54,9 @@ class AuthState {
   /// True when the last restore could not reach IAM or the sign-in method and
   /// kept what it had, so trying it again may sign the person straight back in.
   final bool canRetryRestore;
+
+  /// A deleted account the person should be told about, while signed out.
+  final DeletedAccount? deleted;
 }
 
 final authProvider = NotifierProvider<AuthController, AuthState>(
@@ -82,6 +88,8 @@ class AuthController extends Notifier<AuthState> {
   late TokenStore _store;
   late SignInMethod _method;
   Future<void>? _checking;
+  var _held = false;
+  DeletedAccount? _afterSignOut;
 
   @override
   AuthState build() {
@@ -101,6 +109,7 @@ class AuthController extends Notifier<AuthState> {
       user: state.user,
       pendingEmail: state.pendingEmail,
       canRetryRestore: state.canRetryRestore,
+      deleted: state.deleted,
     );
   }
 
@@ -141,6 +150,7 @@ class AuthController extends Notifier<AuthState> {
       final restored = AuthUser(
         email: user.email,
         id: user.id,
+        image: user.image,
         name: user.name,
       );
       await _remember(restored);
@@ -265,15 +275,61 @@ class AuthController extends Notifier<AuthState> {
       await _store.clear();
       await _signOutOfMethod();
       authLog.info('Signed out');
-      _set(AuthStatus.signedOut, busy: false);
+      _set(AuthStatus.signedOut, busy: false, deleted: _afterSignOut);
+      _afterSignOut = null;
     }
   }
+
+  // Account deletion (`AccountActions`).
+
+  /// Runs [run] without a 401 ending the session: deleting an account ends
+  /// every session on the server before the answer arrives, and the stored
+  /// data must be wiped while the app still knows whose it is.
+  Future<T> holdSession<T>(Future<T> Function() run) async {
+    _held = true;
+    try {
+      return await run();
+    } finally {
+      _held = false;
+    }
+  }
+
+  /// Saves the user again after a new sign-in replaced the token.
+  Future<void> rememberUser(AuthUser user) => _remember(user);
+
+  /// The account is deleted on the server: wipes what this device stores of
+  /// it, unsent changes too, signs out and shows what happened.
+  Future<void> accountDeleted(DeletedAccount deleted) async {
+    _afterSignOut = deleted;
+    final holder = ref.read(syncHolderProvider);
+    try {
+      final sync = holder.controller;
+      if (sync == null) {
+        // The saved data could not be opened, so it is deleted unread.
+        await holder.deleteAndRetry?.call();
+      } else {
+        // Wipes, then calls [signOut].
+        await sync.signOut(discardUnsent: true);
+      }
+    } on Object catch (error) {
+      authLog.severe('Wiping the stored data failed (${error.runtimeType})');
+    }
+    if (_afterSignOut != null) await signOut();
+  }
+
+  /// Shows [deleted] to a signed-out person, for example after a restore.
+  void showDeleted(DeletedAccount deleted) =>
+      _set(AuthStatus.signedOut, deleted: deleted, busy: false);
+
+  /// Leaves the deleted account's page.
+  void dismissDeleted() => _set(AuthStatus.signedOut, busy: false);
 
   /// Called when a request is answered with 401. A service also answers that
   /// when it cannot reach IAM, so only IAM saying there is no session signs the
   /// person out. Several 401s at once share one check.
-  Future<void> checkSession() =>
-      _checking ??= _checkSession().whenComplete(() => _checking = null);
+  Future<void> checkSession() => _held
+      ? Future.value()
+      : _checking ??= _checkSession().whenComplete(() => _checking = null);
 
   Future<void> _checkSession() async {
     try {
@@ -297,6 +353,7 @@ class AuthController extends Notifier<AuthState> {
   /// The session expired or was revoked elsewhere. The method signs out too, so
   /// a Firebase user does not come back on the next start with a new session.
   Future<void> _expire() async {
+    if (_held) return;
     await _store.clear();
     await _signOutOfMethod();
     if (state.status == AuthStatus.signedIn) {
@@ -315,6 +372,7 @@ class AuthController extends Notifier<AuthState> {
       authLog.info('Restoring the sign-in was refused');
       _set(AuthStatus.signedOut, error: error.message);
     } on DioException catch (error) {
+      if (await _refusedAsDeleted(error)) return;
       authLog.warning('Session restore failed: ${_describe(error)}');
       _set(
         AuthStatus.signedOut,
@@ -383,6 +441,7 @@ class AuthController extends Notifier<AuthState> {
       await _store.clear();
       _set(AuthStatus.signedOut, error: error.message, busy: false);
     } on DioException catch (error) {
+      if (await _refusedAsDeleted(error)) return;
       authLog.info('$action failed: ${_describe(error)}');
       await _store.clear();
       _set(AuthStatus.signedOut, error: _messageFor(error), busy: false);
@@ -395,6 +454,18 @@ class AuthController extends Notifier<AuthState> {
       await _store.clear();
       _set(AuthStatus.signedOut, error: genericMessage, busy: false);
     }
+  }
+
+  /// Whether IAM refused a sign-in because the account is deleted. The method
+  /// signs out too: a deleted account is signed in nowhere.
+  Future<bool> _refusedAsDeleted(DioException error) async {
+    final deleted = DeletedAccount.fromRefusal(error);
+    if (deleted == null) return false;
+    authLog.info('Sign-in refused: the account is deleted');
+    await _store.clear();
+    await _signOutOfMethod();
+    showDeleted(deleted);
+    return true;
   }
 
   Future<void> _runNotice(
@@ -452,6 +523,7 @@ class AuthController extends Notifier<AuthState> {
     UserMessage? notice,
     bool? busy,
     bool canRetryRestore = false,
+    DeletedAccount? deleted,
   }) {
     state = AuthState(
       status: status,
@@ -463,6 +535,7 @@ class AuthController extends Notifier<AuthState> {
       notice: notice,
       busy: busy ?? state.busy,
       canRetryRestore: canRetryRestore,
+      deleted: status == AuthStatus.signedOut ? deleted : null,
     );
   }
 

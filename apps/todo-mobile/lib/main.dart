@@ -15,6 +15,7 @@ import 'package:todo_mobile/core/localization/app_localization.dart';
 import 'package:todo_mobile/core/logging/app_logger.dart';
 import 'package:todo_mobile/core/providers.dart';
 import 'package:todo_mobile/core/sync/start_sync.dart';
+import 'package:todo_mobile/core/theme/theme_mode_setting.dart';
 import 'package:todo_mobile/features/auth/setup_required_app.dart';
 import 'package:todo_mobile/features/todos/todo_record.dart';
 import 'package:todo_mobile/features/workspaces/workspace_record.dart';
@@ -61,6 +62,7 @@ Future<void> start(
     ],
   );
   final auth = container.read(authProvider.notifier);
+  await container.read(themeModeProvider.notifier).load();
 
   // The sign-in method starts before anything reads the session. When it
   // cannot run in this build, the app says why instead of failing later.

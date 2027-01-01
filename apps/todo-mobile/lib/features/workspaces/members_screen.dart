@@ -229,20 +229,50 @@ class _TeamState extends ConsumerState<_Team> {
     return member['userId']! as String;
   }
 
+  /// Hands the workspace to [member]; the person doing it stops being an owner.
+  Future<void> _makeOwner(
+    Map<String, Object?> member,
+    Future<void> Function() reload,
+  ) async {
+    final sure = await askDelete(
+      context,
+      confirm: context.tr('team.makeOwner'),
+      message: context.tr(
+        'team.makeOwnerQuestion',
+        namedArgs: {'name': _name(member)},
+      ),
+      title: context.tr('team.makeOwner'),
+    );
+    if (!sure || !mounted) return;
+    await _change(
+      () => _iam.api.workspacesTransferOwner(
+        workspaceId: _id,
+        body: WorkspacesTransferOwnerRequest(
+          userId: MongoObjectId(member['userId']! as String),
+        ),
+      ),
+      reload,
+    );
+  }
+
   /// What the role allows on this member, as iam-service decides it: nothing
-  /// on oneself, no new role for an owner, and only an owner removes one.
+  /// on oneself, no new role for an owner, and only an owner removes one or
+  /// hands the workspace over.
   Widget? _menu(Map<String, Object?> member, Future<void> Function() reload) {
     final role = member['role']! as String;
     final self = member['userId'] == widget.userId;
     if (!widget.manages || self) return null;
     final canRemove = role != 'owner' || widget.myRole == 'owner';
     final canSetRole = role != 'owner';
+    final canMakeOwner = role != 'owner' && widget.myRole == 'owner';
     if (!canRemove && !canSetRole) return null;
     return PopupMenuButton<String>(
       enabled: _enabled,
       tooltip: context.tr('team.changeRole'),
       onSelected: (choice) {
-        if (choice.isEmpty) {
+        if (choice == 'owner') {
+          unawaited(_makeOwner(member, reload));
+        } else if (choice.isEmpty) {
           unawaited(_remove(member, reload));
         } else if (choice != role) {
           unawaited(
@@ -267,6 +297,11 @@ class _TeamState extends ConsumerState<_Team> {
               checked: choice == role,
               child: Text(roleName(context, choice)),
             ),
+        if (canMakeOwner)
+          PopupMenuItem(
+            value: 'owner',
+            child: Text(context.tr('team.makeOwner')),
+          ),
         if (canRemove)
           // The empty value is "remove".
           PopupMenuItem(value: '', child: Text(context.tr('team.remove'))),

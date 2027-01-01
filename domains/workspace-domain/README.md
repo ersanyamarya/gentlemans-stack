@@ -11,6 +11,8 @@ collections in one transaction).
 | audit-hook.ts | MemberAuditHook |
 | workspace.migrations.ts | workspaceMigrations, the changes to stored workspaces, which `iam-service` runs with its `migrate` target |
 | workspace.repository.ts | createWorkspaceDomainRepository(connection, logger), WorkspaceDomainRepository |
+| account-deletion.schema.ts | getAccountDeletionModel(connection) |
+| account-deletion.repository.ts | createAccountDeletionDomainRepository(connection, logger) |
 | invitation.schema.ts | getInvitationModel(connection), InvitationDocument, InvitationMongooseModel |
 | invitation.repository.ts | createInvitationDomainRepository(connection, logger), InvitationDomainRepository, AcceptInvitationResult |
 
@@ -35,6 +37,14 @@ A workspace embeds its members: `{ members: [{ role, userId }], name }`, one ent
 The last-owner rule is atomic: `setMemberRole` and `removeMember` put "another owner exists (or this member is not an
 owner)" into the update filter, so two owners demoting each other at once cannot leave the workspace without one.
 
+### Methods for a deleted account
+
+| Method | What it does |
+| --- | --- |
+| `leave({ session, userId, workspaceId })` | Takes the person out. `false` when they are not in it or are its last owner. |
+| `addMember({ role, session, userId, workspaceId })` | Puts the person back, once. `false` when the workspace is gone. |
+| `deleteSolo({ session, userId })` | Deletes the workspaces nobody else is in and returns their ids. |
+
 ### Audit hook
 
 `setMemberRole`, `removeMember` and `acceptInvitation` take an optional `audit: MemberAuditHook`,
@@ -57,6 +67,9 @@ plaintext token is never stored. There is no TTL index, so an expired invite is 
 | `create({ email, expiresAt, invitedBy, role, tokenHash, workspaceId })` | Stores a new invite (email lowercased) and returns the public `Invitation`, which never carries the hash. |
 | `listPending({ now, workspaceId })` | That workspace's invites that are unused, unrevoked and not expired at `now`, oldest first. |
 | `deleteForWorkspace(workspaceId)` | Deletes every invite of a deleted workspace and returns the count. |
+| `suspendForWorkspaces({ at, session, workspaceIds })` | Revokes the open invites, with `at` as the mark to find them again. |
+| `resumeForWorkspaces({ at, session, workspaceIds })` | Opens the invites that were suspended with that `at`. |
+| `deleteForUser({ email, session, userId })` | Deletes the invites sent to that address or used by that person. |
 | `revoke({ id, now, workspaceId })` | Sets `revokedAt` on an unused, unrevoked invite of that workspace and returns it; `undefined` for an unknown id, another workspace's invite, or one already used or revoked. |
 | `acceptInvitation({ email, now, tokenHash, userId })` | Returns `{ status: "accepted", workspaceId }` or a refusal status: `not_found`, `invite_used` (used or revoked), `invite_expired` (at or after `expiresAt`), `email_mismatch` (compared lowercased; a missing email never matches), `already_member`, `workspace_not_found`. |
 
@@ -65,6 +78,20 @@ a replica set. It marks the invite used with a filter on `usedAt: null`, `revoke
 pushes `{ role, userId }` into the workspace with a filter that the user is not already a member. When that push matches
 nothing, it throws inside the transaction, so the used mark rolls back and the invite stays usable. A concurrent accept or
 revoke of the same invite makes MongoDB retry the transaction, which then sees it used: exactly one accept wins.
+
+## Account deletions
+
+One record per deleted account in `accountDeletions`, with the user id as `_id`; `services/iam-service` runs the flow.
+
+| Method | What it does |
+| --- | --- |
+| `create({ deletedAt, leftWorkspaces, purgeAt, session, userId })` | Marks the account as deleted. |
+| `find(userId, { session? })` | The record, or `undefined` for an account that is not deleted. |
+| `restore({ deletedAt, now, session, userId })` | Removes and returns that deletion, unless it is due or being erased. |
+| `setAppleAccess({ appleAccess, userId })` | Records what became of Sign in with Apple. |
+| `listDue(now)` | The user ids to erase, the longest overdue first. |
+| `claimForPurge({ now, userId })` | Starts erasing a due account, or takes up one a crash left. A restore is refused from then on. |
+| `finishPurge(userId)` | Removes the record of an account whose purge has started. |
 
 ## Complete the domain
 

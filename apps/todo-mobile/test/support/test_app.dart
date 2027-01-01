@@ -20,6 +20,7 @@ import 'package:todo_mobile/core/router/app_router.dart';
 import 'package:todo_mobile/core/sync/local_store.dart';
 import 'package:todo_mobile/core/sync/start_sync.dart' as engine;
 import 'package:todo_mobile/core/sync/sync_controller.dart';
+import 'package:todo_mobile/core/theme/theme_mode_setting.dart';
 import 'package:todo_mobile/features/todos/todo_record.dart';
 import 'package:todo_mobile/features/workspaces/team.dart';
 import 'package:todo_mobile/features/workspaces/workspace_record.dart';
@@ -62,6 +63,7 @@ class TestApp {
               build?.call(ref.watch(apiClientsProvider)) ??
               PlainSignInMethod(store),
         ),
+        themeModeStoreProvider.overrideWithValue(themes),
         tokenStoreProvider.overrideWithValue(store),
       ],
     );
@@ -85,6 +87,7 @@ class TestApp {
 
   final FakeHttpAdapter http = FakeHttpAdapter();
   final MemoryTokenStore store;
+  final MemoryThemeModeStore themes = MemoryThemeModeStore();
 
   /// What was handed to the share sheet.
   final List<String> shared = [];
@@ -105,7 +108,7 @@ class TestApp {
   AuthController get auth => container.read(authProvider.notifier);
   GoRouter get router => container.read(routerProvider);
 
-  Widget widget({ThemeMode themeMode = ThemeMode.system}) => AppLocalization(
+  Widget widget({ThemeMode? themeMode}) => AppLocalization(
     child: UncontrolledProviderScope(
       // A test that launches a second app replaces the first one's scope.
       key: ObjectKey(container),
@@ -198,4 +201,14 @@ class _IdleTimer implements Timer {
 
   @override
   void cancel() {}
+}
+
+class MemoryThemeModeStore implements ThemeModeStore {
+  String? name;
+
+  @override
+  Future<String?> read() async => name;
+
+  @override
+  Future<void> write(String name) async => this.name = name;
 }

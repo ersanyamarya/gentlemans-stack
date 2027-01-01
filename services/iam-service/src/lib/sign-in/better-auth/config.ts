@@ -1,4 +1,5 @@
 import { loadConfigFromEnv, numberTransformSchema } from "@gentlemans-stack/configuration";
+import { ACCOUNT_RESTORE_MAX_DAYS } from "@gentlemans-stack/workspace-model";
 import { z } from "zod";
 import { splitList } from "../../config/split-list";
 import { isApplePrivateKey } from "./apple";
@@ -33,6 +34,13 @@ const configSchema = z.object({
 	}),
 	redisUri: z.string().optional().describe("IAM_SERVICE_REDIS_URI"),
 	signIn: z.object({
+		/** Off unless a website offers a way back, which its sign-in page has to show. */
+		accountRestoreDays: numberTransformSchema
+			.int()
+			.min(0)
+			.max(ACCOUNT_RESTORE_MAX_DAYS)
+			.default(0)
+			.describe("IAM_SERVICE_ACCOUNT_RESTORE_DAYS"),
 		appleClientIds: listSchema.describe("IAM_SERVICE_APPLE_CLIENT_IDS"),
 		appleKeyId: z.string().optional().describe("IAM_SERVICE_APPLE_KEY_ID"),
 		// One line with `\n` between the lines also works, because not every host takes a value with line breaks.

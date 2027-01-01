@@ -90,7 +90,37 @@ export const createWorkspaceDomainRepository = (mongooseConnection: Connection, 
 		});
 	};
 
+	/** One guarded write: it matches nothing when `userId` is not a member, or is the last owner. */
+	const pullMember = async (workspaceId: string, userId: string, session?: ClientSession): Promise<boolean> => {
+		const result = await WorkspaceModel.updateOne(
+			{ _id: workspaceId, "members.userId": userId, ...keepsAnOwner(userId) },
+			{ $pull: { members: { userId } } },
+			{ session }
+		);
+		return result.modifiedCount === 1;
+	};
+
 	return {
+		/** Puts a member back with the role they had. `false` when the workspace is gone. Adding a member twice changes nothing. */
+		addMember: async ({
+			role,
+			session,
+			userId,
+			workspaceId,
+		}: {
+			role: WorkspaceRole;
+			session: ClientSession;
+			userId: string;
+			workspaceId: string;
+		}): Promise<boolean> => {
+			await WorkspaceModel.updateOne(
+				{ _id: workspaceId, "members.userId": { $ne: userId } },
+				{ $push: { members: { role, userId } } },
+				{ session }
+			);
+			return (await WorkspaceModel.exists({ _id: workspaceId }).session(session)) !== null;
+		},
+
 		create: async ({ name, ownerId, session }: { name: string; ownerId: string; session?: ClientSession }): Promise<Workspace> => {
 			const [document] = await WorkspaceModel.create([{ members: [{ role: "owner", userId: ownerId }], name }], { session });
 			// biome-ignore lint/style/noNonNullAssertion: one document in gives one document out.
@@ -104,6 +134,14 @@ export const createWorkspaceDomainRepository = (mongooseConnection: Connection, 
 				throw await versionMiss(id);
 			}
 			return toWorkspace(document);
+		},
+
+		/** Deletes the workspaces that have `userId` as their only member, and returns their ids. */
+		deleteSolo: async ({ session, userId }: { session: ClientSession; userId: string }): Promise<string[]> => {
+			const solo = await WorkspaceModel.find({ "members.userId": userId, members: { $size: 1 } }).session(session);
+			const ids = solo.map(toWorkspace).map(({ id }) => id);
+			await WorkspaceModel.deleteMany({ _id: { $in: ids } }, { session });
+			return ids;
 		},
 
 		findById: async (id: string): Promise<Workspace | undefined> => {
@@ -126,8 +164,14 @@ export const createWorkspaceDomainRepository = (mongooseConnection: Connection, 
 			return document?.members[0]?.role;
 		},
 
-		listForUser: async (userId: string): Promise<Workspace[]> => {
-			const documents = await WorkspaceModel.find({ "members.userId": userId }).sort({ createdAt: 1 });
+		/** Takes a member out inside the caller's transaction. `false` when they are not a member, or are the last owner. */
+		leave: ({ session, userId, workspaceId }: { session: ClientSession; userId: string; workspaceId: string }): Promise<boolean> =>
+			pullMember(workspaceId, userId, session),
+
+		listForUser: async (userId: string, { session }: { session?: ClientSession } = {}): Promise<Workspace[]> => {
+			const documents = await WorkspaceModel.find({ "members.userId": userId })
+				.sort({ createdAt: 1 })
+				.session(session ?? null);
 			return documents.map(toWorkspace);
 		},
 
@@ -142,14 +186,7 @@ export const createWorkspaceDomainRepository = (mongooseConnection: Connection, 
 			workspaceId: string;
 		}): Promise<MemberChangeResult> =>
 			changeMember({
-				apply: async (session) => {
-					const result = await WorkspaceModel.updateOne(
-						{ _id: workspaceId, "members.userId": userId, ...keepsAnOwner(userId) },
-						{ $pull: { members: { userId } } },
-						{ session }
-					);
-					return result.modifiedCount === 1;
-				},
+				apply: (session) => pullMember(workspaceId, userId, session),
 				audit,
 				userId,
 				workspaceId,

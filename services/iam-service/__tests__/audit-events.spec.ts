@@ -16,6 +16,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import type { IamAuth } from "../src/lib/auth";
 import { createIamAuth } from "../src/lib/auth";
 import { createIamServiceApp } from "../src/lib/create-app";
+import { noAccountDeletion } from "./support/account-deletion";
 import { testIdempotency } from "./support/idempotency";
 import { createTestSignIn } from "./support/test-sign-in";
 
@@ -50,6 +51,7 @@ beforeAll(async () => {
 		trustedOrigins: ["http://localhost:4200"],
 	});
 	app = createIamServiceApp({
+		...noAccountDeletion,
 		auth,
 		cache: createCacheStore(createMemoryCacheProvider()),
 		corsOrigins: ["http://localhost:4200"],

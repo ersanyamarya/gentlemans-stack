@@ -3,6 +3,7 @@ import type { RateLimiter } from "@gentlemans-stack/rate-limit/rate-limit-provid
 import { createSMTPEmailConnector } from "@gentlemans-stack/smtp-email-connector";
 import type { log } from "evlog";
 import type { SendInvitation, StartedSignIn, StartSignInParams } from "../types";
+import { createBetterAuthAccounts } from "./accounts";
 import type { loadSignInConfig } from "./config";
 import { authMailQueue, createAuthMailJob } from "./email/auth-mail-job";
 import { createAuthMailer, createDisabledAuthMailer } from "./email/auth-mailer";
@@ -72,9 +73,15 @@ export const startSignIn = async ({
 	config,
 	logger,
 	rateLimiter,
+	sendsMail = true,
 }: StartSignInParams<ReturnType<typeof loadSignInConfig>>) => {
 	const { appleClientIds, appleKeyId, applePrivateKey, appleTeamId, googleClientIds, googleClientSecret } = config;
-	const { discordClientId, discordClientSecret, githubClientId, githubClientSecret, redisUri } = config;
+	const { discordClientId, discordClientSecret, githubClientId, githubClientSecret } = config;
+	const redisUri = sendsMail ? config.redisUri : undefined;
+	const apple =
+		appleClientIds?.length && appleKeyId && applePrivateKey && appleTeamId
+			? { clientIds: appleClientIds, keyId: appleKeyId, privateKey: applePrivateKey, teamId: appleTeamId }
+			: undefined;
 	const mail = redisUri
 		? await startAuthMail({ email: config.email, logger, rateLimiter, redisUri })
 		: { getHealthData: async () => ({}), mailer: createDisabledAuthMailer(logger), stop: async () => undefined };
@@ -87,10 +94,7 @@ export const startSignIn = async ({
 		returnAddresses: config.returnAddresses,
 		signUpRateLimit: config.signUpRateLimit,
 		socialProviders: {
-			apple:
-				appleClientIds?.length && appleKeyId && applePrivateKey && appleTeamId
-					? { clientIds: appleClientIds, keyId: appleKeyId, privateKey: applePrivateKey, teamId: appleTeamId }
-					: undefined,
+			apple,
 			discord:
 				discordClientId && discordClientSecret ? { clientId: discordClientId, clientSecret: discordClientSecret } : undefined,
 			github: githubClientId && githubClientSecret ? { clientId: githubClientId, clientSecret: githubClientSecret } : undefined,
@@ -102,5 +106,11 @@ export const startSignIn = async ({
 	const sendInvitation: SendInvitation | undefined = redisUri
 		? (invitation) => mail.mailer.send({ ...invitation, kind: "invitation" })
 		: undefined;
-	return { ...method, getHealthData: mail.getHealthData, sendInvitation, stop: mail.stop } satisfies StartedSignIn;
+	return {
+		...method,
+		accounts: createBetterAuthAccounts({ apple }),
+		getHealthData: mail.getHealthData,
+		sendInvitation,
+		stop: mail.stop,
+	} satisfies StartedSignIn;
 };

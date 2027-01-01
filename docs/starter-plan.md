@@ -745,12 +745,12 @@ server code with Better Auth.
 
 | Done | Task | Model |
 |---|---|---|
-| [ ] | Build deletion, restore and purge in `services/iam-service`. Take the approach of SquadCred's `account-deletion.ts`. Block first, purge later; every step can run again after a crash; revoke Apple's token through Firebase and record a failure so it is tried again; keep audit entries without the name; clear stored idempotency answers. What differs per method stays in its `sign-in/` folder. | claude-agent/opus |
-| [ ] | Purge the todos that a deleted workspace leaves in todo-service's database, including workspaces deleted before this task, with a dry run. A second run changes nothing. | claude-agent/sonnet |
-| [ ] | Add a `purge-accounts` target with a dry run that a scheduler calls, since the stack has no scheduled jobs. Describe how to run it daily on Cloud Run. | claude-agent/sonnet |
-| [ ] | Add profile and settings to the app: name, picture or initials, language, theme, sign out, and app version. | claude-agent/sonnet |
-| [ ] | Add the delete and restore screens. Ask for a fresh sign-in with the method the person uses, name what is lost and when, and wipe local data. | claude-agent/sonnet |
-| [ ] | Update the iam and app READMEs and `docs/identity.md`. | claude-agent/haiku |
+| [x] | Build deletion, restore and purge in `services/iam-service`. Take the approach of SquadCred's `account-deletion.ts`. Block first, purge later; every step can run again after a crash; revoke Apple's token through Firebase and record a failure so it is tried again; keep audit entries without the name; clear stored idempotency answers. What differs per method stays in its `sign-in/` folder. | claude-agent/opus |
+| [x] | Purge the todos that a deleted workspace leaves in todo-service's database, including workspaces deleted before this task, with a dry run. A second run changes nothing. | claude-agent/sonnet |
+| [x] | Add a `purge-accounts` target with a dry run that a scheduler calls, since the stack has no scheduled jobs. Describe how to run it daily on Cloud Run. | claude-agent/sonnet |
+| [x] | Add profile and settings to the app: name, picture or initials, language, theme, sign out, and app version. | claude-agent/sonnet |
+| [x] | Add the delete and restore screens. Ask for a fresh sign-in with the method the person uses, name what is lost and when, and wipe local data. | claude-agent/sonnet |
+| [x] | Update the iam and app READMEs and `docs/identity.md`. | claude-agent/haiku |
 
 ## Phase 15: Ready for the stores
 
@@ -965,3 +965,5 @@ first. The free pool is not allowed here.
 | 2026-12-31 | Phase 12: the app deletes a workspace through the sync engine, so it works offline. Only the owner sees it, as the server allows. The server keeps the deleted workspace's todos; Phase 14 has a row to purge them. |
 | 2026-12-31 | Phase 13: a generated app has the engine but no sign-in, so it sends nothing until one is added. CI has no Flutter in the outside-smoke job, so the generated app's analyze and tests run only on a machine with Flutter. |
 | 2026-12-31 | Decided by the user for Phase 14: 30 days to restore; a sole owner names a new owner first, and a workspace with no other member is deleted; the web product gets restore as a setting, off by default; no photo upload. |
+| 2027-01-01 | Phase 14: built and tested on the Auth emulator and fakes. Not run: Apple token revocation against real Apple, the app's delete and restore screens against a real service, the Cloud Run scheduler commands, and the Firebase browser test of `check-identity.mjs` (its database ports were taken). |
+| 2027-01-01 | Phase 14, open: with a restore period on, the web app has no request or restore screen, and Better Auth's `delete-user` route is off. It is off by default. |

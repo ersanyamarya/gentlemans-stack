@@ -18,6 +18,7 @@ import 'package:todo_mobile/core/localization/user_message.dart';
 base class FirebaseSignIn
     implements
         SignInMethod,
+        ConfirmsIdentity,
         SignInWithGoogle,
         ResetsPassword,
         SendsVerification {
@@ -46,6 +47,9 @@ base class FirebaseSignIn
     'auth.errors.linkedElsewhere',
   );
   static const unavailableMessage = UserMessage.key('auth.errors.unavailable');
+  static const userMismatchMessage = UserMessage.key(
+    'auth.errors.userMismatch',
+  );
 
   final FirebaseAccess _access;
   final Dio _iam;
@@ -106,6 +110,45 @@ base class FirebaseSignIn
   @override
   Future<void> signOut() => _firebase(_access.signOut);
 
+  /// Apple first where this device has it: only a new Apple sign-in can revoke
+  /// Apple's access, because Firebase keeps no token for it.
+  @override
+  List<Proof> get proofs {
+    final linked = _access.providerIds;
+    if (this is SignInWithApple && linked.contains('apple.com')) {
+      return const [Proof.apple];
+    }
+    return [
+      if (linked.contains('password')) Proof.password,
+      if (linked.contains('google.com')) Proof.google,
+    ];
+  }
+
+  /// Apple also works with no Firebase user, which signs one in: that is how a
+  /// deleted account gets its Apple access revoked.
+  @override
+  Future<FreshProof?> confirm(
+    Proof proof, {
+    required String email,
+    String? password,
+  }) async {
+    AppleToken? appleToken;
+    switch (proof) {
+      case Proof.password:
+        await _firebase(() => _access.signInAgainWithPassword(password ?? ''));
+      case Proof.google:
+        if (!await _firebase(_access.signInAgainWithGoogle)) return null;
+      case Proof.apple:
+        final apple = await _firebase(_access.signInAgainWithApple);
+        if (apple == null) return null;
+        appleToken = apple.token;
+    }
+    return FreshProof(
+      appleToken: appleToken,
+      idToken: await _firebase(_access.idToken),
+    );
+  }
+
   /// Called once Firebase has just signed the person in: the session is made
   /// only when the address is confirmed.
   Future<SignInResult> _afterFirebaseSignIn(String path) async {
@@ -138,6 +181,7 @@ base class FirebaseSignIn
     return AuthUser(
       email: user['email'] as String,
       id: user['id'] as String,
+      image: user['image'] is String ? user['image'] as String : null,
       name: (user['name'] as String?) ?? '',
     );
   }
@@ -164,6 +208,7 @@ base class FirebaseSignIn
     'too-many-requests' => tooManyMessage,
     'network-request-failed' => offlineMessage,
     'popup-blocked' => popupBlockedMessage,
+    'user-mismatch' => userMismatchMessage,
     _ => genericMessage,
   };
 

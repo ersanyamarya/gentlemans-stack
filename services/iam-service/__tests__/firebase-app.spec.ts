@@ -1,27 +1,24 @@
-import { createAuditDomainRepository } from "@gentlemans-stack/audit-domain";
 import type { IntentMeta, RequireIntentContext } from "@gentlemans-stack/auth-iam";
 import { createIamSessionAuthProvider, createRequireIntent } from "@gentlemans-stack/auth-iam";
 import { createCacheStore } from "@gentlemans-stack/cache/cache-store";
 import { createMemoryCacheProvider } from "@gentlemans-stack/cache/memory-cache-provider";
 import { createMemoryRateLimitProvider } from "@gentlemans-stack/rate-limit/memory-rate-limit-provider";
 import { createRateLimiter } from "@gentlemans-stack/rate-limit/rate-limiter";
-import {
-	createInvitationDomainRepository,
-	createWorkspaceDomainRepository,
-	getWorkspaceModel,
-} from "@gentlemans-stack/workspace-domain";
+import { createWorkspaceDomainRepository, getWorkspaceModel } from "@gentlemans-stack/workspace-domain";
 import type { WorkspaceIntent, WorkspaceRole } from "@gentlemans-stack/workspace-model";
 import { isRoleAllowed } from "@gentlemans-stack/workspace-model";
 import { call, os } from "@orpc/server";
 import { deleteApp, initializeApp } from "firebase-admin/app";
 import { getAuth } from "firebase-admin/auth";
-import { MongoClient } from "mongodb";
 import { MongoMemoryReplSet } from "mongodb-memory-server";
 import type { Connection } from "mongoose";
 import { createConnection } from "mongoose";
 import { afterAll, beforeAll, describe, expect, it as test } from "vitest";
-import { createIamAuth } from "../src/lib/auth";
+import type { AccountDeletionFlow } from "../src/lib/account-deletion";
+import type { IamAuth } from "../src/lib/auth";
 import { createIamServiceApp } from "../src/lib/create-app";
+import { createIam } from "../src/lib/create-iam";
+import { createFirebaseAccounts } from "../src/lib/sign-in/firebase/accounts";
 import { createFirebaseSignIn } from "../src/lib/sign-in/firebase/method";
 import { testIdempotency } from "./support/idempotency";
 
@@ -31,6 +28,7 @@ const PROJECT_ID = "demo-gentlemans-stack";
 const BASE_URL = "http://localhost:33001";
 const DB_NAME = "firebase-app-test";
 const PASSWORD = "a-test-password-12345";
+const SECRET = "test-secret-test-secret-test-secret-1234";
 
 const silent = { error: () => undefined, info: () => undefined, warn: () => undefined };
 
@@ -41,44 +39,47 @@ type Person = { id: string; token: string };
 
 describe.skipIf(!EMULATOR)("iam-service with Firebase sign-in", () => {
 	let mongod: MongoMemoryReplSet;
-	let client: MongoClient;
 	let connection: Connection;
 	let firebaseApp: ReturnType<typeof initializeApp>;
-	let auth: ReturnType<typeof createIamAuth>;
+	let accountDeletion: AccountDeletionFlow;
+	let auth: IamAuth;
 	let app: ReturnType<typeof createIamServiceApp>;
 
 	beforeAll(async () => {
 		mongod = await MongoMemoryReplSet.create({ replSet: { count: 1 } });
-		client = new MongoClient(mongod.getUri());
-		await client.connect();
 		connection = await createConnection(mongod.getUri(), { dbName: DB_NAME }).asPromise();
 		firebaseApp = initializeApp({ projectId: PROJECT_ID }, crypto.randomUUID());
-		const audit = createAuditDomainRepository(connection, silent as never);
-		auth = createIamAuth({
-			appName: "test-app",
-			auditRepository: audit,
-			baseURL: BASE_URL,
-			client,
-			cookieCacheSeconds: 60,
-			db: client.db(DB_NAME),
-			logger: silent,
-			secret: "test-secret-test-secret-test-secret-1234",
-			sessionExpiresDays: 7,
-			signIn: createFirebaseSignIn({ firebaseAuth: getAuth(firebaseApp), logger: silent }),
-			trustedOrigins: ["http://localhost:4200"],
+		const firebaseAuth = getAuth(firebaseApp);
+		const iam = createIam({
+			config: {
+				auth: {
+					appName: "test-app",
+					baseUrl: BASE_URL,
+					cookieCacheSeconds: 60,
+					secret: SECRET,
+					sessionExpiresDays: 7,
+					trustedOrigins: ["http://localhost:4200"],
+				},
+				signIn: { accountRestoreDays: 30 },
+			},
+			connection,
+			logger: silent as never,
+			signIn: {
+				...createFirebaseSignIn({ firebaseAuth, logger: silent }),
+				accounts: createFirebaseAccounts({ apiKey: "fake-key", emulatorHost: EMULATOR, firebaseAuth, logger: silent }),
+			},
 		});
+		({ accountDeletion, auth } = iam);
 		app = createIamServiceApp({
+			accountDeletion,
 			auth,
 			cache: createCacheStore(createMemoryCacheProvider()),
 			corsOrigins: ["http://localhost:4200"],
-			domains: {
-				audit,
-				invitation: createInvitationDomainRepository(connection, silent as never),
-				workspace: createWorkspaceDomainRepository(connection, silent as never),
-			},
+			domains: iam.domains,
 			getHealthData: undefined,
 			idempotency: testIdempotency(connection),
 			rateLimiter: createRateLimiter(createMemoryRateLimitProvider()),
+			secret: SECRET,
 			serviceName: "iam-service",
 			serviceVersion: "0.0.1",
 		});
@@ -87,7 +88,6 @@ describe.skipIf(!EMULATOR)("iam-service with Firebase sign-in", () => {
 	afterAll(async () => {
 		await deleteApp(firebaseApp);
 		await connection.close();
-		await client.close();
 		await mongod.stop();
 	});
 
@@ -229,5 +229,85 @@ describe.skipIf(!EMULATOR)("iam-service with Firebase sign-in", () => {
 
 		expect(await run(owner, "workspace:update")).toBe("allowed");
 		await expect(run(viewer, "workspace:update")).rejects.toMatchObject({ code: "USER_UNAUTHORIZED" });
+	});
+
+	/** Firebase counts in whole seconds, so what happens in the second of a token reset still counts as before it. */
+	const nextSecond = () => new Promise((resolve) => setTimeout(resolve, 1100));
+
+	const signUp = async (name: string) => {
+		const email = address(name);
+		const { localId } = await emulator("accounts:signUp", { email, password: PASSWORD, returnSecureToken: true });
+		await getAuth(firebaseApp).updateUser(localId, { emailVerified: true });
+		await nextSecond();
+		const { idToken } = await passwordSignIn(email, PASSWORD);
+		return { email, idToken, uid: localId, ...(await signIn("email", idToken)) };
+	};
+
+	test("blocks a deleted account everywhere, restores all of it, and erases it with its Firebase user", async () => {
+		const person = await signUp("deleted");
+		const other = await signUp("other");
+		const second = await signIn("email", person.idToken);
+		const own = (await (await request("POST", "/api/workspaces", { body: { name: "Own" }, token: person.token })).json()) as {
+			id: string;
+		};
+		const shared = (await (await request("POST", "/api/workspaces", { body: { name: "Shared" }, token: other.token })).json()) as {
+			id: string;
+		};
+		await getWorkspaceModel(connection).updateOne({ _id: shared.id }, { $push: { members: { role: "admin", userId: person.id } } });
+
+		const stale = await request("POST", "/api/account/deletion", { body: {}, token: person.token });
+		expect(await stale.json()).toMatchObject({ code: "USER_UNAUTHORIZED", data: { cause: "fresh_sign_in_required" } });
+		const foreign = await request("POST", "/api/account/deletion", { body: { idToken: other.idToken }, token: person.token });
+		expect(foreign.status).toBe(403);
+
+		const deletion = await request("POST", "/api/account/deletion", { body: { idToken: person.idToken }, token: person.token });
+		expect(deletion.status).toBe(200);
+		expect(await deletion.json()).toMatchObject({ appleAccess: "not_needed" });
+
+		// Signed out everywhere: both sessions, and Firebase's own tokens.
+		expect(await sessionUser(person.token)).toBeUndefined();
+		expect(await sessionUser(second.token)).toBeUndefined();
+		await expect(getAuth(firebaseApp).verifyIdToken(person.idToken, true)).rejects.toMatchObject({ code: "auth/id-token-revoked" });
+		await nextSecond();
+		const { idToken } = await passwordSignIn(person.email, PASSWORD);
+		const refused = await request("POST", "/api/auth/firebase-auth/sign-in-with-email", { body: { idToken } });
+		expect(refused.status).toBe(403);
+		const refusal = (await refused.json()) as { code: string; restoreToken: string };
+		expect(refusal).toMatchObject({ appleAccess: "not_needed", code: "ACCOUNT_DELETED" });
+
+		const restored = await request("POST", "/api/account/restore", { body: { restoreToken: refusal.restoreToken } });
+		expect(await restored.json()).toEqual({ missingWorkspaces: [] });
+		const back = await signIn("email", idToken);
+		expect(back.id).toBe(person.id);
+		const workspaces = (await (await request("GET", "/api/workspaces", { token: back.token })).json()) as { id: string }[];
+		expect(workspaces.map(({ id }) => id).sort()).toEqual([own.id, shared.id].sort());
+
+		await request("POST", "/api/account/deletion", { body: { idToken }, token: back.token });
+		await connection.collection("accountDeletions").updateOne({ _id: person.id as never }, { $set: { purgeAt: new Date(0) } });
+		expect(await accountDeletion.purgeDue({ dryRun: false })).toEqual({ due: 1, failed: 0, purged: 1 });
+		expect(await accountDeletion.purgeDue({ dryRun: false })).toEqual({ due: 0, failed: 0, purged: 0 });
+
+		await expect(getAuth(firebaseApp).getUser(person.uid)).rejects.toMatchObject({ code: "auth/user-not-found" });
+		expect(await (await auth.$context).internalAdapter.findUserById(person.id)).toBeNull();
+		expect(await getWorkspaceModel(connection).findById(own.id)).toBeNull();
+		const kept = await request("GET", `/api/workspaces/${shared.id}`, { token: other.token });
+		expect(((await kept.json()) as { members: unknown[] }).members).toEqual([{ role: "owner", userId: other.id }]);
+	});
+
+	test("records that Apple access could not be revoked, and takes another try", async () => {
+		const email = address("apple-deleted");
+		const { idToken } = await providerUser("apple.com", email);
+		const person = await signIn("google", idToken);
+		const appleToken = { type: "authorization_code", value: "a-code" };
+
+		// The emulator has no revocation, which makes it the failure this is about.
+		const deletion = await request("POST", "/api/account/deletion", { body: { appleToken, idToken }, token: person.token });
+		const deleted = (await deletion.json()) as { appleAccess: string; restoreToken: string };
+		expect(deleted.appleAccess).toBe("pending");
+
+		const again = await request("POST", "/api/account/deletion/apple-access", {
+			body: { appleToken, idToken, restoreToken: deleted.restoreToken },
+		});
+		expect(await again.json()).toEqual({ appleAccess: "pending" });
 	});
 });

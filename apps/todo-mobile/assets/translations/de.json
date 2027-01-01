@@ -62,7 +62,8 @@
 			"popupBlocked": "Dein Browser hat das Anmeldefenster blockiert. Erlaube Pop-ups für diese Seite und versuch es erneut.",
 			"linkedElsewhere": "Diese Anmeldung ist mit einer anderen E-Mail-Adresse verknüpft. Wende dich an den Betreiber der App.",
 			"unavailable": "Die Anmeldung ist gerade nicht verfügbar. Versuch es in einem Moment erneut.",
-			"firebaseNotSetUp": "Firebase ist für diese App noch nicht eingerichtet. Führe das Ziel `firebase-setup` aus und starte die App dann neu."
+			"firebaseNotSetUp": "Firebase ist für diese App noch nicht eingerichtet. Führe das Ziel `firebase-setup` aus und starte die App dann neu.",
+			"userMismatch": "Das ist ein anderes Konto. Melde dich mit dem an, das du hier nutzt."
 		},
 		"notices": {
 			"resetSent": "Falls zu dieser Adresse ein Konto existiert, haben wir dir einen Link zum Zurücksetzen des Passworts geschickt.",
@@ -88,7 +89,13 @@
 		"unsentOne": "1 Änderung ist noch nicht beim Server angekommen. Wenn du dich abmeldest, wird sie von diesem Gerät gelöscht.",
 		"unsentMany": "{count} Änderungen sind noch nicht beim Server angekommen. Wenn du dich abmeldest, werden sie von diesem Gerät gelöscht.",
 		"send": "Jetzt senden",
-		"signOutAndLose": "Abmelden und verlieren"
+		"signOutAndLose": "Abmelden und verlieren",
+		"notSignedIn": "Nicht angemeldet",
+		"theme": "Design",
+		"themeSystem": "System",
+		"themeLight": "Hell",
+		"themeDark": "Dunkel",
+		"version": "Version {version}"
 	},
 	"todos": {
 		"title": "Todos",
@@ -180,7 +187,9 @@
 			"tooMany": "Zu viele Versuche. Warte eine Minute und versuch es erneut.",
 			"generic": "Etwas ist schiefgelaufen. Versuch es erneut."
 		},
-		"signIn": "Melde dich an, um Leute einzuladen und Mitglieder zu verwalten."
+		"signIn": "Melde dich an, um Leute einzuladen und Mitglieder zu verwalten.",
+		"makeOwner": "Zum Eigentümer machen",
+		"makeOwnerQuestion": "{name} wird Eigentümer dieses Arbeitsbereichs. Du bleibst darin, aber nicht mehr als Eigentümer."
 	},
 	"roles": {
 		"admin": "Admin",
@@ -219,6 +228,47 @@
 			"notAllowed": "Deine Rolle erlaubt das nicht.",
 			"gone": "Es existiert auf dem Server nicht mehr.",
 			"unknown": "Der Server hat diese Änderung nicht angenommen."
+		}
+	},
+	"account": {
+		"delete": "Konto löschen",
+		"now": "Du wirst sofort auf allen Geräten abgemeldet und verlässt die Arbeitsbereiche, die du mit anderen teilst.",
+		"later": "Du kannst das Konto {days} Tage lang wiederherstellen, indem du dich erneut anmeldest. Nach dem {date} wird es endgültig gelöscht, zusammen mit deinen Arbeitsbereichen ohne weitere Mitglieder und ihren Todos.",
+		"atOnce": "Dein Konto wird sofort und endgültig gelöscht, zusammen mit deinen Arbeitsbereichen ohne weitere Mitglieder und ihren Todos. Du kannst es nicht wiederherstellen.",
+		"outcome": {
+			"deleted": "Wird mit seinen Todos gelöscht",
+			"left": "Du verlässt ihn. Die anderen behalten ihn.",
+			"newOwnerRequired": "Mach zuerst jemand anderen zum Eigentümer"
+		},
+		"chooseOwner": "Eigentümer wählen",
+		"unsentOne": "1 Änderung hat den Server nicht erreicht. Sie geht verloren.",
+		"unsentMany": "{count} Änderungen haben den Server nicht erreicht. Sie gehen verloren.",
+		"elsewhere": "Auf diesem Gerät kannst du dich nicht erneut anmelden. Lösche das Konto auf deinem iPhone oder auf der Website.",
+		"confirmTitle": "Konto löschen?",
+		"confirmBody": "Melde dich zur Bestätigung erneut an. Die auf diesem Gerät gespeicherten Daten werden auch gelöscht.",
+		"confirm": {
+			"password": "Konto löschen",
+			"google": "Weiter mit Google",
+			"apple": "Weiter mit Apple"
+		},
+		"deletedTitle": "Konto gelöscht",
+		"erasedOn": "Nach dem {date} wird es endgültig gelöscht. Bis dahin kannst du es wiederherstellen.",
+		"gone": "Es kann nicht mehr wiederhergestellt werden.",
+		"applePending": "„Mit Apple anmelden“ ist noch nicht widerrufen. Du kannst diese App auch in den Einstellungen deines Apple Accounts entfernen.",
+		"revokeApple": "Apple-Zugriff widerrufen",
+		"restore": "Konto wiederherstellen",
+		"restoredTitle": "Konto wiederhergestellt",
+		"restored": "Dein Konto ist wieder da. Melde dich erneut an.",
+		"missing": "Diese Arbeitsbereiche wurden inzwischen gelöscht: {names}",
+		"toSignIn": "Zur Anmeldung",
+		"errors": {
+			"offline": "Du bist offline. Zum Löschen und Wiederherstellen brauchst du eine Verbindung.",
+			"freshSignIn": "Deine Anmeldung ist zu alt. Melde dich zur Bestätigung erneut an.",
+			"impersonating": "Nur die Person selbst kann ihr Konto löschen.",
+			"newOwner": "Mach zuerst jemand anderen zum Eigentümer der Arbeitsbereiche unten.",
+			"notRestorable": "Dieses Konto kann nicht mehr wiederhergestellt werden.",
+			"linkExpired": "Das hat zu lange gedauert. Melde dich erneut an, um das Konto wiederherzustellen.",
+			"appleFailed": "Der Apple-Zugriff konnte nicht widerrufen werden. Versuch es später noch einmal."
 		}
 	}
 }

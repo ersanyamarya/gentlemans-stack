@@ -684,6 +684,660 @@
   ],
   "openapi": "3.1.1",
   "paths": {
+    "/account/deletion": {
+      "get": {
+        "operationId": "account.getDeletion",
+        "summary": "Preview account deletion",
+        "description": "What deleting the caller's account would do to each of their workspaces, and for how long it could be restored.",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "restoreDays": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 30
+                    },
+                    "workspaces": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "pattern": "^[0-9a-fA-F]{24}$"
+                          },
+                          "name": {
+                            "type": "string"
+                          },
+                          "outcome": {
+                            "enum": [
+                              "deleted",
+                              "left",
+                              "new_owner_required"
+                            ],
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "name",
+                          "outcome"
+                        ]
+                      }
+                    }
+                  },
+                  "required": [
+                    "restoreDays",
+                    "workspaces"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "400",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/ORPCError_INPUT_VALIDATION_ERROR"
+                    },
+                    {
+                      "$ref": "#/components/schemas/ORPCError_SYNTAX_ERROR"
+                    }
+                  ],
+                  "discriminator": {
+                    "propertyName": "code"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "401",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/ORPCError_USER_UNAUTHENTICATED"
+                    }
+                  ],
+                  "discriminator": {
+                    "propertyName": "code"
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "403",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/ORPCError_USER_UNAUTHORIZED"
+                    }
+                  ],
+                  "discriminator": {
+                    "propertyName": "code"
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "500",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/ORPCError_INTERNAL_SERVICE_ERROR"
+                    }
+                  ],
+                  "discriminator": {
+                    "propertyName": "code"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "operationId": "account.requestDeletion",
+        "summary": "Delete my account",
+        "description": "Delete the caller's account. It is signed out everywhere at once and erased for good after `purgeAt`. Needs a sign-in from the last few minutes (403 `fresh_sign_in_required`), and another owner for each workspace that has other members (409 `new_owner_required`).",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "appleToken": {
+                    "type": "object",
+                    "properties": {
+                      "type": {
+                        "enum": [
+                          "access_token",
+                          "authorization_code"
+                        ],
+                        "type": "string"
+                      },
+                      "value": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 4096
+                      }
+                    },
+                    "required": [
+                      "type",
+                      "value"
+                    ]
+                  },
+                  "idToken": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 8192
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "appleAccess": {
+                      "enum": [
+                        "not_needed",
+                        "pending",
+                        "revoked"
+                      ],
+                      "type": "string"
+                    },
+                    "deletedAt": {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    "purgeAt": {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    "restoreToken": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "appleAccess",
+                    "deletedAt",
+                    "purgeAt"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "400",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/ORPCError_INPUT_VALIDATION_ERROR"
+                    },
+                    {
+                      "$ref": "#/components/schemas/ORPCError_SYNTAX_ERROR"
+                    }
+                  ],
+                  "discriminator": {
+                    "propertyName": "code"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "401",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/ORPCError_USER_UNAUTHENTICATED"
+                    }
+                  ],
+                  "discriminator": {
+                    "propertyName": "code"
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "403",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/ORPCError_USER_UNAUTHORIZED"
+                    }
+                  ],
+                  "discriminator": {
+                    "propertyName": "code"
+                  }
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "409",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/ORPCError_RESOURCE_CONFLICT"
+                    }
+                  ],
+                  "discriminator": {
+                    "propertyName": "code"
+                  }
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "429",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/ORPCError_RATE_LIMIT_EXCEEDED"
+                    }
+                  ],
+                  "discriminator": {
+                    "propertyName": "code"
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "500",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/ORPCError_INTERNAL_SERVICE_ERROR"
+                    }
+                  ],
+                  "discriminator": {
+                    "propertyName": "code"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/account/restore": {
+      "post": {
+        "operationId": "account.restore",
+        "summary": "Restore my account",
+        "description": "Restore a deleted account before its `purgeAt`. Takes the `restoreToken` from the deletion or from a refused sign-in (`ACCOUNT_DELETED`), not a session. Sign in again afterwards.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "restoreToken": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 1024
+                  }
+                },
+                "required": [
+                  "restoreToken"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "missingWorkspaces": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    }
+                  },
+                  "required": [
+                    "missingWorkspaces"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "400",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/ORPCError_INPUT_VALIDATION_ERROR"
+                    },
+                    {
+                      "$ref": "#/components/schemas/ORPCError_SYNTAX_ERROR"
+                    }
+                  ],
+                  "discriminator": {
+                    "propertyName": "code"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "401",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/ORPCError_USER_UNAUTHENTICATED"
+                    }
+                  ],
+                  "discriminator": {
+                    "propertyName": "code"
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "403",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/ORPCError_USER_UNAUTHORIZED"
+                    }
+                  ],
+                  "discriminator": {
+                    "propertyName": "code"
+                  }
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "409",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/ORPCError_RESOURCE_CONFLICT"
+                    }
+                  ],
+                  "discriminator": {
+                    "propertyName": "code"
+                  }
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "429",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/ORPCError_RATE_LIMIT_EXCEEDED"
+                    }
+                  ],
+                  "discriminator": {
+                    "propertyName": "code"
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "500",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/ORPCError_INTERNAL_SERVICE_ERROR"
+                    }
+                  ],
+                  "discriminator": {
+                    "propertyName": "code"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/account/deletion/apple-access": {
+      "post": {
+        "operationId": "account.revokeAppleAccess",
+        "summary": "Revoke Apple access",
+        "description": "Try again to revoke Sign in with Apple for a deleted account whose `appleAccess` is `pending`, with what a new Apple sign-in returned.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "appleToken": {
+                    "type": "object",
+                    "properties": {
+                      "type": {
+                        "enum": [
+                          "access_token",
+                          "authorization_code"
+                        ],
+                        "type": "string"
+                      },
+                      "value": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 4096
+                      }
+                    },
+                    "required": [
+                      "type",
+                      "value"
+                    ]
+                  },
+                  "idToken": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 8192
+                  },
+                  "restoreToken": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 1024
+                  }
+                },
+                "required": [
+                  "appleToken",
+                  "restoreToken"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "appleAccess": {
+                      "enum": [
+                        "not_needed",
+                        "pending",
+                        "revoked"
+                      ],
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "appleAccess"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "400",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/ORPCError_INPUT_VALIDATION_ERROR"
+                    },
+                    {
+                      "$ref": "#/components/schemas/ORPCError_SYNTAX_ERROR"
+                    }
+                  ],
+                  "discriminator": {
+                    "propertyName": "code"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "401",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/ORPCError_USER_UNAUTHENTICATED"
+                    }
+                  ],
+                  "discriminator": {
+                    "propertyName": "code"
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "403",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/ORPCError_USER_UNAUTHORIZED"
+                    }
+                  ],
+                  "discriminator": {
+                    "propertyName": "code"
+                  }
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "409",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/ORPCError_RESOURCE_CONFLICT"
+                    }
+                  ],
+                  "discriminator": {
+                    "propertyName": "code"
+                  }
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "429",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/ORPCError_RATE_LIMIT_EXCEEDED"
+                    }
+                  ],
+                  "discriminator": {
+                    "propertyName": "code"
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "500",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/ORPCError_INTERNAL_SERVICE_ERROR"
+                    }
+                  ],
+                  "discriminator": {
+                    "propertyName": "code"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/workspaces/{workspaceId}/audit": {
       "get": {
         "operationId": "audit.list",

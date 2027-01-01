@@ -18,7 +18,14 @@ describe("loadSignInConfig for Firebase", () => {
 	});
 
 	it("reads the project id", () => {
-		expect(load("production")).toEqual({ projectId: "demo-test", usesEmulator: false });
+		expect(load("production")).toEqual({ accountRestoreDays: 30, projectId: "demo-test", usesEmulator: false });
+	});
+
+	it("takes a shorter restore period, or none, but not a longer one", () => {
+		const days = (value: string) => load("production", { ...PROJECT, IAM_SERVICE_ACCOUNT_RESTORE_DAYS: value }).accountRestoreDays;
+		expect(days("0")).toBe(0);
+		expect(days("7")).toBe(7);
+		expect(() => days("31")).toThrow("IAM_SERVICE_ACCOUNT_RESTORE_DAYS");
 	});
 
 	it.each([undefined, ""])("refuses to start with the project id %j", (value) => {

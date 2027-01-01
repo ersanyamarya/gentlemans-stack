@@ -4,6 +4,7 @@ import type { RateLimiter } from "@gentlemans-stack/rate-limit/rate-limit-provid
 import type { GetHealthData } from "@gentlemans-stack/server-setup/service-server";
 import { serviceServerApp } from "@gentlemans-stack/server-setup/service-server";
 import type { InvitationDomainRepository, WorkspaceDomainRepository } from "@gentlemans-stack/workspace-domain";
+import type { AccountDeletionFlow } from "./account-deletion";
 import type { IamAuth } from "./auth";
 import { createWorkspaceRouter } from "./handlers";
 import type { IdempotencyParams } from "./handlers/implementers";
@@ -18,6 +19,7 @@ type IamServiceDomains = {
 };
 
 type CreateIamServiceAppParams = {
+	accountDeletion: AccountDeletionFlow;
 	auth: IamAuth;
 	cache: CacheStore;
 	/** Browser origins allowed to call the auth endpoints with cookies. */
@@ -26,6 +28,8 @@ type CreateIamServiceAppParams = {
 	getHealthData: GetHealthData | undefined;
 	idempotency: IdempotencyParams;
 	rateLimiter: RateLimiter;
+	/** The secret the restore tokens were signed with. */
+	secret: string;
 	/** Mails an invitation's link. Without it the link is only returned to the inviter. */
 	sendInvitation?: SendInvitation;
 	serviceName: string;
@@ -33,6 +37,7 @@ type CreateIamServiceAppParams = {
 };
 
 export const createIamServiceApp = ({
+	accountDeletion,
 	auth,
 	cache,
 	corsOrigins,
@@ -40,16 +45,19 @@ export const createIamServiceApp = ({
 	getHealthData,
 	idempotency,
 	rateLimiter,
+	secret,
 	sendInvitation,
 	serviceName,
 	serviceVersion,
 }: CreateIamServiceAppParams) => {
 	// Each workspace procedure is authenticated against Better Auth in process; most also check an intent (see handlers).
 	const router = createWorkspaceRouter({
+		accountDeletion,
 		auditRepository: domains.audit,
 		auth,
 		idempotency,
 		invitationRepository: domains.invitation,
+		secret,
 		sendInvitation,
 		serviceName,
 		workspaceRepository: domains.workspace,

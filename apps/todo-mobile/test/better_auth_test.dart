@@ -4,6 +4,7 @@ import 'package:logging/logging.dart';
 import 'package:todo_mobile/core/auth/api_clients.dart';
 import 'package:todo_mobile/core/auth/auth_controller.dart';
 import 'package:todo_mobile/core/auth/sign_in/better_auth.dart';
+import 'package:todo_mobile/core/auth/sign_in/sign_in_method.dart';
 import 'package:todo_mobile/core/config/api_config.dart';
 
 import 'support/auth.dart';
@@ -212,5 +213,32 @@ void main() {
         expect(text, isNot(contains('Bearer')), reason: record.message);
       }
     });
+  });
+
+  test('signing in again makes a new session with the password', () async {
+    final http = FakeHttpAdapter()
+      ..on('POST', '/auth/sign-in/email', signedInReply());
+    final store = MemoryTokenStore('old-token');
+    final method = BetterAuthSignIn(
+      iam: ApiClients(
+        config: const ApiConfig(
+          iamBaseUrl: 'http://iam.test/api',
+          todoBaseUrl: 'http://todo.test/api',
+        ),
+        httpClientAdapter: http,
+        onUnauthorized: () async {},
+        store: store,
+      ).iam,
+    );
+
+    expect(method.proofs, [Proof.password]);
+    final fresh = await method.confirm(
+      Proof.password,
+      email: 'person@example.com',
+      password: 'a-password',
+    );
+
+    expect(fresh?.idToken, isNull);
+    expect(store.token, secretToken);
   });
 }

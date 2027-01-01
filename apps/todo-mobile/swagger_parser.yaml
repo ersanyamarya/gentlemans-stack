@@ -12,7 +12,8 @@ swagger_parser:
       schema_path: schemes/iam.json
       generation:
         root_api_class_name: IamApi
-        # Only what the app calls: sign-out, the session, the caller's workspaces, their members and invitations, and email sign-up/in with Better Auth.
+        # Only what the app calls: sign-out, the session, account deletion and restore, the caller's workspaces, their members
+        # (with the change of owner) and invitations, and email sign-up/in with Better Auth.
         # init-project keeps both paths for Firebase too, so the committed clients match this file.
         operation_filters:
           include_paths:
@@ -20,10 +21,14 @@ swagger_parser:
             - /auth/sign-in/email
             - /auth/sign-out
             - /auth/get-session
+            - /account/deletion
+            - /account/restore
+            - /account/deletion/apple-access
             - /workspaces
             - /workspaces/{workspaceId}
             - /workspaces/{workspaceId}/members
             - /workspaces/{workspaceId}/members/{userId}
+            - /workspaces/{workspaceId}/transfer-owner
             - /workspaces/{workspaceId}/invitations
             - /workspaces/{workspaceId}/invitations/{invitationId}
             - /invitations/mine

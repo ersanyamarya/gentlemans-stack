@@ -95,7 +95,8 @@
         "options": {
           "additionalEntryPoints": [
             "services/iam-service/src/instrument.ts",
-            "services/iam-service/src/migrate.ts"
+            "services/iam-service/src/migrate.ts",
+            "services/iam-service/src/purge-accounts.ts"
           ],
           "assets": [
             "services/iam-service/pnpm-workspace.yaml"
@@ -173,6 +174,12 @@
         "outputs": [
           "{workspaceRoot}/services/iam-service/dist/package.json",
           "{workspaceRoot}/services/iam-service/dist/pnpm-lock.yaml"
+        ]
+      },
+      "purge-accounts": {
+        "command": "node services/iam-service/dist/purge-accounts.js",
+        "dependsOn": [
+          "build"
         ]
       },
       "serve": {

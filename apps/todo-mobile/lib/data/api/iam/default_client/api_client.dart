@@ -9,15 +9,27 @@ import 'package:retrofit/retrofit.dart'
         RestApi,
         Extras,
         CancelRequest,
+        GET,
         POST,
         DELETE,
         PATCH,
-        GET,
         ParseErrorLogger,
         Body,
         Headers,
         Path;
 
+import 'models/account_get_deletion_response200.dart'
+    show AccountGetDeletionResponse200;
+import 'models/account_request_deletion_request.dart'
+    show AccountRequestDeletionRequest;
+import 'models/account_request_deletion_response200.dart'
+    show AccountRequestDeletionResponse200;
+import 'models/account_restore_request.dart' show AccountRestoreRequest;
+import 'models/account_restore_response200.dart' show AccountRestoreResponse200;
+import 'models/account_revoke_apple_access_request.dart'
+    show AccountRevokeAppleAccessRequest;
+import 'models/account_revoke_apple_access_response200.dart'
+    show AccountRevokeAppleAccessResponse200;
 import 'models/invitations_accept_mine_response200.dart'
     show InvitationsAcceptMineResponse200;
 import 'models/invitations_create_request.dart' show InvitationsCreateRequest;
@@ -51,6 +63,10 @@ import 'models/workspaces_get_response200.dart' show WorkspacesGetResponse200;
 import 'models/workspaces_list_mine_response200_item.dart'
     as models
     show WorkspacesListMineResponse200Item;
+import 'models/workspaces_transfer_owner_request.dart'
+    show WorkspacesTransferOwnerRequest;
+import 'models/workspaces_transfer_owner_response200.dart'
+    show WorkspacesTransferOwnerResponse200;
 import 'models/workspaces_update_request.dart' show WorkspacesUpdateRequest;
 import 'models/workspaces_update_response200.dart'
     show WorkspacesUpdateResponse200;
@@ -65,6 +81,193 @@ abstract class ApiClient {
 
   final Dio _transport;
 
+  Future<AccountGetDeletionResponse200> _accountGetDeletionWithOptions({
+    Map<String, Object?> extra = const {
+      "openapi.servers": [
+        {"url": "/api"},
+      ],
+    },
+    CancelToken? cancelToken,
+    Options? options,
+  }) async {
+    final _options = (options ?? Options()).copyWith(
+      method: "GET",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      headers: {...?options?.headers, 'Accept': "application/json"},
+    );
+    final response = await _transport.request<dynamic>(
+      "/account/deletion",
+      options: _options,
+      cancelToken: cancelToken,
+    );
+    return AccountGetDeletionResponse200.fromJson(
+      response.data as Map<String, Object?>,
+    );
+  }
+
+  /// Preview account deletion
+  ///
+  /// What deleting the caller's account would do to each of their workspaces, and for how long it could be restored.
+  @GET('/account/deletion')
+  Future<AccountGetDeletionResponse200> accountGetDeletion({
+    @Extras()
+    Map<String, Object?> extra = const {
+      "openapi.servers": [
+        {"url": "/api"},
+      ],
+    },
+    @CancelRequest() CancelToken? cancelToken,
+    Options? options,
+  });
+  Future<AccountRequestDeletionResponse200> _accountRequestDeletionWithOptions({
+    Map<String, Object?> extra = const {
+      "openapi.servers": [
+        {"url": "/api"},
+      ],
+    },
+    CancelToken? cancelToken,
+    Options? options,
+    required AccountRequestDeletionRequest body,
+  }) async {
+    final _options = (options ?? Options()).copyWith(
+      method: "POST",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      contentType: "application/json",
+      headers: {
+        for (final entry
+            in (options?.headers ?? const <String, Object?>{}).entries)
+          if (entry.key.toLowerCase() != 'content-type') entry.key: entry.value,
+        'Accept': "application/json",
+      },
+    );
+    final response = await _transport.request<dynamic>(
+      "/account/deletion",
+      options: _options,
+      data: convert.jsonEncode(body),
+      cancelToken: cancelToken,
+    );
+    return AccountRequestDeletionResponse200.fromJson(
+      response.data as Map<String, Object?>,
+    );
+  }
+
+  /// Delete my account
+  ///
+  /// Delete the caller's account. It is signed out everywhere at once and erased for good after `purgeAt`. Needs a sign-in from the last few minutes (403 `fresh_sign_in_required`), and another owner for each workspace that has other members (409 `new_owner_required`).
+  @POST('/account/deletion')
+  @Headers({'Content-Type': 'application/json'})
+  Future<AccountRequestDeletionResponse200> accountRequestDeletion({
+    @Extras()
+    Map<String, Object?> extra = const {
+      "openapi.servers": [
+        {"url": "/api"},
+      ],
+    },
+    @CancelRequest() CancelToken? cancelToken,
+    Options? options,
+    @Body() required AccountRequestDeletionRequest body,
+  });
+  Future<AccountRestoreResponse200> _accountRestoreWithOptions({
+    Map<String, Object?> extra = const {
+      "openapi.servers": [
+        {"url": "/api"},
+      ],
+    },
+    CancelToken? cancelToken,
+    Options? options,
+    required AccountRestoreRequest body,
+  }) async {
+    final _options = (options ?? Options()).copyWith(
+      method: "POST",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      contentType: "application/json",
+      headers: {
+        for (final entry
+            in (options?.headers ?? const <String, Object?>{}).entries)
+          if (entry.key.toLowerCase() != 'content-type') entry.key: entry.value,
+        'Accept': "application/json",
+      },
+    );
+    final response = await _transport.request<dynamic>(
+      "/account/restore",
+      options: _options,
+      data: convert.jsonEncode(body),
+      cancelToken: cancelToken,
+    );
+    return AccountRestoreResponse200.fromJson(
+      response.data as Map<String, Object?>,
+    );
+  }
+
+  /// Restore my account
+  ///
+  /// Restore a deleted account before its `purgeAt`. Takes the `restoreToken` from the deletion or from a refused sign-in (`ACCOUNT_DELETED`), not a session. Sign in again afterwards.
+  @POST('/account/restore')
+  @Headers({'Content-Type': 'application/json'})
+  Future<AccountRestoreResponse200> accountRestore({
+    @Extras()
+    Map<String, Object?> extra = const {
+      "openapi.servers": [
+        {"url": "/api"},
+      ],
+    },
+    @CancelRequest() CancelToken? cancelToken,
+    Options? options,
+    @Body() required AccountRestoreRequest body,
+  });
+  Future<AccountRevokeAppleAccessResponse200>
+  _accountRevokeAppleAccessWithOptions({
+    Map<String, Object?> extra = const {
+      "openapi.servers": [
+        {"url": "/api"},
+      ],
+    },
+    CancelToken? cancelToken,
+    Options? options,
+    required AccountRevokeAppleAccessRequest body,
+  }) async {
+    final _options = (options ?? Options()).copyWith(
+      method: "POST",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      contentType: "application/json",
+      headers: {
+        for (final entry
+            in (options?.headers ?? const <String, Object?>{}).entries)
+          if (entry.key.toLowerCase() != 'content-type') entry.key: entry.value,
+        'Accept': "application/json",
+      },
+    );
+    final response = await _transport.request<dynamic>(
+      "/account/deletion/apple-access",
+      options: _options,
+      data: convert.jsonEncode(body),
+      cancelToken: cancelToken,
+    );
+    return AccountRevokeAppleAccessResponse200.fromJson(
+      response.data as Map<String, Object?>,
+    );
+  }
+
+  /// Revoke Apple access
+  ///
+  /// Try again to revoke Sign in with Apple for a deleted account whose `appleAccess` is `pending`, with what a new Apple sign-in returned.
+  @POST('/account/deletion/apple-access')
+  @Headers({'Content-Type': 'application/json'})
+  Future<AccountRevokeAppleAccessResponse200> accountRevokeAppleAccess({
+    @Extras()
+    Map<String, Object?> extra = const {
+      "openapi.servers": [
+        {"url": "/api"},
+      ],
+    },
+    @CancelRequest() CancelToken? cancelToken,
+    Options? options,
+    @Body() required AccountRevokeAppleAccessRequest body,
+  });
   Future<InvitationsAcceptMineResponse200> _invitationsAcceptMineWithOptions({
     Map<String, Object?> extra = const {
       "openapi.servers": [
@@ -626,10 +829,163 @@ abstract class ApiClient {
     @Path('workspaceId') required String workspaceId,
     @Body() required WorkspacesUpdateRequest body,
   });
+  Future<WorkspacesTransferOwnerResponse200>
+  _workspacesTransferOwnerWithOptions({
+    Map<String, Object?> extra = const {
+      "openapi.servers": [
+        {"url": "/api"},
+      ],
+    },
+    CancelToken? cancelToken,
+    Options? options,
+    required String workspaceId,
+    required WorkspacesTransferOwnerRequest body,
+  }) async {
+    final _options = (options ?? Options()).copyWith(
+      method: "POST",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      contentType: "application/json",
+      headers: {
+        for (final entry
+            in (options?.headers ?? const <String, Object?>{}).entries)
+          if (entry.key.toLowerCase() != 'content-type') entry.key: entry.value,
+        'Accept': "application/json",
+      },
+    );
+    final response = await _transport.request<dynamic>(
+      "/workspaces/" + workspaceId.toString() + "/transfer-owner",
+      options: _options,
+      data: convert.jsonEncode(body),
+      cancelToken: cancelToken,
+    );
+    return WorkspacesTransferOwnerResponse200.fromJson(
+      response.data as Map<String, Object?>,
+    );
+  }
+
+  /// Transfer ownership
+  ///
+  /// Make another member the owner. The caller becomes an admin.
+  @POST('/workspaces/{workspaceId}/transfer-owner')
+  @Headers({'Content-Type': 'application/json'})
+  Future<WorkspacesTransferOwnerResponse200> workspacesTransferOwner({
+    @Extras()
+    Map<String, Object?> extra = const {
+      "openapi.servers": [
+        {"url": "/api"},
+      ],
+    },
+    @CancelRequest() CancelToken? cancelToken,
+    Options? options,
+    @Path('workspaceId') required String workspaceId,
+    @Body() required WorkspacesTransferOwnerRequest body,
+  });
 }
 
 class _ApiClientWithOptions extends _ApiClient {
   _ApiClientWithOptions(Dio dio) : super._(dio, dio);
+
+  @override
+  Future<AccountGetDeletionResponse200> accountGetDeletion({
+    Map<String, Object?> extra = const {
+      "openapi.servers": [
+        {"url": "/api"},
+      ],
+    },
+    CancelToken? cancelToken,
+    Options? options,
+  }) {
+    return options == null
+        ? super.accountGetDeletion(
+            extra: extra,
+            cancelToken: cancelToken,
+            options: options,
+          )
+        : _accountGetDeletionWithOptions(
+            extra: extra,
+            cancelToken: cancelToken,
+            options: options,
+          );
+  }
+
+  @override
+  Future<AccountRequestDeletionResponse200> accountRequestDeletion({
+    Map<String, Object?> extra = const {
+      "openapi.servers": [
+        {"url": "/api"},
+      ],
+    },
+    CancelToken? cancelToken,
+    Options? options,
+    required AccountRequestDeletionRequest body,
+  }) {
+    return options == null
+        ? super.accountRequestDeletion(
+            extra: extra,
+            cancelToken: cancelToken,
+            options: options,
+            body: body,
+          )
+        : _accountRequestDeletionWithOptions(
+            extra: extra,
+            cancelToken: cancelToken,
+            options: options,
+            body: body,
+          );
+  }
+
+  @override
+  Future<AccountRestoreResponse200> accountRestore({
+    Map<String, Object?> extra = const {
+      "openapi.servers": [
+        {"url": "/api"},
+      ],
+    },
+    CancelToken? cancelToken,
+    Options? options,
+    required AccountRestoreRequest body,
+  }) {
+    return options == null
+        ? super.accountRestore(
+            extra: extra,
+            cancelToken: cancelToken,
+            options: options,
+            body: body,
+          )
+        : _accountRestoreWithOptions(
+            extra: extra,
+            cancelToken: cancelToken,
+            options: options,
+            body: body,
+          );
+  }
+
+  @override
+  Future<AccountRevokeAppleAccessResponse200> accountRevokeAppleAccess({
+    Map<String, Object?> extra = const {
+      "openapi.servers": [
+        {"url": "/api"},
+      ],
+    },
+    CancelToken? cancelToken,
+    Options? options,
+    required AccountRevokeAppleAccessRequest body,
+  }) {
+    return options == null
+        ? super.accountRevokeAppleAccess(
+            extra: extra,
+            cancelToken: cancelToken,
+            options: options,
+            body: body,
+          )
+        : _accountRevokeAppleAccessWithOptions(
+            extra: extra,
+            cancelToken: cancelToken,
+            options: options,
+            body: body,
+          );
+  }
 
   @override
   Future<InvitationsAcceptMineResponse200> invitationsAcceptMine({
@@ -849,6 +1205,35 @@ class _ApiClientWithOptions extends _ApiClient {
             body: body,
           )
         : _workspacesUpdateWithOptions(
+            extra: extra,
+            cancelToken: cancelToken,
+            options: options,
+            workspaceId: workspaceId,
+            body: body,
+          );
+  }
+
+  @override
+  Future<WorkspacesTransferOwnerResponse200> workspacesTransferOwner({
+    Map<String, Object?> extra = const {
+      "openapi.servers": [
+        {"url": "/api"},
+      ],
+    },
+    CancelToken? cancelToken,
+    Options? options,
+    required String workspaceId,
+    required WorkspacesTransferOwnerRequest body,
+  }) {
+    return options == null
+        ? super.workspacesTransferOwner(
+            extra: extra,
+            cancelToken: cancelToken,
+            options: options,
+            workspaceId: workspaceId,
+            body: body,
+          )
+        : _workspacesTransferOwnerWithOptions(
             extra: extra,
             cancelToken: cancelToken,
             options: options,

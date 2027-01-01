@@ -13,9 +13,11 @@ import { workspaceContract } from "@gentlemans-stack/workspace-contracts";
 import type { WorkspaceDomainRepository } from "@gentlemans-stack/workspace-domain";
 import type { WorkspaceIntent, WorkspaceRole } from "@gentlemans-stack/workspace-model";
 import { isRoleAllowed } from "@gentlemans-stack/workspace-model";
-import { implement } from "@orpc/server";
+import { implement, os } from "@orpc/server";
 import type { ClientSession } from "mongoose";
 import type { IamAuth } from "../auth";
+import type { DeletionReference } from "../restore-token";
+import { readRestoreToken } from "../restore-token";
 import { createSessionMiddleware } from "../session.middleware";
 
 /** The context after the session middleware: `principal` is always set, so the intent guard can rely on it. */
@@ -34,18 +36,32 @@ type CreateImplementersParams = {
 	auditRepository: AuditDomainRepository;
 	auth: IamAuth;
 	idempotency: IdempotencyParams;
+	/** Checks the restore tokens. */
+	secret: string;
 	serviceName: string;
 	workspaceRepository: WorkspaceDomainRepository;
 };
 
+/** Stands in for a session, which a deleted account never gets: the input's `restoreToken` names the account and the deletion. */
+const createRestoreTokenMiddleware = (secret: string) =>
+	os.$context<RequestContext>().middleware(({ context, next }, input: unknown) => {
+		const deletion = readRestoreToken((input as { restoreToken?: unknown } | undefined)?.restoreToken, secret);
+		if (deletion === "expired" || deletion === "invalid") {
+			throw new AppError("USER_UNAUTHENTICATED", { cause: `${deletion}_token` });
+		}
+		const principal: Principal<IamSessionClaims> = { claims: {} as IamSessionClaims, id: deletion.userId, roles: [] };
+		return next({ context: { ...context, deletion: deletion satisfies DeletionReference, principal } });
+	});
+
 /**
- * The two ways a workspace procedure is reached. `open` only needs a signed-in user (create, list mine). `guarded` also
+ * The ways a procedure is reached. `deleted` takes a restore token in place of a session. `open` only needs a signed-in user (create, list mine). `guarded` also
  * checks the procedure's declared intent against the caller's role in `input.workspaceId` and adds `membership` to context.
  */
 export const createImplementers = ({
 	auditRepository,
 	auth,
 	idempotency,
+	secret,
 	serviceName,
 	workspaceRepository,
 }: CreateImplementersParams) => {
@@ -69,9 +85,11 @@ export const createImplementers = ({
 	// `dbSession` is set for a call with a key: handlers pass it to every read and write.
 	const base = implement(workspaceContract).$context<RequestContext & { dbSession?: ClientSession }>();
 	// First, so a refused call still counts; it applies the `rateLimit` meta of `workspaces.create` and the invitation procedures.
-	const authenticated = base.use(createClientIpRateLimitMiddleware()).use(authenticate);
+	const limited = base.use(createClientIpRateLimitMiddleware());
+	const authenticated = limited.use(authenticate);
 
 	return {
+		deleted: limited.use(createRestoreTokenMiddleware(secret)).use(audited).use(traced),
 		guarded: authenticated.use(audited).use(requireIntent).use(traced).use(replayed),
 		open: authenticated.use(audited).use(traced).use(replayed),
 		// No middleware: every procedure is built from `open` or `guarded`. Routing through either would apply its chain

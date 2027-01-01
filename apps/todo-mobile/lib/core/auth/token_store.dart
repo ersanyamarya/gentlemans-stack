@@ -52,7 +52,13 @@ class SecureTokenStore implements TokenStore {
         'id': final String id,
         'name': final String name,
       }) {
-        return AuthUser(email: email, id: id, name: name);
+        final image = (jsonDecode(saved) as Map)['image'];
+        return AuthUser(
+          email: email,
+          id: id,
+          image: image is String ? image : null,
+          name: name,
+        );
       }
     } on FormatException {
       // Unreadable is the same as not saved.
@@ -63,7 +69,12 @@ class SecureTokenStore implements TokenStore {
   @override
   Future<void> writeUser(AuthUser user) => _storage.write(
     key: _userKey,
-    value: jsonEncode({'email': user.email, 'id': user.id, 'name': user.name}),
+    value: jsonEncode({
+      'email': user.email,
+      'id': user.id,
+      'image': user.image,
+      'name': user.name,
+    }),
   );
 
   @override

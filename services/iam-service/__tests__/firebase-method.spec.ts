@@ -142,7 +142,7 @@ beforeEach(async () => {
 	signIn = await startSignIn({
 		appName: "test-app",
 		baseURL: BASE_URL,
-		config: { projectId: PROJECT_ID, usesEmulator: true },
+		config: { accountRestoreDays: 30, emulatorHost: undefined, projectId: PROJECT_ID, usesEmulator: true },
 		logger: logger as never,
 		rateLimiter: {} as never,
 	});
@@ -591,7 +591,13 @@ describe("the other doors", () => {
 
 describe("startSignIn for Firebase", () => {
 	const start = (config: { projectId: string; usesEmulator: boolean }) =>
-		startSignIn({ appName: "a", baseURL: BASE_URL, config, logger: logger as never, rateLimiter: {} as never });
+		startSignIn({
+			appName: "a",
+			baseURL: BASE_URL,
+			config: { accountRestoreDays: 30, emulatorHost: undefined, ...config },
+			logger: logger as never,
+			rateLimiter: {} as never,
+		});
 
 	it("warns while the emulator is on, and has no health data of its own", async () => {
 		const started = await start({ projectId: PROJECT_ID, usesEmulator: true });

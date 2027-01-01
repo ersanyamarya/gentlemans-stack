@@ -76,10 +76,10 @@ export const createSessionMiddleware = <TContext extends SessionMiddlewareContex
 			throw reject("invalid_token");
 		}
 
-		const user = result?.user;
-		if (!user || user.banned === true) {
+		if (!result?.user || result.user.banned === true) {
 			throw reject("invalid_token");
 		}
+		const { user } = result;
 
 		const principal: Principal<IamSessionClaims> = {
 			claims: {
@@ -92,7 +92,8 @@ export const createSessionMiddleware = <TContext extends SessionMiddlewareContex
 			roles: toRoles(user.role),
 		};
 		context.logger.setUser(user.id);
+		const { createdAt, impersonatedBy } = result.session as { createdAt: Date; impersonatedBy?: string | null };
 
-		return next({ context: { ...context, principal } });
+		return next({ context: { ...context, principal, signIn: { at: createdAt, impersonated: Boolean(impersonatedBy) } } });
 	});
 };

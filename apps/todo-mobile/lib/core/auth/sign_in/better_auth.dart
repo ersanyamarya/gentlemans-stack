@@ -6,7 +6,7 @@ import 'package:todo_mobile/data/api/iam/iam_api.dart';
 
 /// The method for a Better Auth project: email and password, checked by IAM.
 /// The auth interceptor keeps the session token that IAM returns.
-final class BetterAuthSignIn implements SignInMethod {
+final class BetterAuthSignIn implements SignInMethod, ConfirmsIdentity {
   BetterAuthSignIn({required this._iam});
 
   final IamApi _iam;
@@ -24,7 +24,12 @@ final class BetterAuthSignIn implements SignInMethod {
     );
     final user = response.user;
     return SignedInResult(
-      AuthUser(email: user.email, id: user.id, name: user.name),
+      AuthUser(
+        email: user.email,
+        id: user.id,
+        image: user.image,
+        name: user.name,
+      ),
     );
   }
 
@@ -43,7 +48,12 @@ final class BetterAuthSignIn implements SignInMethod {
     );
     final user = response.user;
     return SignedInResult(
-      AuthUser(email: user.email, id: user.id, name: user.name),
+      AuthUser(
+        email: user.email,
+        id: user.id,
+        image: user.image,
+        name: user.name,
+      ),
     );
   }
 
@@ -55,6 +65,20 @@ final class BetterAuthSignIn implements SignInMethod {
   /// sign out of.
   @override
   Future<void> signOut() async {}
+
+  @override
+  List<Proof> get proofs => const [Proof.password];
+
+  /// Signing in again makes a new session, whose age IAM checks.
+  @override
+  Future<FreshProof?> confirm(
+    Proof proof, {
+    required String email,
+    String? password,
+  }) async {
+    await signIn(email: email, password: password ?? '');
+    return const FreshProof();
+  }
 }
 
 /// The sign-in method this build uses. `sign_in/active.dart` exports this

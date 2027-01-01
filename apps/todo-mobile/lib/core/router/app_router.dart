@@ -6,11 +6,13 @@ import 'package:todo_mobile/core/auth/auth_controller.dart';
 import 'package:todo_mobile/core/auth/guest.dart';
 import 'package:todo_mobile/core/layouts/app_shell.dart';
 import 'package:todo_mobile/core/router/app_routes.dart';
+import 'package:todo_mobile/features/auth/account_deleted_screen.dart';
 import 'package:todo_mobile/features/auth/login_screen.dart';
 import 'package:todo_mobile/features/auth/sign_up_screen.dart';
 import 'package:todo_mobile/features/auth/splash_screen.dart';
 import 'package:todo_mobile/features/auth/verify_email_screen.dart';
 import 'package:todo_mobile/features/design_tokens/design_tokens_screen.dart';
+import 'package:todo_mobile/features/settings/delete_account_screen.dart';
 import 'package:todo_mobile/features/settings/settings_screen.dart';
 import 'package:todo_mobile/features/sync/changes_screen.dart';
 import 'package:todo_mobile/features/todos/todos_screen.dart';
@@ -35,6 +37,7 @@ final routerProvider = Provider<GoRouter>((ref) {
     redirect: (context, state) => authRedirect(
       ref.read(authProvider).status,
       state.matchedLocation,
+      deleted: ref.read(authProvider).deleted != null,
       guest: ref.read(guestProvider),
       uri: state.uri,
     ),
@@ -88,10 +91,20 @@ final routerProvider = Provider<GoRouter>((ref) {
               GoRoute(
                 path: AppRoutes.settings,
                 builder: (context, state) => const SettingsScreen(),
+                routes: [
+                  GoRoute(
+                    path: 'delete-account',
+                    builder: (context, state) => const DeleteAccountScreen(),
+                  ),
+                ],
               ),
             ],
           ),
         ],
+      ),
+      GoRoute(
+        path: AppRoutes.accountDeleted,
+        builder: (context, state) => const AccountDeletedScreen(),
       ),
       GoRoute(
         path: AppRoutes.splash,
@@ -125,15 +138,20 @@ final routerProvider = Provider<GoRouter>((ref) {
 /// comes back to the same page once the session is restored.
 ///
 /// A [guest] has every page but the members of a workspace, and may still open
-/// the login pages.
+/// the login pages. A [deleted] account's page comes before anything else a
+/// signed-out person or a guest could see.
 String? authRedirect(
   AuthStatus status,
   String location, {
+  bool deleted = false,
   bool guest = false,
   Uri? uri,
 }) => switch (status) {
   AuthStatus.unknown => location == AppRoutes.splash ? null : _splashFor(uri),
+  AuthStatus.signedOut when deleted =>
+    location == AppRoutes.accountDeleted ? null : AppRoutes.accountDeleted,
   AuthStatus.signedOut when guest => switch (location) {
+    AppRoutes.accountDeleted || AppRoutes.deleteAccount => AppRoutes.home,
     AppRoutes.splash => uri?.queryParameters['from'] ?? AppRoutes.home,
     AppRoutes.verifyEmail => AppRoutes.home,
     _ when location.endsWith('/members') => AppRoutes.login,
@@ -147,6 +165,7 @@ String? authRedirect(
     location == AppRoutes.verifyEmail ? null : AppRoutes.verifyEmail,
   AuthStatus.signedIn => switch (location) {
     AppRoutes.splash => uri?.queryParameters['from'] ?? AppRoutes.home,
+    AppRoutes.accountDeleted ||
     AppRoutes.login ||
     AppRoutes.signUp ||
     AppRoutes.verifyEmail => AppRoutes.home,

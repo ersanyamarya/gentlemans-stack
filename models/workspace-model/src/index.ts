@@ -1,4 +1,19 @@
 export {
+	ACCOUNT_DELETION_OUTCOMES,
+	ACCOUNT_RESTORE_MAX_DAYS,
+	type AccountDeletionOutcome,
+	type AccountDeletionPreview,
+	APPLE_ACCESS_STATES,
+	type AppleAccess,
+	accountDeletionOutcomeSchema,
+	accountDeletionPreviewSchema,
+	appleAccessSchema,
+	type DeletedAccount,
+	deletedAccountSchema,
+	type RestoredAccount,
+	restoredAccountSchema,
+} from "./account-deletion-model";
+export {
 	INVITABLE_ROLES,
 	INVITE_EMAIL_MAX_LENGTH,
 	type InvitableRole,

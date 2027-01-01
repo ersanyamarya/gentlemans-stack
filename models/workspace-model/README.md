@@ -16,6 +16,8 @@ This package may be shared by contracts, domains, services, and clients. Keep pe
 | `invitationSchema`, `Invitation` | `{ createdAt, email, expiresAt, id, invitedBy, role, workspaceId }`. Public: never the token or its hash. |
 | `invitationIdSchema` | A serialized MongoDB ObjectId (24 hex characters). |
 | `invitableRoleSchema`, `INVITABLE_ROLES`, `InvitableRole` | `admin`, `member`, `viewer`: what an invite can grant, never `owner`. |
+| `accountDeletionPreviewSchema`, `deletedAccountSchema`, `DeletedAccount` | What deleting an account would do to each workspace, and what the owner of a deleted account is told. |
+| `ACCOUNT_RESTORE_MAX_DAYS` | 30, the longest restore period. |
 
 ## Role and intent table
 

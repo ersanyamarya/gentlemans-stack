@@ -12,6 +12,11 @@ one approach beat another go to trail (`trail note`, saved in `.trail/learnings/
 New entries go at the top. Keep each one short: what was learned, and why it matters. Delete an entry once the code or
 another doc states it or it stops being true.
 
+## 2027-01-01 — `todo-mobile:sync-api` needs an `iam-service` running with Better Auth
+
+The spec holds only the active sign-in method's routes. Against a service in Firebase mode, `sync-api` drops the email
+sign-up and sign-in routes from `schemes/iam.json`, and the app's Better Auth client no longer compiles.
+
 ## 2026-12-30 — A generated service's `pnpm-workspace.yaml` is not the project root
 
 Each generated service has one for its Docker image. A script that walks up to the first `pnpm-workspace.yaml` stops there when

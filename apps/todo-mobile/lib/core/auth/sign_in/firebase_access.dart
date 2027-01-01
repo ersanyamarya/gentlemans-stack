@@ -37,6 +37,19 @@ abstract interface class FirebaseAccess {
 
   Future<void> sendPasswordReset(String email);
 
+  /// The ways the signed-in person can sign in (`password`, `google.com`,
+  /// `apple.com`). Empty when nobody is signed in.
+  List<String> get providerIds;
+
+  Future<void> signInAgainWithPassword(String password);
+
+  /// Returns false when the person cancels.
+  Future<bool> signInAgainWithGoogle();
+
+  /// Returns null when the person cancels. The token is what Apple handed out
+  /// for this sign-in, if anything. Signs in when nobody is signed in.
+  Future<({AppleToken? token})?> signInAgainWithApple();
+
   /// A fresh ID token for the signed-in person. Never logged.
   Future<String> idToken();
 
@@ -175,6 +188,14 @@ final class FirebaseAuthAccess implements FirebaseAccess {
   @override
   Future<bool> signInWithGoogle() async {
     if (web) return await _signInWithPopup(GoogleAuthProvider());
+    final credential = await _googleCredential();
+    if (credential == null) return false;
+    await _auth.signInWithCredential(credential);
+    return true;
+  }
+
+  /// Google's own sheet, on a phone or a Mac. Null when the person cancels.
+  Future<AuthCredential?> _googleCredential() async {
     if (!_googleReady) {
       await GoogleSignIn.instance.initialize(
         // Null on Android. iOS and macOS otherwise need it in Info.plist.
@@ -189,15 +210,12 @@ final class FirebaseAuthAccess implements FirebaseAccess {
     try {
       account = await GoogleSignIn.instance.authenticate();
     } on GoogleSignInException catch (error) {
-      if (error.code == GoogleSignInExceptionCode.canceled) return false;
+      if (error.code == GoogleSignInExceptionCode.canceled) return null;
       rethrow;
     }
     final idToken = account.authentication.idToken;
     if (idToken == null) throw StateError('Google returned no ID token');
-    await _auth.signInWithCredential(
-      GoogleAuthProvider.credential(idToken: idToken),
-    );
-    return true;
+    return GoogleAuthProvider.credential(idToken: idToken);
   }
 
   @override
@@ -233,6 +251,63 @@ final class FirebaseAuthAccess implements FirebaseAccess {
   @override
   Future<void> sendPasswordReset(String email) =>
       _auth.sendPasswordResetEmail(email: email);
+
+  @override
+  List<String> get providerIds => [
+    for (final info in _auth.currentUser?.providerData ?? <UserInfo>[])
+      info.providerId,
+  ];
+
+  @override
+  Future<void> signInAgainWithPassword(String password) async {
+    final user = _user();
+    await user.reauthenticateWithCredential(
+      EmailAuthProvider.credential(email: user.email!, password: password),
+    );
+  }
+
+  @override
+  Future<bool> signInAgainWithGoogle() async {
+    if (web) {
+      try {
+        await _user().reauthenticateWithPopup(GoogleAuthProvider());
+      } on FirebaseAuthException catch (error) {
+        if (isCancelledSignIn(error.code)) return false;
+        rethrow;
+      }
+      return true;
+    }
+    final credential = await _googleCredential();
+    if (credential == null) return false;
+    await _user().reauthenticateWithCredential(credential);
+    return true;
+  }
+
+  /// A browser gets an access token, iOS and macOS an authorization code.
+  @override
+  Future<({AppleToken? token})?> signInAgainWithApple() async {
+    final provider = AppleAuthProvider();
+    final user = _auth.currentUser;
+    final UserCredential credential;
+    try {
+      // Nothing is awaited before this call, for the browser's popup.
+      credential = await (web
+          ? user?.reauthenticateWithPopup(provider) ??
+                _auth.signInWithPopup(provider)
+          : user?.reauthenticateWithProvider(provider) ??
+                _auth.signInWithProvider(provider));
+    } on FirebaseAuthException catch (error) {
+      if (isCancelledSignIn(error.code)) return null;
+      rethrow;
+    }
+    final accessToken = credential.credential?.accessToken;
+    final code = credential.additionalUserInfo?.authorizationCode;
+    return (
+      token: web
+          ? (accessToken == null ? null : AppleToken.accessToken(accessToken))
+          : (code == null ? null : AppleToken.authorizationCode(code)),
+    );
+  }
 
   @override
   Future<String> idToken() async {

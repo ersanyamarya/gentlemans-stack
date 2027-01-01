@@ -51,6 +51,8 @@ const XCCONFIGS = ["ios/Flutter/Debug", "ios/Flutter/Release", "macos/Flutter/Fl
 
 const FIREBASE_DEPLOY = `# Firebase sign-in. Credentials come from the runtime service account.
 SERVICE_ENV_VARS+=(
+	# Only for revoking Sign in with Apple when an account is deleted.
+	"IAM_SERVICE_FIREBASE_API_KEY=\${IAM_SERVICE_FIREBASE_API_KEY:-}"
 	"IAM_SERVICE_FIREBASE_PROJECT_ID=\${IAM_SERVICE_FIREBASE_PROJECT_ID:?Set IAM_SERVICE_FIREBASE_PROJECT_ID to your Firebase project}"
 )
 `;
@@ -60,6 +62,7 @@ const BETTER_AUTH_SPECS = [
 	"auth-mailer",
 	"auth-mails",
 	"auth-options",
+	"better-auth-accounts",
 	"better-auth-compatibility",
 	"better-auth-app",
 	"better-auth-config",
@@ -71,7 +74,7 @@ const BETTER_AUTH_SPECS = [
 /** What only those specs use. */
 const SOCIAL_SPEC_SUPPORT = ["social-app", "stand-in-provider"].map((name) => `${IAM}/__tests__/support/${name}.ts`);
 
-const FIREBASE_SPECS = ["app", "compatibility", "config", "method", "sign-in", "token-gate"].map(
+const FIREBASE_SPECS = ["accounts", "app", "compatibility", "config", "method", "sign-in", "token-gate"].map(
 	(name) => `${IAM}/__tests__/firebase-${name}.spec.ts`
 );
 
@@ -206,7 +209,7 @@ const firebase = {
 			file: ".github/workflows/deploy-cloud-run.yml",
 			from: /^(?<indent> +)(?=IAM_SERVICE_TRUSTED_ORIGINS:)/mu,
 			// biome-ignore lint/suspicious/noTemplateCurlyInString: GitHub Actions syntax, written as text
-			to: "$<indent>IAM_SERVICE_FIREBASE_PROJECT_ID: ${{ vars.IAM_SERVICE_FIREBASE_PROJECT_ID }}\n$<indent>",
+			to: "$<indent>IAM_SERVICE_FIREBASE_API_KEY: ${{ vars.IAM_SERVICE_FIREBASE_API_KEY }}\n$<indent>IAM_SERVICE_FIREBASE_PROJECT_ID: ${{ vars.IAM_SERVICE_FIREBASE_PROJECT_ID }}\n$<indent>",
 		},
 		{
 			file: "README.md",

@@ -20,16 +20,16 @@ workspaces, also without a network: the changes are sent later (see [the sync en
 (see [identity](../../docs/identity.md)). Two-factor accounts get a "not supported on mobile yet" message.
 
 **Without an account:** with `allowGuests` in `lib/core/config/guest_config.dart`, the sign-in page offers "Continue without an
-account". A guest's workspaces and todos stay on the device and are sent only after signing in; in a browser a reload loses them.
+account". A guest's workspaces and todos stay on the device and are sent only after signing in; a browser keeps them only until the tab is refreshed.
 
 The page's title bar shows the sync status. Tapping it lists the waiting and refused changes, where a refused one is discarded,
 edited again or sent as new. If the saved data cannot be opened, the app offers to try again or, after a yes, to delete it.
 
 **Members and invitations** (the people button on a workspace) need a connection; offline they show the last saved list, which
-is deleted with the rest of the account's data. An owner or admin invites by email and hands the invitation to the system share
-sheet. Set `WEB_APP_URL` (a `--dart-define` or `env/.env`, the same address as iam-service's `IAM_SERVICE_WEB_APP_URL`) to
-put the web invitation link in it. Invitations for the signed-in address also appear on the workspace list, with an Accept
-button; iam-service lists them only when that address is verified.
+is deleted with the rest of the account's data. An owner or admin invites by email, and the system share sheet opens with the
+invitation. To include the web invitation link, give `WEB_APP_URL` (a `--dart-define` or a line in `env/.env`) the same value as
+iam-service's `IAM_SERVICE_WEB_APP_URL`. Invitations for the signed-in email also appear on the workspace list, with an Accept
+button; iam-service lists them only when that email is verified.
 
 **Services must be healthy.** todo-service needs Redis for its cache and rate limits. When Redis is unavailable, read operations
 may return 500 errors instead of data. The app shows "Can't reach the server. Check your connection" for these
@@ -80,6 +80,32 @@ pnpm nx run todo-mobile:run -- --dart-define=IAM_BASE_URL=http://10.0.2.2:33001/
 
 With Firebase sign-in, the app looks for the Auth emulator on the IAM host. The emulator listens on `127.0.0.1` only, so a
 real phone cannot reach it.
+
+## Account and deletion
+
+Settings has "Sign out" and "Delete account" for a signed-in person. The server's rules are in the
+[iam-service README](../../services/iam-service/README.md#account-deletion).
+
+- **Delete.** The screen first lists what happens to each workspace. Where the person is the only owner and others are in
+  it, they name a new owner first. Then they sign in again to confirm: with the password (Better Auth), or with the
+  password, Google or Apple (Firebase). An account linked to Apple confirms with Apple where the device has it, so its
+  access can be revoked.
+- **What is wiped.** Once the server has deleted the account, this device's stored data goes, unsent changes included, and
+  the app signs out. The "Account deleted" page says when the data is erased for good.
+- **Restore.** While the account can still come back, that page has a restore button. It works for 15 minutes; after that,
+  signing in to the deleted account opens the page again with a new one. After a restore the person signs in again, and the
+  page names any workspace they are not back in. With a restore period of 0 (the Better Auth default) there is nothing to
+  restore.
+- **Apple.** If revoking Sign in with Apple did not finish, the page says so and, on a device with Apple sign-in, offers to
+  try again.
+
+Limits:
+
+- The Android app has no Apple sign-in, so it cannot delete an account that only has Apple. It says to use an iPhone or the
+  website.
+- Other devices are signed out but not wiped. The stored rows stay hidden there until another account or a guest uses the
+  app.
+- If the app is killed after the server deleted the account and before the wipe, the data stays on that device the same way.
 
 ## Firebase sign-in
 
@@ -262,7 +288,7 @@ in the order it was made.
 - Members, roles and invitations need a connection. Offline you see the saved list, and changes are refused with a message.
   Invitations use the system share sheet.
 - Saved data that cannot be read is not deleted without a yes: the app offers to retry or to delete it.
-- On the web the store lives in memory only, so unsent changes are lost when the page reloads.
+- On the web the store lives in memory only, so closing or refreshing the tab loses unsent changes.
 
 Use without signing in: the sign-in page has "Continue without an account", and settings has "Sign in" to leave it. A guest
 can open every page except the members of a workspace. The button is controlled by `allowGuests` in

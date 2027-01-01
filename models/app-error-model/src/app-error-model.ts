@@ -7,7 +7,14 @@ export const unauthenticatedReasonSchema = z.enum(UNAUTHENTICATED_CAUSES).meta({
  * The unauthorized causes the stack's own code raises, for clients that branch on them. `USER_UNAUTHORIZED` metadata keeps
  * `cause` an open string, so a product can add its own without changing this model.
  */
-const UNAUTHORIZED_CAUSES = ["email_mismatch", "email_unverified", "insufficient_role", "not_a_member"] as const;
+const UNAUTHORIZED_CAUSES = [
+	"email_mismatch",
+	"email_unverified",
+	"fresh_sign_in_required",
+	"impersonating",
+	"insufficient_role",
+	"not_a_member",
+] as const;
 export const unauthorizedReasonSchema = z.enum(UNAUTHORIZED_CAUSES).meta({ id: "UnauthorizedReason" });
 
 /**
@@ -15,6 +22,7 @@ export const unauthorizedReasonSchema = z.enum(UNAUTHORIZED_CAUSES).meta({ id: "
  * `cause` an open string, so a product can add its own without changing this model.
  */
 const CONFLICT_CAUSES = [
+	"account_not_restorable",
 	"already_member",
 	"already_owner",
 	"idempotency_key_invalid",
@@ -22,6 +30,7 @@ const CONFLICT_CAUSES = [
 	"invite_expired",
 	"invite_used",
 	"last_owner",
+	"new_owner_required",
 	"request_in_progress",
 	"version_outdated",
 ] as const;

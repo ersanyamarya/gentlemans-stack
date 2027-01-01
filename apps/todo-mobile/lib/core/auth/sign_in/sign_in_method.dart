@@ -81,3 +81,45 @@ abstract interface class ResetsPassword {
 abstract interface class SendsVerification {
   Future<void> sendVerificationEmail();
 }
+
+/// A way for the signed-in person to show once more who they are.
+enum Proof { password, google, apple }
+
+/// What a new Apple sign-in returned, to revoke the app's access with. Never
+/// logged.
+class AppleToken {
+  const AppleToken.accessToken(this.value) : isCode = false;
+  const AppleToken.authorizationCode(this.value) : isCode = true;
+
+  final String value;
+
+  /// An authorization code (Apple's own sheet), not an access token (web).
+  final bool isCode;
+}
+
+/// What signing in again gave, for the requests that ask for it. Never logged.
+class FreshProof {
+  const FreshProof({this.appleToken, this.idToken});
+
+  final AppleToken? appleToken;
+
+  /// A Firebase ID token. A Better Auth method has none: its new session is
+  /// the proof.
+  final String? idToken;
+}
+
+/// A method that can ask the person to sign in again, which deleting an
+/// account needs.
+abstract interface class ConfirmsIdentity {
+  /// The ways this device has for the signed-in person, the one to use first.
+  /// Empty when it has none.
+  List<Proof> get proofs;
+
+  /// Signs in again with [proof]; null when the person cancels. Opens a popup
+  /// before it awaits anything. [password] belongs to [Proof.password].
+  Future<FreshProof?> confirm(
+    Proof proof, {
+    required String email,
+    String? password,
+  });
+}

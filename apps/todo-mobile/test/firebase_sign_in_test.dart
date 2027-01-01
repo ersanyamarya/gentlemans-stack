@@ -17,6 +17,29 @@ class FakeFirebaseAccess implements FirebaseAccess {
   bool appleCancelled = false;
   FirebaseAuthException? signInError;
   final List<String> calls = [];
+  AppleToken? appleToken;
+
+  @override
+  List<String> providerIds = const ['password'];
+
+  @override
+  Future<void> signInAgainWithPassword(String password) async {
+    calls.add('signInAgainWithPassword');
+    final error = signInError;
+    if (error != null) throw error;
+  }
+
+  @override
+  Future<bool> signInAgainWithGoogle() async {
+    calls.add('signInAgainWithGoogle');
+    return !googleCancelled;
+  }
+
+  @override
+  Future<({AppleToken? token})?> signInAgainWithApple() async {
+    calls.add('signInAgainWithApple');
+    return appleCancelled ? null : (token: appleToken);
+  }
 
   @override
   Future<void> start() async => calls.add('start');
@@ -421,6 +444,65 @@ void main() {
         firebaseSetupProblem(projectId: 'gentlemans-prod', emulator: false),
         isNull,
       );
+    });
+  });
+
+  group('signing in again, to delete the account', () {
+    test('offers the ways the account has, Apple alone when it is one', () {
+      access.providerIds = ['password', 'google.com'];
+      expect(method.proofs, [Proof.password, Proof.google]);
+
+      access.providerIds = ['password', 'apple.com'];
+      expect(method.proofs, [Proof.apple]);
+    });
+
+    test('without an Apple button, Apple is not offered', () {
+      final android = FirebaseSignIn(access: access, iam: Dio());
+
+      access.providerIds = ['apple.com'];
+      expect(android.proofs, isEmpty);
+      access.providerIds = ['apple.com', 'password'];
+      expect(android.proofs, [Proof.password]);
+    });
+
+    test('Apple gives a fresh ID token and the Apple token', () async {
+      access.appleToken = const AppleToken.authorizationCode('code');
+
+      final fresh = await method.confirm(Proof.apple, email: '');
+
+      expect(fresh?.idToken, 'fresh-id-token');
+      expect(fresh?.appleToken?.value, 'code');
+      expect(fresh?.appleToken?.isCode, isTrue);
+      expect(access.calls, ['signInAgainWithApple', 'idToken']);
+    });
+
+    test('a cancelled sheet gives nothing', () async {
+      access.appleCancelled = true;
+      access.googleCancelled = true;
+
+      expect(await method.confirm(Proof.apple, email: ''), isNull);
+      expect(await method.confirm(Proof.google, email: ''), isNull);
+      expect(access.calls, ['signInAgainWithApple', 'signInAgainWithGoogle']);
+    });
+
+    test('a wrong password and another account are said as such', () async {
+      for (final (code, message) in [
+        ('invalid-credential', FirebaseSignIn.wrongCredentialsMessage),
+        ('user-mismatch', FirebaseSignIn.userMismatchMessage),
+      ]) {
+        access.signInError = FirebaseAuthException(code: code);
+
+        await expectLater(
+          method.confirm(
+            Proof.password,
+            email: 'ada@example.com',
+            password: 'wrong',
+          ),
+          throwsA(
+            isA<AuthFailure>().having((e) => e.message, 'message', message),
+          ),
+        );
+      }
     });
   });
 }

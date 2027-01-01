@@ -12,6 +12,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { createIamAuth } from "../src/lib/auth";
 import { createIamServiceApp } from "../src/lib/create-app";
 import { createBetterAuthSignIn } from "../src/lib/sign-in/better-auth/method";
+import { noAccountDeletion } from "./support/account-deletion";
 import { testIdempotency } from "./support/idempotency";
 
 const BASE_URL = "http://localhost:33001";
@@ -44,6 +45,7 @@ beforeAll(async () => {
 		trustedOrigins: [ORIGIN],
 	});
 	app = createIamServiceApp({
+		...noAccountDeletion,
 		auth,
 		cache: createCacheStore(createMemoryCacheProvider()),
 		corsOrigins: [ORIGIN],

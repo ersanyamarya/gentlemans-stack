@@ -25,6 +25,7 @@ COPY --from=dependencies --chown=node:node /app/node_modules ./node_modules
 COPY --from=dependencies --chown=node:node /app/main.js ./main.js
 COPY --from=dependencies --chown=node:node /app/instrument.js ./instrument.js
 COPY --from=dependencies --chown=node:node /app/migrate.js ./migrate.js
+COPY --from=dependencies --chown=node:node /app/purge-accounts.js ./purge-accounts.js
 COPY --from=dependencies --chown=node:node /app/package.json ./package.json
 
 USER node

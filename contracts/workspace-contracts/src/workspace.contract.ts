@@ -13,10 +13,14 @@ import {
 } from "@gentlemans-stack/contract-kit/errors";
 import type { WorkspaceIntent } from "@gentlemans-stack/workspace-model";
 import {
+	accountDeletionPreviewSchema,
+	appleAccessSchema,
+	deletedAccountSchema,
 	INVITE_EMAIL_MAX_LENGTH,
 	invitableRoleSchema,
 	invitationIdSchema,
 	invitationSchema,
+	restoredAccountSchema,
 	WORKSPACE_NAME_MAX_LENGTH,
 	workspaceIdSchema,
 	workspaceMemberSchema,
@@ -91,6 +95,73 @@ export const acceptMyInvitationInputSchema = z.object({ invitationId: invitation
 /** An invitation addressed to the caller, with the workspace's name: the invitee is not a member yet, so cannot read it. */
 export const myInvitationSchema = invitationSchema.extend({ workspaceName: z.string() }).meta({ id: "MyWorkspaceInvitation" });
 export const acceptInvitationInputSchema = z.object({ token: invitationTokenSchema }).meta({ id: "AcceptInvitationInput" });
+
+/**
+ * What Apple gave the app at a new sign-in, to end the app's access. It works once and for five minutes. An Apple device gets an
+ * authorization code; Firebase's browser sign-in gets an access token.
+ */
+export const appleTokenSchema = z
+	.object({ type: z.enum(["access_token", "authorization_code"]), value: z.string().min(1).max(4096) })
+	.meta({ id: "AppleToken" });
+/** With Firebase sign-in, the ID token of a sign-in from the last five minutes. Better Auth sign-in needs none. */
+const idTokenSchema = z.string().min(1).max(8192).optional();
+export const requestAccountDeletionInputSchema = z
+	.object({ appleToken: appleTokenSchema.optional(), idToken: idTokenSchema })
+	.meta({ id: "RequestAccountDeletionInput" });
+const restoreTokenSchema = z.string().min(1).max(1024);
+export const restoreAccountInputSchema = z.object({ restoreToken: restoreTokenSchema }).meta({ id: "RestoreAccountInput" });
+export const revokeAppleAccessInputSchema = z
+	.object({ appleToken: appleTokenSchema, idToken: idTokenSchema, restoreToken: restoreTokenSchema })
+	.meta({ id: "RevokeAppleAccessInput" });
+export const revokedAppleAccessSchema = z.object({ appleAccess: appleAccessSchema }).meta({ id: "RevokedAppleAccess" });
+
+const withDeletionErrors = withRateLimit.errors(resourceConflictContractError);
+const DELETION_RATE_LIMIT = { rules: [{ by: "ip", limit: 10, windowMs: 60_000 }] } as const;
+
+const getAccountDeletion = base
+	.route({
+		description: "What deleting the caller's account would do to each of their workspaces, and for how long it could be restored.",
+		method: "GET",
+		path: "/account/deletion",
+		summary: "Preview account deletion",
+	})
+	.output(accountDeletionPreviewSchema);
+
+const requestAccountDeletion = withDeletionErrors
+	.route({
+		description:
+			"Delete the caller's account. It is signed out everywhere at once and erased for good after `purgeAt`. Needs a sign-in from the last few minutes (403 `fresh_sign_in_required`), and another owner for each workspace that has other members (409 `new_owner_required`).",
+		method: "POST",
+		path: "/account/deletion",
+		summary: "Delete my account",
+	})
+	.meta({ audit: { action: "account_deleted" }, rateLimit: DELETION_RATE_LIMIT })
+	.input(requestAccountDeletionInputSchema)
+	.output(deletedAccountSchema);
+
+const restoreAccount = withDeletionErrors
+	.route({
+		description:
+			"Restore a deleted account before its `purgeAt`. Takes the `restoreToken` from the deletion or from a refused sign-in (`ACCOUNT_DELETED`), not a session. Sign in again afterwards.",
+		method: "POST",
+		path: "/account/restore",
+		summary: "Restore my account",
+	})
+	.meta({ audit: { action: "account_restored" }, rateLimit: DELETION_RATE_LIMIT })
+	.input(restoreAccountInputSchema)
+	.output(restoredAccountSchema);
+
+const revokeAppleAccess = withDeletionErrors
+	.route({
+		description:
+			"Try again to revoke Sign in with Apple for a deleted account whose `appleAccess` is `pending`, with what a new Apple sign-in returned.",
+		method: "POST",
+		path: "/account/deletion/apple-access",
+		summary: "Revoke Apple access",
+	})
+	.meta({ rateLimit: DELETION_RATE_LIMIT })
+	.input(revokeAppleAccessInputSchema)
+	.output(revokedAppleAccessSchema);
 
 const create = withRateLimit
 	.errors(resourceConflictContractError)
@@ -311,6 +382,12 @@ const acceptMyInvitation = withAcceptErrors
 	.output(workspaceSchema);
 
 export const workspaceContract = {
+	account: {
+		getDeletion: getAccountDeletion,
+		requestDeletion: requestAccountDeletion,
+		restore: restoreAccount,
+		revokeAppleAccess,
+	},
 	audit: {
 		list: listAudit,
 	},

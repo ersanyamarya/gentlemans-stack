@@ -35,7 +35,8 @@ const decodeCursor = (cursor: string): { at: Date; id: Types.ObjectId } | undefi
 };
 
 /**
- * The audit log is append-only: the repository has `record` and `list` and nothing that updates or deletes a row.
+ * The audit log is append-only: the repository has `record` and `list`, and nothing that deletes a row or changes what happened.
+ * `anonymizeUser` alone edits rows, to take a person's details out once their account is erased.
  * Pass the caller's `session` to `record` so the row commits or aborts with the change it describes.
  */
 export const createAuditDomainRepository = (mongooseConnection: Connection, logger: Log, options: AuditRepositoryOptions = {}) => {
@@ -43,6 +44,40 @@ export const createAuditDomainRepository = (mongooseConnection: Connection, logg
 	const AuditEventModel = getAuditEventModel(mongooseConnection, options.retentionDays);
 
 	return {
+		/**
+		 * Keeps every row about an erased person, without the name, addresses and browser it held. `workspaceIds` are the workspaces
+		 * that go with the account: their rows also lose the changed values, which can hold what the person wrote.
+		 */
+		anonymizeUser: async ({
+			email,
+			session,
+			userId,
+			workspaceIds,
+		}: {
+			email: string | undefined;
+			session?: ClientSession;
+			userId: string;
+			workspaceIds: string[];
+		}): Promise<void> => {
+			await AuditEventModel.updateMany(
+				{ "actor.id": userId },
+				{ $unset: { "actor.email": 1, "actor.name": 1, "context.ip": 1, "context.userAgent": 1 } },
+				{ session }
+			);
+			await AuditEventModel.updateMany(
+				{ workspaceId: { $in: workspaceIds } },
+				{ $unset: { changes: 1, "target.label": 1 } },
+				{ session }
+			);
+			if (email !== undefined) {
+				// An invitation's row names the invited address as it was typed, so the case can differ.
+				await AuditEventModel.updateMany(
+					{ "target.label": email },
+					{ $unset: { "target.label": 1 } },
+					{ collation: { locale: "en", strength: 2 }, session }
+				);
+			}
+		},
 		/** Newest first. A malformed `cursor` is ignored and the first page is returned. */
 		list: async (rawQuery: AuditListQuery): Promise<AuditPage> => {
 			const { action, actorId, cursor, limit, workspaceId } = auditListQuerySchema.parse(rawQuery);

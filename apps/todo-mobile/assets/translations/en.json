@@ -62,7 +62,8 @@
 			"popupBlocked": "Your browser blocked the sign-in window. Allow popups for this site, then try again.",
 			"linkedElsewhere": "This sign-in is linked to a different email address. Ask the app's owner for help.",
 			"unavailable": "Sign-in is unavailable right now. Try again in a moment.",
-			"firebaseNotSetUp": "Firebase is not set up for this app yet. Run its `firebase-setup` target, then start the app again."
+			"firebaseNotSetUp": "Firebase is not set up for this app yet. Run its `firebase-setup` target, then start the app again.",
+			"userMismatch": "That is a different account. Sign in with the one you use here."
 		},
 		"notices": {
 			"resetSent": "If this address has an account, we sent a link to reset its password.",
@@ -88,7 +89,13 @@
 		"unsentOne": "1 change has not reached the server. Signing out deletes it from this device.",
 		"unsentMany": "{count} changes have not reached the server. Signing out deletes them from this device.",
 		"send": "Send now",
-		"signOutAndLose": "Sign out and lose them"
+		"signOutAndLose": "Sign out and lose them",
+		"notSignedIn": "Not signed in",
+		"theme": "Theme",
+		"themeSystem": "System",
+		"themeLight": "Light",
+		"themeDark": "Dark",
+		"version": "Version {version}"
 	},
 	"todos": {
 		"title": "Todos",
@@ -180,7 +187,9 @@
 			"tooMany": "Too many attempts. Wait a minute and try again.",
 			"generic": "Something went wrong. Try again."
 		},
-		"signIn": "Sign in to invite people and manage members."
+		"signIn": "Sign in to invite people and manage members.",
+		"makeOwner": "Make owner",
+		"makeOwnerQuestion": "{name} becomes the owner of this workspace. You stay in it, but no longer as its owner."
 	},
 	"roles": {
 		"admin": "Admin",
@@ -219,6 +228,47 @@
 			"notAllowed": "Your role does not allow this.",
 			"gone": "It no longer exists on the server.",
 			"unknown": "The server did not accept this change."
+		}
+	},
+	"account": {
+		"delete": "Delete account",
+		"now": "Right away you are signed out on every device and leave the workspaces you share.",
+		"later": "You can restore the account for {days} days by signing in again. After {date} it is erased for good, with your workspaces that nobody else is in and their todos.",
+		"atOnce": "Your account is erased at once and for good, with your workspaces that nobody else is in and their todos. It cannot be restored.",
+		"outcome": {
+			"deleted": "Deleted with its todos",
+			"left": "You leave it. The others keep it.",
+			"newOwnerRequired": "Make someone else the owner first"
+		},
+		"chooseOwner": "Choose owner",
+		"unsentOne": "1 change has not reached the server. It is lost.",
+		"unsentMany": "{count} changes have not reached the server. They are lost.",
+		"elsewhere": "This device can't sign you in again. Delete the account on your iPhone or on the website.",
+		"confirmTitle": "Delete your account?",
+		"confirmBody": "Sign in again to confirm. This device's saved data is deleted too.",
+		"confirm": {
+			"password": "Delete account",
+			"google": "Continue with Google",
+			"apple": "Continue with Apple"
+		},
+		"deletedTitle": "Account deleted",
+		"erasedOn": "It is erased for good after {date}. Until then you can restore it.",
+		"gone": "It can no longer be restored.",
+		"applePending": "Sign in with Apple is not revoked yet. You can also remove this app in your Apple Account settings.",
+		"revokeApple": "Revoke Apple access",
+		"restore": "Restore account",
+		"restoredTitle": "Account restored",
+		"restored": "Your account is back. Sign in again.",
+		"missing": "These workspaces were deleted in the meantime: {names}",
+		"toSignIn": "Go to sign in",
+		"errors": {
+			"offline": "You are offline. Deleting and restoring need a connection.",
+			"freshSignIn": "Your sign-in is too old. Sign in again to confirm.",
+			"impersonating": "Only the person can delete their account.",
+			"newOwner": "Make someone else the owner of the workspaces below first.",
+			"notRestorable": "This account can no longer be restored.",
+			"linkExpired": "This took too long. Sign in again to restore the account.",
+			"appleFailed": "Apple access could not be revoked. Try again later."
 		}
 	}
 }
