@@ -231,6 +231,7 @@
 		}
 	},
 	"account": {
+		"editName": "Change name",
 		"delete": "Delete account",
 		"now": "Right away you are signed out on every device and leave the workspaces you share.",
 		"later": "You can restore the account for {days} days by signing in again. After {date} it is erased for good, with your workspaces that nobody else is in and their todos.",

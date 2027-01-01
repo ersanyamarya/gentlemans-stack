@@ -43,6 +43,27 @@ void main() {
       },
     );
 
+    testWidgets('a new name goes to IAM only', (tester) async {
+      final app = _app();
+      app.http
+        ..on('POST', '/auth/sign-in/email', signedInReply())
+        ..on(
+          'POST',
+          '/auth/update-user',
+          const FakeReply(200, {'status': true}),
+        )
+        ..on('GET', '/workspaces', const FakeReply(200, <Object?>[]));
+      await app.launch(tester);
+      await _signIn(tester);
+
+      final auth = app.container.read(authProvider.notifier);
+      expect(await tester.runAsync(() => auth.rename('Grace')), isNull);
+
+      expect(app.http.requests.last.path, '/auth/update-user');
+      expect(app.http.requests.last.data, '{"name":"Grace"}');
+      expect(auth.user?.name, 'Grace');
+    });
+
     testWidgets('signing in asks IAM and opens home', (tester) async {
       final app = _app();
       app.http

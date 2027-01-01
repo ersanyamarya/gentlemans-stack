@@ -2,11 +2,14 @@ import 'package:dio/dio.dart';
 import 'package:firebase_auth/firebase_auth.dart' show FirebaseAuthException;
 import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:todo_mobile/core/auth/auth_controller.dart';
 import 'package:todo_mobile/core/auth/auth_interceptor.dart';
 import 'package:todo_mobile/core/auth/sign_in/firebase.dart';
 import 'package:todo_mobile/core/auth/sign_in/firebase_access.dart';
 import 'package:todo_mobile/core/auth/sign_in/sign_in_method.dart';
+import 'package:todo_mobile/data/api/iam/iam_api.dart';
 
+import 'support/auth.dart';
 import 'support/fake_api.dart';
 
 /// Firebase's side, by hand: the account it knows, and whether each sign-in
@@ -59,8 +62,14 @@ class FakeFirebaseAccess implements FirebaseAccess {
     account = FirebaseAccount(email: email, emailVerified: false);
   }
 
+  FirebaseAuthException? nameError;
+
   @override
-  Future<void> setName(String name) async => calls.add('setName:$name');
+  Future<void> setName(String name) async {
+    calls.add('setName:$name');
+    final error = nameError;
+    if (error != null) throw error;
+  }
 
   @override
   Future<void> signInWithPassword({
@@ -133,6 +142,58 @@ void main() {
       ..httpClientAdapter = http
       ..interceptors.add(AuthInterceptor(store: store));
     method = FirebaseSignInWithApple(access: access, iam: iam);
+  });
+
+  group('changing the name', () {
+    Future<AuthController> signedIn() async {
+      access.account = const FirebaseAccount(
+        email: 'ada@example.com',
+        emailVerified: true,
+      );
+      http
+        ..on('POST', _emailPath, _sessionReply())
+        ..on(
+          'POST',
+          '/auth/update-user',
+          const FakeReply(200, {'status': true}),
+        );
+      final client = Dio(BaseOptions(baseUrl: 'http://iam.test/api'))
+        ..httpClientAdapter = http
+        ..interceptors.add(AuthInterceptor(store: store));
+      final auth = createAuth(
+        iam: IamApi(client),
+        method: method,
+        store: store,
+      );
+      await auth.signIn(email: 'ada@example.com', password: 'a-password');
+      access.calls.clear();
+      return auth;
+    }
+
+    Iterable<String> updates() => http.requests
+        .where((request) => request.path == '/auth/update-user')
+        .map((request) => '${request.data}');
+
+    test('stores it in Firebase and in IAM', () async {
+      final auth = await signedIn();
+
+      expect(await auth.rename('Grace'), isNull);
+
+      expect(access.calls, ['setName:Grace']);
+      expect(updates(), ['{"name":"Grace"}']);
+      expect(auth.user?.name, 'Grace');
+    });
+
+    // The next sign-in would put Firebase's old name back over IAM's new one.
+    test('leaves IAM alone when Firebase refuses', () async {
+      final auth = await signedIn();
+      access.nameError = FirebaseAuthException(code: 'network-request-failed');
+
+      expect(await auth.rename('Grace'), FirebaseSignIn.offlineMessage);
+
+      expect(updates(), isEmpty);
+      expect(auth.user?.name, 'Ada');
+    });
   });
 
   group('email sign-up', () {

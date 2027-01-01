@@ -82,6 +82,12 @@ abstract interface class SendsVerification {
   Future<void> sendVerificationEmail();
 }
 
+/// A method whose provider keeps its own copy of the person's name and hands it
+/// to IAM on every sign-in, so a new name must be stored there too.
+abstract interface class StoresName {
+  Future<void> storeName(String name);
+}
+
 /// A way for the signed-in person to show once more who they are.
 enum Proof { password, google, apple }
 

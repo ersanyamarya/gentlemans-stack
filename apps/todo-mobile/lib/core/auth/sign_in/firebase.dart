@@ -21,7 +21,8 @@ base class FirebaseSignIn
         ConfirmsIdentity,
         SignInWithGoogle,
         ResetsPassword,
-        SendsVerification {
+        SendsVerification,
+        StoresName {
   FirebaseSignIn({required this._access, required this._iam});
 
   static const emailPath = '/auth/firebase-auth/sign-in-with-email';
@@ -109,6 +110,11 @@ base class FirebaseSignIn
 
   @override
   Future<void> signOut() => _firebase(_access.signOut);
+
+  /// The sign-in plugin copies the ID token's name to IAM's user on every
+  /// sign-in, so a name changed only in IAM would be undone by the next one.
+  @override
+  Future<void> storeName(String name) => _firebase(() => _access.setName(name));
 
   /// Apple first where this device has it: only a new Apple sign-in can revoke
   /// Apple's access, because Firebase keeps no token for it.

@@ -14,6 +14,8 @@ export 'default/models/sign_out_response200.dart';
 export 'default/models/sign_up_with_email_and_password_request.dart';
 export 'default/models/sign_up_with_email_and_password_response200.dart';
 export 'default/models/sign_up_with_email_and_password_response200_user.dart';
+export 'default/models/update_user_request.dart';
+export 'default/models/update_user_response200_response.dart';
 export 'default_client/api_client.dart';
 export 'default_client/models/account_get_deletion_response200.dart';
 export 'default_client/models/account_get_deletion_response200_workspaces_item.dart';

@@ -2,10 +2,11 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:todo_mobile/core/router/app_routes.dart';
+import 'package:todo_mobile/features/settings/edit_name_dialog.dart';
 import 'package:todo_mobile/features/settings/sign_out_tile.dart';
 
 /// What can be done with the account: a guest signs in, a signed-in person
-/// signs out. Other account actions belong here too.
+/// changes their name or signs out. Other account actions belong here too.
 class AccountSection extends StatelessWidget {
   const AccountSection({required this.signedIn, super.key});
 
@@ -16,6 +17,11 @@ class AccountSection extends StatelessWidget {
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
       if (signedIn) ...[
+        ListTile(
+          leading: const Icon(Icons.badge_outlined),
+          title: Text(context.tr('account.editName')),
+          onTap: () => showEditNameDialog(context),
+        ),
         const SignOutTile(),
         ListTile(
           leading: const Icon(Icons.delete_forever_outlined),

@@ -176,4 +176,18 @@ void main() {
       findsOneWidget,
     );
   });
+
+  testWidgets('changing the name follows the language', (tester) async {
+    final app = TestApp.signedIn();
+    await app.launch(tester);
+    app.router.go(AppRoutes.settings);
+    await settle(tester);
+    await tester.tap(find.text('Deutsch'));
+    await settle(tester);
+
+    await tester.tap(find.text('Namen ändern'));
+    await settle(tester);
+
+    expect(find.widgetWithText(FilledButton, 'Speichern'), findsOneWidget);
+  });
 }

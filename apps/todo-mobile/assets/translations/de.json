@@ -231,6 +231,7 @@
 		}
 	},
 	"account": {
+		"editName": "Namen ändern",
 		"delete": "Konto löschen",
 		"now": "Du wirst sofort auf allen Geräten abgemeldet und verlässt die Arbeitsbereiche, die du mit anderen teilst.",
 		"later": "Du kannst das Konto {days} Tage lang wiederherstellen, indem du dich erneut anmeldest. Nach dem {date} wird es endgültig gelöscht, zusammen mit deinen Arbeitsbereichen ohne weitere Mitglieder und ihren Todos.",

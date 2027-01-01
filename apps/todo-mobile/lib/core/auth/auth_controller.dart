@@ -256,6 +256,44 @@ class AuthController extends Notifier<AuthState> {
     }
   }
 
+  /// Changes the signed-in person's name, which others see in member lists.
+  /// Needs a network. Returns the message for the person when it failed, and
+  /// null when the name is saved.
+  Future<UserMessage?> rename(String name) async {
+    final user = state.user;
+    if (user == null) return genericMessage;
+    try {
+      // First the provider: if IAM then fails, the next sign-in carries the
+      // new name to it. The other way round that sign-in would undo it.
+      if (_method case final StoresName provider) {
+        await provider.storeName(name);
+      }
+      await _iam.default2.updateUser(body: UpdateUserRequest(name: name));
+    } on AuthFailure catch (error) {
+      return error.message;
+    } on DioException catch (error) {
+      authLog.warning('Changing the name failed: ${_describe(error)}');
+      // A 401 here is an ended session, not a wrong password.
+      return error.response?.statusCode == 401
+          ? genericMessage
+          : _messageFor(error);
+    } on Object catch (error) {
+      authLog.warning('Changing the name failed (${error.runtimeType})');
+      return genericMessage;
+    }
+    // Signed out, or someone else signed in, while the request ran.
+    if (state.user?.id != user.id) return null;
+    final renamed = AuthUser(
+      email: user.email,
+      id: user.id,
+      image: user.image,
+      name: name,
+    );
+    await _remember(renamed);
+    _set(AuthStatus.signedIn, user: renamed);
+    return null;
+  }
+
   /// Signs out on the server when it can, signs the method out, and always
   /// forgets the token here.
   Future<void> signOut() async {

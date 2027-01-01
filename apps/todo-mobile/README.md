@@ -86,6 +86,10 @@ real phone cannot reach it.
 Settings has "Sign out" and "Delete account" for a signed-in person. The server's rules are in the
 [iam-service README](../../services/iam-service/README.md#account-deletion).
 
+"Change name" in Settings changes the name others see in member lists, up to 100 characters. It needs a network, and a guest
+does not have it. The app sends it to IAM (`/auth/update-user`). A Firebase build first stores it as the Firebase display
+name, because IAM copies that name from the ID token at every sign-in and would otherwise put the old one back.
+
 - **Delete.** The screen first lists what happens to each workspace. Where the person is the only owner and others are in
   it, they name a new owner first. Then they sign in again to confirm: with the password (Better Auth), or with the
   password, Google or Apple (Firebase). An account linked to Apple confirms with Apple where the device has it, so its

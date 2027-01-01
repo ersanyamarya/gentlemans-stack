@@ -35,6 +35,10 @@ import 'models/sign_up_with_email_and_password_request.dart'
 import 'models/sign_up_with_email_and_password_response200.dart'
     as models
     show SignUpWithEmailAndPasswordResponse200;
+import 'models/update_user_request.dart' as models show UpdateUserRequest;
+import 'models/update_user_response200_response.dart'
+    as models
+    show UpdateUserResponse200$Response;
 
 part 'default_client.g.dart';
 
@@ -327,6 +331,51 @@ abstract class DefaultClient {
     Options? options,
     @Body() required SignInEmailRequest body,
   });
+
+  /// Update the current user
+  Future<models.UpdateUserResponse200$Response> updateUser({
+    Map<String, Object?> extra = const {
+      "openapi.servers": [
+        {"url": "/api"},
+      ],
+      "openapi.security": [
+        {"AuthBearerAuth": []},
+      ],
+      "openapi.securitySchemes": {
+        "AuthBearerAuth": {
+          "type": "http",
+          "scheme": "bearer",
+          "description": "Bearer token authentication",
+        },
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+    models.UpdateUserRequest? body,
+  }) async {
+    final _options = (options ?? Options()).copyWith(
+      method: "POST",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      contentType: "application/json",
+      headers: {
+        for (final entry
+            in (options?.headers ?? const <String, Object?>{}).entries)
+          if (entry.key.toLowerCase() != 'content-type') entry.key: entry.value,
+        'Accept': "application/json",
+      },
+      validateStatus: (status) => status != null && (status == 200),
+    );
+    final response = await _transport.request<dynamic>(
+      "/auth/update-user",
+      options: _options,
+      data: body == null ? null : convert.jsonEncode(body),
+      cancelToken: cancelToken,
+    );
+    return models.UpdateUserResponse200$Response.fromJson(
+      response.data as Map<String, Object?>,
+    );
+  }
 }
 
 class _DefaultClientWithOptions extends _DefaultClient {
