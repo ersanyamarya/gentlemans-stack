@@ -24,7 +24,7 @@ const {
 
 const CONFIG_FILE = "gentlemans-stack.config.json";
 const BRAND_ASSETS = "tools/brand-assets/package.json";
-const FALLBACK_DART_SDK = "3.9.0";
+const FALLBACK_DART_SDK = "3.13.0";
 const dartVersionPattern = /Dart SDK version: (?<version>\d+\.\d+\.\d+)/u;
 /** Each platform's build target and the `flutter build` subcommand behind it. */
 const PLATFORM_BUILDS = {

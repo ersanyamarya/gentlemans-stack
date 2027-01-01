@@ -300,7 +300,7 @@ class SyncController extends ChangeNotifier {
     return back ? _request(skipWait: true) : idle;
   }
 
-  /// The open workspace, by its id on this phone, whose lists a run loads (L1).
+  /// The open parent record, by its id on this phone, whose lists a run loads (L1).
   Future<void> open(String? parentId) {
     if (parentId == _openParentId) return idle;
     _openParentId = parentId;

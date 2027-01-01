@@ -247,7 +247,7 @@ class SyncRepository {
       .length;
 
   /// Every waiting and refused change in the order it was made (P3). The
-  /// todos of a workspace whose delete is waiting are held back with it (O3).
+  /// records under a parent whose delete is waiting are held back with it (O3).
   List<({String? parentId, SyncRow row, String type})> changes() {
     final found = <({String? parentId, SyncRow row, String type})>[
       for (final type in _types.values)
@@ -384,8 +384,8 @@ class SyncRepository {
         ChangeKind.update => SyncOperation.update,
         ChangeKind.delete =>
           records.parent == null
-              ? SyncOperation.deleteWorkspace
-              : SyncOperation.deleteTodo,
+              ? SyncOperation.deleteParent
+              : SyncOperation.deleteRecord,
       };
       final (result, cause) = _failure(error, operation);
       if (result.status == SyncStatus.refused) {
@@ -658,7 +658,7 @@ class SyncRepository {
     if (serverId != null) await store.forgetSaved(serverId);
     if (row.state == SyncState.waitingDelete) return await _remove(type, row);
 
-    // Todos of a lost workspace: the synced ones go, the others stay (L5).
+    // Records under a lost parent: the synced ones go, the others stay (L5).
     for (final (childType, child) in _children(type, id)) {
       if (child.state == SyncState.synced ||
           child.state == SyncState.waitingDelete) {

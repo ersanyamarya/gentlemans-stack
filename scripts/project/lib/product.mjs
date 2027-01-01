@@ -54,7 +54,13 @@ export const productPlan = {
 		line("ui-libs/design-tokens/README.md", "| `apps/*/assets/fonts/` |"),
 		text("ui-libs/design-tokens/README.md", " and the Design tokens screen in each mobile app", ""),
 	],
-	paths: [APP, ".claude/evals/triggers/add-flutter-page", ".claude/skills/add-flutter-page"],
+	paths: [
+		APP,
+		".claude/evals/triggers/add-flutter-page",
+		".claude/evals/triggers/add-synced-record",
+		".claude/skills/add-flutter-page",
+		".claude/skills/add-synced-record",
+	],
 };
 
 const FLUTTER = /flutter|todo-mobile|acme-app-mobile|\bdart\b|pubspec|mobile[- ]app/iu;

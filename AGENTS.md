@@ -152,6 +152,7 @@ Documentation is part of the change, not a follow-up:
 | `docs/tokens.md`              | A token output or the token generator changes |
 | `docs/forms.md`               | The form builder's API or rules change |
 | `docs/platforms.md`           | A platform package is added or a cloud rule changes |
+| `docs/sync-engine.md`         | The Flutter app's sync engine's rules, its limits, or the outbox guidance change |
 | `docs/git-hooks.md`           | `lefthook.yml` changes (the page and `docs/diagrams/git-hooks.svg`) |
 | `docs/ci-cd.md`               | A workflow, a job, a cache or a required check changes |
 | `docs/brand.md`, `docs/brand/README.md` | A brand source file or `pnpm brand` target is added, moved or removed, or the logo regeneration steps change |

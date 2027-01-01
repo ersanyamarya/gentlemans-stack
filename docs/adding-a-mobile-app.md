@@ -21,6 +21,8 @@ The generator creates `apps/<name>` as a Flutter project wrapped by `project.jso
 - A `go_router` route table (`lib/core/router`) and `package:logging` (`lib/core/logging`).
 - A theme and fonts generated from `ui-libs/design-tokens`, and a Design tokens screen.
 - English and German texts (`assets/translations`) and a language setting.
+- The offline sync engine (`lib/core/sync`) with its tests. No record type is registered and there is no sign-in, so records
+  stay on the device until you add one; the app's README, "Synced records", has the steps.
 - A layout shell (`lib/core/layouts`): a sidebar on wide windows, a bottom bar on narrow ones.
 - Dio, Retrofit, `swagger_parser` and `build_runner`, with the `codegen` and `codegen-check` targets.
 

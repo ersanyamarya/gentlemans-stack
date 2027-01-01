@@ -6,8 +6,9 @@ import 'dart:math';
 /// The table is in docs/starter-plan.md, "The sync engine", under "Failures".
 enum RetryOutcome { retry, refused, paused, done }
 
-/// The request that failed. A delete of a workspace has its own rule.
-enum SyncOperation { create, update, deleteTodo, deleteWorkspace }
+/// The request that failed. A delete of a record that can hold others
+/// ([deleteParent]) has its own rule.
+enum SyncOperation { create, update, deleteRecord, deleteParent }
 
 const _firstDelaySeconds = 15;
 const _delayLimitSeconds = 300;
@@ -71,11 +72,11 @@ RetryOutcome classifyAnswer({
     return RetryOutcome.retry;
   }
   if (status == 404 &&
-      (operation == SyncOperation.deleteTodo ||
-          operation == SyncOperation.deleteWorkspace)) {
+      (operation == SyncOperation.deleteRecord ||
+          operation == SyncOperation.deleteParent)) {
     return RetryOutcome.done;
   }
-  if (operation == SyncOperation.deleteWorkspace && cause == 'not_a_member') {
+  if (operation == SyncOperation.deleteParent && cause == 'not_a_member') {
     return RetryOutcome.done;
   }
   return RetryOutcome.refused;

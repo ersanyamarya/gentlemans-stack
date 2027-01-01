@@ -1,5 +1,5 @@
-/// Wires the engine into the running app: the store, the signed-in person's id,
-/// the network and the app's life cycle.
+/// Wires the engine into the running app: the store, who is using it
+/// ([SyncSession]), the network and the app's life cycle.
 library;
 
 import 'dart:async';
@@ -7,19 +7,30 @@ import 'dart:async';
 import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:todo_mobile/core/auth/auth_controller.dart';
-import 'package:todo_mobile/core/auth/guest.dart';
 import 'package:todo_mobile/core/logging/app_logger.dart';
-import 'package:todo_mobile/core/providers.dart';
 import 'package:todo_mobile/core/sync/local_store.dart';
 import 'package:todo_mobile/core/sync/record_type.dart';
 import 'package:todo_mobile/core/sync/sync_controller.dart';
+import 'package:todo_mobile/core/sync/sync_providers.dart';
 import 'package:todo_mobile/core/sync/sync_repository.dart';
+
+/// What the engine needs from the app's sign-in. The app writes one.
+typedef SyncSession = ({
+  /// Asks whether the session still exists, after a 401 (F3).
+  Future<void> Function() checkSession,
+
+  /// Tells [controller] who is using the app, now and on every change.
+  void Function(SyncController controller) connect,
+
+  /// Ends the session, when the person signs out.
+  Future<void> Function() signOut,
+});
 
 /// Starts the engine, or remembers that it could not and how to try again, so
 /// a page can offer that and, for unreadable saved data, deleting it (S6).
 Future<void> startSyncOrOffer(
   ProviderContainer container, {
+  required SyncSession session,
   required List<RecordType> types,
   Future<LocalStore> Function(List<String> types) open =
       LocalStore.openOnDevice,
@@ -36,6 +47,7 @@ Future<void> startSyncOrOffer(
         container,
         connectivity: connectivity,
         schedule: schedule,
+        session: session,
         store: await open(names),
         types: types,
       );
@@ -65,47 +77,24 @@ Future<void> startSyncOrOffer(
 /// [connectivity] and [schedule] are for tests.
 Future<SyncController> startSync(
   ProviderContainer container, {
+  required SyncSession session,
   required List<RecordType> types,
   Stream<List<ConnectivityResult>>? connectivity,
   LocalStore? store,
   Timer Function(Duration, void Function())? schedule,
 }) async {
-  final auth = container.read(authProvider.notifier);
   final names = [for (final type in types) type.name];
   final controller = SyncController(
-    checkSession: auth.checkSession,
+    checkSession: session.checkSession,
     repository: SyncRepository(
       store: store ?? await LocalStore.openOnDevice(names),
       types: types,
     ),
     schedule: schedule,
-    signOut: auth.signOut,
+    signOut: session.signOut,
   );
   container.read(syncHolderProvider).controller = controller;
-  final guest = container.read(guestProvider.notifier);
-  bool storedAsGuest() =>
-      controller.repository.store.owner == LocalStore.guestOwner;
-  void apply() => unawaited(
-    controller.setUser(
-      container.read(authProvider).user?.id,
-      guest: container.read(guestProvider),
-    ),
-  );
-  // A guest comes back as one: at a start, and after signing out of an account
-  // that never took the guest's data.
-  if (storedAsGuest()) guest.enter();
-  container.listen(guestProvider, (_, _) => apply());
-  container.listen(authProvider.select((state) => state.user?.id), (
-    before,
-    userId,
-  ) {
-    if (userId != null) {
-      guest.leave();
-    } else if (before != null && storedAsGuest()) {
-      guest.enter();
-    }
-    apply();
-  }, fireImmediately: true);
+  session.connect(controller);
   (connectivity ?? Connectivity().onConnectivityChanged).listen(
     (results) => unawaited(
       controller.setOnline(

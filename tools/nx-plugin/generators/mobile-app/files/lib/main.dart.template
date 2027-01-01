@@ -1,4 +1,4 @@
-<%- sortImports("import 'package:easy_localization/easy_localization.dart';", "import 'package:flutter/material.dart';", "import 'package:flutter_riverpod/flutter_riverpod.dart';", `import 'package:${packageName}/app.dart';`, `import 'package:${packageName}/core/localization/app_localization.dart';`, `import 'package:${packageName}/core/logging/app_logger.dart';`) %>
+<%- sortImports("import 'package:easy_localization/easy_localization.dart';", "import 'package:flutter/material.dart';", "import 'package:flutter_riverpod/flutter_riverpod.dart';", `import 'package:${packageName}/app.dart';`, `import 'package:${packageName}/core/auth/sync_session.dart';`, `import 'package:${packageName}/core/sync/start_sync.dart';`, `import 'package:${packageName}/core/localization/app_localization.dart';`, `import 'package:${packageName}/core/logging/app_logger.dart';`) %>
 
 Future<void> main() async {
   // First, so every bootstrap step below can log.
@@ -15,5 +15,21 @@ Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await EasyLocalization.ensureInitialized();
 
-  runApp(const AppLocalization(child: ProviderScope(child: <%= className %>())));
+  final container = ProviderContainer();
+  // When the store cannot be opened the app still starts, and the error is logged.
+  await startSyncOrOffer(
+    container,
+    session: appSyncSession(),
+    // One entry per synced record, parents first (README, "Synced records").
+    types: const [],
+  );
+
+  runApp(
+    AppLocalization(
+      child: UncontrolledProviderScope(
+        container: container,
+        child: const <%= className %>(),
+      ),
+    ),
+  );
 }

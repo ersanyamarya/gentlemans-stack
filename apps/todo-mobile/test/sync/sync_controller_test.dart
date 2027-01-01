@@ -8,15 +8,12 @@ import 'package:todo_mobile/core/sync/local_store.dart';
 import 'package:todo_mobile/core/sync/sync_controller.dart';
 import 'package:todo_mobile/core/sync/sync_repository.dart';
 import 'package:todo_mobile/core/sync/sync_state.dart';
-import 'package:todo_mobile/data/api/iam/iam_api.dart';
-import 'package:todo_mobile/data/api/todo/todo_api.dart';
-import 'package:todo_mobile/features/todos/todo_record.dart';
-import 'package:todo_mobile/features/workspaces/workspace_record.dart';
 
 import 'fake_services.dart';
+import 'test_records.dart';
 
-const _todos = 'todos';
-const _workspaces = 'workspaces';
+const _items = 'items';
+const _folders = 'folders';
 
 /// A timer the test fires by hand.
 class _Timer implements Timer {
@@ -53,21 +50,21 @@ void main() {
   Future<void> Function() onSessionCheck = () async {};
 
   /// What the server lists.
-  late List<Map<String, Object?>> workspaces;
-  late List<Map<String, Object?>> todos;
+  late List<Map<String, Object?>> folders;
+  late List<Map<String, Object?>> items;
 
   Reply standard(Call call) {
     var made = 0;
     made = server.calls.where((c) => c.method == 'POST').length;
     return switch (call.method) {
-      'GET' when call.path == '/api/workspaces' => reply(workspaces),
-      'GET' => reply({'items': todos}),
-      'POST' when call.path == '/api/workspaces' => reply(
-        workspaceJson('w$made', name: call.body['name']! as String),
+      'GET' when call.path == '/api/folders' => reply(folders),
+      'GET' => reply({'items': items}),
+      'POST' when call.path == '/api/folders' => reply(
+        folderJson('w$made', name: call.body['name']! as String),
       ),
-      'POST' => reply(todoJson('t$made', title: call.body['title']! as String)),
+      'POST' => reply(itemJson('t$made', title: call.body['title']! as String)),
       'PATCH' => reply(
-        todoJson(call.path.split('/').last, done: true, version: 1),
+        itemJson(call.path.split('/').last, done: true, version: 1),
       ),
       _ => reply({'id': 'x'}),
     };
@@ -79,7 +76,7 @@ void main() {
     repository = SyncRepository(
       now: () => now,
       store: store,
-      types: [workspaceRecordType(IamApi(dio)), todoRecordType(TodoApi(dio))],
+      types: [folderRecordType(dio), itemRecordType(dio)],
     );
     return SyncController(
       checkSession: () async {
@@ -106,9 +103,9 @@ void main() {
     sessionChecks = 0;
     signOuts = 0;
     onSessionCheck = () async {};
-    workspaces = [];
-    todos = [];
-    store = await LocalStore.open(types: [_workspaces, _todos], inMemory: true);
+    folders = [];
+    items = [];
+    store = await LocalStore.open(types: [_folders, _items], inMemory: true);
     controller = newController();
   });
 
@@ -132,46 +129,46 @@ void main() {
     await done();
   }
 
-  /// Signed in as u1, with workspace w1 loaded.
+  /// Signed in as u1, with folder w1 loaded.
   Future<void> ready() async {
-    workspaces = [workspaceJson('w1')];
+    folders = [folderJson('w1')];
     await signIn();
     server.calls.clear();
   }
 
-  Future<String> createTodo([String title = 'Milk']) async =>
-      await repository.create(_todos, {'title': title}, parentId: 'w1');
+  Future<String> createItem([String title = 'Milk']) async =>
+      await repository.create(_items, {'title': title}, parentId: 'w1');
 
-  /// Rows made by [owner] before this start: one synced workspace and, with
-  /// [unsent], a todo still to send.
+  /// Rows made by [owner] before this start: one synced folder and, with
+  /// [unsent], an item still to send.
   Future<void> leftBy(String owner, {bool unsent = false}) async {
     await store.setOwner(owner);
     await store.update(
-      _workspaces,
+      _folders,
       'w1',
-      (_) => SyncRow(id: 'w1', saved: workspaceJson('w1'), serverId: 'w1'),
+      (_) => SyncRow(id: 'w1', saved: folderJson('w1'), serverId: 'w1'),
     );
     if (unsent) {
-      await createTodo();
+      await createItem();
       await done();
     }
   }
 
-  /// A guest's workspace with one todo.
+  /// A guest's folder with one item.
   Future<void> guestWork() async {
     await store.setOwner(LocalStore.guestOwner);
-    final home = await repository.create(_workspaces, {'name': 'Guest'});
-    await repository.create(_todos, {'title': 'Milk'}, parentId: home);
+    final home = await repository.create(_folders, {'name': 'Guest'});
+    await repository.create(_items, {'title': 'Milk'}, parentId: home);
   }
 
   group('accounts', () {
     test('an empty store gets the owner, then loads', () async {
-      workspaces = [workspaceJson('w1')];
+      folders = [folderJson('w1')];
 
       await signIn();
 
       expect(store.owner, 'u1');
-      expect(store.row(_workspaces, 'w1'), isNotNull);
+      expect(store.row(_folders, 'w1'), isNotNull);
       expect(controller.lastSynced, now);
     });
 
@@ -189,7 +186,7 @@ void main() {
       await signIn();
 
       expect(store.owner, 'u1');
-      expect(store.rows(_workspaces), isEmpty);
+      expect(store.rows(_folders), isEmpty);
       expect(controller.question, isNull);
     });
 
@@ -235,19 +232,19 @@ void main() {
       expect(controller.unsent, 1);
     });
 
-    test("a guest's work goes to an account without workspaces", () async {
+    test("a guest's work goes to an account without folders", () async {
       await guestWork();
 
       await signIn();
 
       expect(controller.question, isNull);
       expect(store.owner, 'u1');
-      expect(writes(), ['POST /api/workspaces', 'POST /api/']);
+      expect(writes(), ['POST /api/folders', 'POST /api/']);
     });
 
     test("an account with data stops a guest's work with a question, also "
         'after a restart', () async {
-      workspaces = [workspaceJson('w9')];
+      folders = [folderJson('w9')];
       await guestWork();
 
       await signIn();
@@ -257,7 +254,7 @@ void main() {
       expect(writes(), isEmpty);
       expect(store.owner, LocalStore.guestOwner);
       // Nothing loaded is stored while the question is open.
-      expect(store.row(_workspaces, 'w9'), isNull);
+      expect(store.row(_folders, 'w9'), isNull);
 
       controller.dispose();
       controller = newController();
@@ -268,7 +265,7 @@ void main() {
     });
 
     test('adding sets the owner before anything is sent', () async {
-      workspaces = [workspaceJson('w9')];
+      folders = [folderJson('w9')];
       await guestWork();
       await signIn();
       final owners = <String?>[];
@@ -279,13 +276,13 @@ void main() {
 
       await controller.addToAccount();
 
-      expect(writes(), ['POST /api/workspaces', 'POST /api/']);
+      expect(writes(), ['POST /api/folders', 'POST /api/']);
       expect(owners.toSet(), {'u1'});
       expect(controller.question, isNull);
     });
 
     test("deleting at the guest's question sends nothing of it", () async {
-      workspaces = [workspaceJson('w9')];
+      folders = [folderJson('w9')];
       await guestWork();
       await signIn();
 
@@ -293,12 +290,12 @@ void main() {
 
       expect(writes(), isEmpty);
       expect(store.owner, 'u1');
-      expect(store.rows(_workspaces).single.id, 'w9');
-      expect(store.rows(_todos), isEmpty);
+      expect(store.rows(_folders).single.id, 'w9');
+      expect(store.rows(_items), isEmpty);
     });
 
     test('signing out leaves the guest data as it was', () async {
-      workspaces = [workspaceJson('w9')];
+      folders = [folderJson('w9')];
       await guestWork();
       await signIn();
 
@@ -317,7 +314,7 @@ void main() {
 
       expect(controller.question, isNull);
       expect(store.owner, LocalStore.guestOwner);
-      expect(requests(), ['GET /api/workspaces']);
+      expect(requests(), ['GET /api/folders']);
       expect(timer(), isNotNull);
 
       await controller.signOut();
@@ -332,11 +329,11 @@ void main() {
       await signIn();
 
       expect(store.owner, 'u1');
-      expect(store.row(_workspaces, 'w1'), isNotNull);
+      expect(store.row(_folders, 'w1'), isNotNull);
     });
 
     test('an unknown owner with creates is treated as a guest', () async {
-      workspaces = [workspaceJson('w9')];
+      folders = [folderJson('w9')];
       await guestWork();
       await Hive.box<String>('sync_meta').delete('owner');
 
@@ -368,19 +365,16 @@ void main() {
       });
     });
 
-    test(
-      'a workspace made here has its todos loaded once it is sent',
-      () async {
-        await ready();
-        final home = await repository.create(_workspaces, {'name': 'Home'});
-        expect(repository.isLoaded(_todos, parentId: home), isTrue);
+    test('a folder made here has its items loaded once it is sent', () async {
+      await ready();
+      final home = await repository.create(_folders, {'name': 'Home'});
+      expect(repository.isLoaded(_items, parentId: home), isTrue);
 
-        await done();
+      await done();
 
-        expect(repository.store.row(_workspaces, home)!.serverId, isNotNull);
-        expect(repository.isLoaded(_todos, parentId: home), isTrue);
-      },
-    );
+      expect(repository.store.row(_folders, home)!.serverId, isNotNull);
+      expect(repository.isLoaded(_items, parentId: home), isTrue);
+    });
   });
 
   group('signing out by hand', () {
@@ -390,14 +384,14 @@ void main() {
       expect(await controller.signOut(), 0);
 
       expect(store.owner, isNull);
-      expect(store.rows(_workspaces), isEmpty);
+      expect(store.rows(_folders), isEmpty);
       expect(signOuts, 1);
     });
 
     test('with unsent changes names their number and does nothing', () async {
       await ready();
       server.answer = (call) => throw NoAnswer();
-      await createTodo();
+      await createItem();
       await done();
 
       expect(await controller.signOut(), 1);
@@ -408,13 +402,13 @@ void main() {
       await controller.signOut(discardUnsent: true);
 
       expect(signOuts, 1);
-      expect(store.rows(_todos), isEmpty);
+      expect(store.rows(_items), isEmpty);
     });
 
     test('an ended session keeps every row', () async {
       await ready();
       server.answer = (call) => throw NoAnswer();
-      await createTodo();
+      await createItem();
 
       await controller.setUser(null);
       await done();
@@ -447,38 +441,38 @@ void main() {
     test('a change is sent, and the send comes before the load', () async {
       await ready();
 
-      await createTodo();
+      await createItem();
       await done();
 
-      expect(requests(), ['POST /api/', 'GET /api/workspaces']);
+      expect(requests(), ['POST /api/', 'GET /api/folders']);
     });
 
-    test('loads the open workspace and lists with an old version', () async {
+    test('loads the open folder and lists with an old version', () async {
       await ready();
 
       await controller.open('w1');
 
-      expect(requests(), ['GET /api/workspaces', 'GET /api/']);
+      expect(requests(), ['GET /api/folders', 'GET /api/']);
 
       await controller.open(null);
-      todos = [todoJson('t1')];
+      items = [itemJson('t1')];
       await controller.open('w1');
       server.answer = (call) => call.method == 'PATCH'
           ? failure(409, 'RESOURCE_CONFLICT', 'version_outdated')
           : standard(call);
       await controller.open(null);
       server.calls.clear();
-      await repository.edit(_todos, 't1', {'done': true});
+      await repository.edit(_items, 't1', {'done': true});
       await done();
 
-      expect(requests(), ['PATCH /api/t1', 'GET /api/workspaces', 'GET /api/']);
+      expect(requests(), ['PATCH /api/t1', 'GET /api/folders', 'GET /api/']);
     });
 
     test('an answer that leaves something to send is followed up', () async {
       await ready();
       controller.paused();
-      final id = await createTodo();
-      await repository.edit(_todos, id, {'done': true});
+      final id = await createItem();
+      await repository.edit(_items, id, {'done': true});
 
       await controller.resumed();
 
@@ -493,9 +487,9 @@ void main() {
         if (call.method == 'POST' && !held.isCompleted) await held.future;
         return standard(call);
       };
-      await createTodo('first');
+      await createItem('first');
       await pumpEventQueue();
-      await createTodo('second');
+      await createItem('second');
       final byHand = controller.syncNow();
       await pumpEventQueue();
 
@@ -506,9 +500,9 @@ void main() {
 
       expect(requests(), [
         'POST /api/',
-        'GET /api/workspaces',
+        'GET /api/folders',
         'POST /api/',
-        'GET /api/workspaces',
+        'GET /api/folders',
       ]);
     });
 
@@ -516,7 +510,7 @@ void main() {
       await ready();
       controller.paused();
 
-      await createTodo();
+      await createItem();
       await controller.syncNow();
 
       expect(server.calls, isEmpty);
@@ -529,8 +523,8 @@ void main() {
     test('going to the background ends the run after its request', () async {
       await ready();
       controller.paused();
-      await createTodo('first');
-      await createTodo('second');
+      await createItem('first');
+      await createItem('second');
       server.answer = (call) {
         controller.paused();
         return standard(call);
@@ -548,7 +542,7 @@ void main() {
       final held = Completer<void>();
       server.answer = (call) async {
         await held.future;
-        return reply([workspaceJson('w7')]);
+        return reply([folderJson('w7')]);
       };
       final run = controller.syncNow();
       await pumpEventQueue();
@@ -557,8 +551,8 @@ void main() {
       held.complete();
       await run;
 
-      expect(store.row(_workspaces, 'w7'), isNull);
-      expect(store.row(_workspaces, 'w1'), isNotNull);
+      expect(store.row(_folders, 'w7'), isNull);
+      expect(store.row(_folders, 'w1'), isNotNull);
     });
 
     test('a late answer after a wipe writes nothing', () async {
@@ -568,7 +562,7 @@ void main() {
         await held.future;
         return standard(call);
       };
-      await createTodo();
+      await createItem();
       final run = done();
       await pumpEventQueue();
 
@@ -576,8 +570,8 @@ void main() {
       held.complete();
       await run;
 
-      expect(store.rows(_todos), isEmpty);
-      expect(store.rows(_workspaces), isEmpty);
+      expect(store.rows(_items), isEmpty);
+      expect(store.rows(_folders), isEmpty);
       expect(store.owner, isNull);
       expect(requests(), ['POST /api/']);
     });
@@ -587,7 +581,7 @@ void main() {
       final held = Completer<void>();
       server.answer = (call) async {
         if (!held.isCompleted) await held.future;
-        return reply([workspaceJson('w2')]);
+        return reply([folderJson('w2')]);
       };
       final run = controller.syncNow();
       await pumpEventQueue();
@@ -600,7 +594,7 @@ void main() {
       await run;
 
       expect(store.owner, 'u3');
-      expect(store.rows(_workspaces).single.id, 'w2');
+      expect(store.rows(_folders).single.id, 'w2');
       expect(server.calls, hasLength(2));
     });
   });
@@ -609,13 +603,13 @@ void main() {
     test('the wait grows, is not cut by a change, and resets', () async {
       await ready();
       server.answer = (call) => throw NoAnswer();
-      await createTodo();
+      await createItem();
       await done();
       expect(timer()!.delay.inSeconds, inInclusiveRange(15, 18));
       expect(controller.lastSynced, now);
 
       server.calls.clear();
-      await createTodo('Eggs');
+      await createItem('Eggs');
       await done();
       expect(server.calls, isEmpty);
 
@@ -636,7 +630,7 @@ void main() {
     test('a failed run that sent something starts the wait again', () async {
       await ready();
       server.answer = (call) => throw NoAnswer();
-      await createTodo();
+      await createItem();
       await done();
       timer()!.fire();
       await done();
@@ -651,7 +645,7 @@ void main() {
     test('by hand, on reopening and back online skip the wait', () async {
       await ready();
       server.answer = (call) => throw NoAnswer();
-      await createTodo();
+      await createItem();
       await done();
 
       for (final skip in [
@@ -679,7 +673,7 @@ void main() {
         headers: {'retry-after': '600'},
         status: 429,
       );
-      await createTodo();
+      await createItem();
       await done();
       expect(timer()!.delay, const Duration(seconds: 600));
       server.calls.clear();
@@ -704,7 +698,7 @@ void main() {
       await ready();
       controller.paused();
       for (var i = 0; i < 4; i++) {
-        await createTodo('$i');
+        await createItem('$i');
       }
       server.answer = (call) => failure(500, 'INTERNAL_SERVER_ERROR');
 
@@ -717,10 +711,10 @@ void main() {
     test("a failed row's children wait, others go on", () async {
       await ready();
       controller.paused();
-      await repository.edit(_workspaces, 'w1', {'name': 'Work'});
-      await createTodo();
-      final other = await repository.create(_workspaces, {'name': 'Other'});
-      await repository.create(_todos, {'title': 'Eggs'}, parentId: other);
+      await repository.edit(_folders, 'w1', {'name': 'Work'});
+      await createItem();
+      final other = await repository.create(_folders, {'name': 'Other'});
+      await repository.create(_items, {'title': 'Eggs'}, parentId: other);
       server.answer = (call) => call.method == 'PATCH'
           ? failure(500, 'INTERNAL_SERVER_ERROR')
           : standard(call);
@@ -728,8 +722,8 @@ void main() {
       await controller.resumed();
 
       expect(writes(), [
-        'PATCH /api/workspaces/w1',
-        'POST /api/workspaces',
+        'PATCH /api/folders/w1',
+        'POST /api/folders',
         'POST /api/',
       ]);
       expect(server.calls[2].body['title'], 'Eggs');
@@ -738,8 +732,8 @@ void main() {
     test('a request still in progress lets the others go on', () async {
       await ready();
       controller.paused();
-      await createTodo('first');
-      await createTodo('second');
+      await createItem('first');
+      await createItem('second');
       server.answer = (call) => call.body['title'] == 'first'
           ? failure(409, 'RESOURCE_CONFLICT', 'request_in_progress')
           : standard(call);
@@ -755,8 +749,8 @@ void main() {
     test('checks the session, and retries while it exists', () async {
       await ready();
       controller.paused();
-      await createTodo('first');
-      await createTodo('second');
+      await createItem('first');
+      await createItem('second');
       server.answer = (call) => failure(401, 'USER_UNAUTHORIZED');
 
       await controller.resumed();
@@ -771,7 +765,7 @@ void main() {
       onSessionCheck = () => controller.setUser(null);
       server.answer = (call) => failure(401, 'USER_UNAUTHORIZED');
 
-      await createTodo();
+      await createItem();
       await done();
 
       expect(controller.unsent, 1);
@@ -783,9 +777,9 @@ void main() {
     test('sends nothing when the session ended while saving', () async {
       await ready();
       controller.paused();
-      final id = await createTodo();
+      final id = await createItem();
 
-      final result = await repository.send(_todos, id, isStale: () => true);
+      final result = await repository.send(_items, id, isStale: () => true);
 
       expect(result.status, SyncStatus.dropped);
       expect(server.calls, isEmpty);
@@ -794,12 +788,11 @@ void main() {
     test('a load stops writing when the session ends in the middle', () async {
       await ready();
       var checks = 0;
-      server.answer = (call) =>
-          reply([workspaceJson('w2'), workspaceJson('w3')]);
+      server.answer = (call) => reply([folderJson('w2'), folderJson('w3')]);
 
-      await repository.load(_workspaces, isStale: () => ++checks > 2);
+      await repository.load(_folders, isStale: () => ++checks > 2);
 
-      expect(store.rows(_workspaces).map((row) => row.id), ['w1', 'w2']);
+      expect(store.rows(_folders).map((row) => row.id), ['w1', 'w2']);
     });
   });
 }

@@ -717,13 +717,13 @@ equal the starter's. An agent using the new skill adds a second synced record wh
 
 | Done | Task | Model |
 |---|---|---|
-| [ ] | Add the engine files and tests to the `mobile-app` templates and to the parity spec from Phase 10, with no todo or workspace names in them. | claude-agent/sonnet |
-| [ ] | Run `flutter analyze` and `flutter test` on the generated app in `tools/nx-plugin/outside-smoke.mjs` when Flutter is installed. | claude-agent/haiku |
-| [ ] | Write the repo skill for adding a synced record, built from the steps of `flutter-sync-engine`: model, mapping, order, version, tests. The starter app is its example. Add its trigger case, and add it to the skills that `project-files` and `stack-scripts skills` copy. | claude-agent/sonnet |
-| [ ] | Update `add-flutter-page` for the new structure: provider, localized texts, page frame and route. | claude-agent/haiku |
-| [ ] | In agentry-labs, with `skill-architect`, update `flutter-sync-engine` to match. The stack is the source; the skill names the stack version its files were taken from. | claude-agent/sonnet |
-| [ ] | In agentry-labs, with `skill-architect`, compare `flutter-lib-refactor`, `flutter-logging-strategy`, `flutter-quality-gate`, `flutter-brand-icons`, `flutter-bundle-google-fonts` and `flutter-device-scripts-setup` with the starter app. Fix what contradicts it, and propose removing what the stack already does. | claude-agent/sonnet |
-| [ ] | Write `docs/sync-engine.md` (what it does, limits, when to add an outbox) and register it like the pages in Phase 7. | claude-agent/haiku |
+| [x] | Add the engine files and tests to the `mobile-app` templates and to the parity spec from Phase 10, with no todo or workspace names in them. | claude-agent/sonnet |
+| [x] | Run `flutter analyze` and `flutter test` on the generated app in `tools/nx-plugin/outside-smoke.mjs` when Flutter is installed. | claude-agent/haiku |
+| [x] | Write the repo skill for adding a synced record, built from the steps of `flutter-sync-engine`: model, mapping, order, version, tests. The starter app is its example. Add its trigger case, and add it to the skills that `project-files` and `stack-scripts skills` copy. | claude-agent/sonnet |
+| [x] | Update `add-flutter-page` for the new structure: provider, localized texts, page frame and route. | claude-agent/haiku |
+| [x] | In agentry-labs, with `skill-architect`, update `flutter-sync-engine` to match. The stack is the source; the skill names the stack version its files were taken from. | claude-agent/sonnet |
+| [x] | In agentry-labs, with `skill-architect`, compare `flutter-lib-refactor`, `flutter-logging-strategy`, `flutter-quality-gate`, `flutter-brand-icons`, `flutter-bundle-google-fonts` and `flutter-device-scripts-setup` with the starter app. Fix what contradicts it, and propose removing what the stack already does. | claude-agent/sonnet |
+| [x] | Write `docs/sync-engine.md` (what it does, limits, when to add an outbox) and register it like the pages in Phase 7. | claude-agent/haiku |
 
 ## Phase 14: Profile, settings and account deletion
 
@@ -963,3 +963,5 @@ first. The free pool is not allowed here.
 | 2026-12-31 | Decided by the user: the app installs `hive_ce`, `hive_ce_flutter` and `connectivity_plus`. |
 | 2026-12-31 | Decided by the user: the web build does not keep unsent changes after a reload (S7). |
 | 2026-12-31 | Phase 12: the app deletes a workspace through the sync engine, so it works offline. Only the owner sees it, as the server allows. The server keeps the deleted workspace's todos; Phase 14 has a row to purge them. |
+| 2026-12-31 | Phase 13: a generated app has the engine but no sign-in, so it sends nothing until one is added. CI has no Flutter in the outside-smoke job, so the generated app's analyze and tests run only on a machine with Flutter. |
+| 2026-12-31 | Decided by the user for Phase 14: 30 days to restore; a sole owner names a new owner first, and a workspace with no other member is deleted; the web product gets restore as a setting, off by default; no photo upload. |

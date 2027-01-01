@@ -9,6 +9,7 @@ import 'package:todo_mobile/core/auth/api_clients.dart';
 import 'package:todo_mobile/core/auth/auth_controller.dart';
 import 'package:todo_mobile/core/auth/sign_in/active.dart';
 import 'package:todo_mobile/core/auth/sign_in/sign_in_method.dart';
+import 'package:todo_mobile/core/auth/sync_session.dart';
 import 'package:todo_mobile/core/config/api_config.dart';
 import 'package:todo_mobile/core/localization/app_localization.dart';
 import 'package:todo_mobile/core/logging/app_logger.dart';
@@ -74,6 +75,7 @@ Future<void> start(
   // Without its store the lists offer to try again or to delete it.
   await startSyncOrOffer(
     container,
+    session: authSyncSession(container),
     types: [
       workspaceRecordType(container.read(iamProvider)),
       todoRecordType(container.read(todoApiProvider)),

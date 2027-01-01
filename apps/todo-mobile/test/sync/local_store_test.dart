@@ -8,7 +8,7 @@ import 'package:logging/logging.dart';
 import 'package:todo_mobile/core/sync/local_store.dart';
 import 'package:todo_mobile/core/sync/sync_state.dart';
 
-const _types = ['workspaces', 'todos'];
+const _types = ['folders', 'items'];
 const _secret = 'Buy a present for Ada';
 
 Future<LocalStore> _open({bool inMemory = false}) =>
@@ -26,7 +26,7 @@ Change _change(
   kind: kind,
 );
 
-Future<void> _put(LocalStore store, SyncRow row, {String type = 'todos'}) =>
+Future<void> _put(LocalStore store, SyncRow row, {String type = 'items'}) =>
     store.update(type, row.id, (_) => row);
 
 void main() {
@@ -48,12 +48,12 @@ void main() {
     final store = await _open();
     await store.setOwner('user-1');
     await _put(store, const SyncRow(id: 'a', saved: {'title': 'x'}));
-    await _put(store, const SyncRow(id: 'w'), type: 'workspaces');
+    await _put(store, const SyncRow(id: 'w'), type: 'folders');
 
-    final todos = Hive.box<String>('sync_todos');
-    expect(todos.keys, ['a']);
-    expect(jsonDecode(todos.get('a')!), containsPair('id', 'a'));
-    expect(Hive.box<String>('sync_workspaces').keys, ['w']);
+    final items = Hive.box<String>('sync_items');
+    expect(items.keys, ['a']);
+    expect(jsonDecode(items.get('a')!), containsPair('id', 'a'));
+    expect(Hive.box<String>('sync_folders').keys, ['w']);
     expect(Hive.box<String>('sync_meta').get('owner'), 'user-1');
   });
 
@@ -74,17 +74,17 @@ void main() {
       await store.setOwner('user-1');
       await _put(store, const SyncRow(id: 'local'));
       await store.update(
-        'todos',
+        'items',
         'local',
         (row) => SyncRow(id: row!.id, serverId: 'server-9'),
       );
 
-      expect(store.row('todos', 'local')!.serverId, 'server-9');
+      expect(store.row('items', 'local')!.serverId, 'server-9');
       await expectLater(
-        store.update('todos', 'local', (_) => const SyncRow(id: 'server-9')),
+        store.update('items', 'local', (_) => const SyncRow(id: 'server-9')),
         throwsArgumentError,
       );
-      expect(store.rows('todos').single.id, 'local');
+      expect(store.rows('items').single.id, 'local');
     },
   );
 
@@ -120,7 +120,7 @@ void main() {
 
     await store.close();
     store = await _open();
-    final row = store.row('todos', 'a')!;
+    final row = store.row('items', 'a')!;
 
     expect(store.owner, 'user-1');
     expect(row.parentId, 'p');
@@ -187,19 +187,19 @@ void main() {
     await _put(store, const SyncRow(id: 'a', saved: {'title': 'second'}));
 
     Object? seen;
-    await store.update('todos', 'a', (row) {
+    await store.update('items', 'a', (row) {
       seen = row!.saved!['title'];
       return null;
     });
 
     expect(seen, 'second');
-    expect(store.rows('todos'), isEmpty);
+    expect(store.rows('items'), isEmpty);
   });
 
   test('the owner is saved before the first row', () async {
     final store = await _open();
     await expectLater(_put(store, const SyncRow(id: 'a')), throwsStateError);
-    expect(store.rows('todos'), isEmpty);
+    expect(store.rows('items'), isEmpty);
   });
 
   test(
@@ -208,7 +208,7 @@ void main() {
       final store = await _open();
       await store.setOwner('user-1');
       await _put(store, const SyncRow(id: 'good'));
-      final box = Hive.box<String>('sync_todos');
+      final box = Hive.box<String>('sync_items');
       const damaged = {
         'broken-json': '{"title": "$_secret"',
         'broken-shape': '{"id": "x", "waiting": {"kind": "$_secret"}}',
@@ -222,11 +222,11 @@ void main() {
       );
       addTearDown(subscription.cancel);
 
-      expect(store.rows('todos').map((r) => r.id), ['good']);
+      expect(store.rows('items').map((r) => r.id), ['good']);
       for (final id in damaged.keys) {
-        expect(store.row('todos', id), isNull);
+        expect(store.row('items', id), isNull);
         var called = false;
-        await store.update('todos', id, (_) {
+        await store.update('items', id, (_) {
           called = true;
           return null;
         });
@@ -245,18 +245,18 @@ void main() {
     await _put(store, const SyncRow(id: 'b', saved: {'title': 'two'}));
     await store.close();
 
-    final bytes = file('sync_todos').readAsBytesSync();
+    final bytes = file('sync_items').readAsBytesSync();
     bytes[bytes.length - 6] ^= 0xff;
-    file('sync_todos').writeAsBytesSync(bytes);
+    file('sync_items').writeAsBytesSync(bytes);
 
     for (var attempt = 0; attempt < 2; attempt++) {
       await expectLater(_open(), throwsA(isA<StoreUnreadable>()));
-      expect(file('sync_todos').readAsBytesSync(), bytes);
+      expect(file('sync_items').readAsBytesSync(), bytes);
     }
 
     await LocalStore.deleteSavedData(_types);
     store = await _open();
-    expect(store.rows('todos'), isEmpty);
+    expect(store.rows('items'), isEmpty);
     expect(store.owner, isNull);
   });
 
@@ -264,12 +264,12 @@ void main() {
     var store = await _open(inMemory: true);
     await store.setOwner('user-1');
     await _put(store, const SyncRow(id: 'a'));
-    expect(store.rows('todos'), hasLength(1));
+    expect(store.rows('items'), hasLength(1));
     expect(directory.listSync(), isEmpty);
 
     await store.close();
     store = await _open(inMemory: true);
-    expect(store.rows('todos'), isEmpty);
+    expect(store.rows('items'), isEmpty);
     expect(store.owner, isNull);
   });
 
@@ -277,14 +277,14 @@ void main() {
     var store = await _open();
     await store.setOwner('user-1');
     await _put(store, SyncRow(id: 'gone', waiting: _change(ChangeKind.delete)));
-    await _put(store, const SyncRow(id: 'w'), type: 'workspaces');
+    await _put(store, const SyncRow(id: 'w'), type: 'folders');
 
     await store.wipe();
     await store.close();
     store = await _open();
 
-    expect(store.rows('todos'), isEmpty);
-    expect(store.rows('workspaces'), isEmpty);
+    expect(store.rows('items'), isEmpty);
+    expect(store.rows('folders'), isEmpty);
     expect(store.owner, isNull);
   });
 
@@ -292,15 +292,15 @@ void main() {
     var store = await _open();
     await store.setOwner('user-1');
     await _put(store, SyncRow(id: 'a', waiting: _change(ChangeKind.delete)));
-    await _put(store, const SyncRow(id: 'w'), type: 'workspaces');
+    await _put(store, const SyncRow(id: 'w'), type: 'folders');
     // As a wipe leaves it when the app ends after the first box.
     await Hive.box<String>('sync_meta').put('wiping', 'true');
-    await Hive.box<String>('sync_workspaces').clear();
+    await Hive.box<String>('sync_folders').clear();
     await store.close();
 
     store = await _open();
 
-    expect(store.rows('todos'), isEmpty);
+    expect(store.rows('items'), isEmpty);
     expect(store.owner, isNull);
     expect(Hive.box<String>('sync_meta').keys, isEmpty);
   });

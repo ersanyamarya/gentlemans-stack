@@ -126,24 +126,20 @@ void main() {
       expect(_answer(401), RetryOutcome.paused);
     });
 
-    test('404 on a delete with a code is done, for a todo and a workspace', () {
+    test('404 on a delete with a code is done, for a record and a parent', () {
       expect(
-        _answer(404, code: 'not_found', operation: SyncOperation.deleteTodo),
+        _answer(404, code: 'not_found', operation: SyncOperation.deleteRecord),
         RetryOutcome.done,
       );
       expect(
-        _answer(
-          404,
-          code: 'not_found',
-          operation: SyncOperation.deleteWorkspace,
-        ),
+        _answer(404, code: 'not_found', operation: SyncOperation.deleteParent),
         RetryOutcome.done,
       );
     });
 
     test('a stray 404 without a code on a delete is a retry', () {
       expect(
-        _answer(404, operation: SyncOperation.deleteTodo),
+        _answer(404, operation: SyncOperation.deleteRecord),
         RetryOutcome.retry,
       );
     });
@@ -152,25 +148,25 @@ void main() {
       expect(_answer(404, code: 'not_found'), RetryOutcome.refused);
     });
 
-    test('not_a_member on deleting a workspace is done', () {
+    test('not_a_member on deleting a parent is done', () {
       expect(
         _answer(
           403,
           code: 'USER_UNAUTHORIZED',
           cause: 'not_a_member',
-          operation: SyncOperation.deleteWorkspace,
+          operation: SyncOperation.deleteParent,
         ),
         RetryOutcome.done,
       );
     });
 
-    test('not_a_member on deleting a todo is refused', () {
+    test('not_a_member on deleting a record is refused', () {
       expect(
         _answer(
           403,
           code: 'USER_UNAUTHORIZED',
           cause: 'not_a_member',
-          operation: SyncOperation.deleteTodo,
+          operation: SyncOperation.deleteRecord,
         ),
         RetryOutcome.refused,
       );

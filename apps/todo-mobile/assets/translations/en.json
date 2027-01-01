@@ -3,6 +3,7 @@
 		"title": "Language"
 	},
 	"common": {
+		"edit": "Edit",
 		"loading": "Loading",
 		"working": "Working",
 		"tryAgain": "Try again",
@@ -206,7 +207,10 @@
 			"deleteTodo": "Deleted todo: {name}",
 			"createWorkspace": "New workspace: {name}",
 			"updateWorkspace": "Renamed workspace: {name}",
-			"deleteWorkspace": "Deleted workspace: {name}"
+			"deleteWorkspace": "Deleted workspace: {name}",
+			"createRecord": "New record: {name}",
+			"updateRecord": "Edited record: {name}",
+			"deleteRecord": "Deleted record: {name}"
 		},
 		"reasons": {
 			"outdated": "Someone changed it before your change arrived.",

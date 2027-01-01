@@ -28,3 +28,26 @@ Widgets read colors from `Theme.of(context)` or `AppTokens`, never from literals
 - `lib/core/router/`: `app_routes.dart` holds path constants and `app_router.dart` the `go_router` route table.
 - `lib/features/<feature>/`: screens. Add one with the `add-flutter-page` skill.
 - `lib/core/theme/`: generated tokens plus the theme builders.
+- `lib/core/sync/`: the offline sync engine (below).
+
+## Synced records
+
+`lib/core/sync/` keeps records on the device and sends changes made offline once there is a network. No record is registered yet,
+and there is no sign-in, so the engine runs as for use without an account: records stay on the device and nothing is sent. To add one:
+
+1. The server side follows the write protocol: a `version` on every record, an `Idempotency-Key` on creates and updates, and
+   errors with `code` and `data.cause`.
+2. Write `lib/features/<name>/<name>_record.dart`: a function that returns a `RecordType` (`lib/core/sync/record_type.dart`),
+   with the calls that create, update, delete and list it. `test/sync/test_records.dart` has two complete examples.
+3. In `lib/main.dart`, replace `types: const []` with your types, a parent before its children.
+4. In a screen, read `ref.watch(syncProvider)`, which is null when the store could not be opened. Change records with
+   `sync.repository.create`, `edit` and `delete`, read them with `sync.repository.visible(type, parentId: ...)`, and rebuild with a
+   `ListenableBuilder` on `sync`. For records under a parent, call `sync.open(parentId)`.
+5. Add tests like the ones in `test/sync/`.
+
+To send changes, add sign-in and change `lib/core/auth/sync_session.dart`: call `controller.setUser` with the person's id on every
+change, and answer the engine's `checkSession` and `signOut`. When `sync.question` is not null, ask the person and call
+`addToAccount` or `deleteSavedData`. A generated app has no screen for waiting or refused changes: `sync.repository.changes()`
+lists them.
+
+On the web the store is in memory, so a reload loses unsent changes.

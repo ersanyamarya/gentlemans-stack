@@ -3,6 +3,7 @@
 		"title": "Sprache"
 	},
 	"common": {
+		"edit": "Bearbeiten",
 		"loading": "Wird geladen",
 		"working": "Wird verarbeitet",
 		"tryAgain": "Erneut versuchen",
@@ -206,7 +207,10 @@
 			"deleteTodo": "Gelöschtes Todo: {name}",
 			"createWorkspace": "Neuer Arbeitsbereich: {name}",
 			"updateWorkspace": "Umbenannter Arbeitsbereich: {name}",
-			"deleteWorkspace": "Gelöschter Arbeitsbereich: {name}"
+			"deleteWorkspace": "Gelöschter Arbeitsbereich: {name}",
+			"createRecord": "Neuer Eintrag: {name}",
+			"updateRecord": "Bearbeiteter Eintrag: {name}",
+			"deleteRecord": "Gelöschter Eintrag: {name}"
 		},
 		"reasons": {
 			"outdated": "Jemand hat es geändert, bevor deine Änderung ankam.",

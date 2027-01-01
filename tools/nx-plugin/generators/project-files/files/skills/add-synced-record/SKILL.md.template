@@ -1,0 +1,104 @@
+---
+name: add-synced-record
+description: "Add a kind of record that works offline to a Flutter app with the sync engine (lib/core/sync): server model, generated client, record mapping, send order, version handling, screen and tests. Use when the app must create, edit or delete a new kind of data without a network, such as notes or tags, or when an online-only list should become offline-capable."
+user-invocable: true
+---
+
+# Add a synced record
+
+Run `flutter` and `pnpm nx run <app>:...` commands from the repo root. Paths below are relative to `apps/<app>/`.
+
+The engine (`lib/core/sync/`) knows a record only through one `RecordType`, in `lib/core/sync/record_type.dart`. Do not edit
+the engine to add a record. If the app has no `lib/core/sync/`, stop and say so.
+
+## Check first that the engine fits
+
+- The engine sends a record's final state: three offline edits become one update. When each action or their order counts, such
+  as start, pause and finish, or chat messages, it needs an outbox instead. Say so and stop.
+- It handles two levels: a record with no parent, and a child of one. A grandchild is not supported.
+- A child list is loaded only for the parent that is open.
+
+## Steps
+
+1. **Model (server).** The service needs `list`, `create`, `update` and `delete` for the record; add missing ones with the
+   `api-endpoints` skill. The engine depends on these:
+   - Every record has `id`, `version` and `createdAt`.
+   - `create` and `update` are idempotent (`Idempotency-Key`). `update` requires `version`, `delete` accepts it, and a stale one
+     is refused with `version_outdated`.
+   - `list` returns every record, in pages with `nextCursor` or in one answer.
+
+2. **Client.** `swagger_parser.yaml` already reads `schemes/openapi.json`; add an input only for a second service. Fetch the
+   document and generate with `pnpm nx run <app>:sync-api` (the service must be running, at `http://localhost:33002` unless you
+   pass `--url openapi=<url of openapi.json>`). The target exists only if the app was generated with `--syncApi`; without it, save
+   the document as `schemes/openapi.json` and run `pnpm nx run <app>:codegen`. With the one input, the client is `Api(dio)` in
+   `lib/data/api/openapi/api.dart`, with one property for each tag. Never edit `lib/data/api/`.
+
+3. **Mapping.** Write `lib/features/<name>/<name>_record.dart`: a function that takes the generated API and returns a
+   `RecordType`. Copy another `*_record.dart` if the app has one.
+   - `name` is the box's name; `parent` is the parent type's `name`, or omitted.
+   - Field keys are the server's JSON names, because screens show the saved record with the waiting fields on top.
+   - `createFields` lists only what `create` takes. Any other field set before the create was sent follows as an update.
+   - `trimmedFields` lists the text fields the server trims.
+   - `create` and `update` pass `options` on to the call: it carries the key. `update` sends only the fields it got, plus
+     `version`.
+   - `parentId` is the parent's **server** id.
+   - The key is a header in `options`, so leave the generated `idempotencyKey:` argument out. If the spec makes that header
+     required, the argument is too and replaces it: pass `options.headers!['Idempotency-Key']! as String`.
+   - The generated update model leaves a null field out of the request, so this mapping cannot clear a field. Clear a text field
+     with `''`, or stop and say so if the server needs `null`.
+   - `recordJson(model)` turns a generated model into the map the calls return.
+
+4. **Order.** In `lib/main.dart`, add the type to the `types` list of `startSyncOrOffer`, **after its parent** (a new app has
+   `const []`). Parents are sent first and deleted last, and a child waits until its parent has a server id.
+   - A new app has no HTTP client. Make one `Dio` with the service's base URL there, for example from
+     `String.fromEnvironment('API_URL')`, and give `Api(dio)` to the mappings. A signed-in service also needs the token on it.
+   - Until the app has sign-in, `lib/core/auth/sync_session.dart` runs the engine as a guest: **nothing is sent or loaded**. Tell
+     the user. The `SyncSession` type in `lib/core/sync/start_sync.dart` says what sign-in must give the engine.
+   - The tests in `test/sync/` have stand-in types of their own. Do not add yours to them.
+
+5. **Screen.** Add the page with the `add-flutter-page` skill.
+   - `ref.watch(syncProvider)` is null when the store could not be opened; show that. Watching it does not rebuild on changes:
+     wrap the content in `ListenableBuilder(listenable: sync, ...)`.
+   - Read `sync.repository.visible(type, parentId: ...)`, never an API answer. A row's values are in `row.shown`; `type` is the
+     record type's `name`, and `row.id` and `parentId` are ids on the phone.
+   - Change records only with `sync.repository.create`, `edit` and `delete`. Each shows at once and sends later.
+   - For a child, call `sync.open(parent.id)` while its parent's page is open and `sync.open(null)` when it closes, or its list
+     never loads. `parent.id` is the id on the phone, not the server's. `open` can notify at once, so from `initState` and
+     `dispose` call it in a `scheduleMicrotask`, with the controller read in `initState`.
+
+6. **Version.** Read `row.saved?['version']` when the form or the delete question **opens**, and pass it as `baseVersion` to
+   `edit` or `version` to `delete`. Reading it on save would overwrite a change someone else made while the form was open.
+
+7. **Other screens.** Run `grep -rn "entry.type\|changes()" lib`. A screen that lists waiting and refused changes must name the
+   new type. Matches only in `lib/core/sync/` mean there is no such screen: tell the user that a refused change is not shown
+   anywhere, or add one.
+
+8. **Texts.** Add every key to each file in `assets/translations/`.
+
+9. **Tests.** Add `test/<name>_record_test.dart`, driving the real `RecordType` over a fake server:
+   `test/sync/fake_services.dart` as the `Dio`'s `httpClientAdapter`, and a `LocalStore` and `SyncRepository` set up as in
+   `test/sync/sync_repository_test.dart`. A fake answer needs every required field, or the generated client cannot read it.
+   Cover what the mapping can get wrong:
+   - a create sends the key and only `createFields`, and the row keeps its `id` and gets a `serverId`
+   - an edit sends only the changed fields and the version the form was filled from
+   - `version_outdated` leaves the change refused, and nothing is sent again by itself
+   - a delete sends the version
+   - a load reads every page
+   - for a child: nothing is sent until its parent is, and the call uses the parent's server id
+
+   For a widget test of the screen: `launchApp` starts no engine, so `syncProvider` is null there. Inside `tester.runAsync`, call
+   `startSync` on a `ProviderContainer` with `appSyncSession()`, your types, `connectivity: const Stream.empty()` and
+   `store: await LocalStore.open(types: [...], inMemory: true)`, then pump the app in an `UncontrolledProviderScope` with that
+   container.
+
+10. **Verify:**
+
+    ```bash
+    pnpm nx run <app>:format
+    pnpm nx run <app>:analyze
+    pnpm nx run <app>:test
+    ```
+
+## Not covered
+
+Deleting a parent on the server does not delete its children there unless the service does it. Check the service's `delete`.

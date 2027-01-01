@@ -83,6 +83,14 @@ class _Change extends StatelessWidget {
 
   String _heading(BuildContext context, String name) {
     final names = {'name': name};
+    if (!_todo && entry.type != 'workspaces') {
+      // A record type this screen has no words for yet.
+      return context.tr(switch (_kind) {
+        ChangeKind.create => 'changes.kinds.createRecord',
+        ChangeKind.update => 'changes.kinds.updateRecord',
+        ChangeKind.delete => 'changes.kinds.deleteRecord',
+      }, namedArgs: names);
+    }
     return switch ((_kind, _todo)) {
       (ChangeKind.create, true) => context.tr(
         'changes.kinds.createTodo',
@@ -151,7 +159,11 @@ class _Change extends StatelessWidget {
       initial: (_row.shown ?? _row.saved)?[_field] as String? ?? '',
       label: context.tr(_todo ? 'todos.titleLabel' : 'common.name'),
       maxLength: _todo ? 500 : 100,
-      title: context.tr(_todo ? 'todos.edit' : 'workspaces.rename'),
+      title: context.tr(switch (entry.type) {
+        'todos' => 'todos.edit',
+        'workspaces' => 'workspaces.rename',
+        _ => 'common.edit',
+      }),
     );
     if (text == null || !sync.showsData) return;
     await sync.repository.edit(entry.type, _row.id, {

@@ -78,7 +78,7 @@ describe("projectFilesGenerator", () => {
 			.map((change) => change.path)
 			.filter((file) => file.startsWith(".claude/skills/"));
 
-		assert.equal(tree.children(".claude/skills").length, 8);
+		assert.equal(tree.children(".claude/skills").length, 9);
 		assert.deepEqual(
 			files.filter((file) => STACK_ONLY.test(read(tree, file))),
 			[]

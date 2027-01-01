@@ -12,6 +12,7 @@ import 'package:todo_mobile/core/auth/api_clients.dart';
 import 'package:todo_mobile/core/auth/auth_controller.dart';
 import 'package:todo_mobile/core/auth/guest.dart';
 import 'package:todo_mobile/core/auth/sign_in/sign_in_method.dart';
+import 'package:todo_mobile/core/auth/sync_session.dart';
 import 'package:todo_mobile/core/config/api_config.dart';
 import 'package:todo_mobile/core/localization/app_localization.dart';
 import 'package:todo_mobile/core/providers.dart';
@@ -134,6 +135,7 @@ class TestApp {
         () => engine.startSyncOrOffer(
           container,
           connectivity: network.stream,
+          session: authSyncSession(container),
           delete: deleteStore!,
           open: open,
           schedule: (_, _) => _IdleTimer(),
@@ -150,6 +152,7 @@ class TestApp {
       await seed?.call(local);
       await engine.startSync(
         container,
+        session: authSyncSession(container),
         connectivity: network.stream,
         // A widget test fails on a timer that is left running.
         schedule: (_, _) => _IdleTimer(),

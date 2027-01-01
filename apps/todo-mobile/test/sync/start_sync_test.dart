@@ -4,6 +4,7 @@ import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive_ce/hive_ce.dart';
+import 'package:todo_mobile/core/auth/sync_session.dart';
 import 'package:todo_mobile/core/providers.dart';
 import 'package:todo_mobile/core/router/app_routes.dart';
 import 'package:todo_mobile/core/sync/local_store.dart';
@@ -19,6 +20,7 @@ void main() {
 
   Future<SyncController> start(TestApp app) async => await startSync(
     app.container,
+    session: authSyncSession(app.container),
     connectivity: network.stream,
     store: await LocalStore.open(types: ['workspaces'], inMemory: true),
     types: [workspaceRecordType(app.container.read(iamProvider))],

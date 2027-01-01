@@ -38,7 +38,11 @@ describe("mobileAppGenerator", () => {
 		assert.ok(pubspec.startsWith("name: todo_mobile\n"));
 		assert.ok(pubspec.includes("assets/fonts/Inter-Bold.ttf"));
 
-		assert.ok(tree.read("apps/todo-mobile/lib/main.dart", "utf8").includes("ProviderScope(child: TodoMobileApp())"));
+		const main = tree.read("apps/todo-mobile/lib/main.dart", "utf8");
+		assert.ok(main.includes("UncontrolledProviderScope("));
+		assert.ok(main.includes("child: const TodoMobileApp()"));
+		assert.ok(main.includes("startSyncOrOffer("));
+		assert.ok(pubspec.includes("hive_ce_flutter:"));
 		assert.ok(tree.exists("apps/todo-mobile/lib/core/theme/app_theme.dart"));
 		assert.ok(tree.exists("apps/todo-mobile/lib/features/design_tokens/design_tokens_screen.dart"));
 		assert.ok(tree.read("apps/todo-mobile/lib/app.dart", "utf8").includes("routerConfig: ref.watch(routerProvider)"));

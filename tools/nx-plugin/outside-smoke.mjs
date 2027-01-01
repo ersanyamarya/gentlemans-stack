@@ -415,10 +415,13 @@ const checkProjectFiles = (workspace) => {
 	console.log("ok: project-files runs twice without overwriting an edited file");
 };
 
-/** The starter tokens generate the Flutter constants, and the generated app passes `flutter analyze`. */
+/**
+ * The starter tokens generate the Flutter constants, the generated app passes `flutter analyze`, and its tests pass `flutter test`.
+ * Both run as the project's Nx targets, which are those commands. Skipped where Flutter is not installed, as in CI.
+ */
 const analyzeMobileApp = (workspace) => {
 	if (spawnSync("flutter", ["--version"], { stdio: "ignore" }).status !== 0) {
-		console.log("skipped: Flutter is not installed, so the mobile app was not analyzed");
+		console.log("skipped: Flutter is not installed, so the mobile app was not analyzed or tested");
 		return;
 	}
 	// Without --skipFlutter, both also run `flutter create` or `pub get` and the token generator.
@@ -426,8 +429,9 @@ const analyzeMobileApp = (workspace) => {
 	run(workspace, "pnpm", ["nx", "g", `${plugin}:mobile-app`, "counter", "--orgId=com.acme", "--platforms=android"]);
 	run(workspace, "pnpm", ["nx", "g", `${plugin}:mobile-app-rename`, "counter", "--newName=wallet"]);
 	run(workspace, "pnpm", ["nx", "run", "wallet:analyze", "--outputStyle=static"]);
+	run(workspace, "pnpm", ["nx", "run", "wallet:test", "--outputStyle=static"]);
 	run(workspace, "pnpm", ["nx", "run", "design-tokens:generate-check", "--outputStyle=static"]);
-	console.log("ok: the renamed mobile app passes flutter analyze");
+	console.log("ok: the renamed mobile app passes flutter analyze and flutter test");
 };
 
 export const outsideSmoke = async ({ keep = false } = {}) => {
