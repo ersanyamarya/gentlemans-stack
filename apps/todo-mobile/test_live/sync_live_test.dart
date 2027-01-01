@@ -1,5 +1,5 @@
-/// The sync engine against real services (docs/starter-plan.md, "The sync
-/// engine", test 32). Not part of `flutter test`: `node scripts/flutter/e2e-sync.mjs`
+/// The sync engine against real services (docs/sync-engine-rules.md, test 32).
+/// Not part of `flutter test`: `node scripts/flutter/e2e-sync.mjs`
 /// starts the services, their databases and the Auth emulator, and runs it.
 library;
 

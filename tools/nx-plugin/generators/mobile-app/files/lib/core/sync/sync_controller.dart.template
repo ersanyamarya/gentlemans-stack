@@ -3,8 +3,7 @@
 /// signed-in person changes. It knows their iam-service id and nothing about
 /// how they signed in.
 ///
-/// The rules (F, L1, O4, A1 to A4) are in docs/starter-plan.md, "The sync
-/// engine".
+/// The rules (F, L1, O4, A1 to A4) are in docs/sync-engine-rules.md.
 library;
 
 import 'dart:async';

@@ -15,7 +15,7 @@ Widgets read colors from `Theme.of(context)` or `AppTokens`, never from literals
 
 The app signs in with email and password against iam-service, then lists the person's workspaces (from IAM) and a
 workspace's todos (from todo-service). A person creates, edits, completes and deletes todos and creates and renames
-workspaces, also without a network: the changes are sent later (see [the sync engine](../../docs/starter-plan.md)). It is a bearer client: IAM returns the session token in the
+workspaces, also without a network: the changes are sent later (see [the sync engine](../../docs/sync-engine.md)). It is a bearer client: IAM returns the session token in the
 `set-auth-token` header, the app keeps it in `flutter_secure_storage` and sends `Authorization: Bearer` to both services
 (see [identity](../../docs/identity.md)). Two-factor accounts get a "not supported on mobile yet" message.
 
@@ -203,13 +203,19 @@ email and Google sign-in.
 Google shows the support address on its consent screen; it is never written into the project. Without `--support-email` sign-in
 stays as it is. If `gcloud` is logged in, it also allows sign-in popups from `localhost`; if not, it prints the console step. You can run it again at any time. Do not run it in CI: it needs your login.
 
-**Where the real values go** depends on `.gitignore` in this folder:
+**Where the real values go:** `.gitignore` in this folder lists the real Firebase files, so git never gets them. The target
+writes them to `lib/firebase_options.local.dart`, `lib/main.local.dart` and `Flutter/Firebase.xcconfig` for iOS and macOS.
+The committed `lib/firebase_options.dart` keeps its demo values. Plain `flutterfire configure` overwrites that file, so use
+the target.
 
-- It lists `android/app/google-services.json`, as in the stack, whose repository is public: the values go only into ignored files,
-  `lib/firebase_options.local.dart`, `lib/main.local.dart` and `Flutter/Firebase.xcconfig` for iOS and macOS. The committed
-  `lib/firebase_options.dart` keeps its demo values. Plain `flutterfire configure` overwrites that file, so use the target.
-- It does not, as in a project made from the stack: `flutterfire` replaces `lib/firebase_options.dart` and writes
-  `google-services.json` and `GoogleService-Info.plist`, and the target writes `Flutter/Firebase.xcconfig`. Commit them, or add them to `.gitignore`.
+A fresh clone has none of the ignored files and builds against the demo project, which only the Auth emulator accepts:
+
+- **Teammates** run the same command with the same `--project`, once for development and once with
+  `--environment production` if they release. It finds what is registered and writes their files again.
+- **Release builds in CI** need that project's ignored files: keep them as CI secrets and restore them to the same paths.
+  These are both `.local.dart` files of the environment, plus `Flutter/Firebase*.xcconfig` on iOS and macOS.
+- **To commit them instead** (they are identifiers, not passwords), delete those lines from `.gitignore` before the first
+  run. The target then writes `lib/firebase_options.dart` and `google-services.json`, and takes no `--environment production`.
 
 These steps stay manual, and the command prints them with your project's addresses:
 
@@ -240,7 +246,7 @@ pnpm nx serve todo-service
 flutter run -t lib/main.local.dart     # in apps/todo-mobile; add the URLs for your device, as above
 ```
 
-A project made with Firebase sign-in needs neither the configuration nor the entry point: its defaults are Firebase.
+A project made with Firebase sign-in needs no `--configuration=firebase`: its service is Firebase already.
 
 An Android phone on a cable reaches your computer as `localhost` after `adb reverse tcp:33001 tcp:33001` and
 `adb reverse tcp:33002 tcp:33002`.

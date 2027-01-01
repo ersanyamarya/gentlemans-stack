@@ -3,15 +3,31 @@
  * Copy the stack's agent skills into this project's `.claude/skills`, as `stack-scripts skills`. A lock file records what was
  * copied, so an update never overwrites a skill file the project edited, and never touches the project's own skills.
  *
+ * A skill is written as `init-project` would have left it: the project's own packages under its scope, and what it does not
+ * have a copy of named as the package or the website page. The Flutter skills go only to a project with a Flutter app.
+ *
  * Used by: a project after it upgrades the stack's packages.
  */
 import { createHash } from "node:crypto";
-import { existsSync, mkdirSync, readdirSync, readFileSync, rmdirSync, rmSync, writeFileSync } from "node:fs";
-import { dirname, join, resolve } from "node:path";
+import { existsSync, globSync, mkdirSync, readdirSync, readFileSync, rmdirSync, rmSync, writeFileSync } from "node:fs";
+import { dirname, join, relative, resolve, sep } from "node:path";
 import { isHelpRequested, printHelp } from "../lib/help.mjs";
 import { findProjectRoot } from "../lib/project.mjs";
+import { workspacePackages } from "../lib/workspace.mjs";
 
 const LOCK = ".stack-skills.json";
+const SITE_URL = "https://gentlemans-stack.sanyamarya.com";
+const FLUTTER_SKILLS = /^add-(?:flutter-page|synced-record)\//u;
+const STACK_NAME = /@gentlemans-stack\/(?<name>[a-z0-9-]+)/gu;
+// The folders whose packages a project installs from npm instead of copying.
+const PACKAGE_FOLDER = /^(?:connectors|libs|models|platforms\/[a-z]+)\/(?<name>[a-z0-9-]+)/u;
+const CODE_SPAN = /`(?<code>[^`\n]+)`/gu;
+const MARKDOWN_LINK = /\]\((?<target>(?!https?:|mailto:|#)[^)]+)\)/gu;
+const DOCS_PAGE = /^docs\/(?<page>[a-z0-9-]+)\.md$/u;
+// A page named in the text, not as a link's target.
+const DOCS_MENTION = /(?<![\w/.-])docs\/(?<page>[a-z0-9-]+)\.md(?<hash>#[\w-]+)?/gu;
+// `init-project` drops this line with the cloud's own skill, for a project without that sign-in.
+const CLOUD_SKILL_LINE = /^- Vendor providers are tested in their platform package.*\n {2}`platforms\/gcp\/\.claude.*\n/mu;
 
 const args = process.argv.slice(2);
 if (isHelpRequested(args)) {
@@ -41,7 +57,57 @@ if (source === target) {
 	process.exit(1);
 }
 
-const hashOf = (file) => createHash("sha256").update(readFileSync(file)).digest("hex");
+const hashOfText = (content) => createHash("sha256").update(content).digest("hex");
+const hashOf = (file) => hashOfText(readFileSync(file));
+
+const rootManifest = join(root, "package.json");
+const scope = existsSync(rootManifest) ? /^(?<scope>@[^/]+)\//u.exec(JSON.parse(readFileSync(rootManifest, "utf8")).name)?.[1] : "";
+const own = workspacePackages(root);
+
+/** The npm name to use for a folder this project has no copy of, when it installs that package. */
+const installedAs = (path) => {
+	const found = PACKAGE_FOLDER.exec(path);
+	const name = `@gentlemans-stack/${found?.groups.name}`;
+	return found && !existsSync(join(root, found[0])) ? name : undefined;
+};
+
+const pageUrl = (page, hash) => `${SITE_URL}/docs/${page}/${hash}`;
+/** The project keeps only a few of the stack's pages; the others are on the website. */
+const missingPage = (path) => {
+	const page = DOCS_PAGE.exec(path)?.groups.page;
+	return page && !existsSync(join(root, path)) ? page : undefined;
+};
+
+/** The shipped Markdown with this project's names and places. */
+const adapted = (file) => {
+	const content = readFileSync(join(source, file));
+	if (!file.endsWith(".md")) {
+		return content;
+	}
+	return Buffer.from(
+		content
+			.toString()
+			.replace(CLOUD_SKILL_LINE, (line) => (existsSync(join(root, "platforms/gcp/.claude")) ? line : ""))
+			.replace(STACK_NAME, (full, name) => (own.has(`${scope}/${name}`) ? `${scope}/${name}` : full))
+			.replace(CODE_SPAN, (span, code) => {
+				const name = installedAs(code);
+				return name ? `\`${name}\`` : span;
+			})
+			.replace(MARKDOWN_LINK, (link, to) => {
+				const [path, hash] = to.split("#");
+				const inProject = relative(root, resolve(target, dirname(file), path))
+					.split(sep)
+					.join("/");
+				const name = installedAs(inProject);
+				if (name) {
+					return `](https://www.npmjs.com/package/${name})`;
+				}
+				const page = missingPage(inProject);
+				return page ? `](${pageUrl(page, hash ? `#${hash}` : "")})` : link;
+			})
+			.replace(DOCS_MENTION, (mention, page, hash = "") => (missingPage(`docs/${page}.md`) ? pageUrl(page, hash) : mention))
+	);
+};
 const lockFile = join(target, LOCK);
 const locked = existsSync(lockFile) ? JSON.parse(readFileSync(lockFile, "utf8")).files : {};
 const walk = (dir, prefix = "") =>
@@ -56,7 +122,10 @@ const walk = (dir, prefix = "") =>
 		}
 		return entry.isFile() ? [file] : [];
 	});
-const shipped = walk(source).sort();
+const hasFlutterApp = globSync("apps/*/pubspec.yaml", { cwd: root }).length > 0;
+const shipped = walk(source)
+	.filter((file) => hasFlutterApp || !FLUTTER_SKILLS.test(file))
+	.sort();
 
 const writes = [];
 const removals = [];
@@ -64,7 +133,7 @@ const edited = [];
 const next = {};
 for (const file of shipped) {
 	const path = join(target, file);
-	const wanted = hashOf(join(source, file));
+	const wanted = hashOfText(adapted(file));
 	const current = existsSync(path) ? hashOf(path) : undefined;
 	next[file] = wanted;
 	if (current === wanted) {
@@ -116,7 +185,7 @@ if (dryRun) {
 }
 for (const file of writes) {
 	mkdirSync(dirname(join(target, file)), { recursive: true });
-	writeFileSync(join(target, file), readFileSync(join(source, file)));
+	writeFileSync(join(target, file), adapted(file));
 }
 for (const file of removals) {
 	rmSync(join(target, file));

@@ -23,6 +23,10 @@ Firebase project.
 | `VITE_FIREBASE_AUTH_DOMAIN` | unset | Your project's `authDomain`. Unset leaves out Google and Apple sign-in. |
 | `VITE_FIREBASE_AUTH_EMULATOR_URL` | unset | Local development only, for example `http://127.0.0.1:9099`. |
 
+`.env` stays on your computer. A teammate makes their own from the values above, which the Firebase console shows. CI has no
+`.env`: a job that builds or deploys the site takes the same names as environment variables. Keep them as repository variables
+and add each one under `env` in that job; `.github/workflows/deploy-cloud-run.yml` does not pass them yet.
+
 ## Pictures and icons
 
 The store pictures, the share card and the favicons in `public/` are generated and committed. Never edit them.

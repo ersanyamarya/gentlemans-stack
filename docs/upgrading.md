@@ -30,11 +30,23 @@ package versions in `pnpm-workspace.yaml` included, and keeps your edits. The de
 `flutter pub get` afterwards in its app: `pubspec.lock` is not merged. [Generators](generators.md#updating-a-project-made-by-init-project)
 has the full rules.
 
+Run the update in your own terminal and take `iam-service` when the release changes `contracts/`, which it implements. With
+`--yes`, in an agent's shell, or when you answer no, it stays behind and `pnpm verify` can fail. To take it afterwards, commit
+and run the update again.
+
+`skills` leaves alone a file that differs from what the stack copied, and then writes nothing: `--keep-edited` updates the rest,
+`--force` takes the stack's version of every skill.
+
 A project that only uses some packages raises their versions itself, all to the same one:
 
 ```bash
 pnpm up -r "@gentlemans-stack/*" --latest
 ```
+
+### 1.5.0 to 1.6.0
+
+`iam-service` is needed: the workspace contracts gained the account routes. No stored records change, so there is no new
+migration.
 
 ### Stored data
 

@@ -432,6 +432,9 @@ node scripts/project/sync-from-stack.mjs [--check | --dry-run] [--force] [--stac
 Copy the stack's agent skills into this project's `.claude/skills`, as `stack-scripts skills`. A lock file records what was
 copied, so an update never overwrites a skill file the project edited, and never touches the project's own skills.
 
+A skill is written as `init-project` would have left it: the project's own packages under its scope, and what it does not
+have a copy of named as the package or the website page. The Flutter skills go only to a project with a Flutter app.
+
 ```bash
 node scripts/project/sync-skills.mjs [--check | --dry-run] [--force | --keep-edited]
 ```

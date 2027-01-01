@@ -27,7 +27,7 @@ import { createInterface } from "node:readline/promises";
 import { fileURLToPath } from "node:url";
 import { isHelpRequested, printHelp } from "../lib/help.mjs";
 import { appWithoutExamplePlan, guestPlan } from "./lib/app.mjs";
-import { docsPlan, linkDocsToSite, readTemplates, writeTemplates } from "./lib/docs.mjs";
+import { appDocsPlan, docsPlan, linkDocsToSite, readTemplates, writeTemplates } from "./lib/docs.mjs";
 import { examplePlan, sharedExamplePlan } from "./lib/example.mjs";
 import { IDENTITIES, identityPlan, PRODUCT_IDENTITY } from "./lib/identity.mjs";
 import { installFromNpm, missingFromRegistry, publishedPackages, relinkDocs } from "./lib/packages.mjs";
@@ -140,6 +140,8 @@ const fail = (message) => {
 	console.error(message);
 	process.exit(1);
 };
+// For a failure after the first write: the script has changed the files and removed itself, so it cannot be run again.
+const HALF_DONE = "The project is half made and cannot be finished: delete this folder, fix the cause and start again.";
 
 if (!existsSync(join(root, "package.json"))) {
 	fail(`No package.json in ${root}.`);
@@ -298,8 +300,12 @@ try {
 	// Without sign-in, its list takes the example's place: most of what that one edits is gone or replaced.
 	const examplePlans = dropExample ? [examplePlan] : [];
 	const webPlans = () => [productPlan, docsPlan(root), ...(signIn ? examplePlans : [signInPlan({ dropExample, root })])];
-	// The app product keeps the Flutter app and the site.
-	const appPlans = () => [guestPlan(allowGuests), ...(dropExample ? [sharedExamplePlan, appWithoutExamplePlan(root)] : [])];
+	// The app product keeps the Flutter app, the site and the docs that describe them.
+	const appPlans = () => [
+		appDocsPlan(),
+		guestPlan(allowGuests),
+		...(dropExample ? [sharedExamplePlan, appWithoutExamplePlan(root)] : []),
+	];
 	plan = mergePlans(identityPlan(identity), ...(isWeb ? webPlans() : appPlans()));
 	applyPlan({ plan, root, write: false });
 	applyScripts({ removed: plan.paths, root, write: false });
@@ -748,7 +754,7 @@ if (!skipInstall) {
 	// the stack's lockfile (a pruned lockfile fails pnpm's patch-hash check, so it is not edited by hand).
 	step("pnpm install (first pass, the generators need it)");
 	if (run("pnpm", ["install", "--no-frozen-lockfile"]).status !== 0) {
-		fail("pnpm install failed; fix that, then run this script again.");
+		fail(`pnpm install failed. ${HALF_DONE}`);
 	}
 	warnings.push("pnpm re-resolved after dependencies were removed, so some versions can differ from the stack's lockfile.");
 }
@@ -769,7 +775,7 @@ if (renameMobile) {
 		warnings.push(`Flutter is not installed: run flutter pub get in apps/${mobileName} later.`);
 	}
 	if (run("pnpm", generator).status !== 0) {
-		fail("mobile-app-rename failed; nothing else was changed. Fix it, or pass --skip-install.");
+		fail(`mobile-app-rename failed. ${HALF_DONE}`);
 	}
 }
 // Without the rename nothing else updates pubspec.lock after the identity's packages were removed.
@@ -851,7 +857,7 @@ if (!skipInstall) {
 	// The lockfile was rewritten with the names, so this must not re-resolve: a fresh resolve picks older versions.
 	step("pnpm install --frozen-lockfile (second pass, new names)");
 	if (run("pnpm", ["install", "--frozen-lockfile"]).status !== 0) {
-		fail("pnpm install --frozen-lockfile failed: the renamed lockfile no longer matches the manifests. Nothing was committed.");
+		fail(`pnpm install --frozen-lockfile failed: the renamed lockfile no longer matches the manifests. ${HALF_DONE}`);
 	}
 	// Deleted projects leave TypeScript references and script pages behind; `verify` fails on both.
 	step("pnpm nx sync");
@@ -902,7 +908,9 @@ const app = renameMobile ? mobileName : "todo-mobile";
 const FIREBASE_APP = `
   pnpm nx run ${app}:run-web -- --dart-define=AUTH_EMULATOR=true
 Before real users, connect your Firebase project:
-  pnpm nx run ${app}:firebase-setup -- --project <your-project-id> --support-email <address>`;
+  pnpm nx run ${app}:firebase-setup -- --project <your-project-id> --support-email <address>
+Git ignores the files with its real values. Teammates run the same command; CI that builds a release writes them from secrets
+(apps/${app}/README.md, "Setup"). The website reads its own apps/${hasSite ? siteName : "todo-site"}/.env: copy .env.example there.`;
 const NEXT = {
 	"better-auth": `
   cp .env.example .env     # set IAM_SERVICE_AUTH_SECRET to a random string of at least 32 characters

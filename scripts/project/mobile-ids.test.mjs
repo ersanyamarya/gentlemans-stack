@@ -9,7 +9,8 @@ import { fileURLToPath } from "node:url";
 const REPO = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
 const APP = "apps/todo-mobile";
 const STACK_ID = /com[./]sanyamarya|gentlemansstack|TJ9472LXN3/iu;
-const FIREBASE_FILES = ["android/app/google-services.json", "ios/Runner/GoogleService-Info.plist", "lib/firebase_options.dart"];
+// The real ones. `lib/firebase_options.dart` is the committed demo file.
+const FIREBASE_FILES = ["android/app/google-services.json", "ios/Runner/GoogleService-Info.plist", "lib/main.local.dart"];
 
 /** A project from this repository's files. `--skip-install` leaves out the rename generator, which has its own spec. */
 const project = () => {
@@ -29,7 +30,7 @@ const project = () => {
 	return root;
 };
 
-test("a new project's app has the project's own id and can commit its Firebase files", () => {
+test("a new project's app has the project's own id and keeps its Firebase files out of git", () => {
 	const root = project();
 	try {
 		const read = (file) => readFileSync(join(root, APP, file), "utf8");
@@ -47,9 +48,10 @@ test("a new project's app has the project's own id and can commit its Firebase f
 		assert.equal(JSON.parse(readFileSync(join(root, "gentlemans-stack.config.json"), "utf8")).orgId, "io.acme");
 		const ignore = read(".gitignore").split("\n");
 		assert.deepEqual(
-			FIREBASE_FILES.filter((file) => ignore.includes(`/${file}`)),
+			FIREBASE_FILES.filter((file) => !ignore.includes(`/${file}`)),
 			[]
 		);
+		assert.ok(!ignore.includes("/lib/firebase_options.dart"));
 	} finally {
 		rmSync(dirname(root), { force: true, recursive: true });
 	}

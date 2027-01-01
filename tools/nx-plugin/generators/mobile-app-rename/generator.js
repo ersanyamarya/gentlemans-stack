@@ -66,6 +66,13 @@ const createRewrites = (before, after) => {
 				`$1${after.packageName}$2`,
 			]
 		);
+		// The Mac product name, which Xcode repeats in the test host and the schemes, with `_dev` for the development flavor.
+		const old = escapeRegExp(before.packageName);
+		rewrites.push(
+			[new RegExp(`(?<=PRODUCT_NAME = )${old}(?=(?:_dev)?;?$)`, "gmu"), after.packageName],
+			[new RegExp(`(?<![\\w.-])${old}(?=(?:_dev)?\\.app(?![\\w]))`, "gu"), after.packageName],
+			[new RegExp(`(?<=\\(BUNDLE_EXECUTABLE_FOLDER_PATH\\)/)${old}(?=(?:_dev)?")`, "gu"), after.packageName]
+		);
 	}
 	if (before.fileName !== after.fileName) {
 		rewrites.push(

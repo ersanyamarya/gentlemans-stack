@@ -1,7 +1,7 @@
 /// The one place that changes rows: the person's changes, sending one row and
 /// loading one list. Screens read it; the controller decides when it runs.
 ///
-/// The rules (K, O, L) are in docs/starter-plan.md, "The sync engine".
+/// The rules (K, O, L) are in docs/sync-engine-rules.md.
 library;
 
 import 'package:dio/dio.dart';

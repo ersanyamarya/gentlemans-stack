@@ -3,7 +3,7 @@ import 'dart:math';
 /// What a failed request does to its row: wait and try again, mark it refused,
 /// pause the whole run until the session is checked, or count it as finished.
 ///
-/// The table is in docs/starter-plan.md, "The sync engine", under "Failures".
+/// The table is in docs/sync-engine-rules.md, under "Failures".
 enum RetryOutcome { retry, refused, paused, done }
 
 /// The request that failed. A delete of a record that can hold others

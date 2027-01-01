@@ -1,7 +1,6 @@
 /// One record in the phone's store and what still has to happen to it.
 ///
-/// The rules (S2 to S4, the states) are in docs/starter-plan.md, "The sync
-/// engine".
+/// The rules (S2 to S4, the states) are in docs/sync-engine-rules.md.
 library;
 
 import 'dart:math';

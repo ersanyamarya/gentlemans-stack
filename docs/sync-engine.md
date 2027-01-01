@@ -11,7 +11,7 @@ The Flutter app (`apps/todo-mobile`) keeps a copy of workspaces and todos on the
 changes without a network, and sends them to the server later. Each change is sent once, even when an answer is lost.
 
 Code: `apps/todo-mobile/lib/core/sync/`. Screens for unsent and refused changes: `apps/todo-mobile/lib/features/sync/`. Tests:
-`apps/todo-mobile/test/sync/`. The full rules, with rule numbers, are in `docs/starter-plan.md` under "The sync engine".
+`apps/todo-mobile/test/sync/`. The full rules, with rule numbers, are in [sync engine rules](sync-engine-rules.md).
 
 ## How it works
 
@@ -39,8 +39,7 @@ Code: `apps/todo-mobile/lib/core/sync/`. Screens for unsent and refused changes:
 1. **Web keeps nothing after a reload.** The web store lives in memory, so unsent changes are lost on reload.
 2. **Members, roles and invitations need a connection.** Those screens call iam-service directly and do not use the store.
    Offline, they show saved data only.
-3. **A deleted workspace leaves its todos on the server.** Nothing in the app can reach them. The purge in Phase 14 of
-   `docs/starter-plan.md` removes them.
+3. **A deleted workspace leaves its todos on the server.** Nothing in the app can reach them.
 4. **No change feed.** The server has no query for changes since a time and keeps no trace of deleted records. A deleted
    record is found only when a full load no longer lists it.
 5. **A power cut can lose the last write.** The system may not have written it to disk yet.

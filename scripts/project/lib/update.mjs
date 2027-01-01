@@ -435,6 +435,12 @@ export const securityNotes = ({ from, notes, to }) => {
 	return found;
 };
 
+/** iam-service implements the contracts, so leaving it behind a change to them can stop the project from compiling. */
+export const contractsWarning = ({ changes, part }) =>
+	part.name === "iam-service" && changes.some(({ path }) => path.startsWith("contracts/"))
+		? "  This update also changes contracts/, which it implements: without it, pnpm verify can fail."
+		: undefined;
+
 /**
  * Three answers from a person: take this part, apply what was shown, and the part's name. Anything else leaves it. `ask` is only
  * given when there is a terminal; without it no part is ever chosen.
@@ -496,6 +502,10 @@ const report = ({ changes, from, kept, notes, parts, source, target, versionOf, 
 				? `  Security fixes in the copied files (leaving this part out keeps its fixes away):\n${security.map((line) => `    ${line}`).join("\n")}`
 				: "  The changelog marks no security fix. Leaving the part out keeps any fix in it away."
 		);
+		const warning = contractsWarning({ changes, part });
+		if (warning) {
+			log(warning);
+		}
 	}
 };
 

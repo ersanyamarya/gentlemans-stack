@@ -47,7 +47,7 @@ app.*.map.json
 # Widget Preview related
 .widget_preview/
 
-# A real Firebase project's values. The stack is public and commits only the demo lib/firebase_options.dart.
+# A real Firebase project's values stay out of git; only the demo lib/firebase_options.dart is committed (README, "Setup").
 /android/app/google-services.json
 /firebase.json
 /ios/Flutter/Firebase.xcconfig

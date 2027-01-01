@@ -17,8 +17,12 @@ const tracked = execFileSync("git", ["ls-files", "-z", "--cached", "--others", "
 	.split("\0")
 	.filter(Boolean);
 
-/** The stack's public skill, and what loads and tests it: no project gets them. */
-const STACK_ONLY = /^(?:skills\/|\.claude\/(?:public-skills|evals\/triggers\/gentlemans-stack))|public-skill\.test/u;
+/** The stack's public skill with what loads and tests it, and what coding sessions worked out about it: no project gets them. */
+const STACK_ONLY =
+	/^(?:skills\/|\.trail\/(?:cache|learnings)\/|\.claude\/(?:public-skills|evals\/triggers\/gentlemans-stack))|public-skill\.test/u;
+/** What only the other sign-in method or the React app has, in the app product's own pages. */
+const NOT_IN_THE_APP = /better_auth|todo-ui|passkey|Better Auth (?:sign|default|project|\(cookie)/iu;
+const APP_PAGES = ["AGENTS.md", "README.md", "SECURITY.md", "apps/todo-mobile/README.md"];
 
 /** The files `init-project --files-only` writes into a copy of this repository's tracked files, as `path hash` lines. */
 const written = async (folder, args) => {
@@ -38,14 +42,25 @@ const written = async (folder, args) => {
 			})
 			.sort();
 		const plugin = readFileSync(join(root, ".claude/.claude-plugin/plugin.json"), "utf8");
-		return { files, git: existsSync(join(root, ".git")), plugin: JSON.parse(plugin) };
+		const pages = Object.fromEntries(
+			APP_PAGES.filter((page) => existsSync(join(root, page))).map((page) => [page, readFileSync(join(root, page), "utf8")])
+		);
+		return { files, git: existsSync(join(root, ".git")), pages, plugin: JSON.parse(plugin) };
 	} finally {
 		rmSync(dirname(root), { force: true, recursive: true });
 	}
 };
 
 describe("init-project --files-only writes the same files twice", { concurrency: true }, () => {
-	for (const args of [[], ["--drop-example"], ["--no-sign-in"], ["--workspace-name", "team"]]) {
+	const runs = [
+		[],
+		["--drop-example"],
+		["--no-sign-in"],
+		["--workspace-name", "team"],
+		["--product", "app"],
+		["--product", "app", "--drop-example"],
+	];
+	for (const args of runs) {
 		it(args.join(" ") || "with the defaults", async () => {
 			// Different folder names, which must not reach any file.
 			const [first, second] = await Promise.all([written("first", args), written("another-name", args)]);
@@ -57,6 +72,12 @@ describe("init-project --files-only writes the same files twice", { concurrency:
 				[]
 			);
 			assert.equal(first.plugin.skills, undefined);
+			const pages = Object.entries(args.includes("app") ? first.pages : {});
+			assert.equal(pages.length, args.includes("app") ? APP_PAGES.length : 0);
+			assert.deepEqual(
+				pages.filter(([, text]) => NOT_IN_THE_APP.test(text)).map(([page, text]) => `${page}: ${NOT_IN_THE_APP.exec(text)[0]}`),
+				[]
+			);
 		});
 	}
 });

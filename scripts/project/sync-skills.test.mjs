@@ -67,3 +67,46 @@ test("deletes a skill the stack dropped, unless it was edited", () => {
 	assert.equal(run().status, 0);
 	assert.equal(existsSync(join(project, ".claude/skills/beta")), false);
 });
+
+test("compares and writes a skill with the project's own names, as init-project left it", () => {
+	write("project/package.json", '{ "name": "@acme/source" }\n');
+	write("project/pnpm-workspace.yaml", "packages:\n  - ui-libs/*\n");
+	write("project/ui-libs/design-system/package.json", '{ "name": "@acme/design-system" }\n');
+	write("project/docs/kept.md", "kept\n");
+	const shipped = [
+		"`@gentlemans-stack/design-system/form` and `@gentlemans-stack/email`",
+		"`libs/app-errors`, `libs/app-errors/src/x.ts`, `apps/unknown` and [code](../../../libs/app-errors)",
+		"[errors](../../../docs/errors.md#codes), [kept](../../../docs/kept.md) and [web](https://example.com/a.md)",
+		"Read `docs/errors.md`; `docs/kept.md` stays.",
+		"- Vendor providers are tested in their platform package (`platforms/gcp/auth-firebase`, with the nested",
+		"  `platforms/gcp/.claude/skills/firebase-auth-tests` skill).",
+		"",
+	].join("\n");
+	const adapted = [
+		"`@acme/design-system/form` and `@gentlemans-stack/email`",
+		"`@gentlemans-stack/app-errors`, `@gentlemans-stack/app-errors`, `apps/unknown` and [code](https://www.npmjs.com/package/@gentlemans-stack/app-errors)",
+		"[errors](https://gentlemans-stack.sanyamarya.com/docs/errors/#codes), [kept](../../../docs/kept.md) and [web](https://example.com/a.md)",
+		"Read `https://gentlemans-stack.sanyamarya.com/docs/errors/`; `docs/kept.md` stays.",
+		"",
+	].join("\n");
+	write("package/.claude/skills/gamma/SKILL.md", shipped);
+	write("project/.claude/skills/gamma/SKILL.md", adapted);
+
+	assert.equal(run("--check").status, 0, run("--check").stdout);
+
+	rmSync(join(project, ".claude/skills/gamma"), { recursive: true });
+	assert.equal(run().status, 0);
+	assert.equal(read("gamma/SKILL.md"), adapted);
+});
+
+test("gives the Flutter skills only to a project with a Flutter app", () => {
+	write("package/.claude/skills/add-flutter-page/SKILL.md", "page\n");
+
+	assert.equal(run().status, 0);
+	assert.equal(existsSync(join(project, ".claude/skills/add-flutter-page")), false);
+
+	write("project/apps/mobile/pubspec.yaml", "name: mobile\n");
+
+	assert.equal(run().status, 0);
+	assert.equal(read("add-flutter-page/SKILL.md"), "page\n");
+});

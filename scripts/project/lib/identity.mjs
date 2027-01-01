@@ -36,8 +36,8 @@ const dropTarget = (name) => ({
 const README_ROW = /^\| Identity \| One IAM service .*\n/mu;
 const OVERVIEW_CHOICE = /^- Sign-in\. .*\n(?: {2}.*\n)*/mu;
 
-/** Only the stack hides a real project's Firebase files. A project decides for itself, and most commit them. */
-const FIREBASE_IGNORES = { file: `${APP}/.gitignore`, from: /\n# A real Firebase project's values\..*\n(?:\/.*\n)+/u, to: "" };
+/** Without Firebase there are no real values to hide. A project that signs in with it keeps these lines. */
+const FIREBASE_IGNORES = { file: `${APP}/.gitignore`, from: /\n# A real Firebase project's values stay .*\n(?:\/.*\n)+/u, to: "" };
 
 const GOOGLE_KEYCHAIN_GROUP = /^.*com\.google\.GIDSignIn.*\n/mu;
 
@@ -151,12 +151,100 @@ const betterAuth = {
 	],
 };
 
+/** The stack's documents describe the Better Auth sign-in it runs with; the app product's say only what it has. */
+const FIREBASE_DOCS = [
+	[`${APP}/README.md`, "; the web twin is `/design` in `apps/todo-ui`.", "."],
+	[
+		`${APP}/README.md`,
+		"The app signs in with email and password against iam-service, then",
+		"The app signs in with Firebase (email and password, Google or Apple), then",
+	],
+	[`${APP}/README.md`, ' Two-factor accounts get a "not supported on mobile yet" message.', ""],
+	[
+		`${APP}/README.md`,
+		/give `WEB_APP_URL` \(a `--dart-define` or a line in `env\/\.env`\) the same value as\niam-service's `IAM_SERVICE_WEB_APP_URL`\./u,
+		"give `WEB_APP_URL` (a `--dart-define` or a line in `env/.env`) the address\nthe web app is served from.",
+	],
+	[
+		`${APP}/README.md`,
+		"A Firebase build first stores it as the Firebase display\nname",
+		"The app first stores it as the Firebase display\nname",
+	],
+	[
+		`${APP}/README.md`,
+		/with the password \(Better Auth\), or with the\n {2}password, Google or Apple \(Firebase\)\./u,
+		"with the password, Google or Apple.",
+	],
+	[`${APP}/README.md`, "(the Better Auth default)", "(`IAM_SERVICE_ACCOUNT_RESTORE_DAYS`)"],
+	[
+		`${APP}/README.md`,
+		"The other sign-in method is Firebase: email and password, Google and Apple (not in the Android app). Firebase",
+		"The app signs in with Firebase: email and password, Google and Apple (not in the Android app). Firebase",
+	],
+	[`${APP}/README.md`, /^One line picks the method[\s\S]*?(?=^### Setup$)/mu, ""],
+	[
+		`${APP}/README.md`,
+		/^The stack's committed sign-in method[\s\S]*?(?=^An Android phone on a cable)/mu,
+		`To use a real project on your computer, put its id in \`IAM_SERVICE_FIREBASE_PROJECT_ID\` in \`.env\` and remove the
+\`FIREBASE_AUTH_EMULATOR_HOST\` line. The service checks tokens with your Google login, so run
+\`gcloud auth application-default login\` once:
+
+\`\`\`bash
+pnpm nx serve iam-service
+pnpm nx serve todo-service
+flutter run -t lib/main.local.dart     # in apps/todo-mobile; add the URLs for your device, as above
+\`\`\`
+
+`,
+	],
+	[
+		`${APP}/README.md`,
+		"Start the Auth emulator and the services with Firebase active (see",
+		"Start the Auth emulator and the services (see",
+	],
+	[
+		`${APP}/README.md`,
+		"A Firebase project's web app is this same app. A Better Auth project uses `apps/todo-ui` instead.",
+		"The web app is this same app.",
+	],
+	[`${APP}/README.md`, /It needs Firebase active in the app and\nin iam-service, both services/u, "It needs both services"],
+	[
+		`${IAM}/README.md`,
+		"`./better-auth`, or `./firebase` in a project created with\n`init-project --identity=firebase`.",
+		"`./firebase`.",
+	],
+	// The settings only Better Auth's own sign-in reads.
+	[`${IAM}/README.md`, /^\| `IAM_SERVICE_(?:APPLE|APP_RETURN|DISCORD|EMAIL|GITHUB|GOOGLE|PASSKEY|SMTP|WEB_APP)_.*\n/gmu, ""],
+	[
+		"README.md",
+		"pnpm nx serve todo-service   # the example API: http://localhost:33002/docs\n",
+		"pnpm nx serve todo-service   # the example API: http://localhost:33002/docs\npnpm infra:firebase          # the Firebase Auth emulator\npnpm nx run todo-mobile:run-web -- --dart-define=AUTH_EMULATOR=true   # the web app\n",
+	],
+	[
+		"README.md",
+		"Identity: Better Auth (cookie sessions, admin + bearer) mounted",
+		"Identity: Firebase sign-in; Better Auth sessions (admin + bearer) mounted",
+	],
+	["AGENTS.md", "- A project has one sign-in method, Better Auth or Firebase,", "- The project signs in with Firebase,"],
+	[
+		"AGENTS.md",
+		"Method-specific code stays in that folder's `better-auth/` or `firebase/`.",
+		"Code for Firebase sign-in stays in that folder's `firebase/`.",
+	],
+	[
+		"SECURITY.md",
+		/httpOnly prefixed cookies, revocable database sessions,\n {2}optional two-factor and passkeys\./u,
+		"Firebase sign-in, revocable database sessions.",
+	],
+	["SECURITY.md", /^- \*\*The todo-ui pages\*\*.*\n(?: {2}.*\n)*/mu, ""],
+].map(([file, from, to]) => ({ file, from, to }));
+
 /** The app product, with Firebase sign-in, drops Better Auth's own sign-in and the React app that uses it. */
 const firebase = {
 	candidates: ["@better-auth/passkey", "qrcode.react"],
 	edits: [
-		FIREBASE_IGNORES,
 		...FIREBASE_SERVE,
+		...FIREBASE_DOCS,
 		{ file: `${IAM}/src/lib/sign-in/index.ts`, from: '"./better-auth"', to: '"./firebase"' },
 		{ file: `${APP}/lib/core/auth/sign_in/active.dart`, from: "export 'better_auth.dart';", to: "export 'firebase.dart';" },
 		// It offers the method this project does not have.

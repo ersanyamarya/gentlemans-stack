@@ -1,4 +1,4 @@
-/// The numbered tests of docs/starter-plan.md, "The sync engine", that need the
+/// The numbered tests of docs/sync-engine-rules.md, that need the
 /// whole engine: an app that is offline, closed and opened again.
 library;
 

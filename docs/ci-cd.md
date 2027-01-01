@@ -121,8 +121,13 @@ rest from npmjs.
    `first-publish` counts it as new and stops, because it has its own build.
 4. `node scripts/release/first-publish.mjs --version <v> --publish`, where `<v>` is a candidate of the next version such as
    `1.5.0-rc.0`, then run it again: the second run publishes nothing.
-5. Install from the registry in an empty folder outside the repo, and generate a project with the installed
-   `@gentlemans-stack/nx-plugin`.
+5. Install from the registry in an empty folder outside the repo, and make a project from a copy of the candidate's files.
+   Point only our scope at the registry first, because it cuts off large tarballs it proxies from npmjs and the install fails:
+
+   ```bash
+   unset npm_config_registry pnpm_config_registry
+   echo "@gentlemans-stack:registry=http://localhost:4873/" >> "$REHEARSAL/npmrc"
+   ```
 6. Stop the registry, then delete `$REHEARSAL` and `tmp/local-registry/`.
 
 Never run `first-publish --trust` in a rehearsal: trusted publishing exists only on npmjs.com.

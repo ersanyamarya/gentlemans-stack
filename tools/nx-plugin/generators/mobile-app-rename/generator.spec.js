@@ -63,6 +63,26 @@ describe("mobileAppRenameGenerator", () => {
 		assert.ok(!tree.exists("apps/task-board/android/app/src/main/kotlin/com/acme/todo_mobile"));
 	});
 
+	it("renames the Mac app's product, which Xcode keeps apart from the bundle id", async () => {
+		const tree = await createApp();
+		const old = "apps/todo-mobile/macos";
+		tree.write(`${old}/Runner/Configs/AppInfo.xcconfig`, "PRODUCT_NAME = todo_mobile\n");
+		tree.write(
+			`${old}/Runner.xcodeproj/project.pbxproj`,
+			'PRODUCT_NAME = todo_mobile_dev;\nTEST_HOST = "$(BUILT_PRODUCTS_DIR)/todo_mobile_dev.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/todo_mobile_dev";\n'
+		);
+		tree.write(`${old}/Runner.xcodeproj/xcshareddata/xcschemes/Runner.xcscheme`, 'BuildableName = "todo_mobile.app"\n');
+		await mobileAppRenameGenerator(tree, { name: "todo-mobile", newName: "task-board", skipFlutter: true });
+
+		const read = (file) => tree.read(`apps/task-board/macos/${file}`, "utf8");
+		assert.equal(read("Runner/Configs/AppInfo.xcconfig"), "PRODUCT_NAME = task_board\n");
+		assert.equal(
+			read("Runner.xcodeproj/project.pbxproj"),
+			'PRODUCT_NAME = task_board_dev;\nTEST_HOST = "$(BUILT_PRODUCTS_DIR)/task_board_dev.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/task_board_dev";\n'
+		);
+		assert.equal(read("Runner.xcodeproj/xcshareddata/xcschemes/Runner.xcscheme"), 'BuildableName = "task_board.app"\n');
+	});
+
 	it("changes only the organization", async () => {
 		const tree = await createApp();
 		await mobileAppRenameGenerator(tree, { name: "todo-mobile", orgId: "io.newco", skipFlutter: true });

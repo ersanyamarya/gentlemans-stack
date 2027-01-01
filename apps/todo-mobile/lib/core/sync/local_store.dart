@@ -2,7 +2,7 @@
 /// text per row, a box `meta` with the owner, and a box `saved` with copies of
 /// what the server said about things the engine does not sync.
 ///
-/// The rules (S1 to S8, A1) are in docs/starter-plan.md, "The sync engine".
+/// The rules (S1 to S8, A1) are in docs/sync-engine-rules.md.
 /// Boxes are not encrypted (S8). An app with sensitive records must encrypt
 /// them, and a lost key then loses unsent changes.
 library;

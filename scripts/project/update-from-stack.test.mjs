@@ -21,7 +21,7 @@ import { dirname, join, resolve } from "node:path";
 import { after, before, describe, it } from "node:test";
 import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
-import { applyChanges, choosePart, compareVersions, PARTS, securityNotes } from "./lib/update.mjs";
+import { applyChanges, choosePart, compareVersions, contractsWarning, PARTS, securityNotes } from "./lib/update.mjs";
 
 const REPO = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
 const CLI = join(REPO, "scripts/project/update-from-stack.mjs");
@@ -428,5 +428,14 @@ describe("versions and security notes", () => {
 		const notes =
 			"## 3.0.0\n### Copied files\n- Security: c\n## 2.0.0\n### Added\n- Security: not copied\n### Copied files\n- **Security:** b\n- other\n## 1.0.0\n### Copied files\n- Security: a";
 		assert.deepEqual(securityNotes({ from: "1.0.0", notes, to: "2.0.0" }), ["2.0.0: **Security:** b"]);
+	});
+
+	it("warns that iam-service must follow a change to the contracts", () => {
+		const [iam, other] = [PARTS.find(({ name }) => name === "iam-service"), PARTS[0]];
+		const contracts = [{ path: "contracts/workspace-contracts/src/workspace.contract.ts" }];
+
+		assert.match(contractsWarning({ changes: contracts, part: iam }), /pnpm verify can fail/u);
+		assert.equal(contractsWarning({ changes: [{ path: "README.md" }], part: iam }), undefined);
+		assert.equal(contractsWarning({ changes: contracts, part: other }), undefined);
 	});
 });
