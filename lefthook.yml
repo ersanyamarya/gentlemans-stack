@@ -29,7 +29,9 @@ pre-push:
   jobs:
     # Reads the refs git is about to push and checks every v* tag against its versions and changelogs.
     - name: release tag
-      run: node scripts/release/release-plan.mjs --from-push
+      # A tag push changes no files, and lefthook then skips a job unless it lists its own and uses them. The list is unused.
+      files: echo lefthook.yml
+      run: "node scripts/release/release-plan.mjs --from-push # {files}"
       use_stdin: true
     # Typecheck, Biome, IAM boundary, every build. About 25 seconds from a clean start, 5 with a warm Nx cache.
     - name: verify

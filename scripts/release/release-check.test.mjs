@@ -25,6 +25,9 @@ const NO_JOBS = /no jobs/u;
 const root = resolve(import.meta.dirname, "..", "..");
 const workflow = (name) => readFileSync(join(root, ".github/workflows", name), "utf8");
 
+const HOOK_FILES = /^ +files: /mu;
+const HOOK_RUN = /run: .*\{files\}/u;
+
 test("the variants cover every flag of the identity workflow's matrix", () => {
 	const identity = workflow("identity.yml");
 	const flags = new Set(identity.match(FLAGS));
@@ -139,4 +142,13 @@ test("a record is found by tree, and a new one replaces the old", () => {
 	]);
 	assert.equal(hasRecord(folder, "t2"), true);
 	rmSync(folder, { force: true, recursive: true });
+});
+
+test("the release tag hook runs on a push that changes no files", () => {
+	const hooks = readFileSync(new URL("../../lefthook.yml", import.meta.url), "utf8");
+	const job = hooks.slice(hooks.indexOf("- name: release tag"), hooks.indexOf("- name: verify"));
+
+	// lefthook skips a job on a tag push unless it has its own file list and its command uses it.
+	assert.match(job, HOOK_FILES);
+	assert.match(job, HOOK_RUN);
 });
