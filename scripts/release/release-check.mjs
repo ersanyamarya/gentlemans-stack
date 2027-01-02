@@ -187,11 +187,10 @@ const actCopy = (project, copy, npmrc) => {
 	}
 	// The job containers use the host's network, so the registry on this machine answers them too.
 	appendFileSync(join(copy, ".npmrc"), `\n${readFileSync(npmrc, "utf8")}`);
+	// A commit would start git's cleanup in the background, which moves files while act copies them.
+	const settings = ["user.name=release-check", "user.email=release-check@localhost", "gc.auto=0", "maintenance.auto=false"];
 	const git = (...args) =>
-		execFileSync("git", ["-c", "user.name=release-check", "-c", "user.email=release-check@localhost", ...args], {
-			cwd: copy,
-			stdio: "ignore",
-		});
+		execFileSync("git", [...settings.flatMap((setting) => ["-c", setting]), ...args], { cwd: copy, stdio: "ignore" });
 	git("init", "-q", "-b", "main");
 	git("commit", "-q", "--allow-empty", "--no-verify", "-m", "chore: Start");
 	git("add", "-A");
