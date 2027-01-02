@@ -168,6 +168,5 @@ their outline), and a banner or a splash with a tagline comes from the `banner` 
 - `docs/brand/` holds the sources and the generated SVGs; its [README](brand/README.md) is the short reference.
 - `tools/brand-assets/brand.ts` is the orchestrator, with one generator per target in `tools/brand-assets/lib/brand/`.
 - `tools/brand-assets/lib/brand/flutter-icons.ts` is the schema of an app's `flutterIcons` target and the two YAML builders;
-  `flutter-icons-render.ts` draws the icon and splash PNGs and runs the Dart generators. Both ship with `tools/brand-assets`,
-  so `sync-from-stack` delivers them to every project that syncs it.
+  `flutter-icons-render.ts` draws the icon and splash PNGs and runs the Dart generators. Both ship with `tools/brand-assets`.
 - The visual direction is in the root [DESIGN.md](../DESIGN.md) and the voice in [voice.md](brand/voice.md).

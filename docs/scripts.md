@@ -53,7 +53,6 @@ commit: the release tag is on a merge commit on main whose tree equals the teste
 | Websites | [`prepare-static-deploy.mjs`](#scriptswebprepare-static-deploymjs) | Writes `build/deploy/nginx.conf` for a prerendered website: the security policy is made from the built pages and from the
 same VITE_ settings they were built with. Build the app first. Usage: node scripts/web/prepare-static-deploy.mjs <app> |
 | Project setup | [`init-project.mjs`](#scriptsprojectinit-projectmjs) | Turn a fresh download of the stack into your own project. |
-|  | [`sync-from-stack.mjs`](#scriptsprojectsync-from-stackmjs) | Copy the stack's kit paths into a project that follows the stack. |
 |  | [`sync-skills.mjs`](#scriptsprojectsync-skillsmjs) | Copy the stack's agent skills into this project's `.claude/skills`, as `stack-scripts skills`. A lock file records what was
 copied, so an update never overwrites a skill file the project edited, and never touches the project's own skills. |
 |  | [`update-from-stack.mjs`](#scriptsprojectupdate-from-stackmjs) | Take later stack changes to the files a project copied from the stack, keeping the project's own edits. |
@@ -464,23 +463,6 @@ node scripts/project/init-project.mjs [--slug <s>] [--scope <s>] [--name <n>] [-
 ```
 
 **Used by:** you, once.
-
-### `scripts/project/sync-from-stack.mjs`
-
-Copy the stack's kit paths into a project that follows the stack.
-
-The paths come from the project's `stack-sync.json`, and the npm package scope is rewritten on the way. `--check` exits
-non-zero when a kit file was hand-edited or is behind the stack and writes nothing; `--dry-run` lists what would change;
-`--force` overwrites files that were edited by hand.
-
-Deprecated from 1.3.0: a product installs the stack's packages from npm with pnpm and copies the rest once. The replacement
-table is in the README under "Starting a product". Kept in the stack until the products have moved.
-
-```bash
-node scripts/project/sync-from-stack.mjs [--check | --dry-run] [--force] [--stack <dir>]
-```
-
-**Used by:** the `stack-sync` job of `.github/workflows/_verify.yml` (with `--check`), and you, in a synced project.
 
 ### `scripts/project/sync-skills.mjs`
 

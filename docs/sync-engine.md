@@ -39,7 +39,8 @@ Code: `apps/todo-mobile/lib/core/sync/`. Screens for unsent and refused changes:
 1. **Web keeps nothing after a reload.** The web store lives in memory, so unsent changes are lost on reload.
 2. **Members, roles and invitations need a connection.** Those screens call iam-service directly and do not use the store.
    Offline, they show saved data only.
-3. **A deleted workspace leaves its todos on the server.** Nothing in the app can reach them.
+3. **A deleted workspace leaves its todos on the server** until `purge-todos` runs
+   ([todo-service](../services/todo-service/README.md#purging-the-todos-of-deleted-workspaces)). Nothing in the app can reach them.
 4. **No change feed.** The server has no query for changes since a time and keeps no trace of deleted records. A deleted
    record is found only when a full load no longer lists it.
 5. **A power cut can lose the last write.** The system may not have written it to disk yet.

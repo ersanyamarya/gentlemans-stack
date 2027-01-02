@@ -95,6 +95,11 @@ A manual, approval-gated workflow with Workload Identity Federation and a commit
 
 The static site at gentlemans-stack.sanyamarya.com, with status badges on roadmap headings and a notice on draft pages: [apps/docs](../apps/docs/README.md).
 
+### Starter for web and app products (built)
+
+A web product and a Flutter app product on the published packages, made by `init-project` and updated with
+`stack-scripts update`: [using the packages](using-the-packages.md), [upgrading](upgrading.md).
+
 ## CI follow-ups (planned)
 
 - **Shorter runs.** Warm runs are not faster than cold ones for `verify` and `e2e` ([ci-cd.md](ci-cd.md#timings)). Find which
@@ -108,29 +113,26 @@ The static site at gentlemans-stack.sanyamarya.com, with status badges on roadma
   is tagged. Add it after the first release, when the root and package versions agree.
 - **A non-Google deploy workflow.** [deploy-fly.md](deploy-fly.md) is an example guide only, not a supported target.
 
-## Starter for everyone (planned)
-
-The web product is built for 1.5.0: phases 0 to 7 of [starter-plan.md](starter-plan.md). Still open are the release, sign-in on
-every platform we promise and the Flutter app product; the full list is in [starter-master-list.md](starter-master-list.md).
-
 ## Found while moving projects (not started)
 
 Seen on 2027-01-02 while moving existing projects to the 2.0.1 packages. None is fixed.
 
 - `@gentlemans-stack/biome-config` asks for one exact Biome version, so every project must move Biome with it.
 - The `mobile-app` generator fails on a `tokens.json` without `fonts.emoji`.
-- `stack-scripts flutter-codegen` failed in mqtizer, which now runs `build_runner` directly.
-- The `brand-assets` app icon generator draws mqtizer's icons and splash differently, so mqtizer kept its own.
+- `stack-scripts flutter-codegen` failed in one project, which now runs `build_runner` directly.
+- The `brand-assets` app icon generator draws one project's icons and splash differently, so it kept its own.
 
 ## Packaging (not started)
 
-- **Finish the packaging.** The libs, connectors, Cloud Run scripts, nx-plugin and shared scripts are on npm from 1.3.0
-  (see [CI and CD](ci-cd.md#releasing)). Still open: move every project that has a `stack-sync.json` to the packages and then
-  delete `sync-from-stack`, and decide whether `design-tokens` and the web and mobile UI kits become standalone packages.
+- **Decide on more packages.** Whether `design-tokens` and the web and mobile UI kits become standalone packages.
 - **A `gentlemans-stack` CLI** (init, add, update, doctor) that wraps the Nx generators and replaces the shell installer.
   A `create-` wrapper would only download the stack and call `scripts/project/init-project.mjs`, which the README one-liner
   already runs through `tiged`; wait until that one-liner has been used on a real project.
 - **More clouds.** `platforms/aws` and `platforms/azure`, and more `--deploy` targets. Only `platforms/gcp` exists.
+- **Generator gaps.** Every generated service gets port 33003. `deploy-cloud-run.sh` names `platforms/gcp/cloud-run/` in its help
+  and errors, a folder a new project does not have.
+- **Never tried.** A generated Flutter app on a device or in a browser, and the public skill's rule that only the user's reply
+  is a yes (added after an agent answered its own questions).
 
 ## Capture tool (planned)
 
@@ -146,13 +148,14 @@ The tool is in [capture](capture.md). The phases still open are in [capture-tool
 
 A new project picks its sign-in method ([identity.md](identity.md)). What is left:
 
-- **Finish trying Firebase for real.** Google and Apple sign-in work on an iPhone and in Chrome against a real project. Check
-  email on devices, Google on an Android phone (the Android app has no Apple sign-in), Apple's name on the first sign-in, and
-  Safari and Firefox.
-- **Delete an account in the app**: the Firebase user, the IAM user, memberships and the Apple token. The App Store
-  requires this for apps that create accounts, so a Firebase project needs it before release.
+- **Finish trying Firebase for real.** Google and Apple sign-in work on a Mac, an iPhone and in Chrome against a real project.
+  Check email on devices, Google on an Android phone (the Android app has no Apple sign-in), Apple's name on the first sign-in,
+  and Safari and Firefox, also for the popups on todo-site's account pages.
+- **Try account deletion against real providers.** Revoking Apple's token has never run against Apple, and the app's delete
+  and restore screens have only run against the Auth emulator and fakes.
+- **Restore screen in todo-ui.** With a restore period on, the web app has no screen to request deletion or to restore, and
+  `POST /api/auth/delete-user` is off. The period is off by default ([iam-service](../services/iam-service/README.md#deleting-an-account)).
 - **Admin screens** for a Firebase project, in the Flutter app.
-- **A deploy target** for the Flutter web build.
 - **Own mails and links with Firebase**: create the verification and reset links with the Firebase Admin SDK
   (`generateEmailVerificationLink`, `generatePasswordResetLink`), send them over SMTP in our own templates and host the page
   that completes them. A Firebase project removes the SMTP, queue and template code today, so that has to be kept and shared.
@@ -193,6 +196,7 @@ A new project picks its sign-in method ([identity.md](identity.md)). What is lef
 Left over from [apps/todo-mobile](../apps/todo-mobile/README.md), most important first:
 
 - Check on an Android emulator or device (only the debug APK build was checked), and run the `capture` target once.
+- Make a signed iOS and macOS build with the documented commands. Neither has been run.
 - A web store that keeps unsent changes across a reload. Today the web store is in memory, so a reload loses them
   ([README](../apps/todo-mobile/README.md#offline-use-and-guests)).
 - Two-factor sign-in, password reset and email verification.
@@ -227,8 +231,10 @@ Found in a review of what a production SaaS needs beyond what the stack has. Mos
 
 The starter is not ready for real health data. This is what is missing, for health data and mostly for any personal data:
 
-- **Purge.** Deleting an account removes the user, sessions and linked accounts. Passkey and two-factor rows, memberships,
-  todos, invitations, queued mail and audit entries stay. Add a purge that every domain takes part in, and say what backups keep.
+- **Purge.** `purge-accounts` and `purge-todos` erase a deleted account's data
+  ([iam-service](../services/iam-service/README.md#account-deletion)). Nothing schedules them, and the Cloud Run scheduler
+  commands are untested. Audit entries stay without personal fields, and nothing says what backups keep. A new service with
+  personal data needs its own purge.
 - **Export** of everything stored about one person, in a file they can download.
 - **Consent records**: who agreed to which version of which text, when, and when they withdrew it. The consent banner keeps the
   answer in the browser only. Sign-up needs the same for terms, and a terms page template and an age question for products that need them.

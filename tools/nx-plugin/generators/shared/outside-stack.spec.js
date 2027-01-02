@@ -100,7 +100,6 @@ describe("app generators outside the stack", () => {
 		assert.ok(devDependencies["@gentlemans-stack/brand-assets"]);
 		assert.ok(tree.exists("ui-libs/design-tokens/src/tokens.json"));
 		assert.ok(read(tree, "apps/demo/pubspec.yaml").includes("assets/fonts/Inter-Bold.ttf"));
-		assert.ok(!read(tree, "apps/demo/analysis_options.yaml").includes("sync-from-stack"));
 		assert.ok(!read(tree, "apps/demo/README.md").includes("todo-ui"));
 	});
 

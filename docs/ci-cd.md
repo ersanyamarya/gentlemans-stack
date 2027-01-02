@@ -87,7 +87,7 @@ It refuses a dirty tree, then clones `HEAD` into a temporary folder and there:
    `identity.yml`. Each new project first runs its tests with no `.env`, no emulator, no MongoDB or Redis and a clean
    environment, then gets the usual checks. The app projects also get the browser test, which starts their own containers.
 3. For a new web project and a new app project, runs the project's own `ci.yml` with act, one job at a time: `verify`,
-   `packages`, `test`, `stack-sync`, and for the web project `e2e`, `budgets`. It lists what it skips: the `flutter` and
+   `packages`, `test`, and for the web project `e2e`, `budgets`. It lists what it skips: the `flutter` and
    `e2e-web` jobs (no Flutter SDK for Linux arm64; step 2 runs the same checks on your machine), `trail` (pull requests only),
    and the security, docs and deploy workflows (they need GitHub or Google Cloud). Lighthouse and
    artifact uploads are left out, because `act` cannot run those steps.
@@ -180,7 +180,6 @@ Never run `first-publish --trust` in a rehearsal: trusted publishing exists only
 | `e2e-web` | `scripts/flutter/e2e-web.mjs <app>` inside the Firebase Auth emulator | Only where `e2e-web-project` is set, which `init-project --identity=firebase` does in place of `e2e` and `budgets`. |
 | `changes` and `flutter` | `format-check`, `analyze` and `test` on `tag:platform:flutter` projects, then `generate-check` and `codegen-check` | Runs only when `apps/todo-mobile`, `scripts/flutter`, the design tokens or their generated files, the lockfile, the setup action or `_verify.yml` change. `generate-check` fails on a stale or hand-edited token output. `codegen-check` regenerates the API clients from the checked-in `schemes/` and every `build_runner` output, and fails if a Dart file under `lib/` changed. Both need the Dart SDK. |
 | `trail` | `trail check --base origin/main` | Pull requests only. |
-| `stack-sync` | `node scripts/project/sync-from-stack.mjs --check` | Does nothing in the stack itself: only a project synced from the stack has `stack-sync.json`. |
 | `budgets` | `scripts/checks/check-bundle-size.mjs` (sizes, and no chunks that import each other), then Lighthouse CI | Budgets are in each app's `budget.json` and `lighthouserc.json`: `budgets` for `todo-ui`, and `site` for `todo-site`, which also runs `pnpm nx run todo-site:e2e` (axe and the security policy on the built pages). The report is uploaded as an artifact, and outside pull requests the build's source maps are too. |
 | `gitleaks` | gitleaks over the new commits; the Monday run scans the whole history | `.gitleaks.toml` allow-lists one known false positive by path. `GITLEAKS_VERSION` pins 8.30.1, because the action's default ignores that list. |
 | `audit` | `pnpm audit --prod --audit-level=high` | Fails on a high or critical advisory in production dependencies (`audit-blocking: true`). |
@@ -236,7 +235,7 @@ A pull request can change the report script itself, which then shows under "Chec
 ### Protecting main
 
 A GitHub ruleset named "Protect main" (Settings, Rules, Rulesets) blocks direct pushes, force pushes and deletion on `main`,
-with no bypass. A pull request needs no approval, but every job in the table above except `stack-sync` must pass. GitHub counts
+with no bypass. A pull request needs no approval, but every job in the table above must pass. GitHub counts
 a skipped job, such as `flutter` when no mobile file changed, as passed. The ruleset lists the checks by name (`verify / test`),
 so renaming a job or adding one means updating the ruleset too, or pull requests wait for a check that never reports. A
 repository made from the stack does not inherit it: create one there.
@@ -304,9 +303,8 @@ shows the same image on a non-Google host; it is an example only, not a supporte
 
 A project made by `init-project` already has these files, and `stack-scripts update` brings their later changes
 ([upgrading](upgrading.md)). The files that make up the kit are `.github/actions/` and the three `_*.yml` workflows. Copy them
-into any other project. Copying with `sync-from-stack` is deprecated from 1.3.0; in a project that still syncs,
-add them to `stack-sync.json` `paths`, then write your own `ci.yml`, `security.yml` and `docs.yml` callers (copy the
-stack's as a starting point), and keep `dependabot.yml` project-owned. The reusable pieces take the Nx project as an input
+into any other project, then write your own `ci.yml`, `security.yml` and `docs.yml` callers (copy the stack's as a starting
+point), and keep `dependabot.yml` project-owned. The reusable pieces take the Nx project as an input
 (`e2e-project`, `app`), and `init-project.mjs` renames `todo-ui` in every workflow when it renames the app. The e2e job
 assumes the Nx project name equals its folder under `apps/`. `docs.yml` is removed with the docs site.
 

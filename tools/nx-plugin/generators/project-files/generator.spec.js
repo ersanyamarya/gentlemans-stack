@@ -8,7 +8,7 @@ const { projectFilesGenerator } = require("./generator");
 const UNKNOWN_SKILL = /Unknown skill nope/u;
 const BAD_ORG_ID = /reverse-domain/u;
 const STACK_ONLY =
-	/todo|workspace-(?:model|contracts|domain)|iam-service|(?<![\w-])libs\/|sync-from-stack|check:mutations|docs\/(?:errors|scripts|adding)/iu;
+	/todo|workspace-(?:model|contracts|domain)|iam-service|(?<![\w-])libs\/|check:mutations|docs\/(?:errors|scripts|adding)/iu;
 // require.resolve, not __dirname: the lint fixer rewrites __dirname to import.meta.dirname, which a CommonJS spec cannot use.
 const HERE = path.dirname(require.resolve("./generator.js"));
 const ROOT = path.join(HERE, "../../../..");

@@ -5,6 +5,12 @@ format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/). Every p
 `CHANGELOG.md`, and every one is published at the release version, with or
 without an entry there (see [docs/ci-cd.md](docs/ci-cd.md#releasing)).
 
+## Unreleased
+
+### Removed
+
+- `scripts/project/sync-from-stack.mjs` and the CI job that ran it, deprecated since 1.3.0. A project that still copies files from the stack installs the packages instead ([using the packages](docs/using-the-packages.md)).
+
 ## 2.0.1 (2027-01-02)
 
 Fixes tests in new app projects.

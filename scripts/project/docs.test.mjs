@@ -131,8 +131,6 @@ describe("a new app project", () => {
 			".trail/learnings",
 			"docs/brand/voice.md",
 			"docs/capture-tool-plan.md",
-			"docs/starter-master-list.md",
-			"docs/starter-plan.md",
 		]) {
 			assert.equal(existsSync(join(root, gone)), false, gone);
 		}
@@ -166,14 +164,7 @@ describe("a new web project", () => {
 	it("has its own documents, no broken links to them and a record of the run", () => {
 		const root = made(["--yes", "--slug", "acme-app", "--org-id", "com.acme", "--skip-install", "--drop-example"]);
 
-		for (const gone of [
-			"CHANGELOG.md",
-			"DESIGN.md",
-			"PRODUCT.md",
-			".trail/learnings",
-			"docs/starter-plan.md",
-			"docs/overview.md",
-		]) {
+		for (const gone of ["CHANGELOG.md", "DESIGN.md", "PRODUCT.md", ".trail/learnings", "docs/overview.md"]) {
 			assert.equal(existsSync(join(root, gone)), false, gone);
 		}
 		assert.ok(read(root, "README.md").startsWith("# Acme App\n"));
