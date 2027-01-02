@@ -94,6 +94,9 @@ It refuses a dirty tree, then clones `HEAD` into a temporary folder and there:
 4. Records the commit and its tree in `.release-check.json`, which git ignores, only after a fully passing run. The tag is
    checked by tree, so a record of the branch commit counts for the merge commit on `main` with the same files.
 
+The act jobs share their downloaded packages in the Docker volume `release-check-pnpm-store`; each still installs into
+an empty project. Remove the volume to start clean.
+
 A full run takes about an hour on an Apple silicon Mac (measured 2027-01-02).
 
 Before you run it:

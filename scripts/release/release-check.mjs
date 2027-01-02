@@ -76,6 +76,8 @@ const root = resolve(import.meta.dirname, "..", "..");
 const STACK_COMPOSE = "gentlemans-stack";
 /** The compose project of every container a run starts, so a `down` can never reach the stack's own. */
 const COMPOSE = "release-check";
+/** A Docker volume with the packages the act jobs downloaded, so only the first job of the first run fetches them. */
+const PNPM_STORE = "release-check-pnpm-store";
 
 const output = (command, args, options = {}) =>
 	execFileSync(command, args, { cwd: root, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"], ...options }).trim();
@@ -214,6 +216,10 @@ const act = (log, copy, job, { bind }) =>
 			"unix:///var/run/docker.sock",
 			"--env",
 			`COMPOSE_PROJECT_NAME=${COMPOSE}`,
+			"--container-options",
+			`--volume ${PNPM_STORE}:/pnpm-store`,
+			"--env",
+			"pnpm_config_store_dir=/pnpm-store",
 			"--env",
 			"NX_BASE=HEAD~1",
 			"--env",
