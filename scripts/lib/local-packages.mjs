@@ -3,7 +3,7 @@
  * Only the `@gentlemans-stack` scope resolves there; every other dependency still comes from npm. The npm settings are temporary
  * files, so the user's `~/.npmrc` and its tokens are never read.
  *
- * Used by: `scripts/checks/check-identity.mjs`.
+ * Used by: `scripts/checks/check-identity.mjs` and `scripts/release/release-check.mjs`.
  */
 import { execFileSync, spawn } from "node:child_process";
 import { once } from "node:events";

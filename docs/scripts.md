@@ -37,7 +37,15 @@ and dependencies. |
 |  | [`bump-version.mjs`](#scriptsreleasebump-versionmjs) | Bump one version across the monorepo in lockstep. |
 |  | [`first-publish.mjs`](#scriptsreleasefirst-publishmjs) | Put new package names on npm by hand, once, and give each a trusted publisher. |
 |  | [`pack-smoke.mjs`](#scriptsreleasepack-smokemjs) | Install a built package from tarballs in an empty project, to prove it works outside the monorepo. |
+|  | [`release-check-lib.mjs`](#scriptsreleaserelease-check-libmjs) | The logic of `release-check.mjs` that needs no Docker or network: the product variants, the clean environment of a new user,
+the precondition checks, and the edits that make a generated project's workflows runnable with act. |
+|  | [`release-check.mjs`](#scriptsreleaserelease-checkmjs) | Check HEAD the way a new user would meet it, then record it so its release tag can be pushed. It clones HEAD into a temporary
+folder and there runs the stack's gates, makes every product variant with `check-identity.mjs` (tests first with no `.env`, no
+emulator and no infrastructure), and runs a fresh web and app project's own CI with act. It never stops your containers or
+servers: free the ports first. It belongs to the stack: init-project removes it. |
 |  | [`release-plan.mjs`](#scriptsreleaserelease-planmjs) | Check that a release tag is ready to publish and say which packages it publishes. |
+|  | [`release-record.mjs`](#scriptsreleaserelease-recordmjs) | The record `release-check.mjs` writes when a commit passes, and the pre-push tag check reads. It is keyed by the tree, not the
+commit: the release tag is on a merge commit on main whose tree equals the tested branch commit's. |
 |  | [`wait-for-tarballs.mjs`](#scriptsreleasewait-for-tarballsmjs) | Wait until npm serves the tarball of every publishable package of a release tag. |
 | Docker | [`build-docker-image.mjs`](#scriptsdockerbuild-docker-imagemjs) | Build, and optionally push, a service's Docker image. |
 |  | [`run-docker-image.mjs`](#scriptsdockerrun-docker-imagemjs) | Run a service's Docker image locally. |
@@ -136,7 +144,7 @@ stay inside their time limit. It belongs to the stack: init-project removes it.
 node scripts/checks/check-identity.mjs --identity <better-auth|firebase> [--drop-example] [--workspace-name <w>] [--no-sign-in]
 ```
 
-**Used by:** `.github/workflows/identity.yml`, and you before changing what an identity keeps.
+**Used by:** `.github/workflows/identity.yml`, `release-check.mjs`, and you before changing what an identity keeps.
 
 ### `scripts/checks/check-mutations.mjs`
 
@@ -313,6 +321,26 @@ node scripts/release/pack-smoke.mjs <package-dir> [--with <package-dir>...]
 
 **Used by:** the `pack-smoke` target of each publishable library.
 
+### `scripts/release/release-check-lib.mjs`
+
+The logic of `release-check.mjs` that needs no Docker or network: the product variants, the clean environment of a new user,
+the precondition checks, and the edits that make a generated project's workflows runnable with act.
+
+**Used by:** `release-check.mjs` and `check-identity.mjs`.
+
+### `scripts/release/release-check.mjs`
+
+Check HEAD the way a new user would meet it, then record it so its release tag can be pushed. It clones HEAD into a temporary
+folder and there runs the stack's gates, makes every product variant with `check-identity.mjs` (tests first with no `.env`, no
+emulator and no infrastructure), and runs a fresh web and app project's own CI with act. It never stops your containers or
+servers: free the ports first. It belongs to the stack: init-project removes it.
+
+```bash
+node scripts/release/release-check.mjs [--only <regex>] [--min-free-gb <n>] [--keep]
+```
+
+**Used by:** you before tagging a release (`pnpm release:check`). The pre-push hook reads its record.
+
 ### `scripts/release/release-plan.mjs`
 
 Check that a release tag is ready to publish and say which packages it publishes.
@@ -322,11 +350,20 @@ the root `CHANGELOG.md` must have an entry for it. Every publishable package is 
 changelog, so all of them are on npm at one version. `--registry` skips the ones already there. Files are read from the git
 tag, not from the working tree.
 
+The pre-push hook also refuses a tag whose tree `release-check.mjs` has not passed.
+
 ```bash
 node scripts/release/release-plan.mjs <v-tag> [--ref <ref>] [--registry] [--json]  |  node scripts/release/release-plan.mjs <v-tag> --notes  |  node scripts/release/release-plan.mjs --from-push
 ```
 
 **Used by:** the pre-push hook (`--from-push`) and the Release workflow.
+
+### `scripts/release/release-record.mjs`
+
+The record `release-check.mjs` writes when a commit passes, and the pre-push tag check reads. It is keyed by the tree, not the
+commit: the release tag is on a merge commit on main whose tree equals the tested branch commit's.
+
+**Used by:** `release-check.mjs` and `release-plan.mjs --from-push`.
 
 ### `scripts/release/wait-for-tarballs.mjs`
 

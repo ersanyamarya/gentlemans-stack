@@ -6,6 +6,8 @@
  * changelog, so all of them are on npm at one version. `--registry` skips the ones already there. Files are read from the git
  * tag, not from the working tree.
  *
+ * The pre-push hook also refuses a tag whose tree `release-check.mjs` has not passed.
+ *
  * Used by: the pre-push hook (`--from-push`) and the Release workflow.
  */
 import { execFileSync } from "node:child_process";
@@ -13,13 +15,18 @@ import { readFileSync } from "node:fs";
 import { posix } from "node:path";
 import { parseArgs } from "node:util";
 import { isHelpRequested, printHelp } from "../lib/help.mjs";
+import { hasRecord } from "./release-record.mjs";
 
 const HELP = {
 	description:
 		"Check that a release tag is ready to publish and say which packages it publishes. Every publishable package (an Nx project tagged publish:npm) and the root package.json must carry the tag's version, and the root CHANGELOG.md must have an entry for it. Every publishable package is published, with or without an entry in its own changelog. Files are read from the git tag, not the working tree.",
 	options: [
 		{ description: "Show this help message.", flag: "--help, -h" },
-		{ description: "Read the refs git passes to a pre-push hook on stdin and check each pushed v* tag.", flag: "--from-push" },
+		{
+			description:
+				"Read the refs git passes to a pre-push hook on stdin and check each pushed v* tag, including that pnpm release:check passed its files.",
+			flag: "--from-push",
+		},
 		{ description: "Print the plan as JSON (one tag only).", flag: "--json" },
 		{ description: "Print the root CHANGELOG.md entry for the tag: the text of the GitHub release page.", flag: "--notes" },
 		{ description: "Read the files from this git ref, not from the tag: a dry run before tagging.", flag: "--ref <ref>" },
@@ -200,6 +207,16 @@ if (values.notes) {
 }
 const tags = values["from-push"] ? pushedTags(readFileSync(0, "utf8")) : positionals;
 const plans = tags.map((tag) => planRelease({ ref: values.ref ?? `refs/tags/${tag}`, registry: values.registry === true, tag }));
+if (values["from-push"]) {
+	for (const { problems, ref } of plans) {
+		const top = git(["rev-parse", "--show-toplevel"]).trim();
+		if (!hasRecord(top, git(["rev-parse", `${ref}^{tree}`]).trim())) {
+			problems.push(
+				"pnpm release:check has not passed the tagged files. Check out that commit (or the branch commit with the same files) and run it. --no-verify skips this check."
+			);
+		}
+	}
+}
 if (values.json) {
 	console.log(JSON.stringify(plans[0], null, 2));
 } else {

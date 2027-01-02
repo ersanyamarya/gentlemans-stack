@@ -13,7 +13,7 @@
  * chromedriver. `--no-browser` and `--browser-only` are the two halves of the app product's run, which CI runs as two jobs to
  * stay inside their time limit. It belongs to the stack: init-project removes it.
  *
- * Used by: `.github/workflows/identity.yml`, and you before changing what an identity keeps.
+ * Used by: `.github/workflows/identity.yml`, `release-check.mjs`, and you before changing what an identity keeps.
  */
 import { execFileSync, spawnSync } from "node:child_process";
 import { cpSync, existsSync, lstatSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync } from "node:fs";
@@ -26,6 +26,7 @@ import { publishedPackages } from "../project/lib/packages.mjs";
 import { flutterReferences } from "../project/lib/product.mjs";
 import { signInReferences } from "../project/lib/sign-in.mjs";
 import { WORKSPACE_NAMES, workspacesLeft } from "../project/lib/workspace-name.mjs";
+import { cleanEnv } from "../release/release-check-lib.mjs";
 
 const HELP = {
 	description: "Generate a project for one identity in a temporary folder and check it.",
@@ -40,6 +41,8 @@ const HELP = {
 		{ description: "App product: make the project and run only its browser test.", flag: "--browser-only" },
 		{ description: "Do not start MongoDB and Redis; they are already up.", flag: "--no-infra" },
 		{ description: "Keep the temporary folder, for looking into a failure.", flag: "--keep" },
+		{ description: "First run the tests as a new user: no .env, no emulator, a clean environment.", flag: "--new-user" },
+		{ description: "Make the project in this folder and leave it there.", flag: "--temporary <dir>" },
 	],
 	usage:
 		"node scripts/checks/check-identity.mjs --identity <better-auth|firebase> [--drop-example] [--workspace-name <w>] [--no-sign-in]",
@@ -70,19 +73,24 @@ if (!WORKSPACE_NAMES.includes(workspaceName)) {
 }
 
 const stack = resolve(import.meta.dirname, "..", "..");
-const temporary = mkdtempSync(join(tmpdir(), "identity-"));
+const given = args.includes("--temporary") ? resolve(args[args.indexOf("--temporary") + 1]) : undefined;
+const temporary = given ?? mkdtempSync(join(tmpdir(), "identity-"));
 const project = join(temporary, "acme-app");
 // The daemon and the hooks would outlive the folder.
-const baseEnv = { ...process.env, LEFTHOOK: "0", NX_DAEMON: "false" };
-const registry = await startLocalPackages({ dir: temporary, env: baseEnv, stack });
+// The compose project of the browser test: its `down --volumes` must never reach the one of the checkout you work in.
+const baseEnv = { COMPOSE_PROJECT_NAME: "identity-check", ...process.env, LEFTHOOK: "0", NX_DAEMON: "false" };
+// `release-check.mjs` publishes the packages once for all its runs, and passes the registry's npm settings in the environment.
+const registry = process.env.STACK_LOCAL_REGISTRY
+	? { env: baseEnv, stop: () => undefined }
+	: await startLocalPackages({ dir: temporary, env: baseEnv, stack });
 const { env } = registry;
 // Also when a step throws: the registry must not outlive the run.
 process.on("exit", registry.stop);
 
 const results = [];
-const run = (label, command, commandArgs) => {
+const run = (label, command, commandArgs, runEnv = env) => {
 	console.log(`\n==> ${label}`);
-	const passed = spawnSync(command, commandArgs, { cwd: project, env, stdio: "inherit" }).status === 0;
+	const passed = spawnSync(command, commandArgs, { cwd: project, env: runEnv, stdio: "inherit" }).status === 0;
 	results.push({ label, passed });
 	return passed;
 };
@@ -298,6 +306,10 @@ const checkProject = () => {
 	}
 };
 if (initialised) {
+	// Before anything else builds or configures the project, as someone who just made it would.
+	if (args.includes("--new-user")) {
+		run("test as a new user", "pnpm", ["nx", "run-many", "-t", "test", "--skip-nx-cache"], cleanEnv(env));
+	}
 	if (!browserOnly) {
 		checkProject();
 	}
@@ -321,7 +333,7 @@ console.log(
 for (const { label, passed } of results) {
 	console.log(`  ${passed ? "ok    " : "FAILED"} ${label}`);
 }
-if (args.includes("--keep")) {
+if (given || args.includes("--keep")) {
 	console.log(`Kept: ${project}`);
 } else {
 	try {

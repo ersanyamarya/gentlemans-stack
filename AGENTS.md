@@ -17,6 +17,7 @@ pnpm review:focus                 # what a reviewer should read first in your ch
 pnpm eval:skills --tag <skill>    # test a skill you changed with real model calls (costs plan usage; .claude/evals/README.md)
 pnpm docs:scripts                 # rebuild docs/scripts.md after you add or change a script's header comment
 pnpm test:scripts                 # the node:test suites in scripts/ (CI runs them after pnpm verify)
+pnpm release:check                # before a release tag: gates, every product variant, fresh projects' CI with act (docs/ci-cd.md)
 node scripts/release/release-plan.mjs v1.2.0 --ref HEAD   # dry run of a release: versions, changelogs, packages it would publish
 pnpm docs:build                   # the static docs site in apps/docs (docs:dev to preview; the maintainer publishes it)
 node scripts/project/init-project.mjs --help   # turn a fresh download into your own project (README, Getting started)

@@ -23,6 +23,7 @@
     "infra:firebase": "pnpm dlx firebase-tools@16.0.1 emulators:start --only auth --project demo-gentlemans-stack --config LOCAL_INFRA/firebase.json",
     "infra:up": "docker compose -f LOCAL_INFRA/docker-compose.yml up -d",
     "prepare": "lefthook install",
+    "release:check": "node scripts/release/release-check.mjs",
     "review:focus": "node scripts/checks/review-focus.mjs",
     "sync:deploy-deps": "node scripts/docker/sync-bundle-dependencies.mjs",
     "test:scripts": "node --test \"scripts/**/*.test.mjs\"",
