@@ -9,7 +9,8 @@ Everything above is in `AGENTS.md`, which every AI tool reads. This file holds w
 `trail`, `context7` and the `context-mode` plugin are installed globally, so the repo's `.claude/settings.json` and
 `.mcp.json` must not repeat them (they would load twice). The tracked `.mcp.json` holds the project servers (`fallow`,
 `chrome-devtools`, `shadcn`) as unpinned `npx -y <pkg>@latest` commands, with no secrets. Generic skills come from
-agentry-labs bundles (`general`, `flutter`, `mongodb`, `web`), linked from `~/.claude/skill-shelf` and kept out of git; only stack-specific skills are tracked in `.claude/skills` here. The shadcn skill is upstream's (shadcn-ui/ui), vendored through agentry-labs.
+agentry-labs and stay out of git; which ones are installed differs per machine (`agentry status` lists them). Only
+stack-specific skills are tracked in `.claude/skills` here.
 
 Project hooks (tracked `.claude/settings.json`): `pnpm run fix --skip=correctness/noUnusedImports --skip=types` after Write/Edit (the type-aware rules cost
 ~10s per run, so they run only in `pnpm run check` and the pre-commit hook), and a Stop hook,
@@ -18,7 +19,7 @@ It never blocks the agent and does nothing when no Dart file changed. Prerequisi
 
 ## Skill hand-offs
 
-Generic skills come from agentry-labs, so this repo records the stack facts they rely on:
+Generic skills rely on these stack facts. A skill named here may not be installed; the fact still holds.
 
 - **flutter-quality-gate**: per app run `pnpm nx run <app>:format`, `:analyze`, `:test`, and
   `pnpm nx run design-tokens:generate-check` when `tokens.json` or a theme file changed. Never hand-edit

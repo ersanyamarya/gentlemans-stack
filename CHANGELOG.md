@@ -17,6 +17,7 @@ Fixes tests in new app projects.
 ### Copied files
 
 - `iam-service` tests and the CI workflows changed. Run `stack-scripts update` to take them.
+- `pnpm-workspace.yaml` asks for newer `glob` and `minimatch`, both development tools with published advisories.
 
 ## 2.0.0 (2027-01-01)
 
