@@ -1,6 +1,6 @@
 {
   "name": "@gentlemans-stack/iam-service",
-  "version": "2.0.0",
+  "version": "2.0.1",
   "private": true,
   "imports": {
     "#sign-in": {

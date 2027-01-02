@@ -1,6 +1,6 @@
 {
   "name": "@gentlemans-stack/capture",
-  "version": "2.0.0",
+  "version": "2.0.1",
   "private": false,
   "description": "Screenshots and user journey videos of any app from one capture.yaml, on made-up data",
   "type": "module",

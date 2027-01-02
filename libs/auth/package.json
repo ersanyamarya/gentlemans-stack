@@ -1,6 +1,6 @@
 {
   "name": "@gentlemans-stack/auth",
-  "version": "2.0.0",
+  "version": "2.0.1",
   "private": false,
   "description": "Authentication providers and middleware for oRPC services: JWT, access tokens and provider chains",
   "exports": {

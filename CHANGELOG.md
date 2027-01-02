@@ -5,6 +5,19 @@ format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/). Every p
 `CHANGELOG.md`, and every one is published at the release version, with or
 without an entry there (see [docs/ci-cd.md](docs/ci-cd.md#releasing)).
 
+## 2.0.1 (2027-01-02)
+
+Fixes tests in new app projects.
+
+### Fixed
+
+- In a new app project the sign-in tests no longer fail without the Firebase Auth emulator: they are skipped with a warning, and the project's CI starts the emulator and runs them.
+- `iam-service` tests try again when two in-memory databases pick the same port.
+
+### Copied files
+
+- `iam-service` tests and the CI workflows changed. Run `stack-scripts update` to take them.
+
 ## 2.0.0 (2027-01-01)
 
 One command now also makes the app product: a Flutter app that keeps working offline, its website and services. People can delete their account and, within a set period, restore it. The web product is in beta.

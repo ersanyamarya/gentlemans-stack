@@ -1,6 +1,6 @@
 {
   "name": "@gentlemans-stack/nx-plugin",
-  "version": "2.0.0",
+  "version": "2.0.1",
   "private": false,
   "description": "Nx generators for gentlemans-stack projects: models, contracts, domains, connectors, services, apps and MCP servers",
   "exports": {

@@ -1,6 +1,6 @@
 {
   "name": "@gentlemans-stack/cache",
-  "version": "2.0.0",
+  "version": "2.0.1",
   "private": false,
   "description": "Cache store with memory and Redis backends, and oRPC middleware for cached procedures",
   "type": "module",
