@@ -113,6 +113,15 @@ The static site at gentlemans-stack.sanyamarya.com, with status badges on roadma
 The web product is built for 1.5.0: phases 0 to 7 of [starter-plan.md](starter-plan.md). Still open are the release, sign-in on
 every platform we promise and the Flutter app product; the full list is in [starter-master-list.md](starter-master-list.md).
 
+## Found while moving projects (not started)
+
+Seen on 2027-01-02 while moving existing projects to the 2.0.1 packages. None is fixed.
+
+- `@gentlemans-stack/biome-config` asks for one exact Biome version, so every project must move Biome with it.
+- The `mobile-app` generator fails on a `tokens.json` without `fonts.emoji`.
+- `stack-scripts flutter-codegen` failed in mqtizer, which now runs `build_runner` directly.
+- The `brand-assets` app icon generator draws mqtizer's icons and splash differently, so mqtizer kept its own.
+
 ## Packaging (not started)
 
 - **Finish the packaging.** The libs, connectors, Cloud Run scripts, nx-plugin and shared scripts are on npm from 1.3.0

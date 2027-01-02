@@ -607,13 +607,27 @@ first. The free pool is not allowed here.
 
 | Done | Task | Model |
 |---|---|---|
-| [ ] | SquadCred: show the user a summary of the waiting move and its check results. The user reviews and commits. | claude-agent/sonnet |
-| [ ] | `arya-folio`: check the waiting move to `brand-assets`, then finish it as the row below describes. Write the steps down as the pattern for the others. | claude-agent/sonnet |
-| [ ] | `commit-gpt`, `immich-photo-cleaner`, `nisha-portfolio`: replace the synced files with `@gentlemans-stack/biome-config` and `@gentlemans-stack/brand-assets`, remove `stack-sync.json`, the sync script and its CI step, add the badge, and run the project's checks. | claude-agent/haiku |
-| [ ] | `OpenCouch`, `heimstream`, `murmur`, `nearpane`, `netwrite`, `router_radar`: the same. They sync only the image tool and the help script. | claude-agent/haiku |
-| [ ] | `DeskMate`: also move the Flutter scripts, agent hooks and `analysis_options.yaml`. Its own `libs/auth` stays unless the user wants otherwise. | claude-agent/sonnet |
-| [ ] | mqtizer, step 1: replace the synced `libs`, `connectors`, `platforms/gcp`, scripts and skills with the npm packages. User ids, workspaces and roles stay as they are. This is enough to delete its `stack-sync.json`. | claude-agent/sonnet |
-| [ ] | mqtizer, step 2: write its own plan in its repo with the `phased-plan` skill for moving to iam-service: Firebase ids to IAM users, its workspaces and roles, a rehearsal on a copy of the data, and a way back. Do not start it here. | claude-agent/opus |
+| [x] | SquadCred: show the user a summary of the waiting move and its check results. The user reviews and commits. | claude-agent/sonnet |
+| [x] | `arya-folio`: check the waiting move to `brand-assets`, then finish it as the row below describes. Write the steps down as the pattern for the others. | claude-agent/sonnet |
+| [x] | `commit-gpt`, `immich-photo-cleaner`, `nisha-portfolio`: replace the synced files with `@gentlemans-stack/biome-config` and `@gentlemans-stack/brand-assets`, remove `stack-sync.json`, the sync script and its CI step, add the badge, and run the project's checks. | claude-agent/haiku |
+| [x] | `OpenCouch`, `heimstream`, `murmur`, `nearpane`, `netwrite`, `router_radar`: the same. They sync only the image tool and the help script. | claude-agent/haiku |
+| [x] | `DeskMate`: also move the Flutter scripts, agent hooks and `analysis_options.yaml`. Its own `libs/auth` stays unless the user wants otherwise. | claude-agent/sonnet |
+| [x] | mqtizer, step 1: replace the synced `libs`, `connectors`, `platforms/gcp`, scripts and skills with the npm packages. User ids, workspaces and roles stay as they are. This is enough to delete its `stack-sync.json`. | claude-agent/sonnet |
+| [x] | mqtizer, step 2: write its own plan in its repo with the `phased-plan` skill for moving to iam-service: Firebase ids to IAM users, its workspaces and roles, a rehearsal on a copy of the data, and a way back. Do not start it here. | claude-agent/opus |
+
+### The move
+
+1. Run the project's checks first, so a failure that was already there is not blamed on the move.
+2. Add `@gentlemans-stack/biome-config` and `@gentlemans-stack/brand-assets` `^2.0.1` with the project's package manager.
+   `biome-config` asks for one exact Biome version (2.6.12 in 2.0.1), so update `@biomejs/biome` too.
+3. In `biome.jsonc`, extend `@gentlemans-stack/biome-config`; delete `biome.shared.jsonc`.
+4. Move `brand.config.json` to `docs/brand/brand.identity.json` and `brand.targets.json`, and compare the generated images in
+   a temp copy. Replace `node tools/image-gen-tools/brand.ts` with `brand-assets brand`, then delete `tools/image-gen-tools`.
+5. Delete `stack-sync.json`, `stack-sync.lock.json`, `scripts/sync-from-stack.mjs`, its CI step and its ignore entries. Delete
+   `scripts/lib/help.mjs` only when nothing else imports it.
+6. Fix comments and docs that still say a file is synced. Add the badge under the README title: `powered-by` for a project built
+   on the stack, `uses-tools` otherwise.
+7. Run the checks again, and `brand:check` where there is one.
 
 ## Phase 20: Delete the sync script
 
@@ -757,3 +771,5 @@ first. The free pool is not allowed here.
 | 2027-01-01 | Phase 18: the rehearsal app signed in and worked on the user's iPhone and Mac. Android and the rehearsal website were not run. |
 | 2027-01-01 | Decided by the user: the app product is released as 2.0.0, not 1.6.0. |
 | 2027-01-02 | Phase 18: 2.0.0 is released and web projects from public npm pass. In app projects the Firebase sign-in tests failed without the Auth emulator; the fix is committed and waits for a 2.0.1. |
+| 2027-01-02 | Phase 19: moving off the old image tool also converts `brand.config.json` to `brand.identity.json` and `brand.targets.json`. Text in the logos may move by under 1 unit (`opentype.js` 2.0.2). |
+| 2027-01-02 | Phase 19: `router_radar` takes `#58A6FF` as its dark accent token. `immich-photo-cleaner` takes the new device frames of `brand-assets` 1.4.0. |
