@@ -10,7 +10,7 @@ import { isRoleAllowed } from "@gentlemans-stack/workspace-model";
 import { call, os } from "@orpc/server";
 import { deleteApp, initializeApp } from "firebase-admin/app";
 import { getAuth } from "firebase-admin/auth";
-import { MongoMemoryReplSet } from "mongodb-memory-server";
+import type { MongoMemoryReplSet } from "mongodb-memory-server";
 import type { Connection } from "mongoose";
 import { createConnection } from "mongoose";
 import { afterAll, beforeAll, describe, expect, it as test } from "vitest";
@@ -21,6 +21,7 @@ import { createIam } from "../src/lib/create-iam";
 import { createFirebaseAccounts } from "../src/lib/sign-in/firebase/accounts";
 import { createFirebaseSignIn } from "../src/lib/sign-in/firebase/method";
 import { testIdempotency } from "./support/idempotency";
+import { startReplSet } from "./support/start-replset";
 
 // The whole service with Firebase sign-in, against the Auth emulator: `pnpm infra:firebase`, then set the host below.
 const EMULATOR = process.env.FIREBASE_AUTH_EMULATOR_HOST;
@@ -46,7 +47,7 @@ describe.skipIf(!EMULATOR)("iam-service with Firebase sign-in", () => {
 	let app: ReturnType<typeof createIamServiceApp>;
 
 	beforeAll(async () => {
-		mongod = await MongoMemoryReplSet.create({ replSet: { count: 1 } });
+		mongod = await startReplSet();
 		connection = await createConnection(mongod.getUri(), { dbName: DB_NAME }).asPromise();
 		firebaseApp = initializeApp({ projectId: PROJECT_ID }, crypto.randomUUID());
 		const firebaseAuth = getAuth(firebaseApp);

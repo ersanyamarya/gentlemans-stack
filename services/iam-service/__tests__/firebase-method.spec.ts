@@ -3,11 +3,12 @@ import { createServer } from "node:http";
 import type { AddressInfo } from "node:net";
 import { getApps } from "firebase-admin/app";
 import { MongoClient, ObjectId } from "mongodb";
-import { MongoMemoryReplSet } from "mongodb-memory-server";
+import type { MongoMemoryReplSet } from "mongodb-memory-server";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import type { IamAuth } from "../src/lib/auth";
 import { createIamAuth } from "../src/lib/auth";
 import { startSignIn } from "../src/lib/sign-in/firebase";
+import { startReplSet } from "./support/start-replset";
 
 // The real firebase-admin and plugin. In emulator mode the SDK takes unsigned tokens but still checks their project, expiry and
 // revocation, and it looks users up on the small server below, so no emulator, credential or network is needed.
@@ -128,7 +129,7 @@ beforeAll(async () => {
 	});
 	vi.stubEnv("FIREBASE_AUTH_EMULATOR_HOST", `127.0.0.1:${(google.address() as AddressInfo).port}`);
 
-	mongod = await MongoMemoryReplSet.create({ replSet: { count: 1 } });
+	mongod = await startReplSet();
 	client = new MongoClient(mongod.getUri());
 	await client.connect();
 }, 60_000);
