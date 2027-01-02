@@ -1,6 +1,6 @@
 {
   "name": "@gentlemans-stack/scripts",
-  "version": "2.0.0",
+  "version": "2.0.1",
   "private": false,
   "description": "The Docker, Flutter, release and check scripts and the agent skills of gentlemans-stack projects, behind one command",
   "exports": {

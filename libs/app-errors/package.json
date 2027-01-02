@@ -1,6 +1,6 @@
 {
   "name": "@gentlemans-stack/app-errors",
-  "version": "2.0.0",
+  "version": "2.0.1",
   "private": false,
   "description": "The public error model for oRPC services: typed errors, normalization and safe diagnostics",
   "exports": {

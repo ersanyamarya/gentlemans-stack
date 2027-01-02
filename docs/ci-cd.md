@@ -31,7 +31,7 @@ site. A Cloud Run deploy is a manual workflow that waits for a reviewer.
 | `security.yml` | pull request, push to `main`, Mondays | Calls `_security.yml`. |
 | `docs.yml` | pull request and push to `main`, when docs or design-system files change | Builds the docs and Storybook, checks the docs links, and on `main` deploys both to GitHub Pages (Storybook at `/storybook/`). |
 | `identity.yml` | pull request and push to `main`, when a file a generated project is made from changes | The stack only: generates a web product and an app product, each with and without the todo example, and checks them (`scripts/checks/check-identity.mjs`). An app project has two jobs: the checks, and its browser test. |
-| `release.yml` | push of a tag `v<version>`; manual (rehearsal) | The `publish` job plans the release with `scripts/release/release-plan.mjs`, then typechecks, tests, builds and publishes every publishable package, with npm trusted publishing (no token). The `github-release` job then creates the release page from the root `CHANGELOG.md`. See [Releasing](#releasing). |
+| `release.yml` | push of a tag `v<version>`; manual (rehearsal) | The `publish` job plans the release with `scripts/release/release-plan.mjs`, then typechecks, tests, builds and publishes every publishable package, with npm trusted publishing (no token). The `github-release` job waits until npm serves every tarball (`scripts/release/wait-for-tarballs.mjs`), then creates the release page from the root `CHANGELOG.md`. See [Releasing](#releasing). |
 | `deploy-cloud-run.yml` | manual (`workflow_dispatch`) | Deploys one service to Cloud Run after approval. |
 | `.github/dependabot.yml` | weekly | Grouped updates for the pnpm workspace (catalog included) and for GitHub Actions, composite actions included. Named groups first, then a catch-all for minor and patch bumps and one group for security updates, so a week's updates arrive as a few pull requests, not one per package. |
 
@@ -69,9 +69,47 @@ Each release:
    one entry per package that changed. A package with no entry is still published. Headings are `## [1.2.0] - 2026-12-19` or `## 1.2.0`.
 3. `node scripts/release/release-plan.mjs v1.2.0 --ref HEAD` shows what the release would do. Fix what it reports, then commit
    on a branch, open a pull request and merge it (`main` takes no direct pushes).
-4. On an up-to-date `main`, `git tag v1.2.0` and `git push origin v1.2.0`. The pre-push hook checks the tag first. Tag after
-   the merge: a squash or rebase merge gives the release commit a new hash, and `release.yml` refuses a tag that is not on
-   `main`.
+4. Check out the commit you will release (the branch commit, or the merge commit on `main`), free the ports and run
+   `pnpm release:check` (see below).
+5. On an up-to-date `main`, `git tag v1.2.0` and `git push origin v1.2.0`. The pre-push hook checks the tag first, and refuses
+   one whose files `release:check` has not passed. Tag after the merge: a squash or rebase merge gives the release commit a new
+   hash, and `release.yml` refuses a tag that is not on `main`.
+
+#### The release check
+
+`pnpm release:check` tests the committed `HEAD` the way a new user meets it. CI tests the stack, and this also tests what the
+stack makes: 2.0.0 shipped although a new app project's tests failed without a `.env` and the Auth emulator.
+
+It refuses a dirty tree, then clones `HEAD` into a temporary folder and there:
+
+1. Runs `pnpm verify`, `pnpm test:scripts`, docs-lint, `pack-smoke` and `outside-smoke`.
+2. Serves this commit's `@gentlemans-stack` packages from Verdaccio, then runs `check-identity.mjs` on each product variant in
+   `identity.yml`. Each new project first runs its tests with no `.env`, no emulator, no MongoDB or Redis and a clean
+   environment, then gets the usual checks. The app projects also get the browser test, which starts their own containers.
+3. For a new web project and a new app project, runs the project's own `ci.yml` with act, one job at a time: `verify`,
+   `packages`, `test`, `stack-sync`, and for the web project `e2e`, `budgets`. It lists what it skips: the `flutter` and
+   `e2e-web` jobs (no Flutter SDK for Linux arm64; step 2 runs the same checks on your machine), `trail` (pull requests only),
+   and the security, docs and deploy workflows (they need GitHub or Google Cloud). Lighthouse and
+   artifact uploads are left out, because `act` cannot run those steps.
+4. Records the commit and its tree in `.release-check.json`, which git ignores, only after a fully passing run. The tag is
+   checked by tree, so a record of the branch commit counts for the merge commit on `main` with the same files.
+
+The act jobs share their downloaded packages in the Docker volume `release-check-pnpm-store`; each still installs into
+an empty project. Remove the volume to start clean.
+
+A full run takes about an hour on an Apple silicon Mac (measured 2027-01-02).
+
+Before you run it:
+
+- Stop your services and containers yourself (`pnpm nx` servers, `docker compose -f LOCAL_INFRA/docker-compose.yml stop`):
+  it refuses to start while ports 1025, 4200, 4444, 6379, 8025, 9099, 27017, 33001 or 33002 are in use, and never stops them
+  for you. Start them again afterwards.
+- Install `act`, Flutter, `chromedriver` and Java (the Auth emulator), keep Docker running and 8 GB of disk free.
+- The containers it starts use the Compose project `release-check` or `identity-check`, never `gentlemans-stack`, and it fails if
+  any container or volume of `gentlemans-stack` changed during a step.
+
+`--only '<regex>'` runs the steps whose names match (`stack: verify`, `variant app`, `act web: test`) and records nothing.
+`git push --no-verify` skips the tag check.
 
 **Copied files.** A project made from the stack keeps its own copy of files such as workflows, config, the design system, the
 email templates and `iam-service`, and takes later changes with `stack-scripts update`. The root changelog entry of a release

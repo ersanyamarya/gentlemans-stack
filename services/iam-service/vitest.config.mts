@@ -21,6 +21,7 @@ export default defineConfig(() => ({
 			thresholds: { branches: 80, functions: 80, lines: 80, statements: 80 },
 		},
 		environment: "node",
+		globalSetup: ["__tests__/support/firebase-emulator.ts"],
 		globals: true,
 		include: ["{src,tests}/**/*.{test,spec}.{js,mjs,cjs,ts,mts,cts,jsx,tsx}", "__tests__/**/*.spec.ts"],
 		name: "iam-service",

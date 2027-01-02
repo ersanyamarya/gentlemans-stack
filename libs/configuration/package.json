@@ -1,6 +1,6 @@
 {
   "name": "@gentlemans-stack/configuration",
-  "version": "2.0.0",
+  "version": "2.0.1",
   "private": false,
   "description": "Load and validate service configuration from the environment with Zod",
   "exports": {

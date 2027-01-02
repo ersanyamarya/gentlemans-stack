@@ -5,8 +5,9 @@ import { firebaseAuthPlugin } from "better-auth-firebase-auth";
 import { deleteApp, initializeApp } from "firebase-admin/app";
 import { getAuth } from "firebase-admin/auth";
 import { MongoClient } from "mongodb";
-import { MongoMemoryReplSet } from "mongodb-memory-server";
+import type { MongoMemoryReplSet } from "mongodb-memory-server";
 import { afterAll, beforeAll, describe, expect, it as test } from "vitest";
+import { startReplSet } from "./support/start-replset";
 
 // Needs the Firebase Auth emulator: `pnpm infra:firebase`, then set FIREBASE_AUTH_EMULATOR_HOST=127.0.0.1:9099.
 const EMULATOR = process.env.FIREBASE_AUTH_EMULATOR_HOST;
@@ -41,7 +42,7 @@ describe.skipIf(!EMULATOR)("Firebase sign-in through better-auth-firebase-auth",
 	let setup: ReturnType<typeof createAuth>;
 
 	beforeAll(async () => {
-		mongod = await MongoMemoryReplSet.create({ replSet: { count: 1 } });
+		mongod = await startReplSet();
 		client = new MongoClient(mongod.getUri());
 		await client.connect();
 		setup = createAuth();

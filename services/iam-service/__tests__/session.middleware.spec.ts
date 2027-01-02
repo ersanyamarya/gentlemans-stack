@@ -1,12 +1,13 @@
 import { call, os } from "@orpc/server";
 import { MongoClient } from "mongodb";
-import { MongoMemoryReplSet } from "mongodb-memory-server";
+import type { MongoMemoryReplSet } from "mongodb-memory-server";
 import type { Mock } from "vitest";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import type { IamAuth } from "../src/lib/auth";
 import { createIamAuth } from "../src/lib/auth";
 import type { CreateSessionMiddlewareParams, SessionMiddlewareContext } from "../src/lib/session.middleware";
 import { createSessionMiddleware } from "../src/lib/session.middleware";
+import { startReplSet } from "./support/start-replset";
 import { createTestSignIn } from "./support/test-sign-in";
 
 const metrics = vi.hoisted(() => ({ authFailures: { add: vi.fn() }, invitesAccepted: { add: vi.fn() } }));
@@ -25,7 +26,7 @@ let client: MongoClient;
 let auth: IamAuth;
 
 beforeAll(async () => {
-	mongod = await MongoMemoryReplSet.create({ replSet: { count: 1 } });
+	mongod = await startReplSet();
 	client = new MongoClient(mongod.getUri());
 	await client.connect();
 	auth = createIamAuth({

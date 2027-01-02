@@ -12,7 +12,8 @@ const write = (file, value) => {
 	mkdirSync(dirname(join(root, file)), { recursive: true });
 	writeFileSync(join(root, file), typeof value === "string" ? value : JSON.stringify(value));
 };
-const MENTIONS_RELEASE = /release\.yml|release-plan|first-publish|release tag|tag v\*|publishes the npm|verdaccio/iu;
+const MENTIONS_RELEASE =
+	/release\.yml|release-plan|first-publish|wait-for-tarballs|release tag|tag v\*|publishes the npm|verdaccio/iu;
 const VERIFY_IS_FIRST_PRE_PUSH_JOB = /piped: true\n {2}jobs:\n(?: {4}#[^\n]*\n)? {4}- name: verify/u;
 const read = (file) => JSON.parse(readFileSync(join(root, file), "utf8"));
 

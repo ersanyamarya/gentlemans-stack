@@ -57,7 +57,7 @@ do not answer it yourself, do not assume consent and do not carry on with defaul
    the release, in the folder that will hold the project:
 
    ```bash
-   npx tiged "ersanyamarya/gentlemans-stack#v2.0.0" <slug>
+   npx tiged "ersanyamarya/gentlemans-stack#v2.0.1" <slug>
    ```
 
 5. Preview, and show the user the warnings and what will be removed:

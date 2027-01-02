@@ -1,6 +1,6 @@
 {
   "name": "@gentlemans-stack/iam-service",
-  "version": "2.0.0",
+  "version": "2.0.1",
   "private": true,
   "imports": {
     "#sign-in": {
@@ -213,6 +213,23 @@
         "command": "node scripts/docker/sync-bundle-dependencies.mjs iam-service --check --skip-build",
         "dependsOn": [
           "build"
+        ]
+      },
+      "test": {
+        "inputs": [
+          "default",
+          "^production",
+          {
+            "externalDependencies": [
+              "vitest"
+            ]
+          },
+          {
+            "env": "CI"
+          },
+          {
+            "runtime": "node -e \"const h=process.env.FIREBASE_AUTH_EMULATOR_HOST;const no=()=>console.log('no emulator');h?fetch('http://'+h).then(()=>console.log(h),no):no()\""
+          }
         ]
       }
     }

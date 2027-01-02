@@ -16,12 +16,20 @@ const RELEASE_FILES = [
 	".verdaccio/config.yml",
 	"scripts/release/first-publish.mjs",
 	"scripts/release/first-publish.test.mjs",
+	"scripts/release/release-check.mjs",
+	"scripts/release/release-check.test.mjs",
+	"scripts/release/release-check-lib.mjs",
 	"scripts/release/release-plan.mjs",
 	"scripts/release/release-plan.test.mjs",
+	"scripts/release/release-record.mjs",
+	"scripts/release/wait-for-tarballs.mjs",
+	"scripts/release/wait-for-tarballs.test.mjs",
 ];
 
 /** Where the hooks, docs and diagrams describe the release, as [file, pattern, replacement]. */
 const RELEASE_TEXT = [
+	[".gitignore", /^\n# pnpm release:check[^\n]*\n\.release-check\.json\n/mu, ""],
+	["AGENTS.md", /^pnpm release:check [^\n]*\n/mu, ""],
 	["lefthook.yml", /^ +# [^\n]*v\* tag[^\n]*\n +- name: release tag\n(?: {6}[^\n]*\n)+/mu, ""],
 	["AGENTS.md", /^node scripts\/release\/release-plan\.mjs [^\n]*\n/mu, ""],
 	["AGENTS.md", /Pre-push runs `scripts\/release\/release-plan\.mjs[\s\S]*?then `pnpm verify`/u, "Pre-push runs `pnpm verify`"],
@@ -54,14 +62,17 @@ const closeGap = (svg) =>
 
 export const RELEASE_DEPENDENCIES = ["verdaccio"];
 
-/** The root project exists only for the `local-registry` target. */
+/** The `release:check` script, and the root project, which exists only for the `local-registry` target. */
 const dropLocalRegistry = (file) => {
 	if (!existsSync(file)) {
 		return;
 	}
-	const { nx, ...manifest } = readJson(file);
-	if (nx?.targets?.["local-registry"]) {
-		writeFileSync(file, `${JSON.stringify(manifest, null, 2)}\n`);
+	const { nx, scripts, ...manifest } = readJson(file);
+	const { "release:check": check, ...kept } = scripts ?? {};
+	const registry = nx?.targets?.["local-registry"];
+	if (check || registry) {
+		const next = { ...manifest, ...(scripts && { scripts: kept }), ...(!registry && nx && { nx }) };
+		writeFileSync(file, `${JSON.stringify(next, null, 2)}\n`);
 	}
 };
 

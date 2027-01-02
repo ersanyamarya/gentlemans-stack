@@ -59,6 +59,11 @@ SERVICE_ENV_VARS+=(
 )
 `;
 
+/** The emulator specs go, and with them what looks for their emulator. */
+const EMULATOR_SETUP = { file: `${IAM}/vitest.config.mts`, from: /^\t\tglobalSetup: .*\n/mu, to: "" };
+/** Its cache input asks for the Auth emulator, which only Firebase's specs use. */
+const EMULATOR_INPUT = { file: `${IAM}/package.json`, from: /,\n {6}"test": \{\n(?: {8}.*\n)+ {6}\}/u, to: "" };
+
 const BETTER_AUTH_SPECS = [
 	"auth-mail-job",
 	"auth-mailer",
@@ -76,9 +81,12 @@ const BETTER_AUTH_SPECS = [
 /** What only those specs use. */
 const SOCIAL_SPEC_SUPPORT = ["social-app", "stand-in-provider"].map((name) => `${IAM}/__tests__/support/${name}.ts`);
 
-const FIREBASE_SPECS = ["accounts", "app", "compatibility", "config", "method", "sign-in", "token-gate"].map(
-	(name) => `${IAM}/__tests__/firebase-${name}.spec.ts`
-);
+const FIREBASE_SPECS = [
+	...["accounts", "app", "compatibility", "config", "method", "sign-in", "token-gate"].map(
+		(name) => `${IAM}/__tests__/firebase-${name}.spec.ts`
+	),
+	`${IAM}/__tests__/support/firebase-emulator.ts`,
+];
 
 /** A project with Better Auth sign-in drops everything Firebase. */
 const betterAuth = {
@@ -102,6 +110,8 @@ const betterAuth = {
 		dropTarget("e2e-web"),
 		dropTarget("firebase-setup"),
 		FIREBASE_IGNORES,
+		EMULATOR_INPUT,
+		EMULATOR_SETUP,
 		...FIREBASE_SERVE,
 		...["DebugProfile", "Release"].map((name) => ({
 			file: `${APP}/macos/Runner/${name}.entitlements`,
@@ -222,6 +232,11 @@ flutter run -t lib/main.local.dart     # in apps/todo-mobile; add the URLs for y
 	],
 	[
 		"README.md",
+		/^pnpm nx test <project> .*\n/mu,
+		"pnpm nx test <project>                                        # run a project's Vitest suite\n# iam-service's sign-in tests need `pnpm infra:firebase` running. Without it they are skipped with a warning; CI starts its own.\n",
+	],
+	[
+		"README.md",
 		"Identity: Better Auth (cookie sessions, admin + bearer) mounted",
 		"Identity: Firebase sign-in; Better Auth sessions (admin + bearer) mounted",
 	],
@@ -239,12 +254,36 @@ flutter run -t lib/main.local.dart     # in apps/todo-mobile; add the URLs for y
 	["SECURITY.md", /^- \*\*The todo-ui pages\*\*.*\n(?: {2}.*\n)*/mu, ""],
 ].map(([file, from, to]) => ({ file, from, to }));
 
+/** The generated CI has no `.env`, so without this the emulator specs would be skipped and the job still pass. */
+const withAuthEmulator = (command) =>
+	`pnpm dlx firebase-tools@16.0.1 emulators:exec --only auth --project demo-gentlemans-stack \\\n            --config LOCAL_INFRA/firebase.json ${command}`;
+const EMULATOR_CI = [
+	{
+		file: ".github/workflows/_verify.yml",
+		from: "      - run: pnpm nx affected -t test --exclude='tag:platform:flutter'\n",
+		to: `      # The sign-in specs run against the Firebase Auth emulator. It runs on Node and needs no Google account.\n      - run: |\n          ${withAuthEmulator(`"pnpm nx affected -t test --exclude='tag:platform:flutter'"`)}\n`,
+	},
+	{
+		file: ".github/workflows/_verify.yml",
+		// biome-ignore lint/suspicious/noTemplateCurlyInString: GitHub Actions syntax, matched as text
+		from: '        run: pnpm check:mutations --base "origin/${{ github.event.repository.default_branch }}"\n',
+		// biome-ignore lint/suspicious/noTemplateCurlyInString: GitHub Actions syntax, written as text
+		to: `        run: |\n          ${withAuthEmulator("'pnpm check:mutations --base \"origin/${{ github.event.repository.default_branch }}\"'")}\n`,
+	},
+];
+
 /** The app product, with Firebase sign-in, drops Better Auth's own sign-in and the React app that uses it. */
 const firebase = {
 	candidates: ["@better-auth/passkey", "qrcode.react"],
 	edits: [
 		...FIREBASE_SERVE,
 		...FIREBASE_DOCS,
+		...EMULATOR_CI,
+		{
+			file: `${IAM}/README.md`,
+			from: "CI does not set it, so CI does not run them yet. Run them with\n",
+			to: "`.env` sets it here, so start the emulator to run them. CI starts its own\nemulator (`.github/workflows/_verify.yml`). Run them with\n",
+		},
 		{ file: `${IAM}/src/lib/sign-in/index.ts`, from: '"./better-auth"', to: '"./firebase"' },
 		{ file: `${APP}/lib/core/auth/sign_in/active.dart`, from: "export 'better_auth.dart';", to: "export 'firebase.dart';" },
 		// It offers the method this project does not have.

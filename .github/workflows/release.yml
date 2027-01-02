@@ -136,11 +136,16 @@ jobs:
     needs: publish
     if: github.event_name == 'push'
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
     permissions:
       contents: write
     steps:
       - uses: actions/checkout@v7
+      # npm accepts a publish before it serves the file, so an install right after the release page could get a 404.
+      - name: Wait for the tarballs
+        env:
+          TAG: ${{ github.ref_name }}
+        run: node scripts/release/wait-for-tarballs.mjs "$TAG"
       - name: Create the release page
         env:
           GH_REPO: ${{ github.repository }}

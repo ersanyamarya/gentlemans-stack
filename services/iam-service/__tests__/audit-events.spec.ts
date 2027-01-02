@@ -9,7 +9,7 @@ import {
 	getWorkspaceModel,
 } from "@gentlemans-stack/workspace-domain";
 import { MongoClient, ObjectId } from "mongodb";
-import { MongoMemoryReplSet } from "mongodb-memory-server";
+import type { MongoMemoryReplSet } from "mongodb-memory-server";
 import type { Connection } from "mongoose";
 import { createConnection } from "mongoose";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
@@ -18,6 +18,7 @@ import { createIamAuth } from "../src/lib/auth";
 import { createIamServiceApp } from "../src/lib/create-app";
 import { noAccountDeletion } from "./support/account-deletion";
 import { testIdempotency } from "./support/idempotency";
+import { startReplSet } from "./support/start-replset";
 import { createTestSignIn } from "./support/test-sign-in";
 
 const BASE_URL = "http://localhost:33001";
@@ -32,7 +33,7 @@ let audit: ReturnType<typeof createAuditDomainRepository>;
 let app: ReturnType<typeof createIamServiceApp>;
 
 beforeAll(async () => {
-	mongod = await MongoMemoryReplSet.create({ replSet: { count: 1 } });
+	mongod = await startReplSet();
 	client = new MongoClient(mongod.getUri());
 	await client.connect();
 	connection = await createConnection(mongod.getUri(), { dbName: DB_NAME }).asPromise();

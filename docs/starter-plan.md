@@ -593,8 +593,8 @@ trial web product from Phase 8 upgrades to this version with the documented step
 |---|---|---|
 | [x] | Rehearse the release against the local registry. Create an app product from it and run it on real devices. | claude-agent/sonnet |
 | [x] | Upgrade the trial web product with `docs/upgrading.md`: packages, copied files and migrations. Fix the command or the page where it falls short. | claude-agent/sonnet |
-| [ ] | Bump, write changelogs with the "Copied files" section, and run the release plan. With a yes for each: push, pull request, merge, then a first publish if any package is new, tag. | claude-agent/sonnet |
-| [ ] | Check from public npm with the homepage's exact commands for both products, then recreate `feat/starter` from `main` if Phases 19 and 20 are open. | claude-agent/sonnet |
+| [x] | Bump, write changelogs with the "Copied files" section, and run the release plan. With a yes for each: push, pull request, merge, then a first publish if any package is new, tag. | claude-agent/sonnet |
+| [x] | Check from public npm with the homepage's exact commands for both products, then recreate `feat/starter` from `main` if Phases 19 and 20 are open. | claude-agent/sonnet |
 
 ## Phase 19: Move the existing projects to the packages
 
@@ -756,3 +756,4 @@ first. The free pool is not allowed here.
 | 2027-01-01 | Decided by the user: a new app project ignores its real Firebase settings in git, and no new project gets the stack's changelog, plans or product notes. |
 | 2027-01-01 | Phase 18: the rehearsal app signed in and worked on the user's iPhone and Mac. Android and the rehearsal website were not run. |
 | 2027-01-01 | Decided by the user: the app product is released as 2.0.0, not 1.6.0. |
+| 2027-01-02 | Phase 18: 2.0.0 is released and web projects from public npm pass. In app projects the Firebase sign-in tests failed without the Auth emulator; the fix is committed and waits for a 2.0.1. |

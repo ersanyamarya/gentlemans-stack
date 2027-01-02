@@ -5,6 +5,7 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { after, test } from "node:test";
 import { fileURLToPath } from "node:url";
+import { addRecord } from "./release-record.mjs";
 
 const script = join(dirname(fileURLToPath(import.meta.url)), "release-plan.mjs");
 const made = [];
@@ -51,6 +52,12 @@ const makeRepo = ({ packages, rootChangelog, rootVersion, tag }) => {
 };
 
 const run = (cwd, args, input) => spawnSync("node", [script, ...args], { cwd, encoding: "utf8", input });
+
+/** What a passed `pnpm release:check` of the tag's files leaves behind. */
+const checked = (root, ref = "HEAD") => {
+	addRecord(root, { tree: execFileSync("git", ["rev-parse", `${ref}^{tree}`], { cwd: root, encoding: "utf8" }).trim() });
+	return root;
+};
 
 after(() => {
 	for (const root of made) {
@@ -127,7 +134,7 @@ test("--ref reads another ref, so a release can be checked before it is tagged",
 });
 
 test("--from-push checks each pushed v* tag and ignores branches, other tags and deletions", () => {
-	const root = makeRepo(GOOD);
+	const root = checked(makeRepo(GOOD));
 	const sha = "a".repeat(40);
 	const stdin = [
 		`refs/heads/main ${sha} refs/heads/main ${sha}`,
@@ -150,10 +157,32 @@ test("--from-push with no tag pushed prints nothing and passes", () => {
 });
 
 test("--from-push fails the push when a pushed tag is not ready", () => {
-	const root = makeRepo({ ...GOOD, rootVersion: "1.0.0" });
+	const root = checked(makeRepo({ ...GOOD, rootVersion: "1.0.0" }));
 	const sha = "a".repeat(40);
 	const result = run(root, ["--from-push"], `refs/tags/v1.2.3 ${sha} refs/tags/v1.2.3 ${"0".repeat(40)}\n`);
 	assert.equal(result.status, 1);
+});
+
+const pushed = `refs/tags/v1.2.3 ${"a".repeat(40)} refs/tags/v1.2.3 ${"0".repeat(40)}\n`;
+
+test("--from-push refuses a tag that release:check has not passed", () => {
+	const result = run(makeRepo(GOOD), ["--from-push"], pushed);
+	assert.equal(result.status, 1);
+	assert.ok(result.stderr.includes("pnpm release:check has not passed"), result.stderr);
+});
+
+test("--from-push accepts a tag on another commit with the tree that passed, and refuses a changed tree", () => {
+	const root = checked(makeRepo(GOOD));
+	const git = (...args) =>
+		execFileSync("git", ["-c", "user.name=t", "-c", "user.email=t@t", ...args], { cwd: root, stdio: "ignore" });
+	git("commit", "-q", "--allow-empty", "-m", "merge");
+	git("tag", "-f", "v1.2.3");
+	assert.equal(run(root, ["--from-push"], pushed).status, 0);
+	write(root, "extra.txt", "x");
+	git("add", "extra.txt");
+	git("commit", "-q", "-m", "later");
+	git("tag", "-f", "v1.2.3");
+	assert.equal(run(root, ["--from-push"], pushed).status, 1);
 });
 
 test("the usage error is clear with no tag", () => {

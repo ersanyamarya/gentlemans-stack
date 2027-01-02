@@ -2,12 +2,12 @@ import { createCacheStore } from "@gentlemans-stack/cache/cache-store";
 import { createMemoryCacheProvider } from "@gentlemans-stack/cache/memory-cache-provider";
 import { createMemoryRateLimitProvider } from "@gentlemans-stack/rate-limit/memory-rate-limit-provider";
 import { createRateLimiter } from "@gentlemans-stack/rate-limit/rate-limiter";
-import { MongoMemoryReplSet } from "mongodb-memory-server";
 import { createConnection } from "mongoose";
 import { createIamServiceApp } from "../../src/lib/create-app";
 import { createIam } from "../../src/lib/create-iam";
 import type { SignInAccounts, SignInMethod } from "../../src/lib/sign-in/types";
 import { createTestAccounts } from "./account-deletion";
+import { startReplSet } from "./start-replset";
 
 export const SECRET = "test-secret-test-secret-test-secret-1234";
 
@@ -32,7 +32,7 @@ export const startApp = async ({
 	signIn,
 	trustedOrigins,
 }: StartAppParams) => {
-	const mongod = await MongoMemoryReplSet.create({ replSet: { count: 1 } });
+	const mongod = await startReplSet();
 	const connection = await createConnection(mongod.getUri(), { dbName: "gentlemans-stack-test" }).asPromise();
 	const { accountDeletion, auth, domains, idempotencyStore, runInTransaction } = createIam({
 		config: {

@@ -1,13 +1,14 @@
 import { createMemoryRateLimitProvider } from "@gentlemans-stack/rate-limit/memory-rate-limit-provider";
 import { createRateLimiter } from "@gentlemans-stack/rate-limit/rate-limiter";
 import { MongoClient } from "mongodb";
-import { MongoMemoryReplSet } from "mongodb-memory-server";
+import type { MongoMemoryReplSet } from "mongodb-memory-server";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import type { IamAuth } from "../src/lib/auth";
 import { createIamAuth } from "../src/lib/auth";
 import { createAuthMailJob } from "../src/lib/sign-in/better-auth/email/auth-mail-job";
 import { createAuthMailer } from "../src/lib/sign-in/better-auth/email/auth-mailer";
 import { createBetterAuthSignIn } from "../src/lib/sign-in/better-auth/method";
+import { startReplSet } from "./support/start-replset";
 
 const BASE_URL = "http://localhost:33001";
 const ORIGIN = "http://localhost:4200";
@@ -25,7 +26,7 @@ let deliver: (mail: Mail) => Promise<unknown>;
 let caller = 0;
 
 beforeAll(async () => {
-	mongod = await MongoMemoryReplSet.create({ replSet: { count: 1 } });
+	mongod = await startReplSet();
 	client = new MongoClient(mongod.getUri());
 	await client.connect();
 	const silent = () => undefined;

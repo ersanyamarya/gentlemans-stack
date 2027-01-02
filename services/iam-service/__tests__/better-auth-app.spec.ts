@@ -5,7 +5,7 @@ import { createMemoryRateLimitProvider } from "@gentlemans-stack/rate-limit/memo
 import { createRateLimiter } from "@gentlemans-stack/rate-limit/rate-limiter";
 import { createInvitationDomainRepository, createWorkspaceDomainRepository } from "@gentlemans-stack/workspace-domain";
 import { MongoClient } from "mongodb";
-import { MongoMemoryReplSet } from "mongodb-memory-server";
+import type { MongoMemoryReplSet } from "mongodb-memory-server";
 import type { Connection } from "mongoose";
 import { createConnection } from "mongoose";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
@@ -14,6 +14,7 @@ import { createIamServiceApp } from "../src/lib/create-app";
 import { createBetterAuthSignIn } from "../src/lib/sign-in/better-auth/method";
 import { noAccountDeletion } from "./support/account-deletion";
 import { testIdempotency } from "./support/idempotency";
+import { startReplSet } from "./support/start-replset";
 
 const BASE_URL = "http://localhost:33001";
 const ORIGIN = "http://localhost:4200";
@@ -28,7 +29,7 @@ let connection: Connection;
 let app: ReturnType<typeof createIamServiceApp>;
 
 beforeAll(async () => {
-	mongod = await MongoMemoryReplSet.create({ replSet: { count: 1 } });
+	mongod = await startReplSet();
 	client = new MongoClient(mongod.getUri());
 	await client.connect();
 	connection = await createConnection(mongod.getUri(), { dbName: "gentlemans-stack-test" }).asPromise();
