@@ -38,6 +38,7 @@ and dependencies. |
 |  | [`first-publish.mjs`](#scriptsreleasefirst-publishmjs) | Put new package names on npm by hand, once, and give each a trusted publisher. |
 |  | [`pack-smoke.mjs`](#scriptsreleasepack-smokemjs) | Install a built package from tarballs in an empty project, to prove it works outside the monorepo. |
 |  | [`release-plan.mjs`](#scriptsreleaserelease-planmjs) | Check that a release tag is ready to publish and say which packages it publishes. |
+|  | [`wait-for-tarballs.mjs`](#scriptsreleasewait-for-tarballsmjs) | Wait until npm serves the tarball of every publishable package of a release tag. |
 | Docker | [`build-docker-image.mjs`](#scriptsdockerbuild-docker-imagemjs) | Build, and optionally push, a service's Docker image. |
 |  | [`run-docker-image.mjs`](#scriptsdockerrun-docker-imagemjs) | Run a service's Docker image locally. |
 |  | [`sync-bundle-dependencies.mjs`](#scriptsdockersync-bundle-dependenciesmjs) | Keep a deployable project's `package.json` dependencies equal to what its build output actually requires. |
@@ -326,6 +327,19 @@ node scripts/release/release-plan.mjs <v-tag> [--ref <ref>] [--registry] [--json
 ```
 
 **Used by:** the pre-push hook (`--from-push`) and the Release workflow.
+
+### `scripts/release/wait-for-tarballs.mjs`
+
+Wait until npm serves the tarball of every publishable package of a release tag.
+
+npm accepts a publish before its CDN serves the file, so an install minutes later can get a 404. Asks for each tarball
+until it answers 200, and exits 1 with the ones still missing at the timeout.
+
+```bash
+node scripts/release/wait-for-tarballs.mjs <v-tag> [--ref <ref>] [--timeout <seconds>]
+```
+
+**Used by:** the Release workflow, before it creates the GitHub release.
 
 ## Docker
 

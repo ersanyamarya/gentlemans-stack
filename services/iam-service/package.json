@@ -214,6 +214,23 @@
         "dependsOn": [
           "build"
         ]
+      },
+      "test": {
+        "inputs": [
+          "default",
+          "^production",
+          {
+            "externalDependencies": [
+              "vitest"
+            ]
+          },
+          {
+            "env": "CI"
+          },
+          {
+            "runtime": "node -e \"const h=process.env.FIREBASE_AUTH_EMULATOR_HOST;const no=()=>console.log('no emulator');h?fetch('http://'+h).then(()=>console.log(h),no):no()\""
+          }
+        ]
       }
     }
   }

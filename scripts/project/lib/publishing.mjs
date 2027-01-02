@@ -18,6 +18,8 @@ const RELEASE_FILES = [
 	"scripts/release/first-publish.test.mjs",
 	"scripts/release/release-plan.mjs",
 	"scripts/release/release-plan.test.mjs",
+	"scripts/release/wait-for-tarballs.mjs",
+	"scripts/release/wait-for-tarballs.test.mjs",
 ];
 
 /** Where the hooks, docs and diagrams describe the release, as [file, pattern, replacement]. */

@@ -222,8 +222,9 @@ risk and fallback are in [stack-backend](../../docs/stack-backend.md#firebase-si
 The emulator accepts unsigned tokens, and the service logs a warning when it starts with the variable set. The service refuses
 to start with it when `NODE_ENV=production`. Another project's emulator on ports 9099 or 4000 clashes with this one.
 
-The specs are `__tests__/firebase-sign-in.spec.ts` and `__tests__/firebase-app.spec.ts`. Without the variable they are skipped.
-CI does not set it, so CI does not run them yet. Run them with `pnpm nx run iam-service:test`.
+The specs are `__tests__/firebase-sign-in.spec.ts` and `__tests__/firebase-app.spec.ts`. They are skipped, with a warning, when the
+variable is not set or no emulator answers on it. CI does not set it, so CI does not run them yet. Run them with
+`pnpm nx run iam-service:test`.
 
 ### Who can sign in
 
