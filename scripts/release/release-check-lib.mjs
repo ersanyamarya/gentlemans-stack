@@ -118,7 +118,6 @@ export const VERIFY_JOBS = {
 	"e2e-web": { skip: "no Flutter SDK for Linux arm64; check-identity runs the browser test on this machine" },
 	flutter: { skip: "no Flutter SDK for Linux arm64; check-identity runs analyze, test, build-web and codegen-check here" },
 	packages: {},
-	"stack-sync": {},
 	test: {},
 	trail: { skip: "runs on pull requests only" },
 	verify: {},

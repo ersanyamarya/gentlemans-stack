@@ -130,7 +130,6 @@ const EDITS = [
 		to: "deploy-cloud-run; see the @gentlemans-stack/cloud-run README",
 	},
 	{ file: ".github/workflows/_verify.yml", from: "      - run: pnpm test:scripts\n", to: "" },
-	{ file: ".github/workflows/_verify.yml", from: /\n {2}stack-sync:\n[\s\S]*?sync-from-stack\.mjs --check\n/u, to: "" },
 	{ file: "AGENTS.md", from: /^pnpm docs:scripts .*\n/mu, to: "" },
 	{ file: "AGENTS.md", from: /^pnpm test:scripts .*\n/mu, to: "" },
 	{ file: "AGENTS.md", from: /^node scripts\/project\/init-project\.mjs .*\n/mu, to: "" },
@@ -158,7 +157,7 @@ const EDITS = [
 	{ file: "docs/brand.md", from: /\]\(\.\.\/tools\/brand-assets\//gu, to: "](../node_modules/@gentlemans-stack/brand-assets/" },
 	{
 		file: "docs/brand.md",
-		from: /Both ship with `tools\/brand-assets`,\s+so `sync-from-stack` delivers them to every project that syncs it\./u,
+		from: /Both ship with `tools\/brand-assets`\./u,
 		to: "Both ship in `@gentlemans-stack/brand-assets`.",
 	},
 	{
@@ -181,8 +180,6 @@ const EDITS = [
 	{ file: "docs/ci-cd.md", from: /^\| `identity\.yml` .*\n/mu, to: "" },
 	{ file: "docs/ci-cd.md", from: "`check:scripts-doc`, ", to: "" },
 	{ file: "docs/ci-cd.md", from: "`pnpm test:scripts`, the `node:test` suites in `scripts/`, and ", to: "" },
-	{ file: "docs/ci-cd.md", from: /^\| `stack-sync` .*\n/mu, to: "" },
-	{ file: "docs/ci-cd.md", from: " except `stack-sync`", to: "" },
 	{ file: "docs/ci-cd.md", from: /^### Using the kit in another project\n[\s\S]*?(?=^## )/mu, to: "" },
 	{ file: "docs/flutter-targets.md", from: "one script in `scripts/flutter/`", to: "one `stack-scripts` command" },
 	{
@@ -226,7 +223,6 @@ const EDITS = [
 	{ file: "README.md", from: /^Start your own project with one command\.[\s\S]*?\nbelow\.\n\n/mu, to: "" },
 	{ file: "README.md", from: /^## Starting a product\n[\s\S]*?(?=^## )/mu, to: "" },
 	{ file: "README.md", from: /^pnpm docs:scripts .*\n/mu, to: "" },
-	{ file: "README.md", from: /^node scripts\/project\/sync-from-stack\.mjs .*\n/mu, to: "" },
 	{ file: "README.md", from: /^tools\/brand-assets .*\n/mu, to: "" },
 	{ file: "README.md", from: /^tools\/stack-scripts .*\n/mu, to: "" },
 	{ file: "ui-libs/design-system/brand.targets.json", from: brandSchema("").from, to: brandSchema("").to },

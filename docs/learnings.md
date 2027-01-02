@@ -12,6 +12,13 @@ one approach beat another go to trail (`trail note`, saved in `.trail/learnings/
 New entries go at the top. Keep each one short: what was learned, and why it matters. Delete an entry once the code or
 another doc states it or it stops being true.
 
+## 2027-01-02 — lefthook skips a pre-push job on a tag push
+
+A tag push changes no files, and lefthook 2.3.3 then skips a job with `no matching push files` while the push succeeds, so
+`v2.0.1` went out with the release check skipped. Only a job that lists `files` and uses `{files}` in its `run` still runs, which
+is why the `release tag` job in `lefthook.yml` has `{files}` in a shell comment. `files` alone, `files` at hook level and
+`setup` do not stop the push. Test a hook change by pushing a tag to a throwaway bare repository.
+
 ## 2027-01-01 — `todo-mobile:sync-api` needs an `iam-service` running with Better Auth
 
 The spec holds only the active sign-in method's routes. Against a service in Firebase mode, `sync-api` drops the email

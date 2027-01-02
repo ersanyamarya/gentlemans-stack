@@ -43,22 +43,14 @@ const DESIGN_SENTENCE = /^The visual direction \([^\n]*?\[DESIGN\.md\]\(\.\.\/\.
  * The app product keeps the stack's docs, which describe its code. It loses the stack's history, brand direction, plans and
  * voice. Nothing a project runs reads them: the design tooling writes its own `PRODUCT.md` and `DESIGN.md`.
  */
-const APP_STACK_NOTES = [
-	"CHANGELOG.md",
-	"DESIGN.md",
-	"PRODUCT.md",
-	"docs/brand/voice.md",
-	"docs/capture-tool-plan.md",
-	"docs/starter-master-list.md",
-	"docs/starter-plan.md",
-];
+const APP_STACK_NOTES = ["CHANGELOG.md", "DESIGN.md", "PRODUCT.md", "docs/brand/voice.md", "docs/capture-tool-plan.md"];
 const VOICE_ROW = /^\| `voice\.md` .*\n/mu;
 const DESIGN_POINTER = /; the visual direction is in the root\n\[DESIGN\.md\][\s\S]*?look for them there\./u;
 const DESIGN_BULLET = /^- The visual direction is in the root \[DESIGN\.md\].*\n/mu;
 const PLAN_BULLET = /^- \*\*Full design:\*\* Phase 9 of `docs\/starter-plan\.md`.*\n/mu;
 const BADGE_PICTURES = /^!\[[^\]]*\]\(\.\.\/apps\/docs\/public\/badges\/.*\n\n/gmu;
 /** Roadmap sections about the stack as a thing to publish. */
-const STACK_ROADMAP = ["## Starter for everyone", "## Packaging", "## Capture tool"];
+const STACK_ROADMAP = ["## Found while moving projects", "## Packaging", "## Capture tool"];
 
 export const appDocsPlan = () => ({
 	candidates: [],
